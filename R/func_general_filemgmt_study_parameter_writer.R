@@ -1096,6 +1096,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # KIT-033: every step of the analysis record with its declared parameters, values as the record carries them.
     if (!is.null(analysis_record)) {
         record_lines <- c("", "Analysis Record:", "----------------", "")
+        if (!is.null(analysis_record$quality_control_note))
+            record_lines <- c(record_lines, analysis_record$quality_control_note, "")
         for (step in analysis_record$steps) {
             if (identical(step$operation, "legacy") || !length(step$parameters) && !length(step$preceded_by)) next
             record_lines <- c(record_lines, sprintf("[%s. %s: %s]", step$order, step$state, step$operation))

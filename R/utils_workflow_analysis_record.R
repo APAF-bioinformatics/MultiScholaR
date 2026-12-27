@@ -486,6 +486,194 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
     out
 }
 
+#' The states that led to the table at the head, oldest first: what the record, its report, the study parameters and the
+#' integration input describe. Lipidomics', metabolomics' and transcriptomics' Reset (`<prefix>_reset`) commits the
+#' run's start again and leaves the steps it undid in the history, so the history alone can name steps that did not make
+#' the table. The history is not changed. Without a Reset in the session, or when the head cannot be read, the history
+#' is returned as it is; where the line cannot be followed past a Reset, only what can be shown to belong to it.
+#' @param manager The session owner.
+#' @param history The head's state history.
+#' @return State names.
+#' @noRd
+workflowLineHistory <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
+    history <- as.character(history)
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk) || !length(walk$resets)) return(history)
+    # However the walk ended, only what can be shown is added to it, never the plain history.
+    records <- c(if (!is.null(walk$unfound)) list(walk$unfound),
+        lapply(walk$line, function(name) workflowLineRecord(manager, name)))
+    c(workflowLineShown(manager, records, c(walk$line, walk$resets)), walk$line)
+}
+
+#' The head's line, walked parent by parent: `line` (oldest first), `unfound` (the record of a Reset whose source is no
+#' longer held, else NULL), `resets` and `again` (TRUE where the walk ended because a source's name was saved again after
+#' the state made from it). NULL for proteomics, whose history is its line.
+#' @noRd
+workflowLineWalk <- function(manager) {
+    snapshot <- manager$.context$snapshot
+    resets <- intersect(vapply(omicsDeclarationBindings(), function(binding) paste0(binding$prefix, "_reset"), character(1)),
+        names(snapshot$states))
+    if (!length(resets) && !isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes()))) return(NULL)
+    again <- FALSE
+    line <- character()
+    state <- snapshot$current_state
+    seen <- character()
+    unfound <- NULL
+    while (is.character(state) && length(state) == 1L && !is.na(state) && !state %in% seen) {
+        seen <- c(seen, state)
+        if (state %in% resets) {
+            source <- workflowResetSource(manager, state)
+            if (is.null(source)) {
+                unfound <- workflowLineRecord(manager, state)
+                break
+            }
+            state <- source
+            next
+        }
+        record <- workflowLineRecord(manager, state)
+        if (is.null(record)) break
+        line <- c(state, line)
+        # A saved design starts from the imported table: what it was saved over did not make it.
+        if (grepl("_raw_data_s4$", state)) break
+        parent <- workflowParentState(manager, state, record)
+        # A name committed again after this state holds another table: the walk cannot be followed through it.
+        if (length(parent) == 1L && isTRUE(workflowStateCommittedAt(snapshot, parent) >
+            workflowStateCommittedAt(snapshot, state))) {
+            again <- !omicNormAdopted(manager, state)
+            break
+        }
+        state <- parent
+    }
+    list(line = line, unfound = unfound, resets = resets, again = again)
+}
+
+#' The quality-control steps that may have made the table in use and are not listed: saved in this project since the
+#' current design, and before a line that reaches neither the design nor a table adopted from a session file. Where the
+#' line does reach one, an unlisted step was undone, unless the line's records were made from its table: a step pressed
+#' again onto itself hides what was between from the walk. So does a "Finalize QC" saved onto itself: a step holding the
+#' same data as it (one that removed no rows) may be what it copied. "Finalize QC" only copies and is not counted.
+#' @return State names; none for a route whose history is its line.
+#' @noRd
+workflowLineUnrecorded <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(character())
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk)) return(character())
+    snapshot <- manager$.context$snapshot
+    steps <- c(unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic)))),
+        paste0(vapply(omicsDeclarationBindings(), function(binding) binding$prefix, character(1)), "_samples_removed"))
+    unlisted <- setdiff(intersect(steps, names(snapshot$states)), workflowLineHistory(manager))
+    design <- grep("_raw_data_s4$", names(snapshot$states), value = TRUE)
+    if (length(design)) {
+        since <- max(vapply(design, function(state) workflowStateCommittedAt(snapshot, state), character(1)))
+        unlisted <- Filter(function(state) !isTRUE(workflowStateCommittedAt(snapshot, state) < since), unlisted)
+    }
+    line <- walk$line
+    if (!length(line) || !grepl("_raw_data_s4$", line[[1L]]) && !omicNormAdopted(manager, line[[1L]])) return(unlisted)
+    if (omicNormAdopted(manager, line[[length(line)]])) return(character())
+    made_from <- unlist(lapply(line, function(name) vapply(workflowLineRecord(manager, name)$data$dependencies,
+        function(reference) as.character(reference$identity$parameters %||% NA_character_)[[1L]], "")))
+    held <- function(state) workflowLineRecord(manager, state)$data$components
+    copies <- Filter(function(state) grepl("_qc_complete$", state) &&
+        identical(workflowLineRecord(manager, state)$previous_state, state), line)
+    copied <- lapply(copies, held)
+    same <- Filter(function(state) any(vapply(copied, identical, logical(1), held(state))), unlisted)
+    union(intersect(unlisted, made_from), same)
+}
+
+#' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
+#' normalisation state other than a run's first one, so its input, a normalisation's table, is no longer held under its
+#' name. Stopping at a run's first state leaves out quality-control steps only.
+#' @noRd
+workflowLineUnknown <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk) || !is.null(walk$unfound) || !length(walk$line) || !length(walk$resets) && !walk$again) return(FALSE)
+    walk$line[[1L]] %in% unlist(lapply(omicsDeclarationBindings(), function(binding) omicNormStates(binding)[-1L]),
+        use.names = FALSE)
+}
+
+#' The states outside the walked line that can be shown to belong to it (the walk ends early where a state's name holds a
+#' newer table, or a Reset's source is no longer held): `initial`, and each state whose table one of `records` names among
+#' what it was made from, in the order they were committed. Nothing else is listed.
+#' @noRd
+workflowLineShown <- function(manager, records, excluded) {
+    snapshot <- manager$.context$snapshot
+    made_from <- unlist(lapply(records, function(record) vapply(record$data$dependencies,
+        function(reference) as.character(reference$entity_id %||% NA_character_), character(1))))
+    names <- setdiff(names(snapshot$states), c(excluded, "initial"))
+    names <- names[vapply(names, function(name) isTRUE(snapshot$states[[name]]$entity_id %in% made_from), logical(1))]
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    c(intersect("initial", as.character(unlist(snapshot$state_history))), names[order(at, method = "radix")])
+}
+
+#' A state's record without its data payload, or NULL.
+#' @noRd
+workflowLineRecord <- function(manager, state) {
+    reference <- manager$.context$snapshot$states[[state]]
+    if (is.null(reference)) return(NULL)
+    tryCatch(readComponentMetadata(manager, reference), saved_entity_unsupported = function(error) NULL)
+}
+
+#' When the step that made a state was committed (its provenance entry), or NA.
+#' @noRd
+workflowStateCommittedAt <- function(snapshot, state) {
+    as.character(snapshot$step_provenance[[state]]$committed_at %||% NA_character_)
+}
+
+#' The state a state was made from: its record's `previous_state`. A state committed again onto itself (the DA
+#' arguments, a second Skip) lost that name; its input is then the step of the history committed last before it, if it can
+#' be shown to be its input, else NULL.
+#' @noRd
+workflowParentState <- function(manager, state, record) {
+    if (!identical(record$previous_state, state)) return(record$previous_state)
+    snapshot <- manager$.context$snapshot
+    names <- setdiff(as.character(unlist(snapshot$state_history)), c(state, "initial"))
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    own <- workflowStateCommittedAt(snapshot, state)
+    earlier <- at[!is.na(at) & at < own]
+    if (is.na(own) || !length(earlier)) return(NULL)
+    name <- names(earlier)[[which.max(xtfrm(earlier))]]
+    # It is taken only if the state was made from its table, or holds the same data (a copy), or names no source at all
+    # (a project saved by an earlier version). "Finalize QC" copies its input with the input's "made from" list, which
+    # does not name that input: only the same data counts for it.
+    made_from <- unlist(lapply(record$data$dependencies, function(reference) reference$entity_id))
+    if (!length(made_from) || !grepl("_qc_complete$", state) && isTRUE(snapshot$states[[name]]$entity_id %in% made_from) ||
+        identical(workflowLineRecord(manager, name)$data$components, record$data$components)) name
+}
+
+#' The state a Reset brought back: the run's start, which holds the same data as the Reset. A normalisation state is never
+#' a start; of the others, no later than the Reset, the one committed last (quality control ends on the same data twice).
+#' @noRd
+workflowResetSource <- function(manager, reset) {
+    snapshot <- manager$.context$snapshot
+    data <- workflowLineRecord(manager, reset)$data
+    if (is.null(data)) return(NULL)
+    normalised <- unlist(lapply(omicsDeclarationBindings(), omicNormStates), use.names = FALSE)
+    names <- setdiff(names(snapshot$states), c(reset, "initial", normalised))
+    names <- names[!grepl("_reset$", names)]
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    until <- workflowStateCommittedAt(snapshot, reset)
+    kept <- if (is.na(until)) seq_along(names) else which(is.na(at) | at <= until)
+    names <- names[kept][order(at[kept], decreasing = TRUE, method = "radix")]
+    for (name in names) if (identical(workflowLineRecord(manager, name)$data, data)) return(name)
+    NULL
+}
+
+#' The state of the head's line a diagnostics entry belongs to, or NULL: the diagnostics of a step a Reset undid are not
+#' those of the table. Diagnostics computed on the Reset state belong to the state it brought back.
+#' @param entry The head's `ruv_diagnostics` entry (`source`, `reference`).
+#' @noRd
+workflowRuvDiagnosticsState <- function(manager, entry) {
+    snapshot <- manager$.context$snapshot
+    line <- workflowLineHistory(manager)
+    for (state in names(snapshot$states)) {
+        if (!identical(snapshot$states[[state]]$entity_id, entry$source$entity_id)) next
+        if (isTRUE(grepl("_reset$", state))) state <- workflowResetSource(manager, state)
+        if (length(state) && state %in% line) return(state)
+    }
+    NULL
+}
+
 #' Whether an export's source is a state of the head's history (KIT-264): compared by the state's entity, never by its name,
 #' because a later run keeps the name `trx_ruvs` for a new entity. An export without a source entity is not current.
 #' @noRd
@@ -564,7 +752,8 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the analysis record needs an on-disk DIA owner", class = "saved_entity_scope")
     context <- manager$.context
     snapshot <- context$snapshot
-    history <- unlist(snapshot$state_history)
+    # Only the states that led to the head's table (a Reset leaves the steps it undid in the history).
+    history <- workflowLineHistory(manager)
     # KIT-216 (VAL-175): the current enrichment product, kept outside the history, is the last step, as when it was the
     # last history step; its input is the table it was made from. Its build joins the software block's builds.
     product <- diaEnrichmentProduct(manager)
@@ -624,6 +813,9 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (identical(previous, state) && i > 1L && snapshot$workflow_type %in% c("DIA", "DIA_LIMPA", "LFQ", "TMT") &&
             !all(c("normalized", "ruv_corrected") %in% history)) previous <- history[[i - 1L]]
         input <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id else NULL
+        # A step run after a Reset reads the table the Reset brought back.
+        if (isTRUE(grepl("_reset$", previous)) && !is.null(source <- workflowResetSource(manager, previous)))
+            input <- snapshot$states[[source]]$entity_id
         if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
         products <- lapply(unname(record$data$products %||% list()), function(product) {
             if (!isSavedWorkflowReference(product)) return(NULL)
@@ -830,6 +1022,14 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # VAL-1184 D4: the organism set on the import screen, only for a store that recorded one (never a NULL element).
     organism <- manager$.context$snapshot$organism
     if (length(organism)) record$organism <- organism
+    # A quality-control step that is not listed may still have been applied: it is named here and read as not recorded.
+    # The list is also there, empty, where the design is held but not listed: any other step was then not applied.
+    unrecorded <- workflowLineUnrecorded(manager)
+    if (length(unrecorded)) record$quality_control_note <- reportEarlierStepsNote()
+    if (length(unrecorded) || !any(grepl("_raw_data_s4$", history)) && !is.null(workflowLineWalk(manager)) &&
+        any(grepl("_raw_data_s4$", names(snapshot$states)))) {
+        record$quality_control_unrecorded <- as.list(unrecorded)
+    }
     record
 }
 
@@ -902,11 +1102,11 @@ workflowRecordRuvDiagnostics <- function(manager, snapshot) {
     section <- list()
     for (stage in c("before", "after")) for (part in c("cheap", "shuffle")) {
         entry <- snapshot$ruv_diagnostics[[stage]][[part]]
-        if (is.null(entry) || !workflowRecordExportIsCurrent(snapshot, entry)) next
+        name <- if (!is.null(entry)) workflowRuvDiagnosticsState(manager, entry)
+        if (is.null(name)) next
         product <- withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, entry$reference))
         kept <- ruvDiagnosticsRecordSection(product)
-        kept$state_name <- Find(function(state) identical(snapshot$states[[state]]$entity_id, entry$source$entity_id),
-            as.character(unlist(snapshot$state_history)))
+        kept$state_name <- name
         section[[stage]][[part]] <- kept
     }
     section
@@ -1761,7 +1961,9 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
 #' KIT-254 (owner's OD-1 (a), VAL-247): the statement a replay of a lipidomics or metabolomics record carries (DRAFT
 #' wording, docs/qa/workflow-execution/kit/kit-254/wording.md). Read from the record's steps, per omic prefix:
 #' - the filter applied more than once: a `<prefix>_pearson_selection` step whose input is not the result of the step
-#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply). The earlier threshold is
+#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply), or the skip step before it
+#'   reads the selection's own result: the history lists a state saved again at its latest commit, so the skip of the
+#'   earlier result stands before the later selection and names the table now held under that result's name. The earlier threshold is
 #'   not recorded, so the replay may differ from what was run: the second statement, and no other for that omic;
 #' - otherwise the skip step (`<prefix>_norm_complete`) directly after the selection: the skip was recorded on the
 #'   filtered table and the replay repeats both, so it names the samples left out of the design (from the replayed states
@@ -1782,7 +1984,9 @@ workflowReplayCorrelationStatement <- function(record, manager) {
         selections <- which(operations == paste0(binding$prefix, "_pearson_selection"))
         again <- Filter(function(i) {
             input <- as.character(unlist(steps[[i]]$input_entity_ids))
-            length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]))
+            length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]) ||
+                identical(operations[[i - 1L]], paste0(binding$prefix, "_norm_complete")) &&
+                    identical(as.character(unlist(steps[[i - 1L]]$input_entity_ids)), results[[i]]))
         }, selections)
         if (length(again)) {
             texts <- c(texts, paste0("The correlation filter was applied more than once in this record; only the last threshold (",
