@@ -301,7 +301,7 @@ for (omic in c("lipidomics", "metabolomics")) for (reset in c(FALSE, TRUE)) {
         project <- redo(TRUE)
         fresh <- redo(FALSE)
         # The integration input's lineage is read, as its callers read it, as far as the normalisation.
-        lineSame(project$owner, fresh$owner)
+        lineSame(project$owner, fresh$owner, paste0(project$prefix, c("_itsd_norm", "_qc_complete")))
         expect_length(readRuvDiagnosticsOfHead(project$owner)$after, 0L)
         # Each Undo gives the same table as in the project that never ran the first analysis.
         repeat {
