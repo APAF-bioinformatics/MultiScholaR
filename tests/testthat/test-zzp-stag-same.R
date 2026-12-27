@@ -1,0 +1,5 @@
+library(testthat)
+if (!exists("e2e_answer_start_again")) e2e_answer_start_again <- function(...) invisible(FALSE)
+source(testthat::test_path("zzp.R"), local = TRUE)
+test_that("RNA", zpSame(.uxn_rna(), "samerna"))
+test_that("LIPID", zpSame(.uxn_wide("lipidomics"), "samelipid"))
