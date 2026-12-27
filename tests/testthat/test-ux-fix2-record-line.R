@@ -22,15 +22,10 @@ lineSettings <- function(ruv = TRUE, k = 1L, itsd = TRUE, correlation = TRUE, de
     list(ruv = ruv, k = k, itsd = itsd, correlation = correlation, declared = declared)
 }
 
-# A project after quality control.
-lineProject <- function(omic, env = parent.frame()) {
-    lipid <- identical(omic, "lipidomics")
-    fixture <- (if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir(.local_envir = env))
-    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
-    prefix <- if (lipid) "lipid" else "metab"
+lineQc <- function(fixture, omic, prefix) {
     config <- fixture$workflow$config_list
     lineQuiet({
-        if (lipid) {
+        if (identical(omic, "lipidomics")) {
             runLipidReferenceIntensityFilter(fixture$owner, 1, 0.5, config, hydrate = FALSE)
             runLipidReferenceDuplicateResolution(fixture$owner, config, hydrate = FALSE)
         } else {
@@ -40,6 +35,15 @@ lineProject <- function(omic, env = parent.frame()) {
         commitWorkflowOmicsStoreStep(fixture$owner, paste0(prefix, "_qc_finalize"), paste0(prefix, "_qc_complete"), config,
             "QC processing complete - ready for normalization")
     })
+}
+
+# A project after quality control.
+lineProject <- function(omic, env = parent.frame()) {
+    lipid <- identical(omic, "lipidomics")
+    fixture <- (if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir(.local_envir = env))
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    prefix <- if (lipid) "lipid" else "metab"
+    lineQc(fixture, omic, prefix)
     c(fixture, list(omic = omic, prefix = prefix, start = getWorkflowStateReference(fixture$owner)))
 }
 
@@ -519,3 +523,143 @@ for (omic in c("lipidomics", "metabolomics")) {
         expect_identical(standards(), second)
     })
 }
+
+# ---- "Run Normalization" after each Undo ------------------------------------------------------------------------------
+
+# What the run rule says at the table in use, as the tab holds it after that run: NULL or the name of the start it takes,
+# else the refusal.
+lineRunRule <- function(owner, omic, data) {
+    tryCatch({
+        omicNormRunStart(omicGuiConfig(omic)$binding$binding, owner, data)
+        NA_character_
+    }, omic_norm_input_normalised = function(condition) conditionMessage(condition))
+}
+
+# After every Undo the run is accepted, or its refusal names Undo and a further Undo reaches a table where it is accepted.
+# Returns the numbers of the presses after which it was refused.
+lineRunAfterEachUndo <- function(owner, omic, data) {
+    refused <- integer()
+    presses <- 0L
+    while (!is.null(lineUndo(owner, omic))) {
+        presses <- presses + 1L
+        said <- lineRunRule(owner, omic, data)
+        if (!is.na(said)) {
+            refused <- c(refused, presses)
+            expect_match(said, "Undo last step", fixed = TRUE, info = paste("Undo", presses, "to", owner$current_state))
+        }
+    }
+    expect_true(is.na(lineRunRule(owner, omic, data)), info = paste("at the floor,", owner$current_state))
+    refused
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(name = "Reset", first = lineSettings(ruv = FALSE), correlation = TRUE),
+        list(name = "Reset after Skip", first = lineSettings(ruv = FALSE, correlation = FALSE), correlation = TRUE),
+        list(name = "Reset, then Skip", first = lineSettings(), correlation = FALSE))) {
+        test_that(sprintf("%s: Run Normalization works after each Undo (%s)", omic, case$name), {
+            skip_if_not(workflowOwnerCapable())
+            rerun <- function() {
+                project <- lineProject(omic)
+                lineRun(project, case$first)
+                lineReset(project)
+                data <- omicNormReactiveState()
+                # The tab records the table a run started from.
+                shiny::isolate(data$post_filter_obj <- getWorkflowStateReference(project$owner))
+                lineRun(project, lineSettings(correlation = case$correlation))
+                list(project = project, data = data)
+            }
+            # One Undo, then the run itself.
+            once <- rerun()
+            lineUndo(once$project$owner, omic)
+            start <- omicNormRunStart(omicGuiConfig(omic)$binding$binding, once$project$owner, once$data)
+            expect_identical(start, paste0(once$project$prefix, "_reset"))
+            selectWorkflowStateReference(once$project$owner, start)
+            lineRun(once$project, lineSettings(ruv = FALSE))
+            fresh <- lineProject(omic)
+            lineRun(fresh, lineSettings(ruv = FALSE))
+            lineSame(once$project$owner, fresh$owner, character())
+            # Every Undo: within the second run the run is always accepted.
+            every <- rerun()
+            steps <- which(as.character(unlist(every$project$owner$getHistory())) == paste0(every$project$prefix, "_reset"))
+            within <- length(unlist(every$project$owner$getHistory())) - steps
+            refused <- lineRunAfterEachUndo(every$project$owner, omic, every$data)
+            expect_identical(refused[refused <= within], integer())
+        })
+    }
+}
+
+test_that("transcriptomics: Run Normalization works after each Undo of a second run", {
+    skip_if_not_installed("edgeR")
+    corpus <- module_ci_trx_corpus()
+    project <- module_ci_trx_project(corpus)
+    data <- omicNormReactiveState()
+    borrowed$k264Run(project, data, borrowed$k264Legacy2, borrowed$k264Start())
+    kit172Quiet(shiny::isolate(resetTrxNormalisation(project$owner, data, project$workflow$config_list,
+        function(...) NULL, function(...) NULL, function(...) NULL)))
+    borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+    expect_identical(lineRunAfterEachUndo(project$owner, "transcriptomics", data), integer())
+})
+
+# ---- a changed design saved after a normalisation, without a Reset ----------------------------------------------------
+
+# A design save as the builder commits it: the design state is saved again and the later states are set aside
+# (`runOmicsDesignCommitNow`, `cutOmicsDesignHistory`).
+lineDesignSave <- function(owner, object, config, state) {
+    owner$saveState(state, object, config, "Design saved again")
+    cutOmicsDesignHistory(owner, state)
+}
+
+for (omic in c("lipidomics", "metabolomics")) for (reset in c(FALSE, TRUE)) {
+    test_that(sprintf("%s: a design saved after RUV%s leaves the old run out of the record", omic,
+        if (reset) " and a Reset" else ""), {
+        skip_if_not(workflowOwnerCapable())
+        redo <- function(first) {
+            project <- lineProject(omic)
+            prefix <- project$prefix
+            design <- paste0(prefix, "_raw_data_s4")
+            if (first) {
+                lineRun(project, lineSettings(declared = TRUE))
+                lineCompute(project)
+                if (reset) lineReset(project)
+                lineDesignSave(project$owner, project$object, project$workflow$config_list, design)
+                # Only the design's table and what came before it are left, as before the order of the history changed.
+                expect_identical(utils::tail(as.character(unlist(project$owner$getHistory())), 1L), design)
+                expect_false(any(grepl("normalized|ruv|correlation|log2|qc_complete", unlist(project$owner$getHistory()))))
+                expect_identical(vapply(buildWorkflowAnalysisRecord(project$owner)$steps,
+                    function(step) step$state, ""), as.character(unlist(project$owner$getHistory())))
+                expect_length(buildWorkflowAnalysisRecord(project$owner)$ruv_diagnostics, 0L)
+            } else {
+                lineDesignSave(project$owner, project$object, project$workflow$config_list, design)
+            }
+            lineQc(project, omic, prefix)
+            lineRun(project, lineSettings(ruv = FALSE, correlation = FALSE))
+            project
+        }
+        project <- redo(TRUE)
+        fresh <- redo(FALSE)
+        lineSame(project$owner, fresh$owner, character())
+        expect_length(readRuvDiagnosticsOfHead(project$owner)$after, 0L)
+        # Each Undo gives the same table as in the project that never ran the first analysis.
+        repeat {
+            marks <- lineUndo(project$owner, omic)
+            expect_identical(is.null(marks), is.null(lineUndo(fresh$owner, omic)))
+            expect_identical(project$owner$current_state, fresh$owner$current_state)
+            expect_identical(lineSteps(project$owner), lineSteps(fresh$owner), info = project$owner$current_state)
+            if (is.null(marks)) break
+        }
+    })
+}
+
+test_that("transcriptomics: a design saved after RUV leaves the old run out of the record", {
+    skip_if_not_installed("edgeR")
+    corpus <- module_ci_trx_corpus()
+    project <- module_ci_trx_project(corpus)
+    design <- getWorkflowStateReference(project$owner, "trx_raw_data_s4")
+    object <- withWorkflowStateScope(project$owner, function() project$owner$getState("trx_raw_data_s4"))
+    borrowed$k264Run(project, omicNormReactiveState(), borrowed$k264Design, borrowed$k264Start())
+    lineDesignSave(project$owner, object, list(), "trx_raw_data_s4")
+    history <- as.character(unlist(project$owner$getHistory()))
+    expect_identical(utils::tail(history, 1L), "trx_raw_data_s4")
+    expect_false("trx_ruvs" %in% history)
+    expect_identical(vapply(buildWorkflowAnalysisRecord(project$owner)$steps, function(step) step$state, ""), history)
+})

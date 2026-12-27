@@ -866,7 +866,8 @@ truncateDIAStepProvenance <- function(snapshot) {
 #' been computed from the table the run replaces. Their state records stay in the store. Every other route and state:
 #' `history` as it is.
 #' Lipidomics, metabolomics and transcriptomics: a state saved again takes the end of the history, because its name now
-#' holds the new table, so that "Undo last step" goes back in the order the steps were done.
+#' holds the new table, so that "Undo last step" goes back in the order the steps were done. The design state keeps its
+#' place: a changed design cuts the history there (`cutOmicsDesignHistory`), which sets the earlier design's steps aside.
 #' @param workflow_type The owner's workflow type.
 #' A Q-value filter commit keeps the imported table and itself (G1-32).
 #' @param history The history after the legacy commit rule (a name is added only when new).
@@ -882,7 +883,7 @@ workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
             return(if (is.list(history)) as.list(kept) else kept)
         }
     }
-    if (isTRUE(workflow_type %in% toupper(omicsWorkflowTypes()))) {
+    if (isTRUE(workflow_type %in% toupper(omicsWorkflowTypes())) && !grepl("_raw_data_s4$", state_name)) {
         kept <- c(setdiff(as.character(unlist(history)), state_name), state_name)
         return(if (is.list(history)) as.list(kept) else kept)
     }
