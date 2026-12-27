@@ -54,3 +54,11 @@ zoRenew <- function(fam, tag) { a <- zoSet(fam, tag); zoFirst(a); with(a, {
   part("7", { d <- start("ZALABthird"); load(d, "7. the file renewed first, in a new project", one); fig("7."); ran(d, "7. Run"); t <- tabs(); k <- intersect(names(t), names(t2)); say("** TABLES of the renewed file in a new project: same ", sum(t[k] == t2[k]), " of ", length(t2)) })
   part("8", { d <- start("ZALABfresh"); load(d, "8. the file left by the failed renewal, in a new project", two); say("   the da folder and the volcano folder there: ", paste(list.files(p$da_output_dir), collapse = ", "), " // ", paste(list.files(file.path(p$publication_graphs_dir, "Volcano_Plots")), collapse = ", ")); ran(d, "8. Run"); copy(d, "8. Copy") })
 }); expect_true(TRUE) }
+
+zoLate <- function(fam, tag) { a <- zoSet(fam, tag); zoFirst(a); with(a, {
+  x1 <- saved(d, "1. the first analysis")
+  part("2", { go(d, "da"); set(d, 0.02, 0.4, "storey", "~0+group"); f <- parquet(); n <- file.size(f); say("   table sizes: ", paste(sort(n), collapse = " ")); f <- f[n > 12000]; Sys.chmod(f, "0000"); say("   tables that cannot be read: ", sum(file.access(f, 4L) != 0L), " of ", length(n)); ran(d, "2. a Run that fails while it calculates"); Sys.chmod(f, "0644"); x2 <- saved(d, "2. after it"); unlike(x1, x2, "before (<) and after a failed calculation (>)"); act(d, "copy"); say("   DA page status: ", substr(txt(d, id("da", "da_status")), 1, 300)) })
+  part("3", { d <- start("ZALABbefore", TRUE); load(d, "3. reopened after the failure"); x3 <- saved(d, "3. reopened after the failure"); act(d, "copy"); go(d, "da"); set(d, 0.05, 0, "bh", "~ 0 + group"); ran(d, "3. Run again"); x3 <- saved(d, "3. after the repeated Run"); act(d, "copy") })
+  part("4", { lists(d, list(pair, rev(pair)), "4. both directions"); go(d, "da"); set(d, 0.2, 0.1, "bh"); ran(d, "4. Run"); saved(d, "4. both directions, other cutoffs"); lists(d, B, "4. one direction"); go(d, "da"); set(d, 0.01, 0.5, "storey"); ran(d, "4. Run"); saved(d, "4. one direction after two") })
+  part("5", { zaOwn(self); go(d, "summary"); act(d, "save"); l <- act(d, "copy"); say("   -- the dialog stays open while the normalisation is reset --"); reset(d, "5. behind the dialog"); go(d, "summary"); say("   dialog still there: ", nzchar(dialog(d)$text)); s1 <- snap(); press(d); changed(s1, snap(), "by the stale dialog") })
+}); expect_true(TRUE) }
