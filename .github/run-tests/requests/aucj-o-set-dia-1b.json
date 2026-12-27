@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the older-files follow-ups, 84fa9a63a; synthetic data",
+  "label": "aucj-o-set-dia-1b",
+  "package_commit": "6ada9970f25d0dafb7f78d31908242fa70f51cb8",
+  "tests": [
+    "test-zzo-set-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
