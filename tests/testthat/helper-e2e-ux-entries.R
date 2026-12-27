@@ -316,10 +316,13 @@
     cat("\n----", omic, by, first, "first; after the second import the page offers:", runs, "\n")
     expect_identical("KO_3" %in% runs, identical(first, "fewer"))
     if (identical(first, "all")) {
-      said <- app$save()
-      cat("\n---- Save says:", said, "\n")
-      expect_false(grepl("absent from", said, fixed = TRUE), info = said)
-      expect_false("KO_3" %in% names(.uxe_design_on_disk(app)))
+      # The page started again with the chosen samples: the groups are entered and saved as on any new table.
+      first <- "fewer"
+      design(driver, lane, timeout = 180000L)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+      Sys.sleep(5)
+      cat("\n---- after assigning and saving:", app$said(), "\n")
+      expect_identical(sort(names(.uxe_design_on_disk(app))), c("KO_1", "KO_2", "WT_1", "WT_2", "WT_3"))
     }
   })
 }
