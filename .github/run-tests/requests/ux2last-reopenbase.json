@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: the same reopen journeys on the branch start, to compare; synthetic data",
+  "label": "ux2last-reopenbase",
+  "package_commit": "bf0c110f6149d2cefe15c812f566014089d40748",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
