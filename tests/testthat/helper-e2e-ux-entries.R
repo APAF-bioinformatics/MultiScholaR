@@ -72,10 +72,15 @@
         Sys.sleep(0.5)
       }
     }
+    # Messages close by themselves: they are collected as they appear.
+    driver$get_js(paste0("window.__seen=[]; if (!window.__watch) { window.__watch=new MutationObserver(function(){",
+      "document.querySelectorAll('.shiny-notification, .modal-body').forEach(function(e){var t=e.textContent.trim();",
+      "if (t && window.__seen.indexOf(t)<0) window.__seen.push(t);});});",
+      "window.__watch.observe(document.body,{childList:true,subtree:true,characterData:true}); } true"))
     e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
     Sys.sleep(8)
     e2e_wait_for_idle(driver, timeout = 600000L)
-    said <- app$said()
+    said <- as.character(driver$get_js("window.__seen.join(' | ')"))
     cat("\n---- ", omic, " load ", if (is.null(file)) "(no file)" else basename(file), " said: ", said, "\n", sep = "")
     said
   }

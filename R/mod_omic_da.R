@@ -1280,7 +1280,7 @@ daSessionUnsavedText <- function(session, omic_type) {
 #' @noRd
 daSessionWindowHoldsWork <- function(session, workflowData, results, omic_type) {
     manager <- shiny::isolate(workflowData$state_manager)
-    !is.null(results) || inherits(manager, "DIAStateAdapter") &&
+    !is.null(results) || inherits(manager, "DIAStateAdapter") && is.function(manager$getHistory) &&
         length(setdiff(unlist(manager$getHistory()), "initial")) > 0L ||
         !is.null(daSessionUnsavedText(session, omic_type))
 }
