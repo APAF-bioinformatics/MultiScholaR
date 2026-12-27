@@ -1,0 +1,37 @@
+{
+  "requested_by": "repeat-run nits: independent audit, synthetic app runs with stopped steps",
+  "label": "auditrep y2-limpa-l5",
+  "package_commit": "cfb755101261ab9b67396b2a92cd624f34c75193",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "prot_dia_limpa",
+        "line-d.groups_all_features.1,D,R,W.d.groups_all_features.2,K.v.2,D-d.groups_all_features.2,D-panel-managed"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/limpa-l5"
+      },
+      "out": "ux-out/limpa-l5",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,37 @@
+{
+  "requested_by": "repeat-run nits: independent audit, synthetic app runs with stopped steps",
+  "label": "auditrep y2-lfq-p2",
+  "package_commit": "cfb755101261ab9b67396b2a92cd624f34c75193",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "prot_lfq",
+        "line-m.cyclicloess+d.groups_all_features.1,D,C.t.auto,K.c.3,F,D,C.t.1,F,C.t.0.5,F,D-m.cyclicloess+d.groups_all_features.1,D-panel-managed"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/lfq-p2"
+      },
+      "out": "ux-out/lfq-p2",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
