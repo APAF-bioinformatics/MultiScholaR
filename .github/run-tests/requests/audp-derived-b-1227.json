@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audp-derived-b-1227",
+  "label": "audp-derived-b-1227",
+  "package_commit": "a3223376736701f11001c8f009da6662781ff0fa",
+  "base_commit": "671cdb6a4c0f69df8d579b4142dd0738a7cf4be0",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-p-derived.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
