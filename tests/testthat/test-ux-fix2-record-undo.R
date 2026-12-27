@@ -156,7 +156,8 @@ test_that("label-free: Undo after a Reset and a second run goes back one step at
 
 # KNOWN, not repaired here: step settings are kept by state name. After a second run that skips the filter, Undo past the
 # whole second run reaches the first run's filtered table, whose normalisation names now hold the second run: the record
-# leaves those steps out rather than give the second run's settings.
+# leaves those steps out rather than give the second run's settings, and Save, Copy and Report refuse, since a report
+# without them would say they were not applied.
 for (omic in c("lipidomics", "metabolomics")) {
     test_that(sprintf("KNOWN %s: Undo back to an earlier run's filtered table gives no other run's standards", omic), {
         skip_if_not(workflowOwnerCapable())
@@ -173,6 +174,8 @@ for (omic in c("lipidomics", "metabolomics")) {
             !is.null(lineUndo(project$owner, omic))) NULL
         expect_identical(project$owner$current_state, paste0(prefix, "_correlation_filtered"))
         expect_null(standards())
+        expect_error(assertWorkflowSummaryDaCurrent(project$workflow, omic, project$paths),
+            class = "workflow_line_unknown")
     })
 }
 

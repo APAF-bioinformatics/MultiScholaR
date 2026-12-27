@@ -1,6 +1,7 @@
 # The property, on sequences of actions rather than named routes: the analysis record never lists a step that did not make
-# the table in use. What made each table is kept here, beside the app: an action that commits a table adds it to what
-# made its input. This is a sample; it does not test that no step is left out (a known limit).
+# the table in use, and Save, Copy and Report refuse a completed run exactly when a normalisation step that made it is
+# not listed. What made each table is kept here, beside the app: an action that commits a table adds it to what made its
+# input. This is a sample; a left-out quality-control step is a known limit and is not refused.
 library(testthat)
 
 propertyEnv <- new.env(parent = globalenv())
@@ -18,6 +19,7 @@ propertyModel <- function(owner) {
     model <- new.env()
     model$made <- list()
     model$same <- list()
+    model$norm <- character()
     head <- propertyHead(owner)
     model$made[[head]] <- head
     model
@@ -32,6 +34,10 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
+    if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
+    missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
+        listed)
+    expect_identical(workflowLineUnknown(owner), length(missing) > 0L, info = paste(done, collapse = " "))
 }
 
 # A project at its saved design.
@@ -50,10 +56,11 @@ propertyAct <- function(project, model, action) {
     name <- if (identical(project$omic, "lipidomics")) "Lipid" else "Metab"
     step <- function(what, ...) get(sprintf("run%sReference%s", name, what))(owner, ...)
     at <- sub(paste0("^", prefix, "_"), "", owner$current_state)
-    commit <- function(expr) {
+    commit <- function(expr, normalisation = FALSE) {
         input <- propertyHead(owner)
         lineQuiet(expr)
         propertyAdd(model, propertyHead(owner), input)
+        if (normalisation) model$norm <- c(model$norm, propertyHead(owner))
     }
     store <- function(operation, state) commitWorkflowOmicsStoreStep(owner, paste0(prefix, "_", operation),
         paste0(prefix, "_", state), config, state)
@@ -65,14 +72,14 @@ propertyAct <- function(project, model, action) {
         F = if (at %in% before_run) commit(store("qc_finalize", "qc_complete")) else return(FALSE),
         N = if (at %in% before_run) {
             model$start <- getWorkflowStateReference(owner)
-            commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE))
-            commit(step("Log2", 1, config, hydrate = FALSE))
-            commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE))
+            commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE), TRUE)
+            commit(step("Log2", 1, config, hydrate = FALSE), TRUE)
+            commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE), TRUE)
         } else return(FALSE),
         R = if (identical(at, "normalized")) commit(step("Ruv", list(ruv_design = "groups_all_features",
             ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config,
-            hydrate = FALSE)) else return(FALSE),
-        C = if (at %in% normalised) commit(step("Correlation", "group", 0.5, config, hydrate = FALSE)) else return(FALSE),
+            hydrate = FALSE), TRUE) else return(FALSE),
+        C = if (at %in% normalised) commit(step("Correlation", "group", 0.5, config, hydrate = FALSE), TRUE) else return(FALSE),
         S = if (at %in% normalised) commit(store("norm_complete", "norm_complete")) else return(FALSE),
         A = if (at %in% c("correlation_filtered", "norm_complete")) {
             input <- propertyHead(owner)
@@ -109,7 +116,8 @@ propertySequences <- function(letters_drawn, drawn, length_drawn) {
 propertySplit <- function(sequences) lapply(sequences, function(text) strsplit(text, " ")[[1L]])
 
 lipidSequences <- c(propertySplit(c("I D F N R C A Z D F D F N S A", "D F N R S A Z I D I N S U U U N C",
-    "I F N R C U U Z D F N S A X D F N C A")),
+    "I F N R C U U Z D F N S A X D F N C A",
+    "F N C A Z N S U U U U U U")),
     propertySequences(c("I", "D", "F", "N", "R", "C", "S", "A", "Z", "U", "X"), 3L, 40L))
 
 for (omic in c("lipidomics", "metabolomics")) {
@@ -158,6 +166,7 @@ test_that("transcriptomics: no sequence of actions records a step that did not m
                     borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
                     start <- shiny::isolate(data$post_filter_obj)$entity_id
                     propertyAdd(model, propertyHead(owner), start)
+                    model$norm <- c(model$norm, propertyHead(owner))
                     TRUE
                 },
                 Z = if (!is.null(shiny::isolate(data$post_filter_obj)) && !identical(at, "trx_reset") &&
