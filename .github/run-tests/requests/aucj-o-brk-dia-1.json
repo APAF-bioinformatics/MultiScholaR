@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the older-files follow-ups, 84fa9a63a; synthetic data",
+  "label": "aucj-o-brk-dia-1",
+  "package_commit": "6b36d13bb87586e5459d04b2e1a294f53a9bdc51",
+  "tests": [
+    "test-zzo-brk-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
