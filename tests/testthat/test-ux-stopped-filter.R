@@ -225,3 +225,82 @@ for (type in c("DIA", "LFQ")) local({
     expect_match(result$refusal, "Apply or skip the correlation filter again on the Normalization tab", fixed = TRUE)
   })
 })
+
+# The window's own project loaded over the tab, as "Load session" does; the bus signals the tab by an active binding.
+usfSignal <- function(make) function(envir) {
+  fixture <- make(envir)
+  signal <- shiny::reactiveVal(NULL)
+  makeActiveBinding("native_session_restored", function(value) if (missing(value)) signal() else signal(value),
+    fixture$workflow)
+  fixture
+}
+
+usfArchive <- function(fixture) {
+  protNormCoreQuiet(shiny::isolate(fixture$workflow$export_session_for_copy()))
+  source_dir <- fixture$manager$.context$experiment_paths$source_dir
+  file.path(source_dir, jsonlite::read_json(file.path(source_dir, "filtered_session_latest.json"))$archive)
+}
+
+usfLoad <- function(fixture, archive, replace = TRUE) {
+  paths <- fixture$workflow$state_manager$.context$experiment_paths
+  session <- shiny::getDefaultReactiveDomain()
+  imported <- protNormCoreQuiet(openDIANativeSession(archive, paths$source_dir))
+  protNormCoreQuiet(shiny::isolate(adoptDIANativeSession(imported, fixture$workflow, session, paths$source_dir, paths,
+    replace = replace)))
+  session$flushReact()
+  for (i in seq_len(40L)) session$elapse(100)
+}
+
+for (type in c("DIA_LIMPA", "LFQ")) local({
+  type <- type
+  limpa <- identical(type, "DIA_LIMPA")
+  test_that(paste(type, "a load after a stopped filter empties the summaries; a load that is not made leaves them"), {
+    skip_if_not(workflowOwnerCapable())
+    result <- usfDrive(make = usfSignal(if (limpa) protNormW1LimpaOwner else protNormCoreOwner),
+      type = if (!limpa) type, managed = FALSE, steps = function(press, seen) {
+        do.call(press, c("run_normalization", if (!limpa) list(ruv_mode = "skip")))
+        press("apply_correlation_filter")
+        if (limpa) press("apply_ruv_covariates")
+        archive <- usfArchive(seen$fixture)
+        threshold <- usfThreshold(list(manager = seen$fixture$manager))
+        seen$break_figures()
+        press("apply_correlation_filter", min_pearson_correlation_threshold = threshold)
+        seen$mend()
+        texts <- function() c(seen$correlation_text(), if (limpa) seen$ruv_text())
+        seen$stopped <- texts()
+        seen$not_made <- tryCatch({
+          usfLoad(seen$fixture, archive, replace = FALSE)
+          "loaded"
+        }, error = function(e) class(e)[[1L]])
+        seen$kept <- texts()
+        usfLoad(seen$fixture, archive)
+        seen$loaded <- texts()
+      })
+    expect_identical(result$stopped[[1L]], usfStoppedText)
+    expect_identical(result$not_made, "prot_session_confirm")
+    expect_identical(result$kept, result$stopped)
+    expect_identical(result$loaded, c("", if (limpa) ""))
+  })
+})
+
+test_that("on DIA with limpa, Compute after a load does not bring back the earlier filter's summary", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormW1LimpaOwner), managed = FALSE, steps = function(press, seen) {
+    press("run_normalization")
+    press("apply_correlation_filter")
+    press("apply_ruv_covariates")
+    archive <- usfArchive(seen$fixture)
+    press("run_normalization")
+    press("apply_correlation_filter", min_pearson_correlation_threshold =
+      usfThreshold(list(manager = seen$fixture$manager)))
+    usfLoad(seen$fixture, archive)
+    seen$loaded <- seen$correlation_text()
+    seen$count <- length(seen$log$notes)
+    press("apply_ruv_covariates")
+    seen$computed <- seen$correlation_text()
+    seen$ruv <- seen$ruv_text()
+  })
+  expect_identical(result$loaded, "")
+  expect_identical(result$computed, "")
+  expect_match(result$ruv, "RUV-III covariates appended", fixed = TRUE)
+})
