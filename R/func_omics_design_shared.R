@@ -1310,7 +1310,7 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
 #' @noRd
 omicsDesignNumberMissing <- function(replicates) {
     number <- trimws(as.character(replicates))
-    is.na(number) | number %in% c("", "NA", "NaN", "N/A", "-")
+    is.na(number) | tolower(number) %in% c("", "na", "nan", "n/a", "-")
 }
 
 #' The runs that would be joined only because their replicate number is missing: two or more ordinary samples (not
@@ -1367,11 +1367,11 @@ omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
     sprintf(if (isTRUE(adopted)) {
         paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample. This saved",
             "session holds no imported data: import your data again on the Setup & Import tab, give each run its replicate",
-            "number on the Design page or set its sample type to pooled or QC, save the design, and run Quality Control,",
+            "number on the Design page, save the design, and run Quality Control,",
             "Normalisation and the later steps.")
     } else {
         paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
-            "replicate number on the Design page or set their sample type to pooled or QC, save the design, and run Quality",
+            "replicate number on the Design page, save the design, and run Quality",
             "Control, Normalisation and the later steps again.")
     }, paste(runs, collapse = ", "))
 }
@@ -1425,8 +1425,7 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
     unnumbered <- omicsDesignMissingNumberRuns(designMatrixFinal)
     if (length(unnumbered)) {
         return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
-            "sample. Give each its replicate number on the Design page or in the design file, or set their sample type to",
-            "pooled or QC."),
+            "sample. Give each its replicate number on the Design page or in the design file."),
             paste(unnumbered, collapse = ", ")))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)

@@ -15,8 +15,7 @@ missingNumberRefused <- function(design) MultiScholaR:::omicsDesignSaveRefusal(d
 test_that("runs that would be joined for want of a number are refused and named", {
   refusal <- missingNumberRefused(missingNumberDesign(c(NA, NA, NA, NA, 1:4)))
   expect_identical(refusal, paste("Runs s1, s2, s3, s4 have no replicate number, so runs of the same group would be",
-    "analysed as one sample. Give each its replicate number on the Design page or in the design file, or set their sample",
-    "type to pooled or QC."))
+    "analysed as one sample. Give each its replicate number on the Design page or in the design file."))
   expect_match(missingNumberRefused(missingNumberDesign(c("", "", 3, 4, 1:4))), "Runs s1, s2 have no replicate number")
   # marked in two steps, then emptied
   expect_match(missingNumberRefused(missingNumberDesign(c(NA, NA, NA, NA, 1:4), tech_reps = c(1, 2, 1, 2, NA, NA, NA, NA))),
@@ -29,7 +28,7 @@ test_that("no number in any group is refused too", {
 })
 
 test_that("a number written as NaN, N/A, a dash or nothing is a missing number", {
-  for (written in c("NaN", "N/A", "-", "", " ")) {
+  for (written in c("NaN", "N/A", "-", "", " ", "na", "n/a", "Na", "N/a")) {
     expect_match(missingNumberRefused(missingNumberDesign(c(written, written, 3, 4, 1:4))),
       "Runs s1, s2 have no replicate number", fixed = TRUE, info = sprintf("'%s'", written))
   }
@@ -38,9 +37,10 @@ test_that("a number written as NaN, N/A, a dash or nothing is a missing number",
 
 test_that("the peptide replicate filter names the runs that have no number", {
   design <- data.frame(Run = c("s1", "s2", "pool1"), replicates = c(1L, 2L, NA))
-  expect_error(MultiScholaR:::.validatePeptideRunDesign(data.frame(Run = design$Run), design, "Run", "Run", "replicates",
-    "filter"), paste("filter: design replicate-group identity is missing for runs pool1. Give each a replicate number",
-    "on the Design page, save the design, and run Quality Control again."), fixed = TRUE)
+  refusal <- tryCatch(MultiScholaR:::.validatePeptideRunDesign(data.frame(Run = design$Run), design, "Run", "Run",
+    "replicates", "removePeptidesWithOnlyOneReplicateHelper"), error = conditionMessage)
+  expect_identical(refusal, paste("design replicate-group identity is missing for runs pool1. Give each a replicate",
+    "number on the Design page, save the design, and run Quality Control again."))
 })
 
 test_that("a missing number that joins nothing is accepted", {
@@ -123,4 +123,20 @@ test_that("a transcriptomics folder import never sums runs for want of a number"
     fixed = TRUE)
   expect_length(emptied$target$workflow$state_manager$getHistory(), 1L)
   expect_null(emptied$target$workflow$design_matrix)
+})
+
+test_that("a proteomics folder whose design file has no replicates column is refused by the column's name", {
+  folder <- withr::local_tempdir()
+  utils::write.table(data.frame(Run = c("s1", "s2"), group = c("KO", "WT")), file.path(folder, "design_matrix.tab"),
+    sep = "\t", quote = FALSE, row.names = FALSE)
+  writeLines("", file.path(folder, "config.ini"))
+  bus <- new.env()
+  testthat::local_mocked_bindings(readProtDesignSavedWorkflowType = function(...) "LFQ",
+    readOmicsDesignFolderFormula = function(...) NULL, setOmicsDesignFormula = function(config, ...) config,
+    .package = "MultiScholaR")
+  expect_error(suppressMessages(MultiScholaR:::loadProtDesignImportedConfigAndTables(bus, list(source_dir = folder),
+    file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"),
+    file.path(folder, "contrast_strings.tab"), readConfig = function(...) list(globalParameters = list()),
+    showNotification = function(...) NULL)), paste("Invalid proteomics design import: design_matrix.tab has no column",
+    "named replicates. Add it, or save the design again in MultiScholaR and import that folder."), fixed = TRUE)
 })
