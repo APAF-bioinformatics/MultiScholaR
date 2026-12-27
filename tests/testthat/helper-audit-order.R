@@ -23,7 +23,7 @@ aoAvgP <- function(X, design, block) {
 aoRatio <- function(a, b) { r <- pmax(a / b, b / a); max(c(1, r[is.finite(r)])) - 1 }
 aoBH <- function(p) sum(stats::p.adjust(p, "BH") < 0.05, na.rm = TRUE)
 aoRun <- function(prot, inv, type, norm_method, mode, extra, shuffle, env = parent.frame()) {
-    prot$kit225Settings <- function(m) c(list(norm_method = norm_method, ruv_mode = m, ruv_percentage = 50, ruv_k = 1, color_variable = "group"), extra)
+    prot$kit225Settings <- function(m) c(list(norm_method = norm_method, ruv_mode = mode, ruv_percentage = 50, ruv_k = 1, color_variable = "group"), extra)
     environment(prot$kit225Settings) <- environment()
     aoSeen$fits <- list()
     inner <- getFromNamespace("fitProtDaBaseModel", "MultiScholaR")
