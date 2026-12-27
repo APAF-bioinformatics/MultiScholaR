@@ -547,29 +547,31 @@ workflowLineWalk <- function(manager) {
     list(line = line, unfound = unfound, resets = resets, again = again)
 }
 
-#' Whether the steps before the table in use cannot all be identified: after a Reset the walk did not reach the saved
-#' design; without one, only on the positive evidence that a source was saved again (a step pressed again). A table
-#' adopted from a session file starts its own history, so a walk that ends there is not counted.
+#' The quality-control steps that may have made the table in use and are not listed: saved in this project since the
+#' current design, and before a line that reaches neither the design nor a table adopted from a session file. Where the
+#' line does reach one, an unlisted step was undone, unless the line's records were made from its table: a step pressed
+#' again onto itself hides what was between from the walk. "Finalize QC" only copies a table and is not counted.
+#' @return State names; none for a route whose history is its line.
 #' @noRd
-workflowLineIncomplete <- function(manager) {
-    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+workflowLineUnrecorded <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(character())
     walk <- workflowLineWalk(manager)
-    if (is.null(walk)) return(FALSE)
-    if (workflowLineUnlistedSource(manager, walk$line)) return(TRUE)
-    if (!length(walk$resets)) return(walk$again)
-    if (!length(walk$line)) return(TRUE)
-    !grepl("_raw_data_s4$", walk$line[[1L]]) && !omicNormAdopted(manager, walk$line[[1L]])
-}
-
-#' Whether the line's records were made from the table of a quality-control step the record does not list: a step
-#' pressed again onto itself hides what was between from the walk, but not from the tables it was made from.
-#' @noRd
-workflowLineUnlistedSource <- function(manager, line) {
-    if (!length(line) || omicNormAdopted(manager, line[[length(line)]])) return(FALSE)
+    if (is.null(walk)) return(character())
+    snapshot <- manager$.context$snapshot
+    steps <- c(unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic)))),
+        paste0(vapply(omicsDeclarationBindings(), function(binding) binding$prefix, character(1)), "_samples_removed"))
+    unlisted <- setdiff(intersect(steps, names(snapshot$states)), workflowLineHistory(manager))
+    design <- grep("_raw_data_s4$", names(snapshot$states), value = TRUE)
+    if (length(design)) {
+        since <- max(vapply(design, function(state) workflowStateCommittedAt(snapshot, state), character(1)))
+        unlisted <- Filter(function(state) !isTRUE(workflowStateCommittedAt(snapshot, state) < since), unlisted)
+    }
+    line <- walk$line
+    if (!length(line) || !grepl("_raw_data_s4$", line[[1L]]) && !omicNormAdopted(manager, line[[1L]])) return(unlisted)
+    if (omicNormAdopted(manager, line[[length(line)]])) return(character())
     made_from <- unlist(lapply(line, function(name) vapply(workflowLineRecord(manager, name)$data$dependencies,
         function(reference) as.character(reference$identity$parameters %||% NA_character_)[[1L]], "")))
-    steps <- unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic))))
-    length(setdiff(intersect(made_from, steps), workflowLineHistory(manager))) > 0L
+    intersect(unlisted, made_from)
 }
 
 #' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
@@ -626,9 +628,10 @@ workflowParentState <- function(manager, state, record) {
     if (is.na(own) || !length(earlier)) return(NULL)
     name <- names(earlier)[[which.max(xtfrm(earlier))]]
     # It is taken only if the state was made from its table, or holds the same data (a copy), or names no source at all
-    # (a project saved by an earlier version).
+    # (a project saved by an earlier version). "Finalize QC" copies its input with the input's "made from" list, which
+    # does not name that input: only the same data counts for it.
     made_from <- unlist(lapply(record$data$dependencies, function(reference) reference$entity_id))
-    if (!length(made_from) || isTRUE(snapshot$states[[name]]$entity_id %in% made_from) ||
+    if (!length(made_from) || !grepl("_qc_complete$", state) && isTRUE(snapshot$states[[name]]$entity_id %in% made_from) ||
         identical(workflowLineRecord(manager, name)$data$components, record$data$components)) name
 }
 
@@ -1013,8 +1016,14 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # VAL-1184 D4: the organism set on the import screen, only for a store that recorded one (never a NULL element).
     organism <- manager$.context$snapshot$organism
     if (length(organism)) record$organism <- organism
-    # A step that is not listed may still have been applied: said in place of "was not applied" (no field otherwise).
-    if (workflowLineIncomplete(manager)) record$quality_control_note <- reportEarlierStepsNote()
+    # A quality-control step that is not listed may still have been applied: it is named here and read as not recorded.
+    # The list is also there, empty, where the design is held but not listed: any other step was then not applied.
+    unrecorded <- workflowLineUnrecorded(manager)
+    if (length(unrecorded)) record$quality_control_note <- reportEarlierStepsNote()
+    if (length(unrecorded) || !any(grepl("_raw_data_s4$", history)) && !is.null(workflowLineWalk(manager)) &&
+        any(grepl("_raw_data_s4$", names(snapshot$states)))) {
+        record$quality_control_unrecorded <- as.list(unrecorded)
+    }
     record
 }
 

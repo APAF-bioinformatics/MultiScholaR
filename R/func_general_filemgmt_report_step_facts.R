@@ -15,7 +15,7 @@ reportEarlierStepsNote <- function() paste("Some earlier quality control steps a
 #' @return `list(complete, steps, states, resources, note, unnamed)`: `complete` is TRUE when the record's history starts
 #'   at the import or design step, so that a missing step is a step that was not applied; `resources` are the recorded
 #'   queries to outside services; `note` is the record's sentence on quality-control steps it cannot name, else NULL;
-#'   `unnamed` are the states such a step would have saved (none without the note).
+#'   `unnamed` are the states of those steps (none without the note).
 #' @noRd
 reportStepFacts <- function(source_dir) {
     path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
@@ -24,14 +24,12 @@ reportStepFacts <- function(source_dir) {
     }
     steps <- record$steps %||% list()
     states <- vapply(steps, function(step) as.character(step$state %||% ""), character(1))
-    complete <- any(states %in% c("raw_data_s4", "protein_s4_initial") | grepl("(^|_)design_builder$",
-        vapply(steps, function(step) as.character(step$operation %||% ""), character(1))))
+    # `quality_control_unrecorded` is written only for a project that holds its design: every step not in it and not
+    # listed was not applied.
+    complete <- !is.null(record$quality_control_unrecorded) || any(states %in% c("raw_data_s4", "protein_s4_initial") |
+        grepl("(^|_)design_builder$", vapply(steps, function(step) as.character(step$operation %||% ""), character(1))))
     note <- record$quality_control_note
-    # The note is about quality control only: a normalisation step that cannot be identified refuses the report instead,
-    # so one that is not listed was not applied.
-    unnamed <- if (!is.null(note)) {
-        unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic))))
-    }
+    unnamed <- unlist(record$quality_control_unrecorded)
     list(complete = complete, steps = steps, states = states, resources = record$external_resources %||% list(),
         note = note, unnamed = unnamed)
 }
