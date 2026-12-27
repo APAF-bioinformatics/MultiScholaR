@@ -167,7 +167,8 @@ signalOmicsDesignRestored <- function(signal, workflowData, formula = NULL) {
   design <- shiny::isolate(workflowData$design_matrix)
   if (!is.function(signal) || !is.data.frame(design)) return(invisible(NULL))
   signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L, restore = TRUE, design_matrix = design,
-    contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), formula = formula))
+    contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), formula = formula,
+    group_order = shiny::isolate(omicsDesignRecordedGroupOrder(workflowData))))
   invisible(NULL)
 }
 
@@ -204,7 +205,9 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   }
   if (is.null(held) && is.environment(state$shown_tables)) state$shown_tables$key <- NULL
   if (!is.null(held)) {
-    if (entered && !isTRUE(adapter$load_replaces)) return(invisible(FALSE))
+    # A page that lists the loaded design already is left as it is.
+    if (entered && (!isTRUE(adapter$load_replaces) || !omicsDesignUnsavedEntries(state, saved))) return(invisible(FALSE))
+    saved$group_order <- loaded$group_order
     if (entered && is.function(state$snapshots)) state$snapshots(list())
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
