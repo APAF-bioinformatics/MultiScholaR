@@ -15,7 +15,8 @@ missingNumberRefused <- function(design) MultiScholaR:::omicsDesignSaveRefusal(d
 test_that("runs that would be joined for want of a number are refused and named", {
   refusal <- missingNumberRefused(missingNumberDesign(c(NA, NA, NA, NA, 1:4)))
   expect_identical(refusal, paste("Runs s1, s2, s3, s4 have no replicate number, so runs of the same group would be",
-    "analysed as one sample. Give each its replicate number on the Design page or in the design file."))
+    "analysed as one sample. Give each its replicate number on the Design page or in the design file, or set their sample",
+    "type to pooled or QC."))
   expect_match(missingNumberRefused(missingNumberDesign(c("", "", 3, 4, 1:4))), "Runs s1, s2 have no replicate number")
   # marked in two steps, then emptied
   expect_match(missingNumberRefused(missingNumberDesign(c(NA, NA, NA, NA, 1:4), tech_reps = c(1, 2, 1, 2, NA, NA, NA, NA))),

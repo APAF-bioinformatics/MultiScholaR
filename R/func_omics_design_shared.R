@@ -1363,7 +1363,7 @@ omicsMissingNumberRefusal <- function(state) {
     runs <- omicsDesignMissingNumberRuns(design)
     if (!length(runs)) return(NULL)
     sprintf(paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
-        "replicate number on the Design page, save the design, and run Quality",
+        "replicate number on the Design page or set their sample type to pooled or QC, save the design, and run Quality",
         "Control, Normalisation and the later steps again."),
         paste(runs, collapse = ", "))
 }
@@ -1416,7 +1416,8 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
     unnumbered <- omicsDesignMissingNumberRuns(designMatrixFinal)
     if (length(unnumbered)) {
         return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
-            "sample. Give each its replicate number on the Design page or in the design file."),
+            "sample. Give each its replicate number on the Design page or in the design file, or set their sample type to",
+            "pooled or QC."),
             paste(unnumbered, collapse = ", ")))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)

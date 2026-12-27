@@ -17,7 +17,8 @@ missingDaRefusal <- function(design, id = "tech_rep_group", summed = NULL) {
 test_that("the refusal names the runs the analysis would join, and only then", {
   emptied <- missingDaDesign(c(NA, NA, NA, NA, 1:4))
   expect_identical(missingDaRefusal(emptied), paste("Runs s1, s2, s3, s4 have no replicate number, so the runs of a group",
-    "would be analysed as one sample: give each its replicate number on the Design page, save the design, and run Quality Control, Normalisation and the later steps again."))
+    "would be analysed as one sample: give each its replicate number on the Design page or set their sample type to",
+    "pooled or QC, save the design, and run Quality Control, Normalisation and the later steps again."))
   expect_null(missingDaRefusal(missingDaDesign(1:8)))
   expect_match(missingDaRefusal(missingDaDesign(rep(NA, 8))), "Runs s1, s2, s3, s4, s5, s6, s7, s8 have no", fixed = TRUE)
   # also where no technical-replicate column is declared: the group is still counted as one sample
