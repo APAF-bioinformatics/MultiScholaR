@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audit-order-skip",
+  "label": "audit-order-skip",
+  "package_commit": "b93984f7c72d8ed8e777771635c688adbf4364a5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-order-b.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
