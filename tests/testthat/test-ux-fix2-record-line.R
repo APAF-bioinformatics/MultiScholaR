@@ -519,3 +519,79 @@ for (omic in c("lipidomics", "metabolomics")) {
         expect_identical(standards(), second)
     })
 }
+
+# ---- "Run Normalization" after each Undo ------------------------------------------------------------------------------
+
+# What the run rule says at the table in use, as the tab holds it after that run: NULL or the name of the start it takes,
+# else the refusal.
+lineRunRule <- function(owner, omic, data) {
+    tryCatch({
+        omicNormRunStart(omicGuiConfig(omic)$binding$binding, owner, data)
+        NA_character_
+    }, omic_norm_input_normalised = function(condition) conditionMessage(condition))
+}
+
+# After every Undo the run is accepted, or its refusal names Undo and a further Undo reaches a table where it is accepted.
+# Returns the numbers of the presses after which it was refused.
+lineRunAfterEachUndo <- function(owner, omic, data) {
+    refused <- integer()
+    presses <- 0L
+    while (!is.null(lineUndo(owner, omic))) {
+        presses <- presses + 1L
+        said <- lineRunRule(owner, omic, data)
+        if (!is.na(said)) {
+            refused <- c(refused, presses)
+            expect_match(said, "Undo last step", fixed = TRUE, info = paste("Undo", presses, "to", owner$current_state))
+        }
+    }
+    expect_true(is.na(lineRunRule(owner, omic, data)), info = paste("at the floor,", owner$current_state))
+    refused
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(name = "Reset", first = lineSettings(ruv = FALSE), correlation = TRUE),
+        list(name = "Reset after Skip", first = lineSettings(ruv = FALSE, correlation = FALSE), correlation = TRUE),
+        list(name = "Reset, then Skip", first = lineSettings(), correlation = FALSE))) {
+        test_that(sprintf("%s: Run Normalization works after each Undo (%s)", omic, case$name), {
+            skip_if_not(workflowOwnerCapable())
+            rerun <- function() {
+                project <- lineProject(omic)
+                lineRun(project, case$first)
+                lineReset(project)
+                data <- omicNormReactiveState()
+                # The tab records the table a run started from.
+                shiny::isolate(data$post_filter_obj <- getWorkflowStateReference(project$owner))
+                lineRun(project, lineSettings(correlation = case$correlation))
+                list(project = project, data = data)
+            }
+            # One Undo, then the run itself.
+            once <- rerun()
+            lineUndo(once$project$owner, omic)
+            start <- omicNormRunStart(omicGuiConfig(omic)$binding$binding, once$project$owner, once$data)
+            expect_identical(start, paste0(once$project$prefix, "_reset"))
+            selectWorkflowStateReference(once$project$owner, start)
+            lineRun(once$project, lineSettings(ruv = FALSE))
+            fresh <- lineProject(omic)
+            lineRun(fresh, lineSettings(ruv = FALSE))
+            lineSame(once$project$owner, fresh$owner, character())
+            # Every Undo: within the second run the run is always accepted.
+            every <- rerun()
+            steps <- which(as.character(unlist(every$project$owner$getHistory())) == paste0(every$project$prefix, "_reset"))
+            within <- length(unlist(every$project$owner$getHistory())) - steps
+            refused <- lineRunAfterEachUndo(every$project$owner, omic, every$data)
+            expect_identical(refused[refused <= within], integer())
+        })
+    }
+}
+
+test_that("transcriptomics: Run Normalization works after each Undo of a second run", {
+    skip_if_not_installed("edgeR")
+    corpus <- module_ci_trx_corpus()
+    project <- module_ci_trx_project(corpus)
+    data <- omicNormReactiveState()
+    borrowed$k264Run(project, data, borrowed$k264Legacy2, borrowed$k264Start())
+    kit172Quiet(shiny::isolate(resetTrxNormalisation(project$owner, data, project$workflow$config_list,
+        function(...) NULL, function(...) NULL, function(...) NULL)))
+    borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+    expect_identical(lineRunAfterEachUndo(project$owner, "transcriptomics", data), integer())
+})
