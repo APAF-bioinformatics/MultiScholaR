@@ -1,0 +1,34 @@
+{
+  "requested_by": "Reports: options after a session load and a new import",
+  "label": "uxfix146-session-defaults-check",
+  "package_commit": "891d5b0a082a07e485da15037a9e92677225d118",
+  "base_commit": "2a9383d3f8109393dd47da3f6c4985f760ea1a32",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R",
+    "test-ux-fix2-session-d.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-ux-fix2-session-loadclear.R",
+    "test-workflow-omics-sessions.R",
+    "test-ux-fix2-session-nits.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
