@@ -1517,3 +1517,21 @@ test_that("older results files: one file is offered in the singular, and no noti
         expect_match(paste(seen$notes, collapse = " | "), "holds a differential analysis file that", fixed = TRUE)
     })
 })
+
+test_that("older results files: a scripts folder that cannot be written is named as such", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        Sys.chmod(left$source_dir, "0555")
+        on.exit(Sys.chmod(left$source_dir, "0755"), add = TRUE)
+        skip_if(file.access(left$source_dir, 2L) == 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_match(info, "cannot be written", fixed = TRUE)
+        expect_match(info, "Allow writing to that folder, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+        expect_no_match(info, "Close any program", fixed = TRUE)
+    })
+})

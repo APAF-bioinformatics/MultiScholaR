@@ -749,7 +749,10 @@ setAsideOmicsSessionFiles <- function(files, source_dir, prefix = "replaced_by_s
     on.exit(if (!completed) rollback(), add = TRUE)
     for (path in names(files)) {
         aside <- file.path(folder, files[[path]])
-        dir.create(dirname(aside), recursive = TRUE, showWarnings = FALSE)
+        if (!dir.exists(dirname(aside)) && !dir.create(dirname(aside), recursive = TRUE, showWarnings = FALSE)) {
+            cli::cli_abort("the folder {.file {source_dir}} cannot be written",
+                class = c("workflow_set_aside_folder", "saved_entity_write"))
+        }
         if (!suppressWarnings(file.rename(path, aside))) cli::cli_abort("cannot set aside {.file {path}}",
             class = c("workflow_set_aside_file", "saved_entity_write"))
         moved <- c(moved, path)

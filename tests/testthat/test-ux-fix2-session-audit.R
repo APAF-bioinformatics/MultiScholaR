@@ -142,3 +142,13 @@ test_that("an .rds load records its design: data imported afterwards are not com
   expect_identical(recorded$design_matrix, obj@design_matrix)
   expect_null(recorded$data)
 })
+
+test_that("the dialog of one older file is titled in the singular", {
+  shown <- new.env()
+  testthat::local_mocked_bindings(showModal = function(ui, ...) shown$html <- as.character(ui), .package = "shiny")
+  session <- list(ns = identity)
+  omicSummaryOfferSetAside(session, new.env(), "a.tsv", "copy")
+  expect_match(shown$html, "An older results file is in the results folder", fixed = TRUE)
+  omicSummaryOfferSetAside(session, new.env(), c("a.tsv", "b.tsv"), "copy")
+  expect_match(shown$html, "Older results files are in the results folder", fixed = TRUE)
+})

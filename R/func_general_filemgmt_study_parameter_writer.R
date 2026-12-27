@@ -918,7 +918,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         )
 
         formatParameterValue <- if (!is.null(analysis_record)) function(value)
-            workflowRecordValueText(encodeWorkflowRecordValue(value)) else formatWorkflowParameterValue
+            workflowRecordValueText(encodeWorkflowRecordValue(value), 15) else formatWorkflowParameterValue
         s4_sections <- if (requireNamespace("purrr", quietly = TRUE)) {
             purrr::imap(s4_params, function(func_params, func_name) {
                 tryCatch(
@@ -1064,7 +1064,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                         pad <- strrep(" ", indent)
                         if (is.list(value) && !is.data.frame(value) && length(value) && !is.null(names(value)))
                             c(paste0(pad, title(name), ":"), full(value, indent + 2L)) else
-                            paste0(pad, title(name), ": ", workflowRecordValueText(encodeWorkflowRecordValue(value)))
+                            paste0(pad, title(name), ": ", workflowRecordValueText(encodeWorkflowRecordValue(value), 15))
                     }))
                     config_lines <- c(config_lines, full(clean_config, 0L))
                 } else if (exists("formatConfigList", mode = "function")) {
@@ -1202,7 +1202,7 @@ setStudyParameterFormula <- function(sections, formula) {
 #' @return The text after `= ` on the line.
 #' @noRd
 studyParameterRecordValueText <- function(parameter, step_order) {
-    text <- workflowRecordValueText(parameter$value)
+    text <- workflowRecordValueText(parameter$value, 15)
     labels <- c(pairs = "the sample-pair correlations computed %s", logcpm = "the TMM log counts per million computed %s",
         grid = "the RUV choice made %s")
     if (!identical(parameter$provenance, "input") || !isTRUE(parameter$name %in% c(names(labels), "results"))) return(text)
