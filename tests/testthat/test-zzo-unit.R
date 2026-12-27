@@ -1,7 +1,7 @@
 # Audit probe (not for merge): the figure's note against the commits that follow the filter in the same window.
 source(testthat::test_path("zzo-unit-source.txt"), local = TRUE)
 zouSay <- function(...) cat("ZU ", ..., "\n", sep = "", file = stderr())
-zouLook <- function(tag, fixture, paths) { f <- file.path(paths$time_dir, uxcName); n <- file.path(paths$protein_qc_dir, ".correlation_figure.json"); zouSay(tag, ": figure there ", file.exists(f), "; note ", if (file.exists(n)) substr(jsonlite::read_json(n)$state, 1, 12) else "none", "; state ", substr(getDIAStateReference(fixture$manager, "correlation_filtered")$entity_id, 1, 12), "; current ", fixture$manager$current_state) }
+zouLook <- function(tag, fixture, paths) { f <- file.path(paths$time_dir, uxcName); n <- file.path(paths$protein_qc_dir, ".correlation_figure.json"); zouSay(tag, ": figure there ", file.exists(f), "; note ", if (file.exists(n)) substr((jsonlite::read_json(n)$state %||% jsonlite::read_json(n)$table), 1, 12) else "none", "; state ", substr(getDIAStateReference(fixture$manager, "correlation_filtered")$entity_id, 1, 12), "; current ", fixture$manager$current_state) }
 test_that("ZU the analysis arguments", { skip_if_not(workflowOwnerCapable())
   uxcDrive(function(press, fixture, paths) {
     zouLook("after the filter", fixture, paths)

@@ -1340,6 +1340,12 @@ saveProtNormExportMetadataFiles <- function(
 #' @noRd
 protCorrelationFigureName <- function() "12_correlation_filtered_combined_plots.png"
 
+#' The table the correlation filter left, by its content. The state's own identifier is not used: the analysis and a
+#' formula saved on the Design page commit the state again with other settings.
+#' @noRd
+protCorrelationFigureTable <- function(manager) withDIAStateScope(manager, function()
+  readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))$data$components$protein_quant_table$entity_id)
+
 #' Notes which run's folder holds the correlation filter's figure of the table in use, so that the Copy of a project
 #' opened again (another run, another folder) still finds it. The note is beside the other QC figures.
 #' @param manager The session's owner, at the `correlation_filtered` state.
@@ -1355,7 +1361,7 @@ noteProtCorrelationFigure <- function(manager) {
       unlink(path.expand(note), expand = FALSE)
       FALSE
     } else {
-      jsonlite::write_json(list(state = getDIAStateReference(manager, "correlation_filtered")$entity_id,
+      jsonlite::write_json(list(table = protCorrelationFigureTable(manager),
         folder = basename(paths$time_dir), md5 = unname(tools::md5sum(figure))), note, auto_unbox = TRUE)
       TRUE
     }
@@ -1384,7 +1390,7 @@ restoreProtCorrelationFigure <- function(manager, paths) {
     figure <- file.path(dirname(paths$time_dir), basename(noted$folder), protCorrelationFigureName())
     target <- file.path(paths$time_dir, protCorrelationFigureName())
     of_table <- "correlation_filtered" %in% diaStateHistory(manager) &&
-      identical(noted$state, getDIAStateReference(manager, "correlation_filtered")$entity_id)
+      identical(noted$table, protCorrelationFigureTable(manager))
     if (!of_table) unlink(path.expand(target), expand = FALSE)
     of_table && !identical(figure, target) && file.exists(figure) &&
       identical(noted$md5, unname(tools::md5sum(figure))) && file.copy(figure, target, overwrite = TRUE)
