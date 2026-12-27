@@ -483,7 +483,9 @@ test_that("with the note, only a missing quality-control step is not recorded", 
     note <- reportEarlierStepsNote()
     facts <- function(states, noted = TRUE) {
         folder <- withr::local_tempdir()
-        record <- list(steps = lapply(states, function(state) list(state = state, operation = state)))
+        # A record that starts at the design step, as the application writes it.
+        record <- list(steps = lapply(states, function(state) list(state = state,
+            operation = if (grepl("_raw_data_s4$", state)) "design_builder" else state)))
         if (noted) record$quality_control_note <- note
         jsonlite::write_json(record, file.path(folder, "analysis_record.json"), auto_unbox = TRUE)
         reportStepFacts(folder)
