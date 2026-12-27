@@ -1,0 +1,28 @@
+{
+  "requested_by": "Re-audit of the entries repair: the package's own tests on a trial repair; synthetic data",
+  "label": "aucr-own-q2fix",
+  "package_commit": "856c5d42889a73487ea2cdc6186cd152c2a01a0d",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-session-entries-after-lipid.R",
+    "test-e2e-ux-fix2-session-entries-after-metab.R",
+    "test-e2e-ux-fix2-session-entries-after-rna.R",
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-rna.R",
+    "test-e2e-ux-fix2-session-design-after-load.R",
+    "test-e2e-ux-fix2-session-refresh-omics.R",
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-session-undo.R",
+    "test-ux-fix2-session-rna-renames-e2e.R"
+  ],
+  "shards": 8,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
