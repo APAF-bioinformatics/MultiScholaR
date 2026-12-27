@@ -1088,8 +1088,13 @@ runProtNormApplyCorrelationObserver <- function(
   generateRuvCorrectedQcFn = NULL
 ) {
   if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
-  failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
-    logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+  at_press <- normRunStartState(workflowData)
+  # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites.
+  failed <- function(e) {
+    handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
+      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+    settleNormFailedSteps(workflowData, at_press, "correlation")
+  }
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
   runner <- workflowOmicsManagedActions("proteomics")
   threshold <- input$min_pearson_correlation_threshold
@@ -1131,8 +1136,7 @@ runProtNormApplyCorrelationObserver <- function(
     # KIT-041/053: on the DIA_LIMPA route the RUV-III covariates are the tab's own action after the filter
     # (`apply_ruv_covariates`), the script's order; nothing runs here.
     final
-  }), error = function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
-      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")))
+  }), error = failed))
 }
 
 #' The managed correlation filter (KIT-111 D3): the gate and the source (the normalisation's final, as
