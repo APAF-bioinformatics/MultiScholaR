@@ -1,0 +1,30 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix86-record-line-browser-again",
+ "package_commit": "c9bf063da2cdd65799d9d1245a5c6415ee55e6f7",
+ "base_commit": "d965cb0253d99d0cedfda4f9eb8c4f68e8c0cfd2",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-export-buttons.R",
+  "test-e2e-ux-fix2-design.R",
+  "test-e2e-ux-fix2-session-newdata-dia.R",
+  "test-e2e-ux-fix2-contrast-race.R",
+  "test-kit247-design-resave.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
