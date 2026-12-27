@@ -694,6 +694,15 @@ run_case <- function() {
             token <- tokens[[i]]; label <- sprintf("%s%d", name, i); uxProgress("## %s %s", label, token); note(paste(label, "TOKEN"), token)
             if (token == "R") step(paste(label, "reset"), { go(y, tabs$norm); press(y, id("norm", "reset_normalization"), paste(label, "reset"), 300) })
             else if (grepl("^U[.]", token)) step(paste(label, "undo"), { qc_tab(y, last_qc[[1L]], last_qc[[2L]]); undo_until(y, id("qc", last_qc[[3L]]), NULL, paste0(label, "-undo"), as.integer(sub("U.", "", token, fixed = TRUE))) })
+            else if (grepl("^W[.]", token)) { # one Undo at a time; at each point Save, Copy and Report, and what the project then says
+              before <- NULL
+              for (k in seq_len(as.integer(sub("W.", "", token, fixed = TRUE)))) {
+                here <- sprintf("%su%d", label, k)
+                step(paste(here, "undo"), { qc_tab(y, last_qc[[1L]], last_qc[[2L]]); undo(y, id("qc", last_qc[[3L]]), paste(here, "undo")) }); now <- probe(y, here)
+                if (identical(history(now), before)) break
+                before <- history(now); step(paste(here, "summary"), summarise(y, here, TRUE)); probe(y, paste0(here, "-saved"))
+              }
+            }
             else if (token %in% c("S", "F")) step(paste(label, "correlation"), correlation(y, if (token == "S") "skip" else "apply", label))
             else if (token == "G") step(paste(label, "diagnostics"), diagnostics(y, label))
             else if (token == "D") { step(paste(label, "da"), analyse(y, label)); step(paste(label, "enrichment"), enrich(y, label)); step(paste(label, "summary"), summarise(y, label, FALSE)) }
