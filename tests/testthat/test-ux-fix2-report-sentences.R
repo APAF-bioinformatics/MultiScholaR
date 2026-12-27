@@ -476,3 +476,52 @@ test_that("transcriptomics: figures that were never due print nothing, and k = 0
     expect_identical(trxNormRuvsStep("a", "b", 0L)$description, "TMM normalisation; no unwanted variation removed")
     expect_identical(trxNormRuvsStep("a", "b", 2L)$description, "RUVs: W_1..W_2 added to the design")
 })
+
+# The record's note on steps it can no longer name is about quality control only: a normalisation step it does not list
+# was not applied (one that cannot be identified refuses the report), with or without the note.
+test_that("with the note, only a missing quality-control step is not recorded", {
+    note <- reportEarlierStepsNote()
+    facts <- function(states, noted = TRUE) {
+        folder <- withr::local_tempdir()
+        record <- list(steps = lapply(states, function(state) list(state = state, operation = state)))
+        if (noted) record$quality_control_note <- note
+        jsonlite::write_json(record, file.path(folder, "analysis_record.json"), auto_unbox = TRUE)
+        reportStepFacts(folder)
+    }
+    omics <- list(
+        lipid = list(quality = c("lipid_intensity_filtered", "lipid_duplicates_resolved"),
+            other = paste0("lipid_", c("itsd_norm", "log2", "normalized", "ruv_corrected", "correlation_filtered",
+                "norm_complete"))),
+        metab = list(quality = c("metab_intensity_filtered", "metab_duplicates_resolved"),
+            other = paste0("metab_", c("itsd_norm", "log2", "normalized", "ruv_corrected", "correlation_filtered",
+                "norm_complete"))),
+        trx = list(quality = c("trx_expression_filtered", "trx_duplicates_resolved"), other = "trx_ruvs"))
+    for (omic in names(omics)) {
+        raw <- paste0(omic, "_raw_data_s4")
+        none <- facts(raw)
+        expect_identical(none$note, note)
+        for (state in omics[[omic]]$other) {
+            expect_false(reportStep(none, state)$applied, info = state)
+            expect_true(reportStep(facts(c(raw, state)), state)$applied, info = state)
+        }
+        for (state in omics[[omic]]$quality) {
+            expect_identical(reportStep(none, state)$applied, NA, info = state)
+            expect_true(reportStep(facts(c(raw, state)), state)$applied, info = state)
+            expect_false(reportStep(facts(raw, noted = FALSE), state)$applied, info = state)
+        }
+    }
+    # The sentences the three templates print from these.
+    for (omic in c("lipid", "metab")) {
+        none <- facts(paste0(omic, "_raw_data_s4"))
+        expect_identical(reportOmicsCorrelationText(none, omic),
+            "The sample-correlation filter was not applied in this analysis.")
+        expect_match(reportOmicsCorrelationText(facts(paste0(omic, c("_raw_data_s4", "_correlation_filtered"))), omic),
+            "The sample-correlation filter was applied.", fixed = TRUE)
+        expect_match(reportOmicsIntensityText(none, omic, "lipids", "lipid"), "is not recorded", fixed = TRUE)
+        expect_match(reportOmicsDuplicateText(none, omic, "lipid"), "is not recorded", fixed = TRUE)
+    }
+    none <- facts("trx_raw_data_s4")
+    expect_match(reportOmicsDuplicateText(none, "trx", "gene"), "is not recorded", fixed = TRUE)
+    expect_identical(reportStepText(none, "trx_expression_filtered", "Filtered.", "The expression filter"),
+        "Whether the expression filter was applied is not recorded for this analysis.")
+})
