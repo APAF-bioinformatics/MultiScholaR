@@ -240,3 +240,176 @@
     Sys.sleep(2)
   }
 }
+
+# Press "Load it" on the question a session load asked.
+.uxe_confirm <- function(app) {
+  app$press(app$input("da", "confirm_load_session"))
+  Sys.sleep(8)
+  e2e_wait_for_idle(app$driver, timeout = 600000L)
+}
+
+# The runs the Design page offers.
+.uxe_runs <- function(app) {
+  app$tab("design")
+  e2e_set_input_and_idle(app$driver, app$builder("main_tabs"), "Assign Metadata", timeout = 180000L)
+  e2e_selectize_option_values(app$driver, app$builder("selected_runs"), timeout = 180000L)
+}
+
+# The design the project folder holds: group by run.
+.uxe_design_on_disk <- function(app) {
+  design <- utils::read.delim(file.path(app$source_dir, "design_matrix.tab"), colClasses = "character")
+  stats::setNames(design$group, design$Run)[order(design$Run)]
+}
+
+.uxe_copy <- function(app, pattern, name) {
+  copy <- file.path(app$root, name)
+  stopifnot(file.copy(list.files(app$source_dir, pattern, full.names = TRUE)[[1L]], copy, overwrite = TRUE))
+  copy
+}
+
+# Item 1: the same file imported again with other sample columns. `by` is "tick" (KO_3 unticked) or "pattern" (a column
+# pattern that leaves KO_3 out, on a custom format); `first` says which of the two imports comes first.
+.uxe_columns_case <- function(omic, by, first) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[c(lipidomics = "lipid_canonical", metabolomics = "metab_gc")[[omic]]]]
+  if (identical(omic, "lipidomics") && identical(by, "pattern")) lane$import_tool <- "custom"
+  prefix <- .uxe_prefix[[omic]]
+  app <- .uxe_window(omic, paste("COLS", prefix, by, first, sep = "-"))
+  driver <- app$driver
+  import <- function(samples) {
+    app$tab("import")
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    if (identical(by, "pattern")) {
+      if (identical(omic, "lipidomics")) {
+        e2e_set_input_and_idle(driver, app$input("import", "lipid_id_col_custom"), "LipidName")
+      }
+      e2e_set_input_and_idle(driver, app$input("import", "sample_cols_pattern"),
+        if (identical(samples, "all")) "^(WT|KO)_[123]$" else "^(WT|KO)_[12]$")
+    } else if (identical(samples, "fewer")) {
+      driver$get_js(sprintf("document.querySelector('#' + %s + ' input[value=\"KO_3\"]').click(); true",
+        jsonlite::toJSON(app$input("import", "sample_tick"), auto_unbox = TRUE)))
+    }
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    Sys.sleep(3)
+    e2e_click_process_import(driver, omic)
+    e2e_answer_start_again(driver)
+    e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+  }
+  design <- if (identical(omic, "lipidomics")) e2e_complete_lipid_design_from_manifest else
+    e2e_complete_metab_design_from_manifest
+  read_design <- e2e_read_lane_design
+  environment(design) <- list2env(list(e2e_read_lane_design = function(lane) {
+    table <- read_design(lane)
+    if (identical(first, "fewer")) table[table$sample != "KO_3", , drop = FALSE] else table
+  }), parent = environment(design))
+  e2e_with_failure_artifacts(driver, paste("columns", prefix, by, first, sep = "-"), {
+    import(first)
+    design(driver, lane, timeout = 180000L)
+    e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+    expect_identical("KO_3" %in% .uxe_runs(app), identical(first, "all"))
+    import(if (identical(first, "all")) "fewer" else "all")
+    runs <- .uxe_runs(app)
+    cat("\n----", omic, by, first, "first; after the second import the page offers:", runs, "\n")
+    expect_identical("KO_3" %in% runs, identical(first, "fewer"))
+    if (identical(first, "all")) {
+      said <- app$save()
+      expect_false(grepl("absent from", said, fixed = TRUE), info = said)
+      expect_false("KO_3" %in% names(.uxe_design_on_disk(app)))
+    }
+  })
+}
+
+# Item 2: after a session file, the page lists that session's comparisons and design, and Save writes them.
+.uxe_after_load <- function(omic) {
+  skip_if_no_e2e_browser()
+  if (identical(omic, "transcriptomics")) skipWithoutTrxDeclReference()
+  family <- .uxe_family(omic)
+  app <- .uxe_window(omic, paste0("AFTER-", .uxe_prefix[[omic]]))
+  driver <- app$driver
+  e2e_with_failure_artifacts(driver, paste0("after-load-", omic), {
+    family$analyse(app)
+    .uxe_wait_for_file(file.path(app$source_dir, "filtered_session_latest.json"))
+    Sys.sleep(8)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    session <- .uxe_copy(app, "[.]msdia[.]tar$", "session_a.msdia.tar")
+    listed <- app$listed()
+    exported <- app$saved()
+    design <- .uxe_design_on_disk(app)
+    load_session <- function() {
+      said <- app$load(session)
+      expect_match(said, "Load it?", fixed = TRUE)
+      .uxe_confirm(app)
+      expect_identical(app$listed(), listed)
+      app$save()
+      expect_identical(app$saved(), exported)
+      expect_identical(.uxe_design_on_disk(app), design)
+    }
+
+    # Other comparisons, saved since the export.
+    app$type(rev(family$pair))
+    app$save()
+    expect_false(identical(app$saved(), exported))
+    load_session()
+
+    # A sample moved to the other group, saved since the export.
+    app$tab("design")
+    e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Assign Metadata", timeout = 180000L)
+    moved <- names(design)[design == family$pair[[1L]]][[1L]]
+    e2e_set_selectize_values(driver, app$builder("selected_runs"), moved, timeout = 180000L)
+    e2e_wait_for_input_id(driver, app$builder("replicate_start"), timeout = 180000L)
+    e2e_set_input_and_idle(driver, app$builder("replicate_start"), 9, timeout = 180000L)
+    choices <- e2e_selectize_option_values(driver, app$builder("factor1_select"), timeout = 180000L)
+    e2e_set_selectize_values(driver, app$builder("factor1_select"),
+      e2e_match_available_values(family$pair[[2L]], choices), timeout = 180000L, multiple = FALSE)
+    e2e_click_input_id(driver, app$builder("assign_metadata"), timeout = 180000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    app$save()
+    expect_identical(unname(.uxe_design_on_disk(app)[moved]), family$pair[[2L]])
+    load_session()
+  })
+}
+
+# Item 3: a renamed sample, an `.rds` load, then the same table imported again: the page and the table agree.
+.uxe_rds_rename <- function(omic) {
+  skip_if_no_e2e_browser()
+  family <- .uxe_family(omic)
+  lane <- read_e2e_manifest()[[c(lipidomics = "lipid_canonical", metabolomics = "metab_gc")[[omic]]]]
+  app <- .uxe_window(omic, paste0("RENAME-", .uxe_prefix[[omic]]))
+  driver <- app$driver
+  e2e_with_failure_artifacts(driver, paste0("rds-rename-", omic), {
+    family$import(app)
+    lipid <- identical(omic, "lipidomics")
+    (if (lipid) e2e_complete_lipid_design_from_manifest else e2e_complete_metab_design_from_manifest)(driver, lane,
+      timeout = 180000L)
+    e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+    e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Rename Samples", timeout = 180000L)
+    e2e_set_selectize_values(driver, app$builder("sample_to_rename"), "WT_1", timeout = 180000L, multiple = FALSE)
+    e2e_set_input_and_idle(driver, app$builder("new_sample_name"), "Renamed_One", timeout = 180000L)
+    e2e_click_input_id(driver, app$builder("rename_sample"), timeout = 180000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    app$save()
+    expect_true("Renamed_One" %in% names(.uxe_design_on_disk(app)))
+    (if (lipid) e2e_run_lipid_qc_finalize else e2e_run_metab_qc_finalize)(driver, timeout = 180000L)
+    e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
+    (if (lipid) e2e_run_lipid_normalization_export else e2e_run_metab_normalization_export)(driver, timeout = 600000L)
+    e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 900000L)
+    .uxe_wait_for_file(file.path(app$source_dir, "filtered_session_latest.json"))
+    Sys.sleep(8)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    session <- .uxe_copy(app, "session_data_latest[.]rds$", "own.rds")
+    app$type(rev(family$pair))
+    app$save()
+    said <- app$load(session)
+    expect_match(said, "Load it?", fixed = TRUE)
+    .uxe_confirm(app)
+    family$import(app)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    said <- app$save()
+    cat("\n----", omic, "Save after the .rds load and the same table says:", said, "\n")
+    expect_false(grepl("absent from", said, fixed = TRUE), info = said)
+  })
+}
