@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix84-reset-outputs-diag",
+ "package_commit": "8bfb2a7880106ad957dc808bdbb3c8563d3a20c1",
+ "base_commit": "a1ad6ecbd9ac4e06d74c3e56d26f5c7a21d3bb50",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-norm-module.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
