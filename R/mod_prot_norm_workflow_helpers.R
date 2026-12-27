@@ -104,6 +104,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       normData$ruv_covariates_complete <- TRUE
       clearProtNormRuvCovariatesFailed(workflowData)
       markProtNormStepDone(workflowData)
+      restoreProtNormCorrelationSummary(output, normData, renderTextFn)
       text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
       output$ruv_covariates_summary <- renderTextFn(text)
       showNotificationFn("RUV-III covariates skipped. Ready for differential expression analysis.", type = "message", duration = 10)
@@ -272,6 +273,17 @@ clearProtNormRuvCovariatesFailed <- function(workflowData) {
   invisible(NULL)
 }
 
+#' The correlation filter's summary as it reads once no RUV-III step is owed: the filter wrote it saying the step had
+#' not run, or was next. Nothing where it did not.
+#' @noRd
+restoreProtNormCorrelationSummary <- function(output, normData, renderTextFn) {
+  text <- normData$correlation_summary_ready
+  if (is.null(text)) return(invisible(NULL))
+  normData$correlation_summary_ready <- NULL
+  output$correlation_filter_summary <- renderTextFn(text)
+  invisible(NULL)
+}
+
 #' G3-19: the step bar marks Normalisation done once the RUV-III step has run or was skipped.
 #' @noRd
 markProtNormStepDone <- function(workflowData) {
@@ -337,6 +349,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   workflowData$ruv_normalised_for_da_analysis_obj <- accepted
   normData$ruv_covariates_complete <- TRUE
   clearProtNormRuvCovariatesFailed(workflowData)
+  restoreProtNormCorrelationSummary(output, normData, renderTextFn)
   removeProtNormLeftoverRuvResults(experimentPaths)
   workflowData$state_update_trigger <- Sys.time()
   text <- paste0(texts$skipped, if (analysed) texts$run_da)
@@ -422,6 +435,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
   markProtNormStepDone(workflowData)
+  restoreProtNormCorrelationSummary(output, normData, renderTextFn)
   updateProtNormRuvAuditTrail(ruvK = normData$best_k, controlGenesIndex = normData$control_genes_index,
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)
