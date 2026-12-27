@@ -1,37 +1,55 @@
-# The differential analysis' arguments on the state (study_parameters.txt prints them) describe the last run.
+# study_parameters.txt names the comparisons and thresholds of the analysis run, not of the first one on the table.
 
-uxaCommit <- function(fixture, contrasts, q = 0.05) {
+uxaTable <- function(contrasts) data.frame(contrasts = contrasts, stringsAsFactors = FALSE)
+
+# The analysis record's differential analysis block, as `buildWorkflowAnalysisRecord` writes it.
+uxaRecord <- function(contrasts, qvalue = 0.05) list(analyses = list(differential_abundance = list(
+  parameters = list(list(name = "qvalue", value = encodeWorkflowRecordValue(qvalue)),
+    list(name = "lfc", value = encodeWorkflowRecordValue(0))),
+  contrasts = lapply(contrasts, function(x) list(contrasts = sub("-", " - ", x), full_format = x)))))
+
+# The file written after a first analysis of B - A, where the last one (the record's) was of `contrasts`.
+uxaWritten <- function(contrasts, qvalue, envir = parent.frame()) {
+  fixture <- protNormCoreOwner(envir)
   workflow <- new.env(parent = emptyenv())
-  table <- data.frame(contrasts = sub("-", " - ", contrasts), friendly_names = contrasts, full_format = contrasts,
+  table <- data.frame(contrasts = "groupB - groupA", friendly_names = "B_vs_A", full_format = "groupB-groupA",
     stringsAsFactors = FALSE)
-  withDIAStateScope(fixture$manager, function() {
-    commitDIADaArguments(fixture$manager, list(da_q_val_thresh = q, treat_lfc_cutoff = 0, formula_string = "~ 0 + group"),
+  reference <- withDIAStateScope(fixture$manager, function() {
+    commitDIADaArguments(fixture$manager, list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, formula_string = "~ 0 + group"),
       workflow, table, "Protein.Group")
-    readDIAStateMetadata(fixture$manager)$data$slots$args
+    getDIAStateReference(fixture$manager)
   })
+  testthat::local_mocked_bindings(buildWorkflowAnalysisRecord = function(...) uxaRecord(contrasts, qvalue),
+    .package = "MultiScholaR", .env = envir)
+  folder <- withr::local_tempdir(.local_envir = envir)
+  path <- protNormCoreQuiet(withDIAStateScope(fixture$manager, function() {
+    utils::capture.output(written <- createWorkflowArgsFromConfig("aside", source_dir_path = folder,
+      final_s4_object = reference, workflow_data = fixture$workflow, omic_type = "proteomics"))
+    written
+  }))
+  readLines(path)
 }
 
-test_that("the recorded comparisons and thresholds are those of the last differential analysis", {
+uxaHash <- function(contrasts) workflowRecordValueText(encodeWorkflowRecordValue(uxaTable(contrasts)))
+
+test_that("study_parameters.txt names the comparisons of the last analysis", {
   skip_if_not(workflowOwnerCapable())
-  fixture <- protNormCoreOwner()
-  first <- uxaCommit(fixture, "groupB-groupA")
-  expect_identical(first$differentialAbundanceAnalysis$contrasts_tbl$contrasts, "groupB-groupA")
-  # Only the comparisons change: the settings of the page are the same.
-  changed <- uxaCommit(fixture, "groupA-groupB")
-  expect_identical(changed$differentialAbundanceAnalysis$contrasts_tbl$contrasts, "groupA-groupB")
-  several <- uxaCommit(fixture, c("groupA-groupB", "groupB-groupA"))
-  expect_identical(several$differentialAbundanceAnalysis$contrasts_tbl$contrasts, c("groupA-groupB", "groupB-groupA"))
-  expect_identical(several$differentialAbundanceAnalysisHelper, several$differentialAbundanceAnalysis)
-  stricter <- uxaCommit(fixture, "groupA-groupB", q = 0.01)
-  expect_identical(stricter$differentialAbundanceAnalysis$da_q_val_thresh, 0.01)
-  expect_null(stricter$differentialAbundanceAnalysisHelper)
+  text <- uxaWritten("groupA-groupB", 0.01)
+  tables <- grep("contrasts.tbl.*table:", text, ignore.case = TRUE, value = TRUE)
+  expect_gt(length(tables), 0L)
+  expect_true(all(endsWith(tables, uxaHash("groupA-groupB"))), info = paste(tables, collapse = " | "))
+  thresholds <- grep("da.q.val.thresh", text, ignore.case = TRUE, value = TRUE)
+  expect_gt(length(thresholds), 0L)
+  expect_true(all(grepl("0[.]01$", thresholds)), info = paste(thresholds, collapse = " | "))
 })
 
-test_that("the same differential analysis again leaves the state as it was", {
-  skip_if_not(workflowOwnerCapable())
-  fixture <- protNormCoreOwner()
-  uxaCommit(fixture, "groupB-groupA")
-  before <- getWorkflowStateReference(fixture$manager)$entity_id
-  uxaCommit(fixture, "groupB-groupA")
-  expect_identical(getWorkflowStateReference(fixture$manager)$entity_id, before)
+test_that("every comparison of the last analysis is named, and the parameters of other steps are left alone", {
+  sections <- list(differentialAbundanceAnalysis = list(contrasts_tbl = uxaTable("groupB-groupA"), da_q_val_thresh = 0.05),
+    other = list(da_q_val_thresh = 0.2))
+  out <- studyParameterAnalysedValues(sections, uxaRecord(c("groupA-groupB", "groupB-groupA"), 0.01))
+  expect_identical(out$differentialAbundanceAnalysis$contrasts_tbl, uxaTable(c("groupA-groupB", "groupB-groupA")))
+  expect_identical(out$differentialAbundanceAnalysis$da_q_val_thresh, 0.01)
+  expect_identical(out$other, sections$other)
+  # without a recorded analysis the sections are printed as they are
+  expect_identical(studyParameterAnalysedValues(sections, NULL), sections)
 })
