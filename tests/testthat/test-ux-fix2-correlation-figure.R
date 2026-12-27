@@ -48,7 +48,7 @@ uxcCopy <- function(workflow, paths) {
     feature_qc_dir = paths$protein_qc_dir), paths)
   assign("project_dirs", list(proteomics_core = full), envir = .GlobalEnv)
   notes <- character()
-  protNormCoreQuiet(utils::capture.output(result <- copyWorkflowSummaryResults(list(copy = list()), workflow,
+  protNormCoreQuiet(utils::capture.output(result <- copyWorkflowSummaryResults(list(copy = list(inherits = TRUE)), workflow,
     list(proteomics = full), "proteomics", "core", "d", FALSE, function(text, ...) notes <<- c(notes, text))))
   if (!is.null(result$error)) stop(result$error)
   figure <- file.path(full$results_summary_dir, "QC_figures", uxcName)
