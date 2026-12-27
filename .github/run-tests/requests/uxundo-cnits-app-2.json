@@ -1,0 +1,24 @@
+{
+ "requested_by": "repair lane undo: older results files moved aside; synthetic data",
+ "label": "uxundo-cnits-app-2",
+ "package_commit": "e593c90474d5ec4a0dd44d8ce57fd2d2b5c46b22",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-copy-set-aside.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
