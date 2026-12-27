@@ -2796,7 +2796,7 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
         run <- runSavedOperation(manager, declaration, source, parameters, dependencies)
         final <- workflowCheckpointFromSource(manager, readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
-        commitWorkflowReferenceState(manager, state_name, final, config, description)
+        commitWorkflowReferenceState(manager, state_name, final, config, description, source = source)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
             object = if (hydrate) manager$getState(state_name) else NULL)
     })
@@ -3329,7 +3329,8 @@ commitWorkflowOmicsStoreStep <- function(manager, operation, state_name, config,
     withWorkflowStateScope(manager, function() {
         markWorkflowOmicsStoreStep(manager, operation)
         # KIT-075: `source` (a saved state reference) recommits that state's record, as the reset does; the head's otherwise.
-        commitWorkflowReferenceState(manager, state_name, readWorkflowStateMetadata(manager, source)$data, config, description)
+        commitWorkflowReferenceState(manager, state_name, readWorkflowStateMetadata(manager, source)$data, config, description,
+            source = source)
         getWorkflowStateReference(manager)
     })
 }
