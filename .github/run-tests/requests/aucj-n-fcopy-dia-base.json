@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session follow-ups, 514c32b7a; synthetic data",
+  "label": "aucj-n-fcopy-dia-base",
+  "package_commit": "3159eae0800009bb6699f8603ed48cfd68bc9b18",
+  "tests": [
+    "test-zzn-fcopy-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
