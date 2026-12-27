@@ -550,7 +550,8 @@ workflowLineWalk <- function(manager) {
 #' The quality-control steps that may have made the table in use and are not listed: saved in this project since the
 #' current design, and before a line that reaches neither the design nor a table adopted from a session file. Where the
 #' line does reach one, an unlisted step was undone, unless the line's records were made from its table: a step pressed
-#' again onto itself hides what was between from the walk. "Finalize QC" only copies a table and is not counted.
+#' again onto itself hides what was between from the walk. So does a "Finalize QC" saved onto itself: a step holding the
+#' same data as it (one that removed no rows) may be what it copied. "Finalize QC" only copies and is not counted.
 #' @return State names; none for a route whose history is its line.
 #' @noRd
 workflowLineUnrecorded <- function(manager) {
@@ -571,7 +572,12 @@ workflowLineUnrecorded <- function(manager) {
     if (omicNormAdopted(manager, line[[length(line)]])) return(character())
     made_from <- unlist(lapply(line, function(name) vapply(workflowLineRecord(manager, name)$data$dependencies,
         function(reference) as.character(reference$identity$parameters %||% NA_character_)[[1L]], "")))
-    intersect(unlisted, made_from)
+    held <- function(state) workflowLineRecord(manager, state)$data$components
+    copies <- Filter(function(state) grepl("_qc_complete$", state) &&
+        identical(workflowLineRecord(manager, state)$previous_state, state), line)
+    copied <- lapply(copies, held)
+    same <- Filter(function(state) any(vapply(copied, identical, logical(1), held(state))), unlisted)
+    union(intersect(unlisted, made_from), same)
 }
 
 #' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
