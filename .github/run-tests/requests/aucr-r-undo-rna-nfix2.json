@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the entries repair, 291ed7770 merged with 14666323d; synthetic data",
+  "label": "aucr-r-undo-rna-nfix2",
+  "package_commit": "fb047285284e9ab9d46bd3bbe08a13cb47ff6e32",
+  "tests": [
+    "test-zzr-undo-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
