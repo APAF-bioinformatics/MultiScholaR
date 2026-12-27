@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics: a correlation filter or Skip that stops after the table has changed is now to be applied or skipped again before the RUV-III covariates or an export; before, they worked on the earlier filter's table without a message. study_parameters.txt on DIA with limpa states the RUV-III run of the table analysed.
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
 * Installed application, lipidomics and metabolomics: running the normalisation and the correlation filter again with the same settings no longer leaves Export, Differential abundance and Save refused as if the table were not the last normalisation's.
 * DRAFT WORDING FOR THE OWNER. After a step that fails: lipidomics, metabolomics and RNA-seq say a failed figure step did not save its figures (not its result); the proteomics correlation filter's refusal no longer says the Quality Control table changed when a run only did not finish; RUV-III covariates saved before a failure keep the Normalisation mark; and a proteomics correlation filter that changed the table and then failed sets the later steps back.

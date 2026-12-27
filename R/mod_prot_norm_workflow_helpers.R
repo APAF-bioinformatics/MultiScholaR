@@ -1089,11 +1089,14 @@ runProtNormApplyCorrelationObserver <- function(
 ) {
   if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
   at_press <- normRunStartState(workflowData)
-  # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites.
+  finished <- FALSE
+  # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites;
+  # before the tab took the result, the filter is also to be done again.
   failed <- function(e) {
     handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     settleNormFailedSteps(workflowData, at_press, "correlation")
+    if (!finished) settleProtNormStoppedFilter(workflowData, normData, at_press)
   }
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
   runner <- workflowOmicsManagedActions("proteomics")
@@ -1102,18 +1105,20 @@ runProtNormApplyCorrelationObserver <- function(
   # flag only when it is TRUE, so a completion without it is called as before.
   if (!is.null(runner)) return(tryCatch(dispatchProtNormCorrelation(runner, workflowData, normData, experimentPaths,
     threshold, omicType, experimentLabel, getRuvGroupingVariableFn, getPlotAestheticsFn,
-    function(final, ruv_removed = FALSE) completeProtNormCorrelationAndCleanUp(completeCorrelationWorkflowFn, ruv_removed,
-      experimentPaths, list(
-      finalS4ForDe = final,
-      workflowData = workflowData,
-      output = output,
-      normData = normData,
-      correlationThreshold = threshold,
-      skipped = FALSE,
-      successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
-      completionMessage = "Correlation workflow completed",
-      messagePrefix = "Correlation"
-    )), failed, composite = function(composeFailed) dispatchProtNormLimpaComposite(runner, workflowData, normData,
+    function(final, ruv_removed = FALSE) {
+      completeProtNormCorrelationAndCleanUp(completeCorrelationWorkflowFn, ruv_removed, experimentPaths, list(
+        finalS4ForDe = final,
+        workflowData = workflowData,
+        output = output,
+        normData = normData,
+        correlationThreshold = threshold,
+        skipped = FALSE,
+        successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
+        completionMessage = "Correlation workflow completed",
+        messagePrefix = "Correlation"
+      ))
+      finished <<- TRUE
+    }, failed, composite = function(composeFailed) dispatchProtNormLimpaComposite(runner, workflowData, normData,
       experimentPaths, omicType, getPlotAestheticsFn, composeFailed)), error = failed))
   return(tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
     # KIT-266 (VAL-308): on the DIA with limpa route a filter applied again after a RUV step leaves no RUV result behind it, so
@@ -1132,6 +1137,7 @@ runProtNormApplyCorrelationObserver <- function(
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
     ))
+    finished <<- TRUE
     if (rebuild) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", workflowData$state_manager)
     # KIT-041/053: on the DIA_LIMPA route the RUV-III covariates are the tab's own action after the filter
     # (`apply_ruv_covariates`), the script's order; nothing runs here.
@@ -1205,6 +1211,21 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
   invisible(TRUE)
 }
 
+#' A correlation filter or Skip that stopped after the table had moved: the tab's last result was made from another
+#' table, so the step is to be done again (RUV-III covariates and the export refuse with their own texts) and the
+#' Normalisation mark is not done.
+#' @param before `normRunStartState()` of the press.
+#' @noRd
+settleProtNormStoppedFilter <- function(workflowData, normData, before) {
+  table <- normTableInUse(shiny::isolate(workflowData$state_manager))
+  if (is.null(table) || identical(table, before$table)) return(invisible(NULL))
+  normData$correlation_filtering_complete <- FALSE
+  status <- shiny::isolate(workflowData$tab_status)
+  status$normalization <- "pending"
+  workflowData$tab_status <- status
+  invisible(NULL)
+}
+
 runProtNormSkipCorrelationObserver <- function(
   output,
   workflowData,
@@ -1229,8 +1250,14 @@ runProtNormSkipCorrelationObserver <- function(
   # with a runner the rebuild is dispatched after the state scope has closed, never inside it (S07).
   rebuild <- completed <- FALSE
   runner <- workflowOmicsManagedActions("proteomics")
-  failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
-    logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+  at_press <- normRunStartState(workflowData)
+  failed <- function(e) {
+    handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
+      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+    if (completed) return(invisible(NULL))
+    settleNormFailedSteps(workflowData, at_press, "correlation")
+    settleProtNormStoppedFilter(workflowData, normData, at_press)
+  }
   value <- tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
     rebuild <<- protNormLimpaRebuildAtCorrelation(workflowData$state_manager)
     final <- runDIAReferenceCorrelation(workflowData, normData, experimentPaths,

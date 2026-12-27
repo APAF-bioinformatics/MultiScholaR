@@ -405,6 +405,17 @@ studyParameterRecordOutcome <- function(record, operation, field) {
     steps[[length(steps)]]$outcomes[[field]]
 }
 
+#' The RUV result of the run a DIA with limpa table was made with, from the table's own record.
+#' @param manager The reference-backed session owner.
+#' @return The result, or NULL for a table made without RUV-III.
+#' @noRd
+studyParameterTableRuvResult <- function(manager) {
+    withDIAStateScope(manager, function() {
+        product <- workflowDaTableState(manager)$record$data$products$ruv_covariates_science
+        if (!is.null(product)) hydrateSavedWorkflowEntity(manager$.context$store, product)$value$ruv_result
+    })
+}
+
 #' The "Protein Filtering Summary" lines: each count from the workflow's tracked counts, else from the analysis record's
 #' step outcomes (the proteins after the peptide-count filter; the proteins the RUV step left), and only the counts
 #' that are known (KIT-324: a count that cannot be stated is left out, not printed as N/A).
