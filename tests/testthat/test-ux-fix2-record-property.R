@@ -20,8 +20,10 @@ propertyModel <- function(owner) {
     model$made <- list()
     model$same <- list()
     model$norm <- character()
-    head <- propertyHead(owner)
-    model$made[[head]] <- head
+    # The project may open with steps already done: they all made its table.
+    history <- as.character(unlist(owner$getHistory()))
+    model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
+        USE.NAMES = FALSE)
     model
 }
 propertyAdd <- function(model, table, input) model$made[[table]] <- c(model$made[[input]], table)
@@ -74,7 +76,9 @@ propertyAct <- function(project, model, action) {
             model$start <- getWorkflowStateReference(owner)
             commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE), TRUE)
             commit(step("Log2", 1, config, hydrate = FALSE), TRUE)
-            commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE), TRUE)
+            # Refused while duplicates are unresolved: the run stops here, its first two steps kept.
+            tryCatch(commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE), TRUE),
+                omics_normalisation_failed = function(error) NULL)
         } else return(FALSE),
         R = if (identical(at, "normalized")) commit(step("Ruv", list(ruv_design = "groups_all_features",
             ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config,
