@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audq-import-1227",
+  "label": "audq-import-1227",
+  "package_commit": "94bab5ef0246a337859d1020cbd5d92bae077cc6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-q-import-dia.R",
+    "test-audit-q-import-limpa.R",
+    "test-audit-q-import-lfq.R",
+    "test-audit-q-import-tmt.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
