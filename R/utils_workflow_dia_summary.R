@@ -181,7 +181,10 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
   # export is not attempted, as a failed one would block the differential analysis.
   if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
-  wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
+  wanted <- function() {
+    state <- diaNativeSessionFileState(manager, sourceDir)
+    state %in% c("missing", "older") || identical(state, "current") && diaSessionComparisonsMoved(workflowData)
+  }
   requests <- function() list.dirs(file.path(sourceDir, ".workflow-export"), recursive = FALSE)
   published <- function() list.files(sourceDir, pattern = "[.]msdia[.]tar$|^native_export_complete_.*[.]json$")
   attempt <- function(make) {
