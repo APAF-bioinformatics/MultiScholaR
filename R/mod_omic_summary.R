@@ -434,6 +434,12 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData) {
             moved$count, if (moved$count == 1L) "" else "s", moved$folder)
         logger::log_info(logger::skip_formatter(text))
         omicSummaryNotify(text, "message", NULL)
+        # The session file written before the move still holds the files, and loading it would bring them back.
+        if (identical(omicType, "proteomics") &&
+            isFALSE(protSummaryEnsureSessionFile(workflowData, paths$source_dir, renew = TRUE))) {
+            omicSummaryNotify(paste("The session file could not be made again and still holds the moved files. Press",
+                "'Export Filtered Data Session' on the Normalization tab."), "warning", NULL)
+        }
     }
     TRUE
 }

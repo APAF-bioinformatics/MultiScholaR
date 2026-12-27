@@ -174,9 +174,11 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 #' copy then names the session file as not copied.
 #' @param workflowData The workflow bus.
 #' @param sourceDir The project's source directory.
-#' @return NULL invisibly.
+#' @param renew TRUE makes a current session file again, once: after older result files were moved out of the project,
+#'   so that the file no longer holds them.
+#' @return NULL invisibly; with `renew` on a current file, whether it was made again. A failure leaves the earlier file.
 #' @noRd
-protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
+protSummaryEnsureSessionFile <- function(workflowData, sourceDir, renew = FALSE) {
   manager <- workflowData$state_manager
   # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
   # export is not attempted, as a failed one would block the differential analysis.
@@ -200,8 +202,17 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
       logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
     })
   }
-  if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
   export <- workflowData$export_session_for_copy
+  if (renew && identical(diaNativeSessionFileState(manager, sourceDir), "current")) {
+    renewed <- FALSE
+    attempt(function() renewed <<- is.null(protSummaryRefreshArchive(workflowData, sourceDir)))
+    if (!renewed && is.function(export)) attempt(function() {
+      export()
+      renewed <<- TRUE
+    })
+    return(invisible(renewed))
+  }
+  if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
   if (wanted() && is.function(export)) attempt(export)
   invisible(NULL)
 }
