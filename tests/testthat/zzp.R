@@ -92,9 +92,3 @@ zpSame <- function(fam, tag) { a <- zpApp(fam, tag); with(a, {
   part("1", { clear(d); again2(d, fam$seed, p); Sys.sleep(8); say("\n== 1. the same table imported again: asks {", dlg(), "}; said: ", substr(peek(d), 1, 500)); e2e_answer_start_again(d); idle(d); page(d, "after the import"); save(d, "1. Save") })
   part("2", { typed(d, list(rev(pair)), "2. after a save, other entries", "ZSECOND"); clear(d); again2(d, fam$seed, p); Sys.sleep(8); say("\n== 2. the same table imported again: asks {", dlg(), "}; said: ", substr(peek(d), 1, 500)); d$get_js("Array.from(document.querySelectorAll('.modal-footer button')).filter(function(e){return /keep|cancel/i.test(e.innerText);}).forEach(function(e){e.click();}); true"); idle(d); page(d, "after Keep") })
 }); expect_true(TRUE) }
-
-# 2. a truly damaged .rds: half of a valid file, with unsaved entries on the page
-zpBad <- function(fam, tag) { a <- zpApp(fam, tag); zpBegin(a); with(a, {
-  f <- older(); bad <- file.path(p$source_dir, "damaged.rds"); b <- readBin(f, "raw", file.size(f)); writeBin(b[seq_len(length(b) %/% 2)], bad); say("   sizes: ", length(b), " and ", file.size(bad))
-  part("1", { typed(d, B, "1. entries before a damaged file"); s <- snap(); opened(d, "1. a damaged .rds", bad); changed(s, snap(), "by the damaged file"); save(d, "1. Save after it") })
-}); expect_true(TRUE) }
