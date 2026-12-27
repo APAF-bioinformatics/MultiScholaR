@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the entries repair, 291ed7770 merged with 14666323d; synthetic data",
+  "label": "aucr-r-ldrds-metab",
+  "package_commit": "89b46d72093e2e6cf42898f9ae75f83eed55f97e",
+  "tests": [
+    "test-zzr-ldrds-metab.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
