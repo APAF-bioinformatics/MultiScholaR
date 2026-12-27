@@ -514,6 +514,8 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
         record <- workflowLineRecord(manager, state)
         if (is.null(record)) break
         line <- c(state, line)
+        # A saved design starts from the imported table: what it was saved over did not make it.
+        if (grepl("_raw_data_s4$", state)) break
         state <- workflowParentState(manager, state, record)
     }
     if (!length(line)) return(history)

@@ -609,8 +609,9 @@ lineDesignSave <- function(owner, object, config, state) {
     cutOmicsDesignHistory(owner, state)
 }
 
-for (omic in c("lipidomics", "metabolomics")) {
-    test_that(sprintf("%s: a design saved after RUV leaves the old run out of the record", omic), {
+for (omic in c("lipidomics", "metabolomics")) for (reset in c(FALSE, TRUE)) {
+    test_that(sprintf("%s: a design saved after RUV%s leaves the old run out of the record", omic,
+        if (reset) " and a Reset" else ""), {
         skip_if_not(workflowOwnerCapable())
         redo <- function(first) {
             project <- lineProject(omic)
@@ -619,6 +620,7 @@ for (omic in c("lipidomics", "metabolomics")) {
             if (first) {
                 lineRun(project, lineSettings(declared = TRUE))
                 lineCompute(project)
+                if (reset) lineReset(project)
                 lineDesignSave(project$owner, project$object, project$workflow$config_list, design)
                 # Only the design's table and what came before it are left, as before the order of the history changed.
                 expect_identical(utils::tail(as.character(unlist(project$owner$getHistory())), 1L), design)
