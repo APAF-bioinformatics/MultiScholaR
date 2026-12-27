@@ -690,6 +690,11 @@ run_case <- function() {
           value <- js(y, sprintf("JSON.stringify({diagnostics:Array.from(document.querySelectorAll('.ruv-diagnostics')).map(function(e){return (e.textContent||'').replace(/\\s+/g,' ').trim();}),visible:Array.from(document.querySelectorAll('.ruv-diagnostics')).map(function(e){return e.checkVisibility();}),outputs:Array.from(document.querySelectorAll('[id^=\"%s-\"].shiny-bound-output')).map(function(e){return [e.id.replace(/^.*-norm-/,''),(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,3000),e.querySelectorAll('img').length];})})", root))
           writeLines(as.character(value), file.path(out, paste0("page-", label, ".json")))
         }
+        finalize_anyway <- function(y, label) {
+          press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300)
+          open <- strsplit(js(y, "Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+'~'+b.innerText.trim();}).join('|')") %||% "", "|", fixed = TRUE)[[1L]]
+          go_on <- grep("anyway", open, value = TRUE); if (length(go_on)) press(y, sub("~.*", "", go_on[[1L]]), paste(label, "Finish anyway"), 300)
+        }
         play <- function(y, program, name) {
           tokens <- strsplit(program, ",", fixed = TRUE)[[1L]]
           for (i in seq_along(tokens)) {
@@ -722,9 +727,9 @@ run_case <- function() {
             else if (token == "P") step(paste(label, "duplicates and finalize"), { # the two last Quality Control steps
               qc_tab(y, "", "Duplicate Resolution"); press(y, id("qc", "duplicates-detect_duplicates"), paste(label, "Detect Duplicates"), 300)
               press(y, id("qc", "duplicates-resolve_duplicates"), paste(label, "Resolve Duplicates"), 300)
-              qc_tab(y, "", "Finalize QC"); press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300)
+              qc_tab(y, "", "Finalize QC"); finalize_anyway(y, label)
             })
-            else if (token == "Z") step(paste(label, "finalize"), { qc_tab(y, "", "Finalize QC"); press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300) })
+            else if (token == "Z") step(paste(label, "finalize"), { qc_tab(y, "", "Finalize QC"); finalize_anyway(y, label) })
             else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
             else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
             else run(y, token, label)
