@@ -40,6 +40,8 @@ usfDrive <- function(steps, make = protNormW1LimpaOwner, type = NULL, managed = 
       for (i in seq_len(40L)) session$elapse(100)
     }
     do.call(session$setInputs, protNormW3Inputs("covariates"))
+    seen$correlation_text <- function() paste(output$correlation_filter_summary, collapse = "\n")
+    seen$ruv_text <- function() paste(output$ruv_covariates_summary, collapse = "\n")
     steps(press, seen)
   })))
   c(as.list(seen), fixture)
@@ -155,4 +157,68 @@ test_that("study_parameters.txt states the RUV run the analysed table holds, not
   # A first run or a loaded project holds no result on the bus.
   result$workflow$ruv_optimization_result <- NULL
   expect_true(any(grepl("Best k value: 2$", write())))
+})
+
+usfStoppedText <- "The correlation filter did not finish. Apply or skip it again."
+
+for (managed in c(TRUE, FALSE)) local({
+  managed <- managed
+  route <- if (managed) "on the worker" else "in process"
+  test_that(paste("after a stopped Apply or Skip the summaries no longer describe the earlier filter,", route), {
+    skip_if_not(workflowOwnerCapable())
+    result <- usfDrive(managed = managed, steps = function(press, seen) {
+      press("run_normalization")
+      press("apply_correlation_filter")
+      press("apply_ruv_covariates")
+      seen$break_figures()
+      press("apply_correlation_filter", min_pearson_correlation_threshold = usfThreshold(list(manager = seen$fixture$manager)))
+      seen$apply <- c(seen$correlation_text(), seen$ruv_text())
+      seen$mend()
+      press("apply_correlation_filter")
+      press("apply_ruv_covariates")
+      seen$break_figures()
+      press("skip_correlation_filter")
+      seen$skip <- c(seen$correlation_text(), seen$ruv_text())
+    })
+    expect_identical(result$apply, c(usfStoppedText, ""))
+    expect_identical(result$skip, c(usfStoppedText, ""))
+  })
+})
+
+test_that("the not-finished sentence of a refused RUV-III press goes once the covariates are computed", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(steps = function(press, seen) {
+    press("run_normalization")
+    press("apply_correlation_filter")
+    seen$break_figures()
+    press("apply_correlation_filter", min_pearson_correlation_threshold = usfThreshold(list(manager = seen$fixture$manager)))
+    seen$mend()
+    press("apply_ruv_covariates")
+    press("apply_correlation_filter")
+    seen$before <- seen$correlation_text()
+    press("apply_ruv_covariates")
+    seen$after <- seen$correlation_text()
+  })
+  expect_match(result$before, "the RUV-III step did not run")
+  expect_no_match(result$after, "did not run|is not finished|Next: press")
+  expect_match(result$after, "Samples remaining: [0-9]+")
+  expect_match(result$after, "Ready for differential expression analysis.", fixed = TRUE)
+})
+
+for (type in c("DIA", "LFQ")) local({
+  type <- type
+  test_that(paste(type, "a differential analysis after a stopped Skip says which step and button"), {
+    skip_if_not(workflowOwnerCapable())
+    result <- usfDrive(make = protNormCoreOwner, type = type, managed = FALSE, steps = function(press, seen) {
+      do.call(press, list("run_normalization", ruv_mode = "skip"))
+      press("apply_correlation_filter")
+      testthat::local_mocked_bindings(updateProteinFiltering = function(...) stop("usf boom"), .package = "MultiScholaR")
+      press("skip_correlation_filter")
+      seen$refusal <- tryCatch({
+        assertWorkflowExportReady(seen$fixture$manager)
+        "allowed"
+      }, saved_entity_outputs_pending = function(error) conditionMessage(error))
+    })
+    expect_match(result$refusal, "Apply or skip the correlation filter again on the Normalization tab", fixed = TRUE)
+  })
 })
