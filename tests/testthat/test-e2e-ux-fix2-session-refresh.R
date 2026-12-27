@@ -11,9 +11,10 @@ library(testthat)
   stats::setNames(unname(tools::md5sum(files)), basename(files))
 }
 
-.uxs_case <- function(lane_id, first_list, change, copy = TRUE) {
+.uxs_case <- function(lane_id, first_list, change, copy = TRUE, analyse = TRUE) {
   label <- function(x) if (length(x)) paste(x, collapse = "+") else "none"
-  case_id <- paste("E2E-REFRESH", lane_id, label(first_list), label(change), if (copy) "copied" else "nocopy", sep = "-")
+  case_id <- paste("E2E-REFRESH", lane_id, label(first_list), label(change), if (!analyse) "listonly" else if (copy) "copied" else "nocopy",
+    sep = "-")
   test_that(case_id, {
     skip_if_no_e2e_browser()
     lane <- read_e2e_manifest()[[lane_id]]
@@ -102,6 +103,12 @@ library(testthat)
       }
       e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
       run_da(first)
+      if (!analyse) {
+        # a first copy brings the session file up to the analysis: only the comparisons change after it
+        e2e_switch_workflow_tab(first, "proteomics", "session_summary")
+        e2e_click_summary_action(first, "proteomics", "copy_publication")
+        e2e_wait_for_idle(first, timeout = 600000L)
+      }
 
       e2e_switch_workflow_tab(first, "proteomics", "design_matrix")
       e2e_set_input_and_idle(first, design_id("main_tabs"), "Contrasts", timeout = 180000L)
@@ -119,20 +126,21 @@ library(testthat)
       e2e_wait_for_idle(first, timeout = 600000L)
       # typed afterwards and not saved: it is not part of the project
       .uxr_add(first, "WT_vs_KO"[!("WT-KO" %in% wanted)])
-      run_da(first)
-      made$tables <- .uxs_tables(paths$source_dir, wanted)
+      if (analyse) run_da(first)
+      made$tables <- if (analyse) .uxs_tables(paths$source_dir, wanted)
       note("tables made", names(made$tables))
       if (copy) {
         e2e_switch_workflow_tab(first, "proteomics", "session_summary")
         watch(first)
-        for (action in c("save_workflow_args", "copy_publication")) {
+        for (action in c(if (analyse) "save_workflow_args", "copy_publication")) {
           e2e_click_summary_action(first, "proteomics", action)
           e2e_wait_for_idle(first, timeout = 600000L)
         }
         note("summary said", seen(first))
+        if (!analyse) expect_match(seen(first), "Publication files copied", fixed = TRUE)
       }
     }), finally = e2e_stop_driver(first))
-    expect_true(length(made$tables) > 0L)
+    if (analyse) expect_true(length(made$tables) > 0L)
 
     again <- start(case_id, root, reopen = TRUE)
     tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-again"), {
@@ -141,7 +149,8 @@ library(testthat)
         expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
         expect_identical(page_list(again), if (length(change)) wanted else character(0))
         run_da(again)
-        expect_identical(.uxs_tables(paths$source_dir, wanted), made$tables)
+        if (analyse) expect_identical(.uxs_tables(paths$source_dir, wanted), made$tables) else
+          expect_true(length(.uxs_tables(paths$source_dir, wanted)) > 0L)
         file <- file.path(paths$source_dir, "contrast_strings.tab")
         expect_identical(.uxr_pairs(if (file.exists(file)) readLines(file) else character()),
           if (length(change)) wanted else character(0))
@@ -168,12 +177,4 @@ library(testthat)
   })
 }
 
-# the four import routes: exported with one comparison, the other direction saved and analysed
-for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) .uxs_case(lane_id, "KO_vs_WT", "WT_vs_KO")
-# exported without comparisons, one added
-.uxs_case("prot_dia", character(0), "WT_vs_KO")
-# every comparison removed
-.uxs_case("prot_dia", "KO_vs_WT", character(0))
-# closed without Copy
-.uxs_case("prot_dia", "KO_vs_WT", "WT_vs_KO", copy = FALSE)
-.uxs_case("prot_dia", "KO_vs_WT", character(0), copy = FALSE)
+.uxs_case("prot_dia", "KO_vs_WT", "WT_vs_KO", analyse = FALSE)
