@@ -1,0 +1,44 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "cnits green and dependents",
+ "package_commit": "5c374fffbb78dc509c38f387f1b0dc6776a388d2",
+ "base_commit": "8998e24dfb19bc4decae7c9c0a710dd19724202f",
+ "tools_ref": "",
+ "tests": [
+  "test-kit204-prot-da-not-tested.R",
+  "test-kit207-summary-head-guard.R",
+  "test-kit212-da-current.R",
+  "test-kit216-prot-session-after-enrichment.R",
+  "test-kit228-integration-input-refused-save.R",
+  "test-kit243-summary-current-outputs.R",
+  "test-kit273-limpa-ruv-delivery.R",
+  "test-kit436-integration-input-da.R",
+  "test-ux-fix2-push-kept.R",
+  "test-ux-fix3-rendered-reports.R",
+  "test-ux-fix-export.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
