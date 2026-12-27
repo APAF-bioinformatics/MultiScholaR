@@ -535,3 +535,27 @@ test_that("a loaded design replaces the entries of the analysis the load replace
     expect_identical(state$snapshots(), list())
   })
 })
+
+# Proteomics' long table is held by a reference that the builder does not read: after an older `.rds` it is of the
+# replaced owner, and the page kept the earlier comparisons.
+test_that("a loaded design replaces the entries where the table held is of the replaced owner", {
+  shiny::isolate({
+    reference <- list(schema = 1L, entity_id = strrep("a", 64), payload = list(codec = "rds"), owner = "earlier")
+    design <- data.frame(Run = c("s1", "s2"), group = c("WT", "KO"), replicates = c(1, 1))
+    earlier <- data.frame(Run = c("s1", "s2"), group = c("A", "B"), replicates = c(1, 1))
+    state <- list(design_matrix = shiny::reactiveVal(earlier), data_cln = shiny::reactiveVal(reference),
+      sample_names = shiny::reactiveVal(c("s1", "s2")), groups = shiny::reactiveVal(c("A", "B")),
+      factors = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL),
+      removed_samples = shiny::reactiveVal(character()), renames = shiny::reactiveVal(character()),
+      snapshots = shiny::reactiveVal(list()),
+      saved_design = function() list(design_matrix = design, contrasts_tbl = NULL, config_list = list()))
+    context <- list2env(list(store = list(identity = "loaded")))
+    testthat::local_mocked_bindings(getDIAActiveManager = function(...)
+      structure(list(.context = context), class = "DIAStateAdapter"))
+    restored <- restoreOmicsDesignFromSession(list(), function() NULL, state, list(read_data = function(x) x()),
+      function(value) NULL, notify = function(...) stop("nothing to say"))
+    expect_true(restored)
+    expect_identical(as.character(state$design_matrix()$group), c("WT", "KO"))
+    expect_null(state$data_cln())
+  })
+})
