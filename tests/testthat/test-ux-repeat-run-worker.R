@@ -18,7 +18,7 @@ uxrOmics <- function(omic, ruv_mode, after) {
   assays <- names(methods::slot(fixture$object, binding$data_slot))
   id_column <- methods::slot(fixture$object, binding$id_slot)
   ids <- stats::setNames(lapply(assays, function(assay) methods::slot(fixture$object, binding$data_slot)[[assay]][[id_column]]), assays)
-  rounds <- list()
+  rounds <- new.env(parent = emptyenv())
   suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(omicsTabServer(fixture, omic, probe, TRUE), {
     owner <- fixture$owner
     workflow <- fixture$workflow
@@ -49,7 +49,7 @@ uxrOmics <- function(omic, ruv_mode, after) {
       daData <- session$userData$probe_da
       session$setInputs(run_da = round)
       session$flushReact()
-      rounds[[round]] <- list(state = owner$current_state,
+      rounds[[as.character(round)]] <- list(state = owner$current_state,
         table = uxrHash(methods::slot(object, binding$data_slot)),
         export = refused(assertOmicNormHeadIsResult(binding, owner, norm, "export")),
         save = refused(assertWorkflowSummaryHeadFinal(workflow, omic)),
@@ -73,11 +73,11 @@ uxrOmics <- function(omic, ruv_mode, after) {
 uxrExpectRounds <- function(rounds, label) {
   for (round in 1:3) {
     info <- paste(label, "round", round, paste(utils::tail(rounds$probe$log, 4), collapse = " | "))
-    expect_identical(rounds[[round]]$export, "", info = info)
-    expect_identical(rounds[[round]]$save, "", info = info)
-    expect_true(rounds[[round]]$da_fallback, info = info)
-    expect_identical(rounds[[round]]$da, "current", info = info)
-    expect_identical(rounds[[round]][c("state", "table")], rounds[[1L]][c("state", "table")], info = info)
+    expect_identical(rounds[[as.character(round)]]$export, "", info = info)
+    expect_identical(rounds[[as.character(round)]]$save, "", info = info)
+    expect_true(rounds[[as.character(round)]]$da_fallback, info = info)
+    expect_identical(rounds[[as.character(round)]]$da, "current", info = info)
+    expect_identical(rounds[[as.character(round)]][c("state", "table")], rounds[["1"]][c("state", "table")], info = info)
   }
   expect_false(rounds$earlier_after_other, info = label)
   expect_false(rounds$qc_derives, info = label)
@@ -98,7 +98,7 @@ test_that("worker, same settings three times: transcriptomics normalisation, the
   probe <- new.env()
   omicsManagedChainMocks(fixture, probe)
   testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL), .package = "shiny")
-  rounds <- list()
+  rounds <- new.env(parent = emptyenv())
   suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(module_ci_trx_tabs_server(fixture, TRUE), {
     owner <- fixture$owner
     session$setInputs(`norm-ruv_mode` = "manual", `norm-ruv_k` = 1L, `norm-ruv_percentage` = 10)
@@ -108,16 +108,16 @@ test_that("worker, same settings three times: transcriptomics normalisation, the
       session$setInputs(`de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 1, `de-run_da_analysis` = round)
       session$flushReact()
       object <- readWorkflowOmicsState(transcriptomicsDeclarationBinding, owner, getWorkflowStateReference(owner))
-      rounds[[round]] <- list(state = owner$current_state, table = uxrHash(list(object@count_data, object@design_matrix)),
+      rounds[[as.character(round)]] <- list(state = owner$current_state, table = uxrHash(list(object@count_data, object@design_matrix)),
         save = tryCatch({ assertWorkflowSummaryHeadFinal(fixture$workflow, "transcriptomics"); "" }, error = function(e) conditionMessage(e)),
         da = workflowDaResultStatus(owner))
     }
   }))))
   for (round in 1:3) {
-    expect_identical(rounds[[round]]$state, "trx_ruvs")
-    expect_identical(rounds[[round]]$save, "", info = paste("round", round))
-    expect_identical(rounds[[round]]$da, "current", info = paste("round", round))
-    expect_identical(rounds[[round]]$table, rounds[[1L]]$table, info = paste("round", round))
+    expect_identical(rounds[[as.character(round)]]$state, "trx_ruvs")
+    expect_identical(rounds[[as.character(round)]]$save, "", info = paste("round", round))
+    expect_identical(rounds[[as.character(round)]]$da, "current", info = paste("round", round))
+    expect_identical(rounds[[as.character(round)]]$table, rounds[["1"]]$table, info = paste("round", round))
   }
 })
 
@@ -129,7 +129,7 @@ uxrProt <- function(make, mode, extra = character()) {
   protNormW3Notices(log, fixture$root, env = parent.frame())
   protNormW3Managed(fixture, probe, env = parent.frame())
   click <- protNormW3Clicker()
-  rounds <- list()
+  rounds <- new.env(parent = emptyenv())
   protNormCoreQuiet(utils::capture.output(shiny::testServer(mod_prot_norm_server, args = list(
     workflow_data = fixture$workflow, experiment_paths = fixture$paths, omic_type = "proteomics", experiment_label = "core"), {
     do.call(session$setInputs, protNormW3Inputs(mode))
@@ -141,7 +141,7 @@ uxrProt <- function(make, mode, extra = character()) {
       manager <- fixture$manager
       head <- manager$current_state
       object <- protNormCoreQuiet(withDIAStateScope(manager, function() manager$getState(head)))
-      rounds[[round]] <- list(state = head, table = uxrHash(object@protein_quant_table),
+      rounds[[as.character(round)]] <- list(state = head, table = uxrHash(object@protein_quant_table),
         save = tryCatch({ assertWorkflowSummaryHeadFinal(fixture$workflow, "proteomics"); "" }, error = function(e) conditionMessage(e)),
         notes = log$notes)
     }
@@ -151,10 +151,10 @@ uxrProt <- function(make, mode, extra = character()) {
 
 uxrExpectProt <- function(rounds, label) {
   for (round in 1:3) {
-    info <- paste(label, "round", round, paste(utils::tail(rounds[[round]]$notes, 4), collapse = " | "))
-    expect_identical(rounds[[round]]$save, "", info = info)
-    expect_identical(rounds[[round]][c("state", "table")], rounds[[1L]][c("state", "table")], info = info)
-    expect_false(any(grepl("[error", rounds[[round]]$notes, fixed = TRUE)), info = info)
+    info <- paste(label, "round", round, paste(utils::tail(rounds[[as.character(round)]]$notes, 4), collapse = " | "))
+    expect_identical(rounds[[as.character(round)]]$save, "", info = info)
+    expect_identical(rounds[[as.character(round)]][c("state", "table")], rounds[["1"]][c("state", "table")], info = info)
+    expect_false(any(grepl("[error", rounds[[as.character(round)]]$notes, fixed = TRUE)), info = info)
   }
 }
 
