@@ -5,7 +5,7 @@ arguments <- c(commandArgs(trailingOnly = TRUE), "", "")
 case <- arguments[[1L]]
 lane_id <- arguments[[2L]]
 argument <- arguments[[3L]]
-out <- file.path(Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR", "ux-out"), paste(c(case, lane_id, if (nzchar(argument)) argument), collapse = "-"))
+out <- file.path(Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR", "ux-out"), substr(paste(c(case, lane_id, if (nzchar(argument)) argument), collapse = "-"), 1L, 140L))
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 out <- normalizePath(out)
 Sys.setenv(MULTISCHOLAR_E2E_ARTIFACT_DIR = file.path(out, "failure-artifacts"))
