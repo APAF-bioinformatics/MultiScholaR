@@ -349,3 +349,151 @@ for (omic in c("lipidomics", "metabolomics")) {
         })
     }
 }
+
+# ---- "Undo last step" after a normalisation: one step back in the order things were done ------------------------------
+
+# One press of the Quality Control tab's "Undo last step", confirmed (`registerOmicQcRevertObserver`). Returns the later
+# pages' step marks after it, or NULL at its floor.
+lineUndo <- function(owner, omic = "lipidomics") {
+    history <- function() as.character(unlist(owner$getHistory()))
+    before <- length(history())
+    keys <- vapply(omicGuiConfig(omic)$shell$tabs, `[[`, "", "status_key")
+    bus <- shiny::reactiveValues(state_manager = owner,
+        tab_status = stats::setNames(as.list(rep("complete", length(keys))), keys))
+    marks <- NULL
+    testthat::local_mocked_bindings(showNotification = function(...) NULL, removeNotification = function(...) NULL,
+        .package = "shiny")
+    lineQuiet(shiny::testServer(function(input, output, session) {
+        registerOmicQcRevertObserver(input, output, "undo_last", bus, "finalize_results", function() NULL,
+            "Undid the last quality-control step to", "Undo last step")
+    }, {
+        session$setInputs(undo_last = 1L)
+        session$setInputs(undo_last_confirm = 1L)
+        marks <<- shiny::isolate(bus$tab_status)
+    }))
+    if (length(history()) < before) marks
+}
+
+lineSteps <- function(owner) {
+    steps <- lineNoHashes(lapply(buildWorkflowAnalysisRecord(owner)$steps,
+        function(step) step[c("operation", "state", "variant", "parameters", "outcomes", "preceded_by")]))
+    stats::setNames(steps, vapply(steps, function(step) step$state, ""))
+}
+
+lineCommitted <- function(owner) owner$.context$snapshot$step_provenance[[owner$current_state]]$committed_at
+
+# Undo to the floor. Every press reaches an older table, no step of the record loses what made it, the later pages are not
+# marked complete and, with `status`, the differential analysis is current only for its own table. Returns the state
+# each press reached.
+lineUndoAll <- function(owner, omic, status = NULL) {
+    analysed <- getWorkflowStateReference(owner)$entity_id
+    before <- lineSteps(owner)
+    reached <- character()
+    at <- lineCommitted(owner)
+    while (!is.null(marks <- lineUndo(owner, omic))) {
+        state <- owner$current_state
+        reached <- c(reached, state)
+        press <- paste("Undo", length(reached), "to", state)
+        said <- lineSteps(owner)
+        now <- lineCommitted(owner)
+        if (length(now)) expect_true(now < at, info = paste(press, "reaches an older table"))
+        at <- now %||% at
+        legacy <- names(Filter(function(step) identical(step$operation, "legacy"), said))
+        known <- names(Filter(function(step) !identical(step$operation, "legacy"), before))
+        expect_identical(intersect(legacy, known), character(), info = press)
+        expect_false(any(unlist(marks[c("differential_analysis", "differential_expression")]) %in% "complete"), info = press)
+        if (!is.null(status)) expect_identical(status(owner),
+            if (identical(getWorkflowStateReference(owner)$entity_id, analysed)) "current" else "stale", info = press)
+    }
+    expect_gt(length(reached), 1L)
+    reached
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(name = "Reset", first = lineSettings(ruv = FALSE), reset = TRUE, correlation = TRUE),
+        list(name = "Reset after Skip", first = lineSettings(ruv = FALSE, correlation = FALSE), reset = TRUE,
+            correlation = TRUE),
+        list(name = "no Reset", first = NULL, reset = FALSE, correlation = TRUE))) {
+        test_that(sprintf("%s: Undo after RUV and the filter (%s) goes back one step at a time", omic, case$name), {
+            skip_if_not(workflowOwnerCapable())
+            project <- lineProject(omic)
+            prefix <- project$prefix
+            if (!is.null(case$first)) lineRun(project, case$first)
+            if (case$reset) lineReset(project)
+            lineRun(project, lineSettings(correlation = case$correlation))
+            steps <- lineSteps(project$owner)
+            reached <- lineUndoAll(project$owner, omic, workflowDaResultStatus)
+            expect_identical(reached[[1L]], paste0(prefix, "_ruv_corrected"))
+            # The record at the RUV table is the analysed one without the filter.
+            again <- lineProject(omic)
+            if (!is.null(case$first)) lineRun(again, case$first)
+            if (case$reset) lineReset(again)
+            lineRun(again, lineSettings(correlation = case$correlation))
+            lineUndo(again$owner, omic)
+            expect_identical(lineSteps(again$owner), steps[names(steps) != paste0(prefix, "_correlation_filtered")])
+        })
+    }
+
+    # A project written before a state saved again took the end of the history: its stored order is kept.
+    test_that(sprintf("%s: a history in the old order gives the right record, also after Undo", omic), {
+        skip_if_not(workflowOwnerCapable())
+        old <- function(expr) {
+            testthat::local_mocked_bindings(workflowHistoryAfterCommit = function(workflow_type, history, state_name) history)
+            expr
+        }
+        project <- lineProject(omic)
+        old({
+            lineRun(project, lineSettings(ruv = FALSE))
+            lineReset(project)
+            lineRun(project, lineSettings())
+        })
+        expect_identical(utils::tail(as.character(unlist(project$owner$getHistory())), 1L), paste0(project$prefix, "_ruv_corrected"))
+        fresh <- lineProject(omic)
+        lineRun(fresh, lineSettings())
+        lineSame(project$owner, fresh$owner, character())
+        while (!is.null(lineUndo(project$owner, omic))) {
+            said <- lineSteps(project$owner)
+            expect_false(any(vapply(said, function(step) identical(step$operation, "legacy"), logical(1)) &
+                names(said) != "initial"), info = project$owner$current_state)
+        }
+    })
+}
+
+for (route in c("Reset", "run again")) {
+    test_that(sprintf("transcriptomics: Undo after a second RUV run (%s) goes back one step at a time", route), {
+        skip_if_not_installed("edgeR")
+        corpus <- module_ci_trx_corpus()
+        project <- module_ci_trx_project(corpus)
+        data <- omicNormReactiveState()
+        borrowed$k264Run(project, data, borrowed$k264Legacy2, borrowed$k264Start())
+        if (identical(route, "Reset")) kit172Quiet(shiny::isolate(resetTrxNormalisation(project$owner, data,
+            project$workflow$config_list, function(...) NULL, function(...) NULL, function(...) NULL)))
+        borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+        lineUndoAll(project$owner, "transcriptomics")
+    })
+}
+
+# Proteomics' Undo and Reset take the history back with them; its order and provenance cut are unchanged.
+test_that("label-free: Undo after a Reset and a second run goes back one step at a time", {
+    skip_if_not(workflowOwnerCapable())
+    project <- borrowed$kit225Owner("LFQ", envir = environment())
+    borrowed$kit225LabelFreeChain(project)
+    norm <- new.env(parent = emptyenv())
+    borrowed$kit225Click(project, norm, "skip")
+    borrowed$kit225Correlation(project, norm)
+    borrowed$kit225Reset(project, norm)
+    borrowed$kit225Click(project, norm, "manual")
+    borrowed$kit225Correlation(project, norm)
+    owner <- project$manager
+    at <- lineCommitted(owner)
+    history <- as.character(unlist(owner$getHistory()))
+    while (length(history) > 2L && !qcUndoBelowFloor(history[[length(history) - 1L]])) {
+        selectWorkflowStateReference(owner, history[[length(history) - 1L]])
+        now <- lineCommitted(owner)
+        expect_true(now < at, info = owner$current_state)
+        at <- now
+        history <- as.character(unlist(owner$getHistory()))
+    }
+    snapshot <- owner$.context$snapshot
+    expect_identical(setdiff(names(snapshot$step_provenance), history), character())
+})
