@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux fix2 session entries: new journeys and the session journeys; synthetic data",
+  "label": "ux2ent-app",
+  "package_commit": "5bb3fab026c656e8b8ff0d99c66567ca3d84b483",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-prot.R",
+    "test-e2e-ux-fix2-session-entries-rna.R",
+    "test-e2e-ux-fix2-session-design-after-load.R",
+    "test-e2e-ux-fix2-session-file-list.R",
+    "test-e2e-ux-fix2-session-refresh-omics.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R",
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
