@@ -1,0 +1,36 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audit-order-repair",
+  "label": "audit-order-repair",
+  "package_commit": "2c66f75de45922945684ee427108dc0fa90084d7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-order-a.R",
+    "test-audit-order-c.R",
+    "test-sample-order-invariance.R",
+    "test-replicate-correlation-rows.R",
+    "test-kit128-tech-reps-lipid-metab.R",
+    "test-kit434-replicate-averaging.R",
+    "test-kit331-da-residual-df.R",
+    "test-prot-07d-da-model-stats-shared.R",
+    "test-prot-ruv-factors-in-model.R",
+    "test-tech-reps-limma.R",
+    "test-workflow-saved-da.R",
+    "test-kit129-run-path.R",
+    "test-workflow-omics-binding-steps.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
