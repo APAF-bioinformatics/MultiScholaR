@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix93-reset-source-gone",
+ "package_commit": "dc36336a208f486a2eba669145fc38b50bc313d8",
+ "base_commit": "302192832f32052eaa1525c09b4c302c0d048a8a",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-line.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
