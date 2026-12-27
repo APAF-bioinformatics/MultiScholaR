@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-audit of the entries repair, 913f7f44e merged into 6da51f9aa; synthetic data",
+  "label": "aucr-s-line-rna-q2",
+  "package_commit": "66dae5eec908a1b8fde6fc822f1d9fa91205275b",
+  "tests": [
+    "test-zzs-line-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
