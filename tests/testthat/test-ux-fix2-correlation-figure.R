@@ -169,3 +169,13 @@ test_that("DIA with limpa: the Copy does not report the other routes' figure as 
     expect_no_match(uxcCopy(fixture$workflow, paths)$notes, "Correlation Filtered Plots")
   })
 })
+
+test_that("a filter figure that cannot be found is named with what to do", {
+  missing <- list(display_name = "Correlation Filtered Plots", error = "Source file not found: /a/figure.png")
+  unwritten <- list(display_name = "Correlation Filtered Plots", error = "Failed to copy")
+  advice <- paste("To include it, apply or skip the correlation filter again on the Normalization tab, then run the",
+    "differential analysis again.")
+  expect_identical(omicSummaryNotCopiedText(list(missing)),
+    paste("1 file could not be copied: Correlation Filtered Plots.", advice))
+  expect_identical(omicSummaryNotCopiedText(list(unwritten)), "1 file could not be copied: Correlation Filtered Plots.")
+})

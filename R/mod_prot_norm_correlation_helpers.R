@@ -414,6 +414,7 @@ completeProtNormCorrelationWorkflow <- function(
     correlationThreshold = correlationThreshold,
     skipped = skipped
   )
+  ready_summary <- correlation_summary
   # KIT-306 (VAL-498): the "Ready" sentence and notice are replaced while a RUV covariates request stands failed.
   ruvFailed <- protNormRuvFailed(workflowData)
   if (ruvFailed) {
@@ -428,6 +429,9 @@ completeProtNormCorrelationWorkflow <- function(
     successNotification <- sub("Ready for differential expression analysis.", nextStep, successNotification, fixed = TRUE)
   }
   output$correlation_filter_summary <- renderTextFn(correlation_summary)
+  # Kept for the RUV-III step, which ends what the summary says is still to be done.
+  if (!identical(correlation_summary, ready_summary)) normData$correlation_summary_ready <- ready_summary else
+    if (!is.null(normData$correlation_summary_ready)) normData$correlation_summary_ready <- NULL
 
   # KIT-276 (P02, P05): the filter applied after a RUV step (`ruvRemoved`, read from the head before the filter ran) leaves
   # the table without the RUV result, so the tab's RUV holders and summary say so (drafts, VAL-41). The first filter, or one

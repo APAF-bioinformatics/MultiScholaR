@@ -393,7 +393,7 @@ test_that("KIT-033: study_parameters.txt on the record path carries every value 
     record <- buildWorkflowAnalysisRecord(manager)
     for (step in Filter(function(s) !identical(s$operation, "legacy") && length(s$parameters), record$steps)) {
         for (parameter in step$parameters) expect_true(sprintf("  %s [%s] = %s", parameter$name, parameter$provenance,
-            workflowRecordValueText(parameter$value)) %in% text, label = paste(step$state, parameter$name))
+            workflowRecordValueText(parameter$value, 15)) %in% text, label = paste(step$state, parameter$name))
     }
 })
 
@@ -491,7 +491,7 @@ test_that("KIT-043: study_parameters.txt on a protein-only owner is rendered fro
     expect_identical(record$workflow, "LFQ")
     expect_false(any(vapply(record$steps, function(step) identical(step$operation, "legacy"), logical(1))))
     for (step in Filter(function(s) length(s$parameters), record$steps)) for (parameter in step$parameters)
-        expect_true(sprintf("  %s [%s] = %s", parameter$name, parameter$provenance, workflowRecordValueText(parameter$value)) %in% text,
+        expect_true(sprintf("  %s [%s] = %s", parameter$name, parameter$provenance, workflowRecordValueText(parameter$value, 15)) %in% text,
             label = paste(step$state, parameter$name))
     expect_true(any(grepl("proteins_intensity_cutoff_percentile [user_set] = 2", text, fixed = TRUE)))
 })
@@ -1177,4 +1177,13 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     no_da$analyses$differential_abundance <- NULL
     expect_error(replayWorkflowAnalysisRecord(no_da, prepared, character(), paths, withr::local_tempdir()),
         regexp = "enrichment_completed", class = "workflow_replay_unsupported")
+})
+
+test_that("study_parameters.txt prints a number with at most 15 significant digits", {
+    text <- function(value) workflowRecordValueText(encodeWorkflowRecordValue(value), 15)
+    expect_identical(text(0.05), "0.05")
+    expect_identical(text(c(a = 100000.5, b = 1 / 3)), "a=100000.5, b=0.333333333333333")
+    expect_identical(text(list(q = 0.05)), '{"q":0.05}')
+    # the record itself keeps all 17
+    expect_identical(workflowRecordValueText(encodeWorkflowRecordValue(0.05)), "0.050000000000000003")
 })

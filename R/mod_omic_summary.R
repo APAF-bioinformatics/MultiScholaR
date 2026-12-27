@@ -406,7 +406,8 @@ omicSummaryOfferSetAside <- function(session, copied, files, action) {
     copied$unmade <- if (length(files)) list(files = files, action = action)
     if (!length(files)) return(invisible(NULL))
     shiny::showModal(shiny::modalDialog(
-        title = "Older results files are in the results folder",
+        title = if (length(files) == 1L) "An older results file is in the results folder" else
+            "Older results files are in the results folder",
         shiny::p(sprintf(paste("Your current analysis did not make %s (for example, comparisons you have since changed).",
             "The button moves %s into a new folder in this project's scripts folder, named set_aside_before_copy_ and the",
             "date and time, then %s. Nothing is deleted."),
@@ -442,8 +443,11 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
         }
         press <- paste0("press '", omicSummaryPressName(action), "' again.")
         text <- paste0(said, "Reason: ", cli::ansi_strip(conditionMessage(moved)), ". ",
-            if (inherits(moved, "workflow_set_aside_file")) paste("Close any program that has it open, then", press) else
-                paste0("P", substring(press, 2L)))
+            if (inherits(moved, "workflow_set_aside_file")) {
+                paste("Close any program that has it open, then", press)
+            } else if (inherits(moved, "workflow_set_aside_folder")) {
+                paste("Allow writing to that folder, then", press)
+            } else paste0("P", substring(press, 2L)))
         logger::log_error(logger::skip_formatter(text))
         omicSummaryNotify(text, "error", NULL)
         return(FALSE)
@@ -531,8 +535,14 @@ omicSummaryNotCopiedText <- function(optional) {
             paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
             collapse = "; "))
     }, character(1))
-    sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
+    text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
+    # a filter figure that cannot be found is drawn again only by the filter itself
+    no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
+        isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found")), logical(1)))
+    if (no_figure) text <- paste(text, "To include it, apply or skip the correlation filter again on the Normalization tab,",
+        "then run the differential analysis again.")
+    text
 }
 
 #' KIT-339 (T05): the copy's part of the session summary's status line: OK, a warning with the count of files not
