@@ -243,7 +243,8 @@
 
 # Press "Load it" on the question a session load asked.
 .uxe_confirm <- function(app) {
-  app$press(app$input("da", "confirm_load_session"))
+  # One button or the other, by which question was asked.
+  for (button in c("confirm_load_session", "confirm_replace_session")) app$press(app$input("da", button))
   Sys.sleep(8)
   e2e_wait_for_idle(app$driver, timeout = 600000L)
 }
@@ -316,6 +317,7 @@
     expect_identical("KO_3" %in% runs, identical(first, "fewer"))
     if (identical(first, "all")) {
       said <- app$save()
+      cat("\n---- Save says:", said, "\n")
       expect_false(grepl("absent from", said, fixed = TRUE), info = said)
       expect_false("KO_3" %in% names(.uxe_design_on_disk(app)))
     }
