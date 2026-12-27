@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the figure repair, 3bab15437 on 71affe2e8; synthetic data",
+  "label": "aucq-mov-dia-1",
+  "package_commit": "3c926b36345e5bcc07136c58118af429dd035f5c",
+  "tests": [
+    "test-zzo-mov-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
