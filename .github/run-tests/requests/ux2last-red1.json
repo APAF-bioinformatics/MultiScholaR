@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: session file journey on old code after the tab name fix; synthetic data",
+  "label": "ux2last-red1",
+  "package_commit": "9a07ac32470bf17454bb7436990c790f55797a40",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-file-list.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
