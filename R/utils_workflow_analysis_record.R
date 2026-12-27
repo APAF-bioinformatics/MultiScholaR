@@ -1859,15 +1859,17 @@ workflowReplayKeyCollisionStatement <- function(collisions) {
 #' Text of one encoded record value, in full (KIT-029): atomic values comma-joined, lists as compact JSON,
 #' tables as their size and hash.
 #' @noRd
-workflowRecordValueText <- function(encoded) {
+workflowRecordValueText <- function(encoded, digits = 17) {
     if (is.null(encoded)) return("NULL")
     if (identical(encoded$type, "data.frame"))
         return(sprintf("table: %s rows, columns %s (sha256 %s)", encoded$rows, paste(unlist(encoded$columns), collapse = ", "), encoded$sha256))
     if (identical(encoded$type, "opaque")) return(paste0("<", paste(unlist(encoded$class), collapse = "/"), ">"))
     value <- decodeWorkflowRecordValue(encoded)
-    if (is.list(value)) return(as.character(jsonlite::toJSON(value, auto_unbox = TRUE, digits = I(17), null = "null", na = "null")))
+    if (is.list(value)) return(as.character(jsonlite::toJSON(value, auto_unbox = TRUE, digits = I(digits), null = "null", na = "null")))
     if (!length(value)) return("")
-    text <- if (is.double(value)) format(value, digits = 17, trim = TRUE) else as.character(value)
+    text <- if (!is.double(value)) as.character(value) else if (digits == 17) format(value, digits = 17, trim = TRUE) else
+        # each number by itself: a common format would give the larger ones more digits than asked for
+        vapply(value, format, character(1), digits = digits)
     text[is.na(value)] <- "NA"
     paste(if (is.null(names(value))) text else paste0(names(value), "=", text), collapse = ", ")
 }
