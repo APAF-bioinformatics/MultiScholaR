@@ -1,0 +1,26 @@
+{
+  "requested_by": "Reports: omic-norm output comparison",
+  "label": "uxfix132-onm-probe-head",
+  "package_commit": "2e76e2e579041a035506bd481e34be1b9c925747",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-onm-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
