@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of the session repairs, 7a2a2c463 on 71affe2e8; synthetic data",
+  "label": "aucj-p-da-module-1",
+  "package_commit": "d294cf404bb322132ac4967360a75c798e4f5bfb",
+  "tests": [
+    "test-omic-da-module.R"
+  ],
+  "shards": 1,
+  "base_commit": "71affe2e8aeeb876b74203d479f68767b9a1f606",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
