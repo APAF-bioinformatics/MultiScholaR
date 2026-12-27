@@ -36,7 +36,8 @@ routes <- list(
         lineReset(project)
         routeQc(project, c("duplicates", "finalize"))
     },
-    "Undo after the Reset" = function(project) {
+    "a quality-control step, Undo, then pressed again" = function(project) {
+        routeQc(project, "duplicates")
         lineUndo(project$owner, project$omic)
         routeQc(project, c("duplicates", "finalize"))
     })
