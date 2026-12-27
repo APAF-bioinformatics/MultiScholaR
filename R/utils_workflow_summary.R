@@ -170,9 +170,14 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
     if (identical(workflowDaResultStatus(manager), "stale")) rlang::abort(texts$summary_da_stale, class = "workflow_summary_da_stale")
     if (isTRUE(files)) {
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
-        if (length(unmade)) rlang::abort(workflowDaUnmadeText(unmade, texts),
-            class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
-            unmade = if (identical(workflowDaResultStatus(manager), "current")) unmade)
+        if (length(unmade)) {
+            offered <- identical(workflowDaResultStatus(manager), "current")
+            # where the dialog offers the move, the notice does not ask for the files to be removed by hand
+            if (offered) texts$summary_da_files_unmade <- texts$summary_da_files_offered
+            rlang::abort(workflowDaUnmadeText(unmade, texts),
+                class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
+                unmade = if (offered) unmade)
+        }
     }
     invisible(TRUE)
 }
