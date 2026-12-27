@@ -555,9 +555,21 @@ workflowLineIncomplete <- function(manager) {
     if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
     walk <- workflowLineWalk(manager)
     if (is.null(walk)) return(FALSE)
+    if (workflowLineUnlistedSource(manager, walk$line)) return(TRUE)
     if (!length(walk$resets)) return(walk$again)
     if (!length(walk$line)) return(TRUE)
     !grepl("_raw_data_s4$", walk$line[[1L]]) && !omicNormAdopted(manager, walk$line[[1L]])
+}
+
+#' Whether the line's records were made from the table of a quality-control step the record does not list: a step
+#' pressed again onto itself hides what was between from the walk, but not from the tables it was made from.
+#' @noRd
+workflowLineUnlistedSource <- function(manager, line) {
+    if (!length(line) || omicNormAdopted(manager, line[[length(line)]])) return(FALSE)
+    made_from <- unlist(lapply(line, function(name) vapply(workflowLineRecord(manager, name)$data$dependencies,
+        function(reference) as.character(reference$identity$parameters %||% NA_character_)[[1L]], "")))
+    steps <- unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic))))
+    length(setdiff(intersect(made_from, steps), workflowLineHistory(manager))) > 0L
 }
 
 #' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
