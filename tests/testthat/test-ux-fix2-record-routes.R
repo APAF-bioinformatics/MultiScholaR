@@ -3,8 +3,10 @@
 library(testthat)
 
 routesEnv <- new.env(parent = globalenv())
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
-    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
+for (file in c("test-ux-fix2-record-line.R", "test-ux-fix2-record-undo.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
+    }
 }
 list2env(mget(c("lineQuiet", "lineBorrow", "lineSettings", "lineQc", "lineProject", "lineStandards", "lineRun",
     "lineReset", "lineNoHashes", "lineStrip", "lineUndo"), envir = routesEnv), environment())
