@@ -1,0 +1,29 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audq-ways-1227",
+  "label": "audq-ways-1227",
+  "package_commit": "94bab5ef0246a337859d1020cbd5d92bae077cc6",
+  "base_commit": "8aae35981d54297ded7f23ec7a0749c3404f517a",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-q-pooled-lfq.R",
+    "test-audit-q-pooled-lipid.R",
+    "test-audit-q-rds-lfq.R",
+    "test-audit-q-filter.R",
+    "test-audit-q-columns-lfq.R",
+    "test-audit-q-columns-lipid.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
