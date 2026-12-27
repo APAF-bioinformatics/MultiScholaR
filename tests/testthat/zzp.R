@@ -95,6 +95,6 @@ zpSame <- function(fam, tag) { a <- zpApp(fam, tag); with(a, {
 
 # 2. a truly damaged .rds: half of a valid file, with unsaved entries on the page
 zpBad <- function(fam, tag) { a <- zpApp(fam, tag); zpBegin(a); with(a, {
-  f <- older(); bad <- file.path(p$source_dir, "damaged.rds"); b <- readBin(f, "raw", file.size(f)); writeBin(b[seq_len(length(b) %/% 2)], bad); say("   sizes: ", length(b), " and ", file.size(bad))
+  f <- older(); bad <- file.path(p$source_dir, "damaged.rds"); writeBin(utils::head(readBin(f, "raw", file.size(f)), file.size(f) %/% 2), bad); say("   sizes: ", file.size(f), " and ", file.size(bad))
   part("1", { typed(d, B, "1. entries before a damaged file"); s <- snap(); opened(d, "1. a damaged .rds", bad); changed(s, snap(), "by the damaged file"); save(d, "1. Save after it") })
 }); expect_true(TRUE) }
