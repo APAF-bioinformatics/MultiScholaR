@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session repairs, 7a2a2c463 on 71affe2e8; synthetic data",
+  "label": "aucj-p-file-metab-1",
+  "package_commit": "0c6f9e6979202e69ca5c496e21095c5c23f1658e",
+  "tests": [
+    "test-zzp-file-metab.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
