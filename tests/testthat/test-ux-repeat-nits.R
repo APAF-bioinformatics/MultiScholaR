@@ -21,6 +21,8 @@ uxnFail <- function(make, mode, button, broken, done) {
   protNormW3Managed(fixture, probe, env = parent.frame())
   click <- protNormW3Clicker()
   seen <- new.env(parent = emptyenv())
+  # The mock below ends with this call, not with the server's frame, so that it cannot reach another test.
+  frame <- environment()
   protNormCoreQuiet(utils::capture.output(shiny::testServer(mod_prot_norm_server, args = list(
     workflow_data = fixture$workflow, experiment_paths = fixture$paths, omic_type = "proteomics", experiment_label = "core"), {
     answered <- function() {
@@ -36,7 +38,7 @@ uxnFail <- function(make, mode, button, broken, done) {
     seen$before <- fixture$manager$current_state
     seen$count <- length(log$notes)
     do.call(testthat::local_mocked_bindings, c(stats::setNames(list(function(...) stop("uxn boom")), broken),
-      list(.package = "MultiScholaR", .env = environment())))
+      list(.package = "MultiScholaR", .env = frame)))
     click(button)(session)
     answered()
   })))
