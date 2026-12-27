@@ -717,6 +717,11 @@ run_case <- function() {
               }
               save_design(y, label)
             })
+            else if (token == "P") step(paste(label, "duplicates and finalize"), { # the two last Quality Control steps
+              qc_tab(y, "", "Duplicate Resolution"); press(y, id("qc", "duplicates-detect_duplicates"), paste(label, "Detect Duplicates"), 300)
+              press(y, id("qc", "duplicates-resolve_duplicates"), paste(label, "Resolve Duplicates"), 300)
+              qc_tab(y, "", "Finalize QC"); press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300)
+            })
             else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
             else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
             else run(y, token, label)
