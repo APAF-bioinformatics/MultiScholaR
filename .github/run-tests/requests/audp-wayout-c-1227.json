@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audp-wayout-c-1227",
+  "label": "audp-wayout-c-1227",
+  "package_commit": "83d05ffa40872b0e8dee35b97613d3ff6378c884",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-p-wayout-metab-lc.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
