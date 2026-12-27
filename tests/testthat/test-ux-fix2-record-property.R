@@ -229,11 +229,13 @@ propertySequences <- function(letters_drawn, drawn, length_drawn) {
     withr::with_seed(20261227L, lapply(seq_len(drawn), function(i) sample(letters_drawn, length_drawn, replace = TRUE)))
 }
 
-# Named: a second run with other settings, two Resets, a repeated step, a reused result, a design saved again.
+# Named: a second run with other settings, two Resets, a repeated step, a reused result, a design saved again, and a
+# step pressed again and undone without a Reset (duplicates, intensity filter, duplicates, intensity filter, Undo).
 propertyNamed <- list(
     lipidomics = c("D I D F N R C A Z D F D F N S A", "I J D D F F N Q C Z N R C Z N S", "D F N R S A Z I D I N S U U U N C",
-        "I F N R C U U Z D F N S A X D F N C A", "D F N C Z F N C U U U U U N S"),
-    metabolomics = c("D I D F N R C A Z D F D F N S A", "I J D D F F N Q C Z N R C Z N S", "D F N R S A Z I D I N S U U U N C"),
+        "I F N R C U U Z D F N S A X D F N C A", "D F N C Z F N C U U U U U N S", "D I D I U N C A", "D I D I U F N S A"),
+    metabolomics = c("D I D F N R C A Z D F D F N S A", "I J D D F F N Q C Z N R C Z N S", "D F N R S A Z I D I N S U U U N C",
+        "D I D I U N C A", "D I D I U F N S A"),
     transcriptomics = c("T Z E F E F T", "E E F T Z F T U U T", "T Z E F U U T X E F T"))
 
 propertyDepth <- suppressWarnings(as.integer(Sys.getenv("MSR_LINE_PROPERTY_DEPTH")))
