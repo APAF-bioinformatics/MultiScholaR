@@ -20,8 +20,10 @@ propertyModel <- function(owner) {
     model$made <- list()
     model$same <- list()
     model$norm <- character()
-    head <- propertyHead(owner)
-    model$made[[head]] <- head
+    # The project may open with steps already done: they all made its table.
+    history <- setdiff(as.character(unlist(owner$getHistory())), "initial")
+    model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
+        USE.NAMES = FALSE)
     model
 }
 propertyAdd <- function(model, table, input) model$made[[table]] <- c(model$made[[input]], table)
@@ -34,6 +36,10 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
+    # The sentence on steps no longer recorded is there exactly when a table that made the head is not listed: without it
+    # a left-out step would be read as not applied.
+    note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
+    expect_identical(!is.null(note), length(setdiff(made, listed)) > 0L, info = paste(done, collapse = " "))
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
         listed)
@@ -74,7 +80,9 @@ propertyAct <- function(project, model, action) {
             model$start <- getWorkflowStateReference(owner)
             commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE), TRUE)
             commit(step("Log2", 1, config, hydrate = FALSE), TRUE)
-            commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE), TRUE)
+            # Refused while duplicates are unresolved: the run stops here, its first two steps kept.
+            tryCatch(commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE), TRUE),
+                omics_normalisation_failed = function(error) NULL)
         } else return(FALSE),
         R = if (identical(at, "normalized")) commit(step("Ruv", list(ruv_design = "groups_all_features",
             ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config,

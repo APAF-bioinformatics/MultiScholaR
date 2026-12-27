@@ -768,8 +768,8 @@ variation across samples.")
   }
 
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
-  filtering_text <- paste(MultiScholaR:::reportOmicsIntensityText(qc, "lipid", "lipids", "lipid"),
-    MultiScholaR:::reportOmicsDuplicateText(qc, "lipid", "lipid"))
+  filtering_text <- paste(c(MultiScholaR:::reportOmicsIntensityText(qc, "lipid", "lipids", "lipid"),
+    MultiScholaR:::reportOmicsDuplicateText(qc, "lipid", "lipid"), qc$note), collapse = " ")
   # Without the record which checks were run is not known.
   checks_text <- if (isTRUE(numbers$record_missing)) "Which batch-effect checks were run is not recorded for this analysis." else
     paste0("At each stage of data normalisation, samples were checked for batch effects using:

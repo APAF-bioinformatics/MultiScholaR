@@ -90,6 +90,7 @@ cat(MultiScholaR:::reportStepText(facts, "trx_expression_filtered", paste0(
   value(filter_outcomes$genes_after_zero_variance), " retained)."), "The expression filter"),
   "\n\n")
 cat(MultiScholaR:::reportOmicsDuplicateText(facts, "trx", "gene"), "\n\n")
+if (!is.null(facts$note)) cat(facts$note, "\n\n")
 if (ruv_recorded) cat("TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")
 ```
 

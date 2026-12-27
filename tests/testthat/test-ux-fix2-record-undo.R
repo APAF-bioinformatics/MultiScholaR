@@ -174,6 +174,10 @@ for (omic in c("lipidomics", "metabolomics")) {
             !is.null(lineUndo(project$owner, omic))) NULL
         expect_identical(project$owner$current_state, paste0(prefix, "_correlation_filtered"))
         expect_null(standards())
+        # The differential analysis run again here would otherwise let Save, Copy and Report complete.
+        lineQuiet(get(sprintf("run%sReferenceDaAnalysis", if (omic == "lipidomics") "Lipid" else "Metab"))(project$owner,
+            getWorkflowStateReference(project$owner), list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
+                treat_lfc_cutoff = 0), project$workflow$contrasts_tbl))
         expect_error(assertWorkflowSummaryDaCurrent(project$workflow, omic, project$paths),
             class = "workflow_line_unknown")
     })
@@ -213,8 +217,10 @@ for (omic in c("lipidomics", "metabolomics")) {
         list(name = "Reset, then Skip", first = lineSettings(), correlation = FALSE))) {
         test_that(sprintf("%s: Run Normalization works after each Undo (%s)", omic, case$name), {
             skip_if_not(workflowOwnerCapable())
+            # The projects live as long as the test, not the helper that makes them.
+            test <- environment()
             rerun <- function() {
-                project <- lineProject(omic)
+                project <- lineProject(omic, test)
                 lineRun(project, case$first)
                 lineReset(project)
                 data <- omicNormReactiveState()
@@ -268,8 +274,10 @@ for (omic in c("lipidomics", "metabolomics")) for (reset in c(FALSE, TRUE)) {
     test_that(sprintf("%s: a design saved after RUV%s leaves the old run out of the record", omic,
         if (reset) " and a Reset" else ""), {
         skip_if_not(workflowOwnerCapable())
+        # The projects live as long as the test, not the helper that makes them.
+        test <- environment()
         redo <- function(first) {
-            project <- lineProject(omic)
+            project <- lineProject(omic, test)
             prefix <- project$prefix
             design <- paste0(prefix, "_raw_data_s4")
             if (first) {
