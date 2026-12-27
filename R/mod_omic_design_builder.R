@@ -555,6 +555,13 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         saved_design <- function() omicsDesignSavedReader(session, config$shell$omic_type, existing_design_matrix,
             existing_contrasts, config_list)
 
+        # A session load asks first where the page holds entries that are not saved.
+        builder_state <- list(design_matrix = design_matrix, removed_samples = removed_samples, factors = factors,
+            contrasts = contrasts, renames = renames, formula = formula_typed)
+        session$userData[[paste0("omics_design_unsaved_", config$shell$omic_type)]] <- function() {
+            shiny::isolate(omicsDesignUnsavedEntries(builder_state, saved_design()))
+        }
+
         registerOmicsDesignBuilderObservers(input, output, session, data_tbl, initial_state, column_mapping,
             config_list, list(design_matrix = design_matrix, data_cln = data_cln_reactive,
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,

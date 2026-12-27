@@ -225,6 +225,27 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   invisible(TRUE)
 }
 
+#' Whether the builder holds entries that the last saved design does not: what a session load would lose.
+#' @param saved The saved design (`omicsDesignSavedReader()`), or NULL.
+#' @noRd
+omicsDesignUnsavedEntries <- function(state, saved) {
+  design <- state$design_matrix()
+  if (!is.data.frame(design) || !"group" %in% names(design)) return(FALSE)
+  removed <- state$removed_samples()
+  contrasts <- state$contrasts()
+  if (is.null(saved)) {
+    return(any(!is.na(design$group) & design$group != "") || length(state$factors()) > 0L || NROW(contrasts) > 0L ||
+      length(removed) > 0L || length(state$renames()) > 0L)
+  }
+  pairs <- function(x) if (NROW(x)) sort(paste(x$numerator, x$denominator)) else character()
+  typed <- if (is.function(state$formula)) state$formula()
+  formula <- saved$config_list[["deAnalysisParameters"]][["formula_string"]]
+  plain <- function(x) gsub("[[:space:]]", "", x)
+  !omicsDesignSameTable(design[!design$Run %in% removed, , drop = FALSE], saved$design_matrix) ||
+    !identical(pairs(contrasts), pairs(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))) ||
+    length(typed) == 1L && nzchar(typed) && length(formula) == 1L && !identical(plain(typed), plain(formula))
+}
+
 #' Data imported while a design is held are not used by the later steps until a design is saved: said on every page, and
 #' taken away when a design is saved. A notice only.
 #' @noRd
