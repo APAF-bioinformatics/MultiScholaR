@@ -163,8 +163,10 @@ for (mode in c("skip", "manual")) {
     skip_if_not(workflowOwnerCapable())
     uxrExpectProt(uxrProt(protNormCoreOwner, mode), paste("DIA", mode))
   })
-  test_that(paste("worker, same settings three times: proteomics DIA with limpa, RUV", mode), {
+  test_that(paste("worker, same settings three times: proteomics DIA with limpa, RUV",
+    if (identical(mode, "manual")) "covariates" else mode), {
     skip_if_not(workflowOwnerCapable())
-    uxrExpectProt(uxrProt(protNormW1LimpaOwner, mode, if (identical(mode, "manual")) "apply_ruv_covariates"), paste("limpa", mode))
+    uxrExpectProt(uxrProt(protNormW1LimpaOwner, if (identical(mode, "manual")) "covariates" else "skip",
+      if (identical(mode, "manual")) "apply_ruv_covariates"), paste("limpa", mode))
   })
 }
