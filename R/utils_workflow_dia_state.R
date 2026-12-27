@@ -706,6 +706,7 @@ materializeDIAStateRecord <- function(context, reference) {
 #' @param manager Existing state owner.
 #' @param state_name,checkpoint,config,description Accepted scientific result and provenance.
 #' @param timestamp Original timestamp or the commit time.
+#' @param source The saved reference the step read, when it is not the head (for the kept steps, omics only).
 #' @return Immutable state reference.
 #' @noRd
 #' Step provenance on the head snapshot (KIT-025; analysis-record audit AR-02/AR-03)
@@ -835,15 +836,17 @@ diaStepProvenanceEntry <- function(snapshot, provenance, timestamp = Sys.time())
 }
 
 #' @noRd
-recordDIAStepProvenance <- function(context, snapshot, state_name, timestamp = Sys.time()) {
+recordDIAStepProvenance <- function(context, snapshot, state_name, timestamp = Sys.time(), record = NULL, source = NULL) {
     pending <- context$pending_provenance
     # A recommit of an existing state with no operation pending (the DA step commits its arguments onto the head
     # before its contrasts, KIT-022) keeps the entry of the operation that produced the state.
-    if (is.null(pending) && !is.null(snapshot$step_provenance[[state_name]])) return(snapshot)
-    written <- diaStepProvenanceEntry(snapshot, takeDIAStepProvenance(context), timestamp)
-    snapshot <- written$snapshot
-    snapshot$step_provenance[[state_name]] <- written$entry
-    snapshot
+    again <- is.null(pending) && !is.null(snapshot$step_provenance[[state_name]])
+    if (!again) {
+        written <- diaStepProvenanceEntry(snapshot, takeDIAStepProvenance(context), timestamp)
+        snapshot <- written$snapshot
+        snapshot$step_provenance[[state_name]] <- written$entry
+    }
+    workflowAppendStoredLine(context, snapshot, state_name, record, source, again)
 }
 
 #' @noRd
@@ -900,7 +903,7 @@ workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
 }
 
 commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config, description,
-    timestamp = Sys.time()) {
+    timestamp = Sys.time(), source = NULL) {
     assertWorkflowController()
     checkSavedEntityString(state_name, "state_name")
     if (!usesDIAReferenceStates(manager) || !isDIAComponentCheckpoint(checkpoint)) {
@@ -950,7 +953,7 @@ commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config
     snapshot$sizes[[state_name]] <- list(rows = checkpoint$dimensions$rows,
         columns = length(checkpoint$dimensions$columns),
         note = "component dimensions; no assay hydration or R heap-size estimate")
-    snapshot <- recordDIAStepProvenance(context, snapshot, state_name, timestamp)
+    snapshot <- recordDIAStepProvenance(context, snapshot, state_name, timestamp, record, source)
     publishDIAStateHead(context, snapshot)
     if (is.function(context$store$progress)) context$store$progress(
         paste0("commit:", state_name), 1, 1, reference$entity_id, "checkpoint")
@@ -2147,7 +2150,7 @@ saveDIAStateRecord <- function(context, state_name, s4_data_object, config_objec
     snapshot$state_history <- native$state_history
     id <- record$audit_metadata$record_id
     if (!is.null(id)) snapshot$audit[[id]] <- list(reference = reference, field = "audit_metadata")
-    snapshot <- recordDIAStepProvenance(context, snapshot, state_name)
+    snapshot <- recordDIAStepProvenance(context, snapshot, state_name, record = record)
     publishDIAStateHead(context, snapshot)
     invisible(NULL)
 }
