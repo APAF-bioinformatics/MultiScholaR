@@ -152,7 +152,7 @@ protIntegrationInputDaTable <- function(manager, result, id_column) {
 #' guard has already accepted the head as a normalisation state), nothing is refreshed and the reason is returned.
 #' @return NULL after a refresh; otherwise the text the Save shows (T2, T2b).
 #' @noRd
-protSummaryRefreshArchive <- function(workflowData, sourceDir) {
+protSummaryRefreshArchive <- function(workflowData, sourceDir, force = FALSE) {
   context <- workflowData$state_manager$.context
   owned <- context$owned_export
   texts <- protSessionAfterEnrichmentTexts()
@@ -161,7 +161,7 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
     error = function(e) NULL)
   if (!identical(policy, "native_first_v1")) return(texts$export_missing)
   tryCatch({
-    refreshDIANativeSummaryArchive(workflowData, sourceDir)
+    refreshDIANativeSummaryArchive(workflowData, sourceDir, force = force)
     NULL
   }, prot_norm_correlation_input_stale = function(e) texts$export_stale)
 }
@@ -205,7 +205,7 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir, renew = FALSE)
   export <- workflowData$export_session_for_copy
   if (renew && identical(diaNativeSessionFileState(manager, sourceDir), "current")) {
     renewed <- FALSE
-    attempt(function() renewed <<- is.null(protSummaryRefreshArchive(workflowData, sourceDir)))
+    attempt(function() renewed <<- is.null(protSummaryRefreshArchive(workflowData, sourceDir, force = TRUE)))
     if (!renewed && is.function(export)) attempt(function() {
       export()
       renewed <<- TRUE

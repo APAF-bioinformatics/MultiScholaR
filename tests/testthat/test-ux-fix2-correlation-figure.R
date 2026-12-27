@@ -56,7 +56,8 @@ test_that("the figure of an earlier normalisation is never copied", {
   uxcDrive(function(press, fixture, paths) {
     expect_true(file.exists(file.path(paths$time_dir, uxcName)))
     press("run_normalization", norm_method = "median")
-    # the earlier run's figure is gone from this run's folder, and a reopened project is given none
+    # the earlier run's figure leaves this run's folder before the Copy, and a reopened project is given none
+    restoreProtCorrelationFigure(fixture$manager, paths)
     expect_false(file.exists(file.path(paths$time_dir, uxcName)))
     later <- uxcReopened(paths)
     restoreProtCorrelationFigure(fixture$manager, later)
