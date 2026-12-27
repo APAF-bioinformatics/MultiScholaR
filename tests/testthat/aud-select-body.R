@@ -57,7 +57,7 @@ aud_one <- function(driver, family, file, lane, label, pause) {
   }
   invisible(ok && still)
 }
-aud_select <- function(tag, repeats, pause = 0, load = TRUE) {
+aud_select <- function(tag, repeats, pause = 0, load = TRUE, one = aud_one) {
   skip_if_no_e2e_browser()
   family <- .uxn_prot("prot_dia"); lane <- read_e2e_manifest()[["prot_dia"]]
   root <- file.path(tempdir(), paste0("AUDSEL-", tag)); dir.create(root)
@@ -77,7 +77,7 @@ aud_select <- function(tag, repeats, pause = 0, load = TRUE) {
         file.copy(c(archive, file.path(paths$source_dir, "filtered_session_latest.json")), here$source_dir)
         family$load(driver, archive)
       }
-      value <- aud_one(driver, family, altered, lane, label, pause); e2e_stop_driver(driver); value
+      value <- one(driver, family, altered, lane, label, pause); e2e_stop_driver(driver); value
     }, error = function(e) { cat("AUDERROR", label, conditionMessage(e), "\n"); try(e2e_stop_driver(driver), silent = TRUE); NA })
   }
   cat("AUDSUMMARY", tag, "kept", sum(results, na.rm = TRUE), "lost", sum(!results, na.rm = TRUE), "no answer", sum(is.na(results)), "\n")
