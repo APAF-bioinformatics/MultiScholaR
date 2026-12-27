@@ -1,0 +1,27 @@
+{
+ "requested_by": "stored-line B2: full property set, lipid depth 4 (the walk's model was read late in the last run)",
+ "label": "sline-b2-property-lipid-1ee3f022",
+ "package_commit": "1ee3f022c0540364c4d08fa767420bf8a5411716",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-property.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 280,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MSR_LINE_PROPERTY_DEPTH": "4",
+  "MSR_LINE_PROPERTY_OMIC": "lipidomics"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
