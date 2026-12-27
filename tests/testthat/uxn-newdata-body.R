@@ -25,7 +25,7 @@
   ids <- unlist(lapply(prefix, paste0, .uxn_options), use.names = FALSE)
   ids <- ids[ids %in% names(values)]
   stats::setNames(vapply(values[ids], function(value) paste(format(unlist(value)), collapse = ","), ""),
-    sub(".*-(norm|da)-", "\\1-", ids))
+    sub("^.*-", "", ids))
 }
 
 # Choose options other than the defaults, by hand, before a run.
@@ -342,7 +342,7 @@ uxn_journey <- function(family, tag) {
       pages$new[id], "| after the load:", pages$loaded[id], "| after the new import:", pages$after[id])
     cat("\n")
     expected <- pages$new
-    if ("norm-k_penalty_weight" %in% names(expected)) expected[["norm-k_penalty_weight"]] <- "0.7"
+    if ("k_penalty_weight" %in% names(expected)) expected[["k_penalty_weight"]] <- "0.7"
     # The load did fill something, so that the comparison can fail.
     expect_false(identical(pages$loaded[names(expected)], pages$new))
     expect_identical(pages$after[names(expected)], expected)
