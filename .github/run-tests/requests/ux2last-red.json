@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: Design page after older .rds load and session file list, on old code; synthetic data",
+  "label": "ux2last-red",
+  "package_commit": "b3d202503e32a66d85029d2d9280d8b1c94539e7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-design-after-load.R",
+    "test-e2e-ux-fix2-session-file-list.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
