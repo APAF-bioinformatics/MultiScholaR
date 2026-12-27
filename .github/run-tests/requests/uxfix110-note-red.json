@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix110-note-red",
+ "package_commit": "78e74392c8c4aa9bc2b447c070c69dc3d3089cf3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-report-sentences.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
