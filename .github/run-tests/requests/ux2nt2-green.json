@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux fix2 session lane: omics load notice and three nits on the merged head; journeys and affected tests; synthetic data",
+  "label": "ux2nt2-green",
+  "package_commit": "514c32b7a5f8c316c8dfa35633e6b11ed5b6b0d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-omics-summary-core.R",
+    "test-ux-fix2-session-nits.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix-export-audit.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-kit216-prot-session-after-enrichment.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
