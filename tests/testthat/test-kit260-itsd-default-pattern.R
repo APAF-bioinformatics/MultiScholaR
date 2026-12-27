@@ -618,8 +618,12 @@ test_that("KIT-260 I05: a record from a build before KIT-260 whose ITSD used sta
   fixture <- kit260Owner(root, kit260Object("metab", 8L, pattern = KIT260_BASE), "metab")
   owner <- fixture$owner
   config <- fixture$workflow$config_list
-  withr::with_options(list(MultiScholaR.itsd_outcome = "applied_flag"),
-    kit172Quiet(runWorkflowOmicsReferenceItsdNormalisation(binding, owner, "median", NULL, config)))
+  # A build before KIT-260 kept none of those fields with the table either.
+  local({
+    testthat::local_mocked_bindings(omicsItsdRowsFromStates = function(...) list(), .package = "MultiScholaR")
+    withr::with_options(list(MultiScholaR.itsd_outcome = "applied_flag"),
+      kit172Quiet(runWorkflowOmicsReferenceItsdNormalisation(binding, owner, "median", NULL, config)))
+  })
   # The gate itself (AUDIT-KIT-260-impl CC03): under the earlier token the origin's ITSD product holds only `final`.
   origin_spec <- readWorkflowStateMetadata(owner, owner$.context$snapshot$states$metab_itsd_norm)$data
   origin_product <- hydrateSavedWorkflowEntity(owner$.context$store, origin_spec$products$metab_itsd_normalisation_science)$value

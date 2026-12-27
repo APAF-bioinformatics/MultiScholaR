@@ -2066,7 +2066,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
 #' KIT-254 (owner's OD-1 (a), VAL-247): the statement a replay of a lipidomics or metabolomics record carries (DRAFT
 #' wording, docs/qa/workflow-execution/kit/kit-254/wording.md). Read from the record's steps, per omic prefix:
 #' - the filter applied more than once: a `<prefix>_pearson_selection` step whose input is not the result of the step
-#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply). The earlier threshold is
+#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply; a record of a table that keeps
+#'   its steps lists each press with the table it read, so only the skip state applies there). The earlier threshold is
 #'   not recorded, so the replay may differ from what was run: the second statement, and no other for that omic;
 #' - otherwise the skip step (`<prefix>_norm_complete`) directly after the selection: the skip was recorded on the
 #'   filtered table and the replay repeats both, so it names the samples left out of the design (from the replayed states

@@ -1,6 +1,6 @@
 # F-4 (audit of fix-u1-da-recommit): a proteomics step committed again onto its own state (the formula box, the DA
 # arguments, a second correlation Apply or Skip) named its own result as its input in analysis_record.json. Its input is
-# the step before it. Lipidomics and metabolomics keep the self-reference: KIT-254 reads it as "applied more than once".
+# the step before it. Lipidomics and metabolomics tables keep their steps, so each press names the table it read.
 
 recordSelfInputManager <- function(root, route) {
     manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "self-input", route), WorkflowState$new(audit_enabled = FALSE))
@@ -59,7 +59,7 @@ test_that("F-4: a history holding both normalized and ruv_corrected keeps the re
 })
 
 for (class in c("lipid", "metab")) {
-    test_that(paste("F-4:", class, "a correlation filter applied again keeps its self-reference (the KIT-254 reading)"), {
+    test_that(paste("F-4:", class, "a correlation filter applied again is listed twice, the second reading the first's table"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         journey <- kit172Journey(root, kit172Object(kit172Values(172001L)$values, class), class, da = FALSE)
@@ -70,9 +70,10 @@ for (class in c("lipid", "metab")) {
             runWorkflowOmicsReferenceCorrelation(journey$binding, journey$owner, "group", 0.9, config)
         }))
         record <- buildWorkflowAnalysisRecord(journey$owner)
-        selection <- recordSelfInputStep(record, paste0(journey$prefix, "_correlation_filtered"))
-        expect_identical(selection$operation, paste0(journey$prefix, "_pearson_selection"))
-        expect_identical(unlist(selection$input_entity_ids), selection$result_entity_id)
-        expect_match(workflowReplayCorrelationStatement(record, NULL), "applied more than once", fixed = TRUE)
+        selections <- Filter(function(step) identical(step$state, paste0(journey$prefix, "_correlation_filtered")), record$steps)
+        expect_length(selections, 2L)
+        expect_identical(unlist(selections[[2L]]$input_entity_ids), selections[[1L]]$result_entity_id)
+        # Both thresholds are recorded, so there is nothing to warn about.
+        expect_null(workflowReplayCorrelationStatement(record, NULL))
     })
 }

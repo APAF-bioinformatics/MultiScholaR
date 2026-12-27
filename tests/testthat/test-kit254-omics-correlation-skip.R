@@ -846,7 +846,7 @@ kit254First <- "repeats both as recorded"
 kit254Second <- "applied more than once"
 
 for (class in c("lipid", "metab")) {
-    test_that(paste("KIT-254 E15, E16, G12:", class, "a filter applied twice, and Apply, Skip, Apply, get the second statement only; no sample left, none"), {
+    test_that(paste("KIT-254 E15, E16, G12:", class, "a filter applied twice, and Apply, Skip, Apply, replay as run with every threshold recorded"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         seen <- kit254Notes()
@@ -859,10 +859,14 @@ for (class in c("lipid", "metab")) {
             statement <- out$value$correlation_statement
             kit254Line(case$row, class, paste("statement", format(statement %||% "<none>")))
             expect_null(out$error, info = paste(case$row, "replay precondition", class))
-            expect_true(isTRUE(grepl(kit254Second, statement, fixed = TRUE)) && isTRUE(grepl(paste0("(", format(lo), ")"), statement, fixed = TRUE)),
-                info = paste(case$row, "the second statement with the recorded threshold", class))
-            expect_false(isTRUE(grepl(kit254First, statement, fixed = TRUE)), info = paste(case$row, "never 'repeats both as recorded'", class))
-            expect_identical(out$warned, statement %||% "<none>", info = paste(case$row, "warning", class))
+            # Both presses are recorded with their thresholds, so the replay does what was run.
+            expect_identical(out$runs, kit254Runs(q$fx), info = paste(case$row, "the replay's samples", class))
+            expect_false(isTRUE(grepl(kit254Second, statement, fixed = TRUE)),
+                info = paste(case$row, "not 'applied more than once'", class))
+            # Applied, then skipped on the filtered table, is still said; applied twice has nothing to say.
+            expect_identical(isTRUE(grepl(kit254First, statement, fixed = TRUE)), identical(case$row, "E16"),
+                info = paste(case$row, "the skip statement", class))
+            expect_identical(out$warned, statement %||% character(), info = paste(case$row, "warning", class))
         }
         # G12: the filter applied (t_lo, removing no sample) and then skipped: no statement.
         q <- kit254Ran(file.path(root, "g12"), class)

@@ -125,9 +125,14 @@ test_that("KIT-078: every omics declaration gives the same products on the worke
     provenance <- function(fixture) omicsDeclarationsScrub(lapply(fixture$owner$.context$snapshot$step_provenance, function(entry) {
       if (!is.null(entry$values$pairs)) entry$values$pairs <- "<entity>"
       entry$preceded_by <- lapply(entry$preceded_by, function(previous) previous[c("operation", "variant", "parameter_names", "values")])
-      entry[setdiff(names(entry), "committed_at")]
+      entry[setdiff(names(entry), c("committed_at", "line", "line_table"))]
     }))
     expect_identical(provenance(worker), provenance(in_process), info = omic)
+    # The kept steps: their ids are the tables' own and differ between two projects.
+    line <- function(fixture) omicsDeclarationsScrub(lapply(workflowStoredLine(fixture$owner$.context$snapshot), function(step)
+      step[c("state", "operation", "dimensions")]))
+    expect_gt(length(line(worker)), 0L)
+    expect_identical(line(worker), line(in_process), info = omic)
     # Every product and table the session names is rooted in the head.
     snapshot <- worker$owner$.context$snapshot
     science <- paste0(binding$prefix, c("_intensity_filter", "_duplicate_resolution", "_itsd_normalisation", "_log2", "_between_sample_normalisation", "_ruv", "_pearson_selection"), "_science")

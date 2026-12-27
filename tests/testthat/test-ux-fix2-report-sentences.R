@@ -172,7 +172,7 @@ test_that("lipidomics and metabolomics: the enrichment section states no finding
 test_that("transcriptomics: a skipped expression filter is not described as run", {
     root <- withr::local_tempdir()
     chunks <- uxsChunks("trx")
-    hit <- Filter(function(chunk) any(grepl("filterByExpr", chunk$code, fixed = TRUE)), chunks)
+    hit <- Filter(function(chunk) any(grepl("reportTrxExpressionFilterText", chunk$code, fixed = TRUE)), chunks)
     expect_length(hit, 1L)
     run <- function(states) {
         jsonlite::write_json(list(steps = lapply(states, uxsStep)), file.path(root, "analysis_record.json"),
@@ -377,7 +377,7 @@ test_that("transcriptomics: RUVs, TMM and duplicate rows are described only when
     code <- readLines(system.file("reports", "transcriptomics", "transcriptomics_report.rmd", package = "MultiScholaR"),
         warn = FALSE)
     expect_false(any(grepl("Your_fancy_self", code, fixed = TRUE)))
-    chunk <- Filter(function(chunk) any(grepl("filterByExpr", chunk$code, fixed = TRUE)), uxsChunks("trx"))[[1L]]
+    chunk <- Filter(function(chunk) any(grepl("reportTrxExpressionFilterText", chunk$code, fixed = TRUE)), uxsChunks("trx"))[[1L]]
     root <- withr::local_tempdir()
     env <- list2env(list(filter_outcomes = list(), value = function(x) "not recorded", ruv_recorded = FALSE,
         facts = uxsFacts(uxsStep("trx_expression_filtered"))), parent = asNamespace("MultiScholaR"))

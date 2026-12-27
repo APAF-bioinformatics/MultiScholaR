@@ -47,7 +47,10 @@ omicsDesignWithoutTimes <- function(x) {
 omicsDesignOwnerRecord <- function(manager) {
     snapshot <- manager$.context$snapshot
     states <- setdiff(manager$getHistory(), "initial")
-    list(history = manager$getHistory(), step_provenance = omicsDesignWithoutTimes(snapshot$step_provenance),
+    # The ids of the kept steps are the tables' own and differ between two projects: the steps themselves are compared.
+    provenance <- lapply(snapshot$step_provenance, function(entry) entry[setdiff(names(entry), c("line", "line_table"))])
+    list(history = manager$getHistory(), step_provenance = omicsDesignWithoutTimes(provenance),
+        line = lapply(workflowStoredLine(snapshot), function(step) step[c("state", "operation", "dimensions")]),
         file_dependencies = snapshot$file_dependencies,
         states = lapply(stats::setNames(states, states), function(name) manager$getState(name)))
 }
