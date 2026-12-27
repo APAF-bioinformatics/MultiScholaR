@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audit-order-savedda-before",
+  "label": "audit-order-savedda-before",
+  "package_commit": "c1fe6582a6e14284711240a399f03baf0b9cbbc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
