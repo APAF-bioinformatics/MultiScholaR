@@ -125,18 +125,10 @@ test_that("a transcriptomics folder import never sums runs for want of a number"
   expect_null(emptied$target$workflow$design_matrix)
 })
 
-test_that("a proteomics folder whose design file has no replicates column is refused by the column's name", {
-  folder <- withr::local_tempdir()
-  utils::write.table(data.frame(Run = c("s1", "s2"), group = c("KO", "WT")), file.path(folder, "design_matrix.tab"),
-    sep = "\t", quote = FALSE, row.names = FALSE)
-  writeLines("", file.path(folder, "config.ini"))
+test_that("an imported proteomics design without a replicates column is refused by the column's name", {
   bus <- new.env()
-  testthat::local_mocked_bindings(readProtDesignSavedWorkflowType = function(...) "LFQ",
-    readOmicsDesignFolderFormula = function(...) NULL, setOmicsDesignFormula = function(config, ...) config,
-    .package = "MultiScholaR")
-  expect_error(suppressMessages(MultiScholaR:::loadProtDesignImportedConfigAndTables(bus, list(source_dir = folder),
-    file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"),
-    file.path(folder, "contrast_strings.tab"), readConfig = function(...) list(globalParameters = list()),
-    showNotification = function(...) NULL)), paste("Invalid proteomics design import: design_matrix.tab has no column",
-    "named replicates. Add it, or save the design again in MultiScholaR and import that folder."), fixed = TRUE)
+  bus$design_matrix <- data.frame(Run = c("s1", "s2"), group = c("KO", "WT"))
+  expect_error(MultiScholaR:::buildProtDesignStateCheckpoint(bus, "LFQ", "Import"), paste("Invalid proteomics design",
+    "import: design_matrix.tab has no column named replicates. Add it, or save the design again in MultiScholaR and",
+    "import that folder."), fixed = TRUE, class = "omics_design_refused")
 })

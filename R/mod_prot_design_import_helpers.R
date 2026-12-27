@@ -293,12 +293,6 @@ loadProtDesignImportedConfigAndTables <- function(
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
   importedDesign <- readOmicsDesignFile(designFile, readTabular(designFile))
-  # As lipidomics and metabolomics: a design file without a column the save needs is refused by the column's name.
-  absent <- setdiff(c("group", "replicates"), names(importedDesign))
-  if (length(absent)) {
-    stop(sprintf(paste("Invalid proteomics design import: %s has no column named %s. Add it, or save the design again",
-      "in MultiScholaR and import that folder."), basename(designFile), paste(absent, collapse = " or ")), call. = FALSE)
-  }
   # KIT-359: the supplied RUV control list and the group order the folder records (a folder that records none: NULL).
   importedControlList <- readOmicsDesignControlList(dirname(designFile))
   groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
