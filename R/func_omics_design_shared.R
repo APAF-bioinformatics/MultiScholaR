@@ -722,6 +722,8 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
         # VAL-1254: in the group order the design save recorded, not the order of the rows.
         order <- as.character(omicsDesignExistingValue(existingGroupOrder))
         groups <- unique(assigned(existing$group))
+        # Worked out again at every save; the page does not list it.
+        existing$tech_rep_group <- NULL
         return(list(design_matrix = existing, data_cln = assayList, sample_names = sampleNames,
             groups = c(intersect(order, groups), setdiff(groups, order)),
             factors = omicsDesignFactorsForOrder(existing, order, unique(factors)), formula = formulaString,

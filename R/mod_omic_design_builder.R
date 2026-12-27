@@ -929,6 +929,8 @@ adoptOmicsDesignImport <- function(initial, adopted) {
     design$Run <- as.character(design$Run)
     leftOut <- setdiff(design$Run, dataRuns)
     design <- design[design$Run %in% dataRuns, , drop = FALSE]
+    # Worked out again at every save; the page does not list it.
+    design$tech_rep_group <- NULL
     absent <- setdiff(dataRuns, design$Run)
     if (length(absent)) design <- dplyr::bind_rows(design, tibble::tibble(Run = absent))
     for (column in setdiff(c("group", "factor1", "factor2", "factor3", "batch"), names(design))) {

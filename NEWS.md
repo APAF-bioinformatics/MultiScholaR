@@ -4,6 +4,7 @@
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Normalization, differential analysis and (DIA) the peptide replicate filter and imputation: when samples of one group would be analysed as one sample only because their replicate number is missing (possible in designs saved or sessions made by earlier versions), these steps are now refused, naming the samples and what to do. Projects and sessions still open.
+ * Design page: a saved design that is opened again or imported is listed without the extra `tech_rep_group` column.
  * Design import and Save: a design in which samples of one group would be analysed as one sample only because their replicate number is missing is now refused, naming the samples. Before, RNA-seq counts of such samples were added together.
  * Design page: an empty, non-whole or below-1 replicate number is now refused by Assign and by Technical Replicates, with nothing changed. Before, proteomics and RNA-seq designs could be saved with samples that had no replicate number.
  * DRAFT WORDING FOR THE OWNER. Design page: samples picked right after an Assign are no longer dropped from the "Set sample type" box by the page's own refresh, and the page now says how many samples were set and which.
