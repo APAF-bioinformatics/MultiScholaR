@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audp-missing-b-1227",
+  "label": "audp-missing-b-1227",
+  "package_commit": "a3223376736701f11001c8f009da6662781ff0fa",
+  "base_commit": "22cd14b9a5e3fe5cbb5b0721175213ac344aea9a",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-p-missing-prot-dia.R",
+    "test-audit-p-missing-prot-dia-limpa.R",
+    "test-audit-p-missing-prot-lfq.R",
+    "test-audit-p-missing-prot-tmt.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
