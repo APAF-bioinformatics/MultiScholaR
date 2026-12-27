@@ -1,0 +1,37 @@
+{
+  "requested_by": "filter texts: independent audit, synthetic app runs with stopped steps",
+  "label": "auditrep x1-x6",
+  "package_commit": "18b62df77658f2bbaf05b3bc83dde9f5097739cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "prot_lfq",
+        "line-m.cyclicloess+d.groups_all_features.1,C.t.auto,F,D,K.c.1,Z.on,S,Z.off,D,S,D-m.cyclicloess+d.groups_all_features.1,S,D-panel-managed"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/x6"
+      },
+      "out": "ux-out/x6",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
