@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the older-files follow-ups, 84fa9a63a; synthetic data",
+  "label": "aucj-o-unit-2b",
+  "package_commit": "f450c7af7c0a21787779b32e67b634ab33239264",
+  "tests": [
+    "test-zzo-unit.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
