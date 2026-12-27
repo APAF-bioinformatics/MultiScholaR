@@ -1,0 +1,25 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audit-order-staging",
+  "label": "audit-order-staging",
+  "package_commit": "47ed28d59f0c10d4d4e38cfd76fa04d54397ebfe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-order-a.R",
+    "test-audit-order-c.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
