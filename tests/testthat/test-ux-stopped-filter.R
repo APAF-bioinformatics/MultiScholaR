@@ -70,7 +70,8 @@ for (managed in c(TRUE, FALSE)) local({
   test_that(paste("after a stricter filter stops, Compute RUV-III refuses and a redo equals a new project,", route), {
     skip_if_not(workflowOwnerCapable())
     threshold <- NULL
-    stopped <- usfDrive(managed = managed, steps = function(press, seen) {
+    # In its own frame, so that the worker's stand-ins of this project are gone before the new one is made.
+    stopped <- local(usfDrive(env = environment(), managed = managed, steps = function(press, seen) {
       press("run_normalization")
       press("apply_correlation_filter")
       press("apply_ruv_covariates")
@@ -88,7 +89,7 @@ for (managed in c(TRUE, FALSE)) local({
       press("apply_correlation_filter")
       press("apply_ruv_covariates")
       seen$redone <- usfState(list(manager = seen$fixture$manager))
-    })
+    }))
     expect_match(stopped$export, "Apply Correlation Filter")
     expect_identical(stopped$status$normalization, "pending")
     expect_identical(stopped$head, "correlation_filtered")
