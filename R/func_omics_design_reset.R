@@ -202,8 +202,10 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
       held <- NULL
     }
   }
+  if (is.null(held) && is.environment(state$shown_tables)) state$shown_tables$key <- NULL
   if (!is.null(held)) {
-    if (entered) return(invisible(FALSE))
+    if (entered && !isTRUE(adapter$load_replaces)) return(invisible(FALSE))
+    if (entered && is.function(state$snapshots)) state$snapshots(list())
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
       notify(sub("The last save was not restored:", "The saved design was not filled in:", refused, fixed = TRUE),

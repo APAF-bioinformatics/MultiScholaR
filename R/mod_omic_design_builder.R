@@ -307,6 +307,7 @@ omicsDesignWideAdapter <- function(config) {
         reset_toast = protDesignResetToast,
         rename_refusal = protDesignRenameRefusal,
         other_columns = function(tables) unique(unlist(lapply(tables, names))),
+        load_replaces = TRUE, # every session load of these omics replaces the analysis the page was filled for
         reset = applyOmicsDesignResetState,
         imported = function(initialState, dataTbl, configList, columnMapping) {
             tables <- dataTbl()
@@ -573,6 +574,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
+                shown_tables = new.env(parent = emptyenv()), # what the page was last filled for
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
@@ -839,13 +841,15 @@ registerOmicsDesignFormulaSync <- function(session, configList) {
 #' The initial state: the reactive values and the sample inputs, on the data and on each reset.
 #' @noRd
 registerOmicsDesignInitialState <- function(input, session, dataTbl, initialState, state) {
-    shown <- new.env(parent = emptyenv()) # `key`: the tables the builder was last filled for, and the reset count then
+    # `key`: the tables and the sample columns the builder was last filled for, and the reset count then
+    shown <- if (is.environment(state$shown_tables)) state$shown_tables else new.env(parent = emptyenv())
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
         # The same table imported again keeps what is entered and not saved; a changed one starts the page again.
         # Proteomics' own observer does this for its reference.
-        now <- list(dataTbl(), if (is.function(state$reset_all_tick)) state$reset_all_tick())
+        # The table holds every column of the file: which of them are samples is chosen at the import.
+        now <- list(dataTbl(), initial$sample_names, if (is.function(state$reset_all_tick)) state$reset_all_tick())
         design <- state$design_matrix()
         entered <- is.data.frame(design) && any(!is.na(design$group) & design$group != "") || length(state$factors()) ||
             NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
