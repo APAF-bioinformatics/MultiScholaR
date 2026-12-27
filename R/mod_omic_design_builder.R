@@ -848,8 +848,12 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
         shiny::req(initial)
         # The same table imported again keeps what is entered and not saved; a changed one starts the page again.
         # Proteomics' own observer does this for its reference.
-        # The table holds every column of the file: which of them are samples is chosen at the import.
-        now <- list(dataTbl(), initial$sample_names, if (is.function(state$reset_all_tick)) state$reset_all_tick())
+        # The table holds every column of the file: which of them are samples is chosen at the import (compared under
+        # their imported names).
+        samples <- as.character(initial$sample_names)
+        renamed <- match(samples, initial$renames)
+        samples[!is.na(renamed)] <- names(initial$renames)[renamed[!is.na(renamed)]]
+        now <- list(dataTbl(), samples, if (is.function(state$reset_all_tick)) state$reset_all_tick())
         design <- state$design_matrix()
         entered <- is.data.frame(design) && any(!is.na(design$group) & design$group != "") || length(state$factors()) ||
             NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
