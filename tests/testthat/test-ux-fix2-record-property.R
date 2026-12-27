@@ -60,7 +60,7 @@ propertyCheck <- function(owner, model, done) {
 # A project at its saved design.
 propertyProject <- function(omic, env = parent.frame()) {
     if (identical(omic, "transcriptomics")) {
-        project <- module_ci_trx_project(module_ci_trx_corpus())
+        project <- module_ci_trx_project(module_ci_trx_corpus(), env = env)
         object <- withWorkflowStateScope(project$owner, function() project$owner$getState("trx_raw_data_s4"))
         return(c(project, list(omic = omic, prefix = "trx", data = omicNormReactiveState(), object = object)))
     }
