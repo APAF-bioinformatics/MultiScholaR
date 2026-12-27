@@ -12,10 +12,10 @@ reportEarlierStepsNote <- function() paste("Some earlier quality control steps a
 
 #' The quality-control steps of the analysis record beside the report.
 #' @param source_dir The report's source directory (holds `analysis_record.json`).
-#' @return `list(complete, steps, states, resources, note)`: `complete` is TRUE when the record's history starts at the
-#'   import or design step and names every step since, so that a missing step is a step that was not applied;
-#'   `resources` are the recorded queries to outside services; `note` is the record's sentence on steps it cannot name,
-#'   else NULL.
+#' @return `list(complete, steps, states, resources, note, unnamed)`: `complete` is TRUE when the record's history starts
+#'   at the import or design step, so that a missing step is a step that was not applied; `resources` are the recorded
+#'   queries to outside services; `note` is the record's sentence on quality-control steps it cannot name, else NULL;
+#'   `unnamed` are the states such a step would have saved (none without the note).
 #' @noRd
 reportStepFacts <- function(source_dir) {
     path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
@@ -27,15 +27,20 @@ reportStepFacts <- function(source_dir) {
     complete <- any(states %in% c("raw_data_s4", "protein_s4_initial") | grepl("(^|_)design_builder$",
         vapply(steps, function(step) as.character(step$operation %||% ""), character(1))))
     note <- record$quality_control_note
-    list(complete = complete && is.null(note), steps = steps, states = states,
-        resources = record$external_resources %||% list(), note = note)
+    # The note is about quality control only: a normalisation step that cannot be identified refuses the report instead,
+    # so one that is not listed was not applied.
+    unnamed <- if (!is.null(note)) {
+        unlist(lapply(c("lipidomics", "metabolomics", "transcriptomics"), function(omic) names(qcStepTitles(omic))))
+    }
+    list(complete = complete, steps = steps, states = states, resources = record$external_resources %||% list(),
+        note = note, unnamed = unnamed)
 }
 
 #' One step: `applied` TRUE, FALSE (not in a complete history, or recorded as skipped) or NA (not recorded).
 #' @noRd
 reportStep <- function(facts, state) {
     at <- which(facts$states == state)
-    if (!length(at)) return(list(applied = if (isTRUE(facts$complete)) FALSE else NA))
+    if (!length(at)) return(list(applied = if (isTRUE(facts$complete) && !state %in% facts$unnamed) FALSE else NA))
     at <- at[[length(at)]]
     step <- facts$steps[[at]]
     list(applied = !isTRUE(step$outcomes$skipped), step = step,
