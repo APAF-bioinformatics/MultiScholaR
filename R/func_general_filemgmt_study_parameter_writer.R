@@ -204,6 +204,16 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             }
         }
     }
+    # On DIA with limpa the bus and the project folder can hold an earlier RUV run; the table analysed names its own.
+    if (inherits(manager, "DIAStateAdapter") && usesDIAReferenceStates(manager) &&
+        identical(manager$workflow_type, "DIA_LIMPA") && !isTRUE(ruv_optimization_result$ruv_skipped)) {
+        ruv_optimization_result <- tryCatch(studyParameterTableRuvResult(manager),
+            error = function(e) {
+                cat(sprintf("WORKFLOW ARGS: RUV result of the table unavailable: %s\n", conditionMessage(e)))
+                NULL
+            })
+    }
+
     # Merge S4 parameters with config_list (S4 takes precedence)
     merged_config <- config_list
 
