@@ -20,15 +20,19 @@ propertyModel <- function(owner) {
     model$made <- list()
     model$same <- list()
     model$norm <- character()
-    model$copies <- character()
+    model$state <- list()
     # The project may open with steps already done: they all made its table.
     history <- setdiff(as.character(unlist(owner$getHistory())), "initial")
     model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
         USE.NAMES = FALSE)
-    if (grepl("_qc_complete$", owner$current_state)) model$copies <- propertyHead(owner)
+    for (name in history) model$state[[getWorkflowStateReference(owner, name)$entity_id]] <- name
     model
 }
-propertyAdd <- function(model, table, input) model$made[[table]] <- c(model$made[[input]], table)
+# `state[[table]]`, the state name it was saved under: the step a report would speak of.
+propertyAdd <- function(model, table, input, state) {
+    model$made[[table]] <- c(model$made[[input]], table)
+    model$state[[table]] <- state
+}
 propertyName <- function(model, table) model$same[[table]] %||% table
 
 propertyCheck <- function(owner, model, done) {
@@ -38,13 +42,13 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
-    # A left-out step that a report would call not applied comes with the sentence on steps no longer recorded, and the
-    # sentence is never there when every table that made the head is listed. "Finalize QC" only copies a table: no report
-    # says it was not applied.
+    # A step with no listed state of its name would be called not applied by a report: then the sentence on steps no
+    # longer recorded is there. It is never there when every table that made the head is listed. "Finalize QC" only
+    # copies a table: no report says it was not applied.
     note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
-    left_out <- setdiff(made, listed)
-    if (length(setdiff(left_out, model$copies))) expect_false(is.null(note), info = paste(done, collapse = " "))
-    if (!length(left_out)) expect_null(note, info = paste(done, collapse = " "))
+    unnamed <- setdiff(unlist(model$state[model$made[[head]]]), c(vapply(steps, function(step) step$state, ""), "initial"))
+    if (length(grep("_qc_complete$", unnamed, invert = TRUE))) expect_false(is.null(note), info = paste(done, collapse = " "))
+    if (!length(setdiff(made, listed))) expect_null(note, info = paste(done, collapse = " "))
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
         listed)
@@ -70,7 +74,7 @@ propertyAct <- function(project, model, action) {
     commit <- function(expr, normalisation = FALSE) {
         input <- propertyHead(owner)
         lineQuiet(expr)
-        propertyAdd(model, propertyHead(owner), input)
+        propertyAdd(model, propertyHead(owner), input, owner$current_state)
         if (normalisation) model$norm <- c(model$norm, propertyHead(owner))
     }
     store <- function(operation, state) commitWorkflowOmicsStoreStep(owner, paste0(prefix, "_", operation),
@@ -80,10 +84,7 @@ propertyAct <- function(project, model, action) {
     switch(action,
         I = if (at %in% before_run) commit(step("IntensityFilter", 1, 0.5, config, hydrate = FALSE)) else return(FALSE),
         D = if (at %in% before_run) commit(step("DuplicateResolution", config, hydrate = FALSE)) else return(FALSE),
-        F = if (at %in% before_run) {
-            commit(store("qc_finalize", "qc_complete"))
-            model$copies <- c(model$copies, propertyHead(owner))
-        } else return(FALSE),
+        F = if (at %in% before_run) commit(store("qc_finalize", "qc_complete")) else return(FALSE),
         N = if (at %in% before_run) {
             model$start <- getWorkflowStateReference(owner)
             commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE), TRUE)
@@ -153,6 +154,26 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
+# KNOWN limit until a table's own steps are stored with it: a step pressed again and then "Undo last step", with no Reset,
+# leaves the first press out of the record, which then says that steps are no longer recorded. Turns red when it is listed.
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(actions = "D F D U", left_out = "duplicates_resolved"),
+        list(actions = "D I D I U", left_out = "intensity_filtered"),
+        list(actions = "D F D U N C", left_out = "duplicates_resolved"))) {
+        test_that(sprintf("KNOWN %s: after %s the first press is not recorded, and the record says so", omic, case$actions), {
+            skip_if_not(workflowOwnerCapable())
+            project <- propertyProject(omic)
+            model <- propertyModel(project$owner)
+            for (action in propertySplit(case$actions)[[1L]]) expect_true(propertyAct(project, model, action), info = action)
+            record <- buildWorkflowAnalysisRecord(project$owner)
+            states <- vapply(record$steps, function(step) step$state, "")
+            expect_false(paste0(project$prefix, "_", case$left_out) %in% states, info = paste(states, collapse = " "))
+            expect_identical(record$quality_control_note, reportEarlierStepsNote())
+            expect_false(workflowLineUnknown(project$owner))
+        })
+    }
+}
+
 # Transcriptomics' own steps: the expression filter, Finalize QC, a normalisation run, Reset, Undo and a design save.
 trxSequences <- c(propertySplit(c("T Z E F E F T", "T Z F E F T U U T", "T Z E F U U T X E F T")),
     propertySequences(c("E", "F", "T", "Z", "U", "X"), 2L, 30L))
@@ -175,14 +196,13 @@ test_that("transcriptomics: no sequence of actions records a step that did not m
                 E = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_reset")) {
                     lineQuiet(if (action == "E") runTrxReferenceExpressionFilter(owner, list()) else
                         commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete"))
-                    propertyAdd(model, propertyHead(owner), input)
-                    if (action == "F") model$copies <- c(model$copies, propertyHead(owner))
+                    propertyAdd(model, propertyHead(owner), input, owner$current_state)
                     TRUE
                 },
                 T = if (!identical(at, "trx_ruvs")) {
                     borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
                     start <- shiny::isolate(data$post_filter_obj)$entity_id
-                    propertyAdd(model, propertyHead(owner), start)
+                    propertyAdd(model, propertyHead(owner), start, owner$current_state)
                     model$norm <- c(model$norm, propertyHead(owner))
                     TRUE
                 },
