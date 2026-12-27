@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: new unit tests on old code; synthetic data",
+  "label": "ux2last-unitred",
+  "package_commit": "0f1339de3e5e6277d015c9c176588e1b77e9afe1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-design-failed-save.R",
+    "test-ux-fix2-session-nits.R",
+    "test-ux-fix2-session-omics-notice.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
