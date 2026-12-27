@@ -1,4 +1,5 @@
-# Proofs for the stored steps (B2), run on a runner from the package root: `Rscript proof.R <base commit> <tester commit>`.
+# Proofs for the stored steps (B2), run on a runner from the package root: `Rscript proof.R <base commit> <tester commit>`
+# (a third argument `sessions` runs the session workers only).
 # Each worker runs in its own process on one source tree (`load_all`): result hashes and per-press time and head size on
 # the base and on this tree; a session of this tree opened, continued and saved by the testers' version, then opened here.
 args <- commandArgs(trailingOnly = TRUE)
@@ -24,8 +25,10 @@ if (!identical(args[[1L]], "worker")) {
         cat(sprintf("WORKER %s on %s: exit %d\n", mode, tree, status))
         status
     }
-    status <- c(worker("hashes", "base"), worker("hashes", "head"), worker("measure", "base"), worker("measure", "head"),
-        worker("export", "head"), worker("older", "tester"), worker("reopen", "head"))
+    sessions <- c(worker("export", "head"), worker("older", "tester"), worker("reopen", "head"))
+    if (identical(args[3L], "sessions")) quit(status = if (all(sessions == 0L)) 0L else 1L)
+    status <- c(sessions, worker("hashes", "base"), worker("hashes", "head"), worker("measure", "base"),
+        worker("measure", "head"))
     one <- function(tree) utils::read.delim(file.path(out, paste0("hashes-", tree, ".tsv")))
     both <- merge(one("base"), one("head"), by = c("omic", "state", "table"), all = TRUE, suffixes = c("_base", "_head"))
     both$same <- !is.na(both$hash_base) & !is.na(both$hash_head) & both$hash_base == both$hash_head
@@ -145,6 +148,8 @@ if (identical(mode, "export")) {
     for (omic in c("lipidomics", "metabolomics")) {
         case <- sessions$omicsSessionCase(omic)
         fixture <- omicOwner(omic)
+        # The exported session names the assays of the object it was made from.
+        case$object <- fixture$object
         run <- function(what) get(sprintf("run%sReference%s", if (omic == "lipidomics") "Lipid" else "Metab", what))
         config <- fixture$workflow$config_list
         quiet({
