@@ -193,6 +193,15 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
     if (is.function(state$sample_names)) state$sample_names(NULL)
     NULL
   })
+  # Proteomics' long table is held by its reference, which is not read here: one of the replaced owner is gone too.
+  if (isSavedWorkflowReference(held)) {
+    manager <- getDIAActiveManager()
+    if (!inherits(manager, "DIAStateAdapter") || !identical(held$owner, manager$.context$store$identity)) {
+      state$data_cln(NULL)
+      if (is.function(state$sample_names)) state$sample_names(NULL)
+      held <- NULL
+    }
+  }
   if (!is.null(held)) {
     if (entered) return(invisible(FALSE))
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
