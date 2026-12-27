@@ -1982,6 +1982,22 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
     specs
 }
 
+#' Whether the comparisons saved in the window are not those of its session file: they make the file out of date
+#' without a new analysis. FALSE, with a warning in the log, where the file's cannot be read.
+#' @noRd
+diaSessionComparisonsMoved <- function(workflowData) {
+    tryCatch({
+        context <- workflowData$state_manager$.context
+        held <- context$owned_export$metadata_reference
+        !is.null(held) && !identical(diaNativeComparisons(shiny::isolate(workflowData$contrasts_tbl)$contrasts),
+            diaNativeComparisons(resolveDIAStateValue(context, held)$contrasts_tbl$contrasts))
+    }, error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("The session file's comparisons could not be read:",
+            cli::ansi_strip(conditionMessage(e)))))
+        FALSE
+    })
+}
+
 #' Refresh the automatic native archive for the completed Summary generation.
 #' @param workflow Current workflow with accepted state and result references.
 #' @param source_dir Existing native publication directory.
@@ -2005,7 +2021,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     assertProtNormExportHeadCurrent(manager, owned$extra_references$correlation_filtered)
     # The comparisons last saved, and the record of them that a later load compares the project's file with.
     metadata["contrasts_tbl"] <- list(saved)
-    if (!is.null(metadata$project_inputs)) metadata$project_inputs["contrasts"] <- list(diaComparisonsDigest(saved$contrasts))
+    if (!is.null(metadata$project_inputs)) {
+        metadata$project_inputs["contrasts"] <- list(diaRecordedComparisons(context, saved$contrasts, source_dir))
+    }
     # KIT-216 (I05, I04): the RUV statement and the normalisation method of the run, as the export states them.
     run <- resolveDIARuvRunDescription(manager)
     if (!is.null(run$ruv_mode)) {

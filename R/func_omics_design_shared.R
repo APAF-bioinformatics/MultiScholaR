@@ -722,6 +722,8 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
         # VAL-1254: in the group order the design save recorded, not the order of the rows.
         order <- as.character(omicsDesignExistingValue(existingGroupOrder))
         groups <- unique(assigned(existing$group))
+        # Worked out again at every save; the page does not list it.
+        existing$tech_rep_group <- NULL
         return(list(design_matrix = existing, data_cln = assayList, sample_names = sampleNames,
             groups = c(intersect(order, groups), setdiff(groups, order)),
             factors = omicsDesignFactorsForOrder(existing, order, unique(factors)), formula = formulaString,
@@ -1304,6 +1306,105 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
     }), error = function(error) NULL)
 }
 
+#' A replicate number that is not there: empty, `NA`, `NaN`, `N/A` or a dash, as a file or a number box writes it.
+#' @noRd
+omicsDesignNumberMissing <- function(replicates) {
+    number <- trimws(as.character(replicates))
+    is.na(number) | number %in% c("", "NA", "NaN", "N/A", "-")
+}
+
+#' The runs that would be joined only because their replicate number is missing: two or more ordinary samples (not
+#' pooled, QC, blank or empty, as declared or as their names suggest) of one group without a number, also where no run of
+#' any group has one. None where a group's runs without a number were marked in one action.
+#' @param design The design (`Run`, `group`, `replicates`; `tech_reps` and `sample_role` when it has them).
+#' @return The run names (character, possibly empty).
+#' @noRd
+omicsDesignMissingNumberRuns <- function(design) {
+    design <- as.data.frame(design)
+    if (!all(c("Run", "group", "replicates") %in% names(design))) return(character())
+    roles <- stats::setNames(omicsDesignSampleRoles(design), design$Run)
+    suggested <- omicsSuggestedSampleRoles(design)
+    roles[names(suggested)] <- suggested
+    rows <- design[roles == "sample" & !is.na(design$group) & nzchar(as.character(design$group)), , drop = FALSE]
+    group <- as.character(rows$group)
+    missing <- omicsDesignNumberMissing(rows$replicates)
+    marks <- if ("tech_reps" %in% names(rows)) rows$tech_reps else rep(NA, nrow(rows))
+    joined <- unlist(lapply(split(which(missing), group[missing]), function(at) {
+        one_action <- !anyNA(marks[at]) && !anyDuplicated(marks[at])
+        if (length(at) < 2L || one_action) NULL else at
+    }), use.names = FALSE)
+    as.character(rows$Run)[sort(joined)]
+}
+
+#' Why Normalisation, the differential analysis and (proteomics, DIA) the peptide replicate filter and imputation are not
+#' run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs
+#' of a group that would be counted as one sample because their number is missing, or (transcriptomics) runs whose counts
+#' were already added together for that reason. NULL when no number that matters is missing.
+#' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `args`).
+#' @param adopted TRUE for a state loaded from a saved session that holds no imported data: the way out starts with the
+#'   import.
+#' @noRd
+omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
+    design <- as.data.frame(state$design_matrix)
+    slots <- state$slots
+    if (!nrow(design) || !length(slots$sample_id) || !slots$sample_id %in% names(design)) return(NULL)
+    design$Run <- as.character(design[[slots$sample_id]])
+    summed <- slots$args$technical_replicates_summed
+    if (length(summed) && all(c("group", "replicates") %in% names(design))) {
+        # one row per unit is left, the first run's: no number and no mark means the sum was for want of the number
+        marks <- if ("tech_reps" %in% names(design)) design$tech_reps else rep(NA, nrow(design))
+        unnumbered <- design$Run[omicsDesignNumberMissing(design$replicates) & is.na(marks) &
+            omicsDesignSampleRoles(design) == "sample"]
+        runs <- unlist(summed[intersect(names(summed)[lengths(summed) > 1L], unnumbered)], use.names = FALSE)
+        if (length(runs)) {
+            return(sprintf(paste("The counts of runs %s were added together as one sample because they have no replicate",
+                "number: import your data again, and give each run its replicate number on the Design page or in the",
+                "design file."), paste(runs, collapse = ", ")))
+        }
+    }
+    runs <- omicsDesignMissingNumberRuns(design)
+    if (!length(runs)) return(NULL)
+    sprintf(if (isTRUE(adopted)) {
+        paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample. This saved",
+            "session holds no imported data: import your data again on the Setup & Import tab, give each run its replicate",
+            "number on the Design page or set its sample type to pooled or QC, save the design, and run Quality Control,",
+            "Normalisation and the later steps.")
+    } else {
+        paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
+            "replicate number on the Design page or set their sample type to pooled or QC, save the design, and run Quality",
+            "Control, Normalisation and the later steps again.")
+    }, paste(runs, collapse = ", "))
+}
+
+#' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of
+#' values is read. NULL too when there is no state to read (the step's own checks say so).
+#' @noRd
+workflowMissingNumberRefusal <- function(manager, reference = NULL) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    name <- if (is.character(reference)) reference else manager$current_state
+    state <- tryCatch(withWorkflowStateScope(manager, function() {
+        if (is.character(reference)) reference <- getWorkflowStateReference(manager, reference)
+        reference <- reference %||% getWorkflowStateReference(manager)
+        if (is.null(reference)) return(NULL)
+        spec <- readWorkflowStateMetadata(manager, reference)$data
+        list(design_matrix = materializeWorkflowTable(manager$.context, spec$components$design_matrix), slots = spec$slots)
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The design in use could not be read:", conditionMessage(error))))
+        NULL
+    })
+    if (is.null(state)) NULL else omicsMissingNumberRefusal(state, adopted = omicNormAdopted(manager, name))
+}
+
+#' A press of Normalisation or of the differential analysis refused for want of a replicate number: said, and TRUE.
+#' @noRd
+refuseMissingReplicateNumber <- function(manager, reference = NULL, id = "missing_replicate_number") {
+    text <- workflowMissingNumberRefusal(manager, reference)
+    if (is.null(text)) return(FALSE)
+    logger::log_warn(logger::skip_formatter(paste("A step was refused:", text)))
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(text, id = id, type = "error", duration = NULL)
+    TRUE
+}
+
 #' KIT-222. A saved or imported design's refusal text, or NULL: KIT-128's rule (K128-2: a replicate number shared
 #' inside a group by a run that was not marked by the technical-replicate action) and rule D1 (a key holding runs of
 #' two marking actions).
@@ -1320,6 +1421,13 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
         mixed <- key %in% intersect(key[ordinary], key[!ordinary])
         if (any(mixed)) return(sprintf(paste("Runs %s are technical replicates of one sample but have different sample",
             "types. Give them the same type."), paste(designMatrixFinal$Run[mixed], collapse = ", ")))
+    }
+    unnumbered <- omicsDesignMissingNumberRuns(designMatrixFinal)
+    if (length(unnumbered)) {
+        return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
+            "sample. Give each its replicate number on the Design page or in the design file, or set their sample type to",
+            "pooled or QC."),
+            paste(unnumbered, collapse = ", ")))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)

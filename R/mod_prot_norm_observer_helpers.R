@@ -60,6 +60,7 @@ registerProtNormServerObservers <- function(
 
   observeEventFn(input$run_normalization, {
     if (workflowPressRefused(own = "^normalization-ruv$")) return(invisible(NULL))
+    if (refuseMissingReplicateNumber(workflowData$state_manager)) return(invisible(NULL))
     runNormalizationWorkflowFn(
       input = input,
       workflowData = workflowData,
@@ -146,6 +147,7 @@ registerProtNormServerObservers <- function(
   }
 
   observeEventFn(input$apply_ruv_covariates, {
+    if (refuseMissingReplicateNumber(workflowData$state_manager)) return(invisible(NULL))
     runRuvCovariatesObserverFn(
       input = input,
       output = output,
