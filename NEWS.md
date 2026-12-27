@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
+* Installed application, lipidomics and metabolomics: running the normalisation and the correlation filter again with the same settings no longer leaves Export, Differential abundance and Save refused as if the table were not the last normalisation's.
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Normalization, differential analysis and (DIA) the peptide replicate filter and imputation: when samples of one group would be analysed as one sample only because their replicate number is missing (possible in designs saved or sessions made by earlier versions), these steps are now refused, naming the samples and what to do. Projects and sessions still open.
