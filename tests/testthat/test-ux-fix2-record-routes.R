@@ -3,8 +3,10 @@
 library(testthat)
 
 routesEnv <- new.env(parent = globalenv())
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
-    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
+for (file in c("test-ux-fix2-record-line.R", "test-ux-fix2-record-undo.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
+    }
 }
 list2env(mget(c("lineQuiet", "lineBorrow", "lineSettings", "lineQc", "lineProject", "lineStandards", "lineRun",
     "lineReset", "lineNoHashes", "lineStrip", "lineUndo"), envir = routesEnv), environment())
@@ -31,6 +33,12 @@ routes <- list(
     "Intensity Filter and Finalize QC" = function(project) routeQc(project, c("intensity", "finalize")),
     "Resolve Duplicates and Finalize QC" = function(project) routeQc(project, c("duplicates", "finalize")),
     "all three" = function(project) routeQc(project, c("intensity", "duplicates", "finalize")),
+    "Resolve Duplicates and Finalize QC twice" = function(project) routeQc(project, rep(c("duplicates", "finalize"), 2L)),
+    "Resolve Duplicates, Finalize QC, Resolve Duplicates" = function(project)
+        routeQc(project, c("duplicates", "finalize", "duplicates")),
+    "Finalize QC, Resolve Duplicates, Finalize QC" = function(project)
+        routeQc(project, c("finalize", "duplicates", "finalize")),
+    "all three twice" = function(project) routeQc(project, rep(c("intensity", "duplicates", "finalize"), 2L)),
     "two Resets" = function(project) {
         lineRun(project, lineSettings(ruv = FALSE))
         lineReset(project)
@@ -99,7 +107,26 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-for (again in list("filter" = 1L, "Finalize QC" = 2L, "filter and Finalize QC" = 1:2)) {
+# KNOWN limit: pressed again after a Reset and then both undone, neither name holds the table the Reset brought back.
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(sprintf("KNOWN %s: Resolve Duplicates and Finalize QC pressed after a Reset and undone are left out", omic), {
+        skip_if_not(workflowOwnerCapable())
+        project <- lineProject(omic)
+        lineRun(project, lineSettings())
+        lineReset(project)
+        routeQc(project, c("duplicates", "finalize"))
+        lineUndo(project$owner, omic)
+        lineUndo(project$owner, omic)
+        lineRun(project, lineSettings(ruv = FALSE, correlation = FALSE))
+        states <- vapply(buildWorkflowAnalysisRecord(project$owner)$steps, function(step) step$state, "")
+        expect_false(any(grepl("ruv|correlation|reset", states)), info = paste(states, collapse = " "))
+        expect_false(any(paste0(project$prefix, c("_duplicates_resolved", "_qc_complete")) %in% states),
+            info = paste(states, collapse = " "))
+    })
+}
+
+for (again in list("filter" = 1L, "Finalize QC" = 2L, "filter and Finalize QC" = 1:2, "both twice" = c(1:2, 1:2),
+    "filter, Finalize QC, filter" = c(1L, 2L, 1L))) {
     test_that(sprintf("transcriptomics: after a Reset, step %s pressed again: no undone step is recorded",
         paste(again, collapse = " and ")), {
         skip_if_not_installed("edgeR")
@@ -111,9 +138,9 @@ for (again in list("filter" = 1L, "Finalize QC" = 2L, "filter and Finalize QC" =
         kit172Quiet(shiny::isolate(resetTrxNormalisation(project$owner, data, project$workflow$config_list,
             function(...) NULL, function(...) NULL, function(...) NULL)))
         lineQuiet({
-            if (1L %in% again) runTrxReferenceExpressionFilter(project$owner, list())
-            if (2L %in% again) commitWorkflowOmicsStoreStep(project$owner, "trx_qc_finalize", "trx_qc_complete", list(),
-                "QC processing complete - ready for normalization")
+            for (step in again) if (step == 1L) runTrxReferenceExpressionFilter(project$owner, list()) else
+                commitWorkflowOmicsStoreStep(project$owner, "trx_qc_finalize", "trx_qc_complete", list(),
+                    "QC processing complete - ready for normalization")
         })
         borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
         operations <- routeOperations(project$owner)

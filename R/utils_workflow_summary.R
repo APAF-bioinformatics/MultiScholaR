@@ -167,6 +167,9 @@ assertProtSummaryHeadFinal <- function(manager) {
 assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files = FALSE) {
     manager <- workflowData$state_manager
     texts <- omicNormGuardTexts()
+    # A report of a table whose normalisation steps are not all known would say that a step was not applied.
+    if (workflowLineUnknown(manager)) rlang::abort(texts$summary_line_unknown,
+        class = c("workflow_line_unknown", "workflow_summary_da_stale"))
     if (identical(workflowDaResultStatus(manager), "stale")) rlang::abort(texts$summary_da_stale, class = "workflow_summary_da_stale")
     if (isTRUE(files)) {
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
