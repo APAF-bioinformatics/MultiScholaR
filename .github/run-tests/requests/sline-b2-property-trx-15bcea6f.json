@@ -1,0 +1,27 @@
+{
+  "requested_by": "stored-line B2: full property set once, transcriptomics depth 5",
+  "label": "sline-b2-property-trx-15bcea6f",
+  "package_commit": "15bcea6f6d3991876d0b5a370a4f9e61d9f6c23f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-record-property.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 285,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MSR_LINE_PROPERTY_DEPTH": "5",
+    "MSR_LINE_PROPERTY_OMIC": "transcriptomics"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
