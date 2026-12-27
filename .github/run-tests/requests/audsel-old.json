@@ -1,0 +1,30 @@
+{
+  "requested_by": "Selection diagnosis",
+  "label": "audsel-old",
+  "package_commit": "2fee52a7af1e25ff13ff1e3c96f005f4ce3e73d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-select-l1.R",
+    "test-e2e-aud-select-l2.R",
+    "test-e2e-aud-select-l3.R",
+    "test-e2e-aud-select-l4.R",
+    "test-e2e-aud-select-l5.R",
+    "test-e2e-aud-select-l6.R",
+    "test-e2e-aud-select-n1.R",
+    "test-e2e-aud-select-p1.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
