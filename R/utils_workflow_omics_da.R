@@ -460,7 +460,11 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         if (inherits(manager, "DIAStateAdapter")) manager$.context$trx_saved_generation <- manager$.context$head$entity_id
         out$message <- paste(c(omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp),
             if (!is.null(aside)) sprintf("Files that are not part of this data were moved aside into %s.", aside$folder),
-            if (!is.null(comparisons)) comparisons$done(aside$folder)), collapse = " ")
+            if (!is.null(comparisons)) comparisons$done(aside$folder),
+            # an `.rds` without comparisons leaves the window's list where it is
+            if (!owned && !NROW(session_data$contrasts_tbl) && NROW(shiny::isolate(workflow_data$contrasts_tbl))) {
+                "The comparisons on the page stay in use."
+            }), collapse = " ")
         out
     }, error = function(error) {
         if (identical(workflow_data$state_manager, replaced)) {

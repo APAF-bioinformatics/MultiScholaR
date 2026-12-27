@@ -215,7 +215,13 @@
   if (identical(got$copy, "(none written)")) {
     expect_match(got$copy_said, paste0("files that no differential analysis of this session made",
       if (!length(wanted)) "|1 file could not be copied: Contrasts Table"))
-  } else expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
+  } else {
+    # the copy describes the analysis run after the load: without a saved list that run compared every pair
+    expect_identical(.uxr_pairs(got$copy), if (length(wanted)) wanted else every, info = got$copy)
+    expect_identical(.uxr_pairs(got$copy), got$tested, info = got$copy)
+    if (!length(wanted)) expect_match(got$copy, "every pair of groups (the design was saved without comparisons)",
+      fixed = TRUE)
+  }
 }
 
 .uxr_case <- function(lane_id, session_list, change, route, save = TRUE) {

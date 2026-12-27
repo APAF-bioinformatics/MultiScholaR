@@ -54,3 +54,35 @@ test_that("the session file records the project's own list, unless a save could 
     writeProtDesignFilesOrNote(list(), list(state_manager = manager), folder)
     expect_false(isTRUE(context$design_files_behind))
 })
+
+test_that("after a load Copy remakes the session file when only the comparisons changed", {
+    context <- new.env()
+    context$native_metadata_reference <- "loaded"
+    manager <- structure(list(.context = context), class = "DIAStateAdapter")
+    made <- 0L
+    testthat::local_mocked_bindings(
+        isDIANativeSession = function(...) TRUE, isDIASessionOwnerPending = function(...) FALSE,
+        diaNativeSessionFileState = function(...) "current",
+        resolveDIAStateValue = function(...) list(contrasts_tbl = data.frame(contrasts = "groupb-groupa")),
+        protSummaryRefreshArchive = function(...) stop("no export of this window"))
+    folder <- withr::local_tempdir()
+    protSummaryEnsureSessionFile(list(state_manager = manager,
+        contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
+        export_session_for_copy = function() made <<- made + 1L), folder)
+    expect_identical(made, 1L)
+})
+
+test_that("a session file that stays out of date is said in one sentence", {
+    manager <- structure(list(.context = new.env()), class = "DIAStateAdapter")
+    state <- "older"
+    testthat::local_mocked_bindings(
+        isDIANativeSession = function(...) TRUE, isDIASessionOwnerPending = function(...) FALSE,
+        diaNativeSessionFileState = function(...) state, diaSessionComparisonsMoved = function(...) FALSE,
+        protSummaryRefreshArchive = function(...) stop("cannot"))
+    ensure <- function() protSummaryEnsureSessionFile(list(state_manager = manager), withr::local_tempdir())
+    expect_match(ensure(), "The session file could not be brought up to date", fixed = TRUE)
+    state <- "current"
+    expect_null(ensure())
+    state <- "missing"
+    expect_null(ensure())
+})
