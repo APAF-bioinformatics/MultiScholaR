@@ -10,6 +10,27 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
     writeProtDesignSetFiles(results, workflowData, folder, writeData = !leave)
   }, keep = c(if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE, if (leave) "data_cln.tab"),
     keepEarlier = isTRUE(results$imported))
+  noteProtDesignFilesBehind(workflowData, FALSE)
+}
+
+#' A save that keeps the design in the window although its files could not be written.
+#' @noRd
+writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir) {
+  tryCatch({
+    persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir)
+    noteProtDesignFilesBehind(workflowData, FALSE)
+  }, error = function(e) {
+    noteProtDesignFilesBehind(workflowData, TRUE)
+    notifyOmicsDesignNotWritten(e)
+  })
+}
+
+#' Whether the project's design files lag behind the window, kept on the session's owner.
+#' @noRd
+noteProtDesignFilesBehind <- function(workflowData, behind) {
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (inherits(manager, "DIAStateAdapter")) manager$.context$design_files_behind <- behind
+  invisible(NULL)
 }
 
 #' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
@@ -275,8 +296,7 @@ runProtDesignBuilderObserverShell <- function(
       results$sample_renames)
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
-      tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),
-        error = notifyOmicsDesignNotWritten)
+      writeProtDesignFilesOrNote(results, workflowData, sourceDir)
     }
     if (!is.null(formula)) {
       tryCatch(shiny::showNotification(carryOmicsDesignFormula(workflowData, "proteomics", formula[["to"]],
