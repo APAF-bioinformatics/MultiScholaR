@@ -227,6 +227,13 @@ library(testthat)
   files[!vapply(files, function(file) identical(unname(before[file]), unname(after[file])), NA)]
 }
 
+# What was written to the project. The page's working copy of its tables is a new entry in the session's own store
+# (`.workflow-entities`); an entry that was there before must not be rewritten or removed.
+.uxp_written <- function(before, after) {
+  files <- .uxp_changed(before, after)
+  files[!(grepl(".workflow-entities/entities/", files, fixed = TRUE) & !files %in% names(before))]
+}
+
 .uxp_steps <- function(app) {
   steps <- e2e_state_digest(app$driver)$step_status_per_omic[[app$omic]]
   paste(names(steps), unlist(steps), sep = "=", collapse = " ")
@@ -267,7 +274,7 @@ library(testthat)
   for (sample in e2e_read_lane_design(lane)$sample) expect_match(reset$table, paste0(" ", sample, " "), fixed = TRUE)
   expect_false(grepl(" KO | WT |uxp_renamed", reset$table))
   expect_false(grepl("KO_vs_WT", reset$comparisons, fixed = TRUE))
-  wrote <- .uxp_changed(files, .uxp_all_files(project))
+  wrote <- .uxp_written(files, .uxp_all_files(project))
   cat("UXR", app$label, "files changed by the reset:", paste(wrote, collapse = ", "), "\n")
   expect_length(wrote, 0L)
   # the analysis page is as it was: the saved design is still the one in use
@@ -283,7 +290,7 @@ library(testthat)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   refused <- e2e_read_until(function() .uxp_watched(app), "group")
   cat("UXR", app$label, "Save after the reset said:", substr(gsub("[[:space:]]+", " ", refused), 1L, 500L), "\n")
-  wrote <- .uxp_changed(files, .uxp_all_files(project))
+  wrote <- .uxp_written(files, .uxp_all_files(project))
   cat("UXR", app$label, "files changed by that Save:", paste(wrote, collapse = ", "), "\n")
   expect_length(wrote, 0L)
   expect_identical(.uxp_steps(app), steps)
