@@ -2135,8 +2135,8 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     }, "")
     conflicting <- stats::setNames(relative[differs], names(targets)[differs])
     # Text files the application writes again after a session file was made (a Save, a later export).
-    derived <- conflicting %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
-        "filtered_session_summary.txt", "protein_qc/.correlation_figure.json"))
+    derived <- conflicting %in% c(paste0("source/", c("study_parameters.txt", "analysis_record.json",
+        "filtered_session_summary.txt")), "protein_qc/.correlation_figure.json")
     empty <- !length(history) && !any(files != "source/config.ini")
     identity <- metadata$project_identity
     evidence <- vapply(targets, function(entry) {
