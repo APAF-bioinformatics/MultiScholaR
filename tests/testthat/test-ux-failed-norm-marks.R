@@ -89,7 +89,7 @@ normFailExpect <- function(result, place) {
         expect_identical(got$status$session_summary, "disabled", info = row)
         expect_identical(got$status$quality_control, "complete", info = row)
         expect_length(got$notes, 1L)
-        expect_match(got$notes, "The normalisation did not finish. Your table is back at ", fixed = TRUE, info = row)
+        expect_match(got$notes, "The normalisation did not finish. Your table is at ", fixed = TRUE, info = row)
     }
     expect_match(result$rows$failed$notes, place, fixed = TRUE)
 }
@@ -103,7 +103,7 @@ for (class in c("lipid", "metab")) for (managed in c(FALSE, TRUE)) local({
         fx <- normFailFixture(root, class)
         withr::defer(try(closeDIAStateAdapter(fx$workflow$state_manager), silent = TRUE))
         result <- normFailJourney(fx, managed, normFailInputs(), normFailInputs(norm_method = "no-such-method"), root)
-        normFailExpect(result, "the log2 step; run Normalisation, Differential abundance, Summary again.")
+        normFailExpect(result, "the Log2 step; run Normalisation, Differential abundance, Summary again.")
     })
 })
 
@@ -219,6 +219,15 @@ resetMarksJourney <- function(fx, root, hows = c("analysed", "nothing", "failed"
             rows[[how]] <- list(status = fx$workflow$tab_status, steps = fx$workflow$analysis_undone$steps,
                 moved = !identical(normTableInUse(fx$owner), table),
                 notes = grep("no longer match", log$notes, value = TRUE))
+            if (identical(how, "analysed") && !trx) {
+                # What reads the mark, or follows the run, after the Reset: the Differential abundance tab's fallback to
+                # the table in use, the next-step line and the session export.
+                log$notes <- character()
+                press("export_session")
+                rows[[how]]$fallback <- omicDaHeadFallbackAllowed(fx$workflow, list(omic_type = fx$omic))
+                rows[[how]]$next_step <- output$`norm-norm_next_step`
+                rows[[how]]$export <- grep("complete normalization before exporting", log$notes, value = TRUE)
+            }
         }
     }))))
     list(rows = as.list(rows), done = done, before = before, da = da)
@@ -229,8 +238,12 @@ resetMarksExpect <- function(result) {
     expect_true(got$moved)
     expect_identical(got$status[[result$da]], "pending")
     expect_identical(got$status$session_summary, "disabled")
-    # The Normalisation mark is what the omic's own Reset leaves: the set-back does not change it.
-    expect_identical(got$status$normalization, if (identical(result$da, "differential_expression")) "pending" else "complete")
+    expect_identical(got$status$normalization, "pending")
+    if (identical(result$da, "differential_analysis")) {
+        expect_false(got$fallback)
+        expect_null(got$next_step)
+        expect_length(got$export, 1L)
+    }
     expect_identical(got$status$quality_control, "complete")
     expect_setequal(got$steps, c(result$da, "session_summary"))
     expect_length(got$notes, 1L)
@@ -238,6 +251,7 @@ resetMarksExpect <- function(result) {
     expect_length(nothing$notes, 0L)
     expect_null(nothing$steps)
     expect_identical(nothing$status$session_summary, "disabled")
+    expect_identical(nothing$status$normalization, "pending")
     for (how in intersect(c("failed", "refused"), names(result$rows))) {
         got <- result$rows[[how]]
         expect_false(got$moved, info = how)

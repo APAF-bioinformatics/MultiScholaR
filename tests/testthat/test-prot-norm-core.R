@@ -279,7 +279,8 @@ test_that("the summary archive writes the recorded metadata files and summary te
         generation = "earlier", extra_references = list()), head = list(entity_id = "current"))
     manager$current_state <- "correlation_filtered"
     manager$state_history <- list("protein_replicate_filtered", "ruv_corrected", "correlation_filtered")
-    workflow <- list(state_manager = manager, da_ui_params = list(q = 0.05))
+    # the window holds the export's comparisons: the refresh records those the window holds
+    workflow <- list(state_manager = manager, da_ui_params = list(q = 0.05), contrasts_tbl = metadata$contrasts_tbl)
     stamp <- as.POSIXct("2026-11-08 12:00:00", tz = "UTC")
     archived <- protNormCoreCountCalls(c("saveProtNormExportMetadataFiles", "buildProtNormExportSummaryContent"),
         testthat::with_mocked_bindings(

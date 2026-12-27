@@ -22,15 +22,10 @@ lineSettings <- function(ruv = TRUE, k = 1L, itsd = TRUE, correlation = TRUE, de
     list(ruv = ruv, k = k, itsd = itsd, correlation = correlation, declared = declared)
 }
 
-# A project after quality control.
-lineProject <- function(omic, env = parent.frame()) {
-    lipid <- identical(omic, "lipidomics")
-    fixture <- (if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir(.local_envir = env))
-    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
-    prefix <- if (lipid) "lipid" else "metab"
+lineQc <- function(fixture, omic, prefix) {
     config <- fixture$workflow$config_list
     lineQuiet({
-        if (lipid) {
+        if (identical(omic, "lipidomics")) {
             runLipidReferenceIntensityFilter(fixture$owner, 1, 0.5, config, hydrate = FALSE)
             runLipidReferenceDuplicateResolution(fixture$owner, config, hydrate = FALSE)
         } else {
@@ -40,6 +35,15 @@ lineProject <- function(omic, env = parent.frame()) {
         commitWorkflowOmicsStoreStep(fixture$owner, paste0(prefix, "_qc_finalize"), paste0(prefix, "_qc_complete"), config,
             "QC processing complete - ready for normalization")
     })
+}
+
+# A project after quality control.
+lineProject <- function(omic, env = parent.frame()) {
+    lipid <- identical(omic, "lipidomics")
+    fixture <- (if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir(.local_envir = env))
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    prefix <- if (lipid) "lipid" else "metab"
+    lineQc(fixture, omic, prefix)
     c(fixture, list(omic = omic, prefix = prefix, start = getWorkflowStateReference(fixture$owner)))
 }
 
@@ -275,8 +279,14 @@ for (case in list(c("k264Legacy2", "k264Design"), c("k264Design", "k264Legacy2")
             project <- module_ci_trx_project(corpus)
             data <- omicNormReactiveState()
             run(project, data, case[[1L]])
-            if (identical(route, "Reset")) kit172Quiet(shiny::isolate(resetTrxNormalisation(project$owner, data,
-                project$workflow$config_list, function(...) NULL, function(...) NULL, function(...) NULL)))
+            if (identical(route, "Reset")) {
+                testthat::local_mocked_bindings(showNotification = function(...) NULL, .package = "shiny")
+                # The page shows diagnostics of the run that the Reset is about to undo.
+                shiny::isolate(data$ruv_diagnostics <- list(after = list(cheap = list(state = "undone"))))
+                kit172Quiet(shiny::isolate(resetOmicNormHandler(project$workflow, data, function(...) NULL,
+                    omicGuiConfig("transcriptomics"))))
+                expect_null(shiny::isolate(data$ruv_diagnostics)$after)
+            }
             run(project, data, case[[2L]])
             fresh <- module_ci_trx_project(corpus)
             run(fresh, omicNormReactiveState(), case[[2L]])
@@ -335,8 +345,9 @@ for (omic in c("lipidomics", "metabolomics")) {
             expected_reset <- lineCompute(fresh)
             lineRun(fresh, case$second)
             expected <- lineCompute(fresh)
+            # At the Reset the project holds both parts from its start; a new one has both after its second request.
+            expect_equal(at_reset$shuffle, expected_reset$shuffle, info = "at the Reset")
             for (part in c("cheap", "shuffle")) {
-                expect_equal(at_reset[[part]], expected_reset[[part]], info = paste("at the Reset,", part))
                 expect_equal(after[[part]], expected[[part]], info = paste("after the second run,", part))
             }
         })

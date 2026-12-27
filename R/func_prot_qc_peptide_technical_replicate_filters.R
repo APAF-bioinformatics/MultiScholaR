@@ -66,6 +66,17 @@
   if (!is.null(design_group_column)) {
     design_groups <- as.character(design_matrix[[design_group_column]])
     missing_group <- is.na(design_groups) | !nzchar(trimws(design_groups))
+    if (any(missing_group) && identical(design_group_column, "replicates")) {
+      stop(
+        sprintf(
+          paste("%s: design replicate-group identity is missing for runs %s. Give each a replicate number on the Design",
+            "page, save the design, and run Quality Control again."),
+          caller,
+          paste(design_runs[missing_group], collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
     if (any(missing_group)) {
       stop(
         sprintf(

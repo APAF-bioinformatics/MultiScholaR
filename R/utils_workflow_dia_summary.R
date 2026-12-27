@@ -181,7 +181,10 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
   # export is not attempted, as a failed one would block the differential analysis.
   if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
-  wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
+  wanted <- function() {
+    state <- diaNativeSessionFileState(manager, sourceDir)
+    state %in% c("missing", "older") || identical(state, "current") && diaSessionComparisonsMoved(workflowData)
+  }
   requests <- function() list.dirs(file.path(sourceDir, ".workflow-export"), recursive = FALSE)
   published <- function() list.files(sourceDir, pattern = "[.]msdia[.]tar$|^native_export_complete_.*[.]json$")
   attempt <- function(make) {
@@ -225,6 +228,13 @@ protIntegrationInputLineage <- function(manager, until) {
     lineage[state] <- list(record)
     if (is.null(record) || state %in% until) break
     next_state <- record$previous_state
+    # A Reset (lipidomics, metabolomics, transcriptomics) is not a step: the walk goes on from the table it brought back.
+    if (isTRUE(grepl("_reset$", next_state))) next_state <- workflowResetSource(manager, next_state) %||% next_state
+    omics <- toupper(vapply(omicsDeclarationBindings(), function(binding) binding$omic_type, character(1)))
+    if (identical(record$previous_state, state) && isTRUE(manager$.context$snapshot$workflow_type %in% omics)) {
+      state <- workflowParentState(manager, state, record)
+      next
+    }
     # U-1: a state the differential analysis (or the formula box) committed again on itself names itself as its
     # previous state, and its own earlier record is gone. The state before it in the active history, which holds the
     # steps that produced the current table in order (`workflowHistoryAfterCommit`), is the one it was committed on.

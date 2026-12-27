@@ -202,7 +202,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     onOmicAnalysisRestart(workflowData, function() {
         values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
         values$report_path <- NULL
-        copied$da <- copied$error <- copied$status <- NULL
+        copied$da <- copied$error <- copied$status <- copied$unmade <- NULL
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
         output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
         output$report_ready <- shiny::reactive(FALSE)
@@ -237,10 +237,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     shiny::observeEvent(input$copy_to_publication, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
-        copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
-            workflowData, config)
-        if (is.null(copied_result$error)) copied$da <- omicSummaryDaReference(workflowData)
-        copied$error <- copied_result$error
+        omicSummaryCopyPress(input, output, session, values, projectDirs, omicType, workflowData, config)
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
@@ -261,8 +258,19 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         }
         shiny::req(input$experiment_label)
         shiny::req(values$files_copied)
-        omicSummaryReport(output, values, input$experiment_label, input$description, projectDirs, omicType, workflowData,
-            config)
+        omicSummaryReportPress(input, output, session, values, projectDirs, omicType, workflowData, config)
+    })
+
+    # The button of the older-files dialog: the listed files are moved, then the refused press is made again.
+    shiny::observeEvent(input$set_aside_unmade, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
+        pending <- copied$unmade
+        shiny::req(pending, input$experiment_label)
+        copied$unmade <- NULL
+        shiny::removeModal()
+        if (!omicSummarySetAside(pending$files, projectDirs[[omicType]], omicType, workflowData)) return(invisible(NULL))
+        press <- if (identical(pending$action, "report")) omicSummaryReportPress else omicSummaryCopyPress
+        press(input, output, session, values, projectDirs, omicType, workflowData, config)
     })
 
     shiny::observeEvent(input$push_to_github, {
@@ -360,6 +368,74 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
             })
         },
         failed = function(error) values$workflow_args_saved <- FALSE)
+}
+
+#' A press of Copy: the copy, what it was made under, and the offer to move older files aside when that stopped it.
+#' @noRd
+omicSummaryCopyPress <- function(input, output, session, values, projectDirs, omicType, workflowData, config) {
+    copied <- attr(values, "copied")
+    result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
+        workflowData, config)
+    if (is.null(result$error)) copied$da <- omicSummaryDaReference(workflowData)
+    copied$error <- result$error
+    omicSummaryOfferSetAside(session, copied, result$unmade, "copy")
+}
+
+#' A press of Generate Report, after its gates: the report, and the same offer.
+#' @noRd
+omicSummaryReportPress <- function(input, output, session, values, projectDirs, omicType, workflowData, config) {
+    report <- omicSummaryReport(output, values, input$experiment_label, input$description, projectDirs, omicType,
+        workflowData, config)
+    omicSummaryOfferSetAside(session, attr(values, "copied"), report$unmade, "report")
+}
+
+#' The dialog that lists the older files and offers to move them aside (DRAFT wording). Nothing without such files.
+#' @noRd
+omicSummaryOfferSetAside <- function(session, copied, files, action) {
+    copied$unmade <- if (length(files)) list(files = files, action = action)
+    if (!length(files)) return(invisible(NULL))
+    shiny::showModal(shiny::modalDialog(
+        title = "Older results files are in the results folder",
+        shiny::p(sprintf(paste("Your current analysis did not make %s (for example, comparisons you have since changed).",
+            "The button moves %s into a new folder in this project's scripts folder, named set_aside_before_copy_ and the",
+            "date and time, then %s. Nothing is deleted."),
+            if (length(files) == 1L) "this file" else sprintf("these %d files", length(files)),
+            if (length(files) == 1L) "it" else "them",
+            if (identical(action, "report")) "makes the report" else "copies your results")),
+        shiny::tags$pre(style = "max-height: 300px; overflow: auto; white-space: pre-wrap;",
+            paste(files, collapse = "\n")),
+        footer = shiny::tagList(shiny::modalButton("Cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
+            if (identical(action, "report")) "Move these files and make the report" else "Move these files and copy",
+            class = "btn-primary")),
+        size = "l"))
+    invisible(NULL)
+}
+
+#' Move the older files and say what happened (DRAFT wording).
+#' @return TRUE when the refused press can be made again.
+#' @noRd
+omicSummarySetAside <- function(files, paths, omicType, workflowData) {
+    moved <- tryCatch(setAsideWorkflowDaFiles(files, workflowData, omicType, paths), error = function(e) e)
+    if (inherits(moved, "error")) {
+        gone <- files[!file.exists(files)]
+        said <- if (length(gone)) {
+            paste0("The files were not all moved back. Look for these in the set_aside_before_copy_ folder in ",
+                paths$source_dir, ": ", paste(basename(gone), collapse = ", "), ". ")
+        } else {
+            "No file was moved (any already moved was put back). "
+        }
+        text <- paste0(said, "Reason: ", cli::ansi_strip(conditionMessage(moved)))
+        logger::log_error(logger::skip_formatter(text))
+        omicSummaryNotify(text, "error", NULL)
+        return(FALSE)
+    }
+    if (moved$count > 0L) {
+        text <- sprintf("Moved %d file%s into %s. Nothing was deleted; moved_files.txt there lists where they were.",
+            moved$count, if (moved$count == 1L) "" else "s", moved$folder)
+        logger::log_info(logger::skip_formatter(text))
+        omicSummaryNotify(text, "message", NULL)
+    }
+    TRUE
 }
 
 #' The copy: the core's `copyWorkflowSummaryResults` under the progress display, then the copy status and the session

@@ -73,7 +73,8 @@ library(testthat)
     .uxr_set(app, "main_tabs", "Contrasts")
     .uxr_click(app, "add_contrast")
     .uxr_idle(app)
-    expect_match(.uxr_said(app), "No comparison was added: choose a group in both", fixed = TRUE)
+    nothing <- "No comparison was added: choose a group in both"
+    expect_match(e2e_read_until(function() .uxr_said(app), nothing), nothing, fixed = TRUE)
 
     # a design change brings a refresh (one sample moves to a third group); the user's pick meets it
     .uxr_pick_before_refresh(app, "contrast_group1", groups[[1L]])

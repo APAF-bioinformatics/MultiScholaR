@@ -29,6 +29,15 @@ library(testthat)
   said <- function() paste(unlist(driver$get_js(
     "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')")),
     collapse = "")
+  # the notice of this press, waited for (it can arrive after the page is idle)
+  await <- function(sentence, limit = 30) {
+    end <- Sys.time() + limit
+    repeat {
+      text <- said()
+      if (grepl(sentence, text, fixed = TRUE) || Sys.time() > end) return(text)
+      Sys.sleep(0.2)
+    }
+  }
   source_dir <- file.path(e2e_project_base_dir(root, "uxs"), "scripts", omic)
   e2e_with_failure_artifacts(driver, lane_id, {
     e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
@@ -92,8 +101,7 @@ library(testthat)
     press <- function(input, sentence) {
       forget()
       click(input)
-      Sys.sleep(1)
-      text <- said()
+      text <- await(sentence)
       held <- grepl(sentence, text, fixed = TRUE)
       if (!held) cat("UXN", lane_id, input, "said:", gsub("[[:space:]]+", " ", text), "\n")
       expect_true(held, info = paste(lane_id, input))
