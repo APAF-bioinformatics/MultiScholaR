@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: omics load notice and three nits on the merged head; journeys and affected tests; synthetic data",
+  "label": "ux2nt-pin",
+  "package_commit": "6017ef3040324316892aad577b7bc427f74a0536",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
