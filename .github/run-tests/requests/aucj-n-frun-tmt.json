@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session follow-ups, 514c32b7a; synthetic data",
+  "label": "aucj-n-frun-tmt",
+  "package_commit": "733d54dbe938a698cf4cf261341fc356b17066e6",
+  "tests": [
+    "test-zzn-frun-tmt.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
