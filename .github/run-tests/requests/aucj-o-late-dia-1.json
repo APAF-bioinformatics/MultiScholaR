@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the older-files follow-ups, 84fa9a63a; synthetic data",
+  "label": "aucj-o-late-dia-1",
+  "package_commit": "8334e065a2c8f49289108619125a74afbafbcd70",
+  "tests": [
+    "test-zzo-late-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
