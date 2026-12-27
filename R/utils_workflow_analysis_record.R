@@ -489,8 +489,8 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
 #' The states that led to the table at the head, oldest first: what the record, its report, the study parameters and the
 #' integration input describe. Lipidomics', metabolomics' and transcriptomics' Reset (`<prefix>_reset`) commits the
 #' run's start again and leaves the steps it undid in the history, so the history alone can name steps that did not make
-#' the table. The history is not changed. Without a Reset in the session, or when the line cannot be followed, the
-#' history is returned as it is.
+#' the table. The history is not changed. Without a Reset in the session, or when the head cannot be read, the history
+#' is returned as it is; where the line cannot be followed past a Reset, only what can be shown to belong to it.
 #' @param manager The session owner.
 #' @param history The head's state history.
 #' @return State names.
@@ -504,11 +504,16 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
     line <- character()
     state <- snapshot$current_state
     seen <- character()
+    unfound <- NULL
     while (is.character(state) && length(state) == 1L && !is.na(state) && !state %in% seen) {
         seen <- c(seen, state)
         if (state %in% resets) {
-            state <- workflowResetSource(manager, state)
-            if (is.null(state)) return(history)
+            source <- workflowResetSource(manager, state)
+            if (is.null(source)) {
+                unfound <- workflowLineRecord(manager, state)
+                break
+            }
+            state <- source
             next
         }
         record <- workflowLineRecord(manager, state)
@@ -518,11 +523,27 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
         if (grepl("_raw_data_s4$", state)) break
         state <- workflowParentState(manager, state, record)
     }
+    if (!is.null(unfound)) return(c(workflowLineShown(manager, c(list(unfound), lapply(line,
+        function(name) workflowLineRecord(manager, name))), c(line, resets)), line))
     if (!length(line)) return(history)
     # What lies before the earliest state reached (the `initial` placeholder) is kept.
     start <- match(line[[1L]], history)
     before <- if (is.na(start)) character() else history[seq_len(start - 1L)]
     c(setdiff(before, c(line, resets)), line)
+}
+
+#' The states before the Reset that can still be shown to belong to the line, when the state the Reset brought back is no
+#' longer held (its quality-control step was pressed again): `initial`, and each state whose table one of `records` names
+#' among what it was made from, in the order they were committed. Nothing else of what lies before is listed.
+#' @noRd
+workflowLineShown <- function(manager, records, excluded) {
+    snapshot <- manager$.context$snapshot
+    made_from <- unlist(lapply(records, function(record) vapply(record$data$dependencies,
+        function(reference) as.character(reference$entity_id %||% NA_character_), character(1))))
+    names <- setdiff(names(snapshot$states), c(excluded, "initial"))
+    names <- names[vapply(names, function(name) isTRUE(snapshot$states[[name]]$entity_id %in% made_from), logical(1))]
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    c(intersect("initial", as.character(unlist(snapshot$state_history))), names[order(at, method = "radix")])
 }
 
 #' A state's record without its data payload, or NULL.
