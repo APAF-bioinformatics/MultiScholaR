@@ -406,7 +406,8 @@ omicSummaryOfferSetAside <- function(session, copied, files, action) {
     copied$unmade <- if (length(files)) list(files = files, action = action)
     if (!length(files)) return(invisible(NULL))
     shiny::showModal(shiny::modalDialog(
-        title = "Older results files are in the results folder",
+        title = if (length(files) == 1L) "An older results file is in the results folder" else
+            "Older results files are in the results folder",
         shiny::p(sprintf(paste("Your current analysis did not make %s (for example, comparisons you have since changed).",
             "The button moves %s into a new folder in this project's scripts folder, named set_aside_before_copy_ and the",
             "date and time, then %s. Nothing is deleted."),
