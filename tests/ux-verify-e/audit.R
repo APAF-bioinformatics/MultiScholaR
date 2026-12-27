@@ -620,7 +620,7 @@ run_case <- function() {
       diagnostics <- function(y, label) {
         go(y, tabs$norm); button <- id("norm", "ruv_diag_compute")
         js(y, "Array.from(document.querySelectorAll('.ruv-diagnostics details')).map(function(e){e.open=true;return 1;}).length"); Sys.sleep(3); settle(y, 60)
-        if (isTRUE(js(y, sprintf("(function(){var e=document.getElementById(%s);return !!e&&e.checkVisibility();})()", q(button))))) { press(y, button, paste(label, "compute diagnostics"), 600); Sys.sleep(60); settle(y, 120) }
+        if (isTRUE(js(y, sprintf("(function(){var e=document.getElementById(%s);return !!e;})()", q(button))))) { press(y, button, paste(label, "compute diagnostics"), 600); Sys.sleep(60); settle(y, 120) }
         note(paste(label, "diagnostics"), js(y, sprintf("Array.from(document.querySelectorAll('[id^=\"%s\"]')).filter(function(e){return /assay[0-9]+$/.test(e.id);}).map(function(e){return e.id.replace(/^.*-/,'')+': '+(e.innerText||'');}).join(' ## ')", id("norm", "ruv_diag_"))))
         shot(y, paste0(label, "-diagnostics"), label); probe(y, paste0(label, "-diagnostics"))
       }
