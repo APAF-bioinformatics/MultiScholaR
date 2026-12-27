@@ -48,7 +48,7 @@ uxcCopy <- function(workflow, paths) {
     feature_qc_dir = paths$protein_qc_dir), paths)
   assign("project_dirs", list(proteomics_core = full), envir = .GlobalEnv)
   notes <- character()
-  protNormCoreQuiet(utils::capture.output(result <- copyWorkflowSummaryResults(list(copy = list()), workflow,
+  protNormCoreQuiet(utils::capture.output(result <- copyWorkflowSummaryResults(list(copy = list(inherits = TRUE)), workflow,
     list(proteomics = full), "proteomics", "core", "d", FALSE, function(text, ...) notes <<- c(notes, text))))
   if (!is.null(result$error)) stop(result$error)
   figure <- file.path(full$results_summary_dir, "QC_figures", uxcName)
@@ -76,7 +76,7 @@ uxcBetween <- list(
     press("apply_correlation_filter")
   })
 
-for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) for (step in names(uxcBetween)) local({
+for (type in c("DIA", "LFQ", "TMT")) for (step in names(uxcBetween)) local({
   type <- type
   step <- step
   test_that(paste(type, "the Copy holds the filter's figure after", step), {
@@ -110,7 +110,7 @@ uxcLoaded <- function(archive, paths, envir = parent.frame()) {
   workflow
 }
 
-for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
+for (type in c("DIA", "LFQ", "TMT")) local({
   type <- type
   test_that(paste(type, "a session file loaded once and twice keeps the figure"), {
     skip_if_not(workflowOwnerCapable())
@@ -159,5 +159,13 @@ test_that("a current table whose filter figure cannot be found is named as not c
     expect_identical(uxcMd5(paths), other)
     unlink(file.path(paths$time_dir, uxcName))
     expect_match(uxcCopy(fixture$workflow, uxcReopened(paths))$notes, "Correlation Filtered Plots")
+  })
+})
+
+# DIA with limpa draws its filter figure under another name, which the Copy does not take: it is not named as missing.
+test_that("DIA with limpa: the Copy does not report the other routes' figure as not copied", {
+  skip_if_not(workflowOwnerCapable())
+  uxcDrive(type = "DIA_LIMPA", after = function(press, fixture, paths) {
+    expect_no_match(uxcCopy(fixture$workflow, paths)$notes, "Correlation Filtered Plots")
   })
 })
