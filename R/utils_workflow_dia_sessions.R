@@ -1988,7 +1988,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
 diaSessionComparisonsMoved <- function(workflowData) {
     tryCatch({
         context <- workflowData$state_manager$.context
-        held <- context$owned_export$metadata_reference
+        held <- context$owned_export$metadata_reference %||% context$native_metadata_reference
         !is.null(held) && !identical(diaNativeComparisons(shiny::isolate(workflowData$contrasts_tbl)$contrasts),
             diaNativeComparisons(resolveDIAStateValue(context, held)$contrasts_tbl$contrasts))
     }, error = function(e) {
