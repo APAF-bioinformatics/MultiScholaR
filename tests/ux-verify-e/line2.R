@@ -4,10 +4,11 @@ suppressMessages(pkgload::load_all(".", helpers = TRUE, quiet = TRUE)); library(
 setwd("tests/testthat")
 for (e in parse("test-ux-fix2-record-line.R")) if (is.call(e) && identical(e[[1]], as.name("<-")) && !identical(e[[2]], as.name("borrowed"))) eval(e, globalenv())
 ops <- function(o) vapply(buildWorkflowAnalysisRecord(o)$steps, function(s) paste0(s$operation, "<", s$state), "")
+for (e in parse("test-ux-fix2-record-undo.R")) if (is.call(e) && identical(e[[1]], as.name("<-")) && is.call(e[[3]]) && identical(e[[3]][[1]], as.name("function"))) eval(e, globalenv())
 show <- function(o) { r <- buildWorkflowAnalysisRecord(o); cat("  hist:", tail(unlist(o$.context$snapshot$state_history), 14), "\n  ops :", ops(o), "\n"); invisible(r) }
 test_that("x", {
  local_edition(3)
- for (omic in c("lipidomics", "metabolomics")) for (again in c("i", "d", "f", "i,d", "i,f", "d,f", "i,d,f", "d,f,R,d,f", "d,U,d,f", "d,f,U,U", "d,f,U,U,f", "d,f,d,f", "f,d", "d,f,run,R,d,f", "d,f,d", "f,d,f", "d,d", "f,f", "i,d,f,i,d,f", "d,f,d,f,d,f", "d,f,R,d,f,R,d,f")) {
+ for (omic in c("lipidomics", "metabolomics")) for (again in c("d,U,d,f", "d,f,U,U", "d,f,U,U,f", "d,U,f", "f,U,f", "d,f,U,d,f", "d,f,d,f", "i,d,f")) {
   cat("=====", omic, again, "\n"); try({
   p <- lineProject(omic); px <- p$prefix; config <- p$workflow$config_list; lip <- px == "lipid"
   lineRun(p, lineSettings()); lineReset(p)
