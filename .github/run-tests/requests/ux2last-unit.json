@@ -1,0 +1,41 @@
+{
+  "requested_by": "ux fix2 session lane: last session items, new and nearby unit tests; synthetic data",
+  "label": "ux2last-unit",
+  "package_commit": "84cf3dac69666abe7eaa93490ff2055347735cb1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-design-failed-save.R",
+    "test-ux-fix2-session-nits.R",
+    "test-ux-fix2-session-omics-notice.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix-model.R",
+    "test-ux-fix-trx-session.R",
+    "test-omics-summary-core.R",
+    "test-omics-da-core.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-session-nocontrasts-omics.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit212-da-current.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-ux-fix2-design.R",
+    "test-ux-fix2-design-formula.R",
+    "test-prot-04-design.R",
+    "test-prot-norm-core.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-kit351-save-design-session.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
