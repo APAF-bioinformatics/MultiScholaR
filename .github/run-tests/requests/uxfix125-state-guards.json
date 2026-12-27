@@ -1,0 +1,26 @@
+{
+  "requested_by": "Reports: the record after a Reset",
+  "label": "uxfix125-state-guards",
+  "package_commit": "b21951a24898cbf5dce2e6bd19e0dcf49017d3fb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-norm-state-guards.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
