@@ -1,0 +1,23 @@
+# Audit probe (not for merge), third round: what is run, kept and compared for the .rds route.
+# D: declared RUV design, standards ticked by hand, log offset 1. L: today's RUV radio (manual k = 1), standards by pattern. N: nothing.
+zz3Variants <- list(
+  D = list(panel = TRUE, set = list(apply_itsd = TRUE, itsd_aggregation = "mean", norm_method = "quantile", ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 1), untick = list(lcms_pos = "ITSD_P3", lcms_neg = "ITSD_N3"), offset = 1, corr = 0.6),
+  L = list(panel = FALSE, set = list(apply_itsd = TRUE, itsd_aggregation = "median", norm_method = "cyclicloess", ruv_mode = "manual", ruv_k = 1), untick = NULL, offset = NULL, corr = 0.4),
+  N = list(panel = TRUE, set = list(apply_itsd = FALSE, norm_method = "none"), untick = NULL, offset = NULL, corr = NULL))
+zz3Norm <- function(app, d, v) { e2e_switch_workflow_tab(d, app$omic, "norm", timeout = 240000L)
+  if (!is.null(v$offset)) { d$get_js(sprintf("Shiny.setInputValue('%s', %s); true", app$id("norm", "log_offset"), v$offset)); Sys.sleep(1) }
+  app$norm(d, v$set, v$corr, v$untick) }
+zz3Part <- function(what, expr) tryCatch(force(expr), error = function(e) cat("!! PART STOPPED", what, ":", conditionMessage(e), "\n"))
+zz3Rds <- function(p, short) file.path(p$source_dir, paste0(short, "_filtered_session_data_latest.rds"))
+zz3Export <- function(app, d, label) { p <- app$paths(label); f <- zz3Rds(p, app$short); m <- if (file.exists(f)) as.numeric(file.mtime(f)) else 0; zzClear(d); e2e_switch_workflow_tab(d, app$omic, "norm", timeout = 240000L); e2e_click_norm_export(d, app$omic)
+  ok <- tryCatch({ zzWait(function() file.exists(f) && as.numeric(file.mtime(f)) > m, 240, "the .rds"); TRUE }, error = function(e) FALSE); Sys.sleep(5); e2e_wait_for_idle(d, timeout = 240000L); cat("export written:", ok, "\n"); if (!ok) zzNotes(d, "export"); ok }
+zz3Fields <- c("normalization_method", "itsd_applied", "itsd_aggregation", "ruv_mode", "log_offset", "correlation_threshold", "ruv_grouping_variable", "experiment_label", "ruv_k_rule")
+zz3Settings <- function(p, short, tag) { s <- readRDS(zz3Rds(p, short)); out <- vapply(zz3Fields, function(k) paste(format(s[[k]]), collapse = ","), ""); out <- c(out, itsd = as.character(jsonlite::toJSON(s$itsd_selections, auto_unbox = TRUE)), ruv_design_applied = as.character(jsonlite::toJSON(s$ruv_design_applied, auto_unbox = TRUE)), itsd_outcome = as.character(jsonlite::toJSON(s$itsd_outcome_per_assay, auto_unbox = TRUE)))
+  x <- file.path(p$source_dir, paste0(short, "_filtered_session_summary.txt")); txt <- if (file.exists(x)) grep("Session File|Export Time|Timestamp|Exported", readLines(x, warn = FALSE), invert = TRUE, value = TRUE) else "absent"
+  cat("\n-- settings ", tag, " --\n", paste(names(out), out, sep = " = ", collapse = "\n"), "\n-- summary ", tag, " --\n", paste(txt[nzchar(trimws(txt))], collapse = "\n"), "\n", sep = ""); invisible(list(fields = out, summary = txt)) }
+zz3SettingsDiff <- function(a, b, tag) { d <- names(a$fields)[a$fields != b$fields[names(a$fields)]]; cat("\nSETTINGS", tag, "same:", !length(d), if (length(d)) paste(d, ":", a$fields[d], "->", b$fields[d], collapse = " ; "), "\nSUMMARY", tag, "same:", identical(a$summary, b$summary), "\n"); if (!identical(a$summary, b$summary)) cat("   only first:", paste(setdiff(a$summary, b$summary), collapse = " | "), "\n   only second:", paste(setdiff(b$summary, a$summary), collapse = " | "), "\n") }
+zz3Lines <- function(x, labels) { for (l in labels) x <- gsub(l, "<project>", x, fixed = TRUE); x <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T_][0-9:]+)?|[0-9]{8}_[0-9]{6}", "<date>", x); gsub("/[^ ]*/", "<dir>/", x) }
+zz3Report <- function(path, labels) if (is.null(path)) "NO REPORT" else zz3Lines(zzReportLines(path, labels), labels)
+zz3Params <- function(p, labels) { f <- file.path(p$source_dir, "study_parameters.txt"); x <- if (file.exists(f)) readLines(f, warn = FALSE) else "absent"; x <- zz3Lines(x, labels); x[nzchar(trimws(x))] }
+zz3Diff <- function(a, b, tag, n = 45) { cat("\nTEXT ", tag, ": lines ", length(a), " and ", length(b), "; identical ", identical(a, b), "\n", sep = ""); if (!identical(a, b)) { cat("  -- only in the reference --\n"); cat(substr(utils::head(setdiff(a, b), n), 1, 700), sep = "\n"); cat("\n  -- only here --\n"); cat(substr(utils::head(setdiff(b, a), n), 1, 700), sep = "\n"); cat("\n") } }
+zz3Ruv <- function(x, tag) { cat("\n-- ", tag, ": what it says of RUV, formula, errors --\n", sep = ""); cat(substr(unique(grep("RUV|nwanted|formula|Error|not found|offset|nternal.standard|not recorded", x, value = TRUE)), 1, 420), sep = "\n"); cat("\n") }
