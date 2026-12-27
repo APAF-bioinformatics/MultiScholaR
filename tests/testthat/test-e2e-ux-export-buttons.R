@@ -18,10 +18,16 @@ library(testthat)
 
 .uxf_copy_status <- function(driver, omic, text, timeout = 120000L) {
   id <- e2e_input_id(omic, "summary", "copy_status")
-  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
+  read <- function() driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent",
+    jsonlite::toJSON(id, auto_unbox = TRUE)))
+  # A wait that times out says what the status line and the notices last read.
+  tryCatch(e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
     jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(id, auto_unbox = TRUE),
-    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
-  status <- driver$get_js(sprintf("document.getElementById(%s).textContent", jsonlite::toJSON(id, auto_unbox = TRUE)))
+    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
+    cat("UXF", omic, "wanted:", text, "| last status:", paste(read(), collapse = " "), "| notices:", paste(.uxf_notes(driver), collapse = " "), "\n")
+    stop(e)
+  })
+  status <- read()
   cat("UXF", omic, "copy status:", status, "\n")
   status
 }
@@ -162,6 +168,9 @@ library(testthat)
     deadline <- Sys.time() + 240
     while (!shown() && Sys.time() < deadline) Sys.sleep(1)
     expect_true(shown())
+    # the request for a new report goes once that report is made
+    expect_no_match(.uxf_copy_status(driver, "proteomics", "backup folder", timeout = 60000L), "Generate the report again",
+      fixed = TRUE)
     again <- e2e_get_download(driver, e2e_input_id("proteomics", "summary", "download_report"),
       artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("again-", lane$report_template))
     e2e_assert_file_nonempty(again)

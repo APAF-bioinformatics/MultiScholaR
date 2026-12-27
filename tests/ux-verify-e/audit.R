@@ -238,6 +238,7 @@ wide_data <- function() {
       log <- outer(base, rep(1, 6)) + outer(effect, c(0, 0, 0, 1, 1, 1)) + outer(load, batch) + outer(second, hidden) + outer(rep(1, n), amount) + stats::rnorm(n * 6, 0, 0.15)
       table <- data.frame(LipidName = name, LipidClass = class, FattyAcid = "16:0/18:1", IonType = "[M+H]+", BaseRt = round(5 + seq_len(n) / 20, 2), CalcMz = round(700 + seq_len(n) * 1.1, 3), Grade = "A", check.names = FALSE)
       table[runs] <- as.data.frame(round(2^log))
+      if (omic == "metabolomics") table <- data.frame(Feature.Name = name, m.z = table$CalcMz, Retention.Time = table$BaseRt, Adduct = "[M+H]+", table[runs], check.names = FALSE)
       utils::write.table(table, file.path(folder, if (assay == 1L) lane$seed_file else lane$assay2_file), sep = "\t", quote = FALSE, row.names = FALSE)
       wide_list <<- c(wide_list, name[seq(12, 60, by = 2)])
     }
@@ -277,6 +278,7 @@ run_case <- function() {
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
   if (grepl("staging", argument)) app_tree <<- old_tree("6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf")
   if (grepl("-at[.][0-9a-f]{40}", argument)) app_tree <<- old_tree(sub("^.*-at[.]([0-9a-f]{40}).*$", "\\1", argument))
+  if (grepl("-from[.][0-9a-f]{40}", argument)) app_tree <<- old_tree(sub("^.*-from[.]([0-9a-f]{40}).*$", "\\1", argument))
   if (grepl("-wide", argument)) wide_data()
   if (nzchar(Sys.getenv("UXVE_KEEP"))) x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse", "audit-noann")) step("prepare", prepare(x))
@@ -635,6 +637,7 @@ run_case <- function() {
           bit <- strsplit(one, ".", fixed = TRUE)[[1L]]
           if (bit[[1L]] == "m") set(y, id("norm", "norm_method"), bit[[2L]])
           if (bit[[1L]] == "i") set(y, id("norm", "apply_itsd"), bit[[2L]] == "TRUE")
+          if (bit[[1L]] == "h") { for (assay in c("lcms_pos", "lcms_neg")) js(y, sprintf("(function(){Shiny.setInputValue(%s,%s,{priority:'event'});return true;})()", q(id("norm", paste0("itsd_table_", assay, "_rows_selected"))), jsonlite::toJSON(as.integer(bit[-1L])))); Sys.sleep(2); settle(y, 60) }
           if (bit[[1L]] == "r") set(y, id("norm", "ruv_mode"), bit[[2L]])
           if (bit[[1L]] == "d") { set(y, id("norm", "ruv_design"), bit[[2L]]); if (length(bit) > 2L) { set(y, id("norm", "ruv_k_rule"), "user"); set(y, id("norm", "ruv_k_user"), as.integer(bit[[3L]])) } }
         }
@@ -643,7 +646,7 @@ run_case <- function() {
       run <- function(y, code, label, look = FALSE) {
         if (grepl("q.skip", code, fixed = TRUE)) how <- "skip"; if (grepl("q.apply", code, fixed = TRUE)) how <- "apply"
         step(paste(label, "run"), { choose(y, code); press(y, id("norm", "run_normalization"), paste(label, "run"), 900); if (grepl("managed", argument) && !limpa) Sys.sleep(150); probe(y, paste0(label, "-run")) }); if (look) snap(paste0(label, "-after-run"), y)
-        if (omic != "transcriptomics") step(paste(label, "correlation"), { correlation(y, how, label); if (grepl("managed", argument) && !limpa) Sys.sleep(60) }); if (look && limpa) snap(paste0(label, "-after-correlation"), y)
+        if (omic != "transcriptomics" && !grepl("q.none", code, fixed = TRUE)) step(paste(label, "correlation"), { correlation(y, how, label); if (grepl("managed", argument) && !limpa) Sys.sleep(60) }); if (look && limpa) snap(paste0(label, "-after-correlation"), y)
         if (limpa) step(paste(label, "covariates"), covariates(y, label)); if (look) snap(paste0(label, "-replaced"), y)
       }
       rest <- function(y, label, render = TRUE) {
@@ -676,6 +679,37 @@ run_case <- function() {
       if (grepl("-early", argument)) {
         if (part[[1L]] == "fail") { broken(x, part[[4L]], A, "early"); snap("early-broken"); stale("early") }
         else { step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset without a run", 300); probe(x, "early-none-1"); press(x, id("norm", "reset_normalization"), "early reset without a run, again", 300); probe(x, "early-none-2") }); run(x, A, "early"); step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed", 300); probe(x, "early-run-1"); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed, again", 300) }); snap("early-reset") }
+      }
+      # a program of actions, then the whole analysis and its files; the same for a new project with the final settings only
+      if (part[[1L]] == "line") {
+        page <- function(y, label) {
+          go(y, tabs$norm); root <- sub("-X$", "", id("norm", "X"))
+          js(y, "Array.from(document.querySelectorAll('.ruv-diagnostics details')).map(function(e){e.open=true;return 1;}).length"); Sys.sleep(3); settle(y, 90)
+          value <- js(y, sprintf("JSON.stringify({diagnostics:Array.from(document.querySelectorAll('.ruv-diagnostics')).map(function(e){return (e.textContent||'').replace(/\\s+/g,' ').trim();}),visible:Array.from(document.querySelectorAll('.ruv-diagnostics')).map(function(e){return e.checkVisibility();}),outputs:Array.from(document.querySelectorAll('[id^=\"%s-\"].shiny-bound-output')).map(function(e){return [e.id.replace(/^.*-norm-/,''),(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,3000),e.querySelectorAll('img').length];})})", root))
+          writeLines(as.character(value), file.path(out, paste0("page-", label, ".json")))
+        }
+        play <- function(y, program, name) {
+          tokens <- strsplit(program, ",", fixed = TRUE)[[1L]]
+          for (i in seq_along(tokens)) {
+            token <- tokens[[i]]; label <- sprintf("%s%d", name, i); uxProgress("## %s %s", label, token); note(paste(label, "TOKEN"), token)
+            if (token == "R") step(paste(label, "reset"), { go(y, tabs$norm); press(y, id("norm", "reset_normalization"), paste(label, "reset"), 300) })
+            else if (grepl("^U[.]", token)) step(paste(label, "undo"), { qc_tab(y, last_qc[[1L]], last_qc[[2L]]); undo_until(y, id("qc", last_qc[[3L]]), NULL, paste0(label, "-undo"), as.integer(sub("U.", "", token, fixed = TRUE))) })
+            else if (token %in% c("S", "F")) step(paste(label, "correlation"), correlation(y, if (token == "S") "skip" else "apply", label))
+            else if (token == "G") step(paste(label, "diagnostics"), diagnostics(y, label))
+            else if (token == "D") { step(paste(label, "da"), analyse(y, label)); step(paste(label, "enrichment"), enrich(y, label)); step(paste(label, "summary"), summarise(y, label, FALSE)) }
+            else if (token == "E") step(paste(label, "export"), export(y, label))
+            else if (token == "L") { step(paste(label, "load"), load_session(y, label)); open <- strsplit(open_buttons(y) %||% "", "|", fixed = TRUE)[[1L]]; chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (length(chosen)) press(y, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900) }
+            else if (token == "O") step(paste(label, "close and open again"), { stop_app(y); app_tree <<- package; start(y); reopen_project(y) })
+            else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
+            else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
+            else run(y, token, label)
+            probe(y, paste0(label, "-done")); step(paste(label, "page"), page(y, label))
+          }
+        }
+        finish <- function(y, label) { rest(y, label); step(paste(label, "page"), page(y, label)) }
+        play(x, A, "p"); finish(x, "second"); step("copy folder", tree(x, "second")); stop_app(x)
+        app_tree <<- package; y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); play(y, B, "f"); finish(y, "fresh"); stop_app(y)
+        return(invisible())
       }
       run(x, A, "first"); rest(x, "first"); marks("first")
       if (part[[1L]] %in% c("other", "direct")) {

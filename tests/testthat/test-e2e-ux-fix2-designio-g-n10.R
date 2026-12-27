@@ -52,6 +52,6 @@ test_that("UXB1 prot_dia: a parquet report's unchanged design save leaves the da
       sum(written != readLines(file)), "\n")
     expect_identical(after, before)
     said <- .uxb_load(app)
-    expect_match(said, "Session loaded successfully", fixed = TRUE)
+    expect_match(said, .uxb_loaded)
   })
 })

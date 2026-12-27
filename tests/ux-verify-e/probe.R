@@ -92,6 +92,9 @@ uxveInstallProbe <- function(dir) {
       out$steps <- tryCatch(lapply(ns$buildWorkflowAnalysisRecord(manager)$steps, function(step)
         list(state = step$state, operation = step$operation %||% NA, parameters = step$parameters, result = substr(step$result_entity_id %||% "", 1L, 16L))),
         error = function(e) conditionMessage(e))
+      out$record <- tryCatch(ns$buildWorkflowAnalysisRecord(manager), error = function(e) conditionMessage(e))
+      out$diagnostics <- tryCatch(ns$readRuvDiagnosticsOfHead(manager), error = function(e) conditionMessage(e))
+      out$line <- tryCatch(as.list(ns$workflowLineHistory(manager)), error = function(e) conditionMessage(e))
       out
     })
   }

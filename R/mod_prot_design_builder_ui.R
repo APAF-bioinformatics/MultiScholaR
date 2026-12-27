@@ -33,7 +33,7 @@ mod_prot_design_builder_ui <- function(id) {
             shiny::column(
                 4,
                 shiny::wellPanel(
-                    shiny::tabsetPanel(
+                    omicsDesignKeepChoices(shiny::tabsetPanel(
                         id = ns("main_tabs"),
                         # Sample renaming tab
                         shiny::tabPanel(
@@ -209,7 +209,7 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::h4("Information"),
                             shiny::verbatimTextOutput(ns("session_info"))
                         )
-                    )
+                    ))
                 ),
 
                 # Information & Assignments Panel

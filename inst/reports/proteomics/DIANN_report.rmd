@@ -815,7 +815,7 @@ FormatDEDetails <- function(numbers) {
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
 Differential abundance analysis of proteins was performed {matrix_text},
-for the comparisons defined in the contrast table. The 'limma' R 
+{MultiScholaR:::reportComparisonsText(get0('report_results_summary_dir', ifnotfound = NULL))}. The 'limma' R 
 package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}.{block_text} 
 {trend_robust_text} {fdr_text} 

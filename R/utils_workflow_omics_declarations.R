@@ -2036,8 +2036,10 @@ omicsDaOperation <- function(binding) {
         })
 }
 
-#' The model formula the lipid and metabolite test fits: the formula as typed, and the batch where the state's RUV
-#' declaration carries it (a batch design, or an earlier approach with a declared batch), named once.
+#' The model formula the lipid and metabolite test fits, and the description of the record's `model$formula_used`: the
+#' formula as typed, and the batch where the state's RUV declaration carries it (a batch design, or an earlier approach
+#' with a declared batch), named once. It does not name the RUV factors: those of a state that has them are in the fitted
+#' model too; the record's RUV step holds their number, and this formula does not list them.
 #' @param formula The typed formula. @param args The tested state's `args`.
 #' @noRd
 omicsDaFittedFormula <- function(formula, args) {
@@ -3560,7 +3562,7 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
 #' @noRd
 ruvDiagnosticsEnteredState <- function(manager, source) {
     snapshot <- manager$.context$snapshot
-    history <- as.character(unlist(snapshot$state_history))
+    history <- workflowLineHistory(manager)
     at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
     if (!length(at) || at[[1L]] < 2L) return(NULL)
     snapshot$states[[history[[at[[1L]] - 1L]]]]
@@ -3675,7 +3677,7 @@ ruvDiagnosticsStateOperation <- function(manager, source) {
 #' @noRd
 ruvDiagnosticsRunState <- function(manager, prefix) {
     snapshot <- manager$.context$snapshot
-    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+    for (state in rev(workflowLineHistory(manager))) {
         operation <- snapshot$step_provenance[[state]]$operation %||% ""
         if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
         if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)

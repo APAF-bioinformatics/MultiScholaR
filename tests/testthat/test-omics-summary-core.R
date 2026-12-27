@@ -773,3 +773,34 @@ test_that("(W5, D8) the copy's DA workbook is built one sheet at a time: its hea
         label = sprintf("the heap left after the copy (%.1f MB)", measured$copy[["residue"]]),
         expected.label = sprintf("one sheet's data (%.1f MB)", measured$one_sheet))
 })
+
+test_that("a refused copy says the earlier report is still there, and a made report takes the request for one away", {
+    earlier <- withr::local_tempfile()
+    writeLines("report", earlier)
+    values <- new.env(parent = emptyenv())
+    values$report_path <- earlier
+    output <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "nothing was copied"),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(withProgress = function(expr, ...) expr, renderText = function(expr, ...) expr,
+        reactive = function(x, ...) x, outputOptions = function(...) invisible(NULL), .package = "shiny")
+    omicSummaryCopy(output, values, "label", "description", list(lipidomics = list()), "lipidomics", list(), list())
+    expect_identical(output$copy_status,
+        "Error: nothing was copied\nGenerate the report again. The earlier report is still in the results folder.")
+})
+
+test_that("a design saved without comparisons: the report's sentence and the analysis page say every pair was compared", {
+  dir <- withr::local_tempdir()
+  dir.create(file.path(dir, "Study_report"))
+  table <- file.path(dir, "Study_report", "contrasts_tbl.tab")
+  expect_identical(reportComparisonsText(dir), "for the comparisons defined in the contrast table")
+  utils::write.table(data.frame(contrasts = "groupA-groupB"), table, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_identical(reportComparisonsText(dir), "for the comparisons defined in the contrast table")
+  utils::write.table(data.frame(contrasts = c("groupA-groupB", "groupA-groupC"), friendly_names = c("A_vs_B", "A_vs_C"),
+    chosen_by = WORKFLOW_ALL_PAIRS_MARK), table, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_identical(reportComparisonsText(dir),
+    "for every pair of groups, because the design was saved without comparisons (2 comparisons: A_vs_B, A_vs_C)")
+  expect_identical(daAllPairsNote("groupA-groupB", NULL, "groupA-groupB"),
+    "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB")
+  expect_identical(daAllPairsNote("x", data.frame(contrasts = "x"), "x"), "x")
+})

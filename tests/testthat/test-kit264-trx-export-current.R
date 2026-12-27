@@ -29,7 +29,8 @@
 #       the literals (operation, source_state "trx_ruvs", k = 2, M group, entity ids).                                 same
 #   G6  route E (run k = 2, export, run k = 1, export): the record lists the second export (k = 1).                    same
 #   G7  after route A, `snapshot$exports$trx_ruviii_export` is still present with its first `source$entity_id`.        same
-#   G8  route D alone (run, export, Reset): listed (the entity is still in the history).                               same
+#   G8  route D alone (run, export, Reset): not listed, as the record names no step the Reset undid (the export stays in
+#       the head).
 #   X1  characterisation, never a stop: the design none by KIT-207 G5's direct call, then the export, the record and the
 #       `ruviii-text` chunk, inside tryCatch; one line `KIT-264 X1 ruv_applied=... export=... entry=... k=... text=...`;
 #       the test ends with succeed(). It cannot pass or fail: it is not a result of the ticket.
@@ -365,7 +366,7 @@ test_that("KIT-264 E7: run k = 2, export, Reset, run with the design none: the e
     expect_identical(text, k264None, info = "E7 text")
 })
 
-test_that("KIT-264 G8: run, export, Reset alone: the export is still listed (its entity is in the history)", {
+test_that("KIT-264 G8: run, export, Reset alone: the export of the undone run is not listed", {
     skip_if_not_installed("edgeR")
     seen <- k264Start()
     project <- module_ci_trx_project(module_ci_trx_corpus())
@@ -382,8 +383,7 @@ test_that("KIT-264 G8: run, export, Reset alone: the export is still listed (its
         info = "precondition: the source is the history's trx_ruvs")
     record <- k264Record(owner)
     k264Row("G8", "head:", owner$current_state, "listed:", k264Listed(record))
-    expect_true(k264Listed(record), info = "G8 record")
-    expect_equal(record$analyses$trx_ruviii_export$outcomes$k, 2, info = "G8 k")
+    expect_false(k264Listed(record), info = "G8 record")
 })
 
 # ------------------------------------------------------------------------------------------------
