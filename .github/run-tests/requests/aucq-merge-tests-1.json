@@ -1,0 +1,28 @@
+{
+  "requested_by": "Audit of the figure lane on the merged tree; synthetic data",
+  "label": "aucq-merge-tests-1",
+  "package_commit": "01ebad037bb6ff694fd4db8f2554f86762e165c0",
+  "tests": [
+    "test-kit212-da-current.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix2-session-nits.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-ux-fix2-correlation-figure.R",
+    "test-omic-summary-module.R",
+    "test-ux-fix2-da-arguments-current.R",
+    "test-prot-norm-core.R",
+    "test-prot-norm-input-current.R",
+    "test-prot-12-summary-module-contracts.R",
+    "test-ux-fix2-session-nocontrasts.R",
+    "test-ux-fix2-session-prot.R"
+  ],
+  "shards": 4,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
