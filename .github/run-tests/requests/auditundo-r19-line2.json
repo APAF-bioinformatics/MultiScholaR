@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r19-line2",
+  "package_commit": "0c4e6a0f3c1770e98dda685f8e5e6e5e0b9b0e31",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/line2.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/line"
+      },
+      "out": "ux-out/line",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
