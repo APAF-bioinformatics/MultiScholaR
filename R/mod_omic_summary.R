@@ -443,8 +443,11 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
         }
         press <- paste0("press '", omicSummaryPressName(action), "' again.")
         text <- paste0(said, "Reason: ", cli::ansi_strip(conditionMessage(moved)), ". ",
-            if (inherits(moved, "workflow_set_aside_file")) paste("Close any program that has it open, then", press) else
-                paste0("P", substring(press, 2L)))
+            if (inherits(moved, "workflow_set_aside_file")) {
+                paste("Close any program that has it open, then", press)
+            } else if (inherits(moved, "workflow_set_aside_folder")) {
+                paste("Allow writing to that folder, then", press)
+            } else paste0("P", substring(press, 2L)))
         logger::log_error(logger::skip_formatter(text))
         omicSummaryNotify(text, "error", NULL)
         return(FALSE)
