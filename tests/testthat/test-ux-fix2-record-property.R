@@ -1,4 +1,4 @@
-# The property, on sequences of actions rather than named routes: the analysis record never lists a step that did not make
+# The property, on sequences of actions rather than named routes (drawn actions the pages would refuse are not taken): the analysis record never lists a step that did not make
 # the table in use, and Save, Copy and Report refuse a completed run exactly when a normalisation step that made it is
 # not listed. What made each table is kept here, beside the app: an action that commits a table adds it to what made its
 # input. This is a sample; a left-out quality-control step is a known limit and is not refused.
@@ -63,8 +63,16 @@ propertyProject <- function(omic, env = parent.frame()) {
     c(fixture, list(omic = omic, prefix = if (lipid) "lipid" else "metab"))
 }
 
-# One action of the lipidomics or metabolomics pages, or nothing where the page would not offer it (FALSE).
-propertyAct <- function(project, model, action) {
+# Whether the page refuses a feature filter already in the history (VAL-1261), asked of the app's own rule. A Reset
+# keeps the filters in the history, so it does not open them again.
+propertyRefused <- function(owner, omic, state_name) {
+    testthat::local_mocked_bindings(showNotification = function(...) NULL, .package = "shiny")
+    omicQcFilterAlreadyDone(omicGuiConfig(omic)$binding$binding, owner, state_name)
+}
+
+# One action of the lipidomics or metabolomics pages, or nothing where the page would not offer it (FALSE). `app = FALSE`
+# calls a step the page refuses, for the named cases below.
+propertyAct <- function(project, model, action, app = TRUE) {
     owner <- project$owner
     config <- project$workflow$config_list
     prefix <- project$prefix
@@ -81,6 +89,9 @@ propertyAct <- function(project, model, action) {
         paste0(prefix, "_", state), config, state)
     before_run <- c("raw_data_s4", "intensity_filtered", "duplicates_resolved", "qc_complete", "reset")
     normalised <- c("normalized", "ruv_corrected")
+    filter <- c(I = "intensity_filtered", D = "duplicates_resolved")
+    if (app && action %in% names(filter) && at %in% before_run &&
+        propertyRefused(owner, project$omic, paste0(prefix, "_", filter[[action]]))) return(FALSE)
     switch(action,
         I = if (at %in% before_run) commit(step("IntensityFilter", 1, 0.5, config, hydrate = FALSE)) else return(FALSE),
         D = if (at %in% before_run) commit(step("DuplicateResolution", config, hydrate = FALSE)) else return(FALSE),
@@ -156,6 +167,7 @@ for (omic in c("lipidomics", "metabolomics")) {
 
 # KNOWN limit until a table's own steps are stored with it: a step pressed again and then "Undo last step", with no Reset,
 # leaves the first press out of the record, which then says that steps are no longer recorded. Turns red when it is listed.
+# The pages now refuse these second presses (VAL-1261), so the steps are called directly; projects made before have them.
 for (omic in c("lipidomics", "metabolomics")) {
     for (case in list(list(actions = "D F D U", left_out = "duplicates_resolved"),
         list(actions = "D I D I U", left_out = "intensity_filtered"),
@@ -165,7 +177,8 @@ for (omic in c("lipidomics", "metabolomics")) {
             skip_if_not(workflowOwnerCapable())
             project <- propertyProject(omic)
             model <- propertyModel(project$owner)
-            for (action in propertySplit(case$actions)[[1L]]) expect_true(propertyAct(project, model, action), info = action)
+            for (action in propertySplit(case$actions)[[1L]]) expect_true(propertyAct(project, model, action, app = FALSE),
+                info = action)
             record <- buildWorkflowAnalysisRecord(project$owner)
             states <- vapply(record$steps, function(step) step$state, "")
             expect_false(paste0(project$prefix, "_", case$left_out) %in% states, info = paste(states, collapse = " "))
@@ -193,6 +206,7 @@ test_that("transcriptomics: no sequence of actions records a step that did not m
         for (action in actions) {
             at <- owner$current_state
             input <- propertyHead(owner)
+            if (action == "E" && propertyRefused(owner, "transcriptomics", "trx_expression_filtered")) next
             ran <- switch(action,
                 E = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_reset")) {
                     lineQuiet(if (action == "E") runTrxReferenceExpressionFilter(owner, list()) else
