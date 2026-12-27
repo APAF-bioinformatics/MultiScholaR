@@ -161,6 +161,7 @@ propertyAct <- function(project, model, action, app = TRUE) {
         X = {
             state <- paste0(prefix, "_raw_data_s4")
             lineQuiet({
+                recordWorkflowOmicsDesignProvenance(omicGuiConfig(project$omic)$binding$binding, owner, project$object)
                 owner$saveState(state, project$object, config, "Design saved again")
                 cutOmicsDesignHistory(owner, state)
             })
@@ -268,6 +269,7 @@ trxAct <- function(project, data, model, object, action) {
         U = if (!is.null(lineUndo(owner, "transcriptomics"))) TRUE,
         X = {
             lineQuiet({
+                recordTrxDesignProvenance(owner, object)
                 owner$saveState("trx_raw_data_s4", object, list(), "Design saved again")
                 cutOmicsDesignHistory(owner, "trx_raw_data_s4")
             })
