@@ -498,7 +498,7 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
 workflowLineHistory <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
     history <- as.character(history)
     walk <- workflowLineWalk(manager)
-    if (is.null(walk)) return(history)
+    if (is.null(walk) || !length(walk$resets)) return(history)
     # However the walk ended, only what can be shown is added to it, never the plain history.
     records <- c(if (!is.null(walk$unfound)) list(walk$unfound),
         lapply(walk$line, function(name) workflowLineRecord(manager, name)))
@@ -506,13 +506,15 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
 }
 
 #' The head's line, walked parent by parent: `line` (oldest first), `unfound` (the record of a Reset whose source is no
-#' longer held, else NULL) and `resets`. NULL without a Reset in the session, and for proteomics, whose history is its line.
+#' longer held, else NULL), `resets` and `again` (TRUE where the walk ended because a source's name was saved again after
+#' the state made from it). NULL for proteomics, whose history is its line.
 #' @noRd
 workflowLineWalk <- function(manager) {
     snapshot <- manager$.context$snapshot
     resets <- intersect(vapply(omicsDeclarationBindings(), function(binding) paste0(binding$prefix, "_reset"), character(1)),
         names(snapshot$states))
-    if (!length(resets)) return(NULL)
+    if (!length(resets) && !isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes()))) return(NULL)
+    again <- FALSE
     line <- character()
     state <- snapshot$current_state
     seen <- character()
@@ -536,19 +538,24 @@ workflowLineWalk <- function(manager) {
         parent <- workflowParentState(manager, state, record)
         # A name committed again after this state holds another table: the walk cannot be followed through it.
         if (length(parent) == 1L && isTRUE(workflowStateCommittedAt(snapshot, parent) >
-            workflowStateCommittedAt(snapshot, state))) break
+            workflowStateCommittedAt(snapshot, state))) {
+            again <- !omicNormAdopted(manager, state)
+            break
+        }
         state <- parent
     }
-    list(line = line, unfound = unfound, resets = resets)
+    list(line = line, unfound = unfound, resets = resets, again = again)
 }
 
 #' Whether the steps before the table in use cannot all be identified: after a Reset the walk did not reach the saved
-#' design. A table adopted from a session file starts its own history, so a walk that ends there is not counted.
+#' design; without one, only on the positive evidence that a source was saved again (a step pressed again). A table
+#' adopted from a session file starts its own history, so a walk that ends there is not counted.
 #' @noRd
 workflowLineIncomplete <- function(manager) {
     if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
     walk <- workflowLineWalk(manager)
     if (is.null(walk)) return(FALSE)
+    if (!length(walk$resets)) return(walk$again)
     if (!length(walk$line)) return(TRUE)
     !grepl("_raw_data_s4$", walk$line[[1L]]) && !omicNormAdopted(manager, walk$line[[1L]])
 }
@@ -560,7 +567,7 @@ workflowLineIncomplete <- function(manager) {
 workflowLineUnknown <- function(manager) {
     if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
     walk <- workflowLineWalk(manager)
-    if (is.null(walk) || !is.null(walk$unfound) || !length(walk$line)) return(FALSE)
+    if (is.null(walk) || !is.null(walk$unfound) || !length(walk$line) || !length(walk$resets) && !walk$again) return(FALSE)
     walk$line[[1L]] %in% unlist(lapply(omicsDeclarationBindings(), function(binding) omicNormStates(binding)[-1L]),
         use.names = FALSE)
 }
