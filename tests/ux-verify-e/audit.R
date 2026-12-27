@@ -709,6 +709,14 @@ run_case <- function() {
             else if (token == "E") step(paste(label, "export"), export(y, label))
             else if (token == "L") { step(paste(label, "load"), load_session(y, label)); open <- strsplit(open_buttons(y) %||% "", "|", fixed = TRUE)[[1L]]; chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (length(chosen)) press(y, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900) }
             else if (token == "O") step(paste(label, "close and open again"), { stop_app(y); app_tree <<- package; start(y); reopen_project(y) })
+            else if (token %in% c("X", "Y")) step(paste(label, "design saved again"), { # X: one sample taken out first; Y: as it is
+              go(y, design_tab)
+              if (token == "X") {
+                note(paste(label, "sample taken out"), js(y, sprintf("(function(){var e=document.getElementById(%s);if(!e||!e.selectize){return null;}var k=Object.keys(e.selectize.options).filter(function(v){return v;});e.selectize.setValue([k[0]]);return k[0];})()", q(id("design", "builder-samples_to_remove"))))); settle(y)
+                press(y, id("design", "builder-remove_samples"), paste(label, "remove one sample"), 120)
+              }
+              save_design(y, label)
+            })
             else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
             else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
             else run(y, token, label)
