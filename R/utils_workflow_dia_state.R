@@ -848,6 +848,9 @@ recordDIAStepProvenance <- function(context, snapshot, state_name, timestamp = S
 
 #' @noRd
 truncateDIAStepProvenance <- function(snapshot) {
+    # Lipidomics, metabolomics and transcriptomics keep every entry: a project saved before a state saved again took the
+    # end of the history can still "Undo" to a table made with a state that has left the history.
+    if (isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes()))) return(snapshot)
     # KIT-216 (VAL-175): the entry of a kept enrichment product (outside the history) is kept with it.
     keep <- c(unlist(snapshot$state_history), snapshot$enrichment_results$state)
     if (!is.null(snapshot$step_provenance)) snapshot$step_provenance <- snapshot$step_provenance[intersect(names(snapshot$step_provenance), keep)]
@@ -862,6 +865,8 @@ truncateDIAStepProvenance <- function(snapshot) {
 #' normalisation mode removes the other mode and `correlation_filtered`, the other mode's run and the filter having
 #' been computed from the table the run replaces. Their state records stay in the store. Every other route and state:
 #' `history` as it is.
+#' Lipidomics, metabolomics and transcriptomics: a state saved again takes the end of the history, because its name now
+#' holds the new table, so that "Undo last step" goes back in the order the steps were done.
 #' @param workflow_type The owner's workflow type.
 #' A Q-value filter commit keeps the imported table and itself (G1-32).
 #' @param history The history after the legacy commit rule (a name is added only when new).
@@ -876,6 +881,10 @@ workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
             kept <- c(as.character(unlist(history))[seq_len(imported)], state_name)
             return(if (is.list(history)) as.list(kept) else kept)
         }
+    }
+    if (isTRUE(workflow_type %in% toupper(omicsWorkflowTypes()))) {
+        kept <- c(setdiff(as.character(unlist(history)), state_name), state_name)
+        return(if (is.list(history)) as.list(kept) else kept)
     }
     classic <- list(normalized = c("ruv_corrected", "correlation_filtered"),
         ruv_corrected = c("normalized", "correlation_filtered"), correlation_filtered = character())
