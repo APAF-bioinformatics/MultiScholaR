@@ -1,0 +1,26 @@
+{
+  "requested_by": "Re-audit of the entries repair: the package's own tests on 913f7f44e merged into 6da51f9aa; synthetic data",
+  "label": "aucr-own-q2",
+  "package_commit": "136f121db99a6076b677b71826b0567462350251",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-file-list.R"
+  ],
+  "shards": 8,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
