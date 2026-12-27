@@ -20,13 +20,19 @@ propertyModel <- function(owner) {
     model$made <- list()
     model$same <- list()
     model$norm <- character()
+    model$state <- list()
     # The project may open with steps already done: they all made its table.
     history <- setdiff(as.character(unlist(owner$getHistory())), "initial")
     model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
         USE.NAMES = FALSE)
+    for (name in history) model$state[[getWorkflowStateReference(owner, name)$entity_id]] <- name
     model
 }
-propertyAdd <- function(model, table, input) model$made[[table]] <- c(model$made[[input]], table)
+# `state[[table]]`, the state name it was saved under: the step a report would speak of.
+propertyAdd <- function(model, table, input, state) {
+    model$made[[table]] <- c(model$made[[input]], table)
+    model$state[[table]] <- state
+}
 propertyName <- function(model, table) model$same[[table]] %||% table
 
 propertyCheck <- function(owner, model, done) {
@@ -36,10 +42,13 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
-    # The sentence on steps no longer recorded is there exactly when a table that made the head is not listed: without it
-    # a left-out step would be read as not applied.
+    # A step with no listed state of its name would be called not applied by a report: then the sentence on steps no
+    # longer recorded is there. It is never there when every table that made the head is listed. "Finalize QC" only
+    # copies a table: no report says it was not applied.
     note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
-    expect_identical(!is.null(note), length(setdiff(made, listed)) > 0L, info = paste(done, collapse = " "))
+    unnamed <- setdiff(unlist(model$state[model$made[[head]]]), c(vapply(steps, function(step) step$state, ""), "initial"))
+    if (length(grep("_qc_complete$", unnamed, invert = TRUE))) expect_false(is.null(note), info = paste(done, collapse = " "))
+    if (!length(setdiff(made, listed))) expect_null(note, info = paste(done, collapse = " "))
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
         listed)
@@ -65,7 +74,7 @@ propertyAct <- function(project, model, action) {
     commit <- function(expr, normalisation = FALSE) {
         input <- propertyHead(owner)
         lineQuiet(expr)
-        propertyAdd(model, propertyHead(owner), input)
+        propertyAdd(model, propertyHead(owner), input, owner$current_state)
         if (normalisation) model$norm <- c(model$norm, propertyHead(owner))
     }
     store <- function(operation, state) commitWorkflowOmicsStoreStep(owner, paste0(prefix, "_", operation),
@@ -167,13 +176,13 @@ test_that("transcriptomics: no sequence of actions records a step that did not m
                 E = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_reset")) {
                     lineQuiet(if (action == "E") runTrxReferenceExpressionFilter(owner, list()) else
                         commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete"))
-                    propertyAdd(model, propertyHead(owner), input)
+                    propertyAdd(model, propertyHead(owner), input, owner$current_state)
                     TRUE
                 },
                 T = if (!identical(at, "trx_ruvs")) {
                     borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
                     start <- shiny::isolate(data$post_filter_obj)$entity_id
-                    propertyAdd(model, propertyHead(owner), start)
+                    propertyAdd(model, propertyHead(owner), start, owner$current_state)
                     model$norm <- c(model$norm, propertyHead(owner))
                     TRUE
                 },
