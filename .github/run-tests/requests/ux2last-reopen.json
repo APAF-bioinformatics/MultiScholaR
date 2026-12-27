@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: proteomics reopen journeys after the last session items; synthetic data",
+  "label": "ux2last-reopen",
+  "package_commit": "84cf3dac69666abe7eaa93490ff2055347735cb1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
