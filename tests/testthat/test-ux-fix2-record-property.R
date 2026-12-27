@@ -280,3 +280,69 @@ for (omic in names(propertyAlphabets)) {
         }
     })
 }
+
+# Orders only a script can press (the pages return to the run's result first): the record lists as many correlation
+# selections as made the table, and the replay's "applied more than once" is said exactly when there are two.
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(sprintf("%s: the replay's correlation statement follows the presses that made the table", omic), {
+        skip_if_not(workflowOwnerCapable())
+        orders <- list("hi lo" = 2L, "hi S S lo" = 2L, "hi R lo" = 2L, "hi S R lo" = 2L, "hi R S lo" = 2L, "S hi S" = 1L,
+            "hi S" = 1L, "hi" = 1L)
+        for (order in names(orders)) {
+            project <- propertyProject(omic)
+            model <- propertyModel(project$owner)
+            model <- propertyOmicAct(project, model, "N")
+            prefix <- project$prefix
+            name <- if (identical(omic, "lipidomics")) "Lipid" else "Metab"
+            step <- function(what, ...) get(sprintf("run%sReference%s", name, what))(project$owner, ...)
+            config <- project$workflow$config_list
+            for (action in strsplit(order, " ")[[1L]]) lineQuiet(switch(action,
+                hi = step("Correlation", "group", 0.5, config, hydrate = FALSE),
+                lo = step("Correlation", "group", 0.3, config, hydrate = FALSE),
+                S = commitWorkflowOmicsStoreStep(project$owner, paste0(prefix, "_norm_complete"),
+                    paste0(prefix, "_norm_complete"), config, "Correlation filtering skipped"),
+                R = step("Ruv", list(ruv_design = "groups_all_features", ruv_grouping_variable = "group", ruv_k = 1L,
+                    ruv_k_rule = "user", ruv_k_seed = 1L), config, hydrate = FALSE)))
+            record <- buildWorkflowAnalysisRecord(project$owner)
+            selections <- sum(vapply(record$steps, function(step) identical(step$operation,
+                paste0(prefix, "_pearson_selection")), logical(1)))
+            expect_identical(selections, orders[[order]], info = order)
+            statement <- workflowReplayCorrelationStatement(record, project$owner)
+            expect_identical(any(grepl("applied more than once", statement, fixed = TRUE)), orders[[order]] > 1L, info = order)
+        }
+    })
+}
+
+# By value: the replay of each stacked order gives the table that was analysed. Two presses of the filter are said,
+# without a warning, since the replay does what was run.
+kitEnv <- new.env(parent = environment())
+for (expression in parse(testthat::test_path("test-kit254-omics-correlation-skip.R"))) {
+    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, kitEnv)
+}
+
+for (class in c("lipid", "metab")) {
+    for (order in c("hi lo", "hi S lo", "hi S S lo", "hi R lo", "hi S R lo", "hi R S lo", "S hi S")) {
+        test_that(sprintf("%s: the replay of %s gives the analysed table by value", class, order), {
+            skip_if_not(workflowOwnerCapable())
+            root <- withr::local_tempdir()
+            run <- kitEnv$kit254Ran(file.path(root, "run"), class)
+            fx <- run$fx
+            owner <- kitEnv$kit254Owner(fx)
+            config <- fx$workflow$config_list
+            state <- paste0(fx$prefix, "_norm_complete")
+            for (step in strsplit(order, " ")[[1L]]) kit172Quiet(switch(step,
+                S = commitWorkflowOmicsStoreStep(owner, state, state, config, "Correlation filtering skipped"),
+                R = runWorkflowOmicsReferenceRuv(fx$binding, owner, list(ruv_design = "groups_all_features",
+                    ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config),
+                runWorkflowOmicsReferenceCorrelation(fx$binding, owner, "group", kitEnv$kit254T[[class]][[step]], config)))
+            analysed <- kitEnv$kit254Tables(fx$binding, owner)
+            out <- kitEnv$kit254Replay(fx, file.path(root, "replay"))
+            expect_null(out$error)
+            expect_identical(out$tables, analysed)
+            twice <- grepl("lo", order, fixed = TRUE)
+            statement <- out$value$correlation_statement
+            expect_identical(isTRUE(grepl("applied more than once", statement, fixed = TRUE)), twice)
+            if (twice) expect_length(out$warned, 0L)
+        })
+    }
+}

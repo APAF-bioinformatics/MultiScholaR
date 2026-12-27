@@ -205,23 +205,32 @@ kit254Replay <- function(fx, root) {
     }, error = function(e) e)
     head <- NULL
     runs <- NULL
+    tables <- NULL
     if (is.null(error)) {
         identity <- readSavedStoreIdentity(file.path(prepared, ".workflow-entities", "store.json"))
         manager <- newDIAStateAdapter(newWorkflowEntityStore(prepared, identity$project_id, identity$workflow_id), reopen = TRUE)
         head <- manager$current_state
         runs <- kit254RunsOf(fx$binding, manager, NULL)
+        tables <- kit254Tables(fx$binding, manager)
         closeDIAStateAdapter(manager)
     }
     cat(sprintf("KIT-254 replay %s\tsteps=%s\terror=%s\thead=%s\tremoved=%s\n", basename(root),
         paste(vapply(record$steps, function(step) as.character(step$state), ""), collapse = ","),
         if (is.null(error)) "none" else paste(class(error)[[1L]], conditionMessage(error)), format(head %||% "<none>"),
         paste(kit254Removed(runs %||% character()), collapse = ",")))
-    list(record = record, error = error, value = value, head = head, runs = runs, warned = warned, warned_design = warned_design)
+    list(record = record, error = error, value = value, head = head, runs = runs, tables = tables, warned = warned, warned_design = warned_design)
 }
 
 # ------------------------------------------------------------------------------------------------
 # KIT-254's harness.
 # ------------------------------------------------------------------------------------------------
+
+# The head's assays and design, by value.
+kit254Tables <- function(binding, manager) withWorkflowStateScope(manager, function() {
+    object <- manager$getState(manager$current_state)
+    list(assays = lapply(methods::slot(object, binding$data_slot), as.data.frame),
+        design = as.data.frame(object@design_matrix))
+})
 
 kit254RunsOf <- function(binding, manager, reference) {
     meta <- readWorkflowOmicsMetadata(binding, manager, reference)
@@ -846,7 +855,7 @@ kit254First <- "repeats both as recorded"
 kit254Second <- "applied more than once"
 
 for (class in c("lipid", "metab")) {
-    test_that(paste("KIT-254 E15, E16, G12:", class, "a filter applied twice, and Apply, Skip, Apply, replay as run with every threshold recorded"), {
+    test_that(paste("KIT-254 E15, E16, G12:", class, "a filter applied twice, and Apply, Skip, Apply, get the second statement only; no sample left, none"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         seen <- kit254Notes()
@@ -859,14 +868,13 @@ for (class in c("lipid", "metab")) {
             statement <- out$value$correlation_statement
             kit254Line(case$row, class, paste("statement", format(statement %||% "<none>")))
             expect_null(out$error, info = paste(case$row, "replay precondition", class))
-            # Both presses are recorded with their thresholds, so the replay does what was run.
+            # The record lists both presses with their thresholds, so the replay keeps the samples the run kept.
             expect_identical(out$runs, kit254Runs(q$fx), info = paste(case$row, "the replay's samples", class))
-            expect_false(isTRUE(grepl(kit254Second, statement, fixed = TRUE)),
-                info = paste(case$row, "not 'applied more than once'", class))
-            # Applied, then skipped on the filtered table, is still said; applied twice has nothing to say.
-            expect_identical(isTRUE(grepl(kit254First, statement, fixed = TRUE)), identical(case$row, "E16"),
-                info = paste(case$row, "the skip statement", class))
-            expect_identical(out$warned, statement %||% character(), info = paste(case$row, "warning", class))
+            expect_true(isTRUE(grepl(kit254Second, statement, fixed = TRUE)) && isTRUE(grepl(paste0("(", format(lo), ")"), statement, fixed = TRUE)),
+                info = paste(case$row, "the second statement with the recorded threshold", class))
+            expect_false(isTRUE(grepl(kit254First, statement, fixed = TRUE)), info = paste(case$row, "never 'repeats both as recorded'", class))
+            # The replay does what was run, so the statement is given without a warning.
+            expect_length(out$warned, 0L)
         }
         # G12: the filter applied (t_lo, removing no sample) and then skipped: no statement.
         q <- kit254Ran(file.path(root, "g12"), class)

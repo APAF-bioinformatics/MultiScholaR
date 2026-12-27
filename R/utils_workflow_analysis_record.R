@@ -2073,19 +2073,22 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     # skipped, or applied more than once, replays as recorded, and the result says so.
     correlation_statement <- workflowReplayCorrelationStatement(record, manager)
     if (!is.null(correlation_statement)) {
-        replayed$correlation_statement <- correlation_statement
-        cli::cli_warn("{correlation_statement}", class = "workflow_replay_correlation_skip")
+        replayed$correlation_statement <- as.character(correlation_statement)
+        # No warning where the replay does what was run.
+        if (!isTRUE(attr(correlation_statement, "replays_as_run")))
+            cli::cli_warn("{correlation_statement}", class = "workflow_replay_correlation_skip")
     }
     replayed
 }
 
 #' KIT-254 (owner's OD-1 (a), VAL-247): the statement a replay of a lipidomics or metabolomics record carries (DRAFT
 #' wording, docs/qa/workflow-execution/kit/kit-254/wording.md). Read from the record's steps, per omic prefix:
+#' - two or more `<prefix>_pearson_selection` steps (only a table that keeps its steps lists them): every threshold is
+#'   recorded and the replay applies each in the order done, which the statement says;
 #' - the filter applied more than once: a `<prefix>_pearson_selection` step whose input is not the result of the step
 #'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply), or the skip step before it
 #'   reads the selection's own result: the history lists a state saved again at its latest commit, so the skip of the
-#'   earlier result stands before the later selection and names the table now held under that result's name (a record of
-#'   a table that keeps its steps lists each press with the table it read, so neither applies to it). The earlier threshold is
+#'   earlier result stands before the later selection and names the table now held under that result's name. The earlier threshold is
 #'   not recorded, so the replay may differ from what was run: the second statement, and no other for that omic;
 #' - otherwise the skip step (`<prefix>_norm_complete`) directly after the selection: the skip was recorded on the
 #'   filtered table and the replay repeats both, so it names the samples left out of the design (from the replayed states
@@ -2095,15 +2098,25 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
 #' Both patterns describe the record, not a version (a script can still call the wrappers in that order).
 #' @param record The analysis record.
 #' @param manager The replay's owner after the steps were replayed (read only for the first statement).
-#' @return The statement, or NULL.
+#' @return The statement, or NULL; its `replays_as_run` attribute is TRUE where the replay does what was run, and then
+#'   no warning is raised.
 #' @noRd
 workflowReplayCorrelationStatement <- function(record, manager) {
     steps <- record$steps
     operations <- vapply(steps, function(step) as.character(step$operation %||% ""), character(1))
     results <- vapply(steps, function(step) as.character(step$result_entity_id %||% NA_character_), character(1))
     texts <- character()
+    as_run <- logical()
     for (binding in omicsDeclarationBindings()) {
         selections <- which(operations == paste0(binding$prefix, "_pearson_selection"))
+        # Two selections in one record: the kept steps of the table, which lists each press with its threshold.
+        if (length(selections) > 1L) {
+            texts <- c(texts, paste0("The correlation filter was applied more than once in this record; this replay applies each ",
+                "of them in the order done, the last at threshold (",
+                workflowReplayCorrelationThreshold(steps[[selections[[length(selections)]]]]), ")."))
+            as_run <- c(as_run, TRUE)
+            next
+        }
         again <- Filter(function(i) {
             input <- as.character(unlist(steps[[i]]$input_entity_ids))
             length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]) ||
@@ -2114,6 +2127,7 @@ workflowReplayCorrelationStatement <- function(record, manager) {
             texts <- c(texts, paste0("The correlation filter was applied more than once in this record; only the last threshold (",
                 workflowReplayCorrelationThreshold(steps[[again[[length(again)]]]]), ") is recorded, so this replay applies it once ",
                 "to the normalised table, and its samples may differ from the analysis that was run."))
+            as_run <- c(as_run, FALSE)
             next
         }
         for (i in selections[selections > 1L & selections < length(steps)]) {
@@ -2145,10 +2159,11 @@ workflowReplayCorrelationStatement <- function(record, manager) {
                 "so its analysis ", paste(consequences, collapse = " and "),
                 ". To analyse every sample, run the normalisation again and press 'Skip the correlation filter (keep all samples)' without ",
                 "applying the filter."))
+            as_run <- c(as_run, FALSE)
         }
     }
     if (!length(texts)) return(NULL)
-    paste(texts, collapse = " ")
+    structure(paste(texts, collapse = " "), replays_as_run = all(as_run))
 }
 
 #' The recorded threshold of a correlation selection step, as text (KIT-254).

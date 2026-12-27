@@ -73,7 +73,6 @@ for (class in c("lipid", "metab")) {
         selections <- Filter(function(step) identical(step$state, paste0(journey$prefix, "_correlation_filtered")), record$steps)
         expect_length(selections, 2L)
         expect_identical(unlist(selections[[2L]]$input_entity_ids), selections[[1L]]$result_entity_id)
-        # Both thresholds are recorded, so there is nothing to warn about.
-        expect_null(workflowReplayCorrelationStatement(record, NULL))
+        expect_match(workflowReplayCorrelationStatement(record, NULL), "applied more than once", fixed = TRUE)
     })
 }
