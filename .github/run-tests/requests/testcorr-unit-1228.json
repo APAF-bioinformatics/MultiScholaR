@@ -1,0 +1,35 @@
+{
+ "requested_by": "test corrections lane: corrected tests, split files (counts) and sample-order tests",
+ "label": "testcorr unit: corrections, split files, sample order",
+ "package_commit": "c1fe6582a6e14284711240a399f03baf0b9cbbc8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-metab-01k-s4-plot-pearson-characterization.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-sample-order-invariance.R",
+  "test-integration-record.R",
+  "test-integration-record-replay.R",
+  "test-integration-record-report.R",
+  "test-integration-record-page.R",
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-line-metab.R",
+  "test-ux-fix2-record-line-prot-trx.R",
+  "test-ux-fix2-record-line-diagnostics.R",
+  "test-trx-kernels.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
