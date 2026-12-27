@@ -642,7 +642,8 @@ workflowLineWalk <- function(manager) {
 #' The quality-control steps that may have made the table in use and are not listed: saved in this project since the
 #' current design, and before a line that reaches neither the design nor a table adopted from a session file. Where the
 #' line does reach one, an unlisted step was undone, unless the line's records were made from its table: a step pressed
-#' again onto itself hides what was between from the walk. "Finalize QC" only copies a table and is not counted.
+#' again onto itself hides what was between from the walk. So does a "Finalize QC" saved onto itself: a step holding the
+#' same data as it (one that removed no rows) may be what it copied. "Finalize QC" only copies and is not counted.
 #' @return State names; none for a route whose history is its line, or for a table that keeps its steps.
 #' @noRd
 workflowLineUnrecorded <- function(manager) {
@@ -664,7 +665,12 @@ workflowLineUnrecorded <- function(manager) {
     if (omicNormAdopted(manager, line[[length(line)]])) return(character())
     made_from <- unlist(lapply(line, function(name) vapply(workflowLineRecord(manager, name)$data$dependencies,
         function(reference) as.character(reference$identity$parameters %||% NA_character_)[[1L]], "")))
-    intersect(unlisted, made_from)
+    held <- function(state) workflowLineRecord(manager, state)$data$components
+    copies <- Filter(function(state) grepl("_qc_complete$", state) &&
+        identical(workflowLineRecord(manager, state)$previous_state, state), line)
+    copied <- lapply(copies, held)
+    same <- Filter(function(state) any(vapply(copied, identical, logical(1), held(state))), unlisted)
+    union(intersect(unlisted, made_from), same)
 }
 
 #' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
@@ -2076,8 +2082,10 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
 #' KIT-254 (owner's OD-1 (a), VAL-247): the statement a replay of a lipidomics or metabolomics record carries (DRAFT
 #' wording, docs/qa/workflow-execution/kit/kit-254/wording.md). Read from the record's steps, per omic prefix:
 #' - the filter applied more than once: a `<prefix>_pearson_selection` step whose input is not the result of the step
-#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply; a record of a table that keeps
-#'   its steps lists each press with the table it read, so only the skip state applies there). The earlier threshold is
+#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply), or the skip step before it
+#'   reads the selection's own result: the history lists a state saved again at its latest commit, so the skip of the
+#'   earlier result stands before the later selection and names the table now held under that result's name (a record of
+#'   a table that keeps its steps lists each press with the table it read, so neither applies to it). The earlier threshold is
 #'   not recorded, so the replay may differ from what was run: the second statement, and no other for that omic;
 #' - otherwise the skip step (`<prefix>_norm_complete`) directly after the selection: the skip was recorded on the
 #'   filtered table and the replay repeats both, so it names the samples left out of the design (from the replayed states
@@ -2098,7 +2106,9 @@ workflowReplayCorrelationStatement <- function(record, manager) {
         selections <- which(operations == paste0(binding$prefix, "_pearson_selection"))
         again <- Filter(function(i) {
             input <- as.character(unlist(steps[[i]]$input_entity_ids))
-            length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]))
+            length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]) ||
+                identical(operations[[i - 1L]], paste0(binding$prefix, "_norm_complete")) &&
+                    identical(as.character(unlist(steps[[i - 1L]]$input_entity_ids)), results[[i]]))
         }, selections)
         if (length(again)) {
             texts <- c(texts, paste0("The correlation filter was applied more than once in this record; only the last threshold (",
