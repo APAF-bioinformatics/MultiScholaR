@@ -47,10 +47,7 @@ propertyCheck <- function(owner, model, done) {
     # copies a table: no report says it was not applied.
     note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
     unnamed <- setdiff(unlist(model$state[model$made[[head]]]), c(vapply(steps, function(step) step$state, ""), "initial"))
-    # KNOWN limit, without a Reset there is no sentence: a step pressed again and then "Undo last step" (for example
-    # duplicates, intensity filter, duplicates, intensity filter, Undo) leaves the first press of the other step unlisted.
-    if ("Z" %in% done && length(grep("_qc_complete$", unnamed, invert = TRUE))) expect_false(is.null(note),
-        info = paste(done, collapse = " "))
+    if (length(grep("_qc_complete$", unnamed, invert = TRUE))) expect_false(is.null(note), info = paste(done, collapse = " "))
     if (!length(setdiff(made, listed))) expect_null(note, info = paste(done, collapse = " "))
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
@@ -155,6 +152,26 @@ for (omic in c("lipidomics", "metabolomics")) {
             }
         }
     })
+}
+
+# KNOWN limit until a table's own steps are stored with it: a step pressed again and then "Undo last step", with no Reset,
+# leaves the first press out of the record, which then says that steps are no longer recorded. Turns red when it is listed.
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(actions = "D F D U", left_out = "duplicates_resolved"),
+        list(actions = "D I D I U", left_out = "intensity_filtered"),
+        list(actions = "D F D U N C", left_out = "duplicates_resolved"))) {
+        test_that(sprintf("KNOWN %s: after %s the first press is not recorded, and the record says so", omic, case$actions), {
+            skip_if_not(workflowOwnerCapable())
+            project <- propertyProject(omic)
+            model <- propertyModel(project$owner)
+            for (action in propertySplit(case$actions)[[1L]]) expect_true(propertyAct(project, model, action), info = action)
+            record <- buildWorkflowAnalysisRecord(project$owner)
+            states <- vapply(record$steps, function(step) step$state, "")
+            expect_false(paste0(project$prefix, "_", case$left_out) %in% states, info = paste(states, collapse = " "))
+            expect_identical(record$quality_control_note, reportEarlierStepsNote())
+            expect_false(workflowLineUnknown(project$owner))
+        })
+    }
 }
 
 # Transcriptomics' own steps: the expression filter, Finalize QC, a normalisation run, Reset, Undo and a design save.
