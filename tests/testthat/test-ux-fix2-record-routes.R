@@ -122,6 +122,14 @@ for (omic in c("lipidomics", "metabolomics")) {
         expect_false(any(grepl("ruv|correlation|reset", states)), info = paste(states, collapse = " "))
         expect_false(any(paste0(project$prefix, c("_duplicates_resolved", "_qc_complete")) %in% states),
             info = paste(states, collapse = " "))
+        # So the report says they are not recorded, never that they were not applied, and says why once.
+        source_dir <- withr::local_tempdir()
+        writeWorkflowAnalysisRecord(project$owner, file.path(source_dir, "analysis_record.json"))
+        facts <- reportStepFacts(source_dir)
+        expect_identical(facts$note, reportEarlierStepsNote())
+        text <- reportOmicsDuplicateText(facts, project$prefix, "lipid")
+        expect_match(text, "is not recorded", fixed = TRUE)
+        expect_no_match(text, "was not applied", fixed = TRUE)
     })
 }
 

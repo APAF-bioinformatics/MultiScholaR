@@ -542,6 +542,17 @@ workflowLineWalk <- function(manager) {
     list(line = line, unfound = unfound, resets = resets)
 }
 
+#' Whether the steps before the table in use cannot all be identified: after a Reset the walk did not reach the saved
+#' design. A table adopted from a session file starts its own history, so a walk that ends there is not counted.
+#' @noRd
+workflowLineIncomplete <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk)) return(FALSE)
+    if (!length(walk$line)) return(TRUE)
+    !grepl("_raw_data_s4$", walk$line[[1L]]) && !omicNormAdopted(manager, walk$line[[1L]])
+}
+
 #' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
 #' normalisation state other than a run's first one, so its input, a normalisation's table, is no longer held under its
 #' name. Stopping at a run's first state leaves out quality-control steps only.
@@ -983,6 +994,8 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # VAL-1184 D4: the organism set on the import screen, only for a store that recorded one (never a NULL element).
     organism <- manager$.context$snapshot$organism
     if (length(organism)) record$organism <- organism
+    # A step that is not listed may still have been applied: said in place of "was not applied" (no field otherwise).
+    if (workflowLineIncomplete(manager)) record$quality_control_note <- reportEarlierStepsNote()
     record
 }
 

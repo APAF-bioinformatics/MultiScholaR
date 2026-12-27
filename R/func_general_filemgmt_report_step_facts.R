@@ -5,11 +5,17 @@
 # step it says that the step was not applied, and without a record of the whole history it says that this is not
 # recorded. All wording here is DRAFT for the owner.
 
+#' Said once where the record cannot name every step before the analysed table.
+#' @noRd
+reportEarlierStepsNote <- function() paste("Some earlier quality control steps are no longer recorded because they were",
+    "run again or undone after a Reset.")
+
 #' The quality-control steps of the analysis record beside the report.
 #' @param source_dir The report's source directory (holds `analysis_record.json`).
-#' @return `list(complete, steps, states, resources)`: `complete` is TRUE when the record's history starts at the
-#'   import or design step, so that a missing step is a step that was not applied; `resources` are the recorded queries
-#'   to outside services.
+#' @return `list(complete, steps, states, resources, note)`: `complete` is TRUE when the record's history starts at the
+#'   import or design step and names every step since, so that a missing step is a step that was not applied;
+#'   `resources` are the recorded queries to outside services; `note` is the record's sentence on steps it cannot name,
+#'   else NULL.
 #' @noRd
 reportStepFacts <- function(source_dir) {
     path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
@@ -20,7 +26,9 @@ reportStepFacts <- function(source_dir) {
     states <- vapply(steps, function(step) as.character(step$state %||% ""), character(1))
     complete <- any(states %in% c("raw_data_s4", "protein_s4_initial") | grepl("(^|_)design_builder$",
         vapply(steps, function(step) as.character(step$operation %||% ""), character(1))))
-    list(complete = complete, steps = steps, states = states, resources = record$external_resources %||% list())
+    note <- record$quality_control_note
+    list(complete = complete && is.null(note), steps = steps, states = states,
+        resources = record$external_resources %||% list(), note = note)
 }
 
 #' One step: `applied` TRUE, FALSE (not in a complete history, or recorded as skipped) or NA (not recorded).

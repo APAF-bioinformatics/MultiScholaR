@@ -21,7 +21,7 @@ propertyModel <- function(owner) {
     model$same <- list()
     model$norm <- character()
     # The project may open with steps already done: they all made its table.
-    history <- as.character(unlist(owner$getHistory()))
+    history <- setdiff(as.character(unlist(owner$getHistory())), "initial")
     model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
         USE.NAMES = FALSE)
     model
@@ -36,6 +36,10 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
+    # The sentence on steps no longer recorded is there exactly when a table that made the head is not listed: without it
+    # a left-out step would be read as not applied.
+    note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
+    expect_identical(!is.null(note), length(setdiff(made, listed)) > 0L, info = paste(done, collapse = " "))
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
         listed)
