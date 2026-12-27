@@ -1,0 +1,27 @@
+{
+ "requested_by": "stored-line B2: full property set, transcriptomics depth 4 (the model lacked two starting tables)",
+ "label": "sline-b2-property-trx-7947e6ca",
+ "package_commit": "7947e6caf029761e00a11e39529a5f8d418a1bb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-property.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 280,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MSR_LINE_PROPERTY_DEPTH": "4",
+  "MSR_LINE_PROPERTY_OMIC": "transcriptomics"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
