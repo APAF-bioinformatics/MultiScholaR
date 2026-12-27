@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audq-control-1227",
+  "label": "audq-control-1227",
+  "package_commit": "40dd0e43d400a81746d4991f3130bacf5cca592d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-q-control-prot-lfq.R",
+    "test-audit-q-control-prot-dia.R",
+    "test-audit-q-control-lipid-canonical.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
