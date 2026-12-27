@@ -769,9 +769,9 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
     tryCatch({
         formula <- if (isTRUE(da$model$editable)) input$formula_string else
             if (is.function(da$model$formula)) da$model$formula(manager, current$reference)
-        refusal <- NULL
+        refusal <- workflowMissingNumberRefusal(manager, current$reference)
         # an editable formula box that has not reported yet is not an empty formula
-        if (is.function(da$preflight) && !(isTRUE(da$model$editable) && is.null(formula))) {
+        if (is.null(refusal) && is.function(da$preflight) && !(isTRUE(da$model$editable) && is.null(formula))) {
             object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
                 readWorkflowOmicsState(binding, manager, current$reference)
             preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
@@ -856,6 +856,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     if (is.null(contrasts) || nrow(contrasts) == 0) {
         return(refuse("No contrasts defined. Please define contrasts in the design tab.", 5))
     }
+    if (refuseMissingReplicateNumber(workflowData$state_manager, current$reference, id = "da_refused")) return(invisible(NULL))
     if (isTRUE(da$model$editable) && omicDaFormulaUnreadable(settings$formula_string)) return(invisible(NULL))
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)

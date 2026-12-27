@@ -58,12 +58,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
 
                       if (!is.null(current_s4$design_matrix)) {
-                        groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
-                        if (length(groups) >= 2) {
-                          group_prefixed <- paste0("group", groups)
-                          basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)
-                          da_data$contrasts_available <- basic_contrasts
-                        }
+                        da_data$contrasts_available <- diaAllComparisons(current_s4$design_matrix)
                       }
                     }
 

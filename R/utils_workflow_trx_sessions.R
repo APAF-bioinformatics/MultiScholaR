@@ -681,10 +681,11 @@ trxSessionLoadRule <- function(imported, metadata, workflowData, paths) {
     if (unsaved || length(found$different)) "confirm" else "load"
 }
 
-#' A new folder for the files a load replaces; an earlier one is never written into.
+#' A new folder for the files a load replaces (or, with another `prefix`, for files set aside for another reason); an
+#' earlier one is never written into.
 #' @noRd
-newTrxSessionReplacedFolder <- function(source_dir) {
-    stem <- file.path(source_dir, paste0("replaced_by_session_load_", format(Sys.time(), "%Y%m%d_%H%M%S")))
+newTrxSessionReplacedFolder <- function(source_dir, prefix = "replaced_by_session_load_") {
+    stem <- file.path(source_dir, paste0(prefix, format(Sys.time(), "%Y%m%d_%H%M%S")))
     folder <- stem
     n <- 1L
     while (file.exists(folder)) {
@@ -731,12 +732,13 @@ omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
 
 #' Move files into a new folder for replaced files; all or none.
 #' @param files `<area>/<relative path>`, named by the full path.
+#' @param prefix The new folder's name before its date and time.
 #' @return `list(folder, rollback)`.
 #' @noRd
-setAsideOmicsSessionFiles <- function(files, source_dir) {
+setAsideOmicsSessionFiles <- function(files, source_dir, prefix = "replaced_by_session_load_") {
     # A figure of the run folder is listed twice where that folder is also one of the session's: it moves once.
     files <- files[!duplicated(normalizePath(as.character(names(files)), winslash = "/", mustWork = FALSE))]
-    folder <- newTrxSessionReplacedFolder(source_dir)
+    folder <- newTrxSessionReplacedFolder(source_dir, prefix)
     moved <- character()
     rollback <- function() {
         for (path in moved) file.rename(file.path(folder, files[[path]]), path)
@@ -981,15 +983,18 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             removeDIAReplacedSessionFolder(extracted, NULL, experimentPaths)
         }, add = TRUE)
         metadata <- resolveDIAStateValue(imported$manager$.context, imported$manager$.context$native_metadata_reference)
+        comparisons <- omicsSessionComparisonsText(omicsProjectComparisons(source_dir),
+            metadata$bus$contrasts_tbl$contrasts) # read before a file moves
         rule <- trxSessionLoadRule(imported, metadata, workflowData, experimentPaths)
         if (identical(rule, "different")) {
             rlang::abort(trxSessionRefusalTexts()$different, class = "trx_session_refused")
         }
         if (identical(rule, "confirm") && !replace) {
-            return(list(status = "confirm", message = sprintf(paste("This project holds files or work that differ from the",
-                "session saved %s. Loading it moves those files, with their results and summaries, into a folder named",
-                "replaced_by_session_load in %s. Work that was not exported is lost. Load it?"),
-                format(metadata$export_timestamp, "%Y-%m-%d %H:%M"), source_dir)))
+            return(list(status = "confirm", message = paste(c(sprintf(paste("This project holds files or work that differ",
+                "from the session saved %s. Loading it moves those files, with their results and summaries, into a folder",
+                "named replaced_by_session_load in %s. Work that was not exported is lost."),
+                format(metadata$export_timestamp, "%Y-%m-%d %H:%M"), source_dir), comparisons$ask, "Load it?"),
+                collapse = " ")))
         }
         # The tab's own question, where nothing is moved (`registerOmicDaSessionLoad`).
         if (!replace && !is.null(ask) && isTRUE(ask())) return(list(status = "asked"))
@@ -1011,6 +1016,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             trxSessionRestoredText(loaded$settings, loaded$metadata$norm_tab$ruv_inputs, omic_type),
             if (loaded$moved > 0L) sprintf("%d %s moved aside into %s.", loaded$moved,
                 if (loaded$moved == 1L) "file was" else "files were", loaded$folder),
+            if (!is.null(comparisons)) comparisons$done(if (loaded$moved > 0L) loaded$folder),
             if (loaded$moved > 0L) omicsSessionSummaryFilesText(omic_type),
             if (isTRUE(loaded$metadata$edited_template)) paste("The report template edited in the project this session came",
                 "from does not travel with a session; a report here uses this project's template, or else the app's.")),

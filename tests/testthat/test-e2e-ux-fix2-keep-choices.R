@@ -62,15 +62,23 @@ test_that("UXK: a refresh keeps a choice that is still offered and empties one t
     want <- stats::setNames(rep("", length(ids)), ids)
     given <- c(...)
     want[names(given)] <- given
-    browser <- vapply(ids, function(id) paste(unlist(app$get_js(sprintf(
-      "[].concat(document.getElementById('%s').selectize.getValue())", id))), collapse = ","), "")
-    shown <- app$get_js("document.getElementById('echo').textContent")
+    # both ends are read until they show what is expected, or the time is up
+    read <- function() {
+      browser <- vapply(ids, function(id) paste(unlist(app$get_js(sprintf(
+        "[].concat(document.getElementById('%s').selectize.getValue())", id))), collapse = ","), "")
+      shown <- app$get_js("document.getElementById('echo').textContent")
+      echo <- strsplit(shown, ";", fixed = TRUE)[[1L]]
+      list(browser = browser, shown = shown,
+        server = stats::setNames(sub("^[^=]*=", "", echo), sub("=.*$", "", echo))[ids])
+    }
+    both <- e2e_read_until(read, function(x) identical(x$browser, want) && identical(x$server, want), 30000L)
+    browser <- both$browser
+    shown <- both$shown
+    server <- both$server
     if (!nzchar(shown)) {
       logs <- as.data.frame(app$get_logs())
       cat("UXK", label, "| nothing from the server; app log:\n", paste(utils::tail(logs$message, 30L), collapse = "\n"), "\n")
     }
-    echo <- strsplit(shown, ";", fixed = TRUE)[[1L]]
-    server <- stats::setNames(sub("^[^=]*=", "", echo), sub("=.*$", "", echo))[ids]
     cat("UXK", label, "| browser:", paste(ids, browser, sep = "=", collapse = " "), "\n")
     expect_identical(browser, want, info = label)
     expect_identical(server, want, info = label)

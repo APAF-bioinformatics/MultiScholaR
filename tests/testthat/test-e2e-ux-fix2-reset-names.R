@@ -24,7 +24,7 @@ library(testthat)
   said <- function() paste(driver$get_js(
     "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"),
     collapse = "")
-  reset <- function(scope, info) {
+  reset <- function(scope, info, shows = NULL) {
     driver$run_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();});")
     set("main_tabs", "Settings")
     set("reset_scope", scope)
@@ -33,8 +33,9 @@ library(testthat)
     click("confirm_reset")
     Sys.sleep(1)
     expect_true(isTRUE(alive()), info = paste(lane_id, scope, info))
-    cat("UXRN", lane_id, scope, info, "| alive:", isTRUE(alive()), "| said:", gsub("[[:space:]]+", " ", said()), "\n")
-    said()
+    text <- if (is.null(shows)) said() else e2e_read_until(said, shows)
+    cat("UXRN", lane_id, scope, info, "| alive:", isTRUE(alive()), "| said:", gsub("[[:space:]]+", " ", text), "\n")
+    text
   }
   e2e_with_failure_artifacts(driver, lane_id, {
     e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
@@ -56,7 +57,8 @@ library(testthat)
 
     scopes <- c("sample_names", "removed_samples", "factors", "contrasts", "formula", "last_save", "all")
     for (scope in scopes) for (press in 1:2) {
-      text <- reset(scope, paste("nothing to reset", press))
+      text <- reset(scope, paste("nothing to reset", press),
+        if (scope == "sample_names") "Nothing was reset: no sample has been renamed")
       if (scope == "sample_names") expect_match(text, "Nothing was reset: no sample has been renamed", fixed = TRUE)
     }
     samples <- function() unlist(driver$get_js(sprintf(

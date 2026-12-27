@@ -44,7 +44,7 @@ test_that("set-aside folders and data tables at any depth are not sent; every ot
     "design-kept-1a2b/design_matrix.tab", "design-write-9f/before/data_cln.tab", "design-write-9f/new/design_matrix.tab",
     "earlier_design_20261226-101010/data_cln.tab", "earlier_design_20261226-101010/design_matrix.tab",
     "replaced_by_session_load_20261226_101010/results/table.tsv", "replaced_by_session_load_20261226_101010_2/x.txt",
-    "import_sources/replaced_by_session_load/y.txt")
+    "import_sources/replaced_by_session_load/y.txt", "set_aside_before_copy_20261227_101010/da/table.xlsx")
   # report.rmd is the workflow file, sent under the project's name
   expect_identical(uxPushSent(c(kept, left)), sort(c(kept, "uxpush.Rmd")))
 })
