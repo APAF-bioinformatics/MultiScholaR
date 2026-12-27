@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session repairs, 7a2a2c463 on 71affe2e8; synthetic data",
+  "label": "aucj-p-stag-wide-s1",
+  "package_commit": "e9d3e78c373d52cbdfb96d34102c6b7c59bb4a77",
+  "tests": [
+    "test-zzp-stag-wide.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
