@@ -506,3 +506,32 @@ test_that("a loaded design is shown when the data imported before the load can n
     expect_null(state$sample_names())
   })
 })
+
+# After an older .rds is loaded in the same window the page still lists the replaced analysis's groups and comparisons.
+test_that("a loaded design replaces the entries of the analysis the load replaced", {
+  shiny::isolate({
+    design <- data.frame(Run = c("s1", "s2"), group = c("WT", "KO"), replicates = c(1, 1))
+    earlier <- data.frame(Run = c("s1", "s2"), group = c("A", "B"), replicates = c(1, 1))
+    state <- list(design_matrix = shiny::reactiveVal(earlier), data_cln = shiny::reactiveVal("stale"),
+      sample_names = shiny::reactiveVal(c("s1", "s2")), groups = shiny::reactiveVal(c("A", "B")),
+      factors = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(data.frame(contrasts = "A-B")),
+      removed_samples = shiny::reactiveVal("s2"), renames = shiny::reactiveVal(c(x = "s1")),
+      snapshots = shiny::reactiveVal(list("earlier save")),
+      saved_design = function() list(design_matrix = design,
+        contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"), config_list = list()))
+    adapter <- list(read_data = function(value) {
+      if (identical(value(), "stale")) cli::cli_abort("invalid hydration reference", class = "saved_entity_scope")
+      value()
+    })
+    restored <- restoreOmicsDesignFromSession(list(), function() NULL, state, adapter, function(value) NULL,
+      notify = function(...) stop("nothing to say"))
+    expect_true(restored)
+    expect_identical(as.character(state$design_matrix()$group), c("WT", "KO"))
+    expect_identical(sort(state$groups()), c("KO", "WT"))
+    expect_match(paste(unlist(state$contrasts()), collapse = " "), "KO.vs.WT", fixed = TRUE)
+    expect_null(state$data_cln())
+    expect_identical(state$removed_samples(), character(0))
+    expect_identical(state$renames(), character(0))
+    expect_identical(state$snapshots(), list())
+  })
+})
