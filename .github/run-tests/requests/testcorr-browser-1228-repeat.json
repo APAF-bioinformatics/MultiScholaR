@@ -1,0 +1,26 @@
+{
+ "requested_by": "test corrections lane: one repeat of 3 files that stopped waiting for the import step, to tell a timing failure from the RUV switch",
+ "label": "testcorr browser repeat: files stuck at import",
+ "package_commit": "c1fe6582a6e14284711240a399f03baf0b9cbbc8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-copy-set-aside.R",
+  "test-ux-fix2-session-prot-e2e.R",
+  "test-ux-fix2-session-d-e2e.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
