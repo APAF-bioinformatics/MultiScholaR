@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the figure repair, 3bab15437 on 71affe2e8; synthetic data",
+  "label": "aucq-wide-rna-b1",
+  "package_commit": "739178b8b7fe70cca14c5ab4c984ec5262455551",
+  "tests": [
+    "test-zzq-wide-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
