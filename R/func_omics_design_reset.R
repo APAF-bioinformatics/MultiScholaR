@@ -167,13 +167,15 @@ signalOmicsDesignRestored <- function(signal, workflowData, formula = NULL) {
   design <- shiny::isolate(workflowData$design_matrix)
   if (!is.function(signal) || !is.data.frame(design)) return(invisible(NULL))
   signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L, restore = TRUE, design_matrix = design,
-    contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), formula = formula))
+    contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), formula = formula,
+    group_order = shiny::isolate(omicsDesignRecordedGroupOrder(workflowData))))
   invisible(NULL)
 }
 
-#' Fill the builder from a loaded session's saved design: the same as "Undo changes since the last save". Entries made on
-#' the imported data the page still reads are kept. Where those data are gone (the load replaced the analysis) or were
-#' never there, the entries are the replaced analysis's and the session's saved design is listed instead, as it is.
+#' Fill the builder from a loaded session's saved design: the same as "Undo changes since the last save". Proteomics
+#' keeps the entries made on the imported data the page still reads (the window's own session). Lipidomics, metabolomics
+#' and transcriptomics list the loaded design wherever the page differs from it (`load_replaces`). Where the data are
+#' gone or were never there, the session's saved design is listed as it is.
 #' @param loaded The signal's value.
 #' @param imported The adapter's imported state, a function of no arguments.
 #' @param updateFormula Function setting the formula box.
@@ -202,8 +204,14 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
       held <- NULL
     }
   }
+  # The page's data are gone (an `.rds` holds none): the next import is a new one, whatever it holds.
+  if (is.null(held) && is.environment(state$shown_tables)) state$shown_tables$key <- NULL
   if (!is.null(held)) {
-    if (entered) return(invisible(FALSE))
+    # Entries made on these data are kept, unless the load replaced the analysis they belong to: then the page lists the
+    # loaded design (a page that lists it already is left as it is).
+    if (entered && (!isTRUE(adapter$load_replaces) || !omicsDesignUnsavedEntries(state, saved))) return(invisible(FALSE))
+    saved$group_order <- loaded$group_order
+    if (entered && is.function(state$snapshots)) state$snapshots(list())
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
       notify(sub("The last save was not restored:", "The saved design was not filled in:", refused, fixed = TRUE),
