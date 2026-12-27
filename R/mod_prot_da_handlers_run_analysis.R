@@ -85,6 +85,8 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) return(refuse(protNormRuvPendingText(), NULL))
 
+    if (refuseMissingReplicateNumber(workflow_data$state_manager, id = "da_refused")) return(invisible(NULL))
+
     if (protDaCorrelationPending(workflow_data$state_manager)) {
       logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
       return(refuse(protDaCorrelationPendingText(), NULL))

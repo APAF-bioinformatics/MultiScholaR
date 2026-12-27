@@ -134,7 +134,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         registerOmicNormItsdSelectionTracking(input, normData)
     }
     run_pipeline <- function() runOmicNormPipeline(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
-    shiny::observeEvent(input$run_normalization, if (workflowPressRefused()) {
+    shiny::observeEvent(input$run_normalization, if (workflowPressRefused() ||
+            refuseMissingReplicateNumber(workflowData$state_manager)) {
         NULL
     } else if (is.null(norm$run$handler)) {
         # S-5: with None and an assay without standards, ask first.
