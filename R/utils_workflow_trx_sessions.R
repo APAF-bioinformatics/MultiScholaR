@@ -750,7 +750,8 @@ setAsideOmicsSessionFiles <- function(files, source_dir, prefix = "replaced_by_s
     for (path in names(files)) {
         aside <- file.path(folder, files[[path]])
         dir.create(dirname(aside), recursive = TRUE, showWarnings = FALSE)
-        if (!suppressWarnings(file.rename(path, aside))) cli::cli_abort("cannot set aside {.file {path}}", class = "saved_entity_write")
+        if (!suppressWarnings(file.rename(path, aside))) cli::cli_abort("cannot set aside {.file {path}}",
+            class = c("workflow_set_aside_file", "saved_entity_write"))
         moved <- c(moved, path)
     }
     completed <- TRUE
