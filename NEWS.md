@@ -1,6 +1,9 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Loading a lipidomics or metabolomics `.rds` session now says when the session's comparisons replace the ones saved in the project, and where the earlier list was moved. Proteomics: Copy to Publication Directory remakes the session file when only the comparisons changed; a refused load says which comparisons the session opens with in a new project; a session file records the project's own list of comparisons.
+* DRAFT WORDING FOR THE OWNER. After a session is loaded, the Design page lists the session's design and comparisons, also where the page held entries of the analysis the load replaced; before, it kept the earlier list and the next design save failed. The imported data are not held after a load, so a change there is saved after a new import.
+* DRAFT WORDING FOR THE OWNER. Proteomics: after a design save that could not write the project's files, an exported session records the list it holds. In a reopened project Copy remakes the session file when only the comparisons changed, and says so where the file is still out of date. A session without comparisons says that the comparisons on the page stay in use.
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
