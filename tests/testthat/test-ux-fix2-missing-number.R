@@ -28,6 +28,14 @@ test_that("no number in any group is refused too", {
     "Runs s1, s2, s3, s4, s5, s6, s7, s8 have no replicate number", fixed = TRUE)
 })
 
+test_that("a number written as NaN, N/A, a dash or nothing is a missing number", {
+  for (written in c("NaN", "N/A", "-", "", " ")) {
+    expect_match(missingNumberRefused(missingNumberDesign(c(written, written, 3, 4, 1:4))),
+      "Runs s1, s2 have no replicate number", fixed = TRUE, info = sprintf("'%s'", written))
+  }
+  expect_match(missingNumberRefused(missingNumberDesign(c(NaN, NaN, 3, 4, 1:4))), "Runs s1, s2 have no replicate number")
+})
+
 test_that("a missing number that joins nothing is accepted", {
   expect_null(missingNumberRefused(missingNumberDesign(c(NA, 2:4, 1:4))))
   expect_null(missingNumberRefused(missingNumberDesign(rep(1L, 8))))

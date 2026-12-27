@@ -1306,11 +1306,11 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
     }), error = function(error) NULL)
 }
 
-#' A replicate number that is not there: empty or `NA`.
+#' A replicate number that is not there: empty, `NA`, `NaN`, `N/A` or a dash, as a file or a number box writes it.
 #' @noRd
 omicsDesignNumberMissing <- function(replicates) {
     number <- trimws(as.character(replicates))
-    is.na(number) | number %in% c("", "NA")
+    is.na(number) | number %in% c("", "NA", "NaN", "N/A", "-")
 }
 
 #' The runs that would be joined only because their replicate number is missing: two or more ordinary samples (not
