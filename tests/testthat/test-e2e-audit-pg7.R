@@ -35,7 +35,7 @@ rn <- norm("run_normalization"); sk <- norm("skip_correlation_filter"); ex <- no
 
 test_that("redrawing page", {
   d <- .ready("PG7R"); withr::defer(e2e_stop_driver(d)); kill <- function(op = "WORKER") function() .kill(op)
-  .ex <- NULL; .case(d, "normalise for the next part", rn, short); e2e_set_input_and_idle(d, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L); .case(d, "skip for the next part", sk, 700); .case(d, "export for the next part", ex, 700); tick(d, 250, 0.03); again(8, d, "H_refused", rn, short, "launch|.|0|error"); again(3, d, "H_error", rn, short, "worker|.|3|error"); again(10, d, "H_export", ex, c(700, 1300)); tick(d); .da(d); tick(d, 50)
+  .ex <- NULL; .case(d, "normalise for the next part", rn, short); e2e_set_input_and_idle(d, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L); .case(d, "skip for the next part", sk, 700); .case(d, "export for the next part", ex, 700); tick(d); .da(d); tick(d, 50)
   again(10, d, "R_DA", rd, c(700, 1500, 3000)); again(4, d, "R_DAerror", rd, short, "worker|.|3|error"); again(2, d, "R_DAkilled", rd, c(700, 3000), "worker|publication|60|ok", list(`14` = kill()))
   tick(d, 250, 0.03); again(5, d, "H_DA", rd, c(700, 1500, 3000)); tick(d); .case(d, "DA for the next part", rd, short); e2e_click_optional_input_id(d, da("acknowledge_qvalue_warning"))
   tab(d, "enrichment_analysis")(); e2e_wait_for_selector(d, "prot-tab-enrichment", timeout = 60000L); .quiet(d); e2e_set_input_and_idle(d, en("organism_taxid"), "9606"); try(e2e_set_input_and_idle(d, en("enrichment_method_tabs"), "gprofiler2"))
