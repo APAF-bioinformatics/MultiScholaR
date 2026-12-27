@@ -1,68 +1,39 @@
-# audit tooling: Quality Control done again after a Reset, then a run with fewer steps: history, line, record
+# audit tooling: a quality control step that changed nothing, undone; the same run again reuses the saved result
 out <- Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR", "ux-out"); dir.create(out, recursive = TRUE, showWarnings = FALSE); sink(file.path(normalizePath(out), "line.txt"), split = TRUE)
-suppressMessages(pkgload::load_all(".", helpers = TRUE, quiet = TRUE)); library(testthat)
-trial <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
-    history <- as.character(history)
-    snapshot <- manager$.context$snapshot
-    resets <- intersect(vapply(omicsDeclarationBindings(), function(binding) paste0(binding$prefix, "_reset"), character(1)),
-        names(snapshot$states))
-    if (!length(resets)) return(history)
-    line <- character()
-    state <- snapshot$current_state
-    seen <- character()
-    unfound <- NULL
-    while (is.character(state) && length(state) == 1L && !is.na(state) && !state %in% seen) {
-        seen <- c(seen, state)
-        if (state %in% resets) {
-            source <- workflowResetSource(manager, state)
-            if (is.null(source)) {
-                unfound <- workflowLineRecord(manager, state)
-                break
-            }
-            state <- source
-            next
-        }
-        record <- workflowLineRecord(manager, state)
-        if (is.null(record)) break
-        line <- c(state, line)
-        # A saved design starts from the imported table: what it was saved over did not make it.
-        if (grepl("_raw_data_s4$", state)) break
-        state <- workflowParentState(manager, state, record)
-    }
-    # trial: the walk met a name again, so what it names now is a later table; with a Reset held, only what can be shown
-    if (is.null(unfound) && is.character(state) && length(state) == 1L && state %in% seen && any(resets %in% history)) unfound <- list(data = NULL)
-    if (!is.null(unfound)) return(c(workflowLineShown(manager, c(list(unfound), lapply(line,
-        function(name) workflowLineRecord(manager, name))), c(line, resets)), line))
-    if (!length(line)) return(history)
-    # What lies before the earliest state reached (the `initial` placeholder) is kept.
-    start <- match(line[[1L]], history)
-    before <- if (is.na(start)) character() else history[seq_len(start - 1L)]
-    c(setdiff(before, c(line, resets)), line)
+suppressMessages(pkgload::load_all(".", helpers = TRUE, quiet = TRUE)); library(testthat); setwd("tests/testthat")
+undo_file <- "test-ux-fix2-record-undo.R"; have <- file.exists(undo_file)
+isf <- function(e) is.call(e) && identical(e[[1]], as.name("<-"))
+for (e in parse("test-ux-fix2-record-line.R")) if (isf(e)) eval(e, globalenv())
+if (have) for (e in parse(undo_file)) if (isf(e) && is.call(e[[3]]) && identical(e[[3]][[1]], as.name("function"))) eval(e, globalenv())
+sh <- function(x) if (length(x)) substr(as.character(x), 1, 6) else "-"
+dump <- function(o, label, full = FALSE) {
+  s <- o$.context$snapshot; r <- buildWorkflowAnalysisRecord(o); st <- r$steps
+  cat("  [", label, "] head", o$current_state, "\n    listed:", vapply(st, function(x) paste0(sub("^[a-z]+_", "", x$state), "<", x$operation), ""), "\n    note:", r$quality_control_note, "\n")
+  if (full) for (n in names(s$states)) { rec <- workflowLineRecord(o, n); cat("     ", n, sh(s$states[[n]]$entity_id), s$step_provenance[[n]]$committed_at, "prev", rec$previous_state, "deps", sh(vapply(rec$data$dependencies, function(d) d$entity_id, "")), "\n") }
 }
-environment(trial) <- asNamespace("MultiScholaR"); assignInNamespace("workflowLineHistory", trial, "MultiScholaR"); assign("workflowLineHistory", trial, globalenv())
-setwd("tests/testthat")
-for (e in parse("test-ux-fix2-record-line.R")) if (is.call(e) && identical(e[[1]], as.name("<-")) && !identical(e[[2]], as.name("borrowed"))) eval(e, globalenv())
-ops <- function(o) vapply(buildWorkflowAnalysisRecord(o)$steps, function(s) paste0(s$operation, "<", s$state), "")
-show <- function(o) { r <- buildWorkflowAnalysisRecord(o); cat("  hist:", tail(unlist(o$.context$snapshot$state_history), 14), "\n  ops :", ops(o), "\n"); invisible(r) }
-test_that("x", {
- local_edition(3)
- for (omic in c("lipidomics", "metabolomics")) for (again in c("d,f", "d,f,d,f", "d,f,d", "f,d,f", "d,d", "i,d,f,i,d,f", "d,f,U,U", "f,f", "d,f,d,f,d,f")) {
-  cat("=====", omic, again, "\n"); try({
-  p <- lineProject(omic); px <- p$prefix; config <- p$workflow$config_list; lip <- px == "lipid"
-  lineRun(p, lineSettings()); lineReset(p)
-  for (s in strsplit(again, ",")[[1]]) lineQuiet(switch(s,
-   i = (if (lip) runLipidReferenceIntensityFilter else runMetabReferenceIntensityFilter)(p$owner, 1, 0.5, config, hydrate = FALSE),
-   d = (if (lip) runLipidReferenceDuplicateResolution else runMetabReferenceDuplicateResolution)(p$owner, config, hydrate = FALSE),
-   f = commitWorkflowOmicsStoreStep(p$owner, paste0(px, "_qc_finalize"), paste0(px, "_qc_complete"), config, "QC processing complete - ready for normalization"),
-   U = lineUndo(p$owner, omic), run = lineRun(p, lineSettings(ruv = TRUE)),
-   R = { p$start <- getWorkflowStateReference(p$owner, paste0(px, "_qc_complete")); lineReset(p) }))
-  cat(" after QC again\n"); show(p$owner)
-  if (grepl("_reset$|_raw_data_s4$|_filtered$|_resolved$|_complete$", p$owner$current_state)) {
-   lineRun(p, lineSettings(ruv = FALSE, correlation = FALSE)); cat(" run without RUV, Skip\n"); r <- show(p$owner)
-   d <- r$ruv_diagnostics; cat("  diagnostics:", names(d), "\n")
-   bad <- grep("ruv|pearson|reset", ops(p$owner), value = TRUE); miss <- setdiff(paste0(px, c("_raw_data_s4", "_intensity_filtered", "_duplicates_resolved", "_qc_complete", "_itsd_norm", "_log2", "_normalized", "_norm_complete")), sub(".*<", "", ops(p$owner)))
-   cat("  UNDONE LISTED:", bad, "| MISSING:", miss, "| legacy:", grep("legacy", ops(p$owner), value = TRUE), "\n")
-   for (u in 1:12) { if (is.null(lineUndo(p$owner, omic))) break; cat("  undo", u, sub("^[a-z]+_", "", p$owner$current_state), ":", sub(".*<[a-z]+_", "", ops(p$owner)), "\n") }
-  } })
- }
+test_that("lm", { local_edition(3)
+ for (omic in c("lipidomics", "metabolomics")) for (route in c("d f N Z i f N U:reset f N", "d f N Z d f N U:reset f N", "d i f N U:duplicates_resolved f N Z N", "d f N Z i f N U:reset N", "d f N Z i f N U:reset f M")) {
+  cat("=====", omic, route, "\n"); try({
+  lip <- omic == "lipidomics"; px <- if (lip) "lipid" else "metab"
+  p <- c((if (lip) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir()), list(omic = omic, prefix = px)); o <- p$owner; config <- p$workflow$config_list
+  for (s in strsplit(route, " ")[[1]]) { if (startsWith(s, "U:")) { to <- paste0(px, "_", sub("U:", "", s)); for (k in 1:15) { if (o$current_state == to || is.null(lineUndo(o, omic))) break } } else lineQuiet(switch(s,
+   i = (if (lip) runLipidReferenceIntensityFilter else runMetabReferenceIntensityFilter)(o, 0, 1, config, hydrate = FALSE, min_values_per_group = 1L),
+   d = (if (lip) runLipidReferenceDuplicateResolution else runMetabReferenceDuplicateResolution)(o, config, hydrate = FALSE),
+   f = commitWorkflowOmicsStoreStep(o, paste0(px, "_qc_finalize"), paste0(px, "_qc_complete"), config, "QC processing complete - ready for normalization"),
+   N = , M = { p$start <- getWorkflowStateReference(o); lineRun(p, lineSettings(ruv = FALSE, correlation = FALSE, itsd = s == "N")) }, Z = lineReset(p)))
+   obj <- withWorkflowStateScope(o, function() o$getState(o$current_state)); cat("  after", s, "rows", vapply(methods::slot(obj, if (lip) "lipid_data" else "metabolite_data"), nrow, 1L), "\n") }
+  dump(o, "end", TRUE)
+  cat("    counts:", unlist(lapply(buildWorkflowAnalysisRecord(o)$steps, function(x) if (grepl("intensity|dupl", x$state)) paste(names(x$outcomes), unlist(lapply(x$outcomes, toString))))), "\n") }) }
+})
+test_that("rna", { local_edition(3)
+ b <- lineBorrow("test-ux-fix2-record-line.R")$borrowed; if (is.null(b)) b <- borrowed
+ corpus <- module_ci_trx_corpus()
+ for (route in c("T Z F E F T U U T", "T Z F E F T U U F T", "T Z E F T U U U F T")) { cat("===== rna", route, "\n"); try({
+  p <- module_ci_trx_project(corpus); o <- p$owner; data <- omicNormReactiveState()
+  for (s in strsplit(route, " ")[[1]]) { switch(s,
+   E = lineQuiet(runTrxReferenceExpressionFilter(o, list())), F = lineQuiet(commitWorkflowOmicsStoreStep(o, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete")),
+   T = b$k264Run(p, data, b$k264Design, b$k264Start()), U = lineUndo(o, "transcriptomics"),
+   Z = kit172Quiet(shiny::isolate(resetTrxNormalisation(o, data, p$workflow$config_list, function(...) NULL, function(...) NULL, function(...) NULL))))
+   dump(o, s) }
+  dump(o, "end", TRUE) }) }
 })

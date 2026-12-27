@@ -253,6 +253,7 @@ wide_data <- function() {
   old_qc <- stages$qc
   if (grepl("-filter", argument)) stages$qc <<- function(x) { qc_tab(x, "", "Intensity Filter"); press(x, id("qc", "intensity-apply_filter"), "Intensity Filter", 300); old_qc(x) }
   if (grepl("-dups", argument)) stages$qc <<- function(x) invisible(NULL)
+  if (grepl("-bare", argument)) stages$qc <<- function(x) invisible(NULL) # no Quality Control step before the program
   old_design <- stages$design
   stages$design <<- function(x) {
     go(x, design_tab); set(x, id("design", "ruv_control_list"), paste(wide_list, collapse = "\n"))
