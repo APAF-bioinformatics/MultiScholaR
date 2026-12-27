@@ -1,0 +1,24 @@
+{
+ "requested_by": "stored-line B2: the app journey, page and files on disk",
+ "label": "sline-b2-app-14690061",
+ "package_commit": "14690061bc831e9a5baaaee3476a2964697de0dc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-record-stored.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
