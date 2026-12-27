@@ -1,0 +1,33 @@
+{
+ "requested_by": "test corrections lane: the affected files of branch ux-fix2-test-corrections-a-1228, before its audit",
+ "label": "testcorr A: corrections and split files on the merged branch",
+ "package_commit": "319f0f60f7abf68772cb3d8dee767469816ad07f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-metab-01k-s4-plot-pearson-characterization.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-integration-record.R",
+  "test-integration-record-replay.R",
+  "test-integration-record-report.R",
+  "test-integration-record-page.R",
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-line-metab.R",
+  "test-ux-fix2-record-line-prot-trx.R",
+  "test-ux-fix2-record-line-diagnostics.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
