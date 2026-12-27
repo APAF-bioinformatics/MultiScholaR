@@ -1195,6 +1195,18 @@ omicDaReportExport <- function(export, experimentPaths, da) {
 # The session load and Save Heatmap.
 # ------------------------------------------------------------------------------------------------
 
+#' Whether the chosen file (none: the project's latest session) was exported by this window and nothing changed since.
+#' @noRd
+omicsSessionFileIsOpen <- function(manager, path, directory, legacy_file = NULL) {
+    if (!inherits(manager, "DIAStateAdapter") || is.null(directory)) return(FALSE)
+    latest <- file.path(directory, "filtered_session_latest.json")
+    if (!file.exists(latest) || !identical(omicsSessionDefaultFile(directory, legacy_file), latest)) return(FALSE)
+    pointer <- tryCatch(jsonlite::read_json(latest), error = function(error) NULL)
+    if (is.null(pointer$archive) || !identical(pointer$generation, manager$.context$head$entity_id)) return(FALSE)
+    own <- file.path(directory, c(pointer$archive, legacy_file))
+    is.null(path) || normalizePath(path, mustWork = FALSE) %in% normalizePath(own, mustWork = FALSE)
+}
+
 #' The load button. With differential results on the page it says that the open file is already loaded, or asks before
 #' replacing the analysis (G2-06); without them it loads at once.
 #' @noRd
@@ -1219,14 +1231,22 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         choice <- chosen()
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
+        directory <- omicsDaSessionDir(experimentPaths)
+        manager <- workflowData$state_manager
+        # The window's own latest session holds what is open: loading it would only empty the Design page of entries that
+        # are not saved. Any other file replaces the analysis that is open, so it asks, also before a differential analysis.
+        if (omicsSessionFileIsOpen(manager, choice$path, directory, da$session_load$file)) {
+            shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
+            return(invisible(NULL))
+        }
+        replaces <- !is.null(tab$da_results_list) || inherits(manager, "DIAStateAdapter") &&
+            length(setdiff(unlist(manager$getHistory()), "initial")) > 0L
         # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
         if (is.function(da$session_load$handler)) {
-            return(load(choice$path, ask = if (!is.null(tab$da_results_list)) question(choice$path, NULL, TRUE)))
+            return(load(choice$path, ask = if (replaces) question(choice$path, NULL, TRUE)))
         }
-        directory <- omicsDaSessionDir(experimentPaths)
         # The file the load would read: the chosen one, else the project's latest export.
         path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
-        replaces <- !is.null(tab$da_results_list)
         # Lipidomics and metabolomics: the owner knows its `.rds` publication, which the archive was written with.
         open_file <- if (identical(path, choice$path) || is.null(da$session_load$file)) path else
             file.path(directory, da$session_load$file)
