@@ -1,0 +1,18 @@
+# Audit probe (not for merge): the correlation figure after a saved formula, a skipped filter, another normalisation; the settings file in every omic.
+source(testthat::test_path("zzo-set.R"), local = TRUE); source(testthat::test_path("zzp.R"), local = TRUE)
+zqExtra <- function(fam, tag) { a <- zoSet(fam, tag); zoFirst(a); with(a, {
+  form <- function(d, v, tag) { go(d, "design"); e2e_set_input_and_idle(d, b("formula_string"), v, timeout = T); clear(d); e2e_click_input_id(d, b("save_results"), timeout = T); Sys.sleep(4); d$get_js(sprintf("var b=document.getElementById('%s'); if (b) b.click(); true", id("design", "confirm_design_resave"))); Sys.sleep(8); idle(d); say("\n== ", tag, ": formula ", v, " saved; said: ", substr(peek(d), 1, 300)); fig(tag) }
+  part("1", { cop(d, "1. Copy"); form(d, "~0+group", "1. another spelling of the formula"); cop(d, "1. Copy after the saved formula"); ran(d, "1. Run"); cop(d, "1. Copy after the Run") })
+  part("2", { d <- start("ZALABbefore", TRUE); load(d, "2. reopened"); cop(d, "2. Copy"); form(d, "~ 0 + group", "2. formula saved again"); ran(d, "2. Run"); cop(d, "2. Copy after both") })
+  part("3", { normalise(d, if (limpa) NULL else "quantile", "skip", tag = "3. another normalisation, filter skipped", limpa = limpa); ran(d, "3. Run"); cop(d, "3. Copy, filter skipped"); d <- start("ZALABbefore", TRUE); load(d, "3. reopened"); cop(d, "3. Copy in the reopened project, filter skipped"); act(d, "report", 60); w <- report(); say("   REPORT lines: ", length(w)) })
+  part("4", { n <- list.files(base, "^[.]correlation_figure[.]json$", recursive = TRUE, full.names = TRUE, all.files = TRUE); say("   the note taken away: ", paste(file.remove(n), collapse = ",")); cop(d, "4. Copy without a note, same reopened window"); d <- start("ZALABbefore", TRUE); load(d, "4. reopened without a note"); cop(d, "4. Copy without a note"); act(d, "report", 60); w <- report(); say("   REPORT lines: ", length(w)); filt(d, "skip", 0, limpa, "4. filter skipped again"); ran(d, "4. Run"); cop(d, "4. Copy after the filter step") })
+  part("5", { f <- list.files(base, paste0("^", zoName, "$"), recursive = TRUE, full.names = TRUE, all.files = TRUE); f <- f[!grepl("results_summary", f)]; writeBin(charToRaw("edited"), utils::tail(f[order(file.mtime(f))], 1)); fig("5. the figure edited by hand"); cop(d, "5. Copy") })
+}); expect_true(TRUE) }
+# the settings file before, after two analyses and in a reopened project; every omic
+zqWide <- function(fam, tag) { a <- zoSet(fam, tag); with(a, {
+  d <- start("ZALABbefore"); zpExported(fam)(d, fam$seed, p); Sys.sleep(20); idle(d); say("\nZR ", tag, ": first {", paste(strings(), collapse = ", "), "}"); de <- function(tag) { x <- doc(); i <- grep("deAnalysisParameters", x); for (k in i) say("   SECTION ", tag, ": ", paste(x[k:min(length(x), k + 11)], collapse = " // ")); say("   FOUND ", tag, ": ", paste(grep("q_val_thresh|treat_lfc|lfc_cutoff|significance", x, value = TRUE), collapse = " // ")) }
+  part("0", { saved(d, "0. before any analysis", FALSE); de("0. before any analysis") })
+  part("1", { go(d, "da"); set(d, 0.01, 0.5, "storey"); ran(d, "1. Run"); saved(d, "1.", FALSE); de("1. 0.01, 0.5, Storey") })
+  part("2", { go(d, "da"); set(d, 0.2, 0.1, "bh"); ran(d, "2. Run"); saved(d, "2.", FALSE); de("2. 0.2, 0.1, BH"); l <- act(d, "copy"); if (length(l$files)) press(d); act(d, "report", 60); w <- report(); say("   REPORT says: ", paste(substr(grep("q-value|adjusted p|fold|Storey|Benjamini", w, value = TRUE), 1, 300), collapse = " || ")) })
+  part("3", { d <- start("ZALABbefore", TRUE); load(d, "3. reopened"); saved(d, "3.", FALSE); de("3. reopened") })
+}); expect_true(TRUE) }
