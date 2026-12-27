@@ -1,0 +1,35 @@
+{
+  "requested_by": "Audit of the entries repair, 291ed7770 merged with c458393b3; own tests; synthetic data",
+  "label": "aucr-own-undo-1",
+  "package_commit": "ca4950da7d0c48b73c94ee59d7c2b441403aed2d",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-prot.R",
+    "test-e2e-ux-fix2-session-entries-rna.R",
+    "test-e2e-ux-fix2-session-refresh-omics.R",
+    "test-ux-fix2-session-undo.R",
+    "test-ux-fix2-session-rna-renames-e2e.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix2-omics-session.R",
+    "test-workflow-omics-sessions.R",
+    "test-ux-fix2-session-nits.R",
+    "test-ux-fix2-record-undo.R",
+    "test-ux-fix2-record-routes.R",
+    "test-ux-fix2-record-line.R",
+    "test-omics-norm-state-guards.R",
+    "test-ux-undo-1226.R",
+    "test-ux-fix2-session-d-e2e.R"
+  ],
+  "shards": 8,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
