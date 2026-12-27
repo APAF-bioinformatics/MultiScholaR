@@ -86,7 +86,7 @@ test_that("a session exported after a design save that could not be written reco
     project <- gsub('"', "", readLines(file.path(app$paths$source_dir, "contrast_strings.tab"), warn = FALSE))
     expect_identical(diaNativeComparisons(project), diaNativeComparisons(before$list))
     count <- length(app$files())
-    e2e_switch_workflow_tab(driver, "proteomics", "norm")
+    e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_click_testid(driver, "prot-norm-export-session", timeout = 240000L)
     until <- Sys.time() + 240
     while (length(app$files()) <= count && Sys.time() < until) Sys.sleep(2)
