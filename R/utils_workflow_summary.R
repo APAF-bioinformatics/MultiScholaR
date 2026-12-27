@@ -803,7 +803,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
         noComparisons <- proteomics && !NROW(contrastsTbl)
         if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
-        if (proteomics) restoreProtCorrelationFigure(workflowData$state_manager, paths)
+        correlationPlot <- if (proteomics) protCorrelationFigureSource(workflowData$state_manager, paths)
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
@@ -837,6 +837,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
         failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
+            if (!is.null(correlationPlot)) list(correlation_plot = correlationPlot),
             if (length(notMade)) list(not_made = notMade))), finally = {
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()
