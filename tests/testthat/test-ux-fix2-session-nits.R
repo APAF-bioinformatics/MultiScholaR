@@ -79,12 +79,15 @@ test_that("a session file that stays out of date is said in one sentence", {
         isDIANativeSession = function(...) TRUE, isDIASessionOwnerPending = function(...) FALSE,
         diaNativeSessionFileState = function(...) state, diaSessionComparisonsMoved = function(...) FALSE,
         protSummaryRefreshArchive = function(...) stop("cannot"))
-    ensure <- function() protSummaryEnsureSessionFile(list(state_manager = manager), withr::local_tempdir())
+    ensure <- function(...) protSummaryEnsureSessionFile(list(state_manager = manager), withr::local_tempdir(), ...)
     expect_match(ensure(), "The session file could not be brought up to date", fixed = TRUE)
+    expect_match(ensure(renew = TRUE), "may still hold the moved files", fixed = TRUE)
     state <- "current"
     expect_null(ensure())
+    expect_match(ensure(renew = TRUE), "may still hold the moved files", fixed = TRUE)
     state <- "missing"
     expect_null(ensure())
+    expect_null(ensure(renew = TRUE))
 })
 
 test_that("after an export of a session file a chosen .rds is another file, not an error", {

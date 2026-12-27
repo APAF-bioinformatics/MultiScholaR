@@ -152,7 +152,7 @@ protIntegrationInputDaTable <- function(manager, result, id_column) {
 #' guard has already accepted the head as a normalisation state), nothing is refreshed and the reason is returned.
 #' @return NULL after a refresh; otherwise the text the Save shows (T2, T2b).
 #' @noRd
-protSummaryRefreshArchive <- function(workflowData, sourceDir) {
+protSummaryRefreshArchive <- function(workflowData, sourceDir, force = FALSE) {
   context <- workflowData$state_manager$.context
   owned <- context$owned_export
   texts <- protSessionAfterEnrichmentTexts()
@@ -161,7 +161,7 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
     error = function(e) NULL)
   if (!identical(policy, "native_first_v1")) return(texts$export_missing)
   tryCatch({
-    refreshDIANativeSummaryArchive(workflowData, sourceDir)
+    refreshDIANativeSummaryArchive(workflowData, sourceDir, force = force)
     NULL
   }, prot_norm_correlation_input_stale = function(e) texts$export_stale)
 }
@@ -174,9 +174,12 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 #' copy then names the session file as not copied.
 #' @param workflowData The workflow bus.
 #' @param sourceDir The project's source directory.
-#' @return Invisibly, one sentence for the user where the file is still out of date after the attempts, else NULL.
+#' @param renew TRUE makes a current session file again, once: after older result files were moved out of the project,
+#'   so that the file no longer holds them.
+#' @return Invisibly, one sentence for the user where the file is still out of date after the attempts, or with `renew`
+#'   where the earlier file is still the one in the project; else NULL.
 #' @noRd
-protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
+protSummaryEnsureSessionFile <- function(workflowData, sourceDir, renew = FALSE) {
   manager <- workflowData$state_manager
   # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
   # export is not attempted, as a failed one would block the differential analysis.
@@ -203,16 +206,26 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
       logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
     })
   }
-  if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
   export <- workflowData$export_session_for_copy
-  if (wanted() && is.function(export)) attempt(export)
-  # a file that does not exist is named by the copy itself
-  if (wanted() && diaNativeSessionFileState(manager, sourceDir) != "missing") {
-    # DRAFT wording for the owner.
-    return(invisible(paste("The session file could not be brought up to date: before closing, export the session again",
-      "on the Normalization tab.")))
+  if (renew && identical(diaNativeSessionFileState(manager, sourceDir), "current")) {
+    renewed <- FALSE
+    attempt(function() renewed <<- is.null(protSummaryRefreshArchive(workflowData, sourceDir, force = TRUE)))
+    if (!renewed && is.function(export)) attempt(function() {
+      export()
+      renewed <<- TRUE
+    })
+    if (renewed) return(invisible(NULL))
+  } else {
+    if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
+    if (wanted() && is.function(export)) attempt(export)
+    # a file that does not exist is named by the copy itself
+    if (!wanted() || identical(diaNativeSessionFileState(manager, sourceDir), "missing")) return(invisible(NULL))
   }
-  invisible(NULL)
+  # DRAFT wording for the owner.
+  invisible(if (renew) paste("The session file could not be made again and may still hold the moved files. Press",
+    "'Export Filtered Data Session' on the Normalization tab.") else
+    paste("The session file could not be brought up to date: before closing, export the session again",
+      "on the Normalization tab."))
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
@@ -234,6 +247,13 @@ protIntegrationInputLineage <- function(manager, until) {
     lineage[state] <- list(record)
     if (is.null(record) || state %in% until) break
     next_state <- record$previous_state
+    # A Reset (lipidomics, metabolomics, transcriptomics) is not a step: the walk goes on from the table it brought back.
+    if (isTRUE(grepl("_reset$", next_state))) next_state <- workflowResetSource(manager, next_state) %||% next_state
+    omics <- toupper(vapply(omicsDeclarationBindings(), function(binding) binding$omic_type, character(1)))
+    if (identical(record$previous_state, state) && isTRUE(manager$.context$snapshot$workflow_type %in% omics)) {
+      state <- workflowParentState(manager, state, record)
+      next
+    }
     # U-1: a state the differential analysis (or the formula box) committed again on itself names itself as its
     # previous state, and its own earlier record is gone. The state before it in the active history, which holds the
     # steps that produced the current table in order (`workflowHistoryAfterCommit`), is the one it was committed on.

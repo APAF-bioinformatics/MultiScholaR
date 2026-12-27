@@ -379,6 +379,57 @@ studyParameterWorkflowType <- function(...) {
     NA_character_
 }
 
+#' The differential analysis sections with the comparisons, thresholds and significance column of the analysis record;
+#' unchanged without a recorded analysis.
+#' @param sections The object's argument sections.
+#' @param analysis_record The analysis record or NULL.
+#' @return The sections.
+#' @noRd
+studyParameterAnalysedValues <- function(sections, analysis_record) {
+    analysis <- analysis_record$analyses$differential_abundance
+    tested <- unlist(lapply(analysis$contrasts, function(entry) as.character(entry$full_format %||% entry$contrasts)))
+    if (!length(tested)) return(sections)
+    value <- function(name) {
+        entry <- Find(function(parameter) identical(parameter$name, name), analysis$parameters)
+        if (!is.null(entry)) decodeWorkflowRecordValue(entry$value)
+    }
+    method <- value("significance_method")
+    used <- list(contrasts_tbl = data.frame(contrasts = tested, stringsAsFactors = FALSE),
+        da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"),
+        qvalue_column = if (!is.null(method)) daSignificanceColumn(method))
+    for (name in intersect(names(sections), c("differentialAbundanceAnalysis", "differentialAbundanceAnalysisHelper"))) {
+        for (field in intersect(names(sections[[name]]), names(used))) {
+            if (!is.null(used[[field]])) sections[[name]][[field]] <- used[[field]]
+        }
+    }
+    sections
+}
+
+#' `deAnalysisParameters` with the q-value threshold, fold-change cutoff and significance method analysed; without a
+#' recorded differential analysis those lines are left out.
+#' @param sections Argument or configuration sections.
+#' @param analysis_record The analysis record or NULL.
+#' @param omic_type The omic, or NULL.
+#' @return The sections.
+#' @noRd
+studyParameterDeValues <- function(sections, analysis_record, omic_type = NULL) {
+    section <- sections$deAnalysisParameters
+    if (is.null(section)) return(sections)
+    analysis <- analysis_record$analyses$differential_abundance
+    value <- function(name) {
+        entry <- Find(function(parameter) identical(parameter$name, name), analysis$parameters)
+        if (!is.null(entry)) decodeWorkflowRecordValue(entry$value)
+    }
+    method <- value("significance_method")
+    # A proteomics, lipidomics or metabolomics analysis records its method only where it is not the earlier rule's.
+    if (is.null(method) && !is.null(analysis) && !identical(omic_type, "transcriptomics")) method <- "storey"
+    used <- list(de_q_val_thresh = value("qvalue"), da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"),
+        lfc_cutoff = NULL, da_significance_method = method)
+    for (field in intersect(names(section), names(used))) section[[field]] <- used[[field]]
+    sections$deAnalysisParameters <- section
+    sections
+}
+
 #' The DIA-NN quantity analysed, as one line of study_parameters.txt (DIA routes only; the quantity differs by route).
 #' @param workflow_type The route's workflow type.
 #' @return A character vector: the line, or none.
@@ -403,6 +454,17 @@ studyParameterRecordOutcome <- function(record, operation, field) {
     steps <- Filter(function(step) identical(step$operation, operation), record$steps %||% list())
     if (!length(steps)) return(NULL)
     steps[[length(steps)]]$outcomes[[field]]
+}
+
+#' The RUV result of the run a DIA with limpa table was made with, from the table's own record.
+#' @param manager The reference-backed session owner.
+#' @return The result, or NULL for a table made without RUV-III.
+#' @noRd
+studyParameterTableRuvResult <- function(manager) {
+    withDIAStateScope(manager, function() {
+        product <- workflowDaTableState(manager)$record$data$products$ruv_covariates_science
+        if (!is.null(product)) hydrateSavedWorkflowEntity(manager$.context$store, product)$value$ruv_result
+    })
 }
 
 #' The "Protein Filtering Summary" lines: each count from the workflow's tracked counts, else from the analysis record's

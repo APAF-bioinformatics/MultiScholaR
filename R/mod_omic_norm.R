@@ -775,6 +775,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
         normData$itsd_outcome <- NULL
+        refreshOmicNormRuvDiagnostics(workflowData, normData, config)
         if (already) {
             addLog(paste("Reset:", omicNormResetAlreadyText()))
             shiny::showNotification(omicNormResetAlreadyText(), type = "message")
@@ -829,6 +830,17 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
+#' After a Reset the page keeps no RUV diagnostics of the steps the Reset undid.
+#' @noRd
+refreshOmicNormRuvDiagnostics <- function(workflowData, normData, config) {
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter") || is.null(shiny::isolate(normData$ruv_diagnostics))) return(invisible(NULL))
+    held <- readRuvDiagnosticsOfHead(manager)
+    normData$ruv_diagnostics <- held
+    normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held,
+        workflowOmicsManagedActions(config$binding$binding$omic_type), "before")
+}
+
 #' An omic's own reset (`norm$reset`; KIT-110 D4, trx's `resetTrxNormalisation`), with no `req`, as trx's server called it.
 #' @noRd
 resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
@@ -836,6 +848,7 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     at_press <- normRunStartState(workflowData)
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+    refreshOmicNormRuvDiagnostics(workflowData, normData, config)
     settleNormResetSteps(workflowData, at_press)
 }
 
@@ -1242,6 +1255,8 @@ omicNormGuardTexts <- function() {
         # KIT-212 (VAL-172 (1), (5)): the Summary's refusals of a differential analysis not run on the current table, and of
         # DA files no analysis of this session made (drafts for the owner's wording pass, VAL-41); `%s` is the folder and
         # the files.
+        summary_line_unknown = paste("The steps that made this table can no longer be identified, so nothing was made.",
+            "Run the normalisation again (if the app refuses, press 'Undo last step' first), then the differential analysis."),
         summary_da_stale = paste("The differential analysis was run on an earlier table, not the current one: the table changed",
             "after the analysis ran (a new normalisation run, a Revert, or the correlation filter applied again). Run the",
             "differential analysis again, then press 'Save Workflow Arguments' before copying or generating the report."),
@@ -1249,6 +1264,16 @@ omicNormGuardTexts <- function() {
             "of this session made (%s): they are from an earlier session, an opened session file, or a contrast the last analysis",
             "did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save",
             "Workflow Arguments' before copying or generating the report."),
+        summary_da_files_offered = paste("The results folder %s holds differential analysis files that no differential",
+            "analysis of this session made (%s): they are from an earlier session, an opened session file, or a contrast the",
+            "last analysis did not produce. The dialog lists them and can move them into a folder of their own in this project."),
+        summary_da_file_unmade = paste("The results folder %s holds a differential analysis file that no differential",
+            "analysis of this session made (%s): it is from an earlier session, an opened session file, or a contrast the last",
+            "analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press",
+            "'Save Workflow Arguments' before copying or generating the report."),
+        summary_da_file_offered = paste("The results folder %s holds a differential analysis file that no differential",
+            "analysis of this session made (%s): it is from an earlier session, an opened session file, or a contrast the last",
+            "analysis did not produce. The dialog lists it and can move it into a folder of its own in this project."),
         # KIT-243 (VAL-212 (2); part D): the Summary's refusals of a Save that does not describe the current analysis, and of
         # a differential analysis whose files were not all written (drafts for the owner's wording pass, VAL-41).
         summary_save_stale = paste("The saved workflow parameters do not describe the current analysis: a step, the",
