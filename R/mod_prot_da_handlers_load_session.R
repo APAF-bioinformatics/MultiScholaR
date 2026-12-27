@@ -503,9 +503,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       daSessionWindowHoldsWork(session, workflow_data, NULL, "proteomics")
     if (!replaces && is.null(origin)) return(load_session())
     shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
-      "Loading the saved data replaces the analysis that is open.", if (results)
-      "Differential results that the saved data does not hold are cleared from this page;" else "",
-      "the files already saved in the project folder stay."),
+      "Loading the saved data replaces the analysis that is open.", if (results) paste(
+      "Differential results that the saved data does not hold are cleared from this page; the files already saved in the",
+      "project folder stay.") else "The files already saved in the project folder stay."),
       if (!protDaSessionIsOwnLatest(workflow_data$state_manager, chosen_file(), source_dir))
         daSessionUnsavedText(session, "proteomics"), "Load it?"), collapse = " ")))
   })

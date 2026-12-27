@@ -208,7 +208,8 @@
     kept <- app$saved()
     typed <- app$type(family$pair)
     said <- if (wide) app$load() else app$load(other)
-    expect_match(said, "replaces the analysis that is open", fixed = TRUE)
+    # lipidomics, metabolomics and transcriptomics: the saved design's files would be moved, so the load's own question
+    expect_match(said, if (wide) "Loading it moves those files" else "replaces the analysis that is open", fixed = TRUE)
     expect_match(said, "Entries on the Design page that are not saved will be lost.", fixed = TRUE)
     expect_false(grepl("differential results on this page", said, fixed = TRUE), info = said)
     app$cancel()

@@ -117,3 +117,17 @@ test_that("Design entries that are not saved are told from the saved design", {
     expect_false(omicsDesignUnsavedEntries(state(c(NA, NA), none), NULL))
     expect_true(omicsDesignUnsavedEntries(state(c("a", NA), none), NULL))
 })
+
+test_that("a window with an analysis and no results has something a load would replace, and says so plainly", {
+    manager <- structure(list(getHistory = function() list("initial", "protein_s4")), class = "DIAStateAdapter")
+    session <- list(userData = new.env())
+    bus <- list(state_manager = manager)
+    expect_true(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    bus$state_manager <- structure(list(getHistory = function() list("initial")), class = "DIAStateAdapter")
+    expect_false(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    expect_null(daSessionUnsavedText(session, "lipidomics"))
+    session$userData$omics_design_unsaved_lipidomics <- function() TRUE
+    expect_true(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    expect_match(daSessionUnsavedText(session, "lipidomics"), "will be lost", fixed = TRUE)
+    expect_false(grepl("differential results", daSessionReplaceText(FALSE), fixed = TRUE))
+})
