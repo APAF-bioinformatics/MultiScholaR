@@ -1,0 +1,38 @@
+{
+ "requested_by": "Repeat-run audit: synthetic app runs",
+ "label": "auditrep-x-m",
+ "package_commit": "e1dc825e1e5f14d529a5e9857192dc9a58130096",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-second",
+    "metab_lc",
+    "line-m.cyclicloess+d.groups_all_features.1+q.skip,E,D,m.cyclicloess+d.groups_all_features.1+q.skip,E,D,R,m.cyclicloess+d.groups_all_features.1+q.skip,E,D,V-m.cyclicloess+d.groups_all_features.1+q.skip-panel-managed"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/x-m"
+   },
+   "out": "ux-out/x-m",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 280
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
