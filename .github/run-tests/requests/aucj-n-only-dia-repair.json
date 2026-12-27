@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session follow-ups, 514c32b7a; synthetic data",
+  "label": "aucj-n-only-dia-repair",
+  "package_commit": "9f453c8d57f66502050535c21e75d2a288c5338d",
+  "tests": [
+    "test-zzn-only-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
