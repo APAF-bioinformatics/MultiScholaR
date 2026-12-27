@@ -528,7 +528,7 @@ test_that("a loaded design replaces the entries of the analysis the load replace
     expect_true(restored)
     expect_identical(as.character(state$design_matrix()$group), c("WT", "KO"))
     expect_identical(sort(state$groups()), c("KO", "WT"))
-    expect_match(paste(unlist(state$contrasts()), collapse = " "), "groupKO-groupWT", fixed = TRUE)
+    expect_match(paste(unlist(state$contrasts()), collapse = " "), "KO.vs.WT", fixed = TRUE)
     expect_null(state$data_cln())
     expect_identical(state$removed_samples(), character(0))
     expect_identical(state$renames(), character(0))
