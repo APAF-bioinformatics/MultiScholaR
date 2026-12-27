@@ -486,7 +486,12 @@ test_that("with the note, only a missing quality-control step is not recorded", 
         # A record that starts at the design step, as the application writes it.
         record <- list(steps = lapply(states, function(state) list(state = state,
             operation = if (grepl("_raw_data_s4$", state)) "design_builder" else state)))
-        if (noted) record$quality_control_note <- note
+        if (noted) {
+            record$quality_control_note <- note
+            record$quality_control_unrecorded <- as.list(setdiff(c("lipid_intensity_filtered", "lipid_duplicates_resolved",
+                "metab_intensity_filtered", "metab_duplicates_resolved", "trx_expression_filtered",
+                "trx_duplicates_resolved"), states))
+        }
         jsonlite::write_json(record, file.path(folder, "analysis_record.json"), auto_unbox = TRUE)
         reportStepFacts(folder)
     }
