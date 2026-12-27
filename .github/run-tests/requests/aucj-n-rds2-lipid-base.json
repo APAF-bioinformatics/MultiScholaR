@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session follow-ups, 514c32b7a; synthetic data",
+  "label": "aucj-n-rds2-lipid-base",
+  "package_commit": "34c0251092e133a192a02cd478c76998b8a698eb",
+  "tests": [
+    "test-zzn-rds2-lipid.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
