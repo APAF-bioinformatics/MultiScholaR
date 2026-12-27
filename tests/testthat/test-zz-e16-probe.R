@@ -19,7 +19,7 @@ probe <- function(tag, fx, root) {
     say("unrecorded:", paste(unlist(record$quality_control_unrecorded), collapse = ","), "note=", !is.null(record$quality_control_note))
     analysed <- kit254Runs(fx)
     say("analysed runs:", paste(analysed, collapse = ","))
-    out <- kit254Replay(fx, file.path(root, paste0(tag, "-replay")))
+    out <- kit254Replay(fx, file.path(root, paste0(gsub(" ", "-", tag), "-replay")))
     say("replay error:", format(out$error %||% "none"))
     say("replayed runs:", paste(out$runs, collapse = ","))
     say("statement:", format(out$value$correlation_statement %||% "<none>"))
