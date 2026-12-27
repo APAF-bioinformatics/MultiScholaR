@@ -14,7 +14,8 @@ copyToResultsSummary(
   current_rmd = NULL,
   project_dirs_object_name = "project_dirs",
   enrichment_files = NULL,
-  not_made = character(0)
+  not_made = character(0),
+  correlation_plot = NULL
 )
 }
 \arguments{
@@ -40,6 +41,9 @@ copied and read into the workbook; the others stay on disk and are listed in the
 
 \item{not_made}{Character vector of display-name prefixes of files this analysis was not asked to make: one that is
 not there is logged as not made and is not a failure. None by default.}
+
+\item{correlation_plot}{The correlation filter's figure to copy (proteomics). NULL takes the one in the current
+run's folder when there is one; \code{character(0)} copies none; a path that does not exist is reported as not copied.}
 }
 \value{
 Invisible list of failed copies for error handling. With \code{enrichment_files} and at least one file of the
