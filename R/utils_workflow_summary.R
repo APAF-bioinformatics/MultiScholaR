@@ -358,16 +358,22 @@ setAsideWorkflowDaFiles <- function(shown, workflowData, omicType, paths) {
         file.path("publication_graphs", basename(dirname(files)), basename(files)))
     aside <- setAsideOmicsSessionFiles(stats::setNames(labels, files), paths$source_dir, prefix = "set_aside_before_copy_")
     listed <- tryCatch({
-        writeLines(files, file.path(aside$folder, "moved_files.txt"))
+        writeWorkflowSummaryMovedList(files, file.path(aside$folder, "moved_files.txt"))
         TRUE
     }, error = function(e) FALSE, warning = function(w) FALSE)
     if (!listed) {
+        # a part-written list would keep the folder after the files are put back
+        unlink(path.expand(as.character(file.path(aside$folder, "moved_files.txt"))), expand = FALSE)
         aside$rollback()
         cli::cli_abort("the list of the moved files could not be written in {.file {aside$folder}}",
             class = "saved_entity_write")
     }
     list(folder = aside$folder, count = length(files))
 }
+
+#' Write the list of the moved files.
+#' @noRd
+writeWorkflowSummaryMovedList <- function(files, path) writeLines(files, path)
 
 #' The files refusal's text: the folder that holds every listed file, and up to three of them relative to it.
 #' @param files Paths.
