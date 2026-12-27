@@ -1,0 +1,35 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix95-stopgap",
+ "package_commit": "95deb296711ebd26cd44b54625273891eca5680b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-undo.R",
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-property.R",
+  "test-workflow-integration-input.R",
+  "test-integration-input-lipid-metab.R",
+  "test-integration-input-transcriptomics.R",
+  "test-kit264-trx-export-current.R",
+  "test-trx-norm-module.R",
+  "test-kit316-ruv-diagnostics.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
