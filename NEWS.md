@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * Installed application, lipidomics and metabolomics: running the normalisation and the correlation filter again with the same settings no longer leaves Export, Differential abundance and Save refused as if the table were not the last normalisation's.
+* DRAFT WORDING FOR THE OWNER. After a step that fails: lipidomics, metabolomics and RNA-seq say a failed figure step did not save its figures (not its result); the proteomics correlation filter's refusal no longer says the Quality Control table changed when a run only did not finish; RUV-III covariates saved before a failure keep the Normalisation mark; and a proteomics correlation filter that changed the table and then failed sets the later steps back.
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Design page: an empty, non-whole or below-1 replicate number is now refused by Assign and by Technical Replicates, with nothing changed. Before, proteomics and RNA-seq designs could be saved with samples that had no replicate number.
