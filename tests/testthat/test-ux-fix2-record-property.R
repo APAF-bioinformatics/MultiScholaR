@@ -21,19 +21,40 @@ propertyModel <- function(owner) {
     model$same <- list()
     model$norm <- character()
     model$state <- list()
+    # The state names saved since the design: a step pressed in this project.
+    model$pressed <- character()
     # The project may open with steps already done: they all made its table.
     history <- setdiff(as.character(unlist(owner$getHistory())), "initial")
     model$made[[propertyHead(owner)]] <- vapply(history, function(name) getWorkflowStateReference(owner, name)$entity_id, "",
         USE.NAMES = FALSE)
     for (name in history) model$state[[getWorkflowStateReference(owner, name)$entity_id]] <- name
+    model$pressed <- history
     model
 }
 # `state[[table]]`, the state name it was saved under: the step a report would speak of.
 propertyAdd <- function(model, table, input, state) {
     model$made[[table]] <- c(model$made[[input]], table)
     model$state[[table]] <- state
+    model$pressed <- union(model$pressed, state)
 }
 propertyName <- function(model, table) model$same[[table]] %||% table
+
+# The quality-control steps that change values, as the test knows them.
+propertySteps <- function(owner) {
+    if (grepl("^trx_", owner$current_state)) {
+        return(c("trx_expression_filtered", "trx_duplicates_resolved", "trx_samples_removed"))
+    }
+    paste0(sub("_.*$", "", owner$current_state), c("_intensity_filtered", "_duplicates_resolved", "_samples_removed"))
+}
+
+# What a report would say of each step: `applied` TRUE, FALSE or NA (not recorded).
+propertySaid <- function(owner) {
+    folder <- withr::local_tempdir()
+    writeWorkflowAnalysisRecord(owner, file.path(folder, "analysis_record.json"))
+    facts <- reportStepFacts(folder)
+    stats::setNames(vapply(propertySteps(owner), function(step) reportStep(facts, step)$applied, logical(1)),
+        propertySteps(owner))
+}
 
 propertyCheck <- function(owner, model, done) {
     head <- propertyHead(owner)
@@ -42,13 +63,18 @@ propertyCheck <- function(owner, model, done) {
     made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
     undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
     expect_identical(undone, character(), info = paste(done, collapse = " "))
-    # A step with no listed state of its name would be called not applied by a report: then the sentence on steps no
-    # longer recorded is there. It is never there when every table that made the head is listed. "Finalize QC" only
-    # copies a table: no report says it was not applied.
-    note <- buildWorkflowAnalysisRecord(owner)$quality_control_note
-    unnamed <- setdiff(unlist(model$state[model$made[[head]]]), c(vapply(steps, function(step) step$state, ""), "initial"))
-    if (length(grep("_qc_complete$", unnamed, invert = TRUE))) expect_false(is.null(note), info = paste(done, collapse = " "))
-    if (!length(setdiff(made, listed))) expect_null(note, info = paste(done, collapse = " "))
+    # A step that made the table is said applied or not recorded, with the sentence; one never pressed is said not
+    # applied. A step pressed and truly undone may read not recorded where the line stops early.
+    record <- buildWorkflowAnalysisRecord(owner)
+    said <- propertySaid(owner)
+    used <- unlist(model$state[model$made[[head]]])
+    info <- paste(done, collapse = " ")
+    for (step in names(said)) {
+        if (step %in% used) expect_false(isFALSE(said[[step]]), info = paste(info, step))
+        if (!step %in% model$pressed) expect_false(said[[step]] %in% c(TRUE, NA), info = paste(info, step))
+    }
+    note <- record$quality_control_note
+    if (anyNA(said)) expect_identical(note, reportEarlierStepsNote(), info = info) else expect_null(note, info = info)
     if (!grepl("_(correlation_filtered|norm_complete|ruvs)$", owner$current_state)) return(invisible())
     missing <- setdiff(vapply(intersect(model$made[[head]], model$norm), function(table) propertyName(model, table), ""),
         listed)
@@ -88,7 +114,8 @@ propertyAct <- function(project, model, action, app = TRUE) {
     }
     store <- function(operation, state) commitWorkflowOmicsStoreStep(owner, paste0(prefix, "_", operation),
         paste0(prefix, "_", state), config, state)
-    before_run <- c("raw_data_s4", "intensity_filtered", "duplicates_resolved", "qc_complete", "reset")
+    before_run <- c("raw_data_s4", "intensity_filtered", "duplicates_resolved", "samples_removed", "qc_complete",
+        "reset")
     normalised <- c("normalized", "ruv_corrected")
     filter <- c(I = "intensity_filtered")
     if (app && action %in% names(filter) && at %in% before_run &&
@@ -109,6 +136,11 @@ propertyAct <- function(project, model, action, app = TRUE) {
             ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config,
             hydrate = FALSE), TRUE) else return(FALSE),
         C = if (at %in% normalised) commit(step("Correlation", "group", 0.5, config, hydrate = FALSE), TRUE) else return(FALSE),
+        M = if (at %in% before_run) {
+            sample <- project$object@design_matrix[[project$object@sample_id]][[1L]]
+            commit(runWorkflowOmicsReferenceSampleRemoval(omicGuiConfig(project$omic)$binding$binding, owner,
+                sample, config))
+        } else return(FALSE),
         S = if (at %in% normalised) commit(store("norm_complete", "norm_complete")) else return(FALSE),
         A = if (at %in% c("correlation_filtered", "norm_complete")) {
             input <- propertyHead(owner)
@@ -133,6 +165,8 @@ propertyAct <- function(project, model, action, app = TRUE) {
                 cutOmicsDesignHistory(owner, state)
             })
             model$made[[propertyHead(owner)]] <- propertyHead(owner)
+            model$state[[propertyHead(owner)]] <- state
+            model$pressed <- state
             model$start <- NULL
         })
     TRUE
@@ -193,64 +227,150 @@ for (omic in c("lipidomics", "metabolomics")) {
 
 # Transcriptomics' own steps: the expression filter, Duplicate Genes, Finalize QC, a normalisation run, Reset, Undo and a design save.
 trxSequences <- c(propertySplit(c("T Z E F E F T", "T Z F E F T U U T", "T Z E F U U T X E F T", "D F D U T",
-    "E F D F T Z D T U")),
+    "E F D F T Z D T U", "D F D U F T", "E D F D U F", "F D F", "D F F", "D U F", "E D M F T")),
     propertySequences(c("E", "D", "F", "T", "Z", "U", "X"), 2L, 30L))
+
+# One action of the transcriptomics pages, or nothing where the page would not offer it (FALSE).
+trxAct <- function(project, data, model, object, action) {
+    owner <- project$owner
+    borrowed <- propertyEnv$borrowed
+    at <- owner$current_state
+    input <- propertyHead(owner)
+    if (action == "E" && propertyRefused(owner, "transcriptomics", "trx_expression_filtered")) return(FALSE)
+    isTRUE(switch(action,
+        M = , E = , D = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_duplicates_resolved",
+            "trx_samples_removed", "trx_qc_complete", "trx_reset")) {
+            lineQuiet(switch(action,
+                E = runTrxReferenceExpressionFilter(owner, list()),
+                D = runWorkflowOmicsReferenceStep(owner,
+                    omicsDuplicateResolutionStep(transcriptomicsDeclarationBinding), list()),
+                M = runWorkflowOmicsReferenceSampleRemoval(transcriptomicsDeclarationBinding, owner,
+                    object@design_matrix[[object@sample_id]][[1L]], list()),
+                F = commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete")))
+            propertyAdd(model, propertyHead(owner), input, owner$current_state)
+            TRUE
+        },
+        T = if (!identical(at, "trx_ruvs")) {
+            borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+            start <- shiny::isolate(data$post_filter_obj)$entity_id
+            propertyAdd(model, propertyHead(owner), start, owner$current_state)
+            model$norm <- c(model$norm, propertyHead(owner))
+            TRUE
+        },
+        Z = if (!is.null(shiny::isolate(data$post_filter_obj)) && !identical(at, "trx_reset") &&
+            omicNormResetStartHeld(owner, shiny::isolate(data$post_filter_obj))) {
+            start <- shiny::isolate(data$post_filter_obj)$entity_id
+            kit172Quiet(shiny::isolate(resetTrxNormalisation(owner, data, project$workflow$config_list,
+                function(...) NULL, function(...) NULL, function(...) NULL)))
+            model$made[[propertyHead(owner)]] <- model$made[[start]]
+            TRUE
+        },
+        U = if (!is.null(lineUndo(owner, "transcriptomics"))) TRUE,
+        X = {
+            lineQuiet({
+                owner$saveState("trx_raw_data_s4", object, list(), "Design saved again")
+                cutOmicsDesignHistory(owner, "trx_raw_data_s4")
+            })
+            model$made[[propertyHead(owner)]] <- propertyHead(owner)
+            model$state[[propertyHead(owner)]] <- "trx_raw_data_s4"
+            model$pressed <- "trx_raw_data_s4"
+            shiny::isolate(data$post_filter_obj <- NULL)
+            TRUE
+        }))
+}
+
+trxProject <- function(env = parent.frame()) {
+    project <- module_ci_trx_project(module_ci_trx_corpus(), env = env)
+    project$object <- withWorkflowStateScope(project$owner, function() project$owner$getState("trx_raw_data_s4"))
+    project
+}
 
 test_that("transcriptomics: no sequence of actions records a step that did not make the table", {
     skip_if_not_installed("edgeR")
-    corpus <- module_ci_trx_corpus()
-    borrowed <- propertyEnv$borrowed
     for (actions in trxSequences) {
-        project <- module_ci_trx_project(corpus)
-        owner <- project$owner
+        project <- trxProject()
         data <- omicNormReactiveState()
-        model <- propertyModel(owner)
-        object <- withWorkflowStateScope(owner, function() owner$getState("trx_raw_data_s4"))
+        model <- propertyModel(project$owner)
         done <- character()
         for (action in actions) {
-            at <- owner$current_state
-            input <- propertyHead(owner)
-            if (action == "E" && propertyRefused(owner, "transcriptomics", "trx_expression_filtered")) next
-            ran <- switch(action,
-                E = , D = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_duplicates_resolved",
-                    "trx_qc_complete", "trx_reset")) {
-                    lineQuiet(switch(action,
-                        E = runTrxReferenceExpressionFilter(owner, list()),
-                        D = runWorkflowOmicsReferenceStep(owner,
-                            omicsDuplicateResolutionStep(transcriptomicsDeclarationBinding), list()),
-                        F = commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete")))
-                    propertyAdd(model, propertyHead(owner), input, owner$current_state)
-                    TRUE
-                },
-                T = if (!identical(at, "trx_ruvs")) {
-                    borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
-                    start <- shiny::isolate(data$post_filter_obj)$entity_id
-                    propertyAdd(model, propertyHead(owner), start, owner$current_state)
-                    model$norm <- c(model$norm, propertyHead(owner))
-                    TRUE
-                },
-                Z = if (!is.null(shiny::isolate(data$post_filter_obj)) && !identical(at, "trx_reset") &&
-                    omicNormResetStartHeld(owner, shiny::isolate(data$post_filter_obj))) {
-                    start <- shiny::isolate(data$post_filter_obj)$entity_id
-                    kit172Quiet(shiny::isolate(resetTrxNormalisation(owner, data, project$workflow$config_list,
-                        function(...) NULL, function(...) NULL, function(...) NULL)))
-                    model$made[[propertyHead(owner)]] <- model$made[[start]]
-                    TRUE
-                },
-                U = if (!is.null(lineUndo(owner, "transcriptomics"))) TRUE,
-                X = {
-                    lineQuiet({
-                        owner$saveState("trx_raw_data_s4", object, list(), "Design saved again")
-                        cutOmicsDesignHistory(owner, "trx_raw_data_s4")
-                    })
-                    model$made[[propertyHead(owner)]] <- propertyHead(owner)
-                    shiny::isolate(data$post_filter_obj <- NULL)
-                    TRUE
-                })
-            if (!isTRUE(ran)) next
+            if (!trxAct(project, data, model, project$object, action)) next
             done <- c(done, action)
-            propertyCheck(owner, model, done)
+            propertyCheck(project$owner, model, done)
             if (length(done) >= 10L) break
         }
     }
 })
+
+# What a report says after named presses: TRUE applied, FALSE not applied, NA not recorded (with the sentence).
+reportCases <- list(
+    list(actions = "D F D U F", said = c(intensity = FALSE, duplicates = NA)),
+    list(actions = "F D F", said = c(intensity = FALSE, duplicates = TRUE)),
+    list(actions = "D F F", said = c(intensity = FALSE, duplicates = TRUE)),
+    list(actions = "D U F", said = c(intensity = FALSE, duplicates = FALSE)),
+    list(actions = "I D M F", said = c(intensity = TRUE, duplicates = TRUE)))
+
+reportCaseCheck <- function(owner, said, info) {
+    record <- buildWorkflowAnalysisRecord(owner)
+    found <- propertySaid(owner)
+    expect_identical(unname(found[1:2]), unname(said), info = info)
+    if (anyNA(said)) expect_identical(record$quality_control_note, reportEarlierStepsNote(), info = info) else
+        expect_null(record$quality_control_note, info = info)
+}
+
+# `rows` FALSE: the design is saved again on the resolved table, so "Resolve Duplicates" removes no row.
+for (omic in c("lipidomics", "metabolomics")) {
+    for (rows in c(TRUE, FALSE)) {
+        for (case in reportCases[if (rows) seq_along(reportCases) else 1:2]) {
+            test_that(sprintf("%s, duplicate rows %s: what a report says after %s", omic, rows, case$actions), {
+                skip_if_not(workflowOwnerCapable())
+                project <- propertyProject(omic)
+                model <- propertyModel(project$owner)
+                if (!rows) {
+                    expect_true(propertyAct(project, model, "D"))
+                    project$object <- withWorkflowStateScope(project$owner,
+                        function() project$owner$getState(paste0(project$prefix, "_duplicates_resolved")))
+                    expect_true(propertyAct(project, model, "X"))
+                }
+                done <- character()
+                for (action in propertySplit(case$actions)[[1L]]) {
+                    expect_true(propertyAct(project, model, action), info = action)
+                    done <- c(done, action)
+                    propertyCheck(project$owner, model, done)
+                }
+                reportCaseCheck(project$owner, case$said, case$actions)
+            })
+        }
+    }
+}
+
+for (rows in c(TRUE, FALSE)) {
+    for (case in list(list(actions = "D F D U F", said = c(expression = FALSE, duplicates = NA)),
+        list(actions = "F D F", said = c(expression = FALSE, duplicates = TRUE)),
+        list(actions = "D F F", said = c(expression = FALSE, duplicates = TRUE)),
+        list(actions = "D U F", said = c(expression = FALSE, duplicates = FALSE)),
+        list(actions = "E D M F", said = c(expression = TRUE, duplicates = TRUE)),
+        list(actions = "E D F D U F", said = c(expression = TRUE, duplicates = NA)))[if (rows) 1:6 else 1:2]) {
+        test_that(sprintf("transcriptomics, duplicate rows %s: what a report says after %s", rows, case$actions), {
+            skip_if_not_installed("edgeR")
+            project <- trxProject()
+            data <- omicNormReactiveState()
+            model <- propertyModel(project$owner)
+            object <- project$object
+            done <- character()
+            if (!rows) {
+                expect_true(trxAct(project, data, model, object, "D"))
+                object <- withWorkflowStateScope(project$owner,
+                    function() project$owner$getState("trx_duplicates_resolved"))
+                expect_true(trxAct(project, data, model, object, "X"))
+            }
+            # The project opens with the expression filter and Finalize QC done: a design save starts again.
+            expect_true(trxAct(project, data, model, object, "X"))
+            for (action in propertySplit(case$actions)[[1L]]) {
+                expect_true(trxAct(project, data, model, object, action), info = action)
+                done <- c(done, action)
+                propertyCheck(project$owner, model, done)
+            }
+            reportCaseCheck(project$owner, case$said, case$actions)
+        })
+    }
+}
