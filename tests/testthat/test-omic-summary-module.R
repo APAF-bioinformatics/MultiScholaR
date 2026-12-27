@@ -1019,6 +1019,10 @@ omicSummaryW1Case <- function(case) {
     captures
 }
 
+# Declared edit (retest item E3): lipid_required_missing, metab_required_missing, prot_stale and prot_github_fallback
+# never press Save, so their captures now say the arguments are not saved.
+# Declared edit (audit N4): the study_parameters.txt written in that case says in its note that Save was not pressed,
+# so the two *_required_missing hashes of that file changed (the old note gives the old hashes).
 # The frozen captures, per case (the dump's entries, pasted).
 # OMIC_SUMMARY_FROZEN_START
 omicSummaryW1Frozen <- list()
@@ -1253,7 +1257,7 @@ omicSummaryW1Frozen[["lipid_main"]] <- list(
             `integration/lipidomics/samples.parquet` = "<present>",
             `integration/lipidomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "151 lines 09ab17d2c1885369",
+        study_parameters = "151 lines 28721b62a2e9aec7",
         integration = c(
             lipidomics = "<present>",
             lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
@@ -1304,7 +1308,7 @@ omicSummaryW1Frozen[["lipid_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT> holds differential analysis files that no differential analysis of this session made (da_output/de_negmode_lipids_groupKO-groupWT_long_annot.xlsx, da_output/de_posmode_lipids_groupKO-groupWT_long_annot.xlsx, publication_graphs/NumSigDeMolecules/lipids_num_sig_de_molecules.tab): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full lipidomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: lipidomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -1333,7 +1337,7 @@ omicSummaryW1Frozen[["lipid_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT> holds differential analysis files that no differential analysis of this session made (da_output/de_negmode_lipids_groupKO-groupWT_long_annot.xlsx, da_output/de_posmode_lipids_groupKO-groupWT_long_annot.xlsx, publication_graphs/NumSigDeMolecules/lipids_num_sig_de_molecules.tab): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full lipidomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: lipidomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -1355,7 +1359,7 @@ omicSummaryW1Frozen[["lipid_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT> holds differential analysis files that no differential analysis of this session made (da_output/de_negmode_lipids_groupKO-groupWT_long_annot.xlsx, da_output/de_posmode_lipids_groupKO-groupWT_long_annot.xlsx, publication_graphs/NumSigDeMolecules/lipids_num_sig_de_molecules.tab): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full lipidomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: lipidomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -1430,7 +1434,7 @@ omicSummaryW1Frozen[["lipid_variants"]] <- list(
             `integration/lipidomics/matrix_lipidomics_LCMS_Pos.parquet` = "<present>",
             `integration/lipidomics/samples.parquet` = "<present>",
             `integration/lipidomics_kit108_final_s4.RDS` = "<present>"),
-        study_parameters = "151 lines 09ab17d2c1885369",
+        study_parameters = "151 lines 28721b62a2e9aec7",
         integration = c(
             lipidomics = "<present>",
             lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
@@ -1509,16 +1513,16 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = c(
             "copyToResultsSummary(omic_type=lipidomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
-            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | DA Heatmaps | Num Sig DE Molecules"),
+            "  copyToResultsSummary returned: Contrasts Table | Design Matrix"),
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_lipidomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
-        study_parameters = "7 lines 54f68b59e9e2c5dc",
+        study_parameters = "7 lines e9bea6c0edeabf01",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -1534,7 +1538,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
         progress = character(0),
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = character(0),
         global = c(before = "the session's", after = "the session's"),
         files = "<unchanged>",
@@ -1681,7 +1685,7 @@ omicSummaryW1Frozen[["lipid_managed"]] <- list(
             `integration/lipidomics/samples.parquet` = "<present>",
             `integration/lipidomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "151 lines 09ab17d2c1885369",
+        study_parameters = "151 lines 28721b62a2e9aec7",
         integration = c(
             lipidomics = "<present>",
             lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
@@ -1690,7 +1694,7 @@ omicSummaryW1Frozen[["lipid_managed"]] <- list(
     export = list(
         outputs = c("export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full lipidomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: lipidomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -1993,7 +1997,7 @@ omicSummaryW1Frozen[["metab_main"]] <- list(
             `integration/metabolomics/samples.parquet` = "<present>",
             `integration/metabolomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "120 lines 7754627448a8e334",
+        study_parameters = "120 lines b00b1c269dd8ea3f",
         integration = c(
             metabolomics = "<present>",
             metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
@@ -2044,7 +2048,7 @@ omicSummaryW1Frozen[["metab_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx, de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full metabolomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: metabolomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -2074,7 +2078,7 @@ omicSummaryW1Frozen[["metab_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx, de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full metabolomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: metabolomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -2096,7 +2100,7 @@ omicSummaryW1Frozen[["metab_main"]] <- list(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
             copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx, de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full metabolomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: metabolomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -2173,7 +2177,7 @@ omicSummaryW1Frozen[["metab_variants"]] <- list(
             `integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet` = "<present>",
             `integration/metabolomics/samples.parquet` = "<present>",
             `integration/metabolomics_kit108_final_s4.RDS` = "<present>"),
-        study_parameters = "120 lines 7754627448a8e334",
+        study_parameters = "120 lines b00b1c269dd8ea3f",
         integration = c(
             metabolomics = "<present>",
             metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
@@ -2252,16 +2256,16 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = c(
             "copyToResultsSummary(omic_type=metabolomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
-            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Composite QC (PNG) | DA Heatmaps"),
+            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Composite QC (PNG)"),
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_metabolomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
-        study_parameters = "7 lines b454092b567d4211",
+        study_parameters = "7 lines 9bb6315f11b8cfd6",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -2277,7 +2281,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
         progress = character(0),
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = character(0),
         global = c(before = "the session's", after = "the session's"),
         files = "<unchanged>",
@@ -2426,7 +2430,7 @@ omicSummaryW1Frozen[["metab_managed"]] <- list(
             `integration/metabolomics/samples.parquet` = "<present>",
             `integration/metabolomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "120 lines 7754627448a8e334",
+        study_parameters = "120 lines b00b1c269dd8ea3f",
         integration = c(
             metabolomics = "<present>",
             metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
@@ -2435,7 +2439,7 @@ omicSummaryW1Frozen[["metab_managed"]] <- list(
     export = list(
         outputs = c("export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Normalized Data' on the Normalization tab; then open this project, go to 'Differential Analysis' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full metabolomics analysis workflow with normalization and DA \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: metabolomics_kit108_final_s4.RDS \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -2473,7 +2477,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             ruviii_status = "Not run yet.",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = "summary-experiment_label: <same> -> kit108",
         progress = character(0),
         reactive_values = c(
@@ -2602,7 +2606,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         files = c(
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        study_parameters = "52 lines 567a2a1d2234641c",
+        study_parameters = "52 lines 42a66bb5134d92c3",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -2694,7 +2698,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             `integration/transcriptomics/removed_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/samples.parquet` = "<present>",
             `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7"),
-        study_parameters = "55 lines 67ddcada71720c58",
+        study_parameters = "55 lines b2843ede0c0b0f9b",
         integration = c(
             transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",
@@ -2790,7 +2794,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/scripts/transcriptomics/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.",
+            export_state_status = "Session state saved to: <ROOT>/scripts/transcriptomics/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
             report_ready = "<error> unused arguments (self, name)",
             ruviii_before_after = "<plot> alt=RUVIII before and after",
             ruviii_m_ui = "<ui> 5d98fe33573738829c0a2c006b2fcead8960bd2b361da4b80f68048eed9a89f4",
@@ -2832,7 +2836,7 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
             ruviii_status = "Not run yet.",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = "summary-experiment_label: <same> -> kit108",
         progress = character(0),
         reactive_values = c(
@@ -2973,7 +2977,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+            "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
@@ -3152,7 +3156,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7",
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        study_parameters = "55 lines 67ddcada71720c58",
+        study_parameters = "55 lines b2843ede0c0b0f9b",
         integration = c(
             transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",
@@ -3440,7 +3444,7 @@ omicSummaryW1Frozen[["prot_route_dia"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/DIANN_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -3594,7 +3598,7 @@ omicSummaryW1Frozen[["prot_route_dia_limpa"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/DIANN_limpa_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -3748,7 +3752,7 @@ omicSummaryW1Frozen[["prot_route_tmt"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -3902,7 +3906,7 @@ omicSummaryW1Frozen[["prot_route_lfq"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/LFQ_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -3934,7 +3938,7 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = "[message 5 -] Publication files copied",
         updates = "session_summary-experiment_label: <same> -> kit108",
@@ -3989,7 +3993,7 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>", report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = c(
             "[message 5 -] A copy of the TMT_report.rmd report template was added to your project.",
@@ -4018,9 +4022,9 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = "[message 5 -] Session state exported to: <ROOT>/source/session_state_<DATE>.RDS",
         updates = character(0),
@@ -4109,18 +4113,18 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "99 lines b3f6e9373ddd1595",
+        study_parameters = "99 lines bc1cf8c572997ef3",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "Templates: DIA-NN [OK], DIA-NN limpa [OK], TMT [OK], LFQ [OK]"),
-        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
         updates = character(0),
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
@@ -4136,7 +4140,7 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
     report = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "Templates: DIA-NN [OK], DIA-NN limpa [OK], TMT [OK], LFQ [OK]"),
@@ -4157,8 +4161,8 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
         outputs = c(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "Templates: DIA-NN [OK], DIA-NN limpa [OK], TMT [OK], LFQ [OK]"),
@@ -4185,8 +4189,8 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
         outputs = c(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "Templates: DIA-NN [OK], DIA-NN limpa [OK], TMT [OK], LFQ [OK]"),
@@ -4207,8 +4211,8 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
         outputs = c(
             "copy_status", "export_state_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
-            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To continue from the normalised data later, press 'Export Filtered Data Session' on the Normalization tab; then open this project, go to 'Differential Expression' and press 'Load Filtered Session'. The differential analysis must then be run again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "Templates: DIA-NN [OK], DIA-NN limpa [OK], TMT [OK], LFQ [OK]"),
@@ -4287,18 +4291,18 @@ omicSummaryW1Frozen[["prot_owner_variants"]] <- list(
             `integration/proteomics/integration_input.json` = "<present>",
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>"),
-        study_parameters = "99 lines b3f6e9373ddd1595",
+        study_parameters = "99 lines bc1cf8c572997ef3",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy_gate_refuses = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
         updates = character(0),
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
@@ -4314,11 +4318,11 @@ omicSummaryW1Frozen[["prot_owner_variants"]] <- list(
     copy = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+        notes = "[error 10 -] Copy error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
         updates = character(0),
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
@@ -4334,7 +4338,7 @@ omicSummaryW1Frozen[["prot_owner_variants"]] <- list(
     report_bundle_fails = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: The results folder <ROOT>/da_output holds differential analysis files that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): they are from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save Workflow Arguments' before copying or generating the report.",
+            copy_status = "Error: The results folder <ROOT>/da_output holds a differential analysis file that no differential analysis of this session made (da_groupB-groupA_long_annot.xlsx): it is from an earlier session, an opened session file, or a contrast the last analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press 'Save Workflow Arguments' before copying or generating the report.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Study parameters created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nFile: <ROOT>/source/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -4398,7 +4402,7 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = c(
             "[message 5 -] Saved Integration input", "[message 5 -] Study parameters saved successfully",
-            "[warning NULL -] The session file was not updated: no session has been exported from the Normalisation tab since this project was opened or the application started (a peptide checkpoint does not count). The study parameters, the analysis record and the integration input were saved. To save a session file you can reopen later, press 'Export Filtered Data Session' in the Normalisation tab, then save again."),
+            "[warning NULL -] The session file was not updated by this save. The study parameters, the analysis record and the integration input were saved. 'Copy to Publication Directory' makes the session file, and names it on the page if it cannot."),
         updates = character(0),
         progress = character(0),
         reactive_values = c(
@@ -4414,7 +4418,7 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "99 lines b3f6e9373ddd1595",
+        study_parameters = "99 lines bc1cf8c572997ef3",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)))
@@ -4425,7 +4429,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[message 5 -] Publication files copied",
         updates = "session_summary-experiment_label: <same> -> kit108",
@@ -4480,7 +4484,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[error 10 -] Template retrieval failed: kit108 download double: offline",
         updates = character(0),
@@ -4506,12 +4510,33 @@ omicSummaryW1Selected <- if (nzchar(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES")))
     intersect(strsplit(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES"), ",", fixed = TRUE)[[1L]], omicSummaryW1Cases)
 } else omicSummaryW1Cases
 
+# One text differs from the frozen captures since: a report refused after a copy that stopped now gives that copy's
+# reason, where it asked for a copy. The reason is the frozen copy step's own "Copy error:" notice; nothing else of the
+# captures changes. Declared edit (retest item B): the refusal also says to press Copy again.
+omicSummaryW1RefusedReport <- function(frozen) {
+    asked <- paste("[warning 5 -] Please copy the results to the publication directory before generating the report",
+        "(Copy to Publication Directory).")
+    stopped <- NULL
+    for (step in names(frozen)) {
+        notes <- frozen[[step]]$notes
+        error <- grep("Copy error: ", notes, fixed = TRUE, value = TRUE)
+        if (length(error)) stopped <- sub("^.*?Copy error: ", "", error[[1L]], perl = TRUE)
+        if (any(grepl("Publication files copied", notes, fixed = TRUE))) stopped <- NULL
+        if (!is.null(stopped) && asked %in% notes) {
+            frozen[[step]]$notes[notes == asked] <- paste("[warning 10 -] The report was not made: the last copy to the",
+                "publication directory stopped. Reason:", sub("([^.!?])$", "\\1.", trimws(stopped)),
+                "Then press 'Copy to Publication Directory' again before generating the report.")
+        }
+    }
+    frozen
+}
+
 for (case in omicSummaryW1Selected) {
     local({
         name <- case
         test_that(sprintf("(b) %s: the outputs, notifications, progress, reactive values, calls, global and files of each step are today's", name), {
             actual <- omicSummaryW1Case(name)
-            expected <- omicSummaryW1Frozen[[name]]
+            expected <- omicSummaryW1RefusedReport(omicSummaryW1Frozen[[name]])
             expect_named(actual, names(expected))
             for (step in names(expected)) {
                 expect_named(actual[[step]], names(expected[[step]]), info = paste(name, step))

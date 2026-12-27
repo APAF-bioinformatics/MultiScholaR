@@ -188,3 +188,23 @@ test_that("KIT-136: with RUV off (design none) the TMM logCPM is written, normal
     expect_identical(worker$views, input$views)
     expect_identical(worker$samples, input$samples)
 })
+
+test_that("UX G1-30: the transcriptomics input names the sample it left out because of its sample type", {
+    skipWithoutTrxDeclReference()
+    reference <- trxDeclReference("trx_edge_12")
+    design <- as.data.frame(vroom::vroom(file.path(reference$dir, "design_matrix.tab"), show_col_types = FALSE))
+    pooled <- as.character(design$Run)[[nrow(design)]]
+    design$sample_role <- ifelse(design$Run == pooled, "pooled", "sample")
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir, design = design)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    integrationTrxQuiet({
+        runTrxReferenceExpressionFilter(fixture$owner, list())
+        commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete")
+        runTrxReferenceRuvs(fixture$owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))
+    })
+    input <- readIntegrationInput(integrationTrxSave(fixture, withr::local_tempdir())$dir)
+    expect_false(pooled %in% input$samples$Run)
+    left <- input$manifest$left_out_samples
+    expect_identical(vapply(left, function(x) paste(x$run, x$sample_type), ""), paste(pooled, "pooled"))
+    expect_true(all(nzchar(vapply(left, function(x) x$biological_sample, ""))))
+})

@@ -1,0 +1,13 @@
+# UX audit, round two, lane "shell": each journey of the e2e file runs to its report, then every tab of the
+# omic's page is measured (helper-ux-fix2-scan.R).
+
+test_that("contrast and keyboard on every tab of a finished analysis: test-e2e-proteomics-dia.R", {
+  skip_if_no_e2e_browser()
+  driver <- e2e_new_app_driver("ux-fix2-shell-pages-dia", launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+  withr::defer(driver$stop())
+  run <- uxf2Journeys("test-e2e-proteomics-dia.R", driver, environment())
+  run("E2E-004", "dia")
+  result <- uxf3Scan(driver, "proteomics")
+  expect_gte(result$pages, 5L)
+  expect_identical(result$problems, character())
+})

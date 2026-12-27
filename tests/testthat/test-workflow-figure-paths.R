@@ -110,7 +110,7 @@ test_that("the filtering renderer fails when the device warns and leaves a figur
     device <- grDevices::dev.cur()
     withr::defer(if (device %in% grDevices::dev.list()) grDevices::dev.off(device))
     render <- function(unwritten) {
-        testthat::local_mocked_bindings(ggsave = function(filename, ...) {
+        testthat::local_mocked_bindings(saveFigureFile = function(filename, ...) {
             if (grepl(unwritten, filename)) warning("agg could not write to the given file") else
                 writeLines("figure", filename)
         }, .package = "MultiScholaR")

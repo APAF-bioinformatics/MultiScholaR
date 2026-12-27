@@ -431,7 +431,8 @@ test_that("proteomics DIA scenario helpers dispatch design, QC, normalization, a
         initialized_omics = "proteomics",
         project_dir_keys = c("proteomics", "scripts"),
         workflow_type_per_omic = list(proteomics = "DIA"),
-        step_status_per_omic = list(proteomics = list(setup_import = "complete", quality_control = "complete")),
+        step_status_per_omic = list(proteomics = list(setup_import = "complete", design_matrix = "complete",
+          quality_control = "complete", normalization = "complete")),
         r6_current_state_per_omic = list(proteomics = "protein_replicate_filtered"),
         r6_state_history_per_omic = list(proteomics = c(
           "initial",
@@ -630,4 +631,17 @@ test_that("run_app shinytest2 smoke reaches the home selector when browser depen
 
   e2e_wait_for_selector(driver, "tile-proteomics")
   e2e_assert_no_console_errors(driver)
+})
+
+test_that("an import upload and its process button wait until the import page is connected", {
+  driver <- new_fake_e2e_driver()
+  upload <- tempfile(fileext = ".tsv")
+  writeLines("a\tb", upload)
+  e2e_upload_file(driver, "transcriptomics_workflow-import-assay1_file_std", upload)
+  e2e_click_testid(driver, "trx-import-process")
+  methods <- vapply(driver$.state$calls, `[[`, character(1), "method")
+  waits <- which(methods == "wait_for_js")
+  expect_true(length(waits) >= 2L)
+  expect_lt(waits[1L], match("upload_file", methods))
+  expect_lt(waits[2L], match("click", methods))
 })

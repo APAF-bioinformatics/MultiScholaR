@@ -94,6 +94,7 @@ test_that("app server test_state_digest refreshes nested workflow state in test 
     list(
       setup_shiny_logger = function() invisible(NULL),
       setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
+        dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
         list(
           proteomics = list(
             base_dir = file.path(base_dir, "proteomics"),
@@ -176,7 +177,8 @@ test_that("app server preserves setup flow, dynamic tabs, and watchdog module wi
         captured$logger_initialized <- TRUE
         invisible(NULL)
       },
-      log_messages = function() "log line 1\nlog line 2",
+      # Read and written, as the reactive value it stands for: the server empties the log when it starts.
+      log_messages = function(value) if (missing(value)) "log line 1\nlog line 2" else invisible(NULL),
       setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
         captured$setup_calls[[length(captured$setup_calls) + 1L]] <- list(
           base_dir = base_dir,
@@ -188,6 +190,7 @@ test_that("app server preserves setup flow, dynamic tabs, and watchdog module wi
 
         result <- list()
         for (omic in omic_types) {
+          dir.create(file.path(base_dir, "results", omic), recursive = TRUE, showWarnings = FALSE)
           result[[omic]] <- list(
             base_dir = file.path(base_dir, omic),
             source_dir = file.path(base_dir, "scripts", omic),

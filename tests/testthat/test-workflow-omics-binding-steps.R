@@ -201,6 +201,16 @@ kit095WithoutTranscriptomics <- function(current, expected) {
         testthat::expect_identical(stripped$records[[omic]]$steps[[at]]$variant, "partitioned", info = step)
         stripped$records[[omic]]$steps[[at]]$variant <- "whole"
     }
+    # S-5 (2026-12-24): the ITSD step's record names the search rule; checked, then taken out.
+    for (omic in names(kit100)) {
+        at <- which(vapply(stripped$records[[omic]]$steps, function(s) grepl("itsd_normalisation", s$operation, fixed = TRUE),
+            logical(1)))
+        testthat::expect_length(at, 1L)
+        parameters <- stripped$records[[omic]]$steps[[at]]$parameters
+        search <- vapply(parameters, function(p) identical(p$name, "itsd_search"), logical(1))
+        testthat::expect_identical(sum(search), 1L, info = omic)
+        stripped$records[[omic]]$steps[[at]]$parameters <- parameters[!search]
+    }
     stripped
 }
 

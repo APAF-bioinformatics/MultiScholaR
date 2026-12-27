@@ -1495,7 +1495,7 @@ test_that("buildProtEnrichProcessEnrichmentsArgs reuses one shared argument bund
     daResultsForEnrichment = da_results,
     organismTaxid = "9606",
     upCutoff = 1,
-    downCutoff = -1,
+    downCutoff = 1,
     qCutoff = 0.05,
     pathwayDir = "/tmp/pathways",
     goAnnotations = go_annotations,

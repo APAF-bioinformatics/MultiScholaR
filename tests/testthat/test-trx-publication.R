@@ -188,7 +188,7 @@ test_that("KIT-288 N3: guards: the annotation, its order, the title and the cuto
     expect_identical(rownames(x$inputs$anno), rownames(x$qlf$table))
     expect_identical(colnames(x$inputs$anno), c("GeneName", "DisplaySymbol"))
     expect_identical(x$inputs$anno$GeneName, c("name 3", "name 1", "name 5", "name 2", "name 4"))
-    expect_identical(x$inputs$main, "A_vs_B (RUVs QL-FTest)")
+    expect_identical(x$inputs$main, "A_vs_B (edgeR quasi-likelihood test)")
     expect_identical(c(x$inputs$lfc, x$inputs$fdr), c(1, 0.05))
 })
 

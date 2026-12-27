@@ -39,13 +39,13 @@ test_that("A21 a skipped step is announced as skipped with its reason in plain w
   fasta <- "Protein Accession Cleanup Skipped\n ===\n Proteins remaining: 5\n Reason: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.\n"
   expect_identical(qcSkipNotice("Protein accession cleanup", fasta),
     "Protein accession cleanup was skipped: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.")
-  imputation <- sprintf("Missing Value Imputation Skipped\n ===\n Skip reason: %s.\n", qcSkipReasonText("technical_replicate_column_not_declared"))
+  imputation <- sprintf("Imputation Skipped\n ===\n Skip reason: %s.\n", qcSkipReasonText("technical_replicate_column_not_declared"))
   expect_match(qcSkipNotice("Missing value imputation", imputation), "no technical replicates are marked in the design", fixed = TRUE)
   expect_false(grepl("technical_replicate_column_not_declared", qcSkipNotice("Missing value imputation", imputation)))
   expect_null(qcSkipNotice("Protein accession cleanup", "Protein Accession Cleanup Applied Successfully\n Proteins remaining: 5\n"))
   expect_identical(qcSkipNotice("between-sample normalisation", "Between-Sample Normalisation Skipped (none)\n Method: none\n"),
     "Between-sample normalisation was skipped: the method is None (the default for this route), so the values are carried unchanged.")
-  expect_identical(qcSkipNotice("missing value imputation", "Missing Value Imputation Skipped\n Skip reason: x.\n"),
+  expect_identical(qcSkipNotice("missing value imputation", "Imputation Skipped\n Skip reason: x.\n"),
     "Missing value imputation was skipped: x.")
 })
 
@@ -64,7 +64,9 @@ test_that("A21 the in-process accession cleanup toast says skipped", {
 
 test_that("A22 A23 A24 A25 the filter descriptions state the rule the code applies", {
   replicate <- ux_html(mod_prot_qc_protein_replicate_ui("r"))
-  expect_match(replicate, "Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are kept if they have any value.", fixed = TRUE)
+  # G1-29: the number of groups is the Protein Intensity Filter's "Min Groups Required".
+  expect_match(replicate, "at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)", fixed = TRUE)
+  expect_match(replicate, "Control proteins you supplied are kept if they have any value.", fixed = TRUE)
   expect_false(grepl("only one replicate", replicate, fixed = TRUE))
   expect_match(replicate, "this step runs on one core", fixed = TRUE)
   expect_false(grepl("Number of cores for parallel processing", replicate, fixed = TRUE))

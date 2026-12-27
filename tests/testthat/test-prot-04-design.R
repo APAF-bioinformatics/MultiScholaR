@@ -932,6 +932,7 @@ test_that("runProtDesignBuilderObserverShell shows the processing modal and dele
     experimentPaths = experiment_paths,
     session = session_obj,
     qcTrigger = TRUE,
+    saveRefusal = function(results, experimentPaths) NULL,
     showProcessingModal = function() {
       call_log <<- c(call_log, "modal")
       invisible(NULL)
@@ -1800,7 +1801,7 @@ test_that("registerProtDesignInitialStateSyncObserver wires the initial-state re
     list(
       kind = "bindEvent",
       observer = "observer-registered",
-      eventValues = list("data-table-signal", NULL)
+      eventValues = list("data-table-signal", NULL, FALSE)
     )
   ))
 })
@@ -5392,6 +5393,8 @@ test_that("registerProtDesignImportConfirmationObserver registers the import han
     observeEventFn = function(eventExpr, handlerExpr) {
       event_sub <- substitute(eventExpr)
       handler_sub <- substitute(handlerExpr)
+      # G1-07: the import of another project's saved folder has its own confirm observer, registered first.
+      if (identical(event_sub, quote(input$foreign_design_confirm))) return("observer-registered")
       event_value <- eval(event_sub, parent.frame())
 
       expect_identical(event_value, 1)

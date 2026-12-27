@@ -226,7 +226,7 @@ test_that("MCI-019.6 DA preflight catches lipid formula, contrast, and assay/des
     columnMapping = payload$column_mapping
   )
   expect_false(invalid_formula$valid)
-  expect_true(any(grepl("cannot produce a model matrix", invalid_formula$errors, fixed = TRUE)))
+  expect_true(any(grepl("cannot be used", invalid_formula$errors, fixed = TRUE)))
 
   invalid_contrast <- validateLipidDesignDaPreflight(
     designMatrix = payload$design_matrix,

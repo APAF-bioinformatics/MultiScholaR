@@ -1603,6 +1603,10 @@ test_that("general enrichment scholar plotting helpers preserve export and edge 
     enrichedGoTermBarPlot,
     list(
       filtered_enrich_revigo = heatmap_tbl,
+      saveFigureFile = function(path, plot, ...) {
+        saved_files <<- c(saved_files, path)
+        invisible(path)
+      },
       ggsave = function(plot, filename, width, height) {
         saved_files <<- c(saved_files, filename)
         invisible(filename)

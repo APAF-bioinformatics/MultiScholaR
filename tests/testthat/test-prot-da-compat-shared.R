@@ -290,6 +290,11 @@ test_that("outputDeAnalysisResults preserves artifact routing and interactive wr
         captured$ggsave <- c(captured$ggsave, filename)
         invisible(filename)
       },
+      saveFigureFile = function(path, plot, ...) {
+        captured$ggsave <- c(captured$ggsave, path)
+        invisible(path)
+      },
+      openFigurePdf = function(...) invisible(NULL),
       pdf = function(...) invisible(NULL),
       png = function(...) invisible(NULL),
       dev.off = function(...) invisible(NULL),

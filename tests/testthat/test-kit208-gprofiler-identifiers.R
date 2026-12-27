@@ -204,7 +204,7 @@ test_that("KIT-208 T5: T1's project through g:Profiler sends the names", {
     k208Offline()
     project <- k208Project(withr::local_tempdir(), annotations = k208Annotations())
     # base: 10 calls, each "0,0" (KIT-175 F1 gp-complete); the recorder's NULL is asked five times per list
-    expect_identical(project$gost, c(rep("25,70", 5L), rep("10,70", 5L)))
+    expect_identical(project$gost, c("25,70", "10,70"))
     expect_null(project$error)
     expect_null(project$outcomes$enrichment_lists_not_tested)
     expect_null(project$outcomes$enrichment_unnamed_proteins)
@@ -229,7 +229,7 @@ test_that("KIT-208 T7: the up list has no named protein (case 6); it is not test
     lacks_up <- full[!full$Entry %in% roles$entry[roles$role == "p_term"], , drop = FALSE]
     expect_identical(nrow(lacks_up), 45L)
     project <- k208Project(withr::local_tempdir(), annotations = lacks_up, id_gene_names = FALSE)
-    expect_identical(project$gost, rep("10,45", 5L)) # base: five "0,45", then five "10,45"
+    expect_identical(project$gost, "10,45") # G3-41: a list answered with no terms is asked once
     expect_null(project$error)
     texts <- vapply(project$notes, function(note) note$text, "")
     expect_identical(sum(texts == k208NotTestedUp), 1L)
@@ -375,13 +375,13 @@ test_that("VAL-1204 T2: the count of a run with a mix of UniProt and FASTA names
     chosen <- c(up[1:4], down[1:2], other[1:3]) # 4 in the up list, 2 in the down list, 3 in neither
     project <- k208Project(withr::local_tempdir(), annotations = k1204Filled(chosen))
     expect_null(project$error)
-    expect_identical(project$gost, c(rep("25,70", 5L), rep("10,70", 5L))) # the lists sent are unchanged
+    expect_identical(project$gost, c("25,70", "10,70")) # the lists sent are unchanged
     expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 6 of 35, background 9 of 70")
+    # G3-36: a known count is a line of the tab's status box, not a notice.
     texts <- vapply(project$notes, function(note) note$text, "")
-    shown <- texts[grepl("taken from the FASTA", texts, fixed = TRUE)]
-    expect_length(shown, 1L)
-    expect_match(shown, "comparison B_vs_A: 6 of 35 genes in your significant list, 9 of 70 genes tested", fixed = TRUE)
-    expect_false(grepl("query|background", shown))
+    expect_false(any(grepl("the FASTA", texts, fixed = TRUE)))
+    expect_identical(omicEnrichFastaStatusLine(project$outcomes$enrichment_fasta_gene_names, "B_vs_A"),
+        "Gene names tested in this comparison: 70. Of these, 9 came from the FASTA file.")
 })
 
 test_that("VAL-1204 T3: no gene name from the FASTA is reported as zero", {
@@ -390,8 +390,8 @@ test_that("VAL-1204 T3: no gene name from the FASTA is reported as zero", {
     expect_null(project$error)
     expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 0 of 35, background 0 of 70")
     texts <- vapply(project$notes, function(note) note$text, "")
-    expect_identical(sum(texts == paste("No gene names came from the FASTA file (comparison B_vs_A: 0 of 35 genes in your",
-        "significant list, 0 of 70 genes tested).")), 1L)
+    expect_false(any(grepl("FASTA", texts, fixed = TRUE))) # G3-36: nothing is said of a zero count
+    expect_null(omicEnrichFastaStatusLine(project$outcomes$enrichment_fasta_gene_names, "B_vs_A"))
 })
 
 test_that("VAL-1204 T4: the clusterProfiler route uses no gene names and records no count", {

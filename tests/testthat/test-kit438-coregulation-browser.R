@@ -58,6 +58,7 @@ test_that("KIT-438 C6: one real click on a glyph fills the details panel and sel
     app$wait_for_js("(function(){var el=document.getElementById('co-grid');if(!el)return false;var gd=el._fullLayout?el:el.querySelector('.js-plotly-plot');return !!(gd&&gd._fullLayout&&gd._fullLayout.xaxis3&&gd.data&&gd.data.length>0);})()",
         timeout = 120000L)
     # Gene 8 is the first glyph of the cell "both higher" (top right: the third column, first row, axes 3): its RNA marker is at (1, 0.5).
+    app$wait_for_idle(1500)
     result <- integrationCoregulation(k436CoregulationLayers())
     pair <- result$pairs$pair_id[result$pairs$protein_id == k436ProteinId(8L)]
     table <- integrationCoregulationTable(result, k436CoregulationLayers(), integrationGuiTexts())

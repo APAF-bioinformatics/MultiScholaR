@@ -187,6 +187,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
         while (press < times && (is.null(until) || !identical(fixture$workflow$state_manager$current_state, until))) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # G1-34: the Undo asks first
         }
     })))
     k194Head(fixture)
@@ -223,7 +224,7 @@ k194LegacySession <- function(fixture, object, state, dir) {
 k194Load <- function(fixture, dir) {
     tab <- new.env(parent = emptyenv())
     out <- kit172Quiet(shiny::withReactiveDomain(fixture$session, loadWorkflowOmicsDaSession(fixture$binding, fixture$workflow, tab,
-        list(source_dir = dir), fixture$config$da$session_load)))
+        list(source_dir = dir), fixture$config$da$session_load, replace = TRUE)))
     expect_identical(out$status, "success", info = paste("load precondition:", out$message))
     tab
 }
@@ -831,7 +832,7 @@ test_that("KIT-212 E8: lipid, the tab's results are cleared when a second run mo
     expect_identical(out$status, "pending", info = "E8 status")
 })
 
-test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head moves, and the DA runs on the head", {
+test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head moves, and the DA reads the head", {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
     seen <- k194Notes()
@@ -848,17 +849,13 @@ test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head mo
         out$name <- shiny::isolate(tab$current_state_name)
         run_da()
     })
-    manifest <- withWorkflowStateScope(owner, function() resolveWorkflowStateValue(owner$.context, owner$.context$snapshot$da_results))
-    source <- names(owner$.context$snapshot$states)[vapply(owner$.context$snapshot$states, function(reference)
-        identical(reference$entity_id, manifest$source$entity_id), logical(1))]
-    dirs <- k207Dirs(file.path(root, "e10-project"), "lipidomics")
-    rec <- k207Save(q$fx$workflow, "lipidomics", dirs)
-    cat(sprintf("KIT-212 E10 lipid\thead=%s\tname_after=%s\tda_source=%s\tsave_done=%d\tnotes=%s\n", k194Head(q$fx),
-        format(out$name %||% "<null>"), paste(source, collapse = ","), rec$done, paste(rec$notes, collapse = " | ")))
+    cat(sprintf("KIT-212 E10 lipid\thead=%s\tname_after=%s\tnotes=%s\n", k194Head(q$fx), format(out$name %||% "<null>"),
+        paste(seen$notes, collapse = " | ")))
     expect_identical(k194Head(q$fx), "lipid_normalized", info = "E10 head precondition")
     expect_null(out$name, info = "E10 the loaded name")
-    expect_identical(manifest$source$entity_id, getWorkflowStateReference(owner, "lipid_normalized")$entity_id, info = "E10 the DA's source")
-    expect_identical(rec$done, 1L, info = paste("E10 Save", paste(rec$notes, collapse = " | ")))
+    # The head has its correlation filter neither applied nor skipped again, so the DA is refused and publishes nothing.
+    expect_true(k194Noted(seen, "Not ready yet: finish the Normalization tab first"), info = "E10 the DA's refusal")
+    expect_null(owner$.context$snapshot$da_results, info = "E10 nothing published")
 })
 
 test_that("KIT-212 G14: lipid, the tab with the owner attached keeps the results its own DA published", {
@@ -1014,12 +1011,12 @@ test_that("KIT-212 E13: proteomics, a session owner without a DA on a project ho
     k212Line("E13-copy", "prot", rec, sprintf("\tcopies=%d\tunmade=%s", rec$copies,
         paste(k212Unmade(w$manager, w$project_dirs$proteomics, "proteomics"), collapse = ",")))
     info <- paste("E13 Copy", paste(rec$notes, collapse = " | "))
-    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl(k212Texts$unmade_lead, rec$notes, fixed = TRUE) &
+    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl("holds a differential analysis file that no differential analysis of this session made", rec$notes, fixed = TRUE) &
         grepl("da_groupB-groupA_long_annot.xlsx", rec$notes, fixed = TRUE)), info = info)
     expect_identical(rec$copies, 0L, info = info)
     rec <- k212Report(w$bus, "proteomics", w$project_dirs)
     k212Line("E13-report", "prot", rec, sprintf("\trender=%d", rec$render))
-    k212ExpectReportRefused(rec, k212Texts$unmade_lead, "E13 Report")
+    k212ExpectReportRefused(rec, "holds a differential analysis file that no differential analysis of this session made", "E13 Report")
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -1266,4 +1263,275 @@ test_that("KIT-212 E17: lipid, the Summary tab mounted: after Copy, a second DA,
     expect_identical(calls$render, 0L, info = info)
     expect_true(k194Noted(seen, paste("[warning] Please copy the results to the publication directory before generating the report",
         "(Copy to Publication Directory).")), info = info)
+})
+
+# ------------------------------------------------------------------------------------------------
+# Older results files: the refusal offers one button that moves exactly the files it lists into a new dated folder of the
+# project's scripts folder, then copies (or makes the report). Nothing is deleted.
+# ------------------------------------------------------------------------------------------------
+
+#' An analysed project of one omic, with the folders the Summary reads.
+uxAsideProject <- function(omic, root, env = parent.frame()) {
+    if (omic %in% c("lipidomics", "metabolomics")) {
+        class <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+        fx <- k207Normalised(file.path(root, "p"), class, da = TRUE, env = env)$fx
+        return(list(workflow = fx$workflow, dirs = k212Dirs(file.path(root, "s"), omic)))
+    }
+    if (identical(omic, "transcriptomics")) {
+        project <- module_ci_trx_project(module_ci_trx_corpus(), env = env)
+        owner <- project$owner
+        nd <- omicNormReactiveState()
+        seen <- new.env(parent = emptyenv())
+        seen$notes <- character()
+        k194TrxRun(project, nd, list(ruv_mode = "manual", ruv_k = 1L, ruv_percentage = 10), seen)
+        kit172Quiet(runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
+            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), trxDaContrastEntries(project$workflow$contrasts_tbl)))
+        return(list(workflow = project$workflow, dirs = k212Dirs(file.path(root, "s"), omic)))
+    }
+    fixture <- k212Prot(envir = env)
+    k212ProtDa(fixture)
+    list(workflow = fixture$workflow, dirs = k212ProtDirs(fixture, "s"))
+}
+
+#' Two files an earlier analysis left (a table and a figure) and one file of the user's own, in the DA folders.
+uxAsideLeftovers <- function(omic, paths) {
+    figure <- switch(omic, proteomics = c("Volcano_Plots", "old_vs_older.png"),
+        transcriptomics = c("Volcano_Plots", "volcano_plot_old_vs_older.png"), c("Heatmaps", "old_vs_older_heatmap.png"))
+    table <- if (identical(omic, "transcriptomics")) "de_results_old_vs_older.csv" else "da_old_vs_older_long_annot.xlsx"
+    files <- c(file.path(paths$da_output_dir, table), file.path(paths$publication_graphs_dir, figure[[1L]], figure[[2L]]))
+    own <- file.path(paths$da_output_dir, "my_notes.txt")
+    for (path in c(files, own)) {
+        dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+        writeLines(basename(path), path)
+    }
+    list(files = files, own = own, moved = c(file.path("da", table), file.path("publication_graphs", figure[[1L]], figure[[2L]])))
+}
+
+#' The Summary tab mounted: `press(session, left, calls, seen)` with Copy and the Report's renderer counted and every
+#' dialog recorded.
+uxAsideTab <- function(omic, root, press, env = parent.frame()) {
+    seen <- k194Notes(env)
+    seen$modals <- character()
+    project <- uxAsideProject(omic, root, env = env)
+    paths <- project$dirs[[omic]]
+    left <- uxAsideLeftovers(omic, paths)
+    left$source_dir <- paths$source_dir
+    calls <- new.env(parent = emptyenv())
+    calls$copy <- calls$render <- 0L
+    report <- file.path(root, "aside-report.html")
+    k212KeepGlobal(env)
+    testthat::local_mocked_bindings(showModal = function(ui, ...) seen$modals <- c(seen$modals, as.character(ui)),
+        removeModal = function(...) invisible(NULL), .package = "shiny", .env = env)
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
+        copyToResultsSummary = function(...) {
+            calls$copy <- calls$copy + 1L
+            list()
+        }, RenderReport = function(...) {
+            calls$render <- calls$render + 1L
+            writeLines("report", report)
+            report
+        }, exportWorkflowAnalysisRecordBundle = function(...) invisible(NULL), .package = "MultiScholaR", .env = env)
+    config <- omicGuiConfig(omic)$summary
+    if (is.function(config$report$template)) config$report$template <- function(...) list(templateFilename = "aside.rmd") else
+        config$report$template <- "aside.rmd"
+    scripts <- file.path(paths$base_dir, "scripts", omic)
+    dir.create(scripts, recursive = TRUE, showWarnings = FALSE)
+    writeLines("template", file.path(scripts, "aside.rmd"))
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_summary_server, args = list(project_dirs = project$dirs,
+        omic_type = omic, experiment_label = NULL, workflow_data = project$workflow, config = config), {
+        session$setInputs(experiment_label = "aside", description = "d")
+        press(session, left, calls, seen)
+    })))
+}
+
+uxAsideFolders <- function(source_dir) list.files(source_dir, "^set_aside_before_copy_", full.names = TRUE)
+
+for (omic in c("lipidomics", "metabolomics", "transcriptomics", "proteomics")) {
+    test_that(paste("older results files,", omic, ": Copy refuses, the button moves exactly the listed files, then copies"), {
+        skip_if_not(workflowOwnerCapable())
+        if (identical(omic, "transcriptomics")) skip_if_not_installed("edgeR")
+        root <- withr::local_tempdir()
+        uxAsideTab(omic, root, function(session, left, calls, seen) {
+            session$setInputs(copy_to_publication = 1L)
+            info <- paste(seen$notes, collapse = " | ")
+            expect_identical(calls$copy, 0L, info = info)
+            expect_true(k194Noted(seen, "[error] Copy error: The results folder"), info = info)
+            expect_length(seen$modals, 1L)
+            for (name in basename(left$files)) expect_match(paste(seen$modals, collapse = ""), name, fixed = TRUE)
+            expect_no_match(paste(seen$modals, collapse = ""), "my_notes.txt", fixed = TRUE)
+            expect_true(all(file.exists(left$files)))
+            seen$notes <- character()
+            session$setInputs(set_aside_unmade = 1L)
+            info <- paste(seen$notes, collapse = " | ")
+            folder <- uxAsideFolders(left$source_dir)
+            expect_length(folder, 1L)
+            expect_false(any(file.exists(left$files)), info = info)
+            expect_true(all(file.exists(file.path(folder, left$moved))), info = info)
+            expect_identical(readLines(file.path(folder, "moved_files.txt")), left$files, info = info)
+            expect_true(file.exists(left$own))
+            expect_true(k194Noted(seen, paste("Moved 2 files into", folder)), info = info)
+            expect_identical(calls$copy, 1L, info = info)
+        })
+    })
+}
+
+test_that("older results files: a move that fails puts back what was moved, says so, and nothing is copied", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        locked <- dirname(left$files[[2L]])
+        Sys.chmod(locked, "0555")
+        on.exit(Sys.chmod(locked, "0755"), add = TRUE)
+        skip_if(file.access(locked, 2L) == 0L)
+        seen$notes <- character()
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_length(uxAsideFolders(left$source_dir), 0L)
+        expect_true(k194Noted(seen, "[error] No file was moved"), info = info)
+        expect_identical(calls$copy, 0L, info = info)
+    })
+})
+
+test_that("older results files: the Report refuses, the button moves them and makes the report", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        kept <- file.path(dirname(left$own), paste0("kept-", seq_along(left$files)))
+        file.rename(left$files, kept)
+        session$setInputs(copy_to_publication = 1L)
+        expect_identical(calls$copy, 1L, info = paste(seen$notes, collapse = " | "))
+        file.rename(kept, left$files)
+        seen$notes <- character()
+        session$setInputs(generate_report = 1L)
+        expect_identical(calls$render, 0L)
+        expect_length(seen$modals, 1L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_false(any(file.exists(left$files)), info = info)
+        expect_identical(calls$render, 1L, info = info)
+        expect_identical(calls$copy, 1L, info = info)
+    })
+})
+
+test_that("older results files without a current analysis: refused as before, no button", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    seen <- k194Notes()
+    seen$modals <- character()
+    q <- k207Normalised(file.path(root, "p"), "lipid")
+    dirs <- k212Dirs(file.path(root, "s"), "lipidomics")
+    left <- uxAsideLeftovers("lipidomics", dirs$lipidomics)
+    k212KeepGlobal()
+    testthat::local_mocked_bindings(showModal = function(ui, ...) seen$modals <- c(seen$modals, as.character(ui)),
+        .package = "shiny")
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_summary_server, args = list(project_dirs = dirs,
+        omic_type = "lipidomics", experiment_label = NULL, workflow_data = q$fx$workflow,
+        config = omicGuiConfig("lipidomics")$summary), {
+        session$setInputs(experiment_label = "aside", description = "d")
+        session$setInputs(copy_to_publication = 1L)
+    })))
+    expect_true(k194Noted(seen, "[error] Copy error: The results folder"), info = paste(seen$notes, collapse = " | "))
+    expect_length(seen$modals, 0L)
+    expect_true(all(file.exists(left$files)))
+})
+
+test_that("older results files: after a move the session file is renewed once, so it no longer holds them", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    renewals <- new.env(parent = emptyenv())
+    renewals$n <- 0L
+    uxAsideTab("proteomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(protSummaryEnsureSessionFile = function(workflowData, sourceDir, renew = FALSE) {
+            if (isTRUE(renew)) renewals$n <- renewals$n + 1L
+            invisible(NULL)
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        expect_identical(renewals$n, 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_identical(renewals$n, 1L, info = paste(seen$notes, collapse = " | "))
+    })
+})
+
+test_that("older results files: a move that fails says what to do next", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        locked <- dirname(left$files[[2L]])
+        Sys.chmod(locked, "0555")
+        on.exit(Sys.chmod(locked, "0755"), add = TRUE)
+        skip_if(file.access(locked, 2L) == 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_match(paste(seen$notes, collapse = " | "),
+            "Close any program that has it open, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: a list that fails part-way leaves no folder behind", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(writeWorkflowSummaryMovedList = function(files, path) {
+            writeLines(files[[1L]], path)
+            stop("no space left on device")
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_length(uxAsideFolders(left$source_dir), 0L)
+        # no file was held open by a program, so none is asked to be closed
+        expect_no_match(info, "Close any program", fixed = TRUE)
+        expect_match(info, "Press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: Cancel says to press the button again", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        shown <- new.env(parent = emptyenv())
+        testthat::local_mocked_bindings(omicSummaryShowCopyStatus = function(output, values, status) shown$status <- status,
+            .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_cancel = 1L)
+        expect_match(shown$status, "Nothing was moved. Press 'Copy to Publication Directory' again.", fixed = TRUE)
+        expect_true(all(file.exists(left$files)))
+    })
+})
+
+test_that("older results files: one file is offered in the singular, and no notice asks to remove it by hand", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        unlink(left$files[[2L]], expand = FALSE)
+        session$setInputs(copy_to_publication = 1L)
+        shown <- paste(seen$modals, collapse = "")
+        expect_match(shown, "Move this file and copy", fixed = TRUE)
+        expect_no_match(paste(seen$notes, collapse = " | "), "remove any of these files", fixed = TRUE)
+        expect_match(paste(seen$notes, collapse = " | "), "holds a differential analysis file that", fixed = TRUE)
+    })
+})
+
+test_that("older results files: a scripts folder that cannot be written is named as such", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        Sys.chmod(left$source_dir, "0555")
+        on.exit(Sys.chmod(left$source_dir, "0755"), add = TRUE)
+        skip_if(file.access(left$source_dir, 2L) == 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_match(info, "cannot be written", fixed = TRUE)
+        expect_match(info, "Allow writing to that folder, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+        expect_no_match(info, "Close any program", fixed = TRUE)
+    })
 })

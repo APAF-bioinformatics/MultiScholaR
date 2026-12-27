@@ -281,22 +281,25 @@ k214SortedTable <- function(table) {
   out
 }
 
-# The internal-standard metrics the QC tab shows, from the rule: the first of the id, annotation and name columns in
-# which `pattern` matches; per matched value the pooled values of its rows over `columns`, missing removed: mean, and
-# sd / mean x 100 (two values or more).
+# The internal-standard metrics the QC tab shows, from the rule (S-5): rows chosen in the annotation column, or the id
+# column when there is none; one standard per feature id, over its rows and `columns`, missing removed: mean, and
+# sd / mean x 100 (two values or more). It is listed under its annotation when no other standard has the same one, else
+# under "annotation (id column id)".
 k214OracleItsd <- function(table, object, pattern, columns) {
-  itsd <- k214Config(object)$qc$itsd
-  search <- unique(c(k214IdColumn(object), object@annotation_id_column, itsd$name_columns))
-  search <- search[search %in% names(table)]
-  used <- Filter(function(column) any(grepl(pattern, as.character(table[[column]]))), search)
-  if (!length(used)) return(NULL)
-  keys <- as.character(table[[used[[1L]]]])
-  ids <- unique(keys[grepl(pattern, keys)])
+  annotation <- object@annotation_id_column
+  idColumn <- k214IdColumn(object)
+  search <- if (isTRUE(annotation %in% names(table))) annotation else idColumn
+  chosen <- grepl(pattern, as.character(table[[search]]))
+  if (!any(chosen)) return(NULL)
+  keys <- as.character(table[[idColumn]])
+  ids <- unique(keys[chosen])
+  named <- as.character(table[[search]])[match(ids, keys)]
   values <- do.call(cbind, lapply(columns, function(column) as.numeric(table[[column]])))
-  stats <- lapply(ids, function(id) {
-    x <- as.vector(values[keys == id, , drop = FALSE])
+  stats <- lapply(seq_along(ids), function(i) {
+    x <- as.vector(values[keys == ids[[i]] & chosen, , drop = FALSE])
     x <- x[!is.na(x)]
-    data.frame(is_id = id, mean_intensity = mean(x), cv = if (length(x) >= 2L) stats::sd(x) / mean(x) * 100 else NA_real_,
+    label <- if (sum(named == named[[i]]) == 1L) named[[i]] else sprintf("%s (%s %s)", named[[i]], idColumn, ids[[i]])
+    data.frame(is_id = label, mean_intensity = mean(x), cv = if (length(x) >= 2L) stats::sd(x) / mean(x) * 100 else NA_real_,
       stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, stats)

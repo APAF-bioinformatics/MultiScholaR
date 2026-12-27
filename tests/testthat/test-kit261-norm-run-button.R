@@ -420,7 +420,9 @@ for (omic in c("lipidomics", "metabolomics")) {
                 # G2: a click already in flight (setInputs bypasses a disabled button).
                 k261Press(ctx, 1L)
                 pressed <- k261Since(ctx$rec$notes, notes)
-                expect_identical(k261Errors(pressed), k261Refusal, info = paste(pressed, collapse = " | "))
+                # The press is refused first, by the page's own notice naming the running step; no error is raised.
+                refusal <- paste("[warning]", workflowPressRefusalText(paste(omic, "figure drawing")))
+                expect_identical(pressed, refusal, info = paste(pressed, collapse = " | "))
                 expect_identical(ctx$probe$operations, operations)
                 expect_identical(k261Snapshot(ctx), before)
                 ctx$hold$ops <- character()
@@ -438,6 +440,7 @@ for (omic in c("lipidomics", "metabolomics")) {
                 run <- run[run != diagnostics]
                 expect_identical(run[[1L]], qc_figures, info = paste(run, collapse = " "))
                 expect_false(any(k261Errors(k261Since(ctx$rec$notes, notes)) == k261Refusal))
+                expect_false(any(grepl("still running", k261Since(ctx$rec$notes, notes))))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))
                 expect_true(length(k261Snapshot(ctx)$history) > length(before$history))
                 expect_true("Normalization pipeline complete!" %in% k261Log(ctx))

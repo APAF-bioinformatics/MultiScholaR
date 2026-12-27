@@ -29,7 +29,8 @@
 #       the literals (operation, source_state "trx_ruvs", k = 2, M group, entity ids).                                 same
 #   G6  route E (run k = 2, export, run k = 1, export): the record lists the second export (k = 1).                    same
 #   G7  after route A, `snapshot$exports$trx_ruviii_export` is still present with its first `source$entity_id`.        same
-#   G8  route D alone (run, export, Reset): listed (the entity is still in the history).                               same
+#   G8  route D alone (run, export, Reset): not listed, as the record names no step the Reset undid (the export stays in
+#       the head).
 #   X1  characterisation, never a stop: the design none by KIT-207 G5's direct call, then the export, the record and the
 #       `ruviii-text` chunk, inside tryCatch; one line `KIT-264 X1 ruv_applied=... export=... entry=... k=... text=...`;
 #       the test ends with succeed(). It cannot pass or fail: it is not a result of the ticket.
@@ -119,6 +120,7 @@ k264Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
+    env$no_record <- FALSE # declared edit: the template now notes whether the record could not be made
     for (e in k264Exprs("Project Setup")) {
         if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.call(e[[3L]]) &&
             identical(e[[3L]][[1L]], as.name("function"))) eval(e, env)
@@ -209,7 +211,7 @@ test_that("KIT-264 L2, G2: never exported, the record lists nothing and the repo
     k264Row("G2", "figure output:", shown$out, "value:", paste(class(shown$value), collapse = ","))
     expect_false(k264Listed(record), info = "L2 record")
     expect_identical(text, k264None, info = "L2 text")
-    expect_identical(shown$out, k264Missing, info = "G2 figure output")
+    expect_identical(shown$out, "", info = "G2 figure output") # no export recorded: no figure is due
     expect_null(shown$value, info = "G2 figure value")
 })
 
@@ -241,7 +243,7 @@ test_that("KIT-264 E1, E5, G7: route A (run k = 2, export, run k = 1): the expor
     expect_false(k264Listed(record), info = "E1 record")
     expect_identical(text, k264None, info = "E1 text")
     k264Row("E5", "figure file:", file.exists(figure), "chunk output:", shown$out, "class:", paste(class(shown$value), collapse = ","))
-    expect_identical(shown$out, k264Missing, info = "E5 figure output")
+    expect_identical(shown$out, "", info = "E5 figure output")
     expect_false(inherits(shown$value, "knit_image_paths"), info = "E5 figure value")
     k264Row("G7", "export kept:", !is.null(k264Snapshot(owner)$exports$trx_ruviii_export), "same source:",
         identical(k264Snapshot(owner)$exports$trx_ruviii_export$source$entity_id, first))
@@ -364,7 +366,7 @@ test_that("KIT-264 E7: run k = 2, export, Reset, run with the design none: the e
     expect_identical(text, k264None, info = "E7 text")
 })
 
-test_that("KIT-264 G8: run, export, Reset alone: the export is still listed (its entity is in the history)", {
+test_that("KIT-264 G8: run, export, Reset alone: the export of the undone run is not listed", {
     skip_if_not_installed("edgeR")
     seen <- k264Start()
     project <- module_ci_trx_project(module_ci_trx_corpus())
@@ -381,8 +383,7 @@ test_that("KIT-264 G8: run, export, Reset alone: the export is still listed (its
         info = "precondition: the source is the history's trx_ruvs")
     record <- k264Record(owner)
     k264Row("G8", "head:", owner$current_state, "listed:", k264Listed(record))
-    expect_true(k264Listed(record), info = "G8 record")
-    expect_equal(record$analyses$trx_ruviii_export$outcomes$k, 2, info = "G8 k")
+    expect_false(k264Listed(record), info = "G8 record")
 })
 
 # ------------------------------------------------------------------------------------------------

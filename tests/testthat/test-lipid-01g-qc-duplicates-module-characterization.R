@@ -170,6 +170,7 @@ test_that("mod_lipid_qc_duplicates_server preserves detect-resolve-revert public
       session$setInputs(detect_duplicates = 1)
       session$setInputs(resolve_duplicates = 1)
       session$setInputs(revert_duplicates = 1)
+      session$setInputs(revert_duplicates_confirm = 1) # G1-34: the Undo asks first
     }
   )
 
@@ -178,7 +179,7 @@ test_that("mod_lipid_qc_duplicates_server preserves detect-resolve-revert public
   expect_identical(harness$state_manager$current_state, "qc_ready")
   expect_true(any(grepl("Detection complete: 2 duplicate IDs found", notice_text, fixed = TRUE)))
   expect_true(any(grepl("Duplicates resolved: 1 rows removed", notice_text, fixed = TRUE)))
-  expect_true(any(grepl("Reverted successfully", notice_text, fixed = TRUE)))
+  expect_true(any(grepl("Undone.", notice_text, fixed = TRUE)))
   expect_true("lipid_dup_resolve_working" %in% harness$capture$removed_notifications)
 })
 

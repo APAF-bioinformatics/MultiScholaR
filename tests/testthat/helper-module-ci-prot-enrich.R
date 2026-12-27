@@ -321,7 +321,7 @@ module_ci_prot_enrich_datatable_capture <- function(data, ...) {
   structure(list(data = data, args = list(...)), class = "module_ci_datatable")
 }
 
-module_ci_prot_enrich_format_round_capture <- function(table, columns, digits) {
+module_ci_prot_enrich_format_round_capture <- function(table, columns, digits = NULL) {
   attr(table, "rounded_columns") <- columns
   attr(table, "rounded_digits") <- digits
   table

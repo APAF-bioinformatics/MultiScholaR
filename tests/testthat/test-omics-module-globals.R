@@ -63,9 +63,11 @@ test_that("KIT-030: the super-assignments in the lipid and metab code are the li
     # VAL-712 FS-02, per line: `exempt_entries` (func_lipid_s4_normalization_methods.R) is defined in the lipidIntensityFiltering
     # method for LipidomicsAssayData and filled from its per-assay callback; `message` (mod_omic_summary.R) is defined in
     # runOmicSummaryServer's export_session_state observer and set from its notify callback. Both are enclosing-function locals.
+    # `result$notes` (func_omics_import_files.R) is the list built by the function that defines the `note` helper.
     hits <- omics_global_hits(sources, "<<-", allow = c("shown_idle <<- idle", "committed <<- isTRUE(saved)", "frames <<- vapply(calls,",
         "exempt_entries[[length(exempt_entries) + 1L]] <<- attr(filtered_assay, \"kept_by_exemption\")",
-        "if (identical(type, \"error\")) message <<- text"))
+        "if (identical(type, \"error\")) message <<- text",
+        "result$notes <<- do.call(rbind, c(list(result$notes), rows))"))
     files_hit <- unique(sub(":.*$", "", hits))
     expect_identical(setdiff(files_hit, allowed_files), character(0))
 })

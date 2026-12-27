@@ -237,7 +237,7 @@ module_ci_metab_da_load <- function(experiment_paths, workflow, da_data, capture
     updateTextAreaInput = capture$updateTextAreaInput, showNotification = capture$showNotification,
     removeNotification = capture$removeNotification, .package = "shiny")
   suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadOmicDaSession("module-ci-metab-da", workflow, da_data,
-    experiment_paths, omicGuiConfig("metabolomics")$da, metabolomicsDeclarationBinding)))
+    experiment_paths, omicGuiConfig("metabolomics")$da, metabolomicsDeclarationBinding, replace = TRUE)))
 }
 
 module_ci_metab_da_local_binding <- function(env, name, value, .local_envir = parent.frame()) {

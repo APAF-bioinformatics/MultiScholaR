@@ -90,7 +90,7 @@ makeLipidQcS4CharacterizationData <- function(label = "qc_s4_fixture") {
 # under the import, duplicates and intensity states; the finalise commits the head's record under the QC state.
 makeLipidQcS4WorkflowHarness <- function(
   current_s4 = makeLipidQcS4CharacterizationData(),
-  history = c("import_complete", "duplicates_resolved", "intensity_filtered"),
+  history = c("import_complete", "lipid_duplicates_resolved", "lipid_intensity_filtered"),
   env = parent.frame()
 ) {
   workflow_data <- new.env(parent = emptyenv())

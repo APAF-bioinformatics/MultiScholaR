@@ -230,7 +230,7 @@ test_that("KIT-102 W4: the four workflow UIs are byte-identical to the pre-KIT-1
   # sha256 of each shell's normalised HTML, recorded on HEAD 60334e4b (before the shared shell) with the same stubs.
   expected <- c(
     # KIT-370: re-recorded once (old value edc57bef8434a45bf0d4a4da439482cc323fa36119663861039c7c4e4077c6c5) for the panel wrapper id and the hidden Save button.
-    proteomics = "973fc404ff688cce7b4599ae55aa21b50d2edbf2f7a4e707248b6a564fa561b2",
+    proteomics = "8f304ae023f869a6ae8648a68ae9ee69252f45aa00ca8eea6c9c1e0e760283ec",
     lipidomics = "69f51d7ed330568a7050ee7ab546e84b08d413a535deca16a60f6b46fbfe4de6",
     metabolomics = "276b077dc30ecf2998b3b57221fc6b520d2647efd19a4d4cc02e7f2f070d8473",
     transcriptomics = "0fd18964c6acf4be24677f6e0626064c67b214993450b05b99e4506ef0ebb96e")

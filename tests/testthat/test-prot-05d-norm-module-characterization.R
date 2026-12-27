@@ -236,8 +236,9 @@ test_that("ProteinQuantitativeData chooseBestProteinAccession covers accession c
 
   expect_s4_class(cleaned, "ProteinQuantitativeData")
   expect_equal(cleaned@protein_quant_table$Protein.Ids, "P1")
-  expect_equal(cleaned@protein_quant_table$S1, 3)
-  expect_equal(cleaned@protein_quant_table$S2, 7)
+  # G1-15: "sum" adds on the original scale and takes log2 again (rows 1 and 2, and 3 and 4).
+  expect_equal(cleaned@protein_quant_table$S1, log2(2^1 + 2^2))
+  expect_equal(cleaned@protein_quant_table$S2, log2(2^3 + 2^4))
   expect_true("Protein.Ids_list" %in% names(cleaned@protein_id_table))
 })
 

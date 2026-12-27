@@ -145,52 +145,57 @@ test_that("#9: metabolomicsDeclarationBinding$resolve_duplicates works through t
 # ITSD.
 # ------------------------------------------------------------------------------------------------
 
-# Lipid's inline ITSD analysis (mod_lipid_qc_itsd_server before W5) per pattern: the sha256 of its metrics and long
-# data, its result text and its second notification; and its notifications for the two refusals. Frozen from 7b99e7e8
-# (KIT-116).
-qcCoreFrozenLipidItsdText <- function(pattern) {
-    paste0("Internal Standard Analysis Complete\n====================================\nPattern used: ", pattern,
-        "\nTotal IS detected: 4\n\nCV Statistics:\n  Median CV: 0.9%\n  Max CV: 0.9%\n  IS with CV > 30%: 0\n\n",
-        "Per-Assay IS Counts:\n  LCMS_Pos: 2 internal standards\n  GCMS: 2 internal standards")
+# The lipid and metab ITSD analysis per pattern. KIT-116 froze it from the inline analyses; re-frozen for S-5 (one search
+# rule: the annotation column, else the id column, with the typed pattern only), from run 51580670383. The fixtures name
+# two standards by the annotation column and two other rows by their ids, so the rows are those of the annotation column.
+# Re-frozen for M1: one CV per feature id, so the two rows that share an annotation are two standards (3 per assay).
+qcCoreFrozenItsdText <- function(pattern, total = 6L, cv = c("0.9", "2.5"), each = 3L, extra = NULL) {
+    paste(c(paste0("Internal Standard Analysis Complete\n====================================\nPattern used: ", pattern,
+        "\nTotal IS detected: ", total, "\n\nCV Statistics:\n  Median CV: ", cv[[1L]], "%\n  Max CV: ", cv[[2L]],
+        "%\n  IS with CV > 30%: 0\n\n", "Per-Assay IS Counts:\n  LCMS_Pos: ", each, " internal standards\n  GCMS: ", each,
+        " internal standards"), extra), collapse = "\n")
+}
+qcCoreFrozenByName <- list(metrics = "50faadfc7b8c2918de38efd7eadd55fcb990f3b35a1535fa65ccd1af8286962d",
+    long = "cd02fc62c4579d431bac3ab55b741dcfa6025facea40db0faddc8fb1ba28534c",
+    by_assay = "84c20323d37b7c4558a44ba1146c930bdad0e7f14e2d5f7fd0ea39addbeadb69")
+qcCoreFrozenNoneText <- function(assays, column, pattern) {
+    paste(c(sprintf("No internal standards found in %s.", paste(assays, collapse = ", ")),
+        sprintf("No internal standards were found in %s. Searched the column %s for %s.", assays, column, pattern),
+        paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalization' on the Normalization",
+            "tab. If it has, type how their names start, for example ^SPLASH, to see them here; to use them, tick them in",
+            "'ITSD Selection' on the Normalization tab.")), collapse = "\n")
 }
 qcCoreFrozenLipidItsd <- list(
-    metrics = "27cc90f8c1a941238c8c0c85e4cfa45369c8df0bb293e3616ddbb1a7d91916a8",
-    long = "6b65c82ecf0f39a92294f505785ec0f9ee2b802f89c9426336830e03d1e593d0",
-    # Lipid's inline analysis showed "^IS_" when the pattern was empty (its default).
-    text = c(qcCoreFrozenLipidItsdText("^IS_"), qcCoreFrozenLipidItsdText("^IS_By_Name$"),
-        qcCoreFrozenLipidItsdText("^NO_MATCH$")),
-    note = "[message] Found 4 internal standards",
-    refusal_no_standard = paste("[error] Error analyzing internal standards: No internal standards found. Pattern: ^IS_",
-        "Columns searched: lipid_id, lipid", "Tip: Check if your data has a column with lipid names (e.g., 'Lipid name')",
-        sep = "\n"),
+    metrics = "2c2e01f2989192be3902d1ba0286ab8e2b7da9352dc789f1ec51de985ccebdab",
+    long = "652c396da3b82cb719203b2854ddaadbf64de2992c6eda22a4ef60c2da542f22",
     refusal_no_pattern = paste("[error] Error analyzing internal standards: No internal standard pattern provided.",
         "Please enter a regex pattern to identify IS."))
 
-test_that("analyzeWorkflowOmicsItsd gives lipid's inline analysis: values, text and refusals (frozen from 7b99e7e8, KIT-116)", {
+test_that("analyzeWorkflowOmicsItsd for lipid: values, text and refusals (S-5)", {
     itsd <- omicGuiConfig("lipidomics")$qc$itsd
-    patterns <- c("", "^IS_By_Name$", "^NO_MATCH$")
-    for (i in seq_along(patterns)) {
-        pattern <- patterns[[i]]
-        workflow <- module_ci_lipid_qc_workflow(module_ci_lipid_qc_object(layout = "combined"))
-        core <- analyzeWorkflowOmicsItsd(lipidomicsDeclarationBinding, workflow$state_manager, pattern, itsd)
-        expect_identical(qcCoreDigest(core$metrics), qcCoreFrozenLipidItsd$metrics, info = pattern)
-        expect_identical(qcCoreDigest(core$long_data), qcCoreFrozenLipidItsd$long, info = pattern)
-        expect_identical(core$result_text, qcCoreFrozenLipidItsd$text[[i]], info = pattern)
-        expect_identical(sprintf("Found %d internal standards", core$total),
-            sub("^\\[message\\] ", "", qcCoreFrozenLipidItsd$note))
+    analyze <- function(pattern, object = module_ci_lipid_qc_object(layout = "combined")) {
+        workflow <- module_ci_lipid_qc_workflow(object)
+        analyzeWorkflowOmicsItsd(lipidomicsDeclarationBinding, workflow$state_manager, pattern, itsd)
     }
-    # The refusals, with their texts: no standard found (the tip names lipid's column), no pattern at all.
-    cases <- list(list(object = module_ci_lipid_qc_object(layout = "gc", include_itsd = FALSE), pattern = "^IS_",
-        note = qcCoreFrozenLipidItsd$refusal_no_standard),
-        list(object = module_ci_lipid_qc_object(layout = "gc", internal_standard_regex = NA_character_), pattern = "",
-            note = qcCoreFrozenLipidItsd$refusal_no_pattern))
-    for (case in cases) {
-        workflow <- module_ci_lipid_qc_workflow(case$object)
-        message <- qcCoreError(analyzeWorkflowOmicsItsd(lipidomicsDeclarationBinding, workflow$state_manager, case$pattern, itsd))
-        expect_false(is.null(message))
-        expect_identical(paste("[error] Error analyzing internal standards:", message), case$note)
-    }
-    expect_match(message, "No internal standard pattern provided", fixed = TRUE)
+    # An empty pattern is the pattern given at import.
+    core <- analyze("")
+    expect_identical(qcCoreDigest(core$metrics), qcCoreFrozenLipidItsd$metrics)
+    expect_identical(qcCoreDigest(core$long_data), qcCoreFrozenLipidItsd$long)
+    expect_identical(core$result_text, qcCoreFrozenItsdText("^IS_"))
+    expect_identical(core$total, 6L)
+    core <- analyze("^IS_By_Name$")
+    expect_identical(qcCoreDigest(core$metrics), qcCoreFrozenByName$metrics)
+    expect_identical(qcCoreDigest(core$long_data), qcCoreFrozenByName$long)
+    expect_identical(core$result_text, qcCoreFrozenItsdText("^IS_By_Name$", 2L, c("2.5", "2.5"), 1L,
+        "Normalisation uses the pattern given at import (^IS_), not the one typed here."))
+    # The refusals: nothing matches the typed pattern (no other pattern is tried), no standard, no pattern at all.
+    assays <- c("LCMS_Pos", "GCMS")
+    expect_identical(qcCoreError(analyze("^NO_MATCH$")), qcCoreFrozenNoneText(assays, "lipid", "^NO_MATCH$"))
+    none <- qcCoreError(analyze("^IS_", module_ci_lipid_qc_object(layout = "gc", include_itsd = FALSE)))
+    expect_match(none, "No internal standards found in ", fixed = TRUE)
+    expect_match(none, "Searched the column lipid for ^IS_.", fixed = TRUE)
+    message <- qcCoreError(analyze("", module_ci_lipid_qc_object(layout = "gc", internal_standard_regex = NA_character_)))
+    expect_identical(paste("[error] Error analyzing internal standards:", message), qcCoreFrozenLipidItsd$refusal_no_pattern)
 })
 
 test_that("F104 (W2): a NULL pattern is read as an empty one, as metab reads it (lipid's inline analysis errors) (frozen from 7b99e7e8, KIT-116)", {
@@ -203,51 +208,38 @@ test_that("F104 (W2): a NULL pattern is read as an empty one, as metab reads it 
         analyzeWorkflowOmicsItsd(lipidomicsDeclarationBinding, workflow$state_manager, "", itsd))
 })
 
-# Metab's ITSD analysis (analyzeMetabQcItsdData on readMetabQcItsdState), frozen from 827f2328 (KIT-116): the same
-# metrics, long data and per-assay metrics (sha256) and total for every pattern; the pattern it used and its text (an
-# empty or NULL pattern used "^IS_"); and the three refusals' texts.
-qcCoreFrozenMetabItsdText <- function(pattern) {
-    paste0("Internal Standard Analysis Complete\n====================================\nPattern used: ", pattern,
-        "\nTotal IS detected: 4\n\nCV Statistics:\n  Median CV: 0.9%\n  Max CV: 0.9%\n  IS with CV > 30%: 0\n\n",
-        "Per-Assay IS Counts:\n  LCMS_Pos: 2 internal standards\n  GCMS: 2 internal standards")
-}
+# Metab's ITSD analysis: the same pattern rules as lipid's, on the metabolite name column.
 qcCoreFrozenMetabItsd <- list(
-    metrics = "4eb7294989b0e74ae594757e9f48804d1634b6e4378b351693afb742b4e7b790",
-    long = "8a5f51eadfa26985695b67d26b5269707bd469c97d10118787e4b410f5a48f93",
-    by_assay = "a7e4b7e7cebead1695fada1db483742ac50dd17b1c67be10b2df21a3dffad240",
-    total = 4L,
-    pattern = c("^IS_", "^IS_", "^NO_MATCH$", "^IS_"),
-    refusal_no_standard = paste("No internal standards found. Pattern: ^IS_",
-        "Columns searched: database_identifier, Name, metabolite",
-        "Tip: Check if your data has a column with metabolite names (e.g., 'Metabolite name')", sep = "\n"),
+    metrics = "1ec0f6895d1e10de01f9f3c30757464b16c7dc3588bc776c90461b046e9a0a70",
+    long = "a7fa4d3ddd737aa4fe6ff387ffefc819a98073e1d3be324d1a9bfc2eb2b8f096",
+    by_assay = "412cdda2272ad8481e35bb06a3338d1c4e5d08bcaca355ab31d0caf14fceb6e6",
+    total = 6L,
     refusal_no_pattern = "No internal standard pattern provided. Please enter a regex pattern to identify IS.",
     refusal_other_omic = "no slot of name \"metabolite_id_column\" for this object of class \"LipidomicsAssayData\"")
 
-test_that("analyzeWorkflowOmicsItsd gives metab's analysis (analyzeMetabQcItsdData on readMetabQcItsdState) (frozen from 827f2328, KIT-116)", {
+test_that("analyzeWorkflowOmicsItsd for metab: values, text and refusals (S-5)", {
     itsd <- omicGuiConfig("metabolomics")$qc$itsd
-    patterns <- list("", "^IS_", "^NO_MATCH$", NULL)
-    for (i in seq_along(patterns)) {
-        pattern <- patterns[[i]]
-        workflow <- module_ci_metab_qc_workflow(module_ci_metab_qc_object(layout = "combined"))
-        manager <- workflow$state_manager
-        core <- analyzeWorkflowOmicsItsd(metabolomicsDeclarationBinding, manager, pattern, itsd)
+    analyze <- function(pattern, object = module_ci_metab_qc_object(layout = "combined")) {
+        workflow <- module_ci_metab_qc_workflow(object)
+        analyzeWorkflowOmicsItsd(metabolomicsDeclarationBinding, workflow$state_manager, pattern, itsd)
+    }
+    for (pattern in list("", "^IS_", NULL)) {
+        core <- analyze(pattern)
         info <- paste("pattern", format(pattern))
         expect_identical(qcCoreDigest(core$metrics), qcCoreFrozenMetabItsd$metrics, info = info)
         expect_identical(qcCoreDigest(core$long_data), qcCoreFrozenMetabItsd$long, info = info)
-        expect_identical(core$result_text, qcCoreFrozenMetabItsdText(qcCoreFrozenMetabItsd$pattern[[i]]), info = info)
+        expect_identical(core$result_text, qcCoreFrozenItsdText("^IS_"), info = info)
         expect_identical(core$total, qcCoreFrozenMetabItsd$total, info = info)
-        expect_identical(core$pattern, qcCoreFrozenMetabItsd$pattern[[i]], info = info)
+        expect_identical(core$pattern, "^IS_", info = info)
         expect_identical(qcCoreDigest(core$metrics_by_assay), qcCoreFrozenMetabItsd$by_assay, info = info)
     }
-    for (case in list(list(object = module_ci_metab_qc_object(layout = "gc", include_itsd = FALSE), pattern = "^IS_",
-        today = qcCoreFrozenMetabItsd$refusal_no_standard),
-        list(object = module_ci_metab_qc_object(layout = "gc", internal_standard_regex = NA_character_), pattern = "",
-            today = qcCoreFrozenMetabItsd$refusal_no_pattern))) {
-        manager <- module_ci_metab_qc_workflow(case$object)$state_manager
-        expect_identical(qcCoreError(analyzeWorkflowOmicsItsd(metabolomicsDeclarationBinding, manager, case$pattern, itsd)),
-            case$today)
-    }
-    # Another omic's state is refused as today (the shell reader fails on the binding's id slot).
+    expect_identical(qcCoreError(analyze("^NO_MATCH$")), qcCoreFrozenNoneText(c("LCMS_Pos", "GCMS"), "Name", "^NO_MATCH$"))
+    none <- qcCoreError(analyze("^IS_", module_ci_metab_qc_object(layout = "gc", include_itsd = FALSE)))
+    expect_match(none, "No internal standards found in ", fixed = TRUE)
+    expect_match(none, "Searched the column Name for ^IS_.", fixed = TRUE)
+    expect_identical(qcCoreError(analyze("", module_ci_metab_qc_object(layout = "gc", internal_standard_regex = NA_character_))),
+        qcCoreFrozenMetabItsd$refusal_no_pattern)
+    # Another omic's state is refused as before (the shell reader fails on the binding's id slot).
     manager <- module_ci_lipid_qc_workflow()$state_manager
     expect_identical(qcCoreError(analyzeWorkflowOmicsItsd(metabolomicsDeclarationBinding, manager, "", itsd)),
         qcCoreFrozenMetabItsd$refusal_other_omic)
@@ -257,11 +249,11 @@ test_that("analyzeWorkflowOmicsItsd gives metab's analysis (analyzeMetabQcItsdDa
 # and long data on the combined fixture, of qcCorePlotParts of buildMetabQcItsdCvPlot and
 # buildMetabQcItsdIntensityPlot on them, and of the data lipid's registerLipidItsdCvPlotOutput drew.
 qcCoreFrozenFigures <- list(
-    metab_metrics = "4eb7294989b0e74ae594757e9f48804d1634b6e4378b351693afb742b4e7b790",
-    metab_long = "8a5f51eadfa26985695b67d26b5269707bd469c97d10118787e4b410f5a48f93",
-    cv_plot = "e6185c5e3acd9ace3ddb152fea8dc5d03d9d63ae58d50aba2da0baa2df625c41",
-    intensity_plot = "43cb1d8c54688a54fd4e43ea1738c26c344bf133d6d225c1f8f2ac3e9d454e34",
-    lipid_cv_data = "1f47d6d60a4c04449a1da75ec3c5a349eb5e981077c8feb7efa1b192ecc3c92e")
+    metab_metrics = "1ec0f6895d1e10de01f9f3c30757464b16c7dc3588bc776c90461b046e9a0a70",
+    metab_long = "a7fa4d3ddd737aa4fe6ff387ffefc819a98073e1d3be324d1a9bfc2eb2b8f096",
+    cv_plot = "ddf0c3e7799e3a3c97ed4d1c13cae678f02c5fb3950b57a19f4b7b7ed2566d03",
+    intensity_plot = "22c9bff7a81fb00148c53f626428880a98d6b3606435122dfe8e4a22a6477edc",
+    lipid_cv_data = "fab32920635fa783337e9dc4bbc17953680a39c88743dab15d67bcfd89854cb3")
 
 test_that("omicsItsdCvPlot and omicsItsdIntensityPlot are today's ITSD figures (frozen from 7b99e7e8, KIT-116)", {
     workflow <- module_ci_metab_qc_workflow(module_ci_metab_qc_object(layout = "combined"))

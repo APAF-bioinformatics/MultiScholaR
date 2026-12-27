@@ -115,7 +115,7 @@ test_that("KIT-443 PRE-2: the pairing table adjusts over the factors and names t
     expect_true(all(table$p_exact))
     expect_identical(table$named, c(TRUE, FALSE, FALSE))
     expect_identical(table$batches, rep(6L, 3L))
-    expect_identical(table$test, rep("within_medium_repairing", 3L))
+    expect_identical(table$test, rep("within_group_repairing", 3L))
     # VAL-1085: R-squared of the total variation, the within-media share and its two-way adjustment; no one-way adjusted column.
     expect_false("r2_adjusted_percent" %in% names(table))
     expect_equal(table$r2_percent[[1L]], 100 * 35 / 335)
@@ -143,7 +143,7 @@ test_that("KIT-443 PRE-2 (K443P2-02): a batch declared in some data sets but not
     table <- integrationPairingAssociation(values, c("Factor1", "Factor2"), NULL)
     expect_identical(table$status, rep("cannot_test", 2L))
     expect_match(table$reason[[1L]], "has only one value", fixed = TRUE)
-    expect_match(table$reason[[1L]], "DRAFT", fixed = TRUE)
+    expect_false(grepl("DRAFT", table$reason[[1L]], fixed = TRUE))
     expect_false(any(table$named))
 })
 
@@ -152,7 +152,7 @@ test_that("KIT-443 PRE-2: a design with no one-per-medium-per-batch layout gives
     table <- integrationPairingAssociation(values, c("Factor1", "Factor2"), k443Declared(k443Values())[values$biological_sample])
     expect_identical(table$status, rep("cannot_test", 2L))
     expect_true(all(is.na(table$p_value)))
-    expect_match(table$reason[[1L]], "exactly one sample of each medium in each batch", fixed = TRUE)
+    expect_match(table$reason[[1L]], "exactly one sample of each group in each batch", fixed = TRUE)
     expect_false(any(table$named))
 })
 
@@ -177,12 +177,14 @@ test_that("KIT-443 PRE-2: the medium table is unchanged: its columns and its unr
     expect_equal(medium$p_adjusted, stats::p.adjust(medium$p_value, method = "BH"))
 })
 
-test_that("KIT-443 PRE-2: the displayed pairing table and its strings are marked DRAFT; no table when no batch is declared", {
+test_that("KIT-443 PRE-2: the displayed pairing table and its strings are not marked DRAFT (UX G3-34); no table when no batch is declared", {
     values <- k443Values()
     pairing <- integrationPairingAssociation(values, c("Factor1", "Factor2"), k443Declared(values))
     texts <- integrationGuiTexts()
-    expect_match(texts[["pairing_heading"]], "DRAFT", fixed = TRUE)
-    expect_match(texts[["pairing_intro"]], "^DRAFT")
+    for (key in c("pairing_heading", "pairing_intro", "pairing_batch_not_alike", "pairing_removed_before_training",
+        "col_pair_within", "col_pair_within_adjusted")) {
+        expect_false(grepl("DRAFT|medium|media", texts[[key]]), info = key)
+    }
     shown <- integrationResultsPairingTable(list(pairing_association = pairing), texts)
     expect_identical(names(shown)[3:6], unname(texts[c("col_batches_n", "col_pair_r2", "col_pair_within", "col_pair_within_adjusted")]))
     expect_identical(shown[[texts[["col_pair_within"]]]], c("100.0", "0.0"))

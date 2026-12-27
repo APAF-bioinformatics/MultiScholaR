@@ -142,7 +142,7 @@ test_that("MCI-016.2 formula and contrast preflight rejects invalid DA inputs be
     groupCol = object@group_id
   )
   expect_false(invalid_formula$valid)
-  expect_true(any(grepl("cannot produce a model matrix", invalid_formula$errors, fixed = TRUE)))
+  expect_true(any(grepl("cannot be used", invalid_formula$errors, fixed = TRUE)))
 
   # KIT-106 W4: the run button's refusals and preflight are the shared frame's (`runOmicDaAnalysis`), under metab's
   # configuration (the preflight before the running notice); the run itself (`executeOmicDaRun`) must not be reached.
@@ -385,7 +385,7 @@ test_that("MCI-016.4 render matrix covers combined/per-assay filters, plots, tab
   expect_identical(selector_state$contrastChoices, c("KO_vs_WT", "RES_vs_WT"))
   expect_identical(selector_state$assayChoices, c("Combined", "LCMS_Pos", "GCMS"))
   expect_identical(selector_state$tableAssayChoices, c("All", "LCMS_Pos", "GCMS"))
-  expect_identical(capture$select_updates[[4L]]$selected, "Combined")
+  expect_identical(capture$select_updates[[4L]]$selected, "LCMS_Pos") # G2-10: with several assays the volcano opens on the first
   expect_identical(capture$select_updates[[6L]]$selected, "All")
 })
 

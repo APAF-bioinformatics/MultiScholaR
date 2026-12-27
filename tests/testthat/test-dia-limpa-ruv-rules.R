@@ -652,9 +652,12 @@ test_that("a model that leaves no residual degree of freedom reports the fold ch
     result <- limpaRuvQuiet(limpaRuvDaWithFormula(at_limit, "~ 0 + group"))
     expect_identical(result$da_model$k, 9L)
     expect_false(anyNA(result$contrasts_results$results[[1L]]$raw_pvalue))
-    # a batch covariate of the user's formula beside the factors: 13 columns, then 12, on 12 samples
-    for (k in c(9L, 8L)) {
-        state <- if (k == 9L) at_limit else with_k(k)
+    # a batch covariate of the user's formula beside the factors: 13 columns on 12 samples cannot separate the groups
+    # from the other terms, so the comparison is refused (VAL-1258); 12 columns can, with nothing left to test
+    expect_error(limpaRuvQuiet(limpaRuvDaWithFormula(at_limit, "~ 0 + group + batch")),
+        class = "da_no_estimable_comparison")
+    for (k in 8L) {
+        state <- with_k(k)
         no_test <- limpaRuvQuiet(limpaRuvDaWithFormula(state, "~ 0 + group + batch"))
         table <- no_test$contrasts_results$results[[1L]]
         expect_false(anyNA(table$logFC))

@@ -37,6 +37,11 @@ k202RunInput <- function(omic, vendor_format, assay1_file, assay1_name, assay2_f
     sample_columns = sample_columns, sanitize_names = sanitize, is_pattern = is_pattern,
     experiment_paths = list(source_dir = source_dir))
   imported <- importOmicsTables(request, config)
+  # The records replayed here under the earlier rule are of projects saved when a numeric ID or name column was held as
+  # numbers, so that rule counted it; identifiers are now read as text, so the object is built as those projects have it.
+  for (assay in names(imported$assays)) for (column in intersect(c(id_col, annotation_col), names(imported$assays[[assay]]))) {
+    if (is.numeric(preview$assay_data[[column]])) imported$assays[[assay]][[column]] <- as.numeric(imported$assays[[assay]][[column]])
+  }
   if (is.null(design)) {
     id_and_annotation <- c(imported$column_mapping[[import$id_mapping_key]], imported$column_mapping$annotation_col)
     samples <- setdiff(imported$sample_columns, id_and_annotation)
@@ -475,3 +480,33 @@ test_that("KIT-202 T7: retention time, m/z and the id kept by the workbook are n
   out <- k202Method(k202Object("workbook"), 10, 0.25)
   expect_identical(k202Kept(out$object), 1:8)
 })
+
+# A record saved before identifiers were read as text holds them as numbers in its stored state. That state, not an
+# object rebuilt from the file, is what its replay starts from: the earlier rule must give the base's values there too.
+k202StoredNumbers <- function(object) {
+  assays <- k202Assays(object)
+  for (name in names(assays)) assays[[name]] <- omicsNumbersAgain(assays[[name]],
+    c(k202IdColumn(object), object@annotation_id_column))
+  methods::slot(object, k202Binding(object)$data_slot, check = FALSE) <- assays
+  object
+}
+
+for (name in names(k202T1)) {
+  test_that(sprintf("KIT-202 T6 (vi) (%s): an old stored state, identifiers as numbers, gives the base's values", name), {
+    object <- k202StoredNumbers(k202Object(name))
+    expect_true(is.numeric(k202Assays(object)[[1L]][[k202IdColumn(object)]]))
+    withr::local_options(k202Earlier)
+    expected <- k202T1[[name]]
+    out <- k202Method(object, 10, expected$proportion)
+    expect_equal(unname(out$thresholds[["LCMS_Pos"]]), expected$base$threshold)
+    expect_identical(k202Kept(out$object), expected$base$kept)
+    skip_if_not(workflowOwnerCapable())
+    for (variant in c("partitioned", "whole")) {
+      run <- k202Step(object, 10, expected$proportion, variant)
+      expect_identical(run$kept, expected$base$kept, info = variant)
+    }
+    root <- withr::local_tempdir()
+    replayed <- k202Replay(k202ReplayOwner(root, object, expected$proportion, earlier = TRUE), root, object)
+    expect_identical(replayed$mismatches, character())
+  })
+}

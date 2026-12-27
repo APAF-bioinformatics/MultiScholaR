@@ -97,7 +97,7 @@ test_that("W-1: the Separation rule's plot is below the RUV summary, plot and ta
   expect_lt(regexpr("id=\"norm-ruv_design\"", html, fixed = TRUE)[[1L]], min(above))
 })
 
-test_that("W-2: the Undo question warns for a running step on any tab, named, and not otherwise", {
+test_that("W-2: while a step runs on any tab Undo is refused and nothing is asked; otherwise the question is asked", {
   manager <- structure(new.env(), class = c("DIAStateAdapter", "environment"))
   owner <- new.env()
   owner$manager <- manager
@@ -143,35 +143,22 @@ test_that("W-2: the Undo question warns for a running step on any tab, named, an
     stop_step <- function(step) { step$cancel("test"); session$flushReact() }
     session$flushReact()
     expect_false(grepl("still running", ask(), fixed = TRUE)) # nothing running
-    run(steps$a)
-    expect_identical(steps$a$active()$phase, "running")
-    expect_match(ask(), "A step that is still running is stopped.", fixed = TRUE) # own tab
-    expect_false(grepl("another tab", ask(), fixed = TRUE))
-    stop_step(steps$a)
-    other <- function(name) paste0(" ", name,
-      " is still running on another tab; undoing does not stop it, but its result will not be used.")
-    for (case in list(list(steps$b, "Q-value filter"), list(steps$da, "The differential analysis"),
-        list(steps$omics, "A step"))) {
-      run(case[[1L]])
-      text <- ask()
-      expect_match(text, other(case[[2L]]), fixed = TRUE)
-      expect_false(grepl("is stopped", text, fixed = TRUE))
-      stop_step(case[[1L]])
+    # A press while a step runs is refused before the question (the refusal of presses comes first).
+    for (step in list(steps$a, steps$b, steps$da, steps$omics)) {
+      run(step)
+      expect_identical(step$active()$phase, "running")
+      before <- length(asked)
+      ask()
+      expect_identical(length(asked), before)
+      stop_step(step)
     }
     run(steps$b)
     outcome <<- "complete"
     session$elapse(100)
     expect_null(steps$b$active())
+    before <- length(asked)
     expect_false(grepl("still running", ask(), fixed = TRUE)) # finished step
-    # a step of another project (another omic's) is not touched by this undo, so nothing is said about it
-    outcome <<- "running"
-    other_manager <- structure(new.env(), class = c("DIAStateAdapter", "environment"))
-    other_manager$.context <- list(store = list(execution_owner = list2env(list(manager = other_manager, job = NULL))))
-    run(steps$b)
-    action <- steps$b$active()
-    expect_identical(action$owner$manager, manager)
-    steps$b$active <- function() utils::modifyList(action, list(owner = list2env(list(manager = other_manager))))
-    expect_false(grepl("still running", ask(), fixed = TRUE))
+    expect_identical(length(asked), before + 1L)
   })
 })
 

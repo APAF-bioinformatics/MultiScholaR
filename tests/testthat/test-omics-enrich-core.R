@@ -148,8 +148,8 @@ for (case in names(omicsEnrichCoreCases)) {
             expect_identical(run$progress, frozen$run$progress[-1L], info = case)
             # GUI audit R3, A107-03: a clusterProfiler run with another correction selected tells the user, through the
             # core's `notify` (W1 (b)'s frozen notice); a g:Profiler run notifies nothing, as before.
-            # VAL-1204: a g:Profiler run notifies the count of gene names the FASTA gave (zero here).
-            expect_identical(run$notes, if (identical(omicsEnrichCoreCases[[case]]$taxon, "9606")) paste("[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).") else
+            # G3-36: a zero count of gene names from the FASTA is no notice.
+            expect_identical(run$notes, if (identical(omicsEnrichCoreCases[[case]]$taxon, "9606")) character() else
                 c(frozen$run$notes[[2L]], if (omicsEnrichCoreCases[[case]]$live) c( # KIT-432 B2: the live kernel adds the coverage notices (0 of the 6 fixture proteins annotated)
                   paste("[message NULL -]", "In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only."),
                   paste("[warning NULL -]", "In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field."))), info = case)

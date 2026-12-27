@@ -33,7 +33,7 @@ test_that("the moved functions are the namespace's, defined in utils_workflow_tr
     expect_identical(names(formals(runTrxNormInProcess)),
         c("binding", "manager", "settings", "normData", "config", "addLog", "experimentPaths", "finish", "failed"))
     expect_identical(names(formals(runTrxNormalisation)),
-        c("run", "binding", "manager", "settings", "normData", "config", "experimentPaths", "addLog", "notify", "setStatus"))
+        c("run", "binding", "manager", "settings", "normData", "config", "experimentPaths", "addLog", "notify", "setStatus", "on_failed"))
     expect_identical(names(formals(resetTrxNormalisation)), c("manager", "normData", "config", "addLog", "notify", "setStatus"))
 })
 
@@ -154,7 +154,7 @@ test_that("the handlers outside a session: an automatic run, then a reset, as W1
         run = function(ctx) ctx$run(list(ruv_mode = "automatic")),
         reset = function(ctx) ctx$reset()))
     expect_identical(seen$run, list(log = trxNormCoreRunLog("automatic"),
-        notes = "[message 5] Normalization complete! Proceeding to DE analysis.", norm = trxNormCoreCompleted,
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", norm = trxNormCoreCompleted,
         history = c(trxNormCoreHistory, "trx_ruvs"), normalization = "complete"))
     expect_identical(seen$reset, list(log = "Reset to pre-normalization state", notes = "[message 5] Reset to pre-normalization state",
         norm = c(normalization_complete = "FALSE", ruv_complete = "FALSE", plot_refresh_trigger = "1",
@@ -166,7 +166,7 @@ test_that("the handlers outside a session: a manual run (k 2, 10 %), as W1 (b-tr
     skip_if_not_installed("edgeR")
     seen <- trxNormCoreDrive(list(run = function(ctx) ctx$run(list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10))))
     expect_identical(seen$run, list(log = trxNormCoreRunLog("manual"),
-        notes = "[message 5] Normalization complete! Proceeding to DE analysis.", norm = trxNormCoreCompleted,
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", norm = trxNormCoreCompleted,
         history = c(trxNormCoreHistory, "trx_ruvs"), normalization = "complete"))
 })
 

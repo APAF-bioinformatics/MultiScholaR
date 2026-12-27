@@ -93,8 +93,10 @@ test_that("KIT-303 (b): RUV skipped on the same object: no adjustment, no refusa
     da <- kit303aDa(object)
     expect_false(any(grepl("allows for the", da$messages)))
     expect_equal(da$p, unname(kit303aDirect(object, 0L)[da$ids]), tolerance = 1e-10)
-    # a term outside the groups is not refused when no RUV step ran
-    expect_error(kit303aDa(object, "~ 0 + group + replicates"), NA)
+    # a term outside the groups is not refused when no RUV step ran (a measured covariate: `replicates`, which numbers
+    # every sample once here, is a label since VAL-1259 and would leave no comparison to estimate)
+    object@design_matrix$age <- c(31, 45, 52, 38, 60, 41, 33, 47, 55, 36, 62, 43, 29, 58, 44, 50)[seq_len(nrow(object@design_matrix))]
+    expect_error(kit303aDa(object, "~ 0 + group + age"), NA)
 })
 
 test_that("KIT-303 (c): called through an alias (as the GUI and DIA paths do), the applied k is still recorded and read", {

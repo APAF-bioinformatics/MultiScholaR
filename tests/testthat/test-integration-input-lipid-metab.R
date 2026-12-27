@@ -134,10 +134,9 @@ for (omic in c("lipidomics", "metabolomics")) local({
                 tolerance = 1e-10, info = views[[i]])
             features <- input$views[[views[[i]]]]$features
             expect_identical(features$assay, rep(assays[[i]], nrow(features)), info = views[[i]])
-            # Internal standards are kept and marked (INT-3), here by the object's regex `^IS_` on the id.
-            standard <- startsWith(features$feature_id, "IS_")
-            expect_true(any(standard), info = views[[i]])
-            expect_identical(features$is_internal_standard, ifelse(standard, "TRUE", "FALSE"), info = views[[i]])
+            # VAL-1252: the regex `^IS_` is searched in the annotation column, which says ISTD here: an ID match alone is no standard.
+            expect_true(any(startsWith(features$feature_id, "IS_")), info = views[[i]])
+            expect_identical(features$is_internal_standard, rep("FALSE", nrow(features)), info = views[[i]])
         }
         expect_identical(manifest$internal_standards$regex, "^IS_")
     })
@@ -232,11 +231,11 @@ test_that("KIT-135: a new RUV design writes the RUV state's corrected table and 
         }
     }
     # The internal-standard step removes the standards it used (`remove_itsd_after_norm`), so the hand-selected one is
-    # gone; the selection is recorded, and the regex's standards it did not use stay, marked.
+    # gone; the selection is recorded.
     features <- input$views$lipidomics_LCMS_Pos$features
     expect_false("pos_L05" %in% features$feature_id)
     expect_true(manifest$internal_standards$selected_by_hand)
-    expect_identical(features$is_internal_standard, ifelse(startsWith(features$feature_id, "IS_"), "TRUE", "FALSE"))
+    expect_identical(features$is_internal_standard, rep("FALSE", nrow(features)))
 
     # Design none: the same state name, no factor; the input is normalised, with no correction.
     none <- integrationOmicsNormalised(integrationOmicsOwner("lipidomics", file.path(root, "none")))
@@ -299,4 +298,38 @@ test_that("KIT-135: the worker's integration export writes the same input beside
     expect_identical(worker$manifest[setdiff(names(worker$manifest), drop)], in_process$manifest[setdiff(names(in_process$manifest), drop)])
     expect_identical(worker$views, in_process$views)
     expect_identical(worker$samples, in_process$samples)
+})
+
+# VAL-1257: pooled and QC samples do not go into the input for combining omics.
+test_that("KIT-135: a sample marked pooled is left out of the integration input", {
+    object <- lipidDeclarationsObject()
+    runs <- as.character(object@design_matrix$Run)
+    pooled <- runs[[length(runs)]]
+    object@design_matrix$sample_role <- ifelse(runs == pooled, "pooled", "sample")
+    root <- withr::local_tempdir()
+    fixture <- lipidDeclarationsOwner(file.path(root, "owner"), object)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    integrationOmicsNormalised(fixture)
+    run <- integrationOmicsSummarySave("lipidomics", fixture, root)
+    input <- readIntegrationInputWithMatrices(run$dir)
+    for (view in input$views) expect_identical(setdiff(names(view$matrix), "feature_id"), setdiff(runs, pooled))
+    expect_identical(vapply(input$manifest$left_out_samples, function(x) paste(x$run, x$sample_type), ""), paste(pooled, "pooled"))
+})
+
+test_that("UX G1-30: the metabolomics input names the sample it left out, and an input without marks names none", {
+    for (marked in c(TRUE, FALSE)) {
+        object <- metabDeclarationsObject()
+        runs <- as.character(object@design_matrix$Run)
+        if (marked) object@design_matrix$sample_role <- ifelse(runs == runs[[1L]], "qc", "sample")
+        root <- withr::local_tempdir()
+        fixture <- metabDeclarationsOwner(file.path(root, "owner"), object)
+        withr::defer(closeDIAStateAdapter(fixture$owner))
+        integrationOmicsQuiet(metabDeclarationsJourney(fixture))
+        input <- readIntegrationInput(integrationOmicsSummarySave("metabolomics", fixture, root)$dir)
+        left <- input$manifest$left_out_samples
+        if (marked) {
+            expect_identical(vapply(left, function(x) paste(x$run, x$sample_type), ""), paste(runs[[1L]], "qc"))
+            expect_false(runs[[1L]] %in% input$samples$Run)
+        } else expect_null(left)
+    }
 })

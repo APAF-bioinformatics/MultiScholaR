@@ -5710,14 +5710,14 @@ test_that("metabolomics normalization module skip-correlation outcome helper pre
     list(
       status = "success",
       logEntry = "Correlation filtering skipped - ready for DE analysis",
-      notificationMessage = "Normalization complete! Proceeding to DE analysis."
+      notificationMessage = "Normalisation complete. Next: open the differential analysis tab."
     )
   )
   expect_identical(capture$log, "Correlation filtering skipped - ready for DE analysis")
   expect_identical(
     capture$notifications,
     list(list(
-      message = "Normalization complete! Proceeding to DE analysis.",
+      message = "Normalisation complete. Next: open the differential analysis tab.",
       type = "message",
       duration = NULL
     ))

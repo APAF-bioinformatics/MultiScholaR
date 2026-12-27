@@ -88,8 +88,8 @@ test_that("KIT-417 check 3: annotation columns and clean files report nothing", 
     result <- k417Read("metabolomics", k417Write(xcms, environment()))
     expect_null(result$text_sample_columns)
     expect_null(result$text_cells_read_as_missing)
-    # the default reader takes mz and rt as samples (its patterns do not list them); as on base, unchanged by KIT-417
-    expect_equal(result$sample_columns, c("mz", "rt", "S1", "S2"))
+    # mz and rt are known annotation columns (XCMS): not samples (UX audit G1-03).
+    expect_equal(result$sample_columns, c("S1", "S2"))
 })
 
 test_that("KIT-417 check 3: a standard MAF's listed annotation column with numbers and text is neither returned nor logged", {

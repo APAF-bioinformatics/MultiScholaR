@@ -56,8 +56,10 @@ protQcCoreCountCalls <- function(name, code) {
 # Recorded at b423b764 / 5f8cb531 (before W3) through buildDIAReferencePeptideHandoff and
 # computeDIAReferenceAccessionCleanup on these inputs.
 protQcCoreRollupDigest <- "7557865443651b81c5be8209e386123847b2cfe0318818e027205b5b6112a317"
-protQcCoreImputationDigest <- "1c4118d8e289822a76cf451873b1b843619a689d03e8f24b68b4bfd1696b8f81"
-protQcCoreCleanupDigest <- "cd67f1946ca31da434526e3083ba2c2c9ab1d40a4c458825744e0b2de8c3d76b"
+# Declared change: both handoffs now also carry `config$outcomes` (what the report states). Without that one entry
+# they give the digests recorded before (1c4118d8..., cd67f194...); the two below are the same handoffs with it.
+protQcCoreImputationDigest <- "0770e14fbdfa96869f6c3694774990ddd78489444bb7a272f2233d72b981723b"
+protQcCoreCleanupDigest <- "7e6f6c4a4db5afb6b7ede1c13edbd5096be3494e69853acd0244d435e0f70c75"
 
 test_that("back-references #6 to #8 are defined in the proteomics core files, with their names kept", {
     if (is.null(utils::getSrcref(buildDIAReferencePeptideHandoff))) {

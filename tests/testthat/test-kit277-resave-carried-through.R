@@ -400,7 +400,8 @@ kit277State <- function(api, probe) {
 #' design_matrix.tab (as test-kit247-design-resave.R's `kit247ExportedDesign`).
 kit277ExportedDesign <- function(probe, edit) {
     source <- probe$paths$source_dir
-    target <- file.path(tempfile("k277-export-"))
+    # Inside the project: a folder outside it is asked about first (G1-07), which these scenarios are not about.
+    target <- tempfile("k277-export-", tmpdir = if (identical(basename(dirname(source)), "scripts")) dirname(dirname(source)) else source)
     dir.create(target)
     files <- list.files(source, pattern = "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping|config)\\.(tab|txt|json|ini)$")
     file.copy(file.path(source, files), target)
@@ -531,6 +532,64 @@ test_that("KIT-277 F2b (S1): the formula a lipidomics or metabolomics Save place
     }
 })
 
+kit277LastSavedScenario <- function(lane_id) {
+    kit277Once(paste0("last-saved-", lane_id), function() kit277Lane(lane_id, "da", function(api, probe) {
+        lane <- probe$lane
+        out <- list()
+        batches <- function(first) {
+            design <- guiEntryReadDesign(api)
+            api$set(stats::setNames(list("design"), api$tabs))
+            for (value in c("1", "2")) {
+                rows <- seq_along(design$sample) %% 2L == (if (value == first) 1L else 0L)
+                api$set(list(`design-builder-selected_runs` = design$sample[rows], `design-builder-batch_value` = value))
+                kit277Click(api, "design-builder-assign_batch")
+            }
+        }
+        formulaOnly <- function() {
+            kit277Resave(api, lane, "formula")
+            kit277Confirm(api, lane)
+            probe$flush()
+        }
+        # A formula-only save, then a save of a changed design with the other formula.
+        formulaOnly()
+        batches("1")
+        api$set(list(`design-builder-formula_string` = "~ 0 + group"))
+        kit277Click(api, "design-builder-save_results")
+        kit277Confirm(api, lane)
+        probe$flush()
+        out$save <- kit277State(api, probe)$box
+        out$save_head <- omicDaDesignFormula(shiny::isolate(api$workflow_data))
+        # A formula-only save, then a folder of a changed design with the other formula.
+        formulaOnly()
+        folder <- kit277ExportedDesign(probe, function(design) {
+            design$batch <- rev(design$batch)
+            design
+        })
+        config <- ini::read.ini(file.path(folder, "config.ini"))
+        config$deAnalysisParameters$formula_string <- "~ 0 + group"
+        ini::write.ini(config, file.path(folder, "config.ini"))
+        out$between <- kit277State(api, probe)$box
+        kit277Import(api, lane, folder)
+        kit277Confirm(api, lane)
+        probe$flush()
+        out$import <- kit277State(api, probe)$box
+        out$import_head <- omicDaDesignFormula(shiny::isolate(api$workflow_data))
+        out
+    }))
+}
+
+for (lane_id in c("lipid_canonical", "metab_lc")) {
+    test_that(paste("the last formula saved or imported is the one the analysis page takes:", lane_id), {
+        kit277Skip("S1")
+        out <- kit277LastSavedScenario(lane_id)
+        expect_identical(out$save, "~ 0 + group", info = lane_id)
+        expect_null(out$save_head, info = lane_id)
+        expect_identical(out$between, kit277NewFormula, info = lane_id)
+        expect_identical(out$import, "~ 0 + group", info = lane_id)
+        expect_null(out$import_head, info = lane_id)
+    })
+}
+
 kit277TrxScenario <- function() {
     kit277Once("formula-trx", function() kit277Lane("trx_screen", "da", function(api, probe) {
         lane <- probe$lane
@@ -553,8 +612,9 @@ test_that("KIT-277 F3 (S1): transcriptomics asks nothing and the notice says the
     kit277Skip("S1")
     out <- kit277TrxScenario()
     expect_identical(out$modals, 0L)
-    expect_true(any(grepl(paste("Formula saved. The transcriptomics differential analysis models the groups and the RUV",
-        "factors from the design, so this formula does not change it."), out$notes, fixed = TRUE)))
+    # G1-05 (S-7): the transcriptomics formula is fixed and shown read-only, so a formula sent to the builder is not
+    # taken and there is no "Formula saved" notice.
+    expect_false(any(grepl("Formula saved.", out$notes, fixed = TRUE)))
     expect_identical(out$after$status, out$before$status)
     expect_identical(out$after$copy, "allowed")
     # The guard: the DA still fits what the design gives, not the builder's formula.
@@ -567,8 +627,8 @@ kit277ImportFormulaScenario <- function(lane_id) {
         lane <- probe$lane
         prot <- identical(lane$omic_type, "proteomics")
         folder <- kit277ExportedDesign(probe, identity)
-        # The imported configuration: the folder's config.ini (lipidomics), the project's (proteomics).
-        configFile <- if (prot) file.path(probe$paths$source_dir, "config.ini") else file.path(folder, "config.ini")
+        # The imported configuration's formula: the folder's config.ini.
+        configFile <- file.path(folder, "config.ini")
         config <- ini::read.ini(configFile)
         config$deAnalysisParameters$formula_string <- kit277NewFormula
         ini::write.ini(config, configFile)
@@ -980,10 +1040,23 @@ kit277FastaCut <- function(lane_id, until, rerun) {
         out$cancelled <- list(history = probe$history(), head = probe$head(), entity = probe$entity(), status = probe$status(),
             bus = kit277TableText(probe$bus("aa_seq_tbl_final")))
         out$before <- before
+        params_before <- probe$bus("qc_params")
         kit277Import(api, lane, folder)
         if (out$asked) kit277Click(api, "design_matrix-confirm_design_resave")
         probe$flush()
         out$notes <- probe$notes()
+        # The steps before the cleanup stay in force: their pages are not emptied and their settings stay.
+        removed <- history[match(cleanup, history):length(history)]
+        out$emptied <- probe$bus("analysis_undone")$qc
+        out$removed_tabs <- omicQcStateTabs(removed, "proteomics")
+        out$kept_tabs <- setdiff(omicQcStateTabs(history[seq_len(match(cleanup, history) - 1L)], "proteomics"), out$removed_tabs)
+        kept_settings <- function(params) Reduce(function(all, tab) {
+            level <- sub("-.*$", "", tab)
+            all[[tab]] <- params[[level]][[sub("^[^-]*-", "", tab)]]
+            all
+        }, out$kept_tabs, list())
+        out$kept_settings_before <- kept_settings(params_before)
+        out$kept_settings_after <- kept_settings(probe$bus("qc_params"))
         out$history_after <- probe$history()
         out$head_after <- probe$head()
         out$status_after <- probe$status()
@@ -1045,6 +1118,9 @@ for (lane_id in names(kit277FastaRoutes)) {
         expect_identical(out$cancelled, out$before, info = lane_id)
         expect_identical(out$head_after, out$expected, info = lane_id)
         expect_identical(utils::tail(out$history_after, 1L), out$expected, info = lane_id)
+        expect_setequal(out$emptied, out$removed_tabs)
+        expect_length(intersect(out$emptied, out$kept_tabs), 0L)
+        expect_identical(out$kept_settings_after, out$kept_settings_before, info = lane_id)
         if (!is.null(route$design)) expect_identical(out$expected, route$design, info = lane_id)
         if (is.null(route$design)) expect_false(identical(out$expected, out$design), info = lane_id)
         expect_identical(out$status_after$quality_control, "pending", info = lane_id)

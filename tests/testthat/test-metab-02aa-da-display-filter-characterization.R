@@ -354,7 +354,7 @@ test_that("metabolomics DA datatable seam preserves display widget options and f
   expect_equal(table_widget$x$options$pageLength, 25)
   expect_true(isTRUE(table_widget$x$options$scrollX))
   expect_equal(table_widget$x$options$dom, "Bfrtip")
-  expect_equal(unlist(table_widget$x$options$buttons), c("copy", "csv", "excel"))
+  expect_equal(unname(vapply(table_widget$x$options$buttons, `[[`, "", "extend")), c("copy", "csv", "excel"))
   expect_setequal(
     vapply(named_defs, `[[`, character(1), "name"),
     c(
@@ -589,7 +589,7 @@ test_that("metabolomics DA status seam preserves analysis, ready, and waiting br
 
   expect_identical(
     buildMetabDaStatusText(),
-    "Waiting for data.\nClick 'Load Filtered Session' to begin."
+    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
   )
 })
 

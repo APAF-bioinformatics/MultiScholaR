@@ -136,3 +136,24 @@ test_that("VAL-1184 D3: the omic runner does not retry any other failure", {
     expect_length(applied, 1L)
     expect_identical(told, 1L)
 })
+
+# The correlation tab's final PCA is a picture only: nothing is committed. Pressing "Skip" while the worker draws it
+# moves the head, so its result is out of date and is dropped; that must not be reported as a failed normalisation step.
+test_that("a stale final PCA picture shows no error notice and is asked for once more", {
+    for (operation in c("lipid_final_pca", "metab_final_pca")) {
+        seen <- val1184Press(operation, "stale")
+        expect_identical(seen$notes, character(), info = operation)
+        expect_true("workflow_managed_stale_diagnostics" %in% seen$error_classes, info = operation)
+        expect_true(seen$released, info = operation)
+        expect_identical(seen$error_logs, character(), info = operation)
+    }
+})
+
+test_that("a stale step that commits a table is still refused with its notice", {
+    for (operation in c("lipid_log2", "metab_ruv", "metab_between_sample_normalisation")) {
+        seen <- val1184Press(operation, "stale")
+        expect_length(seen$notes, 1L)
+        expect_match(seen$notes, "the table or the project changed", fixed = TRUE)
+        expect_false("workflow_managed_stale_diagnostics" %in% seen$error_classes, info = operation)
+    }
+})

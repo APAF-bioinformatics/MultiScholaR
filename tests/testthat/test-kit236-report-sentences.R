@@ -510,24 +510,30 @@ k272Substitute <- function(text, old, new) {
     sub(old, new, text, fixed = TRUE)
 }
 
+# Declared edit (audit item: British spelling in the lipidomics and metabolomics method text): applied to the base side.
+# Declared edit too: a correction that was not applied no longer says the analysis went on with normalised data.
+k236British <- function(x) gsub(" The analysis proceeded directly with normalised data for differential abundance analysis.", "",
+    gsub("([Nn])ormaliz", "\\1ormalis", gsub("visualiz", "visualis", gsub("analyzed", "analysed", x))), fixed = TRUE)
+
 test_that("KIT-236 G1: the Methods paragraphs outside section 1 print the base text, with and without a record", {
     for (name in k236Omics) {
         for (record in list(NULL, k236Record(k236Spec[[name]]$prefix))) {
             info <- paste(name, if (is.null(record)) "file only" else "record")
             head <- k236Case(name, record = record)$raw$method_details
-            base <- k236Case(name, record = record, side = "base")$raw$method_details
-            for (heading in c("Batch Effect Correction", "Quality Control", "ITSD Normalization")) {
+            base <- k236British(k236Case(name, record = record, side = "base")$raw$method_details)
+            for (heading in c("Batch Effect Correction", "Quality Control", "ITSD Normalisation")) {
                 base_paragraph <- k236Paragraph(base, heading)
                 if (identical(heading, "Quality Control")) base_paragraph <- k272Substitute(base_paragraph, k272OldBullet,
                     k272NewBullet[[name]])
                 expect_identical(k236Paragraph(head, heading), base_paragraph, info = paste(info, heading))
             }
-            expect_identical(k236ParagraphFrom(head, "Between-sample normalization was performed"),
-                k236ParagraphFrom(base, "Between-sample normalization was performed"), info = info)
+            expect_identical(k236ParagraphFrom(head, "Between-sample normalisation was performed"),
+                k236ParagraphFrom(base, "Between-sample normalisation was performed"), info = info)
             expect_true(k236Has(head, "The dataset contains 2 assays: LCMS_Pos, LCMS_Neg."), info = info)
             # The log2 sentence (KIT-172, the owner's wording pass SUM-7) is unchanged; only the zeros sentence after it went.
-            head_log <- k236Norm(k236Paragraph(head, "Data Preprocessing and Normalization"))
-            base_log <- k236Norm(k236Paragraph(base, "Data Preprocessing and Normalization"))
+            # Declared edit (audit item: the log2 sentence stands once, at the step that takes it).
+            head_log <- k236Norm(k236Paragraph(head, "Log Transformation"))
+            base_log <- k236Norm(k236Paragraph(base, "Data Preprocessing and Normalisation"))
             zeros <- paste("Missing values (zeros or non-detects) were coded as NA to distinguish true absence from missing",
                 "measurements.")
             expect_identical(k236Norm(sub(zeros, "", head_log, fixed = TRUE)), k236Norm(sub(zeros, "", base_log, fixed = TRUE)),
@@ -541,10 +547,10 @@ test_that("KIT-236 W1, W3: the normalisation sentence of a method applied, and t
         prefix <- k236Spec[[name]]$prefix
         quantile <- k236Case(name, lines = k236Lines(method = "quantile"), record = k236Record(prefix, method = "quantile"))
         expect_true(k236Has(quantile$norm$method_details,
-            "Between-sample normalization was performed using the 'quantile' method from the 'limma' R package"), info = name)
+            "Between-sample normalisation was performed using the 'quantile' method from the 'limma' R package"), info = name)
         itsd <- k236Case(name)
         expect_true(k236Has(itsd$norm$method_details,
-            "Internal standard (ITSD) normalization was applied using the average_centered method with median aggregation"),
+            "Internal standard (ITSD) normalisation was applied using the average_centered method with median aggregation"),
             info = name)
     }
 })
@@ -568,7 +574,8 @@ test_that("KIT-236 B2 (I12): the proteomics 'none' normalisation says none was a
     for (name in k236ProtNames) {
         got <- k236Prot(name, record = k236Record(NULL, steps = steps, contrasts = k236ProtContrasts))
         expect_false(k236Has(got$method, "'none' method from the 'limma' R package"), info = name)
-        expect_true(k236Has(got$method, "no between-sample normalisation was applied"), info = name)
+        # Declared edit: the sentence now stands alone, after the log2 step, and starts with a capital.
+        expect_true(k236Has(got$method, "No between-sample normalisation was applied."), info = name)
     }
 })
 
@@ -637,7 +644,11 @@ k408Record <- function(roles) {
 k408Import <- function(text) {
     after <- strsplit(text, "**Data import and protein quantification**", fixed = TRUE)[[1L]]
     if (length(after) < 2L) return(NA_character_)
-    strsplit(after[[2L]], "**Protein quality control and filtering**", fixed = TRUE)[[1L]][[1L]]
+    text <- strsplit(after[[2L]], "**Protein quality control and filtering**", fixed = TRUE)[[1L]][[1L]]
+    # Declared edit (audit item: the log2 sentence stands once, at the step that takes the logarithm): it now follows
+    # the import text; these cases are about the import text itself, and their records hold no transform.
+    sub("[[:space:]]*Whether[[:space:]]+the[[:space:]]+protein[[:space:]]+intensities[[:space:]]+were[[:space:]]+log2-transformed[[:space:]]+is[[:space:]]+not[[:space:]]+recorded[[:space:]]+for[[:space:]]+this[[:space:]]+analysis\\.",
+        "", text)
 }
 k408NoEngine <- paste("Protein-level label-free quantification was imported from the search engine's protein export,",
     "one quantity per protein and sample, with missing values kept as missing. The search engine is not recorded for",
@@ -946,7 +957,8 @@ test_that("KIT-236 T20 (I01): under the declared RUV design the DA paragraph nam
         expect_true(k236Has(got$norm$de_details, paste("on the uncorrected abundance matrix, with each assay's RUV factors as",
             "covariates in the model (LCMS_Pos: 2 factors; LCMS_Neg: 3 factors)")), info = name)
         plain <- k236Case(name, record = k236Record(prefix))
-        expect_true(k236Has(plain$norm$de_details, "using the adjusted abundance matrix"), info = name)
+        expect_true(k236Has(plain$norm$de_details, "abundance matrix"), info = name)
+        expect_false(k236Has(plain$norm$de_details, "adjusted abundance matrix"), info = name)
     }
 })
 

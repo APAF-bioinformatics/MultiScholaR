@@ -1334,8 +1334,9 @@ test_that("finalizeProtNormRuvCleanupStep tracks protein counts and saves normal
       expect_equal(theObject, "ruv_obj")
       structure(list(clean = TRUE), class = "clean_obj")
     },
+    # G3-18: the step counts the table before its cleanup too, to say how many proteins were removed.
     countDistinctProteinsFn = function(s4Object) {
-      expect_true(inherits(s4Object, "clean_obj"))
+      expect_true(inherits(s4Object, "clean_obj") || identical(s4Object, "ruv_obj"))
       42
     },
     updateProteinFilteringFn = function(...) "filter_plot",
@@ -1345,7 +1346,7 @@ test_that("finalizeProtNormRuvCleanupStep tracks protein counts and saves normal
   expect_true(inherits(result, "clean_obj"))
   expect_equal(workflow_data$protein_counts$after_ruv_filtering, 42)
   expect_equal(norm_data$post_norm_filtering_plot, "filter_plot")
-  expect_match(norm_data$filtering_summary_text, "Post-RUV filtering: 42 proteins", fixed = TRUE)
+  expect_match(norm_data$filtering_summary_text, "Proteins after RUV: 42", fixed = TRUE)
   expect_identical(norm_data$ruv_normalized_obj, result)
   expect_equal(saved_state$state_name, "ruv_corrected")
   expect_equal(saved_state$config_object$norm_method, "cyclicloess")
@@ -2737,8 +2738,11 @@ test_that("runProtNormExportObserver sequences prereq check and export success p
   expect_equal(calls$export$sourceDir, "/tmp/source")
   expect_null(calls$notify)
   expect_match(notification$message, "filtered_session_data_test.rds", fixed = TRUE)
+  expect_match(notification$message, "In the folder /tmp/source;", fixed = TRUE)
+  expect_match(notification$message, "Load Filtered Session", fixed = TRUE)
   expect_equal(notification$type, "message")
-  expect_equal(notification$duration, 10)
+  # The notice stays on the page: it says where the session file is.
+  expect_null(notification$duration)
   expect_true(any(grepl("COMPLETED SUCCESSFULLY", messages, fixed = TRUE)))
   expect_equal(result$exportArtifacts$sessionFilename, "filtered_session_data_test.rds")
 })

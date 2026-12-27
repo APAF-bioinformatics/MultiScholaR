@@ -46,7 +46,7 @@ k234Rmd <- function(dir) sort(list.files(dir, pattern = "\\.[Rr][Mm][Dd]$", recu
 # switch, and per omic a UI and a module server that records, at its call, whether scripts/<omic> exists and which
 # R Markdown files it holds.
 k234LocalShell <- function(project, omics, captured, .local_envir = parent.frame()) {
-    stand_ins <- list(setup_shiny_logger = function() invisible(NULL), log_messages = function() "")
+    stand_ins <- list(setup_shiny_logger = function() invisible(NULL), log_messages = function(value) if (missing(value)) "" else invisible(NULL))
     for (omic in omics) {
         stand_ins[[paste0("mod_", omic, "_ui")]] <- local({
             name <- omic

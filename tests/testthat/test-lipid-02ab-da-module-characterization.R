@@ -67,6 +67,14 @@ makeLipidDaCurrentS4 <- function(label = "lipid_da_fixture") {
         Sample1 = c(10, 20),
         Sample2 = c(30, 40),
         stringsAsFactors = FALSE
+      ),
+      # the session below names both assays; a session whose assays differ from the object's is refused
+      `Negative Mode` = data.frame(
+        database_identifier = paste0(label, "_l3"),
+        lipid_identification = "A3",
+        Sample1 = 50,
+        Sample2 = 60,
+        stringsAsFactors = FALSE
       )
     ),
     lipid_id_column = "database_identifier",
@@ -114,7 +122,8 @@ makeLipidDaSessionData <- function(current_s4 = makeLipidDaCurrentS4()) {
       contrasts = "groupB-groupA",
       stringsAsFactors = FALSE
     ),
-    assay_names = c("Positive Mode", "Negative Mode")
+    # VAL-1254: a lipid session whose assay names differ from its object is refused before anything is restored.
+    assay_names = names(current_s4@lipid_data)
   )
 }
 

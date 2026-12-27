@@ -822,7 +822,7 @@ test_that("metabolomics summary copy-to-publication observer shell preserves fal
         "Workflow Name: Metab Session",
         "Description: summary export description",
         "Timestamp: 2026-04-18 10:11:12",
-        "Note: Some parameters could not be saved due to serialization issues",
+        "Note: the settings are not listed here because 'Save Workflow Arguments' was not pressed.",
         sep = "\n"
       ),
       path = "/tmp/metab-summary-source/study_parameters.txt"

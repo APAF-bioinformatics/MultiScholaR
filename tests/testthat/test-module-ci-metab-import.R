@@ -98,8 +98,10 @@ test_that("MCI-012.3 multi-assay imports preserve assay names and reject ambiguo
     assay2_file = secondary_file,
     assay2_name = ""
   )
-  expect_identical(gc_only$result$status, "success")
-  expect_identical(names(getWorkflowOmicsBusTables(gc_only$workflow, "data_tbl")), "GCMS")
+  # G1-11: a second file without a name is refused, not left out.
+  expect_identical(gc_only$result$status, "error")
+  expect_match(gc_only$result$error$message, "You chose a second file but gave it no name.", fixed = TRUE)
+  expect_null(getWorkflowOmicsBusTables(gc_only$workflow, "data_tbl"))
 
   unusual <- module_ci_metab_import_run(
     assay = primary,

@@ -634,3 +634,19 @@ test_that("KIT-239 (L7): INT-28's content terms sit on the wording table's entri
         expect_false(grepl("weak", texts[[key]], ignore.case = TRUE), info = key)
     }
 })
+
+test_that("the saved PDF figures keep Greek and accented feature names", {
+    testthat::skip_if_not(isTRUE(unname(capabilities("cairo"))), "R has no Cairo graphics")
+    paths <- intResProject()
+    fixture <- intResModel(paths)
+    results <- integrationResults(fixture$run$value, fixture$object, list(figure_format = "pdf"), manager = fixture$manager)
+    results$top_weights$display_name <- paste("\u03b1", "Jos\u00e9", results$top_weights$display_name)
+    lost <- character()
+    saved <- withCallingHandlers(integrationSaveResults(fixture$manager, fixture$model$reference, results, paths),
+        warning = function(w) {
+            if (grepl("conversion failure", conditionMessage(w), fixed = TRUE)) lost <<- c(lost, conditionMessage(w))
+            invokeRestart("muffleWarning")
+        })
+    expect_true(all(grepl("\\.pdf$", saved$figures)))
+    expect_identical(lost, character())
+})

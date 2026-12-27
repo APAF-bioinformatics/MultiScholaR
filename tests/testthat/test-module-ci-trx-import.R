@@ -51,7 +51,8 @@ test_that("MCI-026.1 the import accepts the screen corpus: names and order as in
 
 test_that("MCI-026.2 the import refuses each KIT-040 invalid fixture and shows KIT-093's condition class", {
   skip_if_not(workflowOwnerCapable())
-  refused <- c(counts_na = "trx_counts_na", counts_negative = "trx_counts_negative", counts_fractional = "trx_counts_fractional")
+  # The page shows the plain sentence; the class name stays out of it (audit nit).
+  refused <- c(counts_na = "NA or NaN count", counts_negative = "negative count", counts_fractional = "non-whole count")
   for (name in names(refused)) {
     fixture <- module_ci_trx_fixture_owner()
     run <- module_ci_trx_import(fixture, file.path(module_ci_trx_fixture(name), "counts.tsv"))
@@ -60,13 +61,14 @@ test_that("MCI-026.2 the import refuses each KIT-040 invalid fixture and shows K
     expect_length(shown, 1L)
     expect_match(shown, refused[[name]], fixed = TRUE, info = name)
     expect_match(run$errors, refused[[name]], fixed = TRUE, info = name)
+    expect_no_match(c(shown, run$errors), "trx_counts")
     # Nothing was held or bound, and the tab did not complete.
     expect_null(fixture$workflow$data_tbl)
     expect_identical(fixture$workflow$tab_status$setup_import, "pending")
     expect_identical(fixture$workflow$state_manager$.context$store$identity$workflow_id, "PENDING")
     # The check itself refuses by the class, with no rounding.
     table <- utils::read.delim(file.path(module_ci_trx_fixture(name), "counts.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
-    expect_error(checkTrxImportCounts(list(counts = table), "GeneID", "GeneName"), class = refused[[name]])
+    expect_error(checkTrxImportCounts(list(counts = table), "GeneID", "GeneName"), class = paste0("trx_", name))
   }
 })
 
