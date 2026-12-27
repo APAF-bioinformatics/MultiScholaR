@@ -40,7 +40,6 @@ usfDrive <- function(steps, make = protNormW1LimpaOwner, type = NULL, managed = 
       for (i in seq_len(40L)) session$elapse(100)
     }
     do.call(session$setInputs, protNormW3Inputs("covariates"))
-    seen$norm <- normData
     steps(press, seen)
   })))
   c(as.list(seen), fixture)
@@ -56,6 +55,12 @@ usfThreshold <- function(fixture) {
   best <- sort(unique(tapply(rep(pairs$pearson_correlation, 2L), as.character(names), max)))
   mean(best[1:2])
 }
+
+# What the export says: the session is written only for a filter the tab has taken.
+usfExport <- function(fixture) tryCatch({
+  protNormCoreQuiet(shiny::isolate(fixture$workflow$export_session_for_copy()))
+  "exported"
+}, error = function(error) conditionMessage(error))
 
 usfSamples <- function(object) length(setdiff(colnames(object@protein_quant_table), object@protein_id_column))
 
@@ -74,7 +79,7 @@ for (managed in c(TRUE, FALSE)) local({
       seen$break_figures()
       press("apply_correlation_filter", min_pearson_correlation_threshold = threshold)
       seen$mend()
-      seen$complete <- seen$norm$correlation_filtering_complete
+      seen$export <- usfExport(seen$fixture)
       seen$status <- shiny::isolate(seen$fixture$workflow$tab_status)
       seen$count <- length(seen$log$notes)
       press("apply_ruv_covariates")
@@ -84,7 +89,7 @@ for (managed in c(TRUE, FALSE)) local({
       press("apply_ruv_covariates")
       seen$redone <- usfState(list(manager = seen$fixture$manager))
     })
-    expect_false(stopped$complete)
+    expect_match(stopped$export, "Apply Correlation Filter")
     expect_identical(stopped$status$normalization, "pending")
     expect_identical(stopped$head, "correlation_filtered")
     expect_match(stopped$refusal, "apply or skip the correlation filter first")
@@ -112,16 +117,16 @@ for (type in c("DIA", "LFQ", "TMT")) local({
       seen$break_figures()
       press("skip_correlation_filter")
       seen$mend()
-      seen$complete <- seen$norm$correlation_filtering_complete
+      seen$export <- usfExport(seen$fixture)
       seen$status <- shiny::isolate(seen$fixture$workflow$tab_status)
       seen$after <- usfSamples(usfState(list(manager = seen$fixture$manager)))
       press("skip_correlation_filter")
-      seen$redone <- seen$norm$correlation_filtering_complete
+      seen$redone <- usfExport(seen$fixture)
     })
     expect_gt(result$after, result$filtered)
-    expect_false(result$complete)
+    expect_match(result$export, "Apply Correlation Filter")
     expect_identical(result$status$normalization, "pending")
-    expect_true(result$redone)
+    expect_identical(result$redone, "exported")
   })
 })
 
