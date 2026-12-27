@@ -363,3 +363,28 @@ auditQNoColumn <- function(lane_id) {
   for (n in names(out)) cat("AUD", lane_id, n, ":", out[[n]], "\n")
   testthat::expect_true(length(out) == 4L)
 }
+
+# an older project whose Reference group has no numbers: refused; the type set with the page's control; saved; analysed
+auditQControl <- function(lane_id) {
+  lane <- guiEntryLane(lane_id); inputs <- missingRouteInputs(lane); prot <- identical(lane$omic_type, "proteomics")
+  pre <- if (prot) "design_matrix-builder-" else "design-builder-"
+  for (marks in c(TRUE, FALSE)) {
+  out <- kit247Lane(lane_id, "design", function(api, probe) { o <- list()
+    made <- function() { testthat::local_mocked_bindings(omicsDesignSaveRefusal = function(...) NULL, omicsMissingNumberRefusal = function(...) NULL, .package = "MultiScholaR")
+      validate <- get("validateOmicsDesignAlignment", asNamespace("MultiScholaR"))
+      testthat::local_mocked_bindings(validateOmicsDesignAlignment = function(...) { a <- list(...); a$requireReplicates <- FALSE; do.call(validate, a) }, .package = "MultiScholaR")
+      auditTry(api, probe, auditFolder(probe, function(d) { at <- utils::tail(which(d$group == "WT"), 2L); d$replicates <- as.integer(d$replicates); d$group[at] <- "Reference"; d$factor1[at] <- "Reference"; d$replicates[at] <- NA; d$tech_rep_group <- NULL
+        if (marks) d$tech_reps <- NA else d$tech_reps <- NULL; d })) }
+    o$made <- made()$notes
+    show <- function(tag) { d <- as.data.frame(probe$bus("design_matrix")); o[[tag]] <<- paste(d$Run, d$group, d$replicates, d$sample_role, sep = "/", collapse = " ") }
+    show("design1"); runs <- { d <- as.data.frame(probe$bus("design_matrix")); d$Run[d$group %in% "Reference"] }
+    press <- function(tab, id) { probe$clear_notes(); api$set(stats::setNames(list(tab), probe$tabs)); kit247Click(api, id); probe$flush(); probe$notes() }
+    norm <- function() press(if (prot) "normalization" else "norm", if (prot) "normalization-run_normalization" else "norm-run_normalization")
+    o$norm_refused <- norm()
+    api$set(stats::setNames(list("design"), probe$tabs)); set <- list(runs, "pooled"); names(set) <- paste0(pre, c("sample_role_runs", "sample_role_type")); api$set(set)
+    o$type_said <- press("design", paste0(pre, "set_sample_role"))
+    o$save_after_type <- press("design", paste0(pre, "save_results")); kit247Confirm(api, probe$lane); probe$flush(); o$confirmed <- probe$notes(); show("design2")
+    o$norm_after <- norm(); o })
+  for (n in names(out)) cat("AUD", lane_id, "marks column", marks, n, ":", paste(out[[n]], collapse = " | "), "\n") }
+  testthat::expect_true(length(out) > 3L)
+}
