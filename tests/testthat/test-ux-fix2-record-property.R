@@ -30,8 +30,13 @@ propertyEntry <- function(owner, settings = list()) {
 }
 
 # `made[[table]]`: the presses that made the table, oldest first; `start`: the table a Reset would bring back.
+# The transcriptomics project has run the expression filter and Finalize QC when it is handed over.
 propertyModel <- function(owner) {
-    list(made = stats::setNames(list(list(propertyEntry(owner))), propertyHead(owner)), start = NULL)
+    made <- if (identical(owner$current_state, "trx_qc_complete")) {
+        lapply(c("trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete"), function(state)
+            list(state = state, settings = list(), rows = propertyRows(owner, state)))
+    } else list(propertyEntry(owner))
+    list(made = stats::setNames(list(made), propertyHead(owner)), start = NULL)
 }
 
 propertyDecode <- function(step, name) {

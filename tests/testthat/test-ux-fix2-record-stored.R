@@ -174,19 +174,20 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-test_that("transcriptomics: the expression filter pressed twice is told twice, with each press's genes", {
+test_that("transcriptomics: the expression filter pressed twice more is told three times, with each press's genes", {
     skip_if_not(workflowOwnerCapable())
     skip_if_not_installed("edgeR")
     project <- module_ci_trx_project(module_ci_trx_corpus())
     owner <- project$owner
+    # The project has run the filter once already.
     for (press in 1:2) lineQuiet(runTrxReferenceExpressionFilter(owner, list()))
     states <- storedStates(owner)
-    expect_identical(sum(states == "trx_expression_filtered"), 2L)
+    expect_identical(sum(states == "trx_expression_filtered"), 3L)
     facts <- storedFacts(owner)
     text <- reportTrxExpressionFilterText(facts)
-    expect_match(text, "The expression filter was run 2 times", fixed = TRUE)
+    expect_match(text, "The expression filter was run 3 times", fixed = TRUE)
     before <- vapply(facts$steps[facts$states == "trx_expression_filtered"], function(step)
         as.integer(step$outcomes$genes_before), 1L)
-    expect_match(text, sprintf("Run 1: .*[(]%d genes before filtering.*Run 2: .*[(]%d genes before filtering",
-        before[[1L]], before[[2L]]))
+    expect_match(text, sprintf("Run 1: .*[(]%d genes before filtering.*Run 2: .*[(]%d genes before filtering.*Run 3: .*[(]%d genes before filtering",
+        before[[1L]], before[[2L]], before[[3L]]))
 })

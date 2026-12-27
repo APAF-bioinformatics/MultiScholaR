@@ -557,7 +557,7 @@ workflowAppendStoredLine <- function(context, snapshot, state_name, record, sour
         reference <- snapshot$states[[state_name]]
         design <- grepl("_raw_data_s4$", state_name)
         parent <- character()
-        if (again) {
+        if (again && !design) {
             parent <- utils::head(as.character(kept$line), -1L)
             if (!length(kept$line)) return(snapshot)
         } else if (!design) {
