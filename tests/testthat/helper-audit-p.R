@@ -154,7 +154,7 @@ auditAllMissing <- function(lane_id) {
 }
 auditWayOut <- function(lane_id) {
   lane <- guiEntryLane(lane_id); short <- if (identical(lane$omic_type, "lipidomics")) "lipid" else "metab"
-  inputs <- missingRouteInputs(lane)
+  inputs <- if (short == "metab") list(`norm-apply_itsd` = TRUE, `norm-norm_method` = "cyclicloess", `norm-ruv_mode` = "skip") else missingRouteInputs(lane)
   fresh <- kit247Lane(lane_id, "design", function(api, probe) {
     said <- auditPipeline(api, probe, inputs, last = "da")
     list(object = probe$manager()$getState(paste0(short, "_correlation_filtered")), contrasts = probe$bus("contrasts_tbl"), da = missingRouteResults(probe), said = said, history = unlist(probe$history()))
@@ -200,21 +200,46 @@ auditWayOut <- function(lane_id) {
   auditCompare(paste(lane_id, "wayout vs fresh"), list(da = fresh$da), list(da = out$da))
   testthat::expect_true(length(fresh$da) > 0L)
 }
+auditSaid <- new.env()
+say <- function(...) auditSaid$x <- c(auditSaid$x, paste(...))
 auditDerived <- function(lane_id) {
   out <- kit247Lane(lane_id, "design", function(api, probe) {
     read <- function() { f <- list.files(probe$paths$source_dir, pattern = "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping)[.](tab|txt|json)$", full.names = TRUE); stats::setNames(unname(tools::md5sum(f)), basename(f)) }
-    show <- function(tag) { cat("AUD", lane_id, tag, "files:", paste(names(read()), substr(read(), 1, 10), collapse = " "), "\n")
-      cat("AUD", lane_id, tag, "design_matrix.tab:", paste(readLines(file.path(probe$paths$source_dir, "design_matrix.tab"), n = 4), collapse = " // "), "\n")
+    show <- function(tag) { say("AUD", lane_id, tag, "files:", paste(names(read()), substr(read(), 1, 10), collapse = " "), "\n")
+      say("AUD", lane_id, tag, "design_matrix.tab:", paste(readLines(file.path(probe$paths$source_dir, "design_matrix.tab"), n = 4), collapse = " // "), "\n")
       d <- as.data.frame(probe$manager()$getState()@design_matrix)
-      cat("AUD", lane_id, tag, "state design:", digest::digest(d[order(names(d))]), "columns", paste(names(d), collapse = ","), "tech", paste(unique(d$tech_rep_group), collapse = ","), "table", digest::digest(auditTable(probe$manager()$getState())), "\n") }
+      say("AUD", lane_id, tag, "state design:", digest::digest(d[order(names(d))]), "columns", paste(names(d), collapse = ","), "tech", paste(unique(d$tech_rep_group), collapse = ","), "table", digest::digest(auditTable(probe$manager()$getState())), "\n") }
     show("saved")
     prefix <- if (identical(probe$lane$omic_type, "proteomics")) "design_matrix-" else "design-"
     folder <- kit247ExportedDesign(probe, identity)
     probe$clear_notes(); kit247Import(api, probe$lane, folder); kit247Confirm(api, probe$lane); probe$flush()
-    cat("AUD", lane_id, "import said:", paste(probe$notes(), collapse = " | "), "\n"); show("imported")
+    say("AUD", lane_id, "import said:", paste(probe$notes(), collapse = " | "), "\n"); show("imported")
     probe$clear_notes(); kit247Click(api, paste0(prefix, "builder-save_results")); kit247Confirm(api, probe$lane); probe$flush()
-    cat("AUD", lane_id, "resave said:", paste(probe$notes(), collapse = " | "), "\n"); show("resaved")
+    say("AUD", lane_id, "resave said:", paste(probe$notes(), collapse = " | "), "\n"); show("resaved")
     TRUE
   })
+  cat(auditSaid$x, sep = ""); auditSaid$x <- NULL
   testthat::expect_true(out)
+}
+
+# both arms imported from an edited folder: numbers shifted by ten against numbers emptied
+auditImported <- function(lane_id) {
+  lane <- guiEntryLane(lane_id); inputs <- missingRouteInputs(lane)
+  arm <- function(edit) kit247Lane(lane_id, "design", function(api, probe) {
+    folder <- kit247ExportedDesign(probe, function(design) { design$replicates <- edit(design$replicates); design$tech_reps <- NULL; design$tech_rep_group <- NULL; design })
+    kit247Import(api, probe$lane, folder); kit247Confirm(api, probe$lane); probe$flush()
+    said <- auditPipeline(missingRouteAgain(api), probe, inputs, skip = "qc_peptide_replicate_filter", last = "da")
+    list(da = missingRouteResults(probe), design = as.data.frame(probe$bus("design_matrix")), said = said) })
+  a <- arm(function(x) as.integer(x) + 10L); b <- arm(function(x) NA)
+  cat("AUD", lane_id, "designs:", paste(a$design$replicates, collapse = ","), "/", paste(b$design$replicates, collapse = ","), "\n")
+  for (f in names(a$da)) {
+    x <- a$da[[f]]; y <- b$da[[f]]; id <- names(x)[1L]
+    cat("AUD", lane_id, f, "rows", nrow(x), nrow(y), "ids", length(unique(x[[id]])), length(unique(y[[id]])), "as written:", auditNumeric(x, y), "\n")
+    if (setequal(x[[id]], y[[id]])) { x <- x[do.call(order, unname(as.list(x[c(id, "comparison")[c(TRUE, "comparison" %in% names(x))]]))), ]; y <- y[do.call(order, unname(as.list(y[c(id, "comparison")[c(TRUE, "comparison" %in% names(y))]]))), ] }
+    num <- names(x)[vapply(x, is.numeric, NA)]
+    cat("AUD", lane_id, f, "ordered by id, numbers:", auditNumeric(x[num], y[num]), "\n")
+    q <- intersect(c("fdr_qvalue", "adj.P.Val"), names(x))[1L]
+    if (!is.na(q)) cat("AUD", lane_id, "below 0.05:", sum(x[[q]] < 0.05, na.rm = TRUE), "numbered,", sum(y[[q]] < 0.05, na.rm = TRUE), "missing\n")
+  }
+  testthat::expect_gt(length(a$da), 0L)
 }
