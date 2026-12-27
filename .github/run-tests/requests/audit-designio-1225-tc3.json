@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of corrected tests: do they fail on deliberately broken versions",
+ "label": "audit-designio-1225-tc3",
+ "package_commit": "187e6edfa11c3e89db13593cd8bff3c7a03b514b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/tc-mutants.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

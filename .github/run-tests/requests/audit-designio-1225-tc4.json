@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of split test files: one process, reverse order, shared helpers",
+ "label": "audit-designio-1225-tc4",
+ "package_commit": "187e6edfa11c3e89db13593cd8bff3c7a03b514b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/tc-order.R",
+   "timeout_minutes": 240
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
