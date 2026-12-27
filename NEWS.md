@@ -1,7 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
-* DRAFT WORDING FOR THE OWNER. Load Filtered Session: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.
+* DRAFT WORDING FOR THE OWNER. Load Filtered Session, lipidomics, metabolomics and transcriptomics: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched; proteomics loads its own latest export as before and keeps the entries. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.
 * DRAFT WORDING FOR THE OWNER. Design page: the same table imported again keeps the entries that are not saved; a changed table starts the page again.
 * Proteomics: a chosen `.rds` file opens after an export of a session file; before, it could stop with "invalid 'path' argument".
 * DRAFT WORDING FOR THE OWNER. Loading a lipidomics or metabolomics `.rds` session now says when the session's comparisons replace the ones saved in the project, and where the earlier list was moved. Proteomics: Copy to Publication Directory remakes the session file when only the comparisons changed; a refused load says which comparisons the session opens with in a new project; a session file records the project's own list of comparisons.
