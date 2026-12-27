@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: rerun after test mechanics fixes; synthetic data",
+  "label": "ux2last-fix",
+  "package_commit": "e5e8d972edab1e46ce6ce2a11c0cb320e053ed3b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-file-list.R",
+    "test-ux-fix2-design-saved-folder.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
