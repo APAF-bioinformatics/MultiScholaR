@@ -1,8 +1,8 @@
 # The whole way out of a session whose replicate numbers are missing: Normalisation and the differential analysis are
-# refused; the numbers are given on the Design page and saved; the old normalised table cannot be analysed on; Quality
+# refused (no run of any group has a number); the numbers are given on the Design page and saved; the old normalised table cannot be analysed on; Quality
 # Control, Normalisation and the analysis are run again and give the values of a project that had the numbers from the
-# start. A session with missing numbers cannot be made by the page any more, so the save is patched to empty the KO
-# numbers while the first analysis is made.
+# start. A session with missing numbers cannot be made by the page any more, so the save is patched to empty every
+# number while the first analysis is made.
 
 # Presses of the second pass: the same inputs, each button raised by one.
 missingRouteAgain <- function(api) {
@@ -60,12 +60,12 @@ missingRoutePatched <- function(api, probe, inputs) {
   validate <- get("validateOmicsDesignAlignment", asNamespace("MultiScholaR"))
   testthat::local_mocked_bindings(
     buildProtDesignSaveResultsPayload = function(designMatrix, ...) {
-      designMatrix$replicates[designMatrix$group %in% "KO"] <- NA
+      designMatrix$replicates <- NA
       prot_save(designMatrix, ...)
     },
     buildOmicsDesignSaveDesignMatrix = function(...) {
       design <- save_design(...)
-      design$replicates[design$group %in% "KO"] <- NA
+      design$replicates <- NA
       design$tech_reps <- NULL
       design$tech_rep_group <- paste(design$group, design$replicates, sep = "_")
       design
@@ -83,7 +83,7 @@ missingRoutePatched <- function(api, probe, inputs) {
   missingRoutePipeline(api, probe, inputs)
 }
 
-for (lane_id in c("prot_dia", "prot_dia_limpa", "lipid_canonical")) local({
+for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_lfq", "prot_tmt", "lipid_canonical")) local({
   lane_id <- lane_id
   test_that(sprintf("%s: numbers given after a refused analysis give the values of a numbered project", lane_id), {
     lane <- guiEntryLane(lane_id)

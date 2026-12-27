@@ -1306,10 +1306,16 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
     }), error = function(error) NULL)
 }
 
-#' The runs that would be joined only because their replicate number is missing: ordinary samples (not pooled, QC,
-#' blank or empty, as declared or as their names suggest) of one group that would share the group's `_NA` name. None
-#' when nothing would be summed or averaged: every group is one name (no technical replicates), or the group's runs
-#' without a number were marked in one action.
+#' A replicate number that is not there: empty or `NA`.
+#' @noRd
+omicsDesignNumberMissing <- function(replicates) {
+    number <- trimws(as.character(replicates))
+    is.na(number) | number %in% c("", "NA")
+}
+
+#' The runs that would be joined only because their replicate number is missing: two or more ordinary samples (not
+#' pooled, QC, blank or empty, as declared or as their names suggest) of one group without a number, also where no run of
+#' any group has one. None where a group's runs without a number were marked in one action.
 #' @param design The design (`Run`, `group`, `replicates`; `tech_reps` and `sample_role` when it has them).
 #' @return The run names (character, possibly empty).
 #' @noRd
@@ -1321,10 +1327,7 @@ omicsDesignMissingNumberRuns <- function(design) {
     roles[names(suggested)] <- suggested
     rows <- design[roles == "sample" & !is.na(design$group) & nzchar(as.character(design$group)), , drop = FALSE]
     group <- as.character(rows$group)
-    number <- trimws(as.character(rows$replicates))
-    missing <- is.na(number) | number %in% c("", "NA")
-    name <- paste(group, ifelse(missing, "NA", number), sep = "_")
-    if (all(vapply(split(name, group), function(names) length(unique(names)) == 1L, logical(1)))) return(character())
+    missing <- omicsDesignNumberMissing(rows$replicates)
     marks <- if ("tech_reps" %in% names(rows)) rows$tech_reps else rep(NA, nrow(rows))
     joined <- unlist(lapply(split(which(missing), group[missing]), function(at) {
         one_action <- !anyNA(marks[at]) && !anyDuplicated(marks[at])
@@ -1334,10 +1337,10 @@ omicsDesignMissingNumberRuns <- function(design) {
 }
 
 #' Why Normalisation, the differential analysis and (proteomics, DIA) the peptide replicate filter and imputation are not
-#' run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs that would be blocked or averaged as one sample only because their number is missing, or (transcriptomics) runs whose counts were
-#' already added together for that reason. NULL when a missing number changes nothing.
-#' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `group_id`,
-#'   `technical_replicate_id`, `args`).
+#' run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs
+#' of a group that would be counted as one sample because their number is missing, or (transcriptomics) runs whose counts
+#' were already added together for that reason. NULL when no number that matters is missing.
+#' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `args`).
 #' @noRd
 omicsMissingNumberRefusal <- function(state) {
     design <- as.data.frame(state$design_matrix)
@@ -1348,8 +1351,7 @@ omicsMissingNumberRefusal <- function(state) {
     if (length(summed) && all(c("group", "replicates") %in% names(design))) {
         # one row per unit is left, the first run's: no number and no mark means the sum was for want of the number
         marks <- if ("tech_reps" %in% names(design)) design$tech_reps else rep(NA, nrow(design))
-        number <- trimws(as.character(design$replicates))
-        unnumbered <- design$Run[(is.na(number) | number %in% c("", "NA")) & is.na(marks) &
+        unnumbered <- design$Run[omicsDesignNumberMissing(design$replicates) & is.na(marks) &
             omicsDesignSampleRoles(design) == "sample"]
         runs <- unlist(summed[intersect(names(summed)[lengths(summed) > 1L], unnumbered)], use.names = FALSE)
         if (length(runs)) {
@@ -1360,12 +1362,9 @@ omicsMissingNumberRefusal <- function(state) {
     }
     runs <- omicsDesignMissingNumberRuns(design)
     if (!length(runs)) return(NULL)
-    block <- resolveProtTechnicalReplicateBlock(design, slots$group_id, slots$technical_replicate_id, check = FALSE)
-    if (!isTRUE(block$technical)) return(NULL)
-    runs <- intersect(runs, design$Run[block$block %in% block$block[duplicated(block$block)]])
-    if (!length(runs)) return(NULL)
     sprintf(paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
-        "replicate number on the Design page, save the design, and run Quality Control, Normalisation and the later steps again."),
+        "replicate number on the Design page, save the design, and run Quality",
+        "Control, Normalisation and the later steps again."),
         paste(runs, collapse = ", "))
 }
 

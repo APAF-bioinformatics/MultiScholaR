@@ -22,10 +22,15 @@ test_that("runs that would be joined for want of a number are refused and named"
     "Runs s1, s2, s3, s4 have no replicate number")
 })
 
+test_that("no number in any group is refused too", {
+  expect_match(missingNumberRefused(missingNumberDesign(rep(NA, 8))),
+    "Runs s1, s2, s3, s4, s5, s6, s7, s8 have no replicate number", fixed = TRUE)
+})
+
 test_that("a missing number that joins nothing is accepted", {
   expect_null(missingNumberRefused(missingNumberDesign(c(NA, 2:4, 1:4))))
-  expect_null(missingNumberRefused(missingNumberDesign(rep(NA, 8))))
   expect_null(missingNumberRefused(missingNumberDesign(rep(1L, 8))))
+  expect_null(missingNumberRefused(missingNumberDesign(c(NA, 2:4, NA, 2:4))))
   # one marking action is the user's own statement that the runs are one sample
   expect_null(missingNumberRefused(missingNumberDesign(c(NA, NA, 3, 4, 1:4), tech_reps = c(1, 2, NA, NA, NA, NA, NA, NA))))
   # pooled, QC, blank and empty samples, as declared or as their names suggest
@@ -83,6 +88,14 @@ test_that("a transcriptomics folder import never sums runs for want of a number"
   sera_runs <- made$design$Run[made$design$group == "Sera"]
   expect_match(MultiScholaR:::workflowMissingNumberRefusal(made$target$workflow$state_manager),
     paste0("^The counts of runs ", paste(sera_runs, collapse = ", "), " were added together"))
+
+  every <- run(function(design) {
+    design$replicates <- NA
+    design
+  })
+  expect_s3_class(every$result, "omics_design_refused")
+  expect_match(conditionMessage(every$result),
+    sprintf("Runs %s have no replicate number", paste(every$design$Run, collapse = ", ")), fixed = TRUE)
 
   emptied <- run(function(design) {
     design$replicates[design$group == "Sera"] <- NA
