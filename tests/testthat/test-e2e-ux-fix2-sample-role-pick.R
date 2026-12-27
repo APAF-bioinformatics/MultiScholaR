@@ -30,6 +30,27 @@ library(testthat)
   said <- function() paste(unlist(driver$get_js(
     "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')")),
     collapse = "")
+  # the notice of this press, waited for (it can arrive after the page is idle)
+  await <- function(sentence, limit = 30) {
+    end <- Sys.time() + limit
+    repeat {
+      text <- said()
+      if (grepl(sentence, text, fixed = TRUE) || Sys.time() > end) return(text)
+      Sys.sleep(0.2)
+    }
+  }
+  # the types the design holds, read from the design table (every row on one page)
+  types <- function() {
+    table <- sprintf("$('#%s table.dataTable').last().DataTable()", e2e_input_id(omic, "design", "builder-data_table"))
+    driver$run_js(paste0(table, ".page.len(100).draw();"))
+    Sys.sleep(0.5)
+    idle()
+    rows <- driver$get_js(paste0("(function(){var t = ", table, "; var h = t.columns().header().toArray().map(function(x){",
+      "return x.innerText.trim();}); return t.rows().data().toArray().map(function(x){return [x[h.indexOf('Run')], ",
+      "x[h.indexOf('sample_role')]];});})()"))
+    stats::setNames(vapply(rows, function(row) as.character(row[[2L]] %||% NA), character(1)),
+      vapply(rows, function(row) as.character(row[[1L]]), character(1)))
+  }
   source_dir <- file.path(e2e_project_base_dir(root, "uxs"), "scripts", omic)
   e2e_with_failure_artifacts(driver, lane_id, {
     e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
@@ -83,10 +104,12 @@ library(testthat)
     third <- of_group[[1L]][[2L]]
     set_two <- function(role, label) {
       click("set_sample_role")
-      text <- said()
-      held <- grepl(sprintf("\"%s\" set for 2 samples", label), text, fixed = TRUE) &&
-        all(vapply(two, grepl, logical(1), x = text, fixed = TRUE))
-      if (!held) cat("UXS", lane_id, "said:", gsub("[[:space:]]+", " ", text), "\n")
+      sentence <- sprintf("\"%s\" set for 2 samples", label)
+      text <- await(sentence)
+      stored <- types()[two]
+      held <- grepl(sentence, text, fixed = TRUE) && all(vapply(two, grepl, logical(1), x = text, fixed = TRUE)) &&
+        identical(unname(stored), rep(role, 2L))
+      if (!held) cat("UXS", lane_id, "said:", gsub("[[:space:]]+", " ", text), "| held:", paste(two, stored, sep = "="), "\n")
       held
     }
     # forced

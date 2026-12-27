@@ -2755,15 +2755,19 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
 # ---------------------------------------------------------------------------------------------------------------
 
 #' A saved product reused by a later run (a hit) returns the checkpoint of the run that computed it, which names that
-#' run's input. The state committed from it was made from this run's input, so it names that too: otherwise a second,
-#' equal correlation filter is taken for the first run's table and the analysis and export refuse it (G2-32).
+#' run's input. The state committed from it was made from this run's input, and from what that was made from, so it names
+#' them: otherwise a second, equal run is taken for the first run's table and the analysis, the export and Save refuse it
+#' (G2-32, KIT-194's guard). In process and on the worker alike.
+#' @param manager The owner holding `source`.
 #' @param final The product's final checkpoint.
 #' @param run What `runSavedOperation` returned.
 #' @param source This run's input reference.
-#' @return `final`, on a hit with `source` among its dependencies.
+#' @return `final` with `source` and its dependencies among its own.
 #' @noRd
-workflowCheckpointFromSource <- function(final, run, source) {
+workflowCheckpointFromSource <- function(manager, final, run, source) {
     if (identical(run$status, "hit")) final$dependencies <- collectWorkflowNativeReferences(list(final$dependencies, source))
+    final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
+        list(source)))
     final
 }
 
@@ -2783,13 +2787,8 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
     withWorkflowStateScope(manager, function() {
         source <- source %||% getWorkflowStateReference(manager)
         run <- runSavedOperation(manager, declaration, source, parameters, dependencies)
-        final <- workflowCheckpointFromSource(readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
+        final <- workflowCheckpointFromSource(manager, readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
-        # A result saved for the same input values is reused with the record of the run that computed it, so the state
-        # this run was made from, and what that was made from, are recorded too (a second identical normalisation,
-        # KIT-194's guard).
-        final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
-            list(source)))
         commitWorkflowReferenceState(manager, state_name, final, config, description)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
             object = if (hydrate) manager$getState(state_name) else NULL)
@@ -3539,7 +3538,7 @@ computeWorkflowOmicsOperationAction <- function(manager, request, variant) {
         return(list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = run$reference,
             native = if (declaration$name %in% binding$native_steps) collectWorkflowNativeReferences(run$value)))
     }
-    final <- workflowCheckpointFromSource(readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
+    final <- workflowCheckpointFromSource(manager, readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
     final$products[[paste0(declaration$name, "_science")]] <- run$reference
     filtering <- declaration$name %in% binding$filtering_steps
     list(checkpoint = final, reference = run$reference,

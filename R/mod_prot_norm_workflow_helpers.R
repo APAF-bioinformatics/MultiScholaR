@@ -234,8 +234,11 @@ protNormRuvFailed <- function(workflowData) {
 #' @noRd
 settleProtNormRuvRequest <- function(workflowData, requested) {
   head <- tryCatch(workflowData$state_manager$current_state, error = function(e) NULL)
-  if (isTRUE(head %in% c("ruv_covariates", "ruv_corrected"))) clearProtNormRuvCovariatesFailed(workflowData)
-  else if (isTRUE(requested)) markProtNormRuvCovariatesFailed(workflowData)
+  if (isTRUE(head %in% c("ruv_covariates", "ruv_corrected"))) {
+    clearProtNormRuvCovariatesFailed(workflowData)
+    # The correlation filter left the mark to do while RUV-III was owed; a result that stands has paid it.
+    if (isTRUE(requested)) markProtNormStepDone(workflowData)
+  } else if (isTRUE(requested)) markProtNormRuvCovariatesFailed(workflowData)
   invisible(NULL)
 }
 
@@ -631,7 +634,9 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   stopped <- function(e) {
     settleProtNormRuvRequest(workflowData, TRUE)
     failed(e)
-    settleNormFailedSteps(workflowData, at_press)
+    # A failure after the covariates were saved moves the table: the finished later steps follow it. The normalisation
+    # itself is done, so its mark stays and no notice asks for it again.
+    if (!identical(normTableInUse(manager), at_press$table)) settleNormReplacedSteps(workflowData, at_press$status, "proteomics")
   }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
     omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
@@ -1083,8 +1088,13 @@ runProtNormApplyCorrelationObserver <- function(
   generateRuvCorrectedQcFn = NULL
 ) {
   if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
-  failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
-    logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+  at_press <- normRunStartState(workflowData)
+  # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites.
+  failed <- function(e) {
+    handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
+      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+    settleNormFailedSteps(workflowData, at_press, "correlation")
+  }
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
   runner <- workflowOmicsManagedActions("proteomics")
   threshold <- input$min_pearson_correlation_threshold
@@ -1126,8 +1136,7 @@ runProtNormApplyCorrelationObserver <- function(
     # KIT-041/053: on the DIA_LIMPA route the RUV-III covariates are the tab's own action after the filter
     # (`apply_ruv_covariates`), the script's order; nothing runs here.
     final
-  }), error = function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
-      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")))
+  }), error = failed))
 }
 
 #' The managed correlation filter (KIT-111 D3): the gate and the source (the normalisation's final, as

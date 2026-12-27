@@ -2834,9 +2834,10 @@ diaCorrelationSource <- function(manager, norm_data) {
 #' @return TRUE invisibly, or an error of class `prot_norm_correlation_input_stale`.
 #' @noRd
 assertDIACorrelationHeadCurrent <- function(manager, source) {
-    refuse <- function() rlang::abort(paste0("the table in the Quality Control tab has changed since normalisation was ",
-        "last run (a step was applied or reverted), so the correlation filter would use a table that does not match it. ",
-        "Press \"Run Normalization & RUV\" again, then apply or skip the correlation filter."),
+    # True after a Quality Control change and after a normalisation that did not finish (DRAFT wording).
+    refuse <- function() rlang::abort(paste0("the table in use is not the result of the last completed normalisation (a ",
+        "Quality Control step was applied or reverted since, or a run did not finish), so the correlation filter would use ",
+        "a table that does not match it. Press \"Run Normalization & RUV\" again, then apply or skip the correlation filter."),
         class = "prot_norm_correlation_input_stale")
     limpa <- identical(manager$workflow_type, "DIA_LIMPA")
     head <- getDIAStateReference(manager)
