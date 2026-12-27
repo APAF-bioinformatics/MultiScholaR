@@ -717,6 +717,7 @@ run_case <- function() {
             else if (token == "E") step(paste(label, "export"), export(y, label))
             else if (token == "L") { step(paste(label, "load"), load_session(y, label)); open <- strsplit(open_buttons(y) %||% "", "|", fixed = TRUE)[[1L]]; chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (length(chosen)) press(y, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900) }
             else if (token == "O") step(paste(label, "close and open again"), { stop_app(y); app_tree <<- package; start(y); reopen_project(y) })
+            else if (grepl("^B[.][0-9a-f]{40}$", token)) step(paste(label, "close and open in another version"), { stop_app(y); app_tree <<- old_tree(sub("^B[.]", "", token)); start(y); reopen_project(y) })
             else if (token %in% c("X", "Y")) step(paste(label, "design saved again"), { # X: one sample taken out first; Y: as it is
               go(y, design_tab)
               if (token == "X") {
