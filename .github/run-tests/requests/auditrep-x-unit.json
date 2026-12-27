@@ -1,0 +1,28 @@
+{
+ "requested_by": "Repeat-run audit: synthetic app runs",
+ "label": "auditrep-x-unit",
+ "package_commit": "e1dc825e1e5f14d529a5e9857192dc9a58130096",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-ux-repeat-run-worker.R",
+  "test-trx-norm-module.R",
+  "test-kit264-trx-export-current.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
