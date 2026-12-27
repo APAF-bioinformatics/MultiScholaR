@@ -160,7 +160,9 @@ assertProtSummaryHeadFinal <- function(manager) {
 #' @param omicType The omic.
 #' @param paths The omic's project paths.
 #' @param files Whether the DA files on disk are checked.
-#' @return TRUE, invisibly; otherwise a condition of class `workflow_summary_da_stale`.
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_summary_da_stale`. The files refusal also has class
+#'   `workflow_summary_da_files_unmade` and, when the store holds a current DA, carries the files as `unmade`, which the
+#'   Summary then offers to move aside (`setAsideWorkflowDaFiles`).
 #' @noRd
 assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files = FALSE) {
     manager <- workflowData$state_manager
@@ -168,7 +170,9 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
     if (identical(workflowDaResultStatus(manager), "stale")) rlang::abort(texts$summary_da_stale, class = "workflow_summary_da_stale")
     if (isTRUE(files)) {
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
-        if (length(unmade)) rlang::abort(workflowDaUnmadeText(unmade, texts), class = "workflow_summary_da_stale")
+        if (length(unmade)) rlang::abort(workflowDaUnmadeText(unmade, texts),
+            class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
+            unmade = if (identical(workflowDaResultStatus(manager), "current")) unmade)
     }
     invisible(TRUE)
 }
@@ -331,6 +335,38 @@ assertWorkflowSummaryEnrichmentCurrent <- function(workflowData, omicType, paths
         rlang::abort(workflowEnrichmentTexts()$report_not_current, class = "workflow_summary_enrichment_not_current")
     }
     invisible(TRUE)
+}
+
+#' Move the files a refusal listed into a new dated folder of the omic's scripts folder, with the list of where they were
+#' (`moved_files.txt`). Only files the check still lists are moved, and only when the store holds a current DA; all are
+#' moved or none, and nothing is deleted.
+#' @param shown The files the refusal listed.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @param paths The omic's project paths.
+#' @return `list(folder, count)`; `folder` is NULL when there is nothing left to move. A failed move is raised.
+#' @noRd
+setAsideWorkflowDaFiles <- function(shown, workflowData, omicType, paths) {
+    manager <- workflowData$state_manager
+    if (!identical(workflowDaResultStatus(manager), "current")) {
+        cli::cli_abort("the differential analysis is no longer current: run it again", class = "workflow_summary_da_stale")
+    }
+    files <- intersect(shown, workflowDaFilesUnmade(manager, paths, omicType))
+    if (!length(files)) return(list(folder = NULL, count = 0L))
+    in_da <- dirname(files) == dirname(file.path(paths$da_output_dir %||% "", "."))
+    labels <- ifelse(in_da, file.path("da", basename(files)),
+        file.path("publication_graphs", basename(dirname(files)), basename(files)))
+    aside <- setAsideOmicsSessionFiles(stats::setNames(labels, files), paths$source_dir, prefix = "set_aside_before_copy_")
+    listed <- tryCatch({
+        writeLines(files, file.path(aside$folder, "moved_files.txt"))
+        TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)
+    if (!listed) {
+        aside$rollback()
+        cli::cli_abort("the list of the moved files could not be written in {.file {aside$folder}}",
+            class = "saved_entity_write")
+    }
+    list(folder = aside$folder, count = length(files))
 }
 
 #' The files refusal's text: the folder that holds every listed file, and up to three of them relative to it.
@@ -737,8 +773,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
     if (inherits(refused, "error")) {
         notify(paste("Copy error:", cli::ansi_strip(conditionMessage(refused))), "error", 10)
         logger::log_error(logger::skip_formatter(paste("Copy refused:", conditionMessage(refused))))
-        return(list(fallbackWritten = FALSE, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
-            designMatrix = NULL, error = conditionMessage(refused)))
+        return(c(list(fallbackWritten = FALSE, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
+            designMatrix = NULL, error = conditionMessage(refused)), if (!is.null(refused$unmade)) list(unmade = refused$unmade)))
     }
     fallbackWritten <- FALSE
     tryCatch({
@@ -951,7 +987,8 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
     if (inherits(refused, "error")) {
         logger::log_error(logger::skip_formatter(paste("Report refused:", conditionMessage(refused))))
         notify(paste("Report generation failed:", cli::ansi_strip(conditionMessage(refused))), "error", 15)
-        return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
+        return(invisible(c(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL),
+            if (!is.null(refused$unmade)) list(unmade = refused$unmade))))
     }
     report <- config$report
     useWorkflowProjectDirs(config, projectDirs, catFn)

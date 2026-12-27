@@ -89,7 +89,7 @@ pushProjectToGithubFromDirs <- function(project_dirs,
 #'   allow. It pushes one commit to its `main` branch holding the R Markdown file (as
 #'   `scripts/proteomics/<project id>.Rmd`), the `.Rproj` file and every file of `source_dir` except
 #'   names ending in `DIA_workflow.Rmd` or `data_cln.tab` (at any depth) and the folders the application sets earlier
-#'   files aside in (`design-kept-*`, `design-write-*`, `earlier_design_*`, `replaced_by_session_load*`). In the
+#'   files aside in (`design-kept-*`, `design-write-*`, `earlier_design_*`, `replaced_by_session_load*`, `set_aside_before_copy_*`). In the
 #'   application `source_dir` is
 #'   `scripts/<omic>/`, which holds the design and contrast tables, `study_parameters.txt`,
 #'   `analysis_record.json` and any exported session state; for lipidomics, metabolomics and transcriptomics
@@ -476,7 +476,7 @@ pushProjectToGithub <- function(base_dir,
 #' @noRd
 unlinkStagedSetAside <- function(staged, sourceDir) {
   entries <- list.files(staged, recursive = TRUE, all.files = TRUE, include.dirs = TRUE, no.. = TRUE, full.names = TRUE)
-  aside <- grepl("^(design-kept-|design-write-|earlier_design_|replaced_by_session_load)", basename(entries)) &
+  aside <- grepl("^(design-kept-|design-write-|earlier_design_|replaced_by_session_load|set_aside_before_copy_)", basename(entries)) &
     dir.exists(entries)
   data <- grepl("data_cln[.]tab$", basename(entries)) & !dir.exists(entries)
   leave <- entries[aside | data]
