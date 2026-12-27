@@ -15,6 +15,8 @@
 #'   `enrichment_not_current`.
 #' @param not_made Character vector of display-name prefixes of files this analysis was not asked to make: one that is
 #'   not there is logged as not made and is not a failure. None by default.
+#' @param correlation_plot The correlation filter's figure to copy (proteomics). NULL takes the one in the current
+#'   run's folder when there is one; `character(0)` copies none; a path that does not exist is reported as not copied.
 #' @return Invisible list of failed copies for error handling. With `enrichment_files` and at least one file of the
 #'   pathway enrichment folder left out, it also holds one record `list(type = "enrichment_not_current", files = ...,
 #'   display_name = ...)` naming the files left out; it is not a failure.
@@ -29,7 +31,8 @@ copyToResultsSummary <- function(omic_type,
                                  current_rmd = NULL,
                                  project_dirs_object_name = "project_dirs",
                                  enrichment_files = NULL,
-                                 not_made = character(0)) {
+                                 not_made = character(0),
+                                 correlation_plot = NULL) {
     # --- Start: Path Derivation and Validation --- #
     if (missing(omic_type) || !is.character(omic_type) || length(omic_type) != 1 || omic_type == "") {
         rlang::abort("`omic_type` must be a single non-empty character string.")
@@ -348,9 +351,12 @@ copyToResultsSummary <- function(omic_type,
             composite_png <- file.path(current_paths$feature_qc_dir,
                 "proteomics_composite_QC_figure.png")
         }
-        correlation_plot <- file.path(current_paths$time_dir,
-            "12_correlation_filtered_combined_plots.png")
-        if (file.exists(correlation_plot)) {
+        if (is.null(correlation_plot)) {
+            correlation_plot <- file.path(current_paths$time_dir,
+                "12_correlation_filtered_combined_plots.png")
+            correlation_plot <- correlation_plot[file.exists(correlation_plot)]
+        }
+        if (length(correlation_plot)) {
             files_to_copy <- c(files_to_copy, list(list(source = correlation_plot,
                 dest = "QC_figures", is_dir = FALSE,
                 display_name = "Correlation Filtered Plots")))
