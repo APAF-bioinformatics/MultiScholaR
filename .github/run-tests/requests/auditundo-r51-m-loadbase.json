@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the kept steps (B2): synthetic app runs",
+  "label": "UX undo audit: r51-m-loadbase",
+  "package_commit": "e2ceaf60ce1d6033c12c12cff68fc108aa2d6ebd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "metab_lc",
+        "line-P,m.cyclicloess+d.groups_all_features.1+q.apply,E,D,R,m.quantile+d.groups_all_features.2+q.skip,D,L,D,V,G-P,m.cyclicloess+d.groups_all_features.1+q.apply,G-panel-wide-dups-at.c458393b32694e061e181d3f38f5ca02e183a689"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/r51-m-loadbase"
+      },
+      "out": "ux-out/r51-m-loadbase",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

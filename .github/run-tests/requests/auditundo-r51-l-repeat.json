@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the kept steps (B2): synthetic app runs",
+  "label": "UX undo audit: r51-l-repeat",
+  "package_commit": "e2ceaf60ce1d6033c12c12cff68fc108aa2d6ebd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "lipid_canonical",
+        "line-K,J,K,Z,m.cyclicloess+d.supplied_controls.1,D,R,K,U.1,m.quantile+d.supplied_controls.2+q.skip,D,E,O,L,G-K,J,K,Z,m.quantile+d.supplied_controls.2+q.skip-panel-wide-dups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/r51-l-repeat"
+      },
+      "out": "ux-out/r51-l-repeat",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
