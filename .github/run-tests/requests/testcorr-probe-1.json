@@ -1,0 +1,27 @@
+{
+ "requested_by": "test corrections lane: page state at the failures with the RUV section on, to find their causes",
+ "label": "testcorr probe: three RUV-on failures and RNA",
+ "package_commit": "3291ea657e541d6b4e73c53e67d3bf668aaddfdc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-export-buttons.R",
+  "test-e2e-ux-fix2-session-newdata-limpa.R",
+  "test-ux-fix2-session-prot-e2e.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
