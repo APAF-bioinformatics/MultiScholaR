@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of copy-aside, eedc4fee2; synthetic data",
+  "label": "aucj-a-diff-lipid",
+  "package_commit": "f8a120dc7135864b54483e06401184dd159f0965",
+  "tests": [
+    "test-zza-diff-lipid.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
