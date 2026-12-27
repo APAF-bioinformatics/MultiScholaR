@@ -1,10 +1,11 @@
 # audit tooling: a quality control step that changed nothing, undone; the same run again reuses the saved result
 out <- Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR", "ux-out"); dir.create(out, recursive = TRUE, showWarnings = FALSE); sink(file.path(normalizePath(out), "line.txt"), split = TRUE)
-suppressMessages(pkgload::load_all(".", helpers = TRUE, quiet = TRUE)); library(testthat); setwd("tests/testthat")
-undo_file <- "test-ux-fix2-record-undo.R"; have <- file.exists(undo_file)
+suppressMessages(pkgload::load_all(".", helpers = TRUE, quiet = TRUE)); library(testthat)
+undo_file <- "tests/testthat/test-ux-fix2-record-undo.R"; have <- file.exists(undo_file)
 isf <- function(e) is.call(e) && identical(e[[1]], as.name("<-"))
-for (e in parse("test-ux-fix2-record-line.R")) if (isf(e)) eval(e, globalenv())
+for (e in parse("tests/testthat/test-ux-fix2-record-line.R")) if (isf(e)) eval(e, globalenv())
 if (have) for (e in parse(undo_file)) if (isf(e) && is.call(e[[3]]) && identical(e[[3]][[1]], as.name("function"))) eval(e, globalenv())
+setwd("tests/testthat")
 sh <- function(x) if (length(x)) substr(as.character(x), 1, 6) else "-"
 dump <- function(o, label, full = FALSE) {
   s <- o$.context$snapshot; r <- buildWorkflowAnalysisRecord(o); st <- r$steps
@@ -26,7 +27,7 @@ test_that("lm", { local_edition(3)
   cat("    counts:", unlist(lapply(buildWorkflowAnalysisRecord(o)$steps, function(x) if (grepl("intensity|dupl", x$state)) paste(names(x$outcomes), unlist(lapply(x$outcomes, toString))))), "\n") }) }
 })
 test_that("rna", { local_edition(3)
- b <- lineBorrow("test-ux-fix2-record-line.R")$borrowed; if (is.null(b)) b <- borrowed
+ b <- borrowed
  corpus <- module_ci_trx_corpus()
  for (route in c("T Z F E F T U U T", "T Z F E F T U U F T", "T Z E F T U U U F T")) { cat("===== rna", route, "\n"); try({
   p <- module_ci_trx_project(corpus); o <- p$owner; data <- omicNormReactiveState()
