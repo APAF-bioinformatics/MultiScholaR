@@ -832,9 +832,24 @@ registerOmicsDesignFormulaSync <- function(session, configList) {
 #' The initial state: the reactive values and the sample inputs, on the data and on each reset.
 #' @noRd
 registerOmicsDesignInitialState <- function(input, session, dataTbl, initialState, state) {
+    shown <- NULL # the tables the builder was last filled for, and the reset count then
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
+        # The same table imported again keeps what is entered and not saved; a changed one starts the page again.
+        # Proteomics' own observer does this for its reference.
+        now <- list(dataTbl(), if (is.function(state$reset_all_tick)) state$reset_all_tick())
+        design <- state$design_matrix()
+        entered <- is.data.frame(design) && any(!is.na(design$group) & design$group != "") || length(state$factors()) ||
+            NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
+        if (entered && identical(now, shown)) {
+            # The working tables are taken from the new import, under the names the page gives the samples.
+            renames <- state$renames()
+            state$data_cln(if (length(renames)) renameOmicsDesignAssayColumns(now[[1L]], renames) else initial$data_cln)
+            if (is.null(state$sample_names())) state$sample_names(initial$sample_names)
+            return(invisible(NULL))
+        }
+        shown <<- now
         # VAL-1253: other data may carry the same sample names, so their answers are asked again.
         if (is.environment(state$kept_ordinary)) state$kept_ordinary$runs <- character()
         state$design_matrix(initial$design_matrix)
