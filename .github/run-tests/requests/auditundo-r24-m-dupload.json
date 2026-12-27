@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r24-m-dupload",
+  "package_commit": "53d0e267b6603fe9e087c646331824e957b9f0db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "metab_lc",
+        "line-P,m.cyclicloess+d.groups_all_features.1,D,R,P,m.cyclicloess+d.none,E,D,O,L,D,W.12-P,m.cyclicloess+d.none-panel-wide-dups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/m-dupload"
+      },
+      "out": "ux-out/m-dupload",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
