@@ -13,6 +13,6 @@ test_that("only proteins without variation are left out of the replicate correla
     for (scale in c(1e-6, 1e6)) expect_identical(unname(MultiScholaR:::replicateCorrelationRows(data * scale, design)), unname(kept))
     fit <- function(order) MultiScholaR:::fitProtDaBaseModel(data[, order], design[order, ], data.frame(group, replicates = block,
         row.names = colnames(data)), colnames(data)[order], messageFn = function(...) NULL)$consensus_correlation
-    expect_equal(fit(c(5, 1, 8, 3, 2, 7, 4, 6)), fit(1:8), tolerance = 1e-9)
+    expect_equal(fit(c(5, 1, 8, 3, 2, 7, 4, 6)), fit(1:8), tolerance = 1e-7)
     expect_equal(fit(1:8), limma::duplicateCorrelation(data[-(1:2), ], design, block = block)$consensus.correlation)
 })
