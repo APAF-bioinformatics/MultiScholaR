@@ -521,20 +521,20 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
         line <- c(state, line)
         # A saved design starts from the imported table: what it was saved over did not make it.
         if (grepl("_raw_data_s4$", state)) break
-        state <- workflowParentState(manager, state, record)
+        parent <- workflowParentState(manager, state, record)
+        # A name committed again after this state holds another table: the walk cannot be followed through it.
+        if (length(parent) == 1L && isTRUE(workflowStateCommittedAt(snapshot, parent) >
+            workflowStateCommittedAt(snapshot, state))) break
+        state <- parent
     }
-    if (!is.null(unfound)) return(c(workflowLineShown(manager, c(list(unfound), lapply(line,
-        function(name) workflowLineRecord(manager, name))), c(line, resets)), line))
-    if (!length(line)) return(history)
-    # What lies before the earliest state reached (the `initial` placeholder) is kept.
-    start <- match(line[[1L]], history)
-    before <- if (is.na(start)) character() else history[seq_len(start - 1L)]
-    c(setdiff(before, c(line, resets)), line)
+    records <- c(if (!is.null(unfound)) list(unfound), lapply(line, function(name) workflowLineRecord(manager, name)))
+    # However the walk ended, only what can be shown is added to it, never the plain history.
+    c(workflowLineShown(manager, records, c(line, resets)), line)
 }
 
-#' The states before the Reset that can still be shown to belong to the line, when the state the Reset brought back is no
-#' longer held (its quality-control step was pressed again): `initial`, and each state whose table one of `records` names
-#' among what it was made from, in the order they were committed. Nothing else of what lies before is listed.
+#' The states outside the walked line that can be shown to belong to it (the walk ends early where a state's name holds a
+#' newer table, or a Reset's source is no longer held): `initial`, and each state whose table one of `records` names among
+#' what it was made from, in the order they were committed. Nothing else is listed.
 #' @noRd
 workflowLineShown <- function(manager, records, excluded) {
     snapshot <- manager$.context$snapshot
@@ -561,16 +561,23 @@ workflowStateCommittedAt <- function(snapshot, state) {
 }
 
 #' The state a state was made from: its record's `previous_state`. A state committed again onto itself (the DA
-#' arguments, a second Skip) lost that name; its input is then the step committed last before it.
+#' arguments, a second Skip) lost that name; its input is then the step of the history committed last before it, if it can
+#' be shown to be its input, else NULL.
 #' @noRd
 workflowParentState <- function(manager, state, record) {
     if (!identical(record$previous_state, state)) return(record$previous_state)
     snapshot <- manager$.context$snapshot
-    at <- vapply(names(snapshot$states), function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    names <- setdiff(as.character(unlist(snapshot$state_history)), c(state, "initial"))
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
     own <- workflowStateCommittedAt(snapshot, state)
-    earlier <- at[names(at) != state & !is.na(at) & at < own]
+    earlier <- at[!is.na(at) & at < own]
     if (is.na(own) || !length(earlier)) return(NULL)
-    names(earlier)[[which.max(xtfrm(earlier))]]
+    name <- names(earlier)[[which.max(xtfrm(earlier))]]
+    # It is taken only if the state was made from its table, or holds the same data (a copy), or names no source at all
+    # (a project saved by an earlier version).
+    made_from <- unlist(lapply(record$data$dependencies, function(reference) reference$entity_id))
+    if (!length(made_from) || isTRUE(snapshot$states[[name]]$entity_id %in% made_from) ||
+        identical(workflowLineRecord(manager, name)$data$components, record$data$components)) name
 }
 
 #' The state a Reset brought back: the run's start, which holds the same data as the Reset. A normalisation state is never

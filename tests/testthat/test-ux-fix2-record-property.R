@@ -1,0 +1,187 @@
+# The property, on sequences of actions rather than named routes: the analysis record never lists a step that did not make
+# the table in use. What made each table is kept here, beside the app: an action that commits a table adds it to what
+# made its input. This is a sample; it does not test that no step is left out (a known limit).
+library(testthat)
+
+propertyEnv <- new.env(parent = globalenv())
+for (file in c("test-ux-fix2-record-line.R", "test-ux-fix2-record-undo.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, propertyEnv)
+    }
+}
+list2env(mget(c("lineQuiet", "lineReset", "lineUndo"), envir = propertyEnv), environment())
+
+propertyHead <- function(owner) getWorkflowStateReference(owner)$entity_id
+
+# The model: `made[[table]]`, the tables that made it (itself included), and `same[[table]]`, the table it re-saves.
+propertyModel <- function(owner) {
+    model <- new.env()
+    model$made <- list()
+    model$same <- list()
+    head <- propertyHead(owner)
+    model$made[[head]] <- head
+    model
+}
+propertyAdd <- function(model, table, input) model$made[[table]] <- c(model$made[[input]], table)
+propertyName <- function(model, table) model$same[[table]] %||% table
+
+propertyCheck <- function(owner, model, done) {
+    head <- propertyHead(owner)
+    steps <- Filter(function(step) !identical(step$state, "initial"), buildWorkflowAnalysisRecord(owner)$steps)
+    listed <- vapply(steps, function(step) propertyName(model, step$result_entity_id), "")
+    made <- vapply(model$made[[head]], function(table) propertyName(model, table), "")
+    undone <- vapply(steps, function(step) step$state, "")[!listed %in% made]
+    expect_identical(undone, character(), info = paste(done, collapse = " "))
+}
+
+# A project at its saved design.
+propertyProject <- function(omic, env = parent.frame()) {
+    lipid <- identical(omic, "lipidomics")
+    fixture <- (if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner)(withr::local_tempdir(.local_envir = env))
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    c(fixture, list(omic = omic, prefix = if (lipid) "lipid" else "metab"))
+}
+
+# One action of the lipidomics or metabolomics pages, or nothing where the page would not offer it (FALSE).
+propertyAct <- function(project, model, action) {
+    owner <- project$owner
+    config <- project$workflow$config_list
+    prefix <- project$prefix
+    name <- if (identical(project$omic, "lipidomics")) "Lipid" else "Metab"
+    step <- function(what, ...) get(sprintf("run%sReference%s", name, what))(owner, ...)
+    at <- sub(paste0("^", prefix, "_"), "", owner$current_state)
+    commit <- function(expr) {
+        input <- propertyHead(owner)
+        lineQuiet(expr)
+        propertyAdd(model, propertyHead(owner), input)
+    }
+    store <- function(operation, state) commitWorkflowOmicsStoreStep(owner, paste0(prefix, "_", operation),
+        paste0(prefix, "_", state), config, state)
+    before_run <- c("raw_data_s4", "intensity_filtered", "duplicates_resolved", "qc_complete", "reset")
+    normalised <- c("normalized", "ruv_corrected")
+    switch(action,
+        I = if (at %in% before_run) commit(step("IntensityFilter", 1, 0.5, config, hydrate = FALSE)) else return(FALSE),
+        D = if (at %in% before_run) commit(step("DuplicateResolution", config, hydrate = FALSE)) else return(FALSE),
+        F = if (at %in% before_run) commit(store("qc_finalize", "qc_complete")) else return(FALSE),
+        N = if (at %in% before_run) {
+            model$start <- getWorkflowStateReference(owner)
+            commit(step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE))
+            commit(step("Log2", 1, config, hydrate = FALSE))
+            commit(step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE))
+        } else return(FALSE),
+        R = if (identical(at, "normalized")) commit(step("Ruv", list(ruv_design = "groups_all_features",
+            ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = 1L), config,
+            hydrate = FALSE)) else return(FALSE),
+        C = if (at %in% normalised) commit(step("Correlation", "group", 0.5, config, hydrate = FALSE)) else return(FALSE),
+        S = if (at %in% normalised) commit(store("norm_complete", "norm_complete")) else return(FALSE),
+        A = if (at %in% c("correlation_filtered", "norm_complete")) {
+            input <- propertyHead(owner)
+            lineQuiet(step("DaAnalysis", getWorkflowStateReference(owner), list(formula_string = "~ 0 + group",
+                da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), project$workflow$contrasts_tbl))
+            saved <- propertyHead(owner)
+            model$made[[saved]] <- model$made[[input]]
+            model$same[[saved]] <- propertyName(model, input)
+        } else return(FALSE),
+        Z = {
+            if (is.null(model$start) || omicNormResetHasNothing(owner, model$start) ||
+                !omicNormResetStartHeld(owner, model$start)) return(FALSE)
+            project$start <- model$start
+            lineQuiet(lineReset(project))
+            model$made[[propertyHead(owner)]] <- model$made[[model$start$entity_id]]
+        },
+        U = if (is.null(lineUndo(owner, project$omic))) return(FALSE),
+        X = {
+            state <- paste0(prefix, "_raw_data_s4")
+            lineQuiet({
+                owner$saveState(state, project$object, config, "Design saved again")
+                cutOmicsDesignHistory(owner, state)
+            })
+            model$made[[propertyHead(owner)]] <- propertyHead(owner)
+            model$start <- NULL
+        })
+    TRUE
+}
+
+# Named mixtures, then drawn ones (the seed is fixed): an action is drawn until the page offers it.
+propertySequences <- function(letters_drawn, drawn, length_drawn) {
+    withr::with_seed(20261227L, lapply(seq_len(drawn), function(i) sample(letters_drawn, length_drawn, replace = TRUE)))
+}
+propertySplit <- function(sequences) lapply(sequences, function(text) strsplit(text, " ")[[1L]])
+
+lipidSequences <- c(propertySplit(c("I D F N R C A Z D F D F N S A", "D F N R S A Z I D I N S U U U N C",
+    "I F N R C U U Z D F N S A X D F N C A")),
+    propertySequences(c("I", "D", "F", "N", "R", "C", "S", "A", "Z", "U", "X"), 3L, 40L))
+
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(sprintf("%s: no sequence of actions records a step that did not make the table", omic), {
+        skip_if_not(workflowOwnerCapable())
+        for (actions in lipidSequences) {
+            project <- propertyProject(omic)
+            model <- propertyModel(project$owner)
+            done <- character()
+            for (action in actions) {
+                if (!propertyAct(project, model, action)) next
+                done <- c(done, action)
+                propertyCheck(project$owner, model, done)
+                if (length(done) >= 14L) break
+            }
+        }
+    })
+}
+
+# Transcriptomics' own steps: the expression filter, Finalize QC, a normalisation run, Reset, Undo and a design save.
+trxSequences <- c(propertySplit(c("T Z E F E F T", "T Z F E F T U U T", "T Z E F U U T X E F T")),
+    propertySequences(c("E", "F", "T", "Z", "U", "X"), 2L, 30L))
+
+test_that("transcriptomics: no sequence of actions records a step that did not make the table", {
+    skip_if_not_installed("edgeR")
+    corpus <- module_ci_trx_corpus()
+    borrowed <- propertyEnv$borrowed
+    for (actions in trxSequences) {
+        project <- module_ci_trx_project(corpus)
+        owner <- project$owner
+        data <- omicNormReactiveState()
+        model <- propertyModel(owner)
+        object <- withWorkflowStateScope(owner, function() owner$getState("trx_raw_data_s4"))
+        done <- character()
+        for (action in actions) {
+            at <- owner$current_state
+            input <- propertyHead(owner)
+            ran <- switch(action,
+                E = , F = if (at %in% c("trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_reset")) {
+                    lineQuiet(if (action == "E") runTrxReferenceExpressionFilter(owner, list()) else
+                        commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC complete"))
+                    propertyAdd(model, propertyHead(owner), input)
+                    TRUE
+                },
+                T = if (!identical(at, "trx_ruvs")) {
+                    borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+                    start <- shiny::isolate(data$post_filter_obj)$entity_id
+                    propertyAdd(model, propertyHead(owner), start)
+                    TRUE
+                },
+                Z = if (!is.null(shiny::isolate(data$post_filter_obj)) && !identical(at, "trx_reset") &&
+                    omicNormResetStartHeld(owner, shiny::isolate(data$post_filter_obj))) {
+                    start <- shiny::isolate(data$post_filter_obj)$entity_id
+                    kit172Quiet(shiny::isolate(resetTrxNormalisation(owner, data, project$workflow$config_list,
+                        function(...) NULL, function(...) NULL, function(...) NULL)))
+                    model$made[[propertyHead(owner)]] <- model$made[[start]]
+                    TRUE
+                },
+                U = if (!is.null(lineUndo(owner, "transcriptomics"))) TRUE,
+                X = {
+                    lineQuiet({
+                        owner$saveState("trx_raw_data_s4", object, list(), "Design saved again")
+                        cutOmicsDesignHistory(owner, "trx_raw_data_s4")
+                    })
+                    model$made[[propertyHead(owner)]] <- propertyHead(owner)
+                    shiny::isolate(data$post_filter_obj <- NULL)
+                    TRUE
+                })
+            if (!isTRUE(ran)) next
+            done <- c(done, action)
+            propertyCheck(owner, model, done)
+            if (length(done) >= 10L) break
+        }
+    }
+})
