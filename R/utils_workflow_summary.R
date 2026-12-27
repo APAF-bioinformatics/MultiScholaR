@@ -803,6 +803,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
         noComparisons <- proteomics && !NROW(contrastsTbl)
         if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
+        if (proteomics) restoreProtCorrelationFigure(workflowData$state_manager, paths)
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {

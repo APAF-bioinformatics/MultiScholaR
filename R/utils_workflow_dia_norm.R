@@ -1139,7 +1139,9 @@ removeProtNormOwnFiles <- function(paths, stage = c("normalization", "correlatio
     # KIT-259 third pass (VAL-307, C01): the combined figure's list of replaced panels.
     "proteomics_composite_QC_figure.placeholders") else tables
   texts <- omicNormGuardTexts()
-  removeWorkflowOwnFiles(file.path(paths$protein_qc_dir, names),
+  # The correlation filter's figure is in the folder of the run that drew it: an earlier one must not be copied.
+  removeWorkflowOwnFiles(c(file.path(paths$protein_qc_dir, names),
+    if (length(paths$time_dir)) file.path(paths$time_dir, protCorrelationFigureName())),
     if (identical(stage, "normalization")) texts$norm_unremoved else texts$correlation_unremoved)
 }
 
@@ -1332,4 +1334,59 @@ saveProtNormExportMetadataFiles <- function(
   })
 
   invisible(NULL)
+}
+
+#' The correlation filter's combined figure, as `updateProteinFiltering` names it and `copyToResultsSummary` looks for it.
+#' @noRd
+protCorrelationFigureName <- function() "12_correlation_filtered_combined_plots.png"
+
+#' Notes which run's folder holds the correlation filter's figure of the table in use, so that the Copy of a project
+#' opened again (another run, another folder) still finds it. The note is beside the other QC figures.
+#' @param manager The session's owner, at the `correlation_filtered` state.
+#' @return Invisibly, whether a note was written.
+#' @noRd
+noteProtCorrelationFigure <- function(manager) {
+  paths <- tryCatch(manager$.context$experiment_paths, error = function(e) NULL)
+  if (!length(paths$time_dir) || !length(paths$protein_qc_dir)) return(invisible(FALSE))
+  note <- file.path(paths$protein_qc_dir, ".correlation_figure.json")
+  figure <- file.path(paths$time_dir, protCorrelationFigureName())
+  invisible(tryCatch({
+    if (!file.exists(figure)) {
+      unlink(path.expand(note), expand = FALSE)
+      FALSE
+    } else {
+      jsonlite::write_json(list(state = getDIAStateReference(manager, "correlation_filtered")$entity_id,
+        folder = basename(paths$time_dir), md5 = unname(tools::md5sum(figure))), note, auto_unbox = TRUE)
+      TRUE
+    }
+  }, error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("Correlation figure not noted:", conditionMessage(e))))
+    FALSE
+  }))
+}
+
+#' Puts the noted correlation filter figure into this run's folder, where the Copy looks: only when the note is of the
+#' `correlation_filtered` table in the history and the file is the one noted.
+#' @param manager The session's owner.
+#' @param paths The omic's project paths.
+#' @return Invisibly, whether a figure was put there.
+#' @noRd
+restoreProtCorrelationFigure <- function(manager, paths) {
+  if (!usesWorkflowReferenceStates(manager) || !length(paths$time_dir) || !length(paths$protein_qc_dir)) {
+    return(invisible(FALSE))
+  }
+  note <- file.path(paths$protein_qc_dir, ".correlation_figure.json")
+  if (!file.exists(note)) return(invisible(FALSE))
+  invisible(tryCatch(withDIAStateScope(manager, function() {
+    noted <- jsonlite::read_json(note)
+    figure <- file.path(dirname(paths$time_dir), basename(noted$folder), protCorrelationFigureName())
+    target <- file.path(paths$time_dir, protCorrelationFigureName())
+    "correlation_filtered" %in% diaStateHistory(manager) &&
+      identical(noted$state, getDIAStateReference(manager, "correlation_filtered")$entity_id) &&
+      !identical(figure, target) && file.exists(figure) &&
+      identical(noted$md5, unname(tools::md5sum(figure))) && file.copy(figure, target, overwrite = TRUE)
+  }), error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("Correlation figure not found:", conditionMessage(e))))
+    FALSE
+  }))
 }
