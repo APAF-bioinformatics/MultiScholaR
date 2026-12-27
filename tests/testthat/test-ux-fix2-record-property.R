@@ -159,7 +159,8 @@ for (omic in c("lipidomics", "metabolomics")) {
 for (omic in c("lipidomics", "metabolomics")) {
     for (case in list(list(actions = "D F D U", left_out = "duplicates_resolved"),
         list(actions = "D I D I U", left_out = "intensity_filtered"),
-        list(actions = "D F D U N C", left_out = "duplicates_resolved"))) {
+        list(actions = "D F D U N C", left_out = "duplicates_resolved"),
+        list(actions = "D I D I D D I U", left_out = "intensity_filtered"))) {
         test_that(sprintf("KNOWN %s: after %s the first press is not recorded, and the record says so", omic, case$actions), {
             skip_if_not(workflowOwnerCapable())
             project <- propertyProject(omic)
