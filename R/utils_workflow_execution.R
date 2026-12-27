@@ -1087,6 +1087,16 @@ readManagedPeptideResult <- function(manager, result, workflow_data) {
     value
 }
 
+#' A figure or diagnostics step saves no table, and an earlier step of the same press may have saved one, so its
+#' failure says that its figures were not saved.
+#' @param operation The action's registered name.
+#' @param text The text of `workflowManagedFailureText`.
+#' @noRd
+workflowManagedFiguresFailureText <- function(operation, text) {
+    if (!grepl("(qc[-_]figures|_composite_figure|_final_pca|ruv[-_]diagnostics)$", operation)) return(text)
+    sub("Its result was not saved.", "Its figures were not saved.", text, fixed = TRUE)
+}
+
 #' What the user is told when a managed step's poll ends in a status other than `complete` (KIT-252, KIT-233 A3): the
 #' worker's own error when it wrote one (GUI audit A111-03), otherwise one sentence per cause, saying what happened,
 #' whether the step's result was saved and what to do. The sentences are drafts for the owner's wording pass (VAL-41,
@@ -1324,10 +1334,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
             text <- workflowManagedFailureText(result, minutes)
-            # A figures step saves no table: an earlier step of the same press may have saved one.
-            if (identical(action$operation, "normalization-qc-figures")) {
-                text <- sub("Its result was not saved.", "Its figures were not saved.", text, fixed = TRUE)
-            }
+            text <- workflowManagedFiguresFailureText(action$operation, text)
             error <- simpleError(text)
             if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
             fail(action, error, result$status, quiet = quiet)
