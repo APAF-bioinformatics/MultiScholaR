@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of copy-aside, eedc4fee2; synthetic data",
+  "label": "aucj-a-volcano-rna",
+  "package_commit": "c1d5ccf7112afef4800053c4be6b81571a3b0f5f",
+  "tests": [
+    "test-zza-volcano-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
