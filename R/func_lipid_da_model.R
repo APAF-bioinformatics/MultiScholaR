@@ -49,7 +49,8 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     # without the block and the DA reports the fold changes only.
     unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, replicate$block)
     if (isTRUE(replicate$technical) && !unit_no_df && nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L) {
-        correlation <- limma::duplicateCorrelation(data_subset, design = design_m, block = replicate$block)$consensus.correlation
+        correlation <- limma::duplicateCorrelation(data_subset[replicateCorrelationRows(data_subset, design_m), , drop = FALSE],
+            design = design_m, block = replicate$block)$consensus.correlation
         if (length(correlation) != 1L || !is.finite(correlation)) {
             rlang::abort(sprintf(paste("the correlation between technical replicates of one biological unit could not be",
                 "estimated (limma's duplicateCorrelation gave %s), so the model with technical replicates cannot be fitted"),

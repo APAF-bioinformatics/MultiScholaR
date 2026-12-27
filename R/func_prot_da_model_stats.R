@@ -252,7 +252,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
       technical_replicate_id, length(unique(block)), length(block)
     ))
     counterFn("duplicateCorrelation")
-    duplicate_correlation <- duplicateCorrelationFn(data_subset,
+    duplicate_correlation <- duplicateCorrelationFn(data_subset[replicateCorrelationRows(data_subset, design_m), , drop = FALSE],
       design = design_m, block = block)
     # KIT-129 B1: lipidomics' and metabolomics' guard (KIT-128 K128-3); without it lmFit stops on a non-finite
     # correlation with an unclassed error.

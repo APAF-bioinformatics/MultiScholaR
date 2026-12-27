@@ -429,6 +429,21 @@ resolveProtTechnicalReplicateBlock <- function(design_matrix, group_id, technica
 #' @noRd
 REPLICATE_AVERAGING_THRESHOLD <- 0.05
 
+#' The rows whose replicate correlation can be estimated: all but those without variation around the model. The row of a
+#' protein with one value in every sample (quantile normalisation gives one to a protein of the same rank everywhere)
+#' differs from its fit by rounding only, so its correlation is an arbitrary number that changes with the order of the
+#' samples. The limit is relative: a residual SD of 1e4 rounding errors of the row's largest value (about 5e-11 at a log2
+#' value of 25). There the estimate still moves by about 2e-4 between orders; above it, by less.
+#' @param data Feature-by-sample matrix. @param design Model matrix, one row per sample of `data`.
+#' @return Logical, one per row (TRUE for a row that is not estimable for another reason: limma leaves it out itself).
+#' @noRd
+replicateCorrelationRows <- function(data, design) {
+  data <- as.matrix(data)
+  sigma <- suppressWarnings(limma::lmFit(data, design))$sigma
+  largest <- suppressWarnings(apply(abs(data), 1L, max, na.rm = TRUE))
+  !(is.finite(sigma) & sigma <= 1e4 * .Machine$double.eps * largest)
+}
+
 #' The decision on a consensus replicate correlation (KIT-434, B1): one predicate for every omic and route.
 #'
 #' An estimate at or below the threshold means the replicates are not alike enough for the block to be trusted (or less
