@@ -61,10 +61,21 @@ test_that("stored line, lipidomics in the app: the record and report list the st
     expect_identical(grep("intensity|duplicates", states, value = TRUE),
       c("lipid_duplicates_resolved", "lipid_intensity_filtered", "lipid_duplicates_resolved"))
 
-    text <- if (grepl("[.]docx$", report)) {
-      xml <- paste(readLines(unz(report, "word/document.xml"), warn = FALSE), collapse = "")
+    # The lane's template is a stub: the package's own report is made with the same button.
+    file.copy(system.file("reports", "lipidomics", lane$report_template, package = "MultiScholaR", mustWork = TRUE),
+      file.path(project_base, "scripts", lane$omic_type, lane$report_template), overwrite = TRUE)
+    e2e_click_summary_action(driver, "lipidomics", "generate_report")
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    real <- e2e_get_download(driver, e2e_input_id("lipidomics", "summary", "download_report"),
+      artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("package-", lane$report_template))
+    text <- if (identical(readBin(real, "raw", 2L), charToRaw("PK"))) {
+      xml <- paste(readLines(unz(real, "word/document.xml"), warn = FALSE), collapse = "")
       gsub("<[^>]+>", "", gsub("</w:p>", "\n", xml))
-    } else gsub("<[^>]+>", "", paste(readLines(report, warn = FALSE), collapse = "\n"))
+    } else {
+      html <- paste(readLines(real, warn = FALSE), collapse = "\n")
+      html <- gsub("(?s)<(script|style)[^>]*>.*?</(script|style)>", "", html, perl = TRUE)
+      gsub("<[^>]+>", "", html)
+    }
     said <- grep("run 2 times|Run [0-9]:|intensity filter|duplicate|no longer recorded", strsplit(text, "\n")[[1L]],
       value = TRUE, ignore.case = TRUE)
     message("---- report: ", paste(utils::head(said, 20L), collapse = "\n"))
