@@ -267,7 +267,7 @@
     norm_tab = "norm", da_tab = "de",
     export = function(driver) e2e_click_testid(driver, "trx-norm-export-session", timeout = timeout),
     choices = list(norm = list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 2),
-      da = list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.1)),
+      da = list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.1, da_test = "limma_voom")),
     analyse = function(driver, file, paths, design_only = FALSE, ready = function(driver) NULL) {
       e2e_switch_workflow_tab(driver, omic, "import", timeout = timeout)
       h$.e2e_trx_import(driver, file, timeout)
