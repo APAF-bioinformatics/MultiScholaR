@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session entries, correction round after the audit; synthetic data",
+  "label": "ux2ent5-mech",
+  "package_commit": "c5dda2a04e0a8289203197e833e297dae5880ebf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
