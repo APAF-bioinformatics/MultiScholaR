@@ -122,7 +122,9 @@ library(testthat)
     e2e_wait_for_idle(driver, timeout = 240000L)
     said <- press_at_once(driver)
     cat("\n---- chosen again ----\n", said, "|", .omics_session_text(driver, ".modal-body"), "\n")
-    expect_no_match(said, "still being uploaded", fixed = TRUE)
+    # until the press has been dealt with: no such notice by then either
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    expect_no_match(c(said, .omics_session_text(driver, ".shiny-notification")), "still being uploaded", fixed = TRUE)
   }
   load_file <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
@@ -178,7 +180,8 @@ library(testthat)
     e2e_wait_for_idle(first, timeout = 240000L)
     if (ruv) {
       seen$inputs <- lapply(restored, function(id) first$get_value(input = input("norm", id)))
-      seen$summary <- .omics_session_text(first, paste0("#", input("norm", "ruv_design_summary")))
+      seen$summary <- e2e_read_until(function() .omics_session_text(first, paste0("#", input("norm", "ruv_design_summary"))),
+        function(x) any(nzchar(x)))
     }
     cat("\n---- after export ----\n", .omics_session_text(first, ".shiny-notification"), "\n")
     if (!ruv) seen$shown <- shown(first)
@@ -207,14 +210,15 @@ library(testthat)
     for (step in c("setup_import", "design_matrix", "quality_control")) {
       e2e_wait_for_step_status(second, omic, step, "complete", timeout = 60000L)
     }
-    notes <- .omics_session_text(second, ".shiny-notification")
+    notes <- e2e_read_until(function() .omics_session_text(second, ".shiny-notification"),
+      function(x) any(grepl("loaded. Next: press 'Run Differential Abundance'", x)))
     cat("\n---- after load ----\n", notes, "\n")
     expect_match(notes, "loaded. Next: press 'Run Differential Abundance'")
     e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
     if (!ruv) {
-      after <- shown(second)
+      after <- e2e_read_until(function() shown(second), function(x) identical(x, seen$shown))
       cat("\n---- factors and internal standards, before and after ----\n", seen$shown$factors, "|", after$factors, "\n",
         substr(seen$shown$itsd, 1L, 400L), "\n", substr(after$itsd, 1L, 400L), "\n")
       expect_identical(after, seen$shown)
@@ -222,8 +226,10 @@ library(testthat)
     if (ruv) {
       Sys.sleep(5)
       e2e_wait_for_idle(second, timeout = 240000L)
-      values <- lapply(restored, function(id) second$get_value(input = input("norm", id)))
-      summary <- .omics_session_text(second, paste0("#", input("norm", "ruv_design_summary")))
+      values <- e2e_read_until(function() lapply(restored, function(id) second$get_value(input = input("norm", id))),
+        function(x) identical(x, seen$inputs))
+      summary <- e2e_read_until(function() .omics_session_text(second, paste0("#", input("norm", "ruv_design_summary"))),
+        function(x) identical(x, seen$summary))
       cat("\n---- RUV options and summary of the loaded tab ----\n", paste(restored, values, sep = " = "), summary, sep = "\n")
       expect_identical(values, seen$inputs)
       expect_identical(summary, seen$summary)

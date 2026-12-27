@@ -145,8 +145,10 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     cat("UXR", second$label, "load says:", substr(said, 1L, 600L), "| box:", .uxr_box(second), "\n")
     expect_match(said, "Session (of [^\n]*)?loaded")
     expect_identical(.uxr_box(second), .uxr_edited)
-    lines <- gsub("[[:space:]]+", " ", .uxr_js(second,
-      "Array.from(document.querySelectorAll('[id$=\"-da_residual_df_lines\"]')).map(function(e){return e.innerText}).join(' ')"))
+    numbers <- "'replicates' holds numbers and is used as labels"
+    lines <- e2e_read_until(function() gsub("[[:space:]]+", " ", .uxr_js(second,
+      "Array.from(document.querySelectorAll('[id$=\"-da_residual_df_lines\"]')).map(function(e){return e.innerText}).join(' ')")),
+      numbers)
     cat("UXR", second$label, "analysis page before Run:", substr(lines, 1L, 600L), "\n")
     expect_match(lines, "'replicates' holds numbers and is used as labels", fixed = TRUE)
   })

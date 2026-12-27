@@ -448,8 +448,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           session_data$r6_current_state_name,
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
-        if (kept_comparisons) summary_msg <- paste(summary_msg, "The comparisons saved since the export are kept.",
-          sep = "\n\n")
+        if (kept_comparisons) summary_msg <- paste(summary_msg, if (NROW(session_data$contrasts_tbl))
+          "The comparisons saved since the export are kept." else
+          "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(

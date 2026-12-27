@@ -218,6 +218,19 @@ e2e_wait_for_element <- function(driver, selector, condition, what, timeout = .E
   })
 }
 
+# A notice, status or text can arrive after the page first looks idle (work in a worker). `read` is repeated until what it
+# returns shows `shows` (a fixed text, or a function of the value) or the time is up; the last value read is returned, so
+# that the caller's own expectation judges it.
+e2e_read_until <- function(read, shows, timeout = 60000L) {
+  ready <- if (is.function(shows)) shows else function(value) any(grepl(shows, value, fixed = TRUE))
+  until <- Sys.time() + timeout / 1000
+  repeat {
+    value <- read()
+    if (isTRUE(ready(value)) || Sys.time() >= until) return(value)
+    Sys.sleep(0.25)
+  }
+}
+
 e2e_wait_for_selector <- function(
     driver,
     test_id,

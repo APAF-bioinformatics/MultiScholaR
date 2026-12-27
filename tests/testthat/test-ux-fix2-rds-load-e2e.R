@@ -238,10 +238,11 @@ library(testthat)
       driver$get_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click();}); true")
       e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = 240000L)
       e2e_wait_for_idle(driver, timeout = 240000L)
-      said <- .rds_text(driver, ".shiny-notification")
+      said <- e2e_read_until(function() .rds_text(driver, ".shiny-notification"),
+        function(x) any(grepl("Normalization pipeline complete|[Rr]efused|was not |[Ee]rror", x)))
       cat("\n---- normalisation run after a load ----\n", said, "\n")
       after <- finish(driver, labels[["m"]])
-      if (grepl("Normalization pipeline complete", said, fixed = TRUE)) {
+      if (any(grepl("Normalization pipeline complete", said, fixed = TRUE))) {
         cat("\nCOMPARED | new normalisation after a load | parameters |", after$parameters, sep = "\n  ")
         judge("new method in study_parameters.txt", any(grepl("Method: *quantile", after$parameters)))
       } else same_analysis(after, loaded, "refused normalisation after a load")
@@ -281,8 +282,9 @@ library(testthat)
     Sys.sleep(3)
     e2e_wait_for_idle(second, timeout = 240000L)
     # The notes the page shows; a hidden one still has a text.
-    note <- as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-warning'))",
-      ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return e.innerText;}).join('\\n')")))
+    note <- e2e_read_until(function() as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-warning'))",
+      ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return e.innerText;}).join('\\n')"))),
+      function(x) any(grepl("opened from a saved .rds file", x, fixed = TRUE)))
     cat("\n---- Design tab after the load ----\n", note, "\n")
     compare(finish(second, labels[["b"]]), without, "empty project")
     e2e_click_norm_export(second, omic)

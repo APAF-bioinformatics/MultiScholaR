@@ -133,7 +133,8 @@ library(testthat)
     .uxp_click(app, "save_results")
     e2e_wait_for_idle(app$driver, timeout = 180000L)
     Sys.sleep(5)
-    said <- .uxp_said(app)
+    said <- e2e_read_until(function() .uxp_said(app),
+      function(x) grepl("saved successfully|saved without comparisons|Error saving design", x), 180000L)
     cat("UXT", lane_id, "after Save said:", substr(said, 1L, 500L), "\n")
     expect_false(grepl("Error saving design", said, fixed = TRUE))
     written <- utils::read.delim(file.path(app$source_dir, "design_matrix.tab"), colClasses = "character",

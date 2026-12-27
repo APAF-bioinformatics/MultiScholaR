@@ -166,8 +166,9 @@ library(testthat)
   e2e_with_failure_artifacts(second$driver, second$label, {
     cache()
     .uxp_page(second, "before the session is loaded")
-    said <- second$driver$get_js(
-      "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' ')")
+    said <- e2e_read_until(function() second$driver$get_js(
+      "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' ')"),
+      "step first")
     expect_match(said, "step first", fixed = TRUE)
     .uxp_tab(second, if (prot) "differential_expression" else "de")
     .uxp_watch(second)
@@ -183,7 +184,8 @@ library(testthat)
     }
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     expect_match(said, "Session (of [^\n]*)?loaded")
-    shown <- .uxp_page(second, "after the session is loaded")
+    shown <- e2e_read_until(function() .uxp_page(second, "after the session is loaded"),
+      function(page) identical(page$table, saved$table) && identical(page$comparisons, saved$comparisons))
     expect_identical(shown$table, saved$table)
     expect_identical(shown$comparisons, saved$comparisons)
     before <- .uxp_files(second$source_dir)
@@ -197,7 +199,9 @@ library(testthat)
     .uxp_click(second, "save_results")
     Sys.sleep(12)
     e2e_wait_for_idle(second$driver, timeout = 180000L)
-    note <- gsub("[[:space:]]+", " ", second$driver$get_js("window.uxpSaid.join(' | ')"))
+    refusal <- if (prot) "nothing changed" else "Import the data on the Setup & Import tab first"
+    note <- e2e_read_until(function() gsub("[[:space:]]+", " ", second$driver$get_js("window.uxpSaid.join(' | ')")),
+      refusal)
     cat("UXP", second$label, "from Save Design on the page said:", substr(note, 1L, 500L), "\n")
     cat("UXP", second$label, "12 s after Save Design the page says:", substr(.uxp_said(second), 1L, 500L), "\n")
     cat("UXP", second$label, "manifest after:", gsub("[[:space:]]+", " ", manifest()), "\n")
@@ -215,7 +219,7 @@ library(testthat)
       e2e_wait_for_input_id(second$driver, .uxp_id(second, "confirm_reset"), timeout = 60000L)
       .uxp_click(second, "confirm_reset")
       e2e_wait_for_idle(second$driver, timeout = 120000L)
-      expect_match(.uxp_said(second), "Nothing was reset", fixed = TRUE)
+      expect_match(e2e_read_until(function() .uxp_said(second), "Nothing was reset"), "Nothing was reset", fixed = TRUE)
       expect_identical(.uxp_page(second, "after the refused reset")$table, shown$table)
       # the refusal is still on the page after 12 s
       expect_match(.uxp_said(second), "Import the data on the Setup & Import tab first", fixed = TRUE)
@@ -317,7 +321,8 @@ library(testthat)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     if (prot) {
       # the design was saved again after the session: the session is refused and nothing on disk changes
-      said <- .uxp_watched(second)
+      said <- e2e_read_until(function() .uxp_watched(second),
+        "changed after the session was saved, so the session was not opened")
       cat("UXC", lane_id, "said:", substr(said, 1L, 600L), "\n")
       expect_match(said, "changed after the session was saved, so the session was not opened", fixed = TRUE)
       expect_identical(.uxp_files(second$source_dir), before)
@@ -327,7 +332,9 @@ library(testthat)
     e2e_upload_lane_inputs(second$driver, lane)
     e2e_click_process_import(second$driver, omic)
     e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = 180000L)
-    page <- .uxp_page(second, "after the data are imported again")
+    rows <- paste0(" ", names(expected), " ", expected, " ")
+    page <- e2e_read_until(function() .uxp_page(second, "after the data are imported again"),
+      function(page) all(vapply(rows, grepl, NA, x = page$table, fixed = TRUE)))
     cat("UXC", lane_id, "said:", substr(.uxp_said(second), 1L, 600L), "\n")
     # each row of the page's table: the sample name and its group
     for (sample in names(expected)) expect_match(page$table, paste0(" ", sample, " ", expected[[sample]], " "),
