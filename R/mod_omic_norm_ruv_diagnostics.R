@@ -710,7 +710,8 @@ ruvDiagnosticsRouteLabel <- function(manager) {
 ruvDiagnosticsBeforeApplies <- function(manager, prefix) {
     snapshot <- manager$.context$snapshot
     run <- paste0(prefix, c("_itsd_normalisation", "_log2", "_between_sample_normalisation", "_ruv", "_ruvs"))
-    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+    # The line of the head: a run after a Reset keeps its steps' places in the history, before the Reset.
+    for (state in rev(workflowLineHistory(manager))) {
         operation <- snapshot$step_provenance[[state]]$operation %||% ""
         if (identical(operation, paste0(prefix, "_reset"))) return(TRUE)
         if (operation %in% run) return(FALSE)
@@ -728,7 +729,7 @@ readRuvDiagnosticsOfHead <- function(manager) {
     state <- list()
     for (stage in names(snapshot$ruv_diagnostics)) for (part in names(snapshot$ruv_diagnostics[[stage]])) {
         entry <- snapshot$ruv_diagnostics[[stage]][[part]]
-        if (!workflowRecordExportIsCurrent(snapshot, entry)) next
+        if (is.null(workflowRuvDiagnosticsState(manager, entry))) next
         state[[stage]][[part]] <- withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, entry$reference))
     }
     state
