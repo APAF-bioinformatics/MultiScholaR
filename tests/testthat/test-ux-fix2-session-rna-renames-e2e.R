@@ -35,6 +35,7 @@ test_that("UXC transcriptomics: a session saved before names were exchanged brin
     h$.e2e_trx_qc(first$driver, timeout)
     e2e_wait_for_step_status(first$driver, omic, "quality_control", "complete", timeout = timeout)
     h$.uxp_tab(first, "norm")
+    e2e_choose_ruv_design(first$driver, omic, "legacy", timeout = timeout)
     e2e_click_testid(first$driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(first$driver, omic, "normalization", "complete", timeout = timeout)
     e2e_click_testid(first$driver, "trx-norm-export-session", timeout = timeout)

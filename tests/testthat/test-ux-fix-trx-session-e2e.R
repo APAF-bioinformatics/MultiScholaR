@@ -41,7 +41,8 @@ library(testthat)
   stats::setNames(tools::md5sum(file.path(directory, files)), files)
 }
 
-test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, run: same tables, told in the report", {
+# `shipped`: the journey leaves the RUV choice as the app ships it; the other chooses all genes as controls with 2 factors.
+.trx_session_journey <- function(shipped = FALSE) {
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
   testthat::skip_if_not_installed("officer")
@@ -50,10 +51,11 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
   h <- .trx_session_journey_helpers()
   reference <- trxDeclReference("trx_edge_12")
   design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
-  root <- file.path(tempdir(), paste0("E2E-VAL1254-", Sys.getpid()))
+  root <- file.path(tempdir(), paste0("E2E-VAL1254-", if (shipped) "shipped-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   timeout <- 300000L
-  labels <- c(first = "VAL1254-first", second = "VAL1254-second")
+  labels <- paste0("VAL1254-", if (shipped) "shipped-", c("first", "second"))
+  names(labels) <- c("first", "second")
   paths <- lapply(labels, function(label) h$.e2e_trx_project_paths(root, label))
   reports <- list()
 
@@ -86,9 +88,11 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_wait_for_step_status(first, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(first, "transcriptomics", "norm", timeout = timeout)
     norm <- function(id) h$.e2e_trx("norm", id)
-    e2e_set_input_and_idle(first, norm("ruv_design"), "groups_all_features", timeout = timeout)
-    e2e_set_input_and_idle(first, norm("ruv_k_rule"), "user", timeout = timeout)
-    e2e_set_input_and_idle(first, norm("ruv_k_user"), 2, timeout = timeout)
+    if (!shipped) {
+      e2e_choose_ruv_design(first, "transcriptomics", "groups_all_features", timeout = timeout)
+      e2e_set_input_and_idle(first, norm("ruv_k_rule"), "user", timeout = timeout)
+      e2e_set_input_and_idle(first, norm("ruv_k_user"), 2, timeout = timeout)
+    }
     e2e_click_testid(first, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(first, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_click_testid(first, "trx-norm-export-session", timeout = timeout)
@@ -97,6 +101,8 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_wait_for_idle(first, timeout = timeout)
     cat("\n---- after export ----\n", .trx_session_text(first, ".shiny-notification"), "\n")
     seen_summary <- .trx_session_text(first, paste0("#", norm("ruv_design_summary")))
+    seen_inputs <- lapply(c(ruv_design = "ruv_design", ruv_k_rule = "ruv_k_rule", ruv_k_user = "ruv_k_user"),
+      function(id) first$get_value(input = norm(id)))
     reports$first <- finish(first, labels[["first"]], choose_test = TRUE)
     # Exported again after the differential analysis, so that the session holds it.
     e2e_switch_workflow_tab(first, "transcriptomics", "norm", timeout = timeout)
@@ -142,12 +148,14 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     value <- function(step, id) second$get_value(input = h$.e2e_trx(step, id))
     restored <- e2e_read_until(function() list(ruv_design = value("norm", "ruv_design"),
       ruv_k_rule = value("norm", "ruv_k_rule"), ruv_k_user = value("norm", "ruv_k_user"), da_test = value("da", "da_test")),
-      function(x) identical(x$ruv_design, "groups_all_features") && identical(x$ruv_k_rule, "user") &&
-        identical(x$da_test, "limma_voom"))
+      function(x) identical(x[names(seen_inputs)], seen_inputs) && identical(x$da_test, "limma_voom"))
     cat("\n---- restored inputs ----\n", paste(names(restored), restored, sep = " = "), "\n")
-    expect_identical(restored$ruv_design, "groups_all_features")
-    expect_identical(restored$ruv_k_rule, "user")
-    expect_equal(as.numeric(restored$ruv_k_user), 2)
+    expect_identical(restored[names(seen_inputs)], seen_inputs)
+    if (!shipped) {
+      expect_identical(restored$ruv_design, "groups_all_features")
+      expect_identical(restored$ruv_k_rule, "user")
+      expect_equal(as.numeric(restored$ruv_k_user), 2)
+    }
     expect_identical(restored$da_test, "limma_voom")
     # What the run did is on the loaded tab as the exporting window showed it.
     expect_identical(e2e_read_until(function() .trx_session_text(second, paste0("#", h$.e2e_trx("norm", "ruv_design_summary"))),
@@ -193,7 +201,7 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     simplifyVector = FALSE), second = loaded$record)
   operations <- lapply(records, function(record) vapply(record$steps, function(step) step$operation, ""))
   expect_identical(operations$second, operations$first)
-  expect_true(all(c("trx_expression_filter", "trx_qc_finalize", "trx_ruvs") %in% operations$second))
+  expect_true(all(c("trx_expression_filter", "trx_qc_finalize", if (!shipped) "trx_ruvs") %in% operations$second))
   expect_identical(records$second$design$rows, records$first$design$rows)
 
   text <- lapply(reports, .trx_session_report_lines, labels = unname(labels))
@@ -205,4 +213,12 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     expect_identical(loaded$summary[[name]], sort(list.files(file.path(paths$first$results_summary_dir, name),
       recursive = TRUE)), info = name)
   }
+}
+
+test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, run: same tables, told in the report", {
+  .trx_session_journey()
+})
+
+test_that("E2E-VAL1254 transcriptomics with the shipped RUV choice: export, close, load into a new project, run", {
+  .trx_session_journey(shipped = TRUE)
 })

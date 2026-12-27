@@ -175,11 +175,8 @@ plr_journey <- function(lane_id) {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
         e2e_run_prot_protein_qc(driver, timeout = 120000L)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-      # The shared helper switches RUV off; here the page's own default stays, so that the run has RUV.
-      export <- e2e_run_prot_normalization_export
-      environment(export) <- list2env(list(e2e_set_input_and_idle = function(driver, id, value, ...)
-        if (!grepl("ruv_mode$", id)) e2e_set_input_and_idle(driver, id, value, ...)), parent = environment(export))
-      export(driver, timeout = 900000L)
+      # With RUV, by the approach of earlier versions, which the run had before the design section.
+      e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "legacy")
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
     without <<- finish(driver, "a")

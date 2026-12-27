@@ -86,7 +86,8 @@
   stats::setNames(unname(tools::md5sum(files)), names(files))
 }
 
-.uxn_prot <- function(lane_id) {
+# `shipped`: the journey leaves the RUV choice as the app ships it (the others choose it).
+.uxn_prot <- function(lane_id, shipped = FALSE) {
   lane <- read_e2e_manifest()[[lane_id]]
   limpa <- identical(lane_id, "prot_dia_limpa")
   omic <- "proteomics"
@@ -114,12 +115,13 @@
       if (limpa) {
         e2e_run_prot_dia_limpa_qc(driver, timeout = 240000L)
         e2e_wait_for_r6_state(driver, omic, "peptide_count_filtered", timeout = 60000L)
-        e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
+        e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L,
+          ruv_design = if (shipped) NULL else "legacy")
       } else {
         if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 240000L) else
           e2e_run_prot_protein_qc(driver, timeout = 240000L)
         e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 240000L)
-        e2e_run_prot_normalization_export(driver, timeout = 900000L)
+        e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = if (shipped) NULL else "none")
       }
       e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 900000L)
       e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
@@ -199,6 +201,7 @@
       h$.e2e_trx_qc(driver, timeout)
       e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = timeout)
       e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+      e2e_choose_ruv_design(driver, omic, "legacy", timeout = timeout)
       e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
       e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = timeout)
       e2e_click_testid(driver, "trx-norm-export-session", timeout = timeout)

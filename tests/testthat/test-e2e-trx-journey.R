@@ -98,6 +98,7 @@ test_that("E2E-KIT097 transcriptomics: the GUI journey commits every state, runs
     .e2e_trx_qc(driver, timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
+    e2e_choose_ruv_design(driver, "transcriptomics", "legacy", timeout = timeout)
     e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
