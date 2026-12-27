@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-audit of the entries repair, 913f7f44e merged into 6da51f9aa; synthetic data",
+  "label": "aucr-s-role-rna-q2base",
+  "package_commit": "cc5aade61b6a5a849694facbddee4b323a7d0f38",
+  "tests": [
+    "test-zzs-role-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
