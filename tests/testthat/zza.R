@@ -69,3 +69,11 @@ zaDiff <- function(fam, fam2, fam3, tag) { a <- zaApp(fam, tag); a$self <- a; a$
   d <- start("ZALABfresh"); fam2$analyse(d, fam2$seed, p); go(d, "summary"); act(d, "save"); act(d, "copy"); new <- copyof(); two <- zaSays(self); versus(here, new, "against a new project"); zaUnlike(self, one, two, "of the changed project (<) and a new one (>)")
   d <- start("ZALABthird"); fam3$analyse(d, fam3$seed, p); go(d, "summary"); act(d, "save"); act(d, "copy"); versus(new, copyof(), "of one new project against another"); zaUnlike(self, two, zaSays(self), "of a new project (<) and another (>)", 12)
 }); expect_true(TRUE) }
+
+# Save first, then Copy with the button; closed, reopened, the session file of that Save loaded, Copy again
+zaReopen <- function(fam, tag) { a <- zaApp(fam, tag); a$self <- a; with(a, {
+  d <- start("ZALABbefore"); fam$analyse(d, fam$seed, p); first <- strings(); pair <- zaPair(first[1]); say("\nZR ", tag, ": first {", paste(first, collapse = ", "), "}"); own <- zaOwn(self); change(d, rev(pair), "2. the other direction saved"); da(d, "2. analysis"); go(d, "summary"); act(d, "save"); l <- act(d, "copy"); s1 <- snap(); press(d); s2 <- snap(); moved(s1, s2, l$files)
+  t <- utils::tail(tars(), 1); m <- utils::untar(t, list = TRUE); x <- tempfile("ar"); utils::untar(t, exdir = x); g <- function(n) { f <- list.files(x, "[.]json$", recursive = TRUE, full.names = TRUE); any(vapply(f, function(z) any(grepl(n, readLines(z, warn = FALSE), fixed = TRUE)), NA)) }; say("   session files ", length(tars()), "; the last one names the older table ", g(basename(l$files)[grepl("group", basename(l$files))][1]), "; the user's copy ", g("Copy of my da_best"))
+  part("3", { d <- start("ZALABbefore", TRUE); load(d, "3. closed and reopened"); say("   older files in the results folder again: ", paste(basename(l$files)[file.exists(l$files)], collapse = " | ")); go(d, "summary"); l2 <- act(d, "copy"); if (length(l2$files)) { s1 <- snap(); press(d); moved(s1, snap(), l2$files) }; say("   folders: ", paste(basename(aside()), collapse = ", ")) })
+  part("4", { s3 <- snap(); act(d, "save"); act(d, "copy"); act(d, "report", 60); say("   session files ", length(tars())) })
+}); expect_true(TRUE) }
