@@ -1376,6 +1376,14 @@ adoptDIAGUIReferenceOwner <- function(manager, workflow_data, session) {
     manager
 }
 
+#' TRUE when the open window has exported a session into this project.
+#' @noRd
+isDIAWindowOfProject <- function(manager, sourceDir) {
+    latest <- if (isDIANativeSession(manager)) manager$.context$owned_export$latest_path
+    !is.null(latest) && identical(normalizePath(dirname(latest), winslash = "/", mustWork = FALSE),
+        normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
+}
+
 #' Attach an externally validated native session only after its DA view is valid.
 #' @param imported Result from openDIANativeSession.
 #' @param workflow_data Existing GUI bus, left untouched on validation failure.
@@ -1423,7 +1431,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir,
+            openHere = isDIAWindowOfProject(workflow_data$state_manager, experiment_paths$source_dir))
         manager$.context$session_without_record <- is.null(view$project_inputs)
         stored <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
         files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace,
@@ -1814,8 +1823,12 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
         project_inputs = value$project_inputs), paths$source_dir)
     files <- protRestoreSessionFiles(list(manager = manager, dependencies = dependencies), value, previous, paths,
         replace, own, rds = TRUE, timed = !is.null(value$project_inputs))
+    # An earlier version's file without comparisons: the project's list is set aside, as for its session archives.
+    notices <- if (!NROW(contrasts) && !is.null(paths$source_dir) && diaProjectHoldsComparisons(paths$source_dir))
+        alignDIAEarlierSessionDesign(list(project_inputs = value$project_inputs), paths$source_dir)
     if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity, manager)
-    invisible(protSessionAsideText(files$aside))
+    said <- c(protSessionAsideText(files$aside), notices)
+    invisible(if (length(said)) paste(said, collapse = "\n\n"))
 }
 
 #' Identify the explicitly selected native-session route without hydrating state.
@@ -1983,10 +1996,16 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
         # KIT-216 (SD-2, VAL-179): a class, so the Summary's Save can write the rest and say so (T2).
         cli::cli_abort(protSessionAfterEnrichmentTexts()$export_missing, class = "workflow_export_missing")
     }
-    if (identical(owned$generation, context$head$entity_id)) return(invisible(owned))
+    # The file also follows the comparisons saved in the window: it may be older than them without a new analysis.
+    saved <- shiny::isolate(workflow$contrasts_tbl)
+    metadata <- resolveDIAStateValue(context, owned$metadata_reference)
+    if (identical(owned$generation, context$head$entity_id) && identical(diaNativeComparisons(saved$contrasts),
+            diaNativeComparisons(metadata$contrasts_tbl$contrasts))) return(invisible(owned))
     # KIT-206 (SD-1): the archive is not re-written from a head that is not the normalisation tab's last result.
     assertProtNormExportHeadCurrent(manager, owned$extra_references$correlation_filtered)
-    metadata <- resolveDIAStateValue(context, owned$metadata_reference)
+    # The comparisons last saved, and the record of them that a later load compares the project's file with.
+    metadata["contrasts_tbl"] <- list(saved)
+    if (!is.null(metadata$project_inputs)) metadata$project_inputs["contrasts"] <- list(diaComparisonsDigest(saved$contrasts))
     # KIT-216 (I05, I04): the RUV statement and the normalisation method of the run, as the export states them.
     run <- resolveDIARuvRunDescription(manager)
     if (!is.null(run$ruv_mode)) {

@@ -18,10 +18,16 @@ library(testthat)
 
 .uxf_copy_status <- function(driver, omic, text, timeout = 120000L) {
   id <- e2e_input_id(omic, "summary", "copy_status")
-  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
+  read <- function() driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent",
+    jsonlite::toJSON(id, auto_unbox = TRUE)))
+  # A wait that times out says what the status line and the notices last read.
+  tryCatch(e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
     jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(id, auto_unbox = TRUE),
-    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
-  status <- driver$get_js(sprintf("document.getElementById(%s).textContent", jsonlite::toJSON(id, auto_unbox = TRUE)))
+    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
+    cat("UXF", omic, "wanted:", text, "| last status:", paste(read(), collapse = " "), "| notices:", paste(.uxf_notes(driver), collapse = " "), "\n")
+    stop(e)
+  })
+  status <- read()
   cat("UXF", omic, "copy status:", status, "\n")
   status
 }
@@ -151,17 +157,21 @@ library(testthat)
     # A second copy moves that report to the backup folder: the button goes and the page asks for the report again.
     shown <- function() isTRUE(driver$get_js(paste0("(function(){ var e = document.querySelector(",
       "\"[data-testid='prot-summary-download-report']\"); return !!(e && e.offsetParent !== null); })()")))
-    expect_true(shown())
+    expect_true(e2e_read_until(shown, isTRUE))
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     status <- .uxf_copy_status(driver, "proteomics", "Generate the report again", timeout = 240000L)
     cat("UXF", lane_id, "second copy:", status, "\n")
     expect_match(status, "backup folder of the earlier results", fixed = TRUE)
-    expect_false(shown())
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    expect_false(e2e_read_until(shown, isFALSE))
     e2e_click_summary_action(driver, "proteomics", "generate_report")
     e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = 240000L)
     deadline <- Sys.time() + 240
     while (!shown() && Sys.time() < deadline) Sys.sleep(1)
     expect_true(shown())
+    # the request for a new report goes once that report is made
+    expect_no_match(.uxf_copy_status(driver, "proteomics", "backup folder", timeout = 60000L), "Generate the report again",
+      fixed = TRUE)
     again <- e2e_get_download(driver, e2e_input_id("proteomics", "summary", "download_report"),
       artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("again-", lane$report_template))
     e2e_assert_file_nonempty(again)
@@ -169,8 +179,9 @@ library(testthat)
       earlier <- paste0(tools::file_path_sans_ext(template), "_earlier.rmd")
       expect_true(file.exists(earlier))
       expect_false(any(grepl("cellular stress response", readLines(template))))
-      cat("UXF page notes:", .uxf_notes(driver), "\n")
-      expect_true(grepl("Your earlier file is kept as", .uxf_notes(driver), fixed = TRUE))
+      kept <- e2e_read_until(function() .uxf_notes(driver), "Your earlier file is kept as")
+      cat("UXF page notes:", kept, "\n")
+      expect_true(grepl("Your earlier file is kept as", kept, fixed = TRUE))
       # The export button says where the session file is.
       e2e_switch_workflow_tab(driver, "proteomics", "normalization")
       e2e_click_norm_export(driver, "proteomics")
@@ -182,9 +193,11 @@ library(testthat)
       e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
       e2e_click_da_load_session(driver, "proteomics")
       e2e_wait_for_idle(driver, timeout = 240000L)
-      Sys.sleep(5)
-      cat("UXF after load:", .uxf_notes(driver), "\n")
-      expect_false(grepl("Error loading session", .uxf_notes(driver), fixed = TRUE))
+      # until the load has ended, either way
+      loaded <- e2e_read_until(function() .uxf_notes(driver),
+        function(x) grepl("Next: press 'Run DA Analysis'|Error loading session", x), 240000L)
+      cat("UXF after load:", loaded, "\n")
+      expect_false(grepl("Error loading session", loaded, fixed = TRUE))
       e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
     }
 

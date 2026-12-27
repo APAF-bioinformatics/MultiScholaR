@@ -119,9 +119,11 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       showNotificationFn = showNotificationFn)
     # KIT-266 (VAL-308): when RUV was applied the DIA with limpa route's combined QC figure is rebuilt with its third column,
     # in the application here; on a managed session the worker builds it after the stage figures (`composite`).
+    status_at_press <- shiny::isolate(workflowData$tab_status)
     finish <- function(accepted, build = TRUE) {
       if (build && isTRUE(shiny::isolate(normData$best_k) > 0)) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, mode, manager)
-      finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn, messageFn)
+      finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn, messageFn,
+        status_before = status_at_press)
     }
     # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
     runner <- workflowOmicsManagedActions("proteomics")
@@ -320,6 +322,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   }
   analysed <- identical(workflowDaResultStatus(manager), "current") ||
     !is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager)))
+  status_before <- shiny::isolate(workflowData$tab_status)
   messageFn("*** RUV-III skipped after a RUV run (DIA with limpa): back to the correlation-filtered table ***")
   accepted <- withDIAStateScope(manager, function() {
     selectDIAStateReference(manager, "correlation_filtered")
@@ -343,6 +346,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
       omicNormPlotAestheticsGetter(list(color_variable = input$color_variable, shape_variable = input$shape_variable)),
       function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn))
   }
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   invisible(TRUE)
 }
 
@@ -410,7 +414,8 @@ applyProtNormRuvDesign <- function(settings, choice) {
 #' @return `accepted`, invisibly.
 #' @noRd
 finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn,
-                                        messageFn) {
+                                        messageFn, status_before = shiny::isolate(workflowData$tab_status)) {
+  force(status_before)
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
   markProtNormStepDone(workflowData)
@@ -427,6 +432,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
   output$ruv_covariates_summary <- renderTextFn(text)
   showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential expression analysis.", normData$best_k) else
     sprintf("RUV-III factors appended as covariates (k = %s). Ready for differential expression analysis.", normData$best_k), type = "message", duration = 10)
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   invisible(accepted)
 }
 
@@ -608,6 +614,7 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   entry <- proteomicsDiaBinding$norm$ruv_covariates
   state <- if (identical(settings$ruv_mode, "correction")) "ruv_corrected" else "ruv_covariates"
   held <- new.env(parent = emptyenv())
+  at_press <- normRunStartState(workflowData)
   publish <- function(result) {
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
@@ -624,6 +631,7 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   stopped <- function(e) {
     settleProtNormRuvRequest(workflowData, TRUE)
     failed(e)
+    settleNormFailedSteps(workflowData, at_press)
   }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
     omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
@@ -905,8 +913,9 @@ runProtNormNormalizationWorkflow <- function(
         choice$ruv_design, classic = TRUE, showNotificationFn = showNotificationFn,
         technical = omicNormRuvHeadTechnicalReplicates(workflowData$state_manager))
       recordProtNormMethod(workflowData, settings$norm_method)
+      status_at_press <- shiny::isolate(workflowData$tab_status)
       finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
-        buildCompletionNotificationFn, showNotificationFn, messageFn)
+        buildCompletionNotificationFn, showNotificationFn, messageFn, status_before = status_at_press)
       # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
       runner <- workflowOmicsManagedActions("proteomics")
       if (!is.null(runner)) dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
@@ -929,7 +938,9 @@ runProtNormNormalizationWorkflow <- function(
 #' @return `completed`.
 #' @noRd
 finishProtNormNormalization <- function(completed, settings, workflowData, normData, buildCompletionNotificationFn,
-                                        showNotificationFn, messageFn) {
+                                        showNotificationFn, messageFn,
+                                        status_before = shiny::isolate(workflowData$tab_status)) {
+  force(status_before)
   if (isTRUE(completed) && !identical(settings$ruv_mode, "skip")) {
     updateProtNormRuvAuditTrail(
       ruvK = normData$best_k,
@@ -950,6 +961,7 @@ finishProtNormNormalization <- function(completed, settings, workflowData, normD
     showNotificationFn(text, type = "warning", duration = 10)
   }
   warnProtNormScaleNegativeLogs(completed, settings, workflowData, normData, showNotificationFn, messageFn)
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   completed
 }
 
@@ -999,8 +1011,13 @@ dispatchProtNormNormalization <- function(runner, settings, workflowData, normDa
   entry <- proteomicsDiaBinding$norm$run
   state <- if (identical(settings$ruv_mode, "skip")) "normalized" else "ruv_corrected"
   held <- new.env(parent = emptyenv())
-  # AUDIT-KIT-257-impl I05: a failure after the removal carries the removed files, for the tab's notice.
-  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
+  at_press <- normRunStartState(workflowData)
+  # AUDIT-KIT-257-impl I05: a failure after the removal carries the removed files, for the tab's notice. The table is
+  # saved before its figures are drawn, so a later failure leaves it in use: the finished later steps follow it.
+  stopped <- function(error) {
+    failed(protNormTagRemovedFiles(error, held$removed))
+    settleNormFailedSteps(workflowData, at_press)
+  }
   publish <- function(result) {
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)

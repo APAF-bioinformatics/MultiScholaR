@@ -1323,7 +1323,12 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
-            error <- simpleError(workflowManagedFailureText(result, minutes))
+            text <- workflowManagedFailureText(result, minutes)
+            # A figures step saves no table: an earlier step of the same press may have saved one.
+            if (identical(action$operation, "normalization-qc-figures")) {
+                text <- sub("Its result was not saved.", "Its figures were not saved.", text, fixed = TRUE)
+            }
+            error <- simpleError(text)
             if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
             fail(action, error, result$status, quiet = quiet)
             return()

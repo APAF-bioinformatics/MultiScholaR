@@ -93,7 +93,9 @@ library(testthat)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
       e2e_run_prot_normalization_export(driver, timeout = 240000L)
     }
-    e2e_wait_for_idle(driver, timeout = 240000L)
+    # The export runs while the page is idle: its notice is waited for, not read once.
+    e2e_wait_for_js(driver, paste0("Array.from(document.querySelectorAll('.shiny-notification')).some(function(n) ",
+      "{ return n.innerText.indexOf('Filtered session data exported successfully!') >= 0; })"), timeout = 240000L)
     expect_match(.uxm_said(app, "after the session export"), "Filtered session data exported successfully!", fixed = TRUE)
   } else {
     if (identical(app$omic, "lipidomics")) e2e_run_lipid_qc_finalize(driver, timeout = 180000L) else

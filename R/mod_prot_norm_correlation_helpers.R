@@ -397,6 +397,7 @@ completeProtNormCorrelationWorkflow <- function(
   messageFn = message,
   ruvRemoved = FALSE
 ) {
+  status_before <- shiny::isolate(workflowData$tab_status)
   correlation_metrics <- finalizeProtNormCorrelationWorkflowState(
     finalS4ForDe = finalS4ForDe,
     workflowData = workflowData,
@@ -444,6 +445,7 @@ completeProtNormCorrelationWorkflow <- function(
   )
 
   messageFn(completionMessage)
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
 
   invisible(correlation_metrics)
 }

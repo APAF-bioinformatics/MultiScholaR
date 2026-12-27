@@ -244,6 +244,8 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
       tryCatch(shiny::isolate(diaStateHistory(workflow_data$state_manager)), error = function(e) character())
     }
     mark_replaced <- function() {
+      # An answer that arrives after the project was replaced says nothing about the new one.
+      if (!identical(shiny::isolate(workflow_data$state_manager), held$manager)) return(invisible(character()))
       after <- history_now()
       undone <- setdiff(held$history, after)
       if (length(after) && length(undone)) markStepsUndone(workflow_data, after, undone = undone, session = session)
@@ -271,6 +273,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "Q-value filter", "qvalue_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         held$history <- history_now()
+        held$manager <- workflow_data$state_manager
         managed_step$apply(list(qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_pg_qvalue_threshold = .diaNnIdentificationQvalueCutoff,
@@ -289,6 +292,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
       )
       if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
       held$history <- history_now()
+      held$manager <- workflow_data$state_manager
       do.call(runPeptideQvalueApplyObserver, apply_arguments)
       mark_replaced()
     })

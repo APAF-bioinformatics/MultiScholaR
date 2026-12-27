@@ -660,6 +660,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     source <- da_data$current_s4_object
     if (!isSavedWorkflowReference(source)) cli::cli_abort("load a reference-backed protein state before DA")
     if (is.null(contrasts)) contrasts <- workflow$contrasts_tbl
+    generated <- is.null(contrasts) # the design holds no comparisons: the pairs the tab offers are tested
     if (is.null(contrasts)) contrasts <- data.frame(contrasts = da_data$contrasts_available)
     contrasts <- normaliseProtDaContrastsTable(contrasts)
     if (is.null(annotations)) annotations <- protDaDisplayAnnotations(workflow$uniprot_dat_cln, workflow)
@@ -673,12 +674,16 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
         spec$slots$args$ruvCovariates$ruv_batch_column, contrasts$friendly_names)
     daAbortWhenNoneEstimable(split)
     contrasts <- contrasts[contrasts$full_format %in% split$contrasts, , drop = FALSE]
+    # after the pairs that cannot be tested are left out: "every pair" is said only of a run that tested every pair
+    generated <- generated && protDaEveryPair(contrasts$contrasts, prototype@design_matrix)
     prototype <- NULL
     manifest <- list(schema = "dia.da_results.v1", source = source,
         protein_id_column = spec$slots$protein_id_column, sample_id = spec$slots$sample_id,
         contrasts = contrasts, results = list(), parameters = list(formula = settings$formula_string,
             qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff, weights = NA,
             significance_method = daSignificanceMethod(settings$da_significance_method)))
+    # A fact of this run, so that the page, the copy and the report never infer it from a later design.
+    if (generated) manifest$comparisons_generated <- TRUE
     committed <- commitDIADaArguments(manager, settings, workflow, contrasts, manifest$protein_id_column)
     if (length(split$not_estimable)) manifest$not_estimable <- lapply(split$not_estimable, `[`, c("comparison", "reason"))
     if (!is.null(committed)) {
@@ -747,6 +752,20 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     commitDIAReferenceState(manager, manager$current_state, checkpoint,
         state_record$config, state_record$description)
     getDIAStateReference(manager)
+}
+
+#' Whether the comparisons are every pair of the design's groups (the list the tab offers can be left over from a
+#' design whose comparisons were since removed).
+#' @param contrasts Comparisons as `<group>-<group>`, with or without the model's `group` prefix.
+#' @param design The design table.
+#' @noRd
+protDaEveryPair <- function(contrasts, design) {
+    groups <- setdiff(unique(as.character(design$group)), c(omicsExcludedGroups(design), "", NA))
+    if (length(groups) < 2L) return(FALSE)
+    side <- function(names) ifelse(names %in% paste0("group", groups), sub("^group", "", names), names)
+    key <- function(pair) paste(sort(side(pair)), collapse = "\n")
+    tested <- vapply(strsplit(sub("^[^=]*=", "", contrasts), "-", fixed = TRUE), key, character(1))
+    setequal(tested, utils::combn(groups, 2L, function(pair) paste(sort(pair), collapse = "\n")))
 }
 
 #' The DA compute half (KIT-112 D3): one contrast's declaration on the source, reused on a hit. Worker-safe: no head

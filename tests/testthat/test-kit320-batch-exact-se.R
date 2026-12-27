@@ -549,6 +549,10 @@ for (omic in c("lipidomics", "metabolomics")) {
             before <- paste(workflowRuvDesignStudyLines(record_of(fixture)), collapse = "\n")
             expect_no_match(before, term, fixed = TRUE, info = info)
             expect_no_match(before, "in the differential model fitted", fixed = TRUE, info = info)
+            expect_no_match(before, "is (also )?in the differential model", info = info)
+            expect_no_match(before, "* Standard errors of the comparisons:", fixed = TRUE, info = info)
+            expect_no_match(before, "* Test:", fixed = TRUE, info = info)
+            if (case$batch) expect_match(before, "will (also )?be in the differential model", info = info)
             kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
             record <- record_of(fixture)
             model <- record$analyses$differential_abundance$model

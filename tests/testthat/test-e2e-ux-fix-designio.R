@@ -98,8 +98,11 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
       e2e_click_da_run(app$driver, omic, timeout = 60000L)
       said("the design has no value in 'batch' for")
       # What is not yet so is asserted last, after everything that is.
-      expect_match(asked, "config.ini", fixed = TRUE)
-      expect_match(told, "~ 0 + group + batch", fixed = TRUE)
+      expect_match(asked, "Replace this project's files?", fixed = TRUE)
+      expect_match(asked, "This project holds files or work that differ from the session saved", fixed = TRUE)
+      expect_match(asked, "into a folder named replaced_by_session_load in", fixed = TRUE)
+      expect_match(told, "1 file was moved aside into", fixed = TRUE)
+      expect_match(told, "Next: press 'Run Differential Abundance'.", fixed = TRUE)
     } else {
     load_again()
     said("Which model formula?")

@@ -163,8 +163,10 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
 #' @param settings The grid's parameters (`trxNormGridParameters`).
 #' @param notify `function(...)` with `shiny::showNotification`'s arguments.
 #' @param setStatus `function(tab, value)` writing the tab's status.
+#' @param on_failed `function()` run after a run that failed or was cancelled.
 #' @noRd
-runTrxNormalisation <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus) {
+runTrxNormalisation <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus,
+    on_failed = function() NULL) {
     force(manager)
     force(settings)
     # KIT-194: the run rule (a refusal, or the previous run's start selected) before anything moves (7.3). KIT-257: then
@@ -183,6 +185,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         addLog(message)
         logger::log_error(message)
         notify(message, type = "error", duration = 15)
+        on_failed()
     }
     finish <- function() {
         normData$normalization_complete <- TRUE
@@ -205,8 +208,9 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
 resetTrxNormalisation <- function(manager, normData, config, addLog, notify, setStatus) {
     tryCatch({
         # KIT-247 (VAL-239, OD-2 (a)): only while a state of the active history holds the recorded start.
-        held <- omicNormResetStartHeld(manager, normData$post_filter_obj)
-        if (!is.null(normData$post_filter_obj) && held) {
+        already <- omicNormResetHasNothing(manager, normData$post_filter_obj)
+        held <- already || omicNormResetStartHeld(manager, normData$post_filter_obj)
+        if (!already && !is.null(normData$post_filter_obj) && held) {
             commitWorkflowOmicsStoreStep(manager, "trx_reset", "trx_reset", config, "Reset to pre-normalization state",
                 source = normData$post_filter_obj)
         }
@@ -215,7 +219,10 @@ resetTrxNormalisation <- function(manager, normData, config, addLog, notify, set
         normData$ruv_corrected_obj <- NULL
         normData$ruv_optimization_results <- list()
         setStatus("normalization", "pending")
-        if (!is.null(normData$post_filter_obj) && !held) {
+        if (already) {
+            addLog(paste("Reset:", omicNormResetAlreadyText()))
+            notify(omicNormResetAlreadyText(), type = "message")
+        } else if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             notify(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {

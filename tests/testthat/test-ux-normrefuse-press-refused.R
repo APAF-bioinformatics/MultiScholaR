@@ -641,3 +641,189 @@ test_that("proteomics Run Differential Analysis during a step says so before it 
     expect_identical(notices, workflowBusyTexts()$step)
     expect_identical(looked, 0L)
 })
+
+test_that("a button is free again when its step ends, also when another button is pressed at once", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(script))),",
+        "  shiny::actionButton('copy_to_publication', 'Copy'), shiny::actionButton('generate_report', 'Report'),",
+        "  shiny::textOutput('copies'), shiny::textOutput('reports'))",
+        "server <- function(input, output, session) {",
+        "  shiny::observeEvent(input$copy_to_publication, Sys.sleep(1))",
+        "  shiny::observeEvent(input$generate_report, Sys.sleep(1))",
+        "  output$copies <- shiny::renderText(as.integer(input$copy_to_publication))",
+        "  output$reports <- shiny::renderText(as.integer(input$generate_report))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-next", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('copies').textContent === '0'", timeout = 20000)
+    # Each next press is made the moment the step before it has written its result.
+    app$run_js(paste0("var when = function(id, text, button) { var o = document.getElementById(id);",
+        "new MutationObserver(function(_, seen) { if (o.textContent === text) { seen.disconnect();",
+        "setTimeout(function() { document.getElementById(button).click(); }, 20); } }).observe(o, {childList: true, subtree: true}); };",
+        "when('copies', '1', 'generate_report'); when('reports', '1', 'copy_to_publication');",
+        "document.getElementById('copy_to_publication').click(); true"))
+    app$wait_for_js("document.getElementById('copies').textContent === '2'", timeout = 15000)
+    expect_identical(app$get_js("document.getElementById('copies').textContent"), "2")
+})
+
+test_that("two clicks or two Enter presses give one action, and the next button starts at once", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        sprintf("append <- %s", paste(deparse(appendOmicsDesignContrast), collapse = "\n")),
+        "button <- function(id) shiny::actionButton(id, id)",
+        "ids <- c('revert_filter', 'save_results', 'apply_filter', 'apply_log2', 'add_contrast', 'copy_to_publication',",
+        "  'generate_report')",
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(script))), lapply(ids, button),",
+        "  lapply(paste0(ids, '_n'), shiny::textOutput), shiny::textOutput('rows'))",
+        "server <- function(input, output, session) {",
+        "  contrasts <- shiny::reactiveVal(data.frame(contrast_name = character(), numerator = character(),",
+        "    denominator = character()))",
+        "  shiny::observeEvent(input$revert_filter, NULL)",
+        "  shiny::observeEvent(input$save_results, Sys.sleep(0.2))",
+        "  shiny::observeEvent(input$apply_filter, Sys.sleep(1))",
+        "  shiny::observeEvent(input$apply_log2, later::later(function() NULL, 1)) # handed on: idle at once",
+        "  shiny::observeEvent(input$add_contrast, contrasts(append(contrasts(), 'KO', 'WT')))",
+        "  shiny::observeEvent(input$copy_to_publication, Sys.sleep(0.2))",
+        "  shiny::observeEvent(input$generate_report, Sys.sleep(1))",
+        "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
+        "  output$rows <- shiny::renderText(nrow(contrasts()))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-twice", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('rows').textContent === '0'", timeout = 20000)
+    count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
+    settle <- function() {
+        Sys.sleep(2)
+        app$wait_for_js(paste("!document.querySelector('.msr-pressed') &&",
+            "!document.documentElement.classList.contains('shiny-busy')"), timeout = 30000)
+        Sys.sleep(0.5)
+    }
+    steps <- c("revert_filter", "save_results", "apply_filter", "apply_log2")
+    for (gap in c(50L, 150L, 300L)) for (id in steps) {
+        before <- count(id)
+        app$run_js(sprintf(paste0("var b = document.getElementById('%s'); b.click();",
+            "setTimeout(function() { b.click(); }, %d); true"), id, gap))
+        settle()
+        expect_identical(count(id) - before, 1L, label = sprintf("actions of %s, clicks %d ms apart", id, gap))
+    }
+    # Add Contrast is not held: both clicks arrive, and one comparison is listed.
+    app$run_js(paste0("var b = document.getElementById('add_contrast'); b.click();",
+        "setTimeout(function() { b.click(); }, 150); true"))
+    settle()
+    expect_identical(app$get_js("document.getElementById('rows').textContent"), "1")
+    keys <- app$get_chromote_session()$Input
+    enter <- function() {
+        keys$dispatchKeyEvent(type = "keyDown", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L, text = "\r")
+        keys$dispatchKeyEvent(type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L)
+    }
+    for (id in steps) {
+        before <- count(id)
+        app$run_js(sprintf("document.getElementById('%s').focus(); true", id))
+        enter()
+        Sys.sleep(0.15)
+        enter()
+        settle()
+        expect_identical(count(id) - before, 1L, label = paste("actions of", id, "after Enter twice"))
+    }
+    # The other button is pressed 20 ms after the first step has written its result, in both orders.
+    for (pair in list(c("copy_to_publication", "generate_report"), c("generate_report", "copy_to_publication"))) {
+        before <- c(count(pair[1L]), count(pair[2L]))
+        app$run_js(sprintf(paste0("var o = document.getElementById('%1$s_n'), was = o.textContent;",
+            "new MutationObserver(function(_, seen) { if (o.textContent !== was) { seen.disconnect();",
+            "setTimeout(function() { document.getElementById('%2$s').click(); }, 20); } })",
+            ".observe(o, {childList: true, subtree: true}); document.getElementById('%1$s').click(); true"),
+            pair[1L], pair[2L]))
+        settle()
+        expect_identical(c(count(pair[1L]), count(pair[2L])) - before, c(1L, 1L), label = paste(pair, collapse = " then "))
+    }
+})
+
+test_that("a button stays held as long as the application reports its step as running, and is never left held", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        sprintf("desktop <- %s", paste(deparse(desktopShellScript()), collapse = "\n")),
+        # The page's timers run five times faster, so that any time limit counted by them passes within the test.
+        "fast <- 'var si = window.setInterval; window.setInterval = function(f, ms) { return si(f, ms / 5); };'",
+        "button <- function(id) shiny::actionButton(id, id)",
+        "ids <- c('skip_correlation_filter', 'export_session', 'run_normalization', 'copy_to_publication')",
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(desktop)),",
+        "  shiny::tags$script(shiny::HTML(fast)), shiny::tags$script(shiny::HTML(script))),",
+        "  lapply(ids, button), lapply(paste0(ids, '_n'), shiny::textOutput))",
+        "server <- function(input, output, session) {",
+        "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
+        "  say <- function(id, running) session$sendCustomMessage('msr-step', list(id = id, running = running))",
+        "  # A background task: started, then silent until it ends.",
+        "  shiny::observeEvent(input$skip_correlation_filter, {",
+        "    say('task', TRUE); later::later(function() say('task', FALSE), 28)",
+        "  })",
+        "  # A worker step as the runner follows it: the application is idle between its polls.",
+        "  step <- shiny::reactiveVal(NULL)",
+        "  shiny::observeEvent(input$copy_to_publication, { say('polled', TRUE); step(Sys.time() + 4) })",
+        "  shiny::observe({",
+        "    end <- step()",
+        "    if (is.null(end)) return()",
+        "    if (Sys.time() < end) return(shiny::invalidateLater(200, session))",
+        "    say('polled', FALSE); step(NULL)",
+        "  })",
+        "  shiny::observeEvent(input$export_session, shiny::showNotification('refused'))",
+        "  shiny::observeEvent(input$run_normalization, say('lost', TRUE)) # never reported as ended",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-worker", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('copy_to_publication_n').textContent === '0'", timeout = 20000)
+    count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
+    held <- function(id) app$get_js(sprintf("document.getElementById('%s').classList.contains('msr-pressed')", id))
+    press <- function(id) app$run_js(sprintf("document.getElementById('%s').click(); true", id))
+    free <- function(id, timeout) app$wait_for_js(
+        sprintf("!document.getElementById('%s').classList.contains('msr-pressed')", id), timeout = timeout)
+
+    press("skip_correlation_filter")
+    Sys.sleep(1.5)
+    expect_true(held("skip_correlation_filter"), label = "held 1.5 s into a silent step")
+    press("skip_correlation_filter")
+    # Another button's refused press during the step is given back without waiting for the step.
+    press("export_session")
+    Sys.sleep(1.2)
+    expect_false(held("export_session"), label = "a refused press while another step runs")
+    Sys.sleep(23.5) # 26 s: past two minutes of the page's fast timers
+    expect_true(held("skip_correlation_filter"), label = "still held near the end of the long step")
+    press("skip_correlation_filter")
+    free("skip_correlation_filter", 15000)
+    expect_identical(count("skip_correlation_filter"), 1L)
+
+    press("copy_to_publication")
+    Sys.sleep(1.5)
+    expect_true(held("copy_to_publication"), label = "held 1.5 s into a polled step")
+    press("copy_to_publication")
+    free("copy_to_publication", 15000)
+    expect_identical(count("copy_to_publication"), 1L)
+
+    # A step whose end never arrives holds its button until the connection is lost.
+    press("run_normalization")
+    Sys.sleep(2)
+    expect_true(held("run_normalization"))
+    app$run_js("Shiny.shinyapp.$socket.close(); true")
+    free("run_normalization", 10000)
+    succeed()
+})
+
+test_that("a background task that dies is reported as ended", {
+    sent <- list()
+    session <- list(sendCustomMessage = function(type, message) sent[[length(sent) + 1L]] <<- message$running)
+    task <- list(dir = "task", is_alive = function() FALSE, collect = function() stop("the worker died"))
+    shiny::withReactiveDomain(session, backgroundTaskPromise(task))
+    expect_identical(sent, list(TRUE, FALSE))
+})

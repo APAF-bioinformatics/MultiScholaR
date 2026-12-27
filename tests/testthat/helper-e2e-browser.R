@@ -218,6 +218,19 @@ e2e_wait_for_element <- function(driver, selector, condition, what, timeout = .E
   })
 }
 
+# A notice, status or text can arrive after the page first looks idle (work in a worker). `read` is repeated until what it
+# returns shows `shows` (a fixed text, or a function of the value) or the time is up; the last value read is returned, so
+# that the caller's own expectation judges it.
+e2e_read_until <- function(read, shows, timeout = 60000L) {
+  ready <- if (is.function(shows)) shows else function(value) any(grepl(shows, value, fixed = TRUE))
+  until <- Sys.time() + timeout / 1000
+  repeat {
+    value <- read()
+    if (isTRUE(ready(value)) || Sys.time() >= until) return(value)
+    Sys.sleep(0.25)
+  }
+}
+
 e2e_wait_for_selector <- function(
     driver,
     test_id,
@@ -1144,7 +1157,8 @@ e2e_read_lane_design <- function(lane) {
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    listed = TRUE
 ) {
   design <- e2e_read_lane_design(lane)
   groups <- unique(design$group)
@@ -1176,6 +1190,12 @@ e2e_complete_prot_design_from_manifest <- function(
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
 
+  # a lane without comparisons saves the design as it is: every pair of groups is then compared
+  if (!length(lane$expected_contrasts)) {
+    e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
+    return(invisible(driver))
+  }
+
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
   if (length(contrast_parts) != 2L) {
@@ -1183,6 +1203,11 @@ e2e_complete_prot_design_from_manifest <- function(
   }
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
+  # A late refresh of these two boxes after a design change empties a choice already made: choose once they are still.
+  e2e_wait_for_js(driver, sprintf(paste0("(function(){var e=[%s,%s].map(function(i){return document.getElementById(i);});",
+    "var now=e.map(function(x){return x.innerHTML;}).join('|'); if(window.__seen!==now){window.__seen=now; window.__since=Date.now();}",
+    "return Date.now()-window.__since>3000;})()"), jsonlite::toJSON(builder("contrast_group1"), auto_unbox = TRUE),
+    jsonlite::toJSON(builder("contrast_group2"), auto_unbox = TRUE)), timeout = timeout)
   contrast_choices <- e2e_selectize_option_values(driver, builder("contrast_group1"), timeout = timeout)
   contrast_group1 <- e2e_match_available_values(contrast_parts[[1]], contrast_choices)
   contrast_group2 <- e2e_match_available_values(contrast_parts[[2]], contrast_choices)
@@ -1201,8 +1226,18 @@ e2e_complete_prot_design_from_manifest <- function(
     multiple = FALSE
   )
   e2e_click_input_id(driver, builder("add_contrast"), timeout = timeout)
+  # The comparison is listed before Save.
+  if (listed) e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent.indexOf(%s)!==-1",
+    jsonlite::toJSON(builder("defined_contrasts_display"), auto_unbox = TRUE),
+    jsonlite::toJSON(contrast_group1, auto_unbox = TRUE)), timeout = timeout)
   e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
   invisible(driver)
+}
+
+# The proteomics design saved as above, for a caller that holds back the Add Contrast press in the browser: the
+# comparison is then never listed, so Save is pressed without waiting for it.
+e2e_complete_prot_design_without_comparisons <- function(driver, lane, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_complete_prot_design_from_manifest(driver, lane, timeout = timeout, listed = FALSE)
 }
 
 e2e_complete_metab_design_from_manifest <- function(

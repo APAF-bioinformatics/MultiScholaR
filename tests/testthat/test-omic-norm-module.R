@@ -770,7 +770,9 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_log2", "lipid_normalized",
                 "lipid_correlation_filtered", "lipid_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1004,7 +1006,9 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             history = c(
                 "initial", "metab_qc_complete", "metab_log2", "metab_normalized",
                 "metab_correlation_filtered", "metab_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1174,7 +1178,9 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_itsd_norm", "lipid_log2", "lipid_normalized",
                 "lipid_ruv_corrected", "lipid_norm_complete", "lipid_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1323,7 +1329,9 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             history = c(
                 "initial", "metab_qc_complete", "metab_itsd_norm", "metab_log2", "metab_normalized",
                 "metab_ruv_corrected", "metab_norm_complete", "metab_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1952,9 +1960,10 @@ test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers
     }, .package = "shiny")
     norm <- omicGuiConfig("transcriptomics")$norm
     norm$run$settings <- function(input) list(ruv_mode = input$ruv_mode)
-    norm$run$handler <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus) {
+    norm$run$handler <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus,
+        on_failed) {
         calls$run[[length(calls$run) + 1L]] <- list(run = run, binding = binding$prefix, manager = manager, settings = settings,
-            config = config, paths = experimentPaths, assay_names = shiny::isolate(normData$assay_names))
+            config = config, paths = experimentPaths, assay_names = shiny::isolate(normData$assay_names), on_failed = on_failed)
         addLog("handler ran")
         notify("ran", type = "error", duration = 15)
         setStatus("normalization", "complete")
@@ -1979,6 +1988,7 @@ test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers
             list(binding = "trx", manager = "owner", settings = list(ruv_mode = "manual"), config = list(kit = 110L),
                 paths = list(gene_qc_dir = "qc"), assay_names = "counts"))
         expect_identical(calls$run[[1L]]$run, norm$run)
+        expect_true(is.function(calls$run[[1L]]$on_failed))
         expect_identical(shiny::isolate(bus$tab_status), list(design_matrix = "complete", normalization = "complete"))
         expect_match(shiny::isolate(session$returned$normalization_log), "handler ran$")
         bus$state_manager <- NULL
