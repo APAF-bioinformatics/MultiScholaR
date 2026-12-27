@@ -174,7 +174,7 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 #' copy then names the session file as not copied.
 #' @param workflowData The workflow bus.
 #' @param sourceDir The project's source directory.
-#' @return NULL invisibly.
+#' @return Invisibly, one sentence for the user where the file is still out of date after the attempts, else NULL.
 #' @noRd
 protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   manager <- workflowData$state_manager
@@ -206,6 +206,12 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
   export <- workflowData$export_session_for_copy
   if (wanted() && is.function(export)) attempt(export)
+  # a file that does not exist is named by the copy itself
+  if (wanted() && diaNativeSessionFileState(manager, sourceDir) != "missing") {
+    # DRAFT wording for the owner.
+    return(invisible(paste("The session file could not be brought up to date: before closing, export the session again",
+      "on the Normalization tab.")))
+  }
   invisible(NULL)
 }
 
