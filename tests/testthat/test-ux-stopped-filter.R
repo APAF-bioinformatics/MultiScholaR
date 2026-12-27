@@ -173,15 +173,18 @@ for (managed in c(TRUE, FALSE)) local({
       seen$break_figures()
       press("apply_correlation_filter", min_pearson_correlation_threshold = usfThreshold(list(manager = seen$fixture$manager)))
       seen$apply <- c(seen$correlation_text(), seen$ruv_text())
-      seen$mend()
-      press("apply_correlation_filter")
-      press("apply_ruv_covariates")
-      seen$break_figures()
-      press("skip_correlation_filter")
-      seen$skip <- c(seen$correlation_text(), seen$ruv_text())
+      # A Skip runs in the app's own process on both routes; only the in-process set-up can stop it.
+      if (!managed) {
+        seen$mend()
+        press("apply_correlation_filter")
+        press("apply_ruv_covariates")
+        seen$break_figures()
+        press("skip_correlation_filter")
+        seen$skip <- c(seen$correlation_text(), seen$ruv_text())
+      }
     })
     expect_identical(result$apply, c(usfStoppedText, ""))
-    expect_identical(result$skip, c(usfStoppedText, ""))
+    if (!managed) expect_identical(result$skip, c(usfStoppedText, ""))
   })
 })
 
