@@ -1,0 +1,31 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix105-reuse-decl",
+ "package_commit": "c82a7e60c1c2b1b40bd5b5ea9fea9e0975fe6d74",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-workflow-omics-declarations.R",
+  "test-workflow-trx-declarations.R",
+  "test-workflow-omics-sessions.R",
+  "test-workflow-native-session.R",
+  "test-ux-fix2-omics-session.R",
+  "test-ux-fix2-rna-session.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
