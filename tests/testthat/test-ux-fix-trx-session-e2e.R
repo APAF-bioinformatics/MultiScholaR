@@ -126,7 +126,8 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_wait_for_idle(second, timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    notes <- .trx_session_text(second, ".shiny-notification")
+    notes <- e2e_read_until(function() .trx_session_text(second, ".shiny-notification"),
+      function(x) any(grepl("loaded. Next: press 'Run Differential Expression'", x)))
     cat("\n---- after load ----\n", notes, "\n")
     expect_match(notes, "loaded. Next: press 'Run Differential Expression'")
     expect_match(notes, sprintf("Session of project '%s', saved ", labels[["first"]]), fixed = TRUE)
@@ -139,15 +140,18 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     Sys.sleep(5)
     e2e_wait_for_idle(second, timeout = timeout)
     value <- function(step, id) second$get_value(input = h$.e2e_trx(step, id))
-    restored <- list(ruv_design = value("norm", "ruv_design"), ruv_k_rule = value("norm", "ruv_k_rule"),
-      ruv_k_user = value("norm", "ruv_k_user"), da_test = value("da", "da_test"))
+    restored <- e2e_read_until(function() list(ruv_design = value("norm", "ruv_design"),
+      ruv_k_rule = value("norm", "ruv_k_rule"), ruv_k_user = value("norm", "ruv_k_user"), da_test = value("da", "da_test")),
+      function(x) identical(x$ruv_design, "groups_all_features") && identical(x$ruv_k_rule, "user") &&
+        identical(x$da_test, "limma_voom"))
     cat("\n---- restored inputs ----\n", paste(names(restored), restored, sep = " = "), "\n")
     expect_identical(restored$ruv_design, "groups_all_features")
     expect_identical(restored$ruv_k_rule, "user")
     expect_equal(as.numeric(restored$ruv_k_user), 2)
     expect_identical(restored$da_test, "limma_voom")
     # What the run did is on the loaded tab as the exporting window showed it.
-    expect_identical(.trx_session_text(second, paste0("#", h$.e2e_trx("norm", "ruv_design_summary"))), seen_summary)
+    expect_identical(e2e_read_until(function() .trx_session_text(second, paste0("#", h$.e2e_trx("norm", "ruv_design_summary"))),
+      function(x) identical(x, seen_summary)), seen_summary)
     expect_match(notes, "limma-voom")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
@@ -162,13 +166,15 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    question <- .trx_session_text(second, ".modal-dialog")
+    question <- e2e_read_until(function() .trx_session_text(second, ".modal-dialog"),
+      function(x) any(grepl("Replace this project's files?", x, fixed = TRUE)))
     cat("\n---- question ----\n", question, "\n")
     expect_match(question, "Replace this project's files?", fixed = TRUE)
     e2e_click_input_id(second, h$.e2e_trx("da", "confirm_replace_session"), timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "differential_analysis", "pending", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    again <- .trx_session_text(second, ".shiny-notification")
+    again <- e2e_read_until(function() .trx_session_text(second, ".shiny-notification"),
+      function(x) any(grepl("when you press 'Save Workflow Arguments'", x, fixed = TRUE)))
     cat("\n---- loaded again ----\n", again, "\n")
     expect_match(again, "Session Summary tab writes them when you press 'Save Workflow Arguments'", fixed = TRUE)
     e2e_click_testid(second, "trx-da-run", timeout = timeout)

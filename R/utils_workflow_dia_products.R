@@ -1443,9 +1443,13 @@ normTableInUse <- function(manager) {
 #' table is the one of the press, or the differential analysis is current against it, everything stays. The earlier
 #' table is not brought back.
 #' @param before `normRunStartState()` of the press.
+#' @param step The step that did not finish: the normalisation or the correlation filter.
+#' @param itsd_applied FALSE where the run's internal standard step normalised no assay.
 #' @return The later steps set back, invisibly, or NULL.
 #' @noRd
-settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefaultReactiveDomain()) {
+settleNormFailedSteps <- function(workflowData, before, step = c("normalisation", "correlation"),
+    itsd_applied = TRUE, session = shiny::getDefaultReactiveDomain()) {
+    step <- match.arg(step)
     later <- c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary")
     done <- Filter(function(key) identical(before$status[[key]], "complete"), intersect(later, names(before$status)))
     manager <- shiny::isolate(workflowData$state_manager)
@@ -1454,26 +1458,45 @@ settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefa
     if (is.null(table) || identical(table, before$table) || identical(workflowDaResultStatus(manager), "current")) {
         return(invisible(NULL))
     }
-    head <- manager$current_state
-    place <- if (grepl("qc_complete$", head)) "the end of Quality Control" else if (grepl("itsd_norm$", head))
-        "the internal standard step" else if (grepl("log2$", head)) "the log2 step" else "an earlier step"
+    place <- normTablePlace(manager, itsd_applied)
     shown <- c(differential_expression = "Differential abundance", differential_analysis = "Differential abundance",
         enrichment_analysis = "Enrichment", session_summary = "Summary")
     if (any(grepl("^trx_", diaStateHistory(manager)))) shown[1:2] <- "Differential expression"
-    text <- sprintf("The normalisation did not finish. Your table is back at %s; run Normalisation, %s again.", place,
-        paste(unique(unname(shown[done])), collapse = ", "))
+    form <- if (identical(step, "normalisation")) "The normalisation did not finish. Your table is at %s; run Normalisation, %s again." else
+        "The correlation filter did not finish. Your table is at %s; apply or skip the filter, then run %s again."
+    text <- sprintf(form, place, paste(unique(unname(shown[done])), collapse = ", "))
     status <- shiny::isolate(workflowData$tab_status)
     status$normalization <- "pending"
     setNormLaterStepsBack(workflowData, manager, done, status, text = text, session = session)
 }
 
-#' "Reset to Pre-Normalization": where it moved the table, the finished later steps follow it, as at a replaced table.
-#' A Reset that failed, was refused or had nothing to bring back leaves the table, and so every mark, as it was.
+#' "Reset to Pre-Normalization": where it moved the table, Normalisation is to do again (as proteomics' and RNA's own
+#' Reset mark it) and the finished later steps follow, as at a replaced table. A Reset that failed, was refused or had
+#' nothing to bring back leaves the table, and so every mark, as it was.
 #' @param before `normRunStartState()` of the press.
 #' @noRd
 settleNormResetSteps <- function(workflowData, before, omicType = "", session = shiny::getDefaultReactiveDomain()) {
     if (identical(normTableInUse(shiny::isolate(workflowData$state_manager)), before$table)) return(invisible(NULL))
+    status <- shiny::isolate(workflowData$tab_status)
+    if (identical(status$normalization, "complete")) {
+        status$normalization <- "pending"
+        workflowData$tab_status <- status
+    }
     settleNormReplacedSteps(workflowData, before$status, omicType, session = session)
+}
+
+#' Where the table in use is, by the app's own step name. A Reset's state holds the table of Quality Control's end, and
+#' an internal standard step that normalised no assay holds the table of the step before it.
+#' @return "the <step> step", the title where it reads on its own, or "an earlier step" where none is known.
+#' @noRd
+normTablePlace <- function(manager, itsd_applied = TRUE) {
+    history <- diaStateHistory(manager)
+    state <- manager$current_state
+    if (grepl("_reset$", state)) state <- utils::tail(c(state, grep("_qc_complete$", history, value = TRUE)), 1L)
+    at <- match(state, history)
+    if (!itsd_applied && grepl("_itsd_norm$", state) && !is.na(at) && at > 1L) state <- history[[at - 1L]]
+    title <- qcUndoStepTitle(state)
+    if (is.na(title)) "an earlier step" else if (startsWith(title, "the ")) title else paste("the", title, "step")
 }
 
 #' The state names a normalisation, or a step after it that keeps its table, leaves.

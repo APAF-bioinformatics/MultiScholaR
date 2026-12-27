@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
 
  * Lipidomics, metabolomics and transcriptomics: after "Reset to Pre-Normalization" the analysis record, report, study parameters and integration input now describe only the steps that led to the analysed table. Before, they could name a step the Reset had undone (for example RUV-III after a second run without it). The RUV diagnostics page and its recorded numbers could also still be those of the undone run. Differential results were not affected.
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.

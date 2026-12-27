@@ -98,7 +98,9 @@ test_that("UXC transcriptomics: a session saved before names were exchanged brin
     second$driver$get_js("window.jQuery('table.dataTable').DataTable().page.len(100).draw(); true")
     Sys.sleep(3)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
-    page <- h$.uxp_page(second, "after the data are imported again, every row")
+    rows <- paste0(" ", names(expected), " ", expected, " ")
+    page <- e2e_read_until(function() h$.uxp_page(second, "after the data are imported again, every row"),
+      function(page) all(vapply(rows, grepl, NA, x = page$table, fixed = TRUE)))
     cat("UXC trx said:", substr(h$.uxp_said(second), 1L, 600L), "\n")
     for (sample in names(expected)) expect_match(page$table, paste0(" ", sample, " ", expected[[sample]], " "),
       fixed = TRUE, info = sample)

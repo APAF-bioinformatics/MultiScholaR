@@ -92,10 +92,11 @@ validateProtDaFilteredSession <- function(session_data, source_dir = NULL, manag
   if (!is.data.frame(session_data$design_matrix) || nrow(session_data$design_matrix) == 0L) {
     stop("Filtered session data does not contain a valid design matrix.", call. = FALSE)
   }
-  if (!is.data.frame(session_data$contrasts_tbl) || nrow(session_data$contrasts_tbl) == 0L) {
+  # A design without comparisons saves none (NULL or no rows): every pair is compared. A table that is there is checked.
+  if (!is.null(session_data$contrasts_tbl) && !is.data.frame(session_data$contrasts_tbl)) {
     stop("Filtered session data does not contain a valid contrasts table.", call. = FALSE)
   }
-  normaliseProtDaContrastsTable(session_data$contrasts_tbl)
+  if (NROW(session_data$contrasts_tbl) > 0L) normaliseProtDaContrastsTable(session_data$contrasts_tbl)
   # A table that does not describe the object's samples is not this analysis's design.
   if (!isSavedWorkflowReference(object) && methods::.hasSlot(object, "design_matrix") && nrow(object@design_matrix)) {
     id <- object@sample_id
