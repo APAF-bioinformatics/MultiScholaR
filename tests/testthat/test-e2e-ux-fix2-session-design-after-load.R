@@ -104,11 +104,21 @@ library(testthat)
     cat("\n---- design page: after the change {", changed_page, "}; after the load {", page, "}\n")
     expect_false(identical(page, changed_page), info = page)
 
-    # A save without imported data says what to do, and is no error.
+    # A save without imported data says that nothing was saved or changed and what to do, and is no error.
+    # The project's files and results; the logs and the session's own working store are not the user's work.
+    written <- function() {
+      base <- e2e_project_base_dir(root, label)
+      found <- list.files(base, recursive = TRUE)
+      found <- found[!grepl("[.]log$|duckdb|(^|/)[.]", found)]
+      tools::md5sum(file.path(base, found))
+    }
+    before <- written()
     press_save()
     heard <- said()
     cat("\n---- save after the load said: ", heard, "\n")
-    expect_match(heard, "This session holds no imported data", fixed = TRUE)
+    expect_match(heard, paste("The design was not saved. Nothing was changed. This session holds no imported data.",
+      "Import the data on the Setup & Import tab first"), fixed = TRUE)
+    expect_identical(written(), before)
     log <- as.character(as.data.frame(driver$get_logs())$message)
     expect_false(any(grepl("invalid hydration reference", log, fixed = TRUE)),
       info = paste(utils::tail(grep("rror", log, value = TRUE), 5), collapse = " || "))

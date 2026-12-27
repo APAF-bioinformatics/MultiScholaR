@@ -743,8 +743,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         clearOmicsDesignRefusal()
         if (is.null(adapter$read_data(state$data_cln))) {
             # DRAFT wording for the owner.
-            showOmicsDesignRefusal(omicsDesignRefusedText(paste("This session holds no imported data. Import the data",
-                "on the Setup & Import tab first, then make your changes and save the design: changes made here now",
+            showOmicsDesignRefusal(omicsDesignRefusedText(paste("Nothing was changed.",
+                "This session holds no imported data. Import the data on the Setup & Import tab first, then make your changes and save the design: changes made here now",
                 "are not kept through the import.")))
             return(NULL)
         }
