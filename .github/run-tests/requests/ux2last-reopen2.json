@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: reopen journeys with the corrected copy expectation; synthetic data",
+  "label": "ux2last-reopen2",
+  "package_commit": "7a2a2c463611fa921466125f037dfb9eb24b8516",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
