@@ -179,27 +179,3 @@ test_that("a filter figure that cannot be found is named with what to do", {
     paste("1 file could not be copied: Correlation Filtered Plots.", advice))
   expect_identical(omicSummaryNotCopiedText(list(unwritten)), "1 file could not be copied: Correlation Filtered Plots.")
 })
-
-for (type in c("DIA", "LFQ", "TMT")) local({
-  type <- type
-  test_that(paste(type, "a session file loaded in another project brings the filter's figure with its note"), {
-    skip_if_not(workflowOwnerCapable())
-    uxcDrive(type = type, after = function(press, fixture, paths) {
-      drawn <- uxcMd5(paths)
-      uxcBetween[["Run DA"]](press, fixture)
-      protNormCoreQuiet(fixture$workflow$export_session_for_copy())
-      archive <- jsonlite::read_json(file.path(paths$source_dir, "filtered_session_latest.json"))$archive
-      other <- normalizePath(withr::local_tempdir(), winslash = "/")
-      elsewhere <- lapply(paths, function(path) sub(fixture$root, other, path, fixed = TRUE))
-      for (path in elsewhere) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-      workflow <- uxcLoaded(file.path(paths$source_dir, archive), elsewhere)
-      later <- uxcReopened(elsewhere)
-      copied <- uxcCopy(workflow, later)
-      expect_identical(copied$md5, drawn, info = copied$notes)
-      # the project's own note does not stop the file loading again
-      note <- file.path(elsewhere$protein_qc_dir, ".correlation_figure.json")
-      writeLines("{}", note)
-      uxcLoaded(file.path(paths$source_dir, archive), elsewhere)
-    })
-  })
-})

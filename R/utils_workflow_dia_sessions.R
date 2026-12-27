@@ -1944,9 +1944,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
             rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
         # KIT-327: the figure of the RUV factors against the design, when the run wrote one
-        ruvFactorsDesignFileName(),
-        # which table and run folder the correlation filter's figure is of: without it another project cannot tell
-        ".correlation_figure.json")
+        ruvFactorsDesignFileName())
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",
@@ -2136,7 +2134,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     conflicting <- stats::setNames(relative[differs], names(targets)[differs])
     # Text files the application writes again after a session file was made (a Save, a later export).
     derived <- conflicting %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
-        "filtered_session_summary.txt", "protein_qc/.correlation_figure.json"))
+        "filtered_session_summary.txt"))
     empty <- !length(history) && !any(files != "source/config.ini")
     identity <- metadata$project_identity
     evidence <- vapply(targets, function(entry) {
@@ -2319,8 +2317,6 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL, timed = T
                     kept <- c(kept, basename(target))
                     next
                 }
-                # the project's own note of its filter figure stays
-                if (identical(dependency$destination, "protein_qc/.correlation_figure.json")) next
                 if (!diaNativeAnalysisOutput(dependency$destination)) conflicts <- c(conflicts, dependency$destination)
             }
         } else if (!(ownPair && dependency$destination %in% pair)) {
