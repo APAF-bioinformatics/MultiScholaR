@@ -387,6 +387,11 @@ omicNormDrive <- function(omic, steps) {
             out_names <- sub("^norm-", "", sort(names(session$.__enclos_env__$private$outs)))
             others <- setdiff(out_names[!grepl("^(final_qc_plot|cancor_plot_)", out_names)], c(omicNormImageIds, omicNormLabelIds))
             files <- names(guiEntryArtifacts(source_dir, root, keep_identity = omic %in% c("lipid", "metab")))
+            if (grepl("reset", step)) for (id in others) {
+                value <- guiEntryOutputValue(read(id), root)
+                cat("OMICDIAG", omic, step, id, omicNormSha(value), "|",
+                    substr(gsub("[\r\n]+", " ", paste(unlist(value), collapse = " ")), 1L, 160L), "\n", file = stderr())
+            }
             record <- list(
                 history = as.character(manager$getHistory()),
                 tab_status = vapply(workflow$tab_status, as.character, ""),
