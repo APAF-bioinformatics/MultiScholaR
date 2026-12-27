@@ -1,0 +1,29 @@
+{
+  "requested_by": "design lane: after the merge of merged-1225, the reopen journeys with the reset after a loaded lipid/metabolite session",
+  "label": "uxfix2-design-zs-reset-after-load",
+  "package_commit": "fcc1e2f0920335c5999de5453e2af7be2f6473a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
