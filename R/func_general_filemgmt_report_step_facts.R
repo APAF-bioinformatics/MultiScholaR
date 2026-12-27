@@ -47,6 +47,25 @@ reportStep <- function(facts, state) {
         previous = if (at > 1L) facts$steps[[at - 1L]])
 }
 
+#' The sentences of a step that was pressed more than once with no Reset or Undo between: each run in the order done, told
+#' from the table it read, with its own settings and rows. One run, or none, is told as `text` says it.
+#' @param facts `reportStepFacts()`. @param state The step's state.
+#' @param name The step as a subject, e.g. "The intensity filter".
+#' @param text `function(facts)`: the step's sentences for the last run in `facts`.
+#' @noRd
+reportEachRun <- function(facts, state, name, text) {
+    at <- which(facts$states == state)
+    if (length(at) < 2L) return(text(facts))
+    runs <- vapply(seq_along(at), function(i) {
+        upto <- facts
+        upto$steps <- facts$steps[seq_len(at[[i]])]
+        upto$states <- facts$states[seq_len(at[[i]])]
+        paste0("Run ", i, ": ", text(upto))
+    }, character(1))
+    paste(c(sprintf("%s was run %d times; each run is described below, in the order done.", name, length(at)), runs),
+        collapse = " ")
+}
+
 #' A recorded parameter of a step, or NULL.
 #' @noRd
 reportStepParameter <- function(step, name) {
@@ -323,6 +342,13 @@ reportSizeChange <- function(step, noun) {
 #' @param noun `lipid` or `metabolite`.
 #' @noRd
 reportOmicsIntensityText <- function(facts, prefix, settings, noun) {
+    reportEachRun(facts, paste0(prefix, "_intensity_filtered"), "The intensity filter",
+        function(facts) reportOmicsIntensityRunText(facts, prefix, settings, noun))
+}
+
+#' One run of the intensity filter (`reportOmicsIntensityText`).
+#' @noRd
+reportOmicsIntensityRunText <- function(facts, prefix, settings, noun) {
     state <- paste0(prefix, "_intensity_filtered")
     step <- reportStep(facts, state)
     setting <- function(name) reportStepParameter(step, paste0(settings, "_", name))
@@ -345,6 +371,13 @@ reportOmicsIntensityText <- function(facts, prefix, settings, noun) {
 #' Duplicate features resolved (lipids, metabolites, genes).
 #' @noRd
 reportOmicsDuplicateText <- function(facts, prefix, noun) {
+    reportEachRun(facts, paste0(prefix, "_duplicates_resolved"), "The resolution of duplicate rows",
+        function(facts) reportOmicsDuplicateRunText(facts, prefix, noun))
+}
+
+#' One run of the duplicate resolution (`reportOmicsDuplicateText`).
+#' @noRd
+reportOmicsDuplicateRunText <- function(facts, prefix, noun) {
     state <- paste0(prefix, "_duplicates_resolved")
     step <- reportStep(facts, state)
     kept <- if (identical(prefix, "trx")) "the row with the highest mean count across the design's samples" else
@@ -353,6 +386,20 @@ reportOmicsDuplicateText <- function(facts, prefix, noun) {
         else "the row with the highest average of its values"
     reportStepText(facts, state, paste0("Where one ", noun, " identifier was on more than one row, one row was kept: ",
         kept, ". ", reportSizeChange(step, "row")), "The resolution of duplicate rows")
+}
+
+#' The expression filter of transcriptomics, with the gene counts its step recorded.
+#' @noRd
+reportTrxExpressionFilterText <- function(facts) {
+    value <- function(x) if (is.null(x) || length(x) == 1L && is.na(x)) "not recorded" else
+        if (is.numeric(x)) format(round(x, 4)) else as.character(x)
+    reportEachRun(facts, "trx_expression_filtered", "The expression filter", function(facts) {
+        outcomes <- reportStep(facts, "trx_expression_filtered")$step$outcomes
+        reportStepText(facts, "trx_expression_filtered", paste0("Genes were filtered with edgeR's filterByExpr on the ",
+            "TMM-scaled library sizes of the design's groups, and genes with zero variance across the samples were removed (",
+            value(outcomes$genes_before), " genes before filtering, ", value(outcomes$genes_after_filter_by_expr),
+            " after filterByExpr, ", value(outcomes$genes_after_zero_variance), " retained)."), "The expression filter")
+    })
 }
 
 #' The sample-correlation filter of lipids and metabolites, with the samples it removed or set to missing.

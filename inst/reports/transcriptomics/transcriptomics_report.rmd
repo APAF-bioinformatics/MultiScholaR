@@ -43,7 +43,6 @@ step_outcomes <- function(operation) {
   steps <- Filter(function(step) identical(step$operation, operation), record$steps)
   if (length(steps)) steps[[length(steps)]]$outcomes else list()
 }
-filter_outcomes <- step_outcomes("trx_expression_filter")
 ruv <- step_outcomes("trx_ruvs")
 # The unwanted-variation step (and the TMM values it computes) is described only when the record holds it.
 facts <- MultiScholaR:::reportStepFacts(report_source_dir)
@@ -83,12 +82,7 @@ if (!is.na(sample_type_start)) {
 
 ```{r filtering-text, results = "asis"}
 # DRAFT wording: the filter is described only when the record holds its step.
-cat(MultiScholaR:::reportStepText(facts, "trx_expression_filtered", paste0(
-  "Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with ",
-  "zero variance across the samples were removed (", value(filter_outcomes$genes_before), " genes before filtering, ",
-  value(filter_outcomes$genes_after_filter_by_expr), " after filterByExpr, ",
-  value(filter_outcomes$genes_after_zero_variance), " retained)."), "The expression filter"),
-  "\n\n")
+cat(MultiScholaR:::reportTrxExpressionFilterText(facts), "\n\n")
 cat(MultiScholaR:::reportOmicsDuplicateText(facts, "trx", "gene"), "\n\n")
 if (!is.null(facts$note)) cat(facts$note, "\n\n")
 if (ruv_recorded) cat("TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")

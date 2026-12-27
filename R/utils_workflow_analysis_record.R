@@ -497,12 +497,104 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
 #' @noRd
 workflowLineHistory <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
     history <- as.character(history)
+    stored <- workflowStoredLine(manager$.context$snapshot)
+    if (!is.null(stored)) {
+        states <- vapply(stored, function(step) step$state, "")
+        return(c(intersect("initial", history), rev(unique(rev(states)))))
+    }
     walk <- workflowLineWalk(manager)
     if (is.null(walk)) return(history)
     # However the walk ended, only what can be shown is added to it, never the plain history.
     records <- c(if (!is.null(walk$unfound)) list(walk$unfound),
         lapply(walk$line, function(name) workflowLineRecord(manager, name)))
     c(workflowLineShown(manager, records, c(walk$line, walk$resets)), walk$line)
+}
+
+#' The stored line of the table at the head: the facts of each press that made it, oldest first, kept by
+#' `workflowAppendStoredLine`. A line is used whole or not at all. NULL for proteomics, for a table saved by an earlier
+#' version, for a line that describes another table, and where one of its presses is missing.
+#' @param snapshot The head.
+#' @return A list of the record's steps without `order`, or NULL.
+#' @noRd
+workflowStoredLine <- function(snapshot) {
+    state <- snapshot$current_state
+    if (!is.character(state) || length(state) != 1L || is.na(state)) return(NULL)
+    entry <- snapshot$step_provenance[[state]]
+    ids <- as.character(entry$line)
+    if (!length(ids) || !identical(entry$line_table, snapshot$states[[state]]$entity_id) ||
+        !all(ids %in% names(snapshot$line_steps))) return(NULL)
+    unname(snapshot$line_steps[ids])
+}
+
+#' Plain values only, as the head holds them: a factor as its labels, a saved reference as its id.
+#' @noRd
+workflowPlainFacts <- function(value) {
+    if (isSavedWorkflowReference(value)) return(value$entity_id)
+    if (is.factor(value)) return(stats::setNames(as.character(value), names(value)))
+    if (is.list(value)) return(lapply(value, workflowPlainFacts))
+    if (is.object(value)) return(unclass(value))
+    value
+}
+
+#' Keep with the table being committed the steps that made it (lipidomics, metabolomics, transcriptomics): the facts of
+#' this press go to `snapshot$line_steps`, and the state's provenance entry lists the ids of the presses that made its
+#' table, oldest first (`line`, `line_table`). A saved design starts a line, a Reset takes the line of the table it
+#' brings back and adds no step. No line is written where the input's steps are not known; a failure to make the facts
+#' never fails the step, which is then saved without a line (the record walks the state names, as before).
+#' @param context The owner's context, its head still the one before this commit.
+#' @param snapshot The head being written, with the new state, its sizes and its provenance.
+#' @param state_name The committed state. @param record Its record.
+#' @param source The saved reference the step read, when it is not the head.
+#' @param again TRUE when the state is committed again with no step of its own: its own press is described anew.
+#' @return `snapshot`.
+#' @noRd
+workflowAppendStoredLine <- function(context, snapshot, state_name, record, source = NULL, again = FALSE) {
+    if (!isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes()))) return(snapshot)
+    before <- context$snapshot
+    kept <- snapshot$step_provenance[[state_name]]
+    snapshot$step_provenance[[state_name]][c("line", "line_table")] <- NULL
+    tryCatch({
+        reference <- snapshot$states[[state_name]]
+        design <- grepl("_raw_data_s4$", state_name)
+        parent <- character()
+        if (again) {
+            parent <- utils::head(as.character(kept$line), -1L)
+            if (!length(kept$line)) return(snapshot)
+        } else if (!design) {
+            name <- if (is.null(source)) before$current_state else
+                Find(function(name) identical(before$states[[name]]$entity_id, source$entity_id), names(before$states))
+            entry <- if (length(name) == 1L) before$step_provenance[[name]]
+            parent <- as.character(entry$line)
+            if (!length(parent) || !identical(entry$line_table, before$states[[name]]$entity_id) ||
+                !all(parent %in% names(before$line_steps))) return(snapshot)
+        }
+        ids <- parent
+        if (!grepl("_reset$", state_name)) {
+            previous <- record$previous_state
+            input <- if (length(parent)) before$line_steps[[parent[[length(parent)]]]]$result_entity_id else
+                if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id
+            # The correlation selection names the samples it removed against the table it read.
+            records <- list()
+            if (grepl("_pearson_selection$", kept$operation)) {
+                read <- source %||% before$states[[before$current_state]]
+                records[[previous]] <- resolveWorkflowStateValue(context, read)
+            }
+            item <- workflowPlainFacts(workflowRecordStep(context, snapshot, state_name, record, records, input,
+                readWorkflowShippedDefaults()))
+            snapshot$line_steps[[reference$entity_id]] <- item
+            ids <- c(parent, reference$entity_id)
+        }
+        snapshot$step_provenance[[state_name]]$line <- ids
+        snapshot$step_provenance[[state_name]]$line_table <- reference$entity_id
+        # Presses that no table lists any more are dropped, so the head does not grow with every run that was undone.
+        listed <- unlist(lapply(snapshot$step_provenance, function(entry) entry$line), use.names = FALSE)
+        snapshot$line_steps <- snapshot$line_steps[intersect(names(snapshot$line_steps), listed)]
+        snapshot
+    }, error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste0("The steps that made '", state_name, "' could not be kept with it: ",
+            conditionMessage(error))))
+        snapshot
+    })
 }
 
 #' The head's line, walked parent by parent: `line` (oldest first), `unfound` (the record of a Reset whose source is no
@@ -546,7 +638,7 @@ workflowLineWalk <- function(manager) {
 #' design. A table adopted from a session file starts its own history, so a walk that ends there is not counted.
 #' @noRd
 workflowLineIncomplete <- function(manager) {
-    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    if (!inherits(manager, "DIAStateAdapter") || !is.null(workflowStoredLine(manager$.context$snapshot))) return(FALSE)
     walk <- workflowLineWalk(manager)
     if (is.null(walk)) return(FALSE)
     if (!length(walk$line)) return(TRUE)
@@ -558,7 +650,7 @@ workflowLineIncomplete <- function(manager) {
 #' name. Stopping at a run's first state leaves out quality-control steps only.
 #' @noRd
 workflowLineUnknown <- function(manager) {
-    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    if (!inherits(manager, "DIAStateAdapter") || !is.null(workflowStoredLine(manager$.context$snapshot))) return(FALSE)
     walk <- workflowLineWalk(manager)
     if (is.null(walk) || !is.null(walk$unfound) || !length(walk$line)) return(FALSE)
     walk$line[[1L]] %in% unlist(lapply(omicsDeclarationBindings(), function(binding) omicNormStates(binding)[-1L]),
@@ -715,6 +807,92 @@ workflowRecordDaFdrMethod <- function(operation, result, significance_method = "
         "p-values.", daQvalueFallbackSentence()))
 }
 
+#' One step of the analysis record, without its `order`: what the step of `state` did, from its record, its provenance
+#' entry and its sizes. Called when the record is built, and when a step is committed, so that the step's facts are
+#' kept with the tables it made (`workflowAppendStoredLine`).
+#' @param context The owner's context. @param snapshot The head the step belongs to.
+#' @param state The state name. @param record Its record. @param records The records by state name (the correlation
+#'   step reads the one it was made from).
+#' @param input The entity id of the table the step read, or NULL.
+#' @param shipped The shipped defaults.
+#' @return The step as a list.
+#' @noRd
+workflowRecordStep <- function(context, snapshot, state, record, records, input, shipped) {
+    all_sections <- workflowAllSectionOperations() # KIT-047: the routes' own sections beside the shared map
+    sections <- stats::setNames(names(all_sections), unname(all_sections))
+    provenance <- snapshot$step_provenance[[state]] %||% list(operation = "legacy", variant = NA_character_, parameter_names = character())
+    operation <- provenance$operation
+    entry <- tryCatch(workflowOperationEntry(operation), error = function(e) NULL)
+    args <- record$data$slots$args
+    config <- record$config
+    section <- unname(sections[operation])
+    if (!length(section) || is.na(section)) section <- NULL
+    names_declared <- as.character(provenance$parameter_names %||% character())
+    parameters <- list()
+    if (length(names_declared))
+        parameters <- workflowRecordDeclaredParameters(names_declared, entry, section, args, config, provenance$values, shipped)
+    # KIT-038 (IM-01): fixed constants are listed for every registered step, declared parameters or not; only a
+    # `legacy` step (no provenance) lists its recorded arguments whole.
+    fixed <- provenance$fixed
+    fixed_source <- "fixed"
+    if (!length(fixed) && !is.null(entry$declaration$fixed)) {
+        # The head entry predates the constant's declaration (a store written before KIT-038 declared the P14
+        # backend); the kernel passed it then as now, so the registry's constant is listed with its source named.
+        # KIT-187: a rule marker is never back-filled; its absence records the earlier rule.
+        fixed <- entry$declaration$fixed[setdiff(names(entry$declaration$fixed), names(workflowReplayRuleMarkers))]
+        fixed_source <- "registry"
+    }
+    for (name in names(fixed)) parameters[[length(parameters) + 1L]] <- list(name = name, source = fixed_source,
+        value = encodeWorkflowRecordValue(fixed[[name]]), provenance = "fixed")
+    if (identical(operation, "legacy") && !is.null(args)) {
+        for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
+            value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
+    }
+    parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
+    products <- lapply(unname(record$data$products %||% list()), function(product) {
+        if (!isSavedWorkflowReference(product)) return(NULL)
+        list(entity_id = product$entity_id, kind = product$kind,
+            product_type = product$identity$selectors %||% NA_character_,
+            identity_sha256 = digest::digest(product$identity, algo = "sha256"))
+    })
+    software <- snapshot$software_environments[[provenance$build %||% ""]]
+    sizes <- snapshot$sizes[[state]]
+    # KIT-027 audit PH-04: a `legacy` entry written by the reopen backfill carries the reopening build, defaults
+    # and time; such a step is dated by its state record and its software is unknown.
+    committed_at <- provenance$committed_at %||% NA_character_
+    if (identical(operation, "legacy")) {
+        stamped <- if (inherits(record$timestamp, "POSIXt")) format(record$timestamp, "%Y-%m-%dT%H:%M:%OS3%z") else NA_character_
+        entry_time <- suppressWarnings(as.POSIXct(committed_at, format = "%Y-%m-%dT%H:%M:%OS%z"))
+        # KIT-042 audit F-01: an `adopted` entry (written at ingest) is treated as a backfill: the step's software is unknown.
+        backfilled <- isTRUE(provenance$backfilled) || isTRUE(provenance$adopted) || inherits(record$timestamp, "POSIXt") && !is.na(entry_time) &&
+            abs(as.numeric(difftime(entry_time, record$timestamp, units = "secs"))) > 60
+        if (!is.na(stamped)) committed_at <- stamped
+        if (backfilled) { software <- NULL; provenance$source_commit <- NA_character_; provenance$defaults_sha256 <- NA_character_ }
+    }
+    preceded_by <- lapply(provenance$preceded_by %||% list(), function(previous) {
+        previous_entry <- tryCatch(workflowOperationEntry(previous$operation), error = function(e) NULL)
+        previous_section <- unname(sections[previous$operation])
+        if (!length(previous_section) || is.na(previous_section)) previous_section <- NULL
+        list(operation = previous$operation, variant = previous$variant %||% NA_character_,
+            parameters = workflowRecordDeclaredParameters(as.character(previous$parameter_names %||% character()),
+                previous_entry, previous_section, args, NULL, previous$values, shipped))
+    })
+    list(state = state, operation = operation, variant = provenance$variant %||% NA_character_,
+        preceded_by = preceded_by,
+        step_label = entry$step_label %||% state, committed_at = committed_at,
+        seed = provenance$seed %||% NA_real_, result_entity_id = snapshot$states[[state]]$entity_id,
+        input_entity_ids = if (is.null(input)) list() else list(input),
+        software = list(version = software$version %||% NA_character_, sha = provenance$source_commit %||% NA_character_,
+            build = provenance$build %||% NA_character_),
+        defaults_sha256 = provenance$defaults_sha256 %||% NA_character_,
+        dimensions = list(rows = sizes$rows %||% NA_integer_, columns = sizes$columns %||% NA_integer_),
+        outcomes = workflowRecordCorrelationOutcomes(workflowRecordStepOutcomes(context, state, operation, record, sizes), operation, args,
+            record, records, context),
+        description = record$description %||% NA_character_,
+        parameters = parameters, products = Filter(Negate(is.null), products),
+        stored_as_object = isTRUE(record$legacy_object))
+}
+
 #' Build the analysis record from head metadata (schema `multischolar.analysis_record.v1`).
 #' @param manager On-disk DIA owner (`DIAStateAdapter`).
 #' @param now Generation time.
@@ -724,8 +902,17 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the analysis record needs an on-disk DIA owner", class = "saved_entity_scope")
     context <- manager$.context
     snapshot <- context$snapshot
-    # Only the states that led to the head's table (a Reset leaves the steps it undid in the history).
-    history <- workflowLineHistory(manager)
+    # The steps kept with the table at the head, as each was committed; else the states that led to it (a Reset leaves
+    # the steps it undid in the history).
+    line <- workflowStoredLine(snapshot)
+    if (is.null(line)) {
+        history <- workflowLineHistory(manager)
+        facts <- list()
+    } else {
+        initial <- intersect("initial", as.character(unlist(snapshot$state_history)))
+        history <- c(initial, vapply(line, function(step) step$state, ""))
+        facts <- c(vector("list", length(initial)), line)
+    }
     # KIT-216 (VAL-175): the current enrichment product, kept outside the history, is the last step, as when it was the
     # last history step; its input is the table it was made from. Its build joins the software block's builds.
     product <- diaEnrichmentProduct(manager)
@@ -733,9 +920,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     shipped <- readWorkflowShippedDefaults()
     defaults_path <- system.file("config", "config.ini", package = "MultiScholaR")
     installed_defaults <- if (nzchar(defaults_path)) digest::digest(file = defaults_path, algo = "sha256") else NA_character_
-    all_sections <- workflowAllSectionOperations() # KIT-047: the routes' own sections beside the shared map
-    sections <- stats::setNames(names(all_sections), unname(all_sections))
-    records <- lapply(stats::setNames(history, history), function(state) {
+    records <- lapply(stats::setNames(nm = unique(history)), function(state) {
         reference <- snapshot$states[[state]]
         if (is.null(reference)) return(NULL)
         # KIT-101 F-15: every declared class, so a result-class state (the proteomics `enrichment_completed`) is read too.
@@ -747,37 +932,13 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     })
     steps <- list()
     for (i in seq_along(history)) {
+        # A stored line holds the facts of each press as it was committed: a state name may stand in it twice.
+        if (i <= length(facts) && !is.null(facts[[i]])) {
+            steps[[i]] <- c(list(order = i), facts[[i]])
+            next
+        }
         state <- history[[i]]
         record <- records[[state]]
-        provenance <- snapshot$step_provenance[[state]] %||% list(operation = "legacy", variant = NA_character_, parameter_names = character())
-        operation <- provenance$operation
-        entry <- tryCatch(workflowOperationEntry(operation), error = function(e) NULL)
-        args <- record$data$slots$args
-        config <- record$config
-        section <- unname(sections[operation])
-        if (!length(section) || is.na(section)) section <- NULL
-        names_declared <- as.character(provenance$parameter_names %||% character())
-        parameters <- list()
-        if (length(names_declared))
-            parameters <- workflowRecordDeclaredParameters(names_declared, entry, section, args, config, provenance$values, shipped)
-        # KIT-038 (IM-01): fixed constants are listed for every registered step, declared parameters or not; only a
-        # `legacy` step (no provenance) lists its recorded arguments whole.
-        fixed <- provenance$fixed
-        fixed_source <- "fixed"
-        if (!length(fixed) && !is.null(entry$declaration$fixed)) {
-            # The head entry predates the constant's declaration (a store written before KIT-038 declared the P14
-            # backend); the kernel passed it then as now, so the registry's constant is listed with its source named.
-            # KIT-187: a rule marker is never back-filled; its absence records the earlier rule.
-            fixed <- entry$declaration$fixed[setdiff(names(entry$declaration$fixed), names(workflowReplayRuleMarkers))]
-            fixed_source <- "registry"
-        }
-        for (name in names(fixed)) parameters[[length(parameters) + 1L]] <- list(name = name, source = fixed_source,
-            value = encodeWorkflowRecordValue(fixed[[name]]), provenance = "fixed")
-        if (identical(operation, "legacy") && !is.null(args)) {
-            for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
-                value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
-        }
-        parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
         previous <- record$previous_state
         # F-4: a proteomics state committed again onto itself (the formula box, the DA arguments, a second correlation
         # Apply or Skip) names itself as its previous state; its input is the step before it in the history. Not when the
@@ -789,48 +950,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (isTRUE(grepl("_reset$", previous)) && !is.null(source <- workflowResetSource(manager, previous)))
             input <- snapshot$states[[source]]$entity_id
         if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
-        products <- lapply(unname(record$data$products %||% list()), function(product) {
-            if (!isSavedWorkflowReference(product)) return(NULL)
-            list(entity_id = product$entity_id, kind = product$kind,
-                product_type = product$identity$selectors %||% NA_character_,
-                identity_sha256 = digest::digest(product$identity, algo = "sha256"))
-        })
-        software <- snapshot$software_environments[[provenance$build %||% ""]]
-        sizes <- snapshot$sizes[[state]]
-        # KIT-027 audit PH-04: a `legacy` entry written by the reopen backfill carries the reopening build, defaults
-        # and time; such a step is dated by its state record and its software is unknown.
-        committed_at <- provenance$committed_at %||% NA_character_
-        if (identical(operation, "legacy")) {
-            stamped <- if (inherits(record$timestamp, "POSIXt")) format(record$timestamp, "%Y-%m-%dT%H:%M:%OS3%z") else NA_character_
-            entry_time <- suppressWarnings(as.POSIXct(committed_at, format = "%Y-%m-%dT%H:%M:%OS%z"))
-            # KIT-042 audit F-01: an `adopted` entry (written at ingest) is treated as a backfill: the step's software is unknown.
-            backfilled <- isTRUE(provenance$backfilled) || isTRUE(provenance$adopted) || inherits(record$timestamp, "POSIXt") && !is.na(entry_time) &&
-                abs(as.numeric(difftime(entry_time, record$timestamp, units = "secs"))) > 60
-            if (!is.na(stamped)) committed_at <- stamped
-            if (backfilled) { software <- NULL; provenance$source_commit <- NA_character_; provenance$defaults_sha256 <- NA_character_ }
-        }
-        preceded_by <- lapply(provenance$preceded_by %||% list(), function(previous) {
-            previous_entry <- tryCatch(workflowOperationEntry(previous$operation), error = function(e) NULL)
-            previous_section <- unname(sections[previous$operation])
-            if (!length(previous_section) || is.na(previous_section)) previous_section <- NULL
-            list(operation = previous$operation, variant = previous$variant %||% NA_character_,
-                parameters = workflowRecordDeclaredParameters(as.character(previous$parameter_names %||% character()),
-                    previous_entry, previous_section, args, NULL, previous$values, shipped))
-        })
-        steps[[i]] <- list(order = i, state = state, operation = operation, variant = provenance$variant %||% NA_character_,
-            preceded_by = preceded_by,
-            step_label = entry$step_label %||% state, committed_at = committed_at,
-            seed = provenance$seed %||% NA_real_, result_entity_id = snapshot$states[[state]]$entity_id,
-            input_entity_ids = if (is.null(input)) list() else list(input),
-            software = list(version = software$version %||% NA_character_, sha = provenance$source_commit %||% NA_character_,
-                build = provenance$build %||% NA_character_),
-            defaults_sha256 = provenance$defaults_sha256 %||% NA_character_,
-            dimensions = list(rows = sizes$rows %||% NA_integer_, columns = sizes$columns %||% NA_integer_),
-            outcomes = workflowRecordCorrelationOutcomes(workflowRecordStepOutcomes(context, state, operation, record, sizes), operation, args,
-                record, records, context),
-            description = record$description %||% NA_character_,
-            parameters = parameters, products = Filter(Negate(is.null), products),
-            stored_as_object = isTRUE(record$legacy_object))
+        steps[[i]] <- c(list(order = i), workflowRecordStep(context, snapshot, state, record, records, input, shipped))
     }
     # KIT-101 F-15: the design is the last assay state's; a result-class state after it (the enrichment) carries none.
     assay_history <- Filter(function(state) !isTRUE(records[[state]]$data$class %in% workflowDeclaredClassNames("result")), history)
@@ -944,7 +1064,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             bytes = dependency$bytes %||% NA_real_, sha256 = dependency$sha256 %||% NA_character_,
             entity_id = dependency$entity_id %||% NA_character_)
     }
-    builds <- unique(vapply(snapshot$step_provenance[history], function(p) p$build %||% NA_character_, character(1)))
+    builds <- unique(vapply(steps, function(step) step$software$build %||% NA_character_, character(1)))
     builds <- builds[!is.na(builds)]
     current <- snapshot$software_environments[[if (length(builds)) builds[[length(builds)]] else ""]]
     # KIT-038 (IM-09): the numerical environment of the build that wrote the last step; an environment entry written
