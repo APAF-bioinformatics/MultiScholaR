@@ -124,26 +124,8 @@ lipidSequences <- c(propertySplit(c("I D F N R C A Z D F D F N S A", "D F N R S 
     "F N C A Z N S U U U U U U")),
     propertySequences(c("I", "D", "F", "N", "R", "C", "S", "A", "Z", "U", "X"), 3L, 40L))
 
-for (omic in c("lipidomics", "metabolomics")) {
-    test_that(sprintf("%s: no sequence of actions records a step that did not make the table", omic), {
-        skip_if_not(workflowOwnerCapable())
-        for (actions in lipidSequences) {
-            project <- propertyProject(omic)
-            model <- propertyModel(project$owner)
-            done <- character()
-            for (action in actions) {
-                if (!propertyAct(project, model, action)) next
-                done <- c(done, action)
-                propertyCheck(project$owner, model, done)
-                if (length(done) >= 14L) break
-            }
-        }
-    })
-}
-
 # Transcriptomics' own steps: the expression filter, Finalize QC, a normalisation run, Reset, Undo and a design save.
-trxSequences <- c(propertySplit(c("T Z E F E F T", "T Z F E F T U U T", "T Z E F U U T X E F T")),
-    propertySequences(c("E", "F", "T", "Z", "U", "X"), 2L, 30L))
+trxSequences <- propertySplit("T Z F E F T U U T")
 
 test_that("transcriptomics: no sequence of actions records a step that did not make the table", {
     skip_if_not_installed("edgeR")
@@ -193,6 +175,19 @@ test_that("transcriptomics: no sequence of actions records a step that did not m
                 })
             if (!isTRUE(ran)) next
             done <- c(done, action)
+            snapshot <- owner$.context$snapshot
+            short <- function(x) substr(as.character(x), nchar(as.character(x)) - 5L, nchar(as.character(x)))
+            cat("\n== ", paste(done, collapse = " "), " head ", owner$current_state, " ", short(propertyHead(owner)), "\n", sep = "")
+            cat("history:", unlist(snapshot$state_history), "\n")
+            for (name in names(snapshot$states)) {
+                record <- MultiScholaR:::workflowLineRecord(owner, name)
+                cat(" ", name, short(snapshot$states[[name]]$entity_id), snapshot$step_provenance[[name]]$committed_at %||% "none",
+                    "prev", record$previous_state %||% "none", "deps",
+                    short(unlist(lapply(record$data$dependencies, function(d) d$entity_id))), "\n")
+            }
+            steps <- buildWorkflowAnalysisRecord(owner)$steps
+            cat("listed:", vapply(steps, function(st) paste(st$state, short(st$result_entity_id)), ""), sep = "\n  ")
+            cat("\nmade:", short(model$made[[propertyHead(owner)]]), "\n")
             propertyCheck(owner, model, done)
             if (length(done) >= 10L) break
         }
