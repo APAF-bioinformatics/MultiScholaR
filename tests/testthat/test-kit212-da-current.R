@@ -1438,3 +1438,64 @@ test_that("older results files without a current analysis: refused as before, no
     expect_length(seen$modals, 0L)
     expect_true(all(file.exists(left$files)))
 })
+
+test_that("older results files: after a move the session file is renewed once, so it no longer holds them", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    renewals <- new.env(parent = emptyenv())
+    renewals$n <- 0L
+    uxAsideTab("proteomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(protSummaryEnsureSessionFile = function(workflowData, sourceDir, renew = FALSE) {
+            if (isTRUE(renew)) renewals$n <- renewals$n + 1L
+            invisible(TRUE)
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        expect_identical(renewals$n, 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_identical(renewals$n, 1L, info = paste(seen$notes, collapse = " | "))
+    })
+})
+
+test_that("older results files: a move that fails says what to do next", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        locked <- dirname(left$files[[2L]])
+        Sys.chmod(locked, "0555")
+        on.exit(Sys.chmod(locked, "0755"), add = TRUE)
+        skip_if(file.access(locked, 2L) == 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_match(paste(seen$notes, collapse = " | "),
+            "Close any program that has it open, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: a list that fails part-way leaves no folder behind", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(writeWorkflowSummaryMovedList = function(files, path) {
+            writeLines(files[[1L]], path)
+            stop("no space left on device")
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_length(uxAsideFolders(left$source_dir), 0L)
+    })
+})
+
+test_that("older results files: one file is offered in the singular, and no notice asks to remove it by hand", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        unlink(left$files[[2L]], expand = FALSE)
+        session$setInputs(copy_to_publication = 1L)
+        shown <- paste(seen$modals, collapse = "")
+        expect_match(shown, "Move this file and copy", fixed = TRUE)
+        expect_no_match(paste(seen$notes, collapse = " | "), "remove any of these files", fixed = TRUE)
+    })
+})
