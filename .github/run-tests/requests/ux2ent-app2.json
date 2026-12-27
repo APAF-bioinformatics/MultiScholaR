@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2 session entries: entry journeys after a test mechanics fix; synthetic data",
+  "label": "ux2ent-app2",
+  "package_commit": "3ebf98b51d9ab3640d4ffbda13e26ef507930e0b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-prot.R",
+    "test-e2e-ux-fix2-session-entries-rna.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
