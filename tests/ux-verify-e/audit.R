@@ -724,6 +724,7 @@ run_case <- function() {
               press(y, id("qc", "duplicates-resolve_duplicates"), paste(label, "Resolve Duplicates"), 300)
               qc_tab(y, "", "Finalize QC"); press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300)
             })
+            else if (token == "Z") step(paste(label, "finalize"), { qc_tab(y, "", "Finalize QC"); press(y, id("qc", "s4_finalize-finalize_qc"), paste(label, "Finalize QC"), 300) })
             else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
             else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
             else run(y, token, label)
