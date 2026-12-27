@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: refused design save says nothing changed, files unchanged; synthetic data",
+  "label": "ux2last-refusal",
+  "package_commit": "140218aa9a843425b8b764d66d154a035f0bdc83",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-design-after-load.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
