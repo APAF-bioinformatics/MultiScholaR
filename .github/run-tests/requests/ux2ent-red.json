@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux fix2 session entries: new tests on old code; synthetic data",
+  "label": "ux2ent-red",
+  "package_commit": "0c965ee4d89f2000bac500540f6aac0844ffec75",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-prot.R",
+    "test-e2e-ux-fix2-session-entries-rna.R",
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-session-nits.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
