@@ -510,3 +510,25 @@ test_that("'Download All Results' pressed before the differential analysis says 
     expect_identical(seen$notes, "There are no results to download yet. Run the differential analysis first.")
 })
 
+
+test_that("a session file is renewed on request, and a renewal that fails leaves the earlier one", {
+    uxfShiny()
+    fixture <- uxfFinished()
+    pointer <- file.path(fixture$paths$source_dir, "filtered_session_latest.json")
+    renew <- function() protNormCoreQuiet(protSummaryEnsureSessionFile(fixture$workflow, fixture$paths$source_dir,
+        renew = TRUE))
+    uxfSessionCopy(fixture)
+    first <- jsonlite::read_json(pointer)
+    renew()
+    second <- jsonlite::read_json(pointer)
+    expect_identical(second$generation, first$generation)
+    expect_false(identical(second$archive, first$archive))
+
+    fixture$workflow$export_session_for_copy <- function() stop("no space left on device")
+    testthat::local_mocked_bindings(protSummaryRefreshArchive = function(...) stop("no space left on device"),
+        .package = "MultiScholaR")
+    expect_false(renew())
+    expect_identical(jsonlite::read_json(pointer), second)
+    expect_identical(digest::digest(file = file.path(fixture$paths$source_dir, second$archive), algo = "sha256"),
+        second$sha256)
+})

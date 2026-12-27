@@ -2001,9 +2001,11 @@ diaSessionComparisonsMoved <- function(workflowData) {
 #' Refresh the automatic native archive for the completed Summary generation.
 #' @param workflow Current workflow with accepted state and result references.
 #' @param source_dir Existing native publication directory.
+#' @param force TRUE writes the file again also where the table and the comparisons are those it holds: its files are
+#'   collected anew from the project.
 #' @return Completed native publication; no assay or S4 is reconstructed.
 #' @noRd
-refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
+refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) {
     manager <- workflow$state_manager
     context <- manager$.context
     assertDIAExportReady(manager)
@@ -2015,7 +2017,7 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     # The file also follows the comparisons saved in the window: it may be older than them without a new analysis.
     saved <- shiny::isolate(workflow$contrasts_tbl)
     metadata <- resolveDIAStateValue(context, owned$metadata_reference)
-    if (identical(owned$generation, context$head$entity_id) && identical(diaNativeComparisons(saved$contrasts),
+    if (!force && identical(owned$generation, context$head$entity_id) && identical(diaNativeComparisons(saved$contrasts),
             diaNativeComparisons(metadata$contrasts_tbl$contrasts))) return(invisible(owned))
     # KIT-206 (SD-1): the archive is not re-written from a head that is not the normalisation tab's last result.
     assertProtNormExportHeadCurrent(manager, owned$extra_references$correlation_filtered)

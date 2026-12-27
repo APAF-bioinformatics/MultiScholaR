@@ -75,6 +75,7 @@ finalizeProtNormCorrelationWorkflowState <- function(
     commitDIAReferenceState(manager, "correlation_filtered", checkpoint, config,
       if (skipped) "Skipped final sample correlation filter" else "Applied final sample correlation filter (chunk 28)")
   }
+  noteProtCorrelationFigure(manager)
   workflowData$ruv_normalised_for_da_analysis_obj <- getDIAStateReference(manager)
   workflowData$state_update_trigger <- timeFn()
   status <- workflowData$tab_status

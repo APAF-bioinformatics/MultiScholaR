@@ -379,6 +379,32 @@ studyParameterWorkflowType <- function(...) {
     NA_character_
 }
 
+#' The differential analysis sections with the comparisons, thresholds and significance column of the analysis record;
+#' unchanged without a recorded analysis.
+#' @param sections The object's argument sections.
+#' @param analysis_record The analysis record or NULL.
+#' @return The sections.
+#' @noRd
+studyParameterAnalysedValues <- function(sections, analysis_record) {
+    analysis <- analysis_record$analyses$differential_abundance
+    tested <- unlist(lapply(analysis$contrasts, function(entry) as.character(entry$full_format %||% entry$contrasts)))
+    if (!length(tested)) return(sections)
+    value <- function(name) {
+        entry <- Find(function(parameter) identical(parameter$name, name), analysis$parameters)
+        if (!is.null(entry)) decodeWorkflowRecordValue(entry$value)
+    }
+    method <- value("significance_method")
+    used <- list(contrasts_tbl = data.frame(contrasts = tested, stringsAsFactors = FALSE),
+        da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"),
+        qvalue_column = if (!is.null(method)) daSignificanceColumn(method))
+    for (name in intersect(names(sections), c("differentialAbundanceAnalysis", "differentialAbundanceAnalysisHelper"))) {
+        for (field in intersect(names(sections[[name]]), names(used))) {
+            if (!is.null(used[[field]])) sections[[name]][[field]] <- used[[field]]
+        }
+    }
+    sections
+}
+
 #' The DIA-NN quantity analysed, as one line of study_parameters.txt (DIA routes only; the quantity differs by route).
 #' @param workflow_type The route's workflow type.
 #' @return A character vector: the line, or none.
