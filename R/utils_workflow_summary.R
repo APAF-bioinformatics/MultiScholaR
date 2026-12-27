@@ -173,9 +173,17 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
     if (identical(workflowDaResultStatus(manager), "stale")) rlang::abort(texts$summary_da_stale, class = "workflow_summary_da_stale")
     if (isTRUE(files)) {
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
-        if (length(unmade)) rlang::abort(workflowDaUnmadeText(unmade, texts),
-            class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
-            unmade = if (identical(workflowDaResultStatus(manager), "current")) unmade)
+        if (length(unmade)) {
+            offered <- identical(workflowDaResultStatus(manager), "current")
+            # where the dialog offers the move, the notice does not ask for the files to be removed by hand
+            if (offered) {
+                texts$summary_da_files_unmade <- texts$summary_da_files_offered
+                texts$summary_da_file_unmade <- texts$summary_da_file_offered
+            }
+            rlang::abort(workflowDaUnmadeText(unmade, texts),
+                class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
+                unmade = if (offered) unmade)
+        }
     }
     invisible(TRUE)
 }
@@ -361,16 +369,22 @@ setAsideWorkflowDaFiles <- function(shown, workflowData, omicType, paths) {
         file.path("publication_graphs", basename(dirname(files)), basename(files)))
     aside <- setAsideOmicsSessionFiles(stats::setNames(labels, files), paths$source_dir, prefix = "set_aside_before_copy_")
     listed <- tryCatch({
-        writeLines(files, file.path(aside$folder, "moved_files.txt"))
+        writeWorkflowSummaryMovedList(files, file.path(aside$folder, "moved_files.txt"))
         TRUE
     }, error = function(e) FALSE, warning = function(w) FALSE)
     if (!listed) {
+        # a part-written list would keep the folder after the files are put back
+        unlink(path.expand(as.character(file.path(aside$folder, "moved_files.txt"))), expand = FALSE)
         aside$rollback()
         cli::cli_abort("the list of the moved files could not be written in {.file {aside$folder}}",
             class = "saved_entity_write")
     }
     list(folder = aside$folder, count = length(files))
 }
+
+#' Write the list of the moved files.
+#' @noRd
+writeWorkflowSummaryMovedList <- function(files, path) writeLines(files, path)
 
 #' The files refusal's text: the folder that holds every listed file, and up to three of them relative to it.
 #' @param files Paths.
@@ -382,7 +396,7 @@ workflowDaUnmadeText <- function(files, texts) {
     shown <- substring(files, nchar(folder) + 2L)
     listed <- paste(utils::head(shown, 3L), collapse = ", ")
     if (length(shown) > 3L) listed <- sprintf("%s and %d more", listed, length(shown) - 3L)
-    sprintf(texts$summary_da_files_unmade, folder, listed)
+    sprintf(if (length(shown) == 1L) texts$summary_da_file_unmade else texts$summary_da_files_unmade, folder, listed)
 }
 
 #' Whether the analysis record (and its bundle) is written for this bus: always with a bus, or only for the group's
@@ -794,7 +808,11 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         proteomics <- identical(omicType, "proteomics") && usesWorkflowReferenceStates(workflowData$state_manager)
         if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
         noComparisons <- proteomics && !NROW(contrastsTbl)
-        if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
+        if (identical(omicType, "proteomics")) {
+            behind <- protSummaryEnsureSessionFile(workflowData, paths$source_dir)
+            if (!is.null(behind)) notify(behind, "warning", NULL)
+        }
+        correlationPlot <- if (proteomics) protCorrelationFigureSource(workflowData$state_manager, paths)
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
@@ -828,6 +846,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
         failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
+            if (!is.null(correlationPlot)) list(correlation_plot = correlationPlot),
             if (length(notMade)) list(not_made = notMade))), finally = {
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()

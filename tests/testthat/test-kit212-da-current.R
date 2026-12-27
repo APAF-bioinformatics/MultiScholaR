@@ -1011,12 +1011,12 @@ test_that("KIT-212 E13: proteomics, a session owner without a DA on a project ho
     k212Line("E13-copy", "prot", rec, sprintf("\tcopies=%d\tunmade=%s", rec$copies,
         paste(k212Unmade(w$manager, w$project_dirs$proteomics, "proteomics"), collapse = ",")))
     info <- paste("E13 Copy", paste(rec$notes, collapse = " | "))
-    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl(k212Texts$unmade_lead, rec$notes, fixed = TRUE) &
+    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl("holds a differential analysis file that no differential analysis of this session made", rec$notes, fixed = TRUE) &
         grepl("da_groupB-groupA_long_annot.xlsx", rec$notes, fixed = TRUE)), info = info)
     expect_identical(rec$copies, 0L, info = info)
     rec <- k212Report(w$bus, "proteomics", w$project_dirs)
     k212Line("E13-report", "prot", rec, sprintf("\trender=%d", rec$render))
-    k212ExpectReportRefused(rec, k212Texts$unmade_lead, "E13 Report")
+    k212ExpectReportRefused(rec, "holds a differential analysis file that no differential analysis of this session made", "E13 Report")
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -1437,4 +1437,83 @@ test_that("older results files without a current analysis: refused as before, no
     expect_true(k194Noted(seen, "[error] Copy error: The results folder"), info = paste(seen$notes, collapse = " | "))
     expect_length(seen$modals, 0L)
     expect_true(all(file.exists(left$files)))
+})
+
+test_that("older results files: after a move the session file is renewed once, so it no longer holds them", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    renewals <- new.env(parent = emptyenv())
+    renewals$n <- 0L
+    uxAsideTab("proteomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(protSummaryEnsureSessionFile = function(workflowData, sourceDir, renew = FALSE) {
+            if (isTRUE(renew)) renewals$n <- renewals$n + 1L
+            invisible(NULL)
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        expect_identical(renewals$n, 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_identical(renewals$n, 1L, info = paste(seen$notes, collapse = " | "))
+    })
+})
+
+test_that("older results files: a move that fails says what to do next", {
+    skip_if_not(workflowOwnerCapable())
+    skip_on_os("windows")
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        locked <- dirname(left$files[[2L]])
+        Sys.chmod(locked, "0555")
+        on.exit(Sys.chmod(locked, "0755"), add = TRUE)
+        skip_if(file.access(locked, 2L) == 0L)
+        session$setInputs(set_aside_unmade = 1L)
+        expect_match(paste(seen$notes, collapse = " | "),
+            "Close any program that has it open, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: a list that fails part-way leaves no folder behind", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(writeWorkflowSummaryMovedList = function(files, path) {
+            writeLines(files[[1L]], path)
+            stop("no space left on device")
+        }, .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_true(all(file.exists(left$files)), info = info)
+        expect_length(uxAsideFolders(left$source_dir), 0L)
+        # no file was held open by a program, so none is asked to be closed
+        expect_no_match(info, "Close any program", fixed = TRUE)
+        expect_match(info, "Press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: Cancel says to press the button again", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        shown <- new.env(parent = emptyenv())
+        testthat::local_mocked_bindings(omicSummaryShowCopyStatus = function(output, values, status) shown$status <- status,
+            .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_cancel = 1L)
+        expect_match(shown$status, "Nothing was moved. Press 'Copy to Publication Directory' again.", fixed = TRUE)
+        expect_true(all(file.exists(left$files)))
+    })
+})
+
+test_that("older results files: one file is offered in the singular, and no notice asks to remove it by hand", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        unlink(left$files[[2L]], expand = FALSE)
+        session$setInputs(copy_to_publication = 1L)
+        shown <- paste(seen$modals, collapse = "")
+        expect_match(shown, "Move this file and copy", fixed = TRUE)
+        expect_no_match(paste(seen$notes, collapse = " | "), "remove any of these files", fixed = TRUE)
+        expect_match(paste(seen$notes, collapse = " | "), "holds a differential analysis file that", fixed = TRUE)
+    })
 })

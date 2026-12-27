@@ -282,6 +282,9 @@ runProtNormExportSessionWorkflow <- function(
     collected$metadata$project_identity <- ensureTrxSessionProject(sourceDir)
     # What a later load compares the project with (the Summary's refresh keeps this export's).
     collected$metadata$project_inputs <- diaProjectInputFingerprint(sourceDir)
+    # Where the last design save could not write the project's files, the record is of the list this file holds.
+    collected$metadata$project_inputs["contrasts"] <- list(diaRecordedComparisons(manager$.context,
+      collected$metadata$contrasts_tbl$contrasts, sourceDir))
     prepare_outputs <- function(metadata, request) {
       saveProtNormExportMetadataFiles(metadata, sourceDir, messageFn = messageFn, strict = TRUE)
       for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) {

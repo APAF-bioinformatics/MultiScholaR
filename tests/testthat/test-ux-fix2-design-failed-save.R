@@ -84,6 +84,39 @@ test_that("a proteomics save that cannot be stored leaves the earlier design on 
   expect_identical(uxFailState(workflow, dir), before)
 })
 
+test_that("the put-back after a failed proteomics save keeps the record that the files are behind the session", {
+  dir <- withr::local_tempdir()
+  workflow <- new.env(parent = emptyenv())
+  context <- new.env()
+  context$design_files_behind <- TRUE
+  workflow$state_manager <- list(workflow_type = "LFQ", .context = context)
+  workflow$column_mapping <- list(run_col = "Run", protein_col = "Protein.Ids")
+  workflow$config_list <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  uxFailEarlier(workflow, dir)
+  before <- uxFailState(workflow, dir)
+  testthat::local_mocked_bindings(
+    # as the real writer, which puts a new file in the earlier one's place
+    writeDIADesignTable = function(manager, reference, path, ...) {
+      unlink(path)
+      writeLines("new data", path)
+    },
+    buildProtDesignStateCheckpoint = function(...) stop("the store refuses"),
+    setDIAOwnedPayload = function(workflowData, name, value) {
+      workflowData[[name]] <- value
+      workflowData
+    },
+    protDesignSaveRefusal = function(...) NULL,
+    noteProtDesignFilesBehind = function(workflowData, behind) context$noted <- c(context$noted, behind))
+  results <- list(design_matrix = data.frame(Run = c("s1", "s2"), group = c("WT", "KO"), replicates = 1),
+    data_cln = data.frame(Run = c("s1", "s2")), contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+  saved <- suppressWarnings(suppressMessages(shiny::withReactiveDomain(shiny::MockShinySession$new(),
+    runProtDesignBuilderObserverShell(results, workflow, list(source_dir = dir), NULL,
+      showProcessingModal = function() NULL, saveRefusal = function(...) NULL))))
+  expect_identical(uxFailState(workflow, dir), before)
+  expect_true(utils::tail(context$noted, 1L))
+})
+
 for (omic in c("lipidomics", "metabolomics")) local({
   omic <- omic
   test_that(sprintf("earlier files that cannot be put back are said not to match the design in use (%s)", omic), {
