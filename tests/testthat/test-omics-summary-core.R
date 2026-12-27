@@ -804,3 +804,7 @@ test_that("a design saved without comparisons: the report's sentence and the ana
     "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB")
   expect_identical(daAllPairsNote("x", data.frame(contrasts = "x"), "x"), "x")
 })
+
+test_that("DIAGNOSTIC: the study_parameters numbers that print differently", {
+    fail(paste(getOption("usf.diag"), collapse = "\n"))
+})

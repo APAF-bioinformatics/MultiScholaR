@@ -1870,6 +1870,11 @@ workflowRecordValueText <- function(encoded, digits = 17) {
     text <- if (!is.double(value)) as.character(value) else if (digits == 17) format(value, digits = 17, trim = TRUE) else
         # each number by itself: a common format would give the larger ones more digits than asked for
         vapply(value, format, character(1), digits = digits)
+    if (digits != 17 && is.double(value)) {
+        before <- format(value, digits = 17, trim = TRUE)
+        if (!identical(unname(before), unname(text))) options(usf.diag = unique(c(getOption("usf.diag"),
+            paste(paste(before, collapse = ", "), "->", paste(text, collapse = ", ")))))
+    }
     text[is.na(value)] <- "NA"
     paste(if (is.null(names(value))) text else paste0(names(value), "=", text), collapse = ", ")
 }

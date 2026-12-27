@@ -195,6 +195,13 @@ for (type in c("DIA", "LFQ", "TMT")) local({
       workflow <- uxcLoaded(file.path(paths$source_dir, archive), elsewhere)
       later <- uxcReopened(elsewhere)
       copied <- uxcCopy(workflow, later)
+      note <- file.path(elsewhere$protein_qc_dir, ".correlation_figure.json")
+      fail(paste(c("DIAG", list.files(other, recursive = TRUE, all.files = TRUE, pattern = "correlation"),
+        "note:", if (file.exists(note)) readLines(note, warn = FALSE), "table:",
+        withDIAStateScope(workflow$state_manager, function() protCorrelationFigureTable(workflow$state_manager)),
+        "history:", withDIAStateScope(workflow$state_manager, function() diaStateHistory(workflow$state_manager)),
+        "drawn:", drawn, "archive:", grep("correlation", utils::untar(file.path(paths$source_dir, archive), list = TRUE),
+        value = TRUE)), collapse = "\n"))
       expect_identical(copied$md5, drawn, info = copied$notes)
       # the project's own note does not stop the file loading again
       note <- file.path(elsewhere$protein_qc_dir, ".correlation_figure.json")
