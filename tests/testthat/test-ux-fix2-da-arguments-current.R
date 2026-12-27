@@ -66,7 +66,8 @@ uxaDeLines <- function(record, envir = parent.frame()) {
       workflow_data = fixture$workflow, omic_type = "proteomics"))
     written
   }))
-  grep("de_q_val_thresh|treat_lfc_cutoff|da_significance_method", readLines(path), value = TRUE)
+  # With an analysis record the configuration is listed by title ("De Q Val Thresh"), else by name.
+  grep("de.q.val.thresh|treat.lfc.cutoff|da.significance.method", readLines(path), value = TRUE, ignore.case = TRUE)
 }
 
 test_that("study_parameters.txt states the thresholds analysed", {
@@ -77,9 +78,9 @@ test_that("study_parameters.txt states the thresholds analysed", {
     list(name = "significance_method", value = encodeWorkflowRecordValue("storey"))),
     contrasts = list(list(contrasts = "groupB - groupA", full_format = "groupB-groupA"))))))
   expect_length(lines, 3L)
-  expect_match(lines[grep("de_q_val_thresh", lines)], "0.01", fixed = TRUE)
-  expect_match(lines[grep("treat_lfc_cutoff", lines)], "0.5", fixed = TRUE)
-  expect_match(lines[grep("da_significance_method", lines)], "storey", fixed = TRUE)
+  expect_match(lines[grep("de.q.val.thresh", lines, ignore.case = TRUE)], "0.01", fixed = TRUE)
+  expect_match(lines[grep("treat.lfc.cutoff", lines, ignore.case = TRUE)], "0.5", fixed = TRUE)
+  expect_match(lines[grep("da.significance.method", lines, ignore.case = TRUE)], "storey", fixed = TRUE)
 })
 
 test_that("study_parameters.txt states no threshold where nothing was analysed", {

@@ -1011,12 +1011,12 @@ test_that("KIT-212 E13: proteomics, a session owner without a DA on a project ho
     k212Line("E13-copy", "prot", rec, sprintf("\tcopies=%d\tunmade=%s", rec$copies,
         paste(k212Unmade(w$manager, w$project_dirs$proteomics, "proteomics"), collapse = ",")))
     info <- paste("E13 Copy", paste(rec$notes, collapse = " | "))
-    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl(k212Texts$unmade_lead, rec$notes, fixed = TRUE) &
+    expect_true(any(startsWith(rec$notes, "[error] Copy error:") & grepl("holds a differential analysis file that no differential analysis of this session made", rec$notes, fixed = TRUE) &
         grepl("da_groupB-groupA_long_annot.xlsx", rec$notes, fixed = TRUE)), info = info)
     expect_identical(rec$copies, 0L, info = info)
     rec <- k212Report(w$bus, "proteomics", w$project_dirs)
     k212Line("E13-report", "prot", rec, sprintf("\trender=%d", rec$render))
-    k212ExpectReportRefused(rec, k212Texts$unmade_lead, "E13 Report")
+    k212ExpectReportRefused(rec, "holds a differential analysis file that no differential analysis of this session made", "E13 Report")
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -1495,10 +1495,12 @@ test_that("older results files: Cancel says to press the button again", {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
     uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        shown <- new.env(parent = emptyenv())
+        testthat::local_mocked_bindings(omicSummaryShowCopyStatus = function(output, values, status) shown$status <- status,
+            .package = "MultiScholaR")
         session$setInputs(copy_to_publication = 1L)
         session$setInputs(set_aside_cancel = 1L)
-        expect_match(session$getOutput("copy_status"), "Nothing was moved. Press 'Copy to Publication Directory' again.",
-            fixed = TRUE)
+        expect_match(shown$status, "Nothing was moved. Press 'Copy to Publication Directory' again.", fixed = TRUE)
         expect_true(all(file.exists(left$files)))
     })
 })
