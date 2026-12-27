@@ -497,10 +497,22 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
 #' @noRd
 workflowLineHistory <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
     history <- as.character(history)
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk)) return(history)
+    # However the walk ended, only what can be shown is added to it, never the plain history.
+    records <- c(if (!is.null(walk$unfound)) list(walk$unfound),
+        lapply(walk$line, function(name) workflowLineRecord(manager, name)))
+    c(workflowLineShown(manager, records, c(walk$line, walk$resets)), walk$line)
+}
+
+#' The head's line, walked parent by parent: `line` (oldest first), `unfound` (the record of a Reset whose source is no
+#' longer held, else NULL) and `resets`. NULL without a Reset in the session, and for proteomics, whose history is its line.
+#' @noRd
+workflowLineWalk <- function(manager) {
     snapshot <- manager$.context$snapshot
     resets <- intersect(vapply(omicsDeclarationBindings(), function(binding) paste0(binding$prefix, "_reset"), character(1)),
         names(snapshot$states))
-    if (!length(resets)) return(history)
+    if (!length(resets)) return(NULL)
     line <- character()
     state <- snapshot$current_state
     seen <- character()
@@ -527,9 +539,19 @@ workflowLineHistory <- function(manager, history = unlist(manager$.context$snaps
             workflowStateCommittedAt(snapshot, state))) break
         state <- parent
     }
-    records <- c(if (!is.null(unfound)) list(unfound), lapply(line, function(name) workflowLineRecord(manager, name)))
-    # However the walk ended, only what can be shown is added to it, never the plain history.
-    c(workflowLineShown(manager, records, c(line, resets)), line)
+    list(line = line, unfound = unfound, resets = resets)
+}
+
+#' Whether a normalisation step that made the table in use can no longer be identified: the walk stopped at a
+#' normalisation state other than a run's first one, so its input, a normalisation's table, is no longer held under its
+#' name. Stopping at a run's first state leaves out quality-control steps only.
+#' @noRd
+workflowLineUnknown <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    walk <- workflowLineWalk(manager)
+    if (is.null(walk) || !is.null(walk$unfound) || !length(walk$line)) return(FALSE)
+    walk$line[[1L]] %in% unlist(lapply(omicsDeclarationBindings(), function(binding) omicNormStates(binding)[-1L]),
+        use.names = FALSE)
 }
 
 #' The states outside the walked line that can be shown to belong to it (the walk ends early where a state's name holds a

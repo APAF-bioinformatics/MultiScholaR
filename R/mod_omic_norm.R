@@ -1255,6 +1255,8 @@ omicNormGuardTexts <- function() {
         # KIT-212 (VAL-172 (1), (5)): the Summary's refusals of a differential analysis not run on the current table, and of
         # DA files no analysis of this session made (drafts for the owner's wording pass, VAL-41); `%s` is the folder and
         # the files.
+        summary_line_unknown = paste("The steps that made this table can no longer be identified, so nothing was made.",
+            "Run the normalisation again (if the app refuses, press 'Undo last step' first), then the differential analysis."),
         summary_da_stale = paste("The differential analysis was run on an earlier table, not the current one: the table changed",
             "after the analysis ran (a new normalisation run, a Revert, or the correlation filter applied again). Run the",
             "differential analysis again, then press 'Save Workflow Arguments' before copying or generating the report."),
