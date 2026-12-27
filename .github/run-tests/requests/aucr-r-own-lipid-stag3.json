@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the entries repair, 291ed7770 merged with 14666323d; synthetic data",
+  "label": "aucr-r-own-lipid-stag3",
+  "package_commit": "ed75e201fe55d6ea778458a4efd6b5d89ad6d620",
+  "tests": [
+    "test-zzr-own-lipid.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
