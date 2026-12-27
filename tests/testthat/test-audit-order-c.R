@@ -1,0 +1,3 @@
+test_that('audit order: aoCase(LFQ,quantile,manual,aoDeclared(groups_all_features),factors in the model, groups)', aoCase("LFQ","quantile","manual",aoDeclared("groups_all_features"),"factors in the model, groups"))
+test_that('audit order: aoCase(LFQ,quantile,manual,aoDeclared(technical_replicates),factors in the model, technical replicates)', aoCase("LFQ","quantile","manual",aoDeclared("technical_replicates"),"factors in the model, technical replicates"))
+test_that('audit order: aoCase(LFQ,cyclicloess,manual,aoDeclared(technical_replicates),factors in the model, technical replicates)', aoCase("LFQ","cyclicloess","manual",aoDeclared("technical_replicates"),"factors in the model, technical replicates"))
