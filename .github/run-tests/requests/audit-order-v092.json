@@ -1,0 +1,25 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audit-order-v092",
+  "label": "audit-order-v092",
+  "package_commit": "e0f53f54f82ae3b7244865a34369d08b5559b236",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-order-a.R",
+    "test-audit-order-c.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
