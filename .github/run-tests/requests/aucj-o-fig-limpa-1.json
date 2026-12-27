@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the older-files follow-ups, 84fa9a63a; synthetic data",
+  "label": "aucj-o-fig-limpa-1",
+  "package_commit": "7017940b0d4907df0c477390a6841414f23dcfa5",
+  "tests": [
+    "test-zzo-fig-limpa.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
