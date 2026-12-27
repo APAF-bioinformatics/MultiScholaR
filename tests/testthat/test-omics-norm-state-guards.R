@@ -998,7 +998,8 @@ for (class in c("lipid", "metab")) {
             expect_identical(k194Snapshot(fx)[c("history", "head")], before[c("history", "head")], info = info)
             expect_true(k194Noted(seen, k194Stale), info = info)
         }
-        # (g) A01: run, Apply, Reset, a second run (cyclic loess), one Revert: the first run's correlation state is the head.
+        # (g) A01: run, Apply, Reset, a second run (cyclic loess). One Revert gives the second run's `_log2`, the step done
+        # before its `_normalized`; further Reverts, back through the Reset, reach the first run's correlation state.
         fx <- k194Fixture(file.path(root, "g"), class)
         k194Defer(fx)
         nd <- omicNormReactiveState()
@@ -1009,7 +1010,9 @@ for (class in c("lipid", "metab")) {
         k194Run(fx, nd, k194Input(method = "cyclicloess"))
         k194ExpectRun(fx, nd, "T6 (g) run 2")
         second <- k194Matrix(fx, paste0(prefix, "_normalized"))
-        expect_identical(k194Revert(fx, times = 1L), paste0(prefix, "_correlation_filtered"), info = "T6 (g) precondition")
+        expect_identical(k194Revert(fx, times = 1L), paste0(prefix, "_log2"), info = "T6 (g) one Revert")
+        stale <- paste0(prefix, "_correlation_filtered")
+        expect_identical(k194Revert(fx, until = stale), stale, info = "T6 (g) precondition")
         for (action in c("skip", "apply")) {
             before <- k194Snapshot(fx)
             seen$notes <- character()

@@ -2757,7 +2757,8 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
 #' A saved product reused by a later run (a hit) returns the checkpoint of the run that computed it, which names that
 #' run's input. The state committed from it was made from this run's input, and from what that was made from, so it names
 #' them: otherwise a second, equal run is taken for the first run's table and the analysis, the export and Save refuse it
-#' (G2-32, KIT-194's guard). In process and on the worker alike.
+#' (G2-32, KIT-194's guard). In process and on the worker alike. The tables the computing run was made from are left out
+#' unless this run's input was made from them too: a step undone since that run did not make this one.
 #' @param manager The owner holding `source`.
 #' @param final The product's final checkpoint.
 #' @param run What `runSavedOperation` returned.
@@ -2765,9 +2766,15 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
 #' @return `final` with `source` and its dependencies among its own.
 #' @noRd
 workflowCheckpointFromSource <- function(manager, final, run, source) {
-    if (identical(run$status, "hit")) final$dependencies <- collectWorkflowNativeReferences(list(final$dependencies, source))
-    final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
-        list(source)))
+    own <- c(readWorkflowStateMetadata(manager, source)$data$dependencies, list(source))
+    if (identical(run$status, "hit")) {
+        kept <- vapply(own, function(reference) as.character(reference$entity_id), "")
+        # A state's table is labelled by its state name; an owned value or a product is not.
+        final$dependencies <- collectWorkflowNativeReferences(list(Filter(function(reference)
+            !isTRUE(grepl("^(lipid|metab|trx)_", reference$identity$parameters)) || reference$entity_id %in% kept,
+            final$dependencies), source))
+    }
+    final$dependencies <- unique(c(final$dependencies, own))
     final
 }
 
@@ -3561,7 +3568,7 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
 #' @noRd
 ruvDiagnosticsEnteredState <- function(manager, source) {
     snapshot <- manager$.context$snapshot
-    history <- as.character(unlist(snapshot$state_history))
+    history <- workflowLineHistory(manager)
     at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
     if (!length(at) || at[[1L]] < 2L) return(NULL)
     snapshot$states[[history[[at[[1L]] - 1L]]]]
@@ -3676,7 +3683,7 @@ ruvDiagnosticsStateOperation <- function(manager, source) {
 #' @noRd
 ruvDiagnosticsRunState <- function(manager, prefix) {
     snapshot <- manager$.context$snapshot
-    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+    for (state in rev(workflowLineHistory(manager))) {
         operation <- snapshot$step_provenance[[state]]$operation %||% ""
         if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
         if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)

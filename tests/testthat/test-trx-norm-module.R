@@ -352,6 +352,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
             "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = NULL),
+    # After the Reset the page shows no RUV diagnostics of the run that the Reset undid.
     reset = list(
         outputs = c(
             "assay1_label_correlation", "assay1_label_density", "assay1_label_pca", "assay1_label_rle",
@@ -408,14 +409,14 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             ruv_default_note = "<ui> 53516faff6230d349817f7afc7bafa209c4ac2fef29422c122f3e416eb4e7007",
             ruv_design_association_table = "<req>", ruv_design_now = "No removal of unwanted variation (last run: Approach of earlier versions)",
             ruv_design_summary = "<ui> 60460c0ebaf16a0f9c5624e7aff1fc9b39dc27e256857c727f731d63319a7cb1",
-            ruv_diag_assay1 = "<ui> 65d1e34f8c0120007125575864247951fa41d01bea6e51980859d765f72f743b",
+            ruv_diag_assay1 = "<NULL>",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>",
-            ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
-            ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. Overlap with your comparison, on the samples where the gene was measured: above 2 for 0 genes, above 5 for 0, above 10 for 0; 0 can no longer be compared. 0 fold changes differ by more than 1.00 (log2 scale) between the model with these terms and the model without them. Unrelated factors leave the noise factor at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
+            ruv_diag_d6_assay1 = "<req>",
+            ruv_diag_d7_assay1 = "<req>",
             ruv_diag_d8_assay1 = "<req>",
-            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
-            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_factors_design_assay1 = "<req>",
+            ruv_factors_design_text_assay1 = "<NULL>",
             ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> d7ae173c33059481ea9b569e238bbadd1680cad3c0710de1909278cdc6a9266c",
             ruv_search_note = "<NULL>", ruv_summary_counts = "Not yet computed",
@@ -429,7 +430,8 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs",
             "trx_reset"),
         states = "7c18d7014df011102bfbb089c88cad112534146ff4e9f4fa95ad51c8673a303b",
-        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
+        # The record after a Reset names no step it undid, so no `trx_ruvs` outcomes.
+        outcomes = "743a1d2c832c72b269ed1dc4181d24657bf9c7296c6f9b1c4934328d5583605e",
         tab_status = c(
             quality_control = "complete", normalization = "pending", differential_analysis = "disabled",
             session_summary = "disabled"),
