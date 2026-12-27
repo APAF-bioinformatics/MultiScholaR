@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent audit of the split test files: the three unchanged files that read the old record-line file, branch against base",
+ "label": "audit-designio-1225-tc1",
+ "package_commit": "319f0f60f7abf68772cb3d8dee767469816ad07f",
+ "base_commit": "2a9383d3f8109393dd47da3f6c4985f760ea1a32",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-property.R",
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-undo.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

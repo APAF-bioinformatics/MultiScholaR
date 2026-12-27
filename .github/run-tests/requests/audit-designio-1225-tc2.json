@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent audit of the split test files: passed counts of the two old files on the base",
+ "label": "audit-designio-1225-tc2",
+ "package_commit": "2a9383d3f8109393dd47da3f6c4985f760ea1a32",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-record.R",
+  "test-ux-fix2-record-line.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
