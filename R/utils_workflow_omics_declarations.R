@@ -3568,11 +3568,14 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
 #' KIT-316: the state that entered a step, as the head's history has it: the state before `source`, or NULL.
 #' @noRd
 ruvDiagnosticsEnteredState <- function(manager, source) {
-    snapshot <- manager$.context$snapshot
-    history <- workflowLineHistory(manager)
-    at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
-    if (!length(at) || at[[1L]] < 2L) return(NULL)
-    snapshot$states[[history[[at[[1L]] - 1L]]]]
+    withWorkflowLineTables(manager, function() {
+        snapshot <- manager$.context$snapshot
+        history <- workflowLineHistory(manager)
+        at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
+        if (!length(at) || at[[1L]] < 2L) return(NULL)
+        if (workflowNewerTable(manager, history[[at[[1L]] - 1L]], history[[at[[1L]]]])) return(NULL)
+        snapshot$states[[history[[at[[1L]] - 1L]]]]
+    })
 }
 
 #' KIT-316: what the after stage reads of a lipidomics or metabolomics RUV state. Per assay: the matrix that entered
@@ -3683,13 +3686,16 @@ ruvDiagnosticsStateOperation <- function(manager, source) {
 #' NULL when the latest run made none (it skipped RUV).
 #' @noRd
 ruvDiagnosticsRunState <- function(manager, prefix) {
-    snapshot <- manager$.context$snapshot
-    for (state in rev(workflowLineHistory(manager))) {
-        operation <- snapshot$step_provenance[[state]]$operation %||% ""
-        if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
-        if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
-    }
-    NULL
+    withWorkflowLineTables(manager, function() {
+        snapshot <- manager$.context$snapshot
+        for (state in rev(workflowLineHistory(manager))) {
+            operation <- snapshot$step_provenance[[state]]$operation %||% ""
+            if (operation %in% paste0(prefix, c("_ruv", "_ruvs")))
+                return(if (!workflowNewerTable(manager, state)) snapshot$states[[state]])
+            if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
+        }
+        NULL
+    })
 }
 
 #' KIT-316: the diagnostics action of the lipidomics, metabolomics and transcriptomics routes
@@ -3701,7 +3707,8 @@ computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) 
     binding <- omicsDeclarationBindings()[[workflowActionSpec(request$operation)$omic_type]]
     parameters <- request$parameters
     head <- request$input_references$state
-    display <- tryCatch({
+    # The state and what it is read with, from the tables of the head's line; the product is saved outside that view.
+    read <- function() {
         after <- identical(parameters$stage, "after")
         source <- if (!is.null(parameters$state)) {
             getWorkflowStateReference(manager, parameters$state) %||%
@@ -3717,7 +3724,12 @@ computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) 
         } else {
             omicsRuvDiagnosticsRunInputs(binding, manager, source)
         }
-        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+        list(source = source, inputs = inputs)
+    }
+    display <- tryCatch({
+        of <- withWorkflowLineTables(manager, read) %||% cli::cli_abort(
+            "the tables behind this one are no longer open in this session", class = "workflow_execution_invalid")
+        ruvDiagnosticsActionDisplay(manager, of$source, parameters, of$inputs)
     }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
     list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }
@@ -3931,6 +3943,12 @@ writeOmicsIntegrationInput <- function(binding, manager, dir) {
 #'   as a whole legacy object.
 #' @noRd
 omicsIntegrationInputSource <- function(binding, manager) {
+    withWorkflowLineTables(manager, function() omicsIntegrationInputRead(binding, manager))
+}
+
+#' `omicsIntegrationInputSource`, over the tables of the head's line.
+#' @noRd
+omicsIntegrationInputRead <- function(binding, manager) {
     prefix <- binding$prefix
     ruvState <- paste0(prefix, "_ruv_corrected")
     normalised <- paste0(prefix, "_normalized")
@@ -3940,6 +3958,9 @@ omicsIntegrationInputSource <- function(binding, manager) {
     final <- utils::head(intersect(names(lineage), paste0(prefix, c("_correlation_filtered", "_norm_complete", "_ruv_corrected",
         "_normalized"))), 1L)
     if (!length(final) || is.null(lineage[[final]])) return(NULL)
+    # Without a stored line, a normalisation name may hold a later run's table: then no input is written.
+    if (any(vapply(intersect(names(lineage), omicNormStates(binding)), function(state) workflowNewerTable(manager, state),
+        logical(1)))) return(NULL)
     decider <- utils::head(intersect(names(lineage), c(ruvState, normalised)), 1L)
     reference <- getWorkflowStateReference(manager, final)
     object <- readWorkflowOmicsState(binding, manager, reference)
