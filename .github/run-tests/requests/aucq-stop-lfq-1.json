@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the figure repair, 3bab15437 on 71affe2e8; synthetic data",
+  "label": "aucq-stop-lfq-1",
+  "package_commit": "cd16df730744ff541081313cdb56a477ddecc352",
+  "tests": [
+    "test-zzq-stop-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
