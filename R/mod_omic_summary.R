@@ -531,8 +531,14 @@ omicSummaryNotCopiedText <- function(optional) {
             paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
             collapse = "; "))
     }, character(1))
-    sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
+    text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
+    # a filter figure that cannot be found is drawn again only by the filter itself
+    no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
+        isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found")), logical(1)))
+    if (no_figure) text <- paste(text, "To include it, apply or skip the correlation filter again on the Normalization tab,",
+        "then run the differential analysis again.")
+    text
 }
 
 #' KIT-339 (T05): the copy's part of the session summary's status line: OK, a warning with the count of files not
