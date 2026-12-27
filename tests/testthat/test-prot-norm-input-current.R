@@ -165,9 +165,9 @@ k182RunText <- function(step) paste0("this normalisation would start from a tabl
 k182QcText <- function(step) paste0("quality-control steps cannot be applied to a table that has already been ",
     "normalised. To change quality control, press \"Undo last step\" in this tab until the step before the one you want to change ",
     "is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" again.")
-k182CorrelationText <- paste0("the table in the Quality Control tab has changed since normalisation was last run (a ",
-    "step was applied or reverted), so the correlation filter would use a table that does not match it. Press \"Run ",
-    "Normalization & RUV\" again, then apply or skip the correlation filter.")
+k182CorrelationText <- paste0("the table in use is not the result of the last completed normalisation (a Quality ",
+    "Control step was applied or reverted since, or a run did not finish), so the correlation filter would use a table ",
+    "that does not match it. Press \"Run Normalization & RUV\" again, then apply or skip the correlation filter.")
 k182NoticeText <- paste("This normalisation uses your current quality-control result. The previous normalisation used",
     "an earlier table, from before your latest quality-control changes.")
 
