@@ -17,11 +17,12 @@ missingDaRefusal <- function(design, id = "tech_rep_group", summed = NULL) {
 test_that("the refusal names the runs the analysis would join, and only then", {
   emptied <- missingDaDesign(c(NA, NA, NA, NA, 1:4))
   expect_identical(missingDaRefusal(emptied), paste("Runs s1, s2, s3, s4 have no replicate number, so the runs of a group",
-    "would be analysed as one sample: give each its replicate number on the Design page or set their sample type to",
-    "pooled or QC, save the design, and run Quality Control, Normalisation and the later steps again."))
+    "would be analysed as one sample: give each its replicate number on the Design page, save the design, and run Quality Control, Normalisation and the later steps again."))
   expect_null(missingDaRefusal(missingDaDesign(1:8)))
   expect_match(missingDaRefusal(missingDaDesign(rep(NA, 8))), "Runs s1, s2, s3, s4, s5, s6, s7, s8 have no", fixed = TRUE)
-  # also where no technical-replicate column is declared: the group is still counted as one sample
+  # also where no technical-replicate column is declared: the differential analysis would test each run by itself, but
+  # the integration input still averages the runs of one `tech_rep_group`, so the refusal stays
+  expect_identical(MultiScholaR:::integrationInputBiologicalSampleColumn(emptied, NA_character_, "Run"), "tech_rep_group")
   expect_match(missingDaRefusal(emptied, id = NA_character_), "Runs s1, s2, s3, s4 have no replicate number")
 })
 
@@ -61,6 +62,7 @@ for (omic in c("lipid", "metab")) local({
     expect_match(refusal,
       sprintf("Runs %s have no replicate number", paste(design$Run, collapse = ", ")), fixed = TRUE)
     expect_match(refusal, "import your data again on the Setup & Import tab", fixed = TRUE)
+    expect_false(grepl("pooled or QC", refusal))
     config <- omicGuiConfig(if (omic == "lipid") "lipidomics" else "metabolomics")
     check <- suppressMessages(shiny::withReactiveDomain(owner, MultiScholaR:::omicDaRunCheck(fixture$bus, config$da,
       config$binding$binding, list(reference = manager$current_state), fixture$bus$contrasts_tbl,

@@ -66,26 +66,17 @@
   if (!is.null(design_group_column)) {
     design_groups <- as.character(design_matrix[[design_group_column]])
     missing_group <- is.na(design_groups) | !nzchar(trimws(design_groups))
-    if (any(missing_group) && identical(design_group_column, "replicates")) {
-      stop(
-        sprintf(
-          paste("%s: design replicate-group identity is missing for runs %s. Give each a replicate number on the Design",
-            "page, save the design, and run Quality Control again."),
-          caller,
-          paste(design_runs[missing_group], collapse = ", ")
-        ),
-        call. = FALSE
-      )
-    }
     if (any(missing_group)) {
-      stop(
-        sprintf(
-          "%s: design replicate-group identity is missing at row(s) %s.",
-          caller,
-          paste(utils::head(which(missing_group), 5L), collapse = ", ")
-        ),
-        call. = FALSE
-      )
+      # The page shows the message as it is; the function's name goes to the log only.
+      text <- if (identical(design_group_column, "replicates")) {
+        sprintf(paste("design replicate-group identity is missing for runs %s. Give each a replicate number on the",
+          "Design page, save the design, and run Quality Control again."), paste(design_runs[missing_group], collapse = ", "))
+      } else {
+        sprintf("design replicate-group identity is missing at row(s) %s.",
+          paste(utils::head(which(missing_group), 5L), collapse = ", "))
+      }
+      logger::log_error(logger::skip_formatter(paste0(caller, ": ", text)))
+      stop(text, call. = FALSE)
     }
     mapping$.qc_replicate_group <- design_groups
   }

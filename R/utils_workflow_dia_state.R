@@ -1602,6 +1602,14 @@ buildProtDesignStateCheckpoint <- function(
     actionLabel,
     validateColumnMapping = FALSE
 ) {
+  # As lipidomics and metabolomics: an imported design file without a column the save needs is refused by its name (the
+  # builder's own design has both).
+  absent <- setdiff(c("group", "replicates"), names(workflowData$design_matrix))
+  if (length(absent)) {
+    rlang::abort(sprintf(paste("Invalid proteomics design import: design_matrix.tab has no column named %s. Add it, or",
+      "save the design again in MultiScholaR and import that folder."), paste(absent, collapse = " or ")),
+      class = "omics_design_refused")
+  }
   workflowData$design_matrix <- workflowData$design_matrix |>
     dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
   # KIT-222 (owner's OD-2, OD-5): the builder's commit and the import refuse a shared number without marks or a key
