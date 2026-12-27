@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix106-line-undo",
+ "package_commit": "a778c727e19e056f92a741b8afae05938aa2fe22",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-undo.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
