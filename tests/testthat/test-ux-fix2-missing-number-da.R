@@ -57,9 +57,10 @@ for (omic in c("lipid", "metab")) local({
     expect_identical(out$status, "success")
     manager <- fixture$bus$state_manager
     refusal <- MultiScholaR:::workflowMissingNumberRefusal(manager)
-    # every number in every group is missing
+    # every number in every group is missing; the file holds only the normalised table, so the way out is a new import
     expect_match(refusal,
       sprintf("Runs %s have no replicate number", paste(design$Run, collapse = ", ")), fixed = TRUE)
+    expect_match(refusal, "import your data again on the Setup & Import tab", fixed = TRUE)
     config <- omicGuiConfig(if (omic == "lipid") "lipidomics" else "metabolomics")
     check <- suppressMessages(shiny::withReactiveDomain(owner, MultiScholaR:::omicDaRunCheck(fixture$bus, config$da,
       config$binding$binding, list(reference = manager$current_state), fixture$bus$contrasts_tbl,

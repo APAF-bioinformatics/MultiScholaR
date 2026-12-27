@@ -1341,8 +1341,10 @@ omicsDesignMissingNumberRuns <- function(design) {
 #' of a group that would be counted as one sample because their number is missing, or (transcriptomics) runs whose counts
 #' were already added together for that reason. NULL when no number that matters is missing.
 #' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `args`).
+#' @param adopted TRUE for a state loaded from a saved session that holds no imported data: the way out starts with the
+#'   import.
 #' @noRd
-omicsMissingNumberRefusal <- function(state) {
+omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
     design <- as.data.frame(state$design_matrix)
     slots <- state$slots
     if (!nrow(design) || !length(slots$sample_id) || !slots$sample_id %in% names(design)) return(NULL)
@@ -1362,10 +1364,16 @@ omicsMissingNumberRefusal <- function(state) {
     }
     runs <- omicsDesignMissingNumberRuns(design)
     if (!length(runs)) return(NULL)
-    sprintf(paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
-        "replicate number on the Design page or set their sample type to pooled or QC, save the design, and run Quality",
-        "Control, Normalisation and the later steps again."),
-        paste(runs, collapse = ", "))
+    sprintf(if (isTRUE(adopted)) {
+        paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample. This saved",
+            "session holds no imported data: import your data again on the Setup & Import tab, give each run its replicate",
+            "number on the Design page or set its sample type to pooled or QC, save the design, and run Quality Control,",
+            "Normalisation and the later steps.")
+    } else {
+        paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
+            "replicate number on the Design page or set their sample type to pooled or QC, save the design, and run Quality",
+            "Control, Normalisation and the later steps again.")
+    }, paste(runs, collapse = ", "))
 }
 
 #' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of
@@ -1373,6 +1381,7 @@ omicsMissingNumberRefusal <- function(state) {
 #' @noRd
 workflowMissingNumberRefusal <- function(manager, reference = NULL) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    name <- if (is.character(reference)) reference else manager$current_state
     state <- tryCatch(withWorkflowStateScope(manager, function() {
         if (is.character(reference)) reference <- getWorkflowStateReference(manager, reference)
         reference <- reference %||% getWorkflowStateReference(manager)
@@ -1383,7 +1392,7 @@ workflowMissingNumberRefusal <- function(manager, reference = NULL) {
         logger::log_warn(logger::skip_formatter(paste("The design in use could not be read:", conditionMessage(error))))
         NULL
     })
-    if (is.null(state)) NULL else omicsMissingNumberRefusal(state)
+    if (is.null(state)) NULL else omicsMissingNumberRefusal(state, adopted = omicNormAdopted(manager, name))
 }
 
 #' A press of Normalisation or of the differential analysis refused for want of a replicate number: said, and TRUE.
