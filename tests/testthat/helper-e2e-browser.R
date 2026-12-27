@@ -124,7 +124,7 @@ e2e_new_app_driver <- function(
   }
 
   AppDriver <- shinytest2::AppDriver
-  do.call(
+  probe_driver <- do.call(
     AppDriver$new,
     c(
       list(
@@ -146,6 +146,26 @@ e2e_new_app_driver <- function(
       list(...)
     )
   )
+  probe_driver$get_js(paste0("window.__probe=[]; new MutationObserver(function(){document.querySelectorAll(",
+    "'.shiny-notification,.modal-body').forEach(function(e){var t=e.innerText.trim(); if(t && window.__probe.indexOf(t)<0)",
+    " window.__probe.push(t);});}).observe(document.body,{childList:true,subtree:true,characterData:true}); true"))
+  probe_driver
+}
+
+e2e_probe <- function(driver, where) {
+  page <- tryCatch(driver$get_js(paste0(
+    "(function(){var o={seen:window.__probe||[], inputs:{}, outputs:{}, buttons:{}};",
+    "document.querySelectorAll('input[type=radio]:checked,select').forEach(function(e){var n=e.name||e.id;",
+    "if(/ruv/.test(n)) o.inputs[n]=e.value;});",
+    "document.querySelectorAll('.shiny-bound-output').forEach(function(e){if(/ruv|status|summary|correlation/.test(e.id)){",
+    "var t=(e.innerText||'').trim(); if(t) o.outputs[e.id]=t.slice(0,600);}});",
+    "document.querySelectorAll('button').forEach(function(e){if(/ruv|da-run|run_da|apply_corr|skip_corr/.test(e.id+' '+",
+    "(e.getAttribute('data-testid')||''))) o.buttons[e.id]=[e.innerText.trim(), e.disabled];});",
+    "return JSON.stringify(o);})()")), error = conditionMessage)
+  cat("\n#### PROBE", where, "####\n", as.character(page), "\n")
+  log <- tryCatch(as.character(unlist(driver$get_logs()$message)), error = function(e) character())
+  log <- grep("ERROR|WARN|Error|RUV|refus|correlation filter", log, value = TRUE)
+  cat(substr(utils::tail(log, 40L), 1L, 400L), sep = "\n")
 }
 
 e2e_driver_has_method <- function(driver, method) {
@@ -1798,6 +1818,7 @@ e2e_wait_for_output_text <- function(
     Sys.sleep(0.25)
   }
 
+  e2e_probe(driver, paste("output timeout", output_id))
   stop(
     sprintf("Output %s did not match %s. Last value: %s", output_id, pattern, paste(last_value, collapse = "\n")),
     call. = FALSE
@@ -2026,6 +2047,7 @@ e2e_wait_for_r6_state <- function(
     Sys.sleep(interval)
   }
 
+  e2e_probe(driver, paste("R6 timeout", state))
   testthat::fail(sprintf(
     "Timed out waiting for %s R6 state %s; last current was %s; history was [%s]",
     omic,
@@ -2175,6 +2197,7 @@ e2e_wait_for_step_status <- function(
     e2e_diag_dump(driver, "end")
   }
 
+  e2e_probe(driver, paste("status timeout", step))
   testthat::fail(sprintf(
     "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s",
     omic,

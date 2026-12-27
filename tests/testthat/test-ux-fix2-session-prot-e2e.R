@@ -145,6 +145,8 @@ library(testthat)
     ruv_tables <- file.path(paths$results_dir, "protein_qc",
       c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv", "ruv_covariates_optimization.tsv"))
     if (limpa) {
+      e2e_probe(second, "ruv_tables")
+      cat("\nPROBE files:", list.files(file.path(paths$results_dir, "protein_qc"), "ruv"), "\n")
       expect_true(all(file.exists(ruv_tables)))
       expect_match(question, "not part of the data saved .*Load it\\?")
       expect_false(grepl("come from a later analysis", question, fixed = TRUE), info = question)
