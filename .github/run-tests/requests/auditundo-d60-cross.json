@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX review round two, independent audit of options after a session load: synthetic app runs",
+  "label": "UX audit options: d60-cross",
+  "package_commit": "e4b11369ea1e5a9972b7c5e33fde1346e9bc4885",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-auddef-x-limpa-dia.R",
+    "test-e2e-auddef-x-dia-limpa.R",
+    "test-e2e-auddef-x-tmt-tmtb.R",
+    "test-e2e-auddef-x-tmtb-tmt.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX review round two, independent audit of options after a session load: synthetic app runs",
+  "label": "UX audit options: d60-prot",
+  "package_commit": "e4b11369ea1e5a9972b7c5e33fde1346e9bc4885",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-auddef-dia-all.R",
+    "test-e2e-auddef-lfq-all.R",
+    "test-e2e-auddef-tmt-all.R",
+    "test-e2e-auddef-tmtb-all.R",
+    "test-e2e-auddef-legacy-lfq.R",
+    "test-e2e-auddef-hand-dia.R",
+    "test-e2e-auddef-stay-dia.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
