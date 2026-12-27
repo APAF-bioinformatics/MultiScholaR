@@ -1,0 +1,30 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix118-final-records",
+ "package_commit": "d1f93b64067ec90b17db7421a2e4300e46aebb89",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-property.R",
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-undo.R",
+  "test-ux-fix2-record-line.R",
+  "test-ux-repeat-run-worker.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
