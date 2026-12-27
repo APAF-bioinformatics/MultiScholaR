@@ -1,0 +1,34 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix92-design-after-run",
+ "package_commit": "be1a0b991fce358463bf8e6f901270bc6b0e9327",
+ "base_commit": "4307c93a778bcea055543a6b79621ec14f4bc09b",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-kit247-design-resave.R",
+  "test-kit277-resave-carried-through.R",
+  "test-kit351-save-design-session.R",
+  "test-module-ci-lipid-design.R",
+  "test-module-ci-metab-design.R",
+  "test-kit368-builder-adopts-import.R",
+  "test-kit354-trx-reopen-removed-runs.R",
+  "test-kit222-replicate-keys.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
