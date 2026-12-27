@@ -193,6 +193,15 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
     if (is.function(state$sample_names)) state$sample_names(NULL)
     NULL
   })
+  # Proteomics' long table is held by its reference, which is not read here: one of the replaced owner is gone too.
+  if (isSavedWorkflowReference(held)) {
+    manager <- getDIAActiveManager()
+    if (!inherits(manager, "DIAStateAdapter") || !identical(held$owner, manager$.context$store$identity)) {
+      state$data_cln(NULL)
+      if (is.function(state$sample_names)) state$sample_names(NULL)
+      held <- NULL
+    }
+  }
   if (!is.null(held)) {
     if (entered) return(invisible(FALSE))
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
@@ -214,6 +223,27 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   formula <- loaded$formula %||% saved$config_list[["deAnalysisParameters"]][["formula_string"]]
   if (length(formula) == 1L && nzchar(formula)) updateFormula(formula)
   invisible(TRUE)
+}
+
+#' Whether the builder holds entries that the last saved design does not: what a session load would lose.
+#' @param saved The saved design (`omicsDesignSavedReader()`), or NULL.
+#' @noRd
+omicsDesignUnsavedEntries <- function(state, saved) {
+  design <- state$design_matrix()
+  if (!is.data.frame(design) || !"group" %in% names(design)) return(FALSE)
+  removed <- state$removed_samples()
+  contrasts <- state$contrasts()
+  if (is.null(saved)) {
+    return(any(!is.na(design$group) & design$group != "") || length(state$factors()) > 0L || NROW(contrasts) > 0L ||
+      length(removed) > 0L || length(state$renames()) > 0L)
+  }
+  pairs <- function(x) if (NROW(x)) sort(paste(x$numerator, x$denominator)) else character()
+  typed <- if (is.function(state$formula)) state$formula()
+  formula <- saved$config_list[["deAnalysisParameters"]][["formula_string"]]
+  plain <- function(x) gsub("[[:space:]]", "", x)
+  !omicsDesignSameTable(design[!design$Run %in% removed, , drop = FALSE], saved$design_matrix) ||
+    !identical(pairs(contrasts), pairs(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))) ||
+    length(typed) == 1L && nzchar(typed) && length(formula) == 1L && !identical(plain(typed), plain(formula))
 }
 
 #' Data imported while a design is held are not used by the later steps until a design is saved: said on every page, and

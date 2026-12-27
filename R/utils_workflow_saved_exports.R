@@ -532,7 +532,8 @@ resolveDIAOwnedExport <- function(manager, path) {
     checkWorkflowEntityStore(context$store)
     assertDIAExportReady(manager)
     request <- context$owned_export
-    if (is.null(request) || !file.exists(path) ||
+    # an export as a session archive has no `.rds` path: a chosen `.rds` is then another file
+    if (is.null(request$path) || !file.exists(path) ||
         !identical(request$identity, context$store$identity) ||
         !identical(request$generation, context$head$entity_id) ||
         !identical(normalizePath(path, winslash = "/"), normalizePath(request$path, winslash = "/")) ||
