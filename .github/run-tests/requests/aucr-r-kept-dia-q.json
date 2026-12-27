@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-audit of the entries repair, 913f7f44e merged into 6da51f9aa; synthetic data",
+  "label": "aucr-r-kept-dia-q",
+  "package_commit": "8778d369739aa217be207dd7d83dabe4fd3e3157",
+  "tests": [
+    "test-zzr-kept-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
