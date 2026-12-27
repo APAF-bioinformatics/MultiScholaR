@@ -8,7 +8,7 @@
 #' Said once where the record cannot name every step before the analysed table.
 #' @noRd
 reportEarlierStepsNote <- function() paste("Some earlier quality control steps are no longer recorded because they were",
-    "run again or undone after a Reset.")
+    "run again or undone.")
 
 #' The quality-control steps of the analysis record beside the report.
 #' @param source_dir The report's source directory (holds `analysis_record.json`).

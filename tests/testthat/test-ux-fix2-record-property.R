@@ -146,7 +146,7 @@ propertyOmicAct <- function(project, model, action) {
     if (!is.null(done)) model
 }
 
-# Transcriptomics' steps: the expression filter, duplicates, Finalize QC, a normalisation run, Reset, Undo, a design save.
+# Transcriptomics' steps: the expression filter, Duplicate Genes, Finalize QC, a normalisation run, Reset, Undo, a design save.
 propertyTrxAct <- function(project, model, action) {
     owner <- project$owner
     data <- project$data
@@ -160,6 +160,11 @@ propertyTrxAct <- function(project, model, action) {
     done <- switch(action,
         E = if (at %in% before_run) {
             lineQuiet(runTrxReferenceExpressionFilter(owner, list()))
+            add(input)
+        },
+        D = if (at %in% before_run) {
+            lineQuiet(runWorkflowOmicsReferenceStep(owner,
+                omicsDuplicateResolutionStep(transcriptomicsDeclarationBinding), list()))
             add(input)
         },
         F = if (at %in% before_run) {
@@ -228,7 +233,7 @@ propertyTree <- function(project, model, alphabet, depth, done, seen) {
 
 propertyAlphabets <- list(lipidomics = c("I", "J", "D", "F", "N", "R", "Q", "C", "S", "Z", "U", "X"),
     metabolomics = c("I", "J", "D", "F", "N", "R", "Q", "C", "S", "Z", "U", "X"),
-    transcriptomics = c("E", "F", "T", "Z", "U", "X"))
+    transcriptomics = c("E", "D", "F", "T", "Z", "U", "X"))
 
 propertySequences <- function(letters_drawn, drawn, length_drawn) {
     withr::with_seed(20261227L, lapply(seq_len(drawn), function(i) sample(letters_drawn, length_drawn, replace = TRUE)))
@@ -238,10 +243,13 @@ propertySequences <- function(letters_drawn, drawn, length_drawn) {
 # step pressed again and undone without a Reset (duplicates, intensity filter, duplicates, intensity filter, Undo).
 propertyNamed <- list(
     lipidomics = c("D I D F N R C A Z D F D F N S A", "I J D D F F N Q C Z N R C Z N S", "D F N R S A Z I D I N S U U U N C",
-        "I F N R C U U Z D F N S A X D F N C A", "D F N C Z F N C U U U U U N S", "D I D I U N C A", "D I D I U F N S A"),
+        "I F N R C U U Z D F N S A X D F N C A", "D F N C Z F N C U U U U U N S", "D I D I U N C A", "D I D I U F N S A",
+        "D F D U N C A", "D I D I D D I U F N S A"),
     metabolomics = c("D I D F N R C A Z D F D F N S A", "I J D D F F N Q C Z N R C Z N S", "D F N R S A Z I D I N S U U U N C",
-        "D I D I U N C A", "D I D I U F N S A"),
-    transcriptomics = c("T Z E F E F T", "E E F T Z F T U U T", "T Z E F U U T X E F T"))
+        "D I D I U N C A", "D I D I U F N S A",
+        "D F D U N C A", "D I D I D D I U F N S A"),
+    transcriptomics = c("T Z E F E F T", "E E F T Z F T U U T", "T Z E F U U T X E F T",
+        "D F D U T", "E F D F T Z D T U"))
 
 propertyDepth <- suppressWarnings(as.integer(Sys.getenv("MSR_LINE_PROPERTY_DEPTH")))
 propertyOmic <- Sys.getenv("MSR_LINE_PROPERTY_OMIC")
