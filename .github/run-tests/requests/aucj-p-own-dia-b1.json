@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the session repairs, 7a2a2c463 on 71affe2e8; synthetic data",
+  "label": "aucj-p-own-dia-b1",
+  "package_commit": "1dc513efae8db7899cd52a7a8a583c135d2bd295",
+  "tests": [
+    "test-zzp-own-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
