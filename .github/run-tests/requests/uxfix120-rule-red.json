@@ -1,0 +1,26 @@
+{
+  "requested_by": "Reports: the record after a Reset",
+  "label": "uxfix120-rule-red",
+  "package_commit": "4210981ae2d4e593826642ad4f7c69d8c495958c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-record-property.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

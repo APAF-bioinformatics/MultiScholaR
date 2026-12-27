@@ -1,0 +1,33 @@
+{
+  "requested_by": "Reports: the record after a Reset",
+  "label": "uxfix121-rule",
+  "package_commit": "30b9006a04caa0218b257557abec8f7f200fb644",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-record-property.R",
+    "test-ux-fix2-record-routes.R",
+    "test-ux-fix2-record-undo.R",
+    "test-ux-fix2-record-line.R",
+    "test-ux-repeat-run-worker.R",
+    "test-ux-fix2-report-sentences.R",
+    "test-kit264-workflow.R",
+    "test-workflow-trx-norm.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
