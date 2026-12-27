@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the entries repair, 291ed7770 merged with 14666323d; synthetic data",
+  "label": "aucr-r-loaded-lfq-m",
+  "package_commit": "240e765c0f636b729f73fe270492d22738f138d4",
+  "tests": [
+    "test-zzr-loaded-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
