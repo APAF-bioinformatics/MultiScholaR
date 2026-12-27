@@ -497,3 +497,25 @@ test_that("label-free: Undo after a Reset and a second run goes back one step at
     snapshot <- owner$.context$snapshot
     expect_identical(setdiff(names(snapshot$step_provenance), history), character())
 })
+
+# KNOWN, not repaired here: step settings are kept by state name. After a second run that skips the filter, Undo past the
+# whole second run reaches the first run's filtered table, and the record gives the second run's settings for the steps
+# before the filter. This test states that behaviour; it is to be turned round when settings are kept by table.
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(sprintf("KNOWN %s: Undo back to an earlier run's filtered table records the later run's standards", omic), {
+        skip_if_not(workflowOwnerCapable())
+        project <- lineProject(omic)
+        prefix <- project$prefix
+        standards <- function() lineSteps(project$owner)[[paste0(prefix, "_itsd_norm")]]$parameters
+        lineRun(project, lineSettings(ruv = FALSE))
+        first <- standards()
+        lineReset(project)
+        lineRun(project, lineSettings(ruv = FALSE, itsd = "hand", correlation = FALSE))
+        second <- standards()
+        expect_false(identical(first, second))
+        while (!identical(project$owner$current_state, paste0(prefix, "_correlation_filtered")) &&
+            !is.null(lineUndo(project$owner, omic))) NULL
+        expect_identical(project$owner$current_state, paste0(prefix, "_correlation_filtered"))
+        expect_identical(standards(), second)
+    })
+}
