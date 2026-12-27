@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux fix2 session entries: entry journeys after the question wording and a test expectation; synthetic data",
+  "label": "ux2ent-app3",
+  "package_commit": "503fd502c0cd51b6c1efc390e0b647053d4662a8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-lipid.R",
+    "test-e2e-ux-fix2-session-entries-metab.R",
+    "test-e2e-ux-fix2-session-entries-prot.R",
+    "test-e2e-ux-fix2-session-entries-rna.R",
+    "test-ux-fix2-session-nits.R",
+    "test-omic-da-module.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
