@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of copy-aside, eedc4fee2; synthetic data",
+  "label": "aucj-a-edges-rna",
+  "package_commit": "9044cfb729792507189a571090650ebaa74dff95",
+  "tests": [
+    "test-zza-edges-rna.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
