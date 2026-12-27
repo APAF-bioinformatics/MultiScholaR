@@ -286,7 +286,7 @@
         e2e_set_input_and_idle(driver, app$input("import", "lipid_id_col_custom"), "LipidName")
       }
       e2e_set_input_and_idle(driver, app$input("import", "sample_cols_pattern"),
-        if (identical(samples, "all")) "^(WT|KO)_[123]$" else "^(WT|KO)_[12]$")
+        if (identical(samples, "all")) "^(WT|KO)_[123]$" else "^(WT_[123]|KO_[12])$")
     } else if (identical(samples, "fewer")) {
       driver$get_js(sprintf("document.querySelector('#' + %s + ' input[value=\"KO_3\"]').click(); true",
         jsonlite::toJSON(app$input("import", "sample_tick"), auto_unbox = TRUE)))
