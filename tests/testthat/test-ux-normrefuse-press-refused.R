@@ -827,3 +827,62 @@ test_that("a background task that dies is reported as ended", {
     shiny::withReactiveDomain(session, backgroundTaskPromise(task))
     expect_identical(sent, list(TRUE, FALSE))
 })
+
+# The server's idle that ends a hold may be an unrelated one, just after the click: the step it starts then keeps the
+# button held. The unrelated idle is made on the page, so that it falls in the same place every time.
+test_that("an unrelated idle just after the click does not give the button back while its step starts or runs", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        sprintf("desktop <- %s", paste(deparse(desktopShellScript()), collapse = "\n")),
+        "button <- function(id) shiny::actionButton(id, id)",
+        "ids <- c('copy_to_publication', 'generate_report', 'save_results')",
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(desktop)),",
+        "  shiny::tags$script(shiny::HTML(script))), lapply(c(ids, 'other'), button),",
+        "  lapply(paste0(ids, '_n'), shiny::textOutput))",
+        "server <- function(input, output, session) {",
+        "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
+        "  say <- function(running) session$sendCustomMessage('msr-step', list(id = 'polled', running = running))",
+        "  # A worker step: the application is idle between its polls.",
+        "  step <- shiny::reactiveVal(NULL)",
+        "  shiny::observeEvent(input$copy_to_publication, { Sys.sleep(0.2); say(TRUE); step(Sys.time() + 4) })",
+        "  shiny::observe({",
+        "    end <- step()",
+        "    if (is.null(end)) return()",
+        "    if (Sys.time() < end) return(shiny::invalidateLater(200, session))",
+        "    say(FALSE); step(NULL)",
+        "  })",
+        "  # A step in the application's own process, started only after other work is done.",
+        "  shiny::observeEvent(input$other, Sys.sleep(1))",
+        "  shiny::observeEvent(input$generate_report, Sys.sleep(3))",
+        "  shiny::observeEvent(input$save_results, NULL) # starts nothing",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-unrelated-idle", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('save_results_n').textContent === '0'", timeout = 20000)
+    app$wait_for_js("!document.documentElement.classList.contains('shiny-busy')", timeout = 20000)
+    count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
+    held <- function(id) app$get_js(sprintf("document.getElementById('%s').classList.contains('msr-pressed')", id))
+    press <- function(id) app$run_js(sprintf("document.getElementById('%s').click(); true", id))
+    pressBeforeIdle <- function(id, first = "") app$run_js(sprintf(paste0("%s document.getElementById('%s').click();",
+        "jQuery(document).trigger('shiny:busy'); jQuery(document).trigger('shiny:idle'); true"), first, id))
+    free <- function(id, timeout) app$wait_for_js(
+        sprintf("!document.getElementById('%s').classList.contains('msr-pressed')", id), timeout = timeout)
+
+    for (case in list(list(id = "copy_to_publication", first = ""),
+            list(id = "generate_report", first = "document.getElementById('other').click();"))) {
+        pressBeforeIdle(case$id, case$first)
+        Sys.sleep(1.8)
+        expect_true(held(case$id), label = paste("held while the step of", case$id, "runs"))
+        press(case$id)
+        free(case$id, 20000)
+        Sys.sleep(1)
+        expect_identical(count(case$id), 1L, label = paste("actions of", case$id))
+    }
+    pressBeforeIdle("save_results")
+    free("save_results", 5000)
+    expect_identical(count("save_results"), 1L)
+})
