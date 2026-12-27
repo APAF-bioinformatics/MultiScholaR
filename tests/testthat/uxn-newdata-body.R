@@ -350,3 +350,6 @@ uxn_journey <- function(family, tag) {
     }
   })
 }
+
+# 6fec0c6c asks no start-again question.
+if (!exists("e2e_answer_start_again")) e2e_answer_start_again <- function(driver, ...) invisible(FALSE)
