@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session entries, correction round after the audit; synthetic data",
+  "label": "ux2ent7-rds",
+  "package_commit": "913f7f44ef2db3c20d9d4c87533ffa46f1bbe7cf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
