@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the kept steps (B2): synthetic app runs",
+  "label": "UX undo audit: r50-m-backold",
+  "package_commit": "d62fb4ff07db000669a67d60b816fc50f7a71eab",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "metab_lc",
+        "line-P,m.cyclicloess+d.groups_all_features.1,D,R,m.quantile+d.groups_all_features.2+q.skip,U.6,G-P,m.cyclicloess+d.groups_all_features.1,G-panel-wide-dups-at.6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/r50-m-backold"
+      },
+      "out": "ux-out/r50-m-backold",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
