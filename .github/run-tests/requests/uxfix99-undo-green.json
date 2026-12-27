@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix99-undo-green",
+ "package_commit": "c0bcffaa08900e1afc6ea8fdcdb7988e3b8cc66e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-undo.R",
+  "test-ux-fix2-record-property.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
