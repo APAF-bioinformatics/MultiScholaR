@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux fix2: find why the metabolomics RUV export wait stops; repeated journey, synthetic data",
+  "label": "ux2probe1-testers",
+  "package_commit": "b74ec44576c410b6d99bfb678eabe360adebb364",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ruv-stop-probe-01.R",
+    "test-e2e-ruv-stop-probe-02.R",
+    "test-e2e-ruv-stop-probe-03.R",
+    "test-e2e-ruv-stop-probe-04.R",
+    "test-e2e-ruv-stop-probe-05.R",
+    "test-e2e-ruv-stop-probe-06.R",
+    "test-e2e-ruv-stop-probe-07.R",
+    "test-e2e-ruv-stop-probe-08.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
