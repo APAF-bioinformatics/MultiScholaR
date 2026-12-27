@@ -1,0 +1,37 @@
+{
+ "requested_by": "test corrections lane: ux-fix2-test-corrections-a-1228 after the reader repair; per-test passed counts against 6da51f9a",
+ "label": "testcorr A-2: split record files, readers and record tests against 6da51f9a",
+ "package_commit": "e30edf37a5f48f651e55d6cb9abb68b5124293a0",
+ "base_commit": "6da51f9aabb428e1069efebb0bb8d9ac2f84cf94",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-record.R",
+  "test-integration-record-replay.R",
+  "test-integration-record-report.R",
+  "test-integration-record-page.R",
+  "test-integration-record-mofa.R",
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-line-metab.R",
+  "test-ux-fix2-record-line-prot-trx.R",
+  "test-ux-fix2-record-line-diagnostics.R",
+  "test-ux-fix2-record-property.R",
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-stored.R",
+  "test-ux-fix2-record-undo.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 14,
+ "file_timeout_minutes": 200,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
