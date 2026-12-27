@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r18-l-x2-c9",
+  "package_commit": "89ff10a854a5e6d94174ac80f17eba83bc16d914",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "lipid_canonical",
+        "line-m.cyclicloess+d.none,D,R,m.cyclicloess+d.groups_all_features.1,D,X,Q,m.cyclicloess+d.none+q.skip,D-X,Q,m.cyclicloess+d.none+q.skip-panel-wide-at.c9bf063da2cdd65799d9d1245a5c6415ee55e6f7"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/l-x2-c9"
+      },
+      "out": "ux-out/l-x2-c9",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
