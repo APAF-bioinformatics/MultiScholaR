@@ -1,0 +1,26 @@
+{
+  "requested_by": "Reports: the record after a Reset",
+  "label": "uxfix130-e16-probe-after",
+  "package_commit": "df2004ce65702b655af8c6da96b7b17845ea22f3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-e16-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
