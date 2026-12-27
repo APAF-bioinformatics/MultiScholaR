@@ -1096,7 +1096,7 @@ runProtNormApplyCorrelationObserver <- function(
     handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     settleNormFailedSteps(workflowData, at_press, "correlation")
-    if (!finished) settleProtNormStoppedFilter(workflowData, normData, at_press)
+    if (!finished) settleProtNormStoppedFilter(workflowData, normData, output, at_press)
   }
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
   runner <- workflowOmicsManagedActions("proteomics")
@@ -1213,16 +1213,20 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
 
 #' A correlation filter or Skip that stopped after the table had moved: the tab's last result was made from another
 #' table, so the step is to be done again (RUV-III covariates and the export refuse with their own texts) and the
-#' Normalisation mark is not done.
+#' Normalisation mark is not done. The tab's summaries no longer describe the earlier filter (DRAFT wording).
+#' @param output The tab's outputs.
 #' @param before `normRunStartState()` of the press.
 #' @noRd
-settleProtNormStoppedFilter <- function(workflowData, normData, before) {
+settleProtNormStoppedFilter <- function(workflowData, normData, output, before) {
   table <- normTableInUse(shiny::isolate(workflowData$state_manager))
   if (is.null(table) || identical(table, before$table)) return(invisible(NULL))
   normData$correlation_filtering_complete <- FALSE
   status <- shiny::isolate(workflowData$tab_status)
   status$normalization <- "pending"
   workflowData$tab_status <- status
+  output$correlation_filter_summary <- shiny::renderText("The correlation filter did not finish. Apply or skip it again.")
+  if (identical(shiny::isolate(workflowData$state_manager)$workflow_type, "DIA_LIMPA"))
+    output$ruv_covariates_summary <- shiny::renderText("")
   invisible(NULL)
 }
 
@@ -1256,7 +1260,7 @@ runProtNormSkipCorrelationObserver <- function(
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     if (completed) return(invisible(NULL))
     settleNormFailedSteps(workflowData, at_press, "correlation")
-    settleProtNormStoppedFilter(workflowData, normData, at_press)
+    settleProtNormStoppedFilter(workflowData, normData, output, at_press)
   }
   value <- tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
     rebuild <<- protNormLimpaRebuildAtCorrelation(workflowData$state_manager)
