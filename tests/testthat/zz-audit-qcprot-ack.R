@@ -17,7 +17,7 @@ if (a[[1]] == "base") {
 }
 cat("tree", tree, system2("git", c("-C", tree, "rev-parse", "HEAD"), stdout = TRUE), "\n")
 code <- paste0("library(testthat); library(MultiScholaR); cat('package from', find.package('MultiScholaR'), '\\n');",
-  "setwd('", tree, "'); r <- testthat::test_local('.', filter = 'e2e-audit-ack', load_package = 'installed', stop_on_failure = FALSE, reporter = 'summary');",
+  "setwd('", tree, "'); r <- testthat::test_local('.', filter = 'e2e-audit-", if (a[[1]] == "head2") "ack2" else "ack$", "', load_package = 'installed', stop_on_failure = FALSE, reporter = 'summary');",
   "print(as.data.frame(r)[c('test', 'nb', 'failed', 'skipped', 'error')])")
 file <- tempfile(fileext = ".R"); writeLines(code, file)
 quit(status = system2("Rscript", file, env = env))
