@@ -1,0 +1,28 @@
+{
+  "requested_by": "audit: run after a Design save, watched; one order repeated because the browser did not start",
+  "label": "audit-later-round3-order-b",
+  "package_commit": "970e50e78fb000586ca16fbd6a6173c8689ca18a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-auj-p1.R",
+    "test-audit-auj-q1.R",
+    "test-audit-auj-q2.R",
+    "test-audit-auj-q3.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
