@@ -33,12 +33,12 @@ mod_omic_qc_samples_ui <- function(id, config) {
                 "brings them back. This also brings back samples removed earlier."),
             shiny::uiOutput(ns("group_warning")))),
         shiny::column(8, omicQcCardUi(ns,
-            shiny::verbatimTextOutput(ns("sample_results")),
             shiny::uiOutput(ns("flag_notice")),
             DT::DTOutput(ns("sample_table")),
             shiny::br(),
             shiny::div(id = ns("heatmap_box"), style = "display: none;", shinyjqui::jqui_resizable(
-                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")))))))
+                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")),
+            details = shiny::verbatimTextOutput(ns("sample_results"))))))
 }
 
 #' The sample quality sub-tab's server.
@@ -102,6 +102,7 @@ omicQcSamplesResultText <- function(removed, remaining) {
 #' @noRd
 registerOmicQcSamples <- function(input, output, session, workflow_data, omic_type, config) {
     output$sample_results <- shiny::renderText("")
+    omicQcKeepHidden(output, "sample_results")
     binding <- config$binding$binding
     working <- "omic_samples_removing"
     shown <- shiny::reactiveVal(NULL)
@@ -148,7 +149,10 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             return(omicQcCardHead(if (is.null(made)) "Samples removed" else sprintf("Samples removed: %d, %d kept",
                 length(made$removed), length(made$remaining)),
                 c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
-                    "Revert brings them back.")))
+                    if (is.null(made)) "Revert brings them back." else paste0("One press of Revert brings back: ",
+                        paste(made$removed, collapse = ", "), ".",
+                        if (sum(history() == paste0(binding$prefix, "_samples_removed")) > 1L)
+                            " Samples removed before that stay out until you press Revert again."))))
         }
         line <- omicQcUndone(undone(), history())
         if (!is.null(line)) return(omicQcCardHead("Undone. The removed samples are back.", line))
