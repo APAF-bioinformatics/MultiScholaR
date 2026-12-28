@@ -1,0 +1,36 @@
+{
+ "requested_by": "layout Home lane: browser checks and screenshots of Home after merging ux-layout-1228 e4bdfdd68 and unescaping the overview style",
+ "label": "layhome6-067b7a72",
+ "package_commit": "067b7a72d40c0801510b385ff216ff1cbb1f0c91",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-home.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
