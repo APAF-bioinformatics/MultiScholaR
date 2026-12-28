@@ -395,7 +395,7 @@ omicSummaryOfferSetAside <- function(session, copied, files, action) {
             if (identical(action, "report")) "makes the report" else "copies your results")),
         shiny::tags$pre(style = "max-height: 300px; overflow: auto; white-space: pre-wrap;",
             paste(files, collapse = "\n")),
-        footer = shiny::tagList(shiny::actionButton(session$ns("set_aside_cancel"), "Cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("set_aside_cancel"), "Cancel", class = "msr-cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
             paste("Move", if (length(files) == 1L) "this file" else "these files",
                 if (identical(action, "report")) "and make the report" else "and copy"),
             class = "btn-primary")),
