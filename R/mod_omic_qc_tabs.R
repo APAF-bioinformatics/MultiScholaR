@@ -687,8 +687,10 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         shinyjs::toggleClass(id = "detect_duplicates-slot", class = "omic-main", condition = is.null(found) && !done())
         shinyjs::toggleClass(id = "resolve_duplicates-slot", class = "omic-main", condition = isTRUE(total > 0))
     })
+    found <- shiny::reactive(omicQcDuplicatesFound(searched(), history()))
     output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
-        "Press Detect Duplicates to look first. Resolve Duplicates changes nothing if no ID occurs twice.",
+        if (is.null(found())) "Press Detect Duplicates to look first. Resolve Duplicates changes nothing if no ID occurs twice."
+            else paste(found(), "Press Resolve Duplicates."),
         !is.null(workflow_data$state_manager), !is.null(failure())))
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
@@ -704,6 +706,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         if (done()) return(omicQcCardHead(sprintf("%s done", title), "The counts are shown after a run in this session."))
         line <- omicQcUndone(undone(), history())
         if (!is.null(line)) return(omicQcCardHead("Undone. Press Resolve Duplicates to run this step again.", line))
+        if (!is.null(found())) return(omicQcCardHead(found(), "Press Resolve Duplicates."))
         found <- duplicates()
         if (!is.null(found) && !sum(vapply(found, function(x) if (is.null(x)) 0L else nrow(x), integer(1)))) {
             return(omicQcCardHead(sprintf("All %s IDs are unique. Nothing to resolve.", binding$feature_noun)))

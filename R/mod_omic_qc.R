@@ -209,6 +209,17 @@ omicQcFinishHolds <- function(workflow_data, history, prefix) {
     paste0(prefix, "_qc_complete") %in% history && !identical(workflow_data$tab_status[["quality_control"]], "pending")
 }
 
+#' What a duplicate search found that still holds: "4 IDs occur more than once.", or NULL (no search, none found, or
+#' the table has changed since).
+#' @param searched The search as `omicQcShared(..., "duplicates")` keeps it. @param history The history now.
+#' @noRd
+omicQcDuplicatesFound <- function(searched, history) {
+    n <- searched$total
+    if (length(n) == 1L && n > 0L && identical(searched$history, history)) {
+        sprintf("%d %s more than once.", as.integer(n), if (n == 1L) "ID occurs" else "IDs occur")
+    }
+}
+
 #' The quality-control tabs of an omic with what each saves and what its main button is called.
 #' @return A data frame: `title`, `component`, `state` (the state name its step saves, or NA), `button`, `filter`
 #'   (TRUE for the recommended steps).
@@ -234,9 +245,10 @@ omicQcPageSteps <- function(config) {
 #' quality control is finished.
 #' @param steps `omicQcPageSteps()`. @param history State names. @param finished Whether quality control is finished.
 #' @param nothing Components whose search found nothing to do.
+#' @param first A component that is to be done before anything else, or NULL.
 #' @return `steps` with `status`, and the attribute `now` (row number, or NA).
 #' @noRd
-omicQcStepList <- function(steps, history, finished = FALSE, nothing = character()) {
+omicQcStepList <- function(steps, history, finished = FALSE, nothing = character(), first = NULL) {
     done <- !is.na(steps$state) & steps$state %in% history
     last <- nrow(steps)
     finished <- finished || done[[last]]
@@ -250,6 +262,7 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
     } else {
         open <- which(wanted & !done & seq_len(last) > applied)
         now <- if (length(open)) open[[1L]] else last
+        if (length(first)) now <- match(first, steps$component)
         status[wanted & !done & seq_len(last) < applied] <- "not_done"
         status[[last]] <- "needed"
         status[[now]] <- "now"
@@ -264,8 +277,10 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
 #' @param list `omicQcStepList()`. @param open The open tab's title. @param running Whether a step of this page runs.
 #' @param box The label of a number box that holds an entry the filter refuses, or NULL.
 #' @param failed Whether the open tab's step failed on the present table.
+#' @param found `omicQcDuplicatesFound()`. @param none Whether a search that still holds found no duplicate.
 #' @noRd
-omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, failed = FALSE) {
+omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, failed = FALSE, found = NULL,
+    none = FALSE) {
     at <- match(open %||% list$title[[1L]], list$title, nomatch = 1L)
     now <- attr(list, "now")
     value <- function(state, step, ...) c(base::list(state = state, button = list$button[[step]]),
@@ -276,15 +291,26 @@ omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, f
     # a refused removal is mended by another choice of samples, so its sentence names Remove, not Check Samples
     if (failed) return(value("refused", at, variant = if (component == "omic_qc_samples") "removal" else "failed"))
     if (is.na(now)) return(value("done", nrow(list)))
-    # A step that only shows something, has nothing to do, or is applied leads on to the step the list marks.
-    # RNA's Duplicate Genes sentence names the Expression Filter, so it stands only while that filter is not applied.
+    # What the app knows about duplicate IDs: on their own tab, the search or the resolution is named until it is done.
     filtered <- any(list$component == "trx_qc_filter" & list$status == "done")
-    if (list$status[[at]] == "done" || component %in% c("omic_qc_itsd", "omic_qc_samples", "trx_qc_compare") ||
-        (component == "omic_qc_duplicates" && filtered) ||
-        (component == "omic_qc_duplicates" && list$status[[at]] == "optional" && list$filter[[at]])) {
-        return(if (now == 1L) value("ready", 1L) else value("done", now - 1L))
+    duplicates <- match("omic_qc_duplicates", list$component)
+    if (!is.na(duplicates) && list$status[[duplicates]] != "done" && (!filtered || !is.null(found)) && !none &&
+        (component == "omic_qc_duplicates" || (!is.null(found) && now == duplicates))) {
+        button <- if (is.null(found)) "Detect Duplicates" else "Resolve Duplicates"
+        return(c(base::list(state = "ready", button = button, step = list$title[[duplicates]],
+            variant = if (is.null(found)) "detect" else "found", from = list$title[[at]]),
+            if (!is.null(found)) base::list(found = found)))
+    }
+    # A step that only shows something, has nothing to do, or is applied leads on to the step the list marks.
+    if (list$status[[at]] == "done" || component %in% c("omic_qc_itsd", "omic_qc_samples", "trx_qc_compare",
+        "omic_qc_duplicates")) {
+        # the step the list marks is elsewhere: the next line has a button that goes there
+        return(if (now == 1L) value("ready", 1L, from = list$title[[at]]) else value("done", now - 1L))
     }
     if (component == "omic_qc_intensity" && !is.null(box)) return(value("refused", at, box = box))
+    # RNA's sentence about duplicate genes stands only while the app does not know whether there are any
+    known <- !is.na(duplicates) && (none || list$status[[duplicates]] == "done")
+    if (known && any(list$component == "trx_qc_filter")) return(value("ready", at, searched = TRUE))
     value("ready", at)
 }
 
@@ -496,8 +522,11 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
         saved <- history()
         if (!omicQcFinishHolds(workflow_data, saved, prefix)) saved <- setdiff(saved, paste0(prefix, "_qc_complete"))
+        # RNA resolves duplicate genes before the Expression Filter, so duplicates found are the step to do
+        first <- if (!is.null(omicQcDuplicatesFound(found, history())) && "trx_qc_filter" %in% steps$component &&
+            !any(endsWith(history(), "_expression_filtered"))) "omic_qc_duplicates"
         omicQcStepList(steps, saved, identical(workflow_data$tab_status[["quality_control"]], "complete"),
-            if (none) "omic_qc_duplicates")
+            if (none) "omic_qc_duplicates", first)
     })
     # a new import starts with nothing failed and nothing searched, though its saved steps have the same names
     shiny::observeEvent(workflow_data$analysis_restart, {
@@ -518,7 +547,10 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
             omicQcIntensityBoxProblem(workflow_data, config, session$input[["intensity-min_values_per_group"]],
                 session$input[["intensity-min_groups"]])$box
         }
-        omicQcPageValue(list, open, has_data, running, box, !is.null(omicQcFailureOf(failed(), open, history())))
+        found <- searched()
+        none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
+        omicQcPageValue(list, open, has_data, running, box, !is.null(omicQcFailureOf(failed(), open, history())),
+            omicQcDuplicatesFound(found, history()), none)
     })
     shiny::observe(setOmicPageState(workflow_data, "quality_control", page()))
     shiny::observeEvent(workflow_data$omic_page_go, {
