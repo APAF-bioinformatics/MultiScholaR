@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-lock-green",
+  "package_commit": "b41b1678b11901f986e300682f457b2265a1d4f5",
+  "base_commit": "none",
+  "tests": [
+    "test-e2e-ux-layout-import-reread.R",
+    "test-e2e-ux-fix2-session-entries-cols-lipid.R",
+    "test-e2e-ux-fix2-session-entries-cols-metab.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
