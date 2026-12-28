@@ -139,9 +139,9 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     expect_false(emptied$off)
     e2e_wait_for_idle(driver, timeout = 120000L)
     expect_true(.uxu_state(driver, button, report)$disabled)
-    why <- e2e_read_until(function() .uxu_why(driver, button), "search results", 60000L)
+    why <- e2e_read_until(function() .uxu_why(driver, button), "results file", 60000L)
     cat("\nUXU reason after the box was emptied:", why, "\n")
-    expect_match(why, "search results", fixed = TRUE)
+    expect_match(why, "results file", fixed = TRUE)
   })
 })
 
