@@ -1,0 +1,40 @@
+{
+ "requested_by": "ux layout, out of date after a filter is applied again; synthetic data",
+ "label": "layout-outdated-9db990d9",
+ "package_commit": "9db990d99a4e50b28d76a91bf7bff7f1b3e3d850",
+ "base_commit": "265095947b15c43ad00d22c6aeecf84080390c20",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-unsaved-load.R",
+  "test-ux-layout-unsaved-reset.R",
+  "test-e2e-ux-fix2-loaded-threshold.R",
+  "test-ux-layout-outdated.R",
+  "test-ux-layout-comparisons-done.R",
+  "test-ux-layout-da-page.R",
+  "test-page-frame.R",
+  "test-page-frame-browser.R",
+  "test-prot-07b-da-handlers-compat.R",
+  "test-e2e-ux-layout-loaded-results.R",
+  "test-e2e-ux-layout-da-page.R",
+  "test-ux-layout-messages.R",
+  "test-workflow-saved-da.R",
+  "test-ux-layout-running.R"
+ ],
+ "shards": 13,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
