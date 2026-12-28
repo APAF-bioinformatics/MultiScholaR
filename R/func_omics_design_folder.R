@@ -111,3 +111,23 @@ noteOmicsDesignOtherFolderData <- function(importPath, sourceDir, notify = shiny
         type = "warning", duration = NULL, id = "design_folder_data")
     invisible(NULL)
 }
+
+#' Say under the folder box of "Import Existing Design" that no folder is chosen. Nothing else changes.
+#' @param session The design module's.
+#' @noRd
+showOmicsDesignNoFolder <- function(session) {
+    clearOmicsDesignNoFolder(session)
+    # DRAFT wording for the owner.
+    shiny::insertUI(paste0("#", session$ns("import_dir_problem")), "beforeEnd", immediate = TRUE, session = session,
+        ui = shiny::div(class = "alert alert-danger", role = "alert", paste("No folder is chosen. Choose the folder",
+            "that holds your design file, then press Import.")))
+    invisible(NULL)
+}
+
+#' Take that line away again.
+#' @noRd
+clearOmicsDesignNoFolder <- function(session) {
+    shiny::removeUI(paste0("#", session$ns("import_dir_problem"), " > *"), multiple = TRUE, immediate = TRUE,
+        session = session)
+    invisible(NULL)
+}

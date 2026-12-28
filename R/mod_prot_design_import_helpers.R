@@ -857,6 +857,9 @@ registerProtDesignImportModalShell <- function(
     })
   }
 
+  shiny::observeEvent(list(input$import_dir, input$import_dir_typed, input$import_dir_text),
+    clearOmicsDesignNoFolder(session), ignoreInit = TRUE)
+
   shiny::observeEvent(input$show_import_modal, {
     importFastaPath(NULL)
 
@@ -899,6 +902,7 @@ registerProtDesignImportModalShell <- function(
       title = "Import Existing Design Matrix",
       shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
+      shiny::div(id = ns("import_dir_problem")),
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),
       # KIT-387 (DRAFT)
@@ -989,6 +993,7 @@ registerProtDesignImportConfirmationObserver <- function(
   observeEventFn(input$confirm_import, {
     if (workflowPressRefused()) return(invisible(NULL))
     importPath <- if (is_test_mode()) {
+      if (length(input$import_dir_text) == 0L || identical(input$import_dir_text, "")) showOmicsDesignNoFolder(session)
       reqFn(input$import_dir_text)
       input$import_dir_text
     } else if (!is.null(importDirState)) {
@@ -998,6 +1003,7 @@ registerProtDesignImportConfirmationObserver <- function(
         importDirState$path, "dir", NULL, session, "import_dir_typed"))) return(invisible(NULL))
       val <- importDirState$path()
       if (is.null(val) && !is.null(input$import_dir)) val <- parseDirPathFn(resolvedVolumes, input$import_dir)
+      if (length(val) == 0L || identical(as.character(val), "")) showOmicsDesignNoFolder(session)
       reqFn(val)
       val
     } else {

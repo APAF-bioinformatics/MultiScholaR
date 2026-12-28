@@ -503,6 +503,7 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode(), d
         # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
         shiny::p("Choose the folder with your design file (design_matrix.tab, or another design*.tab file you will then pick); contrast_strings.tab is optional. The design is applied to the data you have already imported. A folder saved earlier by MultiScholaR, with assay_manifest.txt and the data_cln_*.tab files, is restored as it was saved."),
         dirChooser,
+        shiny::div(id = ns("import_dir_problem")),
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
             shiny::actionButton(ns("confirm_import"), "Import", class = "btn-primary"), design, "import_confirm")))
@@ -542,6 +543,8 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
     shiny::observeEvent(input$show_import_modal, {
         shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode, dirValue = dirState$path() %||% ""))
     })
+    shiny::observeEvent(list(input$import_dir, input$import_dir_typed), clearOmicsDesignNoFolder(session),
+        ignoreInit = TRUE)
     output$import_dir_path <- shiny::renderText({
         if (testMode) shiny::req(input$import_dir) else shiny::req(importDir())
         importDir()
@@ -550,8 +553,10 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
     shiny::observeEvent(input$confirm_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
-        if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
-        importPath <- importDir()
+        if (!testMode && !isTRUE(syncTypedDir())) return(invisible(NULL))
+        importPath <- if (testMode) input$import_dir else importDir()
+        if (length(importPath) == 0L || identical(importPath, "")) return(showOmicsDesignNoFolder(session))
+        if (testMode) importPath <- importDir()
         shiny::req(importPath)
         askBeforeForeign(importPath, function() runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger,
             config, designImported = design_imported))

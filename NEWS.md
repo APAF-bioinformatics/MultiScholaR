@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Setup window: Continue with an empty experiment label or folder now says so under that box. Design page: "Import Existing Design" pressed without a folder now says that no folder is chosen.
 * Design page: "Import Existing Design" from a folder that is not the project's own now says that the project's data are now that folder's data, and names the folder.
 * DRAFT WORDING FOR THE OWNER. Proteomics: a chosen FASTA file that cannot be read is now said on the page; the import goes on without gene names and annotation from it, as before.
 * Transcriptomics: in a count table whose first column is X, No or n and only numbers the rows, the gene-ID column that follows (for example Geneid or ensembl_gene_id) is proposed as the gene ID; before, the row numbers were proposed.
