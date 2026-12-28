@@ -33,28 +33,36 @@
 mod_integration_alignment_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationGuiTexts()
-    shiny::fluidRow(shiny::column(12,
+    layout <- integrationLayoutTexts()
+    shiny::tagList(
         shiny::h3(texts[["align_heading"]]),
         shiny::p(texts[["align_intro"]]),
-        testid(shiny::uiOutput(ns("alignment_status"), role = "status"), "integration-alignment-status"),
-        testid(shiny::uiOutput(ns("facts")), "integration-alignment-facts"),
-        shiny::h4(texts[["view_table_heading"]]),
-        testid(shiny::div(DT::DTOutput(ns("view_table"))), "integration-alignment-views"),
-        shiny::h4(texts[["sample_table_heading"]]),
-        shiny::p(texts[["align_pairing"]]),
-        testid(shiny::uiOutput(ns("pairing")), "integration-alignment-pairing"),
-        testid(shiny::div(DT::DTOutput(ns("sample_table"))), "integration-alignment-samples"),
-        shiny::h4(texts[["match_heading"]]),
-        shiny::p(texts[["match_intro"]]),
-        testid(shiny::downloadButton(ns("match_download"), texts[["match_download"]]), "integration-alignment-match-download"),
-        testid(shiny::fileInput(ns("match_upload"), texts[["match_upload"]], accept = c(".tsv", ".txt", "text/tab-separated-values")),
-            "integration-alignment-match-upload"),
-        testid(shiny::actionButton(ns("match_clear"), texts[["match_clear"]], icon = shiny::icon("undo")),
-            "integration-alignment-match-clear"),
-        testid(shiny::uiOutput(ns("match_status"), role = "status"), "integration-alignment-match-status"),
-        testid(shiny::actionButton(ns("confirm"), texts[["confirm_button"]], class = "btn-primary",
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("confirm"), texts[["confirm_button"]], class = "btn-primary",
             icon = shiny::icon("check")), "integration-alignment-confirm"),
-        testid(shiny::uiOutput(ns("confirm_status"), role = "status"), "integration-alignment-confirmed")))
+            others = list(testid(shiny::downloadButton(ns("match_download"), texts[["match_download"]]),
+                "integration-alignment-match-download"))),
+        integrationPageUi(shiny::tagList(
+            testid(shiny::uiOutput(ns("alignment_status"), role = "status"), "integration-alignment-status"),
+            shiny::tags$details(id = ns("correct"), shiny::tags$summary(layout[["align_correct"]]),
+                shiny::h4(texts[["match_heading"]]),
+                shiny::p(texts[["match_intro"]]),
+                testid(shiny::fileInput(ns("match_upload"), texts[["match_upload"]],
+                    accept = c(".tsv", ".txt", "text/tab-separated-values")), "integration-alignment-match-upload"),
+                testid(shiny::actionButton(ns("match_clear"), texts[["match_clear"]], icon = shiny::icon("undo")),
+                    "integration-alignment-match-clear")),
+            testid(shiny::uiOutput(ns("match_status"), role = "status"), "integration-alignment-match-status"),
+            shiny::tags$details(shiny::tags$summary(layout[["align_rules_summary"]]),
+                testid(shiny::uiOutput(ns("facts")), "integration-alignment-facts"))),
+            integrationCardUi(ns,
+                testid(shiny::uiOutput(ns("confirm_status"), role = "status"), "integration-alignment-confirmed"),
+                shiny::h4(texts[["sample_table_heading"]]),
+                shiny::p(texts[["align_pairing"]]),
+                testid(shiny::uiOutput(ns("pairing")), "integration-alignment-pairing"),
+                shiny::uiOutput(ns("unpaired_heading")),
+                testid(shiny::tableOutput(ns("unpaired")), "integration-alignment-unpaired"),
+                testid(shiny::div(DT::DTOutput(ns("sample_table"))), "integration-alignment-samples"),
+                shiny::h4(texts[["view_table_heading"]]),
+                testid(shiny::div(DT::DTOutput(ns("view_table"))), "integration-alignment-views"))))
 }
 
 #' The Sample Matching tab's server (KIT-139).
@@ -66,6 +74,7 @@ mod_integration_alignment_ui <- function(id) {
 #' @noRd
 mod_integration_alignment_server <- function(id, workflow_data, paths, texts = integrationGuiTexts()) {
     shiny::moduleServer(id, function(input, output, session) {
+        layout <- integrationLayoutTexts()
         confirm_error <- shiny::reactiveVal(NULL)
         # KIT-063 item A: the uploaded match table (NULL: the names as saved) and a refused upload's words.
         match_table <- shiny::reactiveVal(NULL)
@@ -79,7 +88,9 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 match_table(), manager = manager),
                 integration_refused = function(error) {
                     structure(list(refusal = integrationAlignmentRefusal(error, summary$views, texts),
-                        detail = conditionMessage(error)), class = "integration_alignment_refused")
+                        detail = conditionMessage(error),
+                        no_shared = inherits(error, "integration_no_shared_samples")),
+                        class = "integration_alignment_refused")
                 },
                 # UX review G2-11: any other failure is said on the tab; the session is kept.
                 error = function(error) {
@@ -103,7 +114,12 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             if (is.null(value)) return(shiny::div(class = "alert alert-info", texts[["align_not_imported"]]))
             if (!usable(value)) return(integrationRefusalUi(value$refusal, value$detail, texts = texts))
             keys <- lapply(seq_len(nrow(value$keys)), function(i) {
-                shiny::tags$li(sprintf(texts[["align_key"]], tools::toTitleCase(value$keys$omic[[i]]), value$keys$column[[i]]))
+                omic <- tools::toTitleCase(value$keys$omic[[i]])
+                shiny::tags$li(if (identical(value$keys$column[[i]], "tech_rep_group")) {
+                    sprintf(layout[["align_key_group"]], omic, as.character(value$aligned$samples$biological_sample[[1L]]))
+                } else {
+                    sprintf(texts[["align_key"]], omic, value$keys$column[[i]])
+                })
             })
             shiny::tagList(shiny::h4(texts[["align_key_heading"]]), do.call(shiny::tags$ul, keys),
                 shiny::p(texts[["align_caution"]]),
@@ -203,7 +219,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             confirmed <- workflow_data$integration_alignment
             if (is.null(confirmed)) return(shiny::p(texts[["not_confirmed"]]))
             shiny::div(class = "alert alert-success", sprintf(texts[["confirmed"]],
-                format(confirmed$confirmed_at, "%Y-%m-%d %H:%M"), confirmed$file))
+                integrationTimeText(confirmed$confirmed_at), confirmed$file))
         })
 
         shiny::observeEvent(input$confirm, {
@@ -248,6 +264,75 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             tab_status$integration_alignment <- "complete"
             workflow_data$tab_status <- tab_status
         })
+
+        # The page: the samples without a partner side by side, names that differ only in capitals next to each other.
+        by_name <- function(x) order(tolower(gsub("[^[:alnum:]]+", "", x)))
+        unpaired <- shiny::reactive({
+            value <- preview()
+            if (!usable(value)) return(NULL)
+            table <- integrationAlignmentSampleTable(value, texts)
+            table <- table[value$aligned$samples$views_present < length(value$views), , drop = FALSE]
+            if (!nrow(table)) return(NULL)
+            table[by_name(table[[1L]]), , drop = FALSE]
+        })
+        # Where no name is shared at all, the names each omic saved, so that the difference can be seen.
+        saved_names <- shiny::reactive({
+            value <- preview()
+            if (!inherits(value, "integration_alignment_refused") || !isTRUE(value$no_shared)) return(NULL)
+            tryCatch({
+                table <- integrationSampleMatchTemplate(integrationImportedObject(workflow_data$state_manager, "inputs"), NULL)
+                utils::head(table[by_name(table$biological_sample), , drop = FALSE], 30L)
+            }, error = function(error) NULL)
+        })
+        output$unpaired_heading <- shiny::renderUI({
+            if (!is.null(unpaired())) return(shiny::h5(layout[["align_unpaired"]]))
+            if (!is.null(saved_names())) shiny::h5(layout[["align_no_shared"]])
+        })
+        output$unpaired <- shiny::renderTable(unpaired() %||% saved_names(), rownames = FALSE)
+        mismatch <- shiny::reactive({
+            value <- preview()
+            if (!usable(value)) return(FALSE)
+            checks <- integrationPairingChecks(value, texts)
+            length(checks$spelled) > 0L || length(checks$run_names) > 0L
+        })
+        shiny::observeEvent(saved_names(), {
+            shinyjs::runjs(sprintf("var d = document.getElementById('%s'); if (d) d.open = true;", session$ns("correct")))
+        })
+        shiny::outputOptions(output, "match_status", suspendWhenHidden = FALSE)
+        shiny::outputOptions(output, "facts", suspendWhenHidden = FALSE)
+        registerOmicAction(session, "confirm", function() {
+            busy <- integrationBusyReason(session)
+            if (!is.null(busy)) return(busy)
+            value <- preview()
+            if (is.null(value)) return(texts[["align_not_imported"]])
+            if (!usable(value)) value$refusal
+        }, texts[["confirm_button"]], output)
+        registerOmicAction(session, "match_download", function() {
+            if (is.null(workflow_data$integration_import)) texts[["align_not_imported"]]
+        }, texts[["match_download"]], output)
+        page <- shiny::reactive({
+            value <- preview()
+            confirmed <- !is.null(workflow_data$integration_alignment)
+            none <- inherits(value, "integration_alignment_refused") && isTRUE(value$no_shared)
+            state <- if (none) "ready" else if (!usable(value)) "not_ready" else if (confirmed) "done" else "ready"
+            list(state = state, button = texts[["confirm_button"]],
+                variant = if (none) "mismatch_none" else if (state == "ready" && mismatch()) "mismatch")
+        })
+        bar <- shiny::reactive({
+            now <- page()
+            if (!is.null(confirm_error()) || identical(now$variant, "mismatch_none")) {
+                return(list(state = "refused", text = layout[["bar_refused"]]))
+            }
+            if (identical(now$variant, "mismatch")) return(list(state = "attention", text = layout[["align_bar_mismatch"]]))
+            list(state = now$state, text = switch(now$state, done = layout[["align_bar_done"]],
+                ready = layout[["align_bar_ready"]]))
+        })
+        head <- shiny::reactive({
+            value <- preview()
+            if (!usable(value)) return(layout[["align_head_none"]])
+            sprintf(layout[["align_head"]], nrow(value$aligned$samples), as.integer(value$aligned$shared_samples))
+        })
+        integrationRegisterPage(output, workflow_data, "integration_alignment", page, bar, head)
         preview
     })
 }

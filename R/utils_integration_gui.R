@@ -2219,7 +2219,8 @@ integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts())
             do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
     }
     shiny::tagList(box(texts[["pairing_held"]], checks$held), box(texts[["pairing_left_out"]], checks$left_out),
-        box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
+        box(if (checks$missing_samples == 1L) sprintf(integrationLayoutTexts()[["pairing_missing_one"]], checks$samples) else
+            sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
         box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_group_spelling"]], checks$spelled))
 }
 
@@ -2628,4 +2629,201 @@ integrationSavedAtText <- function(written, texts = integrationGuiTexts()) {
     moment <- as.POSIXct(written, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
     if (!is.na(moment)) return(format(moment, "%Y-%m-%d %H:%M %Z", tz = ""))
     sprintf(texts[["saved_at"]], sub("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2}).*$", "\\1 \\2", written))
+}
+
+# ------------------------------------------------------------------------------------------------
+# The page layout (UX layout, 28 Dec 2026): each tab's frame, action bar, result card and state, on the shared parts of
+# `utils_page_frame.R`. DRAFT WORDING FOR THE OWNER.
+# ------------------------------------------------------------------------------------------------
+
+#' The words the layout added.
+#' @noRd
+integrationLayoutTexts <- function() {
+    c(
+        busy = "Another step is running.",
+        import_off_omics = "Omics ready to combine: %d. At least 2 are needed.",
+        import_head_none = "No result yet",
+        import_head_ready = "%d omics are ready to combine",
+        import_head_done = "Imported: %d omics, %d data sets, %d biological samples",
+        import_head_refused = "Not imported",
+        import_bar_ready = "Nothing is imported yet.",
+        import_bar_done = "The import is below.",
+        import_bar_changed = "The selection differs from the current import.",
+        import_changed = paste("You changed the selection. The current import still holds %d data sets. Press '%s' to use",
+            "the new selection (this starts a new integration)."),
+        bar_refused = "The reason is below.",
+        align_head_none = "No result yet",
+        align_head = "%d biological samples, %d measured in every data set",
+        align_bar_ready = "Not confirmed yet.",
+        align_bar_done = "Confirmed.",
+        align_bar_mismatch = paste("Some names stand in different rows. Only you know whether they are one sample, so no",
+            "button is highlighted."),
+        align_correct = "Correct the match (optional)",
+        align_rules_summary = "What happens before the model",
+        align_key_group = "%s: by group and replicate number (for example %s)",
+        align_unpaired = "Samples without a partner in at least one data set",
+        align_no_shared = "The names saved by each omic",
+        pairing_missing_one = paste("1 of %d biological samples is missing in at least one omic. If an omic numbered its",
+            "remaining runs in order after a sample was lost, its later samples are paired with the wrong ones. Check the",
+            "run names of that group, row by row."),
+        model_help_factors = paste("The most patterns the model looks for. 5 is the standard. With few samples use fewer:",
+            "MOFA2 warns when there are too many for the number of samples."),
+        model_help_support = paste("Trains the model again with samples left out and marks factors that change. Adds up to",
+            "24 trainings."),
+        model_support_details = "Details of the support check and simulation results",
+        model_more = "More settings (the standard values are filled in)",
+        model_off_running = "The training is running.",
+        model_running_step = "the training",
+        model_head_none = "No result yet",
+        model_head_done = "Model trained: %d factors in %d samples",
+        model_bar_ready = "Not trained with these settings yet.",
+        model_bar_done = "Trained.",
+        model_bar_not_converged = "Training did not settle. See below what to change.",
+        model_remedy_software = "install the missing software as described below and press Check again",
+        model_remedy_setting = "correct the setting the bar names",
+        results_head_none = "No result yet",
+        results_head = "%d factors in %d biological samples; the support check marks %d of them as supported",
+        results_head_unassessed = "%d factors in %d biological samples; the support check was not run",
+        results_head_part = "Showing %d of %d factors (set by 'Factors shown').",
+        results_line = "%s (%s): share of its variation between your groups: %s. Share of the variation of each data set: %s.",
+        results_line_between = "%s%%, adjusted p = %s",
+        results_line_view = "%s %s%%",
+        results_table_heading = "All factors in one table",
+        results_table_help = paste("Data set columns: percentage of the variation of that data set's selected features.",
+            "'Support check' is the check described under Support and seeds."),
+        results_col_between = "Between the groups, % (adjusted p)",
+        results_col_support = "Support check",
+        results_links = "On this page:",
+        results_look_variance = "Look for a factor with a high share in data sets of more than one omic.",
+        results_look_groups = "Look for a factor whose groups lie apart.",
+        results_look_top = "The features with the largest weights on the chosen factor.",
+        results_look_support = "Which factors stay the same when samples are left out.",
+        results_look_correlation = "Factors should differ from each other: values near 0.",
+        results_files = "Files saved with the results",
+        results_bar_ready = "Not saved yet. The report needs the saved results.",
+        results_bar_done = "Saved. The files are named below.",
+        results_bar_stale = "The sample table was changed after this model was trained.",
+        results_saving = "Saving the tables and figures.",
+        results_details_table = "Table of these values",
+        results_details_groups = "Tables: test results, factor values, factors in pairs",
+        results_details_top = "Values against the factor, heat map, table",
+        results_details_seeds = "Agreement across the training seeds",
+        enrich_step_what = "1. Choose the factor, the data set and the database",
+        enrich_step_tables = "2. Download the pathway tables (once per database)",
+        enrich_step_run = "3. Run",
+        enrich_need_tables = "Download the pathway tables first.",
+        enrich_string_no_tables = "STRING needs no pathway tables.",
+        enrich_need_run = "Run the enrichment first.",
+        enrich_running = "The enrichment or the download is running.",
+        enrich_identifiers = "%d of %d values in this column look like %s identifiers.",
+        enrich_reliable = "How reliable is each test? (simulation results)",
+        enrich_head_none = "No result yet",
+        enrich_head_done = "%s in %s: enrichment done",
+        enrich_bar_ready = "Not run yet.",
+        enrich_bar_done = "The result is below.",
+        record_head_none = "No result yet",
+        record_head_done = "Report made: %s",
+        record_bar_ready = "Not saved yet.",
+        record_bar_done = "The record and the report are saved.",
+        record_replaced = "The earlier files were replaced.",
+        record_what_heading = "What is saved"
+    )
+}
+
+#' Why no step can start now, or NULL.
+#' @noRd
+integrationBusyReason <- function(session) workflowDaBusyText(workflowSessionRunningStep(session))
+
+#' A time as the pages write it.
+#' @noRd
+integrationTimeText <- function(time) format(time, "%d %b %Y, %H:%M")
+
+#' A tab: the settings left, the result card right.
+#' @noRd
+integrationPageUi <- function(settings, card) {
+    shiny::fluidRow(shiny::column(4, shiny::div(class = "integration-settings", settings)), shiny::column(8, card))
+}
+
+#' A tab's result card: the headline drawn by the server (`card_head`), then the tab's own outputs.
+#' @noRd
+integrationCardUi <- function(ns, ...) {
+    testid(shiny::div(class = "omic-card", shiny::uiOutput(ns("card_head")), ...), "omic-result-card")
+}
+
+#' Hand a tab's state to the shell and draw its bar's word and its card's headline.
+#' @param key The tab's status key.
+#' @param page `reactive()` of the facts for the next line (`state`, `button`, and as needed `variant` and `{name}`s).
+#' @param bar `reactive()` of `omicBarStatusUi()`'s arguments.
+#' @param head `reactive()` of the headline, or NULL for a tab without a card.
+#' @noRd
+integrationRegisterPage <- function(output, workflow_data, key, page, bar, head = NULL) {
+    shiny::observe(setOmicPageState(workflow_data, key, page()))
+    output$bar_status <- shiny::renderUI(do.call(omicBarStatusUi, bar()))
+    if (!is.null(head)) output$card_head <- shiny::renderUI(shiny::tags$h3(head()))
+    invisible(NULL)
+}
+
+#' Whether the results of the model accepted last are saved (what the record's save itself asks).
+#' @noRd
+integrationResultsSaved <- function(workflow_data) {
+    workflow_data$integration_results
+    workflow_data$integration_model
+    manager <- workflow_data$state_manager
+    !is.null(manager) && !is.null(manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results)
+}
+
+#' The steps whose finished work is of an earlier sample table or model: they read "Out of date".
+#' @noRd
+integrationOutdatedSteps <- function(workflow_data) {
+    status <- workflow_data$tab_status
+    complete <- function(key) identical(status[[key]], "complete")
+    stale <- isTRUE(workflow_data$integration_model_stale)
+    saved <- integrationResultsSaved(workflow_data)
+    enriched <- !is.null(workflow_data$integration_enrichment)
+    recorded <- !is.null(workflow_data$integration_record)
+    c(if (stale && saved || complete("integration_results") && !saved) "integration_results",
+        if (stale && enriched || complete("integration_enrichment") && !enriched) "integration_enrichment",
+        if (stale && recorded || complete("integration_record") && !recorded) "integration_record")
+}
+
+#' What the frame shows: where the user is, the step states and the next line, from the same facts.
+#' @noRd
+integrationFrameValues <- function(experiment_label, paths, workflow_data, selected, shell) {
+    where <- list(omic = shell$label, experiment = experiment_label, folder = paths$results_dir %||% paths$source_dir)
+    facts <- list(tab_status = workflow_data$tab_status, outdated = integrationOutdatedSteps(workflow_data))
+    values <- vapply(shell$tabs, `[[`, character(1), "value")
+    keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
+    open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
+    page <- workflow_data$page_states[[open]]
+    states <- tryCatch(omicFactStates("integration", facts), error = function(error) NULL)
+    next_step <- tryCatch(omicWorkflowNextLine("integration", NULL, open, facts, states, page), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The next line could not be made:", conditionMessage(error))))
+        NULL
+    })
+    list(where = where, next_step = next_step, states = states)
+}
+
+#' The style rules of the integration tabs, and the one script they need: a closed "Details" tells Shiny when it opens,
+#' so that what is inside is drawn.
+#' @noRd
+integrationLayoutHead <- function() {
+    htmltools::singleton(shiny::tags$head(
+        shiny::tags$style(shiny::HTML("
+  .integration-section { scroll-margin-top: 110px; border-top: 1px solid #767e88; padding-top: 8px; margin-top: 16px; }
+  .integration-links a { margin-right: 14px; text-decoration: underline; }
+  .integration-settings .shiny-options-group > .radio:only-child input[type=radio] { position: absolute; opacity: 0; }
+  .integration-settings .shiny-options-group > .radio:only-child label { padding-left: 0; }
+  .integration-page details > summary { display: list-item; cursor: pointer; text-decoration: underline; margin: 6px 0; }
+  .omic-bar:has(.omic-tag-attention) .omic-main .btn.btn { background: transparent; color: inherit !important;
+    border-color: #767e88; font-weight: 400; }
+  .tab-pane:has(.integration-need-tables) .omic-bar .btn.btn[id$='-download'] { background: #1f6fa8;
+    border-color: #1f6fa8; color: #fff !important; font-weight: 700; }
+        ")),
+        shiny::tags$script(shiny::HTML("
+  document.addEventListener('toggle', function(e) {
+    if (!window.jQuery || !e.target.closest('.integration-page')) return;
+    window.jQuery(e.target).trigger('shown.bs.collapse');
+    window.jQuery(window).trigger('resize');
+  }, true);
+        "))))
 }

@@ -35,11 +35,13 @@ mod_integration_ui <- function(id) {
         shiny::tabPanel(title = shiny::tagList(shiny::icon(tab$icon), tab$title), value = tab$value,
             shiny::div(`data-testid` = tab$testid, ui(ns(tab$module_id))))
     })
-    tabset <- testid(do.call(shiny::tabsetPanel, c(list(id = ns(shell$tabset_id), type = "pills"), panels)),
-        paste0(shell$testid, "-workflow-tabs"))
+    # the step list first, the next line under it, then the page
+    tabset <- testid(do.call(shiny::tabsetPanel, c(list(id = ns(shell$tabset_id), type = "pills",
+        header = shiny::uiOutput(ns("next_line"))), panels)), paste0(shell$testid, "-workflow-tabs"))
     # UX review G5-20: white on the usual green is under 3 to 1; this green gives 6 to 1.
     green <- shiny::tags$style(shiny::HTML("[data-testid^='integration-tab-'] .alert-success { background-color: #00703c !important; }"))
-    shiny::tagList(green, shiny::fluidRow(shiny::column(12, shiny::uiOutput(ns("workflow_progress")))), tabset)
+    shiny::tagList(green, integrationLayoutHead(), shiny::fluidRow(shiny::column(12, class = "integration-page",
+        shiny::h2(class = "sr-only", paste(shell$label, "Workflow")), shiny::uiOutput(ns("workflow_progress")), tabset)))
 }
 
 #' The integration workflow's server (KIT-138): the bus, the tab servers in tab order, `active_tab`, the stepper and the
@@ -77,9 +79,17 @@ mod_integration_server <- function(id, project_dirs, omic_type = "integration", 
             server <- omicGuiFunction(paste0("mod_", tab$component, "_server"))
             server(tab$module_id, workflow_data, paths, config$texts)
         }
-        # UX review G3-33: a step that may be left out does not hold the current position once a later one has opened.
-        steps <- omicWorkflowSteps(shell$tabs, optional = c("integration_enrichment", "integration_coregulation"))
-        output$workflow_progress <- shiny::renderUI(render_workflow_stepper(steps, workflow_data$tab_status))
+        frame <- shiny::reactive(integrationFrameValues(experiment_label, paths, workflow_data,
+            input[[shell$tabset_id]], shell))
+        output$workflow_progress <- shiny::renderUI({
+            value <- frame()
+            omicPageFrameUi(session$ns, value$where, NULL, value$states)
+        })
+        output$next_line <- shiny::renderUI(omicNextLineUi(session$ns, frame()$next_step))
+        shiny::observeEvent(input$next_go, {
+            tab <- frame()$next_step$tab
+            if (!is.null(tab)) shiny::updateTabsetPanel(session, shell$tabset_id, selected = tab)
+        })
         installOmicWorkflowChain(workflow_data, shell)
         workflow_data
     })
