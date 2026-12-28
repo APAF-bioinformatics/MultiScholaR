@@ -244,13 +244,7 @@
    [
     "h-lfq"
    ],
-   [
-    "h-lfq"
-   ],
-   [
-    "m-trx-child",
-    "m-trx-starter"
-   ]
+   "end"
   ],
   "tmt": [
    [
@@ -292,6 +286,10 @@
    [
     "w-lipid",
     "j-lipid"
+   ],
+   [
+    "m-trx-child",
+    "m-trx-starter"
    ],
    "end"
   ],
