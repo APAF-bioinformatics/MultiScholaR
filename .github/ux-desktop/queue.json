@@ -1,29 +1,7 @@
 {
  "linux": {},
  "windows": {
-  "stop": [
-   [
-    "r-trx-stop20"
-   ],
-   [
-    "r-limpa-stop10"
-   ],
-   [
-    "r-trx-stop100"
-   ],
-   "end"
-  ],
-  "done": [
-   [
-    "r-trx-done20"
-   ],
-   [
-    "g-limpa-20"
-   ],
-   [
-    "p-lipid-gone"
-   ],
-   "end"
-  ]
+  "a": [["hm-limpa-test"]],
+  "b": [["hm-limpa-test"]]
  }
 }

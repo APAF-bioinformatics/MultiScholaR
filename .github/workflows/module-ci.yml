@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+      - "!ux-fix2-installed-test-i-1228"
       - "!ux-fix2-installed-test-old-1228"
     tags:
       - "v*"
