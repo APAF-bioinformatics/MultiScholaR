@@ -114,6 +114,20 @@ omicDaPageState <- function(tab, workflowData, reason) {
     if (!is.null(reason)) "not_ready" else "ready"
 }
 
+#' Why differential results are out of date, for the card and the load message.
+#' @noRd
+omicDaOutdatedReason <- function() {
+    "the data changed after this analysis, for example because a normalisation, filter or RUV step was applied again"
+}
+
+#' Whether the state owner's stored differential results are of earlier data; read reactively, it follows the bus.
+#' @noRd
+omicDaOutdated <- function(workflowData) {
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    identical(workflowDaResultStatus(shiny::isolate(workflowData$state_manager)), "stale")
+}
+
 #' What was done, with the numbers, and the settings used. The counts of a proteomics run are those of the comparison
 #' chosen at the results table (the numbers under Summary Statistics); the other omics' are each assay's.
 #' @return `list(headline, settings)`.
@@ -135,6 +149,10 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
         return(list(headline = "Not done", settings = paste0(
             sub("[. ]+$", "", daRunState(tab)$refusal$reason), ".",
             if (!is.null(results)) " The results below are from the earlier run.")))
+    }
+    if (omicDaOutdated(workflowData)) {
+        return(list(headline = "Out of date", settings = paste0("Out of date: ", omicDaOutdatedReason(), ". Press '",
+            omicDaRunLabel(da), "' again.", if (!is.null(results)) " The results below are from the earlier run.")))
     }
     if (is.null(results)) return(list(headline = "No result yet"))
     q <- results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
@@ -212,14 +230,16 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
             shiny.silent.error = function(condition) NULL, error = function(condition) conditionMessage(condition))
         state <- omicDaPageState(tab, workflowData, reason)
         # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
-        c(if (state == "unsaved") list(state = "refused", variant = "unsaved") else list(state = state),
+        outdated <- state %in% c("done", "ready") && omicDaOutdated(workflowData)
+        c(if (state == "unsaved") list(state = "refused", variant = "unsaved") else
+            if (outdated) list(state = "ready", variant = "outdated") else list(state = state),
             list(button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name)))
     })
     key <- if (is.null(binding)) "differential_expression" else "differential_analysis"
     shiny::observe(setOmicPageState(workflowData, key, page()))
     # after a finished run the filled button is the next line's, and this one says that it repeats the run
     shiny::observe({
-        label <- paste0(omicDaRunLabel(da), if (identical(page()$state, "done")) " again")
+        label <- paste0(omicDaRunLabel(da), if (identical(page()$state, "done") || identical(page()$variant, "outdated")) " again")
         shiny::updateActionButton(session, "run_da_analysis", label = label, icon = shiny::icon("play"))
     })
     # no result, no empty plot controls
@@ -227,6 +247,7 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
     output$bar_status <- shiny::renderUI({
         state <- page()$state
         if (identical(page()$variant, "unsaved")) return(omicBarStatusUi(state, "The reason is below.", word = "Not saved"))
+        if (identical(page()$variant, "outdated")) return(omicBarStatusUi("attention", "The reason is below.", word = "Out of date"))
         omicBarStatusUi(state, switch(state, done = "The results are below.",
             running = "Other buttons are paused until it has finished.",
             refused = "The reason is below.", ready = "Check the settings, then press Run.", NULL))

@@ -62,3 +62,25 @@ test_that("each thing made is out of date after each later change to what it was
         }
     }
 })
+
+# A normalisation, filter or RUV step applied after the differential analysis counts like an Undo: the step list, the
+# next line and the load message all say out of date, also where the step is the next one to run.
+test_that("a differential analysis of earlier data says so also where its step is pending again", {
+    facts <- list(tab_status = as.list(c(setup_import = "complete", design_matrix = "complete",
+        quality_control = "complete", normalization = "complete", differential_expression = "pending",
+        enrichment_analysis = "disabled", session_summary = "disabled")), ruv = FALSE, ruv_failed = FALSE,
+        ruv_open = FALSE, filter_open = FALSE, normalised = TRUE, no_samples = FALSE, comparisons = 1L,
+        outdated = "differential_expression")
+    states <- omicFactStates("proteomics", facts)
+    expect_identical(states$word[states$key == "differential_expression"], "Out of date")
+    expect_false("now" %in% states$state)
+    for (state in c("done", "ready")) {
+        line <- omicNextStep("proteomics", "DIA", c(facts, list(page = "differential_expression", state = state,
+            button = "Run differential abundance")))
+        expect_identical(line$text, "Next: press Run differential abundance again: the results are out of date.")
+    }
+    loaded <- protDaLoadedNextText(shown = TRUE, done = FALSE, ruvFailed = FALSE, outdated = TRUE)
+    expect_identical(loaded, paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
+        ". Next: press 'Run differential abundance' again."))
+    expect_no_match(loaded, "results are shown", fixed = TRUE)
+})

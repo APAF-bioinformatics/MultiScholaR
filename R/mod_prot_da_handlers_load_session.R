@@ -525,7 +525,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
-        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed)
+        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed,
+          identical(workflowDaResultStatus(manager), "stale"))
         summary_msg <- sprintf(
           "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
@@ -628,7 +629,11 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
 #' @param done The differential step is marked done.
 #' @param ruvFailed A RUV-III request of this window failed and stands.
 #' @noRd
-protDaLoadedNextText <- function(shown, done, ruvFailed) {
+protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE) {
+  if (outdated && !ruvFailed) {
+    return(paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
+      ". Next: press 'Run differential abundance' again."))
+  }
   if (done) return("Its differential abundance results are shown. Next: open 'Summary and report'.")
   paste(c(if (shown) "Its differential abundance results are shown.",
     if (ruvFailed) protNormRuvFailedTexts()$da else "Next: press 'Run differential abundance'."), collapse = " ")

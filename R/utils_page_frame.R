@@ -67,7 +67,8 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     state <- ifelse(done, "done", ifelse(keys %in% optional, "optional", "wait"))
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
-    state[keys %in% outdated & state != "now"] <- "outdated"
+    # a differential analysis whose results no longer match says so also where its step is the next to run
+    state[keys %in% outdated & (state != "now" | keys %in% c("differential_expression", "differential_analysis"))] <- "outdated"
     # C3: an outdated step is work to do, so no step after it is "Do this now".
     # (an optional one never holds a later step back)
     holds <- which(state == "outdated" & !keys %in% optional)
@@ -202,14 +203,16 @@ omicOutdated <- function(workflowData, paths = NULL) {
     out
 }
 
-#' The finished steps that are out of date (`omicOutdated()`), as status keys.
+#' The steps that are out of date (`omicOutdated()`), as status keys: the finished ones, and the differential analysis
+#' also where its step is pending again, because its stored results are then of earlier data.
 #' @noRd
 omicSavedOutdated <- function(workflowData, status) {
     out <- omicOutdated(workflowData)
     keys <- c(if ("differential" %in% out) c("differential_expression", "differential_analysis"),
         if ("enrichment" %in% out) "enrichment_analysis",
         if (any(c("report", "copy") %in% out)) "session_summary")
-    keys[vapply(keys, \(key) identical(status[[key]], "complete"), logical(1))]
+    keys[vapply(keys, \(key) identical(status[[key]], "complete") ||
+        startsWith(key, "differential") && identical(status[[key]], "pending"), logical(1))]
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -313,6 +316,7 @@ omicNextStepTexts <- function() {
             "lower threshold, or skip it."), "normalization"),
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
+        differential.ready.outdated = say("Next: press {button} again: the results are out of date."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
@@ -598,8 +602,12 @@ omicNextStep <- function(omic, route = NULL, facts) {
     step <- NULL
     elsewhere <- FALSE
     # a finished page whose result is out of date is not finished
+    if (isDa(page) && state %in% c("done", "ready") && page %in% facts$outdated) {
+        state <- "ready"
+        facts$variant <- "outdated"
+        facts$state <- state
+    }
     if (state == "done" && page %in% facts$outdated) {
-        if (isDa(page)) state <- "ready"
         if (page == "enrichment_analysis") {
             state <- "ready"
             facts$variant <- "stale"

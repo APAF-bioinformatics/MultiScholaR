@@ -92,10 +92,22 @@ uxt_journey <- function(family, tag) {
         stopifnot(all(file.copy(c(archive, file.path(dirname(archive), "filtered_session_latest.json")),
           second$source_dir)))
         guiEntryInstallUniprotCache(second)
-        # "applied" was exported after the filter was applied again and before a new run: that file holds no results of
-        # its own table, so its load must ask for the run; "skipped" was exported with them.
-        if (identical(case, "applied")) family$load(driver, archive, "Next: press 'Run differential abundance'[.]") else
-          family$load(driver, archive)
+        # "applied" was exported after the filter was applied again and before a new run: the results it holds are of the
+        # earlier step, so its load, card, next line and step list must all say out of date; "skipped" holds current ones.
+        if (identical(case, "applied")) {
+          family$load(driver, archive, paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
+            "[.] Next: press 'Run differential abundance' again[.]"))
+          said <- driver$get_js(paste0("(function(){var p=document.querySelector('#proteomics_workflow-differential_expression-da_card'),",
+            "n=document.querySelector('.omic-next'), f=document.querySelector('.omic-frame');",
+            "return JSON.stringify({card: p ? p.innerText : '', next: n ? n.innerText : '',",
+            "steps: f ? f.getAttribute('data-steps') : ''});})()"))
+          cat("\nOUTDATED |", said, "\n")
+          said <- jsonlite::fromJSON(said)
+          expect_match(said$card, "Out of date", fixed = TRUE)
+          expect_match(said[["next"]], "press Run differential abundance again", fixed = TRUE)
+          steps <- jsonlite::fromJSON(said$steps)
+          expect_identical(steps$word[steps$key == "differential_expression"], "Out of date")
+        } else family$load(driver, archive)
         seen[[case]] <<- shown(driver)
         cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
         record(driver, second, case)
