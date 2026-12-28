@@ -36,6 +36,10 @@ test_that("E2E proteomics: enrichment runs on the tested comparisons and names t
     e2e_click_process_import(driver, "proteomics")
     step("setup_import", "setup_import", 180000L)
     # before any differential analysis the download of all comparisons holds the summary that says what is missing
+    # the page is opened first: a hidden page's download link has no address yet
+    e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis")
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    Sys.sleep(3)
     early <- driver$get_download(enrich("download_all_comparisons"))
     expect_identical(zip::zip_list(early)$filename, "enrichment_analysis_summary.txt")
     out <- tempfile("early-zip-")
