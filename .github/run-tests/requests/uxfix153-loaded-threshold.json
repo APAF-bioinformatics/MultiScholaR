@@ -1,0 +1,50 @@
+{
+  "requested_by": "Reports: threshold after a skipped filter",
+  "label": "uxfix153-loaded-threshold",
+  "package_commit": "560ffd09bc0fb4fd20f8a0927a098f7c0d95dce9",
+  "base_commit": "4acc7ae88f8dd9ef92dae1d4ec9ce089a49269d1",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-failed-import-options.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-kit206-prot-norm-export-guard.R",
+    "test-kit212-da-current.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-prot-norm-input-current.R",
+    "test-ux-fix2-failed-import-options.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-session-h2.R",
+    "test-ux-fix2-session-rds.R",
+    "test-ux-fix-norm-1222.R",
+    "test-ux-g321-next-step.R",
+    "test-ux-g514-slider-number.R",
+    "test-val1203-norm-choices.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

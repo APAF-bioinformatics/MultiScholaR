@@ -1,0 +1,29 @@
+{
+  "requested_by": "Reports: threshold after a skipped filter",
+  "label": "uxfix154-loaded-threshold-red",
+  "package_commit": "335304412fe2e1a38425d61d90c878beb08ffef5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-fix2-loaded-threshold.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
