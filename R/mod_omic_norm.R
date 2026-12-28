@@ -168,10 +168,15 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     registerOmicNormRuvCancorOutputs(output, normData)
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
+        output$correlation_removed_samples <- omicNormCorrelationRemovedSamples(normData, workflowData,
+            config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
         output$final_qc_heading <- shiny::renderText(omicNormFinalQcHeading(normData))
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
+        shiny::observeEvent(input$confirm_correlation_loss, if (omicsCorrelationGroupConfirmed(normData))
+            applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
+        shiny::observeEvent(input$cancel_correlation_loss, omicsCorrelationGroupCancelled(normData))
     }
     # VAL-1254: a loaded session puts the tab back as the run left it (an omic with its own export).
     if (is.function(norm$export$restore)) {
@@ -918,6 +923,27 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
     }, error = function(error) character())
 }
 
+#' The samples a filter's state removed from the table it was made from, and the groups it left without a value in an
+#' assay; NULL where either state cannot be read (the filter is then taken as before).
+#' @noRd
+omicNormCorrelationRemoval <- function(binding, manager, before, after) {
+    tryCatch({
+        old <- readWorkflowOmicsMetadata(binding, manager, before)
+        new <- readWorkflowOmicsMetadata(binding, manager, after)
+        if (is.null(old) || is.null(new)) return(NULL)
+        sample <- old$slots$sample_id %||% "Run"
+        was <- old$slots$args$correlation_exclusions$not_tested
+        now <- new$slots$args$correlation_exclusions$not_tested
+        blanked <- Filter(length, stats::setNames(lapply(names(now), function(assay) setdiff(now[[assay]], was[[assay]])),
+            names(now)))
+        omicsCorrelationRemoval(old$design_matrix, sample, old$slots$group_id %||% "group",
+            setdiff(as.character(old$design_matrix[[sample]]), as.character(new$design_matrix[[sample]])), blanked)
+    }, error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The removed samples could not be listed:", conditionMessage(error))))
+        NULL
+    })
+}
+
 #' The correlation filter on the head (the normalisation's last commit): the pairs and the selection, committed under
 #' `<prefix>_correlation_filtered` (KIT-031, KIT-072); on the worker under a managed session (KIT-078).
 #' @noRd
@@ -957,7 +983,17 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
                 class = "omic_norm_correlation_input_stale")
         }
         logger::log_info("Calculating Pearson correlations per sample pair...")
+        input_reference <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
+        page <- shiny::getDefaultReactiveDomain()
         finish <- function(corr_results, reference) {
+            removal <- omicNormCorrelationRemoval(binding, manager, input_reference, reference)
+            # Asked after the step: the head goes back as for a refused threshold, so nothing has changed.
+            if (!is.null(removal) && !omicsCorrelationGroupAllowed(normData, removal, threshold)) {
+                publishWorkflowStateHead(manager$.context, pressed$snapshot)
+                shiny::removeNotification("corr_working")
+                addLog("The correlation filter would remove a whole group: asked first, nothing changed")
+                return(shiny::showModal(omicsCorrelationGroupModal(removal, threshold, page$ns), session = page))
+            }
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
             normData$correlation_filtering_complete <- TRUE
