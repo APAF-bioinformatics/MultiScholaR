@@ -22,6 +22,26 @@ omicReimportTexts <- function() list(
     confirm = "Import and start again",
     keep = "Keep the current analysis")
 
+#' G1-41. The files an earlier session left in the project's results folder: after "Use Existing Project" the app holds no
+#' analysis, and a new import would replace them. The annotation cache is not a result.
+#' @param resultsDir `<project>/results/<omic>`, or NULL.
+#' @return The files, relative to `resultsDir`.
+#' @noRd
+omicProjectResultFiles <- function(resultsDir) {
+    if (length(resultsDir) != 1L || is.na(resultsDir) || !dir.exists(resultsDir)) return(character())
+    files <- list.files(resultsDir, recursive = TRUE)
+    files[!startsWith(files, "cache/")]
+}
+
+#' The question before an import replaces the results an earlier session left (draft wording for the owner).
+#' @noRd
+omicEarlierResultsTexts <- function(resultsDir) list(
+    title = "Replace the results already in this project?",
+    body = sprintf(paste("This project already holds results, in %s. New data replace them: the import and the later",
+        "steps replace files of the same name. Copy the project folder first to keep them."), resultsDir),
+    confirm = "Import anyway",
+    keep = "Cancel")
+
 #' The state history back to its empty start, with nothing remembered from the earlier design.
 #' @param manager Session owner.
 #' @noRd
@@ -169,18 +189,20 @@ announceOmicRestart <- function(workflowData) {
     invisible(workflowData)
 }
 
-#' The import button's gate: with no analysis the import runs at once; with one, the user is asked, and only "Import and
-#' start again" imports. `proceed` is given the restart, which it calls once the new file has been read and checked, so
+#' The import button's gate: with no analysis and no results in the project the import runs at once; otherwise the user is
+#' asked, and only the confirming button imports. `proceed` is given the restart, which it calls once the new file has been read and checked, so
 #' that a file that cannot be imported leaves the open analysis as it was (audit M2).
 #' @param input,session The import module's.
 #' @param workflowData The workflow bus.
 #' @param config An omic GUI configuration.
 #' @param observeEventFn,showModal,removeModal Shiny's, injectable.
 #' @param announce FALSE when the importer can still refuse after the restart and announces it itself.
+#' @param resultsDir The omic's results folder.
 #' @return `function(proceed)`, `proceed` a `function(restart)`; `restart()` is TRUE when an analysis was set aside.
 #' @noRd
 installReimportGuard <- function(input, session, workflowData, config, observeEventFn = shiny::observeEvent,
-                                 showModal = shiny::showModal, removeModal = shiny::removeModal, announce = TRUE) {
+                                 showModal = shiny::showModal, removeModal = shiny::removeModal, announce = TRUE,
+                                 resultsDir = NULL) {
     pending <- NULL
     observeEventFn(input$reimport_confirm, {
         removeModal()
@@ -188,6 +210,8 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
         pending <<- NULL
         if (workflowPressRefused(session)) return(invisible(NULL))
         if (!is.null(proceed)) proceed(function() {
+            # Asked about earlier files only: there is no analysis to set aside.
+            if (!omicAnalysisExists(workflowData)) return(invisible(NULL))
             restartOmicAnalysis(workflowData, config, announce = announce)
             TRUE
         })
@@ -195,9 +219,10 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
     function(proceed) {
         # A press while a step runs is refused before anything is asked.
         if (workflowPressRefused(session)) return(invisible(NULL))
-        if (!omicAnalysisExists(workflowData)) return(proceed(function() invisible(NULL)))
+        open <- omicAnalysisExists(workflowData)
+        if (!open && !length(omicProjectResultFiles(resultsDir))) return(proceed(function() invisible(NULL)))
         pending <<- proceed
-        texts <- omicReimportTexts()
+        texts <- if (open) omicReimportTexts() else omicEarlierResultsTexts(resultsDir)
         showModal(shiny::modalDialog(title = texts$title, texts$body, easyClose = FALSE, footer = shiny::tagList(
             shiny::modalButton(texts$keep),
             shiny::actionButton(session$ns("reimport_confirm"), texts$confirm, class = "btn-warning"))))
@@ -274,7 +299,8 @@ omicDesignFolderIsForeign <- function(workflowData, experimentPaths, importPath)
     source_dir <- experimentPaths$source_dir
     if (length(source_dir) != 1L || !nzchar(source_dir) || length(importPath) != 1L || !dir.exists(importPath) ||
         !any(file.exists(file.path(importPath, c("data_cln.tab", "assay_manifest.txt"))))) return(FALSE)
-    if (is.null(shiny::isolate(workflowData$data_tbl)) && !omicAnalysisExists(workflowData)) return(FALSE)
+    if (is.null(shiny::isolate(workflowData$data_tbl)) && !omicAnalysisExists(workflowData) &&
+        !length(omicProjectResultFiles(experimentPaths$results_dir))) return(FALSE)
     project <- if (identical(basename(dirname(source_dir)), "scripts")) dirname(dirname(source_dir)) else source_dir
     path <- function(x) paste0(normalizePath(x, winslash = "/", mustWork = FALSE), "/")
     !startsWith(path(importPath), path(project))

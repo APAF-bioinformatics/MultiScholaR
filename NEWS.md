@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* All omics: in a project opened with "Use Existing Project" that already holds results, importing data now asks first and names the results folder; before, the import and the later steps replaced those files without a question.
 * Loading a session now says that unsaved Design page entries will be lost when you have added a group or factor label that no sample carries yet.
 * Proteomics: the notice that a session was saved by an earlier version is no longer shown again when you export and load your own session in the same window.
 * Load Filtered Session (lipidomics, metabolomics and transcriptomics): after the differential analysis has been run again with another significance threshold, fold-change cutoff or method, loading the exported session no longer answers that it is already open.
