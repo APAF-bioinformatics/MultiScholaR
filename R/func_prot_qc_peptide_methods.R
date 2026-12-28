@@ -258,7 +258,7 @@ setMethod( f="removePeptidesWithOnlyOneReplicate"
                replicate_group_column <- section$grouping_variable
              }
              if (is.null(replicate_group_column) || !nzchar(trimws(replicate_group_column))) {
-               replicate_group_column <- "replicates"
+               replicate_group_column <- "group"
              }
              if (is.null(core_utilisation)) {
                core_utilisation <- section$core_utilisation

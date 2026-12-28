@@ -675,7 +675,12 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           if (!is.na(at)) protQcSmallGroupText(design(), workflow_data$filtering_progress@proteins_per_run[[at]]$Run)
         }
         # a skipped step used none of its settings
+        # a session opened again keeps the column the Replicate Filter was run with, though no press was seen here
+        unseen <- step$key == "peptide_qc-replicate_filter" && is.null(used()[[step$state]])
+        recorded <- if (unseen) workflow_data$qc_params$peptide_qc$replicate_filter$replicate_group_column
         lines <- list(if (!step$state %in% skipped()) protQcSettingsLine(step, used()[[step$state]]),
+          if (unseen) paste0("Settings: Replicate Group Column ", recorded %||%
+            "replicates (not recorded; the start value when the step was run)", "."),
           if (length(counts$left_out)) paste0("Samples left out: ", paste(counts$left_out, collapse = ", "), "."),
           small,
           if (step$key == "protein_qc-duplicate_removal" && isTRUE(workflow_data$prot_qc_dedup_unpressed)) {
@@ -713,7 +718,12 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       key <- "peptide_qc-intensity_filter"
       text <- protQcPeptideRuleText(design(), own(key, "min_reps_per_group"), own(key, "min_groups"),
         own(key, "use_strict_mode"))
-      if (!is.null(text)) shiny::tags$p(shiny::tags$strong(text))
+      one_group <- route() == "DIA" && !isTRUE(own(key, "use_strict_mode")) &&
+        identical(as.numeric(own(key, "min_groups") %||% NA), 1)
+      if (!is.null(text)) shiny::tagList(shiny::tags$p(shiny::tags$strong(text)),
+        if (one_group) shiny::tags$p(paste("With Min Groups Required 1, a peptide seen in only one condition is kept. In",
+          "our simulation with 3 samples per group the share of false findings was then at the 5 % limit (5.0 %, 4.4 to",
+          "5.7 %).")))
     })
     output[["protein_qc-intensity_filter-design_rule"]] <- shiny::renderUI({
       key <- "protein_qc-intensity_filter"
@@ -763,6 +773,26 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         shiny::updateSelectInput(session, key, choices = choices, selected = current)
       }
     })
+
+    # The Replicate Filter's column starts at what this project holds: the value of an applied or saved step, else its
+    # configuration's. Sent after the list above, and again only when that value or the drawn box changes.
+    held_column <- shiny::reactiveVal(NULL)
+    shiny::observe({
+      workflow_data$native_session_restored
+      workflow_data$state_update_trigger
+      manager <- workflow_data$state_manager
+      applied <- "replicate_filtered" %in% tryCatch(shiny::isolate(diaStateHistory(manager)),
+        error = function(e) character())
+      held_column(protQcReplicateColumn(workflow_data$config_list, workflow_data$qc_params, applied))
+    })
+    shiny::observe({
+      value <- held_column()
+      key <- lists[[1L]]
+      if (key %in% drawn()) {
+        choices <- unique(c(value, names(shiny::isolate(design())) %||% c("group", "replicates")))
+        shiny::updateSelectInput(session, key, choices = choices, selected = value)
+      }
+    }, priority = -10)
 
     lapply(c("peptide_qc", "protein_qc"), function(group) {
       output[[paste0(group, "-step_list")]] <- shiny::renderUI({

@@ -192,7 +192,9 @@ reportPeptideReplicateText <- function(facts) {
     column <- reportStepParameter(reportStep(facts, "replicate_filtered"), "replicate_group_column")
     reportStepText(facts, "replicate_filtered", paste0("The peptide replicate filter kept the peptides observed in at ",
         "least two runs in at least one group", if (reportRecorded(column)) paste0(" (groups given by the design column '",
-            reportEscapeMarkdown(column), "')"), " and removed the others."), "The peptide replicate filter")
+            reportEscapeMarkdown(column), "')") else
+            " (groups given by the design column 'replicates', the start value when the column was not recorded)",
+        " and removed the others."), "The peptide replicate filter")
 }
 
 #' Technical-replicate imputation of peptide values (DIA).

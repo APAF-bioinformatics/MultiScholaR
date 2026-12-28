@@ -1,0 +1,82 @@
+# The DIA peptide Replicate Filter groups by condition unless a project holds another column. Synthetic values only.
+library(testthat)
+
+test_that("a new project starts with 'group' in the box, the shipped configuration and the method's fallback", {
+    html <- as.character(mod_prot_qc_peptide_replicate_ui("x"))
+    expect_match(html, "<option value=\"group\" selected>group</option>", fixed = TRUE)
+    expect_match(html, "'0 removed' is expected", fixed = TRUE)
+    path <- system.file("config", "config.ini", package = "MultiScholaR")
+    if (!nzchar(path)) path <- testthat::test_path("..", "..", "inst", "config", "config.ini")
+    lines <- readLines(path)
+    at <- which(lines == "[removePeptidesWithOnlyOneReplicate]")
+    expect_identical(lines[[at + 1L]], "replicate_group_column=group")
+    expect_identical(protQcReplicateColumn(NULL, NULL), "group")
+})
+
+test_that("a configuration, a saved setting and a run without a recorded value keep 'replicates'", {
+    old <- list(removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates"))
+    expect_identical(protQcReplicateColumn(old, NULL), "replicates")
+    saved <- list(peptide_qc = list(replicate_filter = list(replicate_group_column = "replicates")))
+    expect_identical(protQcReplicateColumn(NULL, saved, applied = TRUE), "replicates")
+    expect_identical(protQcReplicateColumn(NULL, NULL, applied = TRUE), "replicates")
+    listed <- workflowRecordReplicateColumnEarlier("replicate_filtered", list(), NULL, NULL)
+    expect_identical(listed[[1L]]$name, "replicate_group_column")
+    expect_identical(as.character(decodeWorkflowRecordValue(listed[[1L]]$value)), "replicates")
+    given <- list(list(name = "replicate_group_column", value = "group"))
+    expect_identical(workflowRecordReplicateColumnEarlier("replicate_filtered", given, NULL, NULL), given)
+    expect_identical(workflowRecordReplicateColumnEarlier("imputed", list(), NULL, NULL), list())
+})
+
+test_that("with replicate numbers unique over the conditions, 'group' keeps what 'replicates' removed", {
+    runs <- paste0("s", 1:12)
+    design <- data.frame(Run = runs, group = rep(c("a", "b", "c", "d"), each = 3L), replicates = 1:12)
+    table <- expand.grid(Run = runs, Stripped.Sequence = c("PEPA", "PEPB"), stringsAsFactors = FALSE)
+    table$Protein.Ids <- "P1"
+    kept <- function(column) {
+        removePeptidesWithOnlyOneReplicateHelper(input_table = table, samples_id_tbl = design,
+            input_table_sample_id_column = "Run", sample_id_tbl_sample_id_column = "Run",
+            replicate_group_column = column, protein_id_column = "Protein.Ids",
+            peptide_sequence_column = "Stripped.Sequence", core_utilisation = NA)
+    }
+    expect_identical(nrow(kept("replicates")), 0L)
+    expect_identical(nrow(kept("group")), nrow(table))
+})
+
+test_that("the line about one condition is said when one group is enough, on DIA only", {
+    design <- data.frame(Run = paste0("s", 1:6), group = rep(c("a", "b"), each = 3L))
+    testthat::local_mocked_bindings(readProteinIntensityDesignMatrix = function(...) design)
+    said <- function(type, groups) {
+        data <- shiny::reactiveValues(state_manager = list(workflow_type = type, getHistory = function() list("raw_data_s4")),
+            state_update_trigger = 0L, tab_status = list(design_matrix = "complete"), filtering_progress = NULL)
+        out <- NULL
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+            session$setInputs(`peptide_qc-intensity_filter-min_reps_per_group` = 2,
+                `peptide_qc-intensity_filter-min_groups` = groups, `peptide_qc-intensity_filter-use_strict_mode` = FALSE)
+            out <<- paste(as.character(output[["peptide_qc-intensity_filter-design_rule"]]), collapse = " ")
+        })
+        grepl("only one condition is kept", out, fixed = TRUE)
+    }
+    expect_true(said("DIA", 1))
+    expect_false(said("DIA", 2))
+    expect_false(said("DIA_LIMPA", 1))
+})
+
+test_that("the box is set to a project's own column, and to 'replicates' after a session that ran without one", {
+    sent <- function(config, history) {
+        data <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA", getHistory = function() as.list(history)),
+            state_update_trigger = 0L, tab_status = list(design_matrix = "complete"), filtering_progress = NULL,
+            config_list = config, qc_params = list())
+        seen <- list()
+        testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, ..., selected = NULL) {
+            if (grepl("replicate_group_column", inputId)) seen[[length(seen) + 1L]] <<- selected
+        }, .package = "shiny")
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+            session$setInputs(`peptide_qc-replicate_filter-replicate_group_column` = "group")
+        })
+        utils::tail(unlist(seen), 1L)
+    }
+    old <- list(removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates"))
+    expect_identical(sent(old, "raw_data_s4"), "replicates")
+    expect_identical(sent(list(), "raw_data_s4"), "group")
+    expect_identical(sent(list(), c("raw_data_s4", "replicate_filtered")), "replicates")
+})

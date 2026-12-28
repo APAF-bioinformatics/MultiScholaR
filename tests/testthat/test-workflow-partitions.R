@@ -176,15 +176,15 @@ test_that("every peptide-group section is per-group independent on the fixture: 
         peptides_per_sample_cutoff = 3L, inclusion_list = NULL, core_utilisation = NA)
     rlang::local_bindings(config_list = list(
         filterMinNumPeptidesPerProtein = list(), peptideIntensityFiltering = list(),
-        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates"),
+        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "group"),
         peptideMissingValueImputation = list(proportion_missing_values = 0.5, exclusion_column = NULL)), .env = .GlobalEnv)
     sections <- list(
         list(section = "filterMinNumPeptidesPerProtein", parameters = list(num_peptides_per_protein_thresh = 2L,
             num_peptidoforms_per_protein_thresh = 1L), description = "protein evidence", object = precursor),
         list(section = "peptideIntensityFiltering", parameters = list(strict_mode = FALSE, min_reps_per_group = 1L, min_groups = 1L,
             peptides_intensity_cutoff_percentile = 5, grouping_variable = "group"), description = "intensity", object = rolled),
-        list(section = "removePeptidesWithOnlyOneReplicate", parameters = list(replicate_group_column = "replicates"),
-            description = "replicates", object = rolled),
+        list(section = "removePeptidesWithOnlyOneReplicate", parameters = list(replicate_group_column = "group"),
+            description = "replicate filter", object = rolled),
         list(section = "peptideMissingValueImputation", parameters = list(proportion_missing_values = 0.5, exclusion_column = NULL),
             description = "imputation", object = rolled))
     for (entry in sections) {
@@ -491,7 +491,7 @@ test_that("the protein evidence, intensity and replicate filters are declaration
     rolled <- filterMinNumPeptidesPerSample(rollUpPrecursorToPeptide(precursor, core_utilisation = NA),
         peptides_per_sample_cutoff = 3L, inclusion_list = NULL, core_utilisation = NA)
     rlang::local_bindings(config_list = list(filterMinNumPeptidesPerProtein = list(), peptideIntensityFiltering = list(),
-        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates")), .env = .GlobalEnv)
+        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "group")), .env = .GlobalEnv)
     entries <- list(
         list(declaration = diaPeptideProteinEvidenceOperation(), name = "peptide_protein_evidence_filter",
             section = "filterMinNumPeptidesPerProtein", state = "protein_peptide_filtered", object = precursor,
@@ -504,8 +504,8 @@ test_that("the protein evidence, intensity and replicate filters are declaration
                 peptides_intensity_cutoff_percentile = 5, grouping_variable = "group"), native = NULL),
         list(declaration = diaPeptideReplicateFilterOperation(), name = "peptide_replicate_filter",
             section = "removePeptidesWithOnlyOneReplicate", state = "replicate_filtered", object = rolled,
-            parameters = list(replicate_group_column = "replicates"),
-            native = function(object) removePeptidesWithOnlyOneReplicate(object, replicate_group_column = "replicates")))
+            parameters = list(replicate_group_column = "group"),
+            native = function(object) removePeptidesWithOnlyOneReplicate(object, replicate_group_column = "group")))
     for (entry in entries) {
         declaration <- entry$declaration
         expect_identical(declaration$unit, "feature_group", info = entry$name)
