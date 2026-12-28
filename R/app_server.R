@@ -131,7 +131,7 @@ homeOverviewSteps <- function(omics = c("proteomics", "lipidomics", "metabolomic
 homeOverviewUi <- function() {
   shiny::tagList(
     # Bootstrap takes the triangle off a summary, so that nothing shows it opens and closes.
-    shiny::tags$style("#home-overview > summary { display: list-item; cursor: pointer; font-weight: 700; }"),
+    shiny::tags$style(shiny::HTML("#home-overview > summary { display: list-item; cursor: pointer; font-weight: 700; }")),
     shiny::tags$details(id = "home-overview", open = NA,
       shiny::tags$summary("How an analysis goes"),
       shiny::tags$ul(

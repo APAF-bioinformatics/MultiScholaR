@@ -51,6 +51,8 @@ test_that("Home: one of each button, each with its reason beside it, the overvie
   expect_match(page, "btn-start-analysis", fixed = TRUE)
   expect_match(page, "btn-use-earlier-project", fixed = TRUE)
   expect_match(page, '<details id="home-overview" open>', fixed = TRUE)
+  # the style is not escaped, or the browser drops the rule and the heading loses its triangle
+  expect_match(page, "#home-overview > summary { display: list-item", fixed = TRUE)
 })
 
 test_that("Home: both buttons say why they are off until a tile is chosen; a project changes the state", {
