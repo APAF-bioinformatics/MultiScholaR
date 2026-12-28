@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-files-10",
+  "package_commit": "dd57955001992c8d392ea8c322c48d6bc57f5d0a",
+  "base_commit": "4baf4dbbf4a1f1262bc1a435a929b0fa13c6e3ea",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-module-globals.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
