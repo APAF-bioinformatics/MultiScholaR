@@ -85,10 +85,7 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
 #' @noRd
 diaDaVolcanoGlimmaView <- function(daResultsList, selectedContrast, daQValThresh, s4Object, outputDir, lfcCutoff = NULL) {
     shiny::req(selectedContrast, daResultsList)
-<<<<<<< HEAD
-=======
     diaDaRequireTested(daResultsList, selectedContrast)
->>>>>>> 28c6bcf8f
     page <- generateProtDAVolcanoPlotGlimma(
         da_results_list = daResultsList,
         selected_contrast = selectedContrast,
