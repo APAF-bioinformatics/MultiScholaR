@@ -1,0 +1,41 @@
+{
+ "requested_by": "UX layout Design page (ux-layout-design-1228): browser journeys and records that use the Design page",
+ "label": "layout-design-journeys-fab732c4f",
+ "package_commit": "fab732c4f515d24f46f80592accf6f1bc8c4b0a6",
+ "base_commit": "14fa8c09c55d87822523f975d14a8f8583128c00",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design.R",
+  "test-e2e-ux-fix2-session-design-after-load.R",
+  "test-e2e-ux-fix2-design-reopen.R",
+  "test-e2e-ux-fix2-design-own-folder.R",
+  "test-e2e-ux-fix2-design-dates.R",
+  "test-e2e-ux-fix2-designio-b.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-trx-journey.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-ux-layout-design-page.R",
+  "test-e2e-ux-fix2-sample-role-pick.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

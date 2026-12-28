@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX layout Design page (ux-layout-design-1228): screenshots of each state",
+ "label": "layout-design-screens-fab732c4f",
+ "package_commit": "fab732c4f515d24f46f80592accf6f1bc8c4b0a6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-design-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
