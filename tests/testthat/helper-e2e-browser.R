@@ -1165,23 +1165,22 @@ e2e_design_table <- function(driver, table_id) {
   as.data.frame(jsonlite::fromJSON(as.character(rows)))
 }
 
-# Every Assign of a design helper reached the design table: `assigned` is the list of samples by group. Read after the
-# last Assign, not between two of them: a wait there would hide a page that loses the next choice.
+# Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
+# listed, by name, with that group. Read after the last Assign, not between two of them: a wait there would hide a page
+# that loses the next choice.
 e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
   want <- stats::setNames(rep(names(assigned), lengths(assigned)), unlist(assigned, use.names = FALSE))
-  read <- function() list(table = e2e_design_table(driver, builder("data_table")),
-    info = paste(as.character(e2e_call_driver_method(driver, "get_js", script = sprintf(
-      "(document.getElementById(%s)||{}).textContent", jsonlite::toJSON(builder("session_info"), auto_unbox = TRUE)))), collapse = ""))
-  shows <- function(x) {
-    if (is.null(x$table$Run)) return(FALSE)
-    listed <- x$table[x$table$Run %in% names(want), , drop = FALSE]
-    nrow(listed) > 0L && identical(as.character(listed$group), unname(want[listed$Run])) &&
-      isTRUE(as.integer(sub(".*Assigned samples: ([0-9]+).*", "\\1", gsub("\\s+", " ", x$info))) >= length(want))
-  }
-  seen <- e2e_read_until(read, shows, timeout)
-  if (!shows(seen)) stop("The design table does not show every assignment: ", paste(seen$table$Run, seen$table$group,
-    sep = "=", collapse = ", "), "; ", gsub("\\s+", " ", seen$info), call. = FALSE)
-  invisible(seen$table)
+  # the table shows ten rows a page: all of them for the check, then as before
+  rows <- function(n) e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(t){$(t).DataTable().page.len(%d).draw();} return true;})()"), jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE), n))
+  shows <- function(table) identical(as.character(table$group[match(names(want), table$Run)]), unname(want))
+  rows(1000L)
+  table <- e2e_read_until(function() e2e_design_table(driver, builder("data_table")), shows, timeout)
+  if (!shows(table)) stop("The design table does not show every assignment. Expected: ", paste(names(want), want, sep = "=",
+    collapse = ", "), ". Shown: ", paste(table$Run, table$group, sep = "=", collapse = ", "), call. = FALSE)
+  rows(10L)
+  invisible(table)
 }
 
 e2e_complete_prot_design_from_manifest <- function(
