@@ -1,0 +1,5 @@
+out <- file.path(getwd(), "audit-out"); dir.create(out, showWarnings = FALSE)
+Sys.setenv(MULTISCHOLAR_SCREENS_DIR = out, NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1")
+library(testthat)
+r <- testthat::test_local(".", filter = "e2e-audit-norm", load_package = "installed", stop_on_failure = FALSE, reporter = "summary")
+print(as.data.frame(r)[c("test", "nb", "failed", "skipped", "error")])

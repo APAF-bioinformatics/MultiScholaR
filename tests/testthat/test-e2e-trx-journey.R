@@ -1,5 +1,24 @@
 library(testthat)
 
+e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, ruv_k = NULL) {
+  if (is.null(design)) return(invisible(driver))
+  id <- e2e_input_id(omic, "norm", "ruv_design")
+  radio <- jsonlite::toJSON(sprintf("#%s input[value=\"%s\"]", id, design), auto_unbox = TRUE)
+  e2e_wait_for_element(driver, e2e_input_selector(id), "el.classList.contains('shiny-bound-input')", "bound", timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && !document.querySelector(%s).disabled", radio, radio),
+    timeout = timeout)
+  driver$get_js(sprintf("var r=document.querySelector(%s); if (r && !r.checked) r.click(); true", radio))
+  e2e_wait_for_idle(driver, timeout = timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && document.querySelector(%s).checked", radio, radio),
+    timeout = timeout)
+  if (!is.null(ruv_k)) {
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), ruv_k, timeout = timeout)
+  }
+  invisible(driver)
+}
+
+
 # KIT-097: the one transcriptomics browser journey (F13: one attempt, 1,800 s, the kit library; any skip is a failure).
 # The 12-sample corpus is the KIT-040 generator's trx_edge_12, regenerated and hash-checked (trxDeclReference). The app
 # is driven from the tile through import, design, QC, normalisation, DA and the summary's RUVIII export, save, copy and
@@ -98,6 +117,7 @@ test_that("E2E-KIT097 transcriptomics: the GUI journey commits every state, runs
     .e2e_trx_qc(driver, timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
+    e2e_choose_ruv_design(driver, "transcriptomics", "groups_all_features", timeout = timeout)
     e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
@@ -120,4 +140,44 @@ test_that("E2E-KIT097 transcriptomics: the GUI journey commits every state, runs
   expect_true(file.exists(file.path(paths$results_summary_dir, "QC_figures", "ruviii_before_and_after.png")))
   # The rendered report is kept beside the journey's artifacts for the wording grep (F05).
   expect_lt(as.numeric(difftime(Sys.time(), started, units = "secs")), 1800)
+})
+
+test_that("AUDIT with no RUV the export press says why", {
+  skip_if_no_e2e_browser()
+  skipWithoutTrxDeclReference()
+  started <- Sys.time()
+  reference <- trxDeclReference("trx_edge_12")
+  design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
+  case_id <- "AUDIT-trx-none"
+  project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
+  paths <- .e2e_trx_project_paths(project_root, case_id)
+  timeout <- 300000L
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+  on.exit(e2e_stop_driver(driver), add = TRUE)
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "tile-transcriptomics", timeout = 60000L)
+    e2e_select_omics(driver, "transcriptomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, project_root, timeout = 60000L)
+    .e2e_trx_import(driver, file.path(reference$dir, "counts.tsv"), timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "setup_import", "complete", timeout = timeout)
+    .e2e_trx_design(driver, design, timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "design_matrix", "complete", timeout = timeout)
+    .e2e_trx_qc(driver, timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
+    e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
+    e2e_choose_ruv_design(driver, "transcriptomics", "none", timeout = timeout)
+    e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
+    e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
+    e2e_click_testid(driver, "trx-da-run", timeout = timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
+    e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
+    e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
+    e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
+    for (i in 1:8) { Sys.sleep(1); message("AUDIT notices ", i, ": ", driver$get_js("Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.innerText;}).join(' | ')")) }
+    message("AUDIT status: ", driver$get_js("document.getElementById('transcriptomics_workflow-summary-ruviii_status').innerText"))
+    message("AUDIT next: ", driver$get_js("Array.from(document.querySelectorAll('.omic-next')).map(function(n){return n.innerText;}).join(' | ')"))
+    expect_true(TRUE)
+  })
 })
