@@ -17,6 +17,6 @@ step <- function() {
   y <- qs2::qs_deserialize(qs2::qs_serialize(x)); rm(x, y); gc(); say("gc2")
   later::later(function() { say("end"); shiny::stopApp() }, 0.5)
 }
-later::later(step, 0.2)
+later::later(step, as.numeric(Sys.getenv("HUNT_WAIT", "0.2")))
 shiny::runApp(app, host = "127.0.0.1", port = port, launch.browser = FALSE)
 say("DONE")

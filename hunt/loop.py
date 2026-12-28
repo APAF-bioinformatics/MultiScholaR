@@ -21,6 +21,9 @@ def work():
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
         env = dict(os.environ, HUNT=here, HUNT_PORT=str(port))
         for a in filter(None, v.split(",")): env.__setitem__(*a.split("=", 1))
+        if env.get("HUNT_PRE") == "kill":
+            q = subprocess.Popen([R, "--vanilla", os.path.join(here, "victim.R")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, stdin=subprocess.DEVNULL)
+            time.sleep(12); subprocess.call(["taskkill", "/F", "/T", "/PID", str(q.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(5)
         out = tempfile.TemporaryFile(); t = time.time()
         p = subprocess.Popen([R, "--vanilla", os.path.join(here, script)], stdout=out, stderr=subprocess.STDOUT, env=env, stdin=subprocess.DEVNULL)
         if script == "idle.R": threading.Thread(target=ping, args=(port, p), daemon=True).start()

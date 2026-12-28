@@ -19,6 +19,7 @@ if ($Action -eq 'on' -or $Action -eq 'pageheap') {
   Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe' -ErrorAction SilentlyContinue | ForEach-Object FullName
 }
 if ($Action -eq 'read') {
+  Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Rterm.exe' -ErrorAction SilentlyContinue
   Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000} -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "EVENT $($_.TimeCreated.ToString('HH:mm:ss')) " + (($_.Properties | ForEach-Object Value) -join ' | ') }
   $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
   $all = @(Get-ChildItem $dumps -Filter *.dmp -ErrorAction SilentlyContinue)
