@@ -46,6 +46,10 @@ daNotEstimableReason <- function(x, weight, design, formula, estimable) {
     model_formula <- tryCatch(stats::as.formula(formula), error = function(e) NULL)
     if (is.null(model_formula)) return(unknown)
     design <- asOmicsDesignLabels(as.data.frame(design))
+    # a factor keeps the level of a group whose samples were all removed: that is the reason, and no term of the formula is
+    gone <- if ("group" %in% base::names(design)) setdiff(levels_of, as.character(design$group)) else character()
+    if (length(gone)) return(sprintf("group %s has no samples left, so this comparison cannot be made",
+        paste(gone, collapse = " and group ")))
     full <- tryCatch(stats::model.matrix(model_formula, stats::model.frame(model_formula, design)), error = function(e) NULL)
     if (is.null(full)) return(unknown)
     term_of <- c("(Intercept)", attr(stats::terms(model_formula), "term.labels"))[attr(full, "assign") + 1L]

@@ -21,6 +21,8 @@
 * DRAFT WORDING FOR THE OWNER. Summary, all omics: when the report file is open in another program (for example Word) or cannot be written, Generate Report says so before it starts, names the file and leaves the earlier report as it was; other failures give the error. The message stays until closed, the session summary no longer shows the earlier report as the result of that press, and the template line is updated once the template has been added.
 * DRAFT WORDING FOR THE OWNER. Loading a saved session now takes down the notice that the project holds the data of another, imported folder.
   Before, the notice stayed although it was no longer true.
+
+* The sample-correlation filter names the samples it removed, with their groups and how many are left, and asks before it would remove every sample of a group. A comparison with a group that has no sample left says so when the differential analysis is run.
 * DRAFT WORDING FOR THE OWNER. Normalisation page: how the number of RUV factors is chosen no longer goes back to the default when it was picked while the app was still busy; when the chosen rule is not offered for another RUV approach, the page says so.
 * DRAFT WORDING FOR THE OWNER. Design page, every omic: samples, labels or a replicate number chosen while the app was still finishing an "Assign" (or a sample removal, a technical-replicate Assign, "Add group label" or "Set sample type") could be emptied again, and the next "Assign" then did nothing without a message. Such a choice now stays, and "Assign" without samples or without a label says that nothing was assigned.
 * Proteomics differential abundance: with no saved session in the project, Load Filtered Session says so at once instead of first asking about replacing the open analysis.

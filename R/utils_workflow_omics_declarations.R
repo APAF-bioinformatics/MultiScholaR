@@ -1741,6 +1741,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     run_x <- paste0(sample_id_col_name, ".x")
     run_y <- paste0(sample_id_col_name, ".y")
     by_name <- !is.null(names(correlations)) && all(nzchar(names(correlations))) && !is.null(names(assay_list))
+    assays_before <- assay_list
     excluded <- list()
     reached <- list()
     computed <- numeric()
@@ -1813,6 +1814,9 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
         message(sprintf("Total samples removed across all assays: %d", length(removed)))
     }
     methods::slot(theObject, slot) <- assay_list
+    # Kept only where there is one, so that a filter that empties no group leaves the object as before. Found here, on the
+    # compute side, because the page's process reads no assay table on the worker route.
+    theObject@args$correlation_blanked <- omicsCorrelationBlankedGroups(theObject, assays_before, assay_list)
     theObject@design_matrix <- design_matrix
     stays <- Filter(length, lapply(excluded, function(best) best[!(names(best) %in% removed)]))
     if (length(stays)) {
@@ -2196,7 +2200,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -2342,7 +2347,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
