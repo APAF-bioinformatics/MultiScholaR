@@ -26,6 +26,7 @@ library(testthat)
     jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
     b <- paste0("[data-testid='", c(proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")[[omic]], "-summary-copy-publication']")
     cat("DIAG button:", driver$get_js(sprintf("(function(){var e=document.querySelector(%s);return e?[e.className,e.disabled,Shiny.shinyapp.$inputValues[e.id+':shiny.action']].join(' / '):'none'})()", jsonlite::toJSON(b, auto_unbox = TRUE))), "| busy:", driver$get_js("document.documentElement.className"), "| modal:", driver$get_js("(document.querySelector('.modal-content')||{}).textContent||''"), "\n")
+    cat("DIAG clicks:", paste(driver$get_js("JSON.stringify(window.msrDiag||null)"), collapse = " "), "\n")
     logs <- as.data.frame(driver$get_logs())
     cat(grep("DIAGCOPY|Error|Warning", logs$message, value = TRUE), sep = "\n")
     cat("UXF", omic, "wanted:", text, "| last status:", paste(read(), collapse = " "), "| notices:", paste(.uxf_notes(driver), collapse = " "), "\n")
@@ -182,8 +183,12 @@ library(testthat)
     shown <- function() isTRUE(driver$get_js(paste0("(function(){ var e = document.querySelector(",
       "\"[data-testid='prot-summary-download-report']\"); return !!(e && e.offsetParent !== null); })()")))
     expect_true(e2e_read_until(shown, isTRUE))
+    driver$run_js(r"---((function(){ var q="[data-testid='prot-summary-copy-publication']"; var b=document.querySelector(q); window.msrBtn=b; window.msrDiag=[['before', b.className, b.disabled, Shiny.shinyapp.$inputValues[b.id+':shiny.action'], document.documentElement.className]];
+ window.addEventListener('click', function(e){ var t=e.target.closest('.action-button'); if(t) msrDiag.push(['click', t.id, t.className, t.disabled, t===window.msrBtn]); }, true);
+ document.addEventListener('click', function(e){ msrDiag.push(['bubbled', e.defaultPrevented]); });
+ jQuery(document).on('shiny:inputchanged', function(e){ if(/copy_to/.test(e.name)) msrDiag.push(['sent', e.value]); }); })())---")
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
-    cat("DIAG after second click", format(Sys.time(), "%H:%M:%OS2"), "\n")
+    cat("DIAG after second click", format(Sys.time(), "%H:%M:%OS2"), driver$get_js(r"---((function(){ return JSON.stringify([msrDiag, msrBtn===document.querySelector("[data-testid='prot-summary-copy-publication']"), msrBtn.isConnected]); })())---"), "\n")
     status <- .uxf_copy_status(driver, "proteomics", "Generate the report again", timeout = 120000L)
     cat("UXF", lane_id, "second copy:", status, "\n")
     expect_match(status, "backup folder of the earlier results", fixed = TRUE)
