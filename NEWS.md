@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+- Co-regulation view: a comparison or factor picked while the view is taking in a model is no longer put back.
+- Integration results: a factor or data set picked while the results are being worked out again is no longer put back.
 - RNA: after "Undo last step" the Normalization page no longer shows the undone run's RUV plots and patterns (no number changes).
 - DIA: every quality-control step that carries the identifications on (not only Precursor Rollup and Protein Evidence) now asks before going on without the Q-value filter, once per import (draft).
 - DIA, LFQ and TMT: the Protein Replicate Filter result says how many proteins it removed and how many of them were measured in one group only (draft).
