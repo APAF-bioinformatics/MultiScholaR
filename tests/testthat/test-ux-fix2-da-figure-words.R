@@ -23,7 +23,8 @@ test_that("G5-12: a heat map's text names the comparison and where the values ar
 
 test_that("G5-12: no result figure is drawn without a text", {
     files <- c("mod_omic_da.R", "mod_integration_results.R", "mod_integration_enrichment.R", "mod_omic_qc_tabs.R",
-        "mod_omic_qc_samples.R", "mod_trx_qc_filter.R", "mod_trx_qc_compare.R", "mod_omic_norm_panels.R")
+        "mod_omic_qc_samples.R", "mod_trx_qc_filter.R", "mod_trx_qc_compare.R", "mod_omic_norm_panels.R",
+        "mod_omic_norm_ruv_diagnostics.R")
     folder <- testthat::test_path("..", "..", "R")
     skip_if_not(dir.exists(folder), "package sources not available")
     without <- character()
@@ -36,6 +37,5 @@ test_that("G5-12: no result figure is drawn without a text", {
     }
     missing_part <- function(node, index) identical(node[[index]], quote(expr = ))
     for (file in files) for (expression in as.list(parse(file.path(folder, file), keep.source = FALSE))) walk(expression, file)
-    # The normalisation page's RUV figures belong to another part of the app and are not covered here.
-    expect_identical(without[!(startsWith(without, "mod_omic_norm_panels.R") & grepl("ruv_", without))], character())
+    expect_identical(without, character())
 })

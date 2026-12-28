@@ -407,6 +407,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           # A load of this window's own export adopts nothing: the Summary and Enrichment pages are told here.
           workflow_data$session_reloaded <- Sys.time()
+          dropOmicsOtherFolderNotice()
 
           # Trigger state update for other modules
           manager <- workflow_data$state_manager

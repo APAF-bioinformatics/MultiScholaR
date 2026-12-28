@@ -233,3 +233,149 @@ omicsHeatmapAlt <- function(contrast, top_n, noun) {
     sprintf("Heatmap of up to %s %s, %s. The values are in the Results Table tab.", format(top_n %||% 50, trim = TRUE),
         noun, sub("=.*$", "", contrast %||% ""))
 }
+
+# A comparison's name in a figure's title.
+
+#' A comparison as a figure names it: "A compared with B", the first group being the one a positive fold change means
+#' higher in. That is a claim about direction, so it is made only where the contrast expression is held: in `name`
+#' (`name=expression`, or the expression itself) or in `expression`, and the name is one the app gives that
+#' expression. A name alone, a name the user gave, and an expression that does not give this name, are all shown as
+#' they are. For drawing only: stored names, keys and file names keep their present form.
+#' DRAFT wording for the owner.
+#' @param name The comparison's name as listed, its expression, or `name=expression`.
+#' @param expression The contrast expression (`daComparisonExpression`), when the name does not carry it.
+#' @return A character scalar; `name` itself when it is missing or its direction cannot be told.
+#' @noRd
+daComparisonTitle <- function(name, expression = NULL) {
+    if (length(name) != 1L || is.na(name)) return(name)
+    name <- as.character(name)
+    two <- "^group([^-+*/()=]+)-group([^-+*/()=]+)$"
+    if (grepl("=", name, fixed = TRUE)) {
+        after <- sub("^[^=]*=", "", name)
+        name <- trimws(sub("=.*$", "", name))
+        # `name=expression`; a hand-written `expression = label` holds its expression before the sign.
+        if (is.null(expression)) expression <- if (!grepl("group.*-", after) && grepl(two, gsub("\\s+", "", name)))
+            name else after
+    }
+    known <- length(expression) == 1L && !is.na(expression)
+    expression <- gsub("\\s+", "", sub("^[^=]*=", "", if (known) as.character(expression) else name))
+    groups <- regmatches(expression, regexec(two, expression))[[1L]][-1L]
+    if (length(groups) == 2L) {
+        # The names the app gives this expression (with a dot in a group name kept, or as `_`).
+        listed <- paste0(groups, collapse = "_vs_")
+        listed <- c(listed, gsub(".", "_", listed, fixed = TRUE))
+        if (!identical(gsub("\\s+", "", name), expression) && !name %in% listed) return(name)
+    } else {
+        if (!known || !identical(name, omicsDesignFriendlyContrastName(expression))) return(name)
+        groups <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+        if (length(groups) != 2L || !all(nzchar(groups))) return(name)
+    }
+    paste(groups[[1L]], "compared with", groups[[2L]])
+}
+
+#' The contrast expression a table holds for a comparison: a contrasts table (`contrasts`, `friendly_names`,
+#' `full_format`) or a results table (`comparison`, `friendly_name`, or `numerator` and `denominator`).
+#' @param table The table, or anything else (NULL is returned).
+#' @param name The comparison's name; a table with no column naming comparisons holds one comparison's rows.
+#' @return The expression, or NULL when the table holds none or more than one for the name.
+#' @noRd
+daComparisonExpression <- function(table, name) {
+    if (!is.data.frame(table) || !nrow(table) || length(name) != 1L || is.na(name)) return(NULL)
+    key <- trimws(sub("=.*$", "", as.character(name)))
+    column <- function(id) if (id %in% names(table)) as.character(table[[id]]) else rep(NA_character_, nrow(table))
+    ids <- intersect(c("comparison", "friendly_name", "friendly_names", "contrasts", "full_format"), names(table))
+    found <- rep(NA_character_, nrow(table))
+    for (id in intersect(c("full_format", "contrasts", "comparison"), ids)) {
+        value <- sub("^[^=]*=", "", column(id))
+        take <- is.na(found) & grepl("group.*-.*group|^[(]*group.*-", value)
+        found[take] <- value[take]
+    }
+    numerator <- column("numerator")
+    denominator <- column("denominator")
+    take <- is.na(found) & !is.na(numerator) & !is.na(denominator)
+    found[take] <- paste0("group", sub("^group", "", numerator[take]), "-group", sub("^group", "", denominator[take]))
+    rows <- if (!length(ids)) rep(TRUE, nrow(table)) else {
+        Reduce(`|`, lapply(ids, function(id) trimws(sub("=.*$", "", column(id))) %in% c(key, name)),
+            !is.na(found) & vapply(found, function(value) !is.na(value) && (identical(value, key) ||
+                identical(omicsDesignFriendlyContrastName(value), key)), logical(1)))
+    }
+    value <- unique(gsub("\\s+", "", found[rows & !is.na(found)]))
+    if (length(value) == 1L) value
+}
+
+#' `daComparisonTitle` over an axis's or a facet strip's values, each with the expression `table` holds for it.
+#' @param table As `daComparisonExpression`.
+#' @return A label function.
+#' @noRd
+daComparisonLabeller <- function(table) {
+    function(values) unname(vapply(as.character(values), function(value)
+        daComparisonTitle(value, daComparisonExpression(table, value)), character(1)))
+}
+
+# G5-12: what a screen reader is told about the RUV and normalisation figures. Numbers come from the figure's own data
+# only; without them the text says what is drawn and no more. DRAFT wording for the owner (T-7).
+
+#' The canonical-correlation plot's text.
+#' @param plot The ggplot of `ruv::ruv_cancorplot` (data `featureset`, `K`, `cc`), a grob of it, or NULL.
+#' @noRd
+omicsRuvCancorAlt <- function(plot) {
+    text <- paste("Canonical correlation plot: how strongly the groups are correlated with the first k unwanted factors,",
+        "estimated from all features and from the control features only.")
+    data <- if (inherits(plot, "ggplot")) plot$data
+    if (!is.data.frame(data) || !all(c("featureset", "K", "cc") %in% names(data))) return(text)
+    data <- data[is.finite(data$cc), , drop = FALSE]
+    at <- function(k) {
+        rows <- data[data$K == k, , drop = FALSE]
+        value <- function(set) rows$cc[as.character(rows$featureset) == set]
+        all <- value("All")
+        control <- value("Control")
+        if (length(all) != 1L || length(control) != 1L) return(NULL)
+        sprintf("At k = %d the squared correlation is %.2f for all features and %.2f for the control features.",
+            as.integer(k), all, control)
+    }
+    ks <- if (nrow(data)) unique(range(data$K))
+    paste(c(text, unlist(lapply(ks, at))), collapse = " ")
+}
+
+#' The estimated number of factors' plot.
+#' @param estimate The value of `estimateRuvFactorCount()`, the data `plotRuvFactorCount` draws.
+#' @noRd
+omicsRuvFactorCountAlt <- function(estimate) {
+    if (!is.list(estimate) || is.null(estimate$k)) return("")
+    share <- estimate$components$observed_share
+    paste(c("Share of residual variance of each component, observed and in permuted data.",
+        sprintf("Estimated number of factors: %d.", as.integer(estimate$k)),
+        if (length(share) && is.finite(share[[1L]])) sprintf("The first component holds %.1f%% of the residual variance.",
+            100 * share[[1L]])), collapse = " ")
+}
+
+#' A saved normalisation picture's text: "PCA after normalisation, proteins".
+#' @param plot_type The picture's kind. @param stage The stage's file prefix. @param assay The assay's name.
+#' @noRd
+omicsNormPictureAlt <- function(plot_type, stage, assay) {
+    kinds <- c(pca = "PCA", density = "PC1 and PC2 box plots", rle = "Relative log expression (RLE) plot",
+        correlation = "Sample correlation plot")
+    stages <- c(pre_norm = "before normalisation", raw = "before normalisation", post_norm = "after normalisation",
+        tmm = "after TMM normalisation", ruv_corrected = "after RUV-III", ruvs = "after RUVs")
+    word <- function(table, key) if (key %in% names(table)) table[[key]] else key
+    sprintf("%s %s, %s", word(kinds, unname(plot_type)), word(stages, unname(stage)), assay)
+}
+
+#' The text of proteomics' final QC picture, for what `resolveProtNormFinalQcRenderState` draws.
+#' @param state That function's value.
+#' @noRd
+omicsProtFinalQcAlt <- function(state) {
+    if (identical(state$mode, "placeholder")) return("Apply correlation filter to generate final QC plot")
+    data <- if (inherits(state$finalQcPlot, "ggplot")) state$finalQcPlot$data
+    label <- function(axis) {
+        value <- if (inherits(state$finalQcPlot, "ggplot")) state$finalQcPlot$labels[[axis]]
+        if (is.character(value) && length(value) == 1L && startsWith(value, "PC")) value
+    }
+    axes <- c(label("x"), label("y"))
+    pca <- if (state$mode %in% c("combined", "pca_only")) paste(c(
+        if (is.data.frame(data) && nrow(data)) sprintf("PCA of %d samples in the final data.", nrow(data))
+        else "PCA of the samples in the final data.",
+        if (length(axes)) paste0(paste(axes, collapse = "; "), ".")), collapse = " ")
+    steps <- if (state$mode %in% c("combined", "filtering_only")) "Charts of what remains after each filtering step."
+    paste(c(pca, steps), collapse = " ")
+}

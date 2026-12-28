@@ -388,12 +388,12 @@
       mutate(plot = purrr::map2(data, title, \(x, y) {
         # KIT-333 (VAL-820): the height is -log10 of the raw p-value; colours and the line come from the adjusted column
         if (raw_pvalue_column %in% names(x)) {
-          plotProtVolcanoAtPValue(x, y,
+          plotProtVolcanoAtPValue(x, daComparisonTitle(y, daComparisonExpression(x, y)),
             log_fc_column = "log2FC", fdr_column = qvalue_column,
             raw_pvalue_column = raw_pvalue_column, q_val_thresh = da_q_val_thresh
           )
         } else {
-          plotOneVolcanoNoVerticalLines(x, y,
+          plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y, daComparisonExpression(x, y)),
             log_q_value_column = lqm,
             log_fc_column = log2FC
           )
@@ -426,7 +426,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_only_significant <- num_sig_da_genes_barplot_only_significant
 
@@ -435,7 +435,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_with_not_significant <- num_sig_da_genes_barplot_with_not_significant
     }

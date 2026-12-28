@@ -211,7 +211,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }
     registerOmicDaVolcanoGlimmaOutput(output, input, tab, workflowData, experimentPaths, da, binding)
-    registerOmicDaVolcanoStaticOutput(output, input, tab, da)
+    registerOmicDaVolcanoStaticOutput(output, input, tab, da, workflowData)
     if ("heatmap" %in% names(da$tabs)) {
         registerOmicDaHeatmapPlotOutput(output, input, tab, workflowData, da, binding)
         output$cluster_summary <- shiny::renderPrint({
@@ -486,9 +486,15 @@ daVolcanoPageDocument <- function(page) {
 
 #' The static volcano.
 #' @noRd
-registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
-    shown <- shiny::reactive(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
-        input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da, workflowData = NULL) {
+    shown <- shiny::reactive({
+        plot <- omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
+            input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano)
+        # An omic whose rows hold the comparison's name only (trx) reads the direction from its contrast entry.
+        if (is.null(da$contrast_entry) || is.null(workflowData) || !inherits(plot, "ggplot")) return(plot)
+        plot + ggplot2::labs(title = paste("Volcano Plot:",
+            daComparisonTitle(da$contrast_entry(workflowData, input$volcano_contrast))))
+    })
     output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
         input$volcano_contrast, da$summary$noun, sprintf("at the analysis's threshold (%s)",
             format(tab$da_results_list$da_q_val_thresh %||% input$da_q_val_thresh))), shown())
@@ -1686,8 +1692,10 @@ omicDaComparisonsChanged <- function(tab, workflowData) {
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
         # no comparisons now: proteomics says "removed" only of a run seen here to have had them
-        if (!NROW(design) && isTRUE(attr(analysed, "proteomics")) &&
-            !(!is.null(tab$listed_run) && identical(tab$listed_run, tab$da_results_list))) return(FALSE)
+        if (!NROW(design) && isTRUE(attr(analysed, "proteomics"))) {
+            context <- workflowData$state_manager$.context
+            if (is.null(context$listed_da_run) || !identical(context$listed_da_run, context$snapshot$da_results)) return(FALSE)
+        }
         !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))

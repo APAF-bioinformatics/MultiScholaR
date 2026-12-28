@@ -1102,6 +1102,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     workflowData$da_analysis_results_list <- NULL
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
+    dropOmicsOtherFolderNotice()
     c(restored, list(metadata = metadata, settings = settings, other_project = other_project))
 }
 
