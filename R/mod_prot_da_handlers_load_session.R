@@ -351,6 +351,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             cat("*** LOAD: No mixed species analysis metadata in session data ***\n")
           }
 
+          # A failed RUV-III request belongs to the analysis that is open. A session that replaces it ends the request; the
+          # window's own export is that analysis, so there it stands.
+          if (!own_export && protNormRuvFailed(workflow_data)) workflow_data$ruv_run_failed <- FALSE
+
           # Update tab status - must replace entire list to trigger reactivity
           # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
           if (!protNormRuvFailed(workflow_data)) {
