@@ -201,7 +201,10 @@ test_that("E2E lipidomics: Copy and Generate Report ask first before a different
     asked <- text_of(".modal-content")
     message("---- Copy asked:\n", asked)
     expect_match(asked, "so the copied results will have no differential results", fixed = TRUE)
-    answer("without_da_cancel")
+    # Escape means Cancel
+    driver$get_js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); true")
+    settle()
+    expect_identical(trimws(text_of(".modal-content")), "")
     expect_identical(trimws(text_of("[id$='copy_status']")), "")
     click("lipid-summary-copy-publication")
     answer("without_da_go", 2L)
