@@ -20,6 +20,7 @@ test_that("UXM DIA: one message says what the design import read and filled in",
     e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
     .uxp_first_design(app, lane)
     # Every message raised from here on is collected, also one that has closed again.
+    app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
     .uxn_watch(app$driver)
     .uxp_design_tab(app)
     e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
