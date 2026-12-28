@@ -39,15 +39,32 @@ test_that("E2E-QND: after a design folder with its data is imported, the 1 % que
         e2e_click_input_id(driver, confirm, timeout = 120000L)
         e2e_wait_for_r6_state(driver, "proteomics", "sample_filtered", timeout = 300000L)
 
-        .uxp_design_tab(app)
-        e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
-        dir_input <- e2e_input_id("proteomics", "design", "import_dir_text")
-        e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
-        e2e_set_input_and_idle(driver, dir_input, app$source_dir, timeout = 60000L)
-        e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "confirm_import"), timeout = 120000L)
+        open_folder <- function(dir) {
+            .uxp_design_tab(app)
+            e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
+            dir_input <- e2e_input_id("proteomics", "design", "import_dir_text")
+            e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
+            e2e_set_input_and_idle(driver, dir_input, dir, timeout = 60000L)
+            e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "confirm_import"), timeout = 120000L)
+            e2e_wait_for_idle(driver, timeout = 180000L)
+            Sys.sleep(5)
+            message("E2E-QND after the import said: ", substr(.uxp_said(app), 1L, 500L))
+        }
+        # The same folder with the same data brings nothing new: the answer stands.
+        open_folder(app$source_dir)
+        expect_false(apply_sample())
+
+        # A second project's folder: the same design with its own data (a tenth fewer rows).
+        other <- file.path(root, "second-project")
+        dir.create(other)
+        expect_true(all(file.copy(list.files(app$source_dir, full.names = TRUE), other, recursive = TRUE)))
+        data <- readLines(file.path(other, "data_cln.tab"))
+        writeLines(data[seq_len(floor(length(data) * 0.9))], file.path(other, "data_cln.tab"))
+        open_folder(other)
+        # Later steps exist and the data differ, so the app asks before it takes the folder.
+        e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "confirm_design_resave"), timeout = 120000L)
         e2e_wait_for_idle(driver, timeout = 180000L)
         Sys.sleep(5)
-        message("E2E-QND after the import said: ", substr(.uxp_said(app), 1L, 500L))
 
         again <- apply_sample()
         message("E2E-QND asked again: ", again)
