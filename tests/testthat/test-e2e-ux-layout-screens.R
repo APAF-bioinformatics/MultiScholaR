@@ -54,7 +54,7 @@ screensResults <- function(driver, omic, name) {
     tabs <- e2e_input_id(omic, "da", "da_result_tabs")
     found <- driver$get_js(sprintf(paste0("(function() { var e = document.getElementById('%s'); ",
         "if (!e) { return 'absent'; } if (!e.offsetParent) { return 'hidden'; } ",
-        "return 'shown ' + e.querySelectorAll('img, table, svg, canvas').length; })()"), tabs))
+        "return 'shown ' + e.querySelectorAll('img, table, svg, canvas, iframe').length; })()"), tabs))
     screensNote(paste(name, "results"), found)
     expect_match(as.character(found), "^shown [1-9]", info = name)
 }

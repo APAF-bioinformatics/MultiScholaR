@@ -1,6 +1,59 @@
 # The Differential abundance / expression page's action bar and result card, on the shared page parts
 # (utils_page_frame.R). One owner per button: nothing else disables or enables these three. ALL WORDING IS A PROPOSAL.
 
+# The number boxes of the tab: the usual range under each, and only what the analysis or its table cannot use is refused.
+#' @noRd
+omicDaBoxSpecs <- function(da) {
+    list(da_q_val_thresh = da$threshold, treat_lfc_cutoff = da$lfc,
+        heatmap_top_n = if ("heatmap" %in% names(da$tabs)) list(label = da$nouns[["top_n"]], value = 50, min = 10, max = 500),
+        table_max_rows = list(label = if (is.null(da$plugins)) "Max Rows:" else "Rows per page:",
+            value = da$views$table$max_rows, min = 100, max = 10000))
+}
+
+#' Why a number box cannot be used, or NULL. Proteomics' table and heat map are read from the saved result, which takes a
+#' threshold from 0 to 1, a cutoff of 0 or more and from 1 to 10000 heat map rows.
+#' @param proteomics TRUE on the proteomics tab.
+#' @noRd
+omicDaBoxProblem <- function(name, value, proteomics) {
+    if (is.null(value)) return(NULL)
+    switch(name,
+        da_q_val_thresh = if (proteomics) omicNumberProblem(value, at_least = 0, at_most = 1),
+        treat_lfc_cutoff = omicNumberProblem(value, at_least = if (proteomics) 0),
+        heatmap_top_n = if (proteomics) omicNumberProblem(value, at_least = 1, at_most = 10000, whole = TRUE) else
+            omicNumberProblem(value, whole = TRUE, empty_ok = TRUE),
+        table_max_rows = if (proteomics) omicNumberProblem(value) else omicNumberProblem(value, at_least = 0, empty_ok = TRUE))
+}
+
+#' Why Run cannot use the two boxes it reads, or NULL. Transcriptomics' run reads neither an empty nor a negative box as
+#' an error, so nothing is refused there.
+#' @noRd
+omicDaRunBoxProblem <- function(input, da, binding) {
+    if (identical(binding$omic_type, "transcriptomics")) return(NULL)
+    for (name in c("da_q_val_thresh", "treat_lfc_cutoff")) {
+        problem <- omicDaBoxProblem(name, input[[name]], is.null(binding))
+        if (!is.null(problem)) return(paste0(sub(":$", "", omicDaBoxSpecs(da)[[name]]$label), ": ", problem))
+    }
+    NULL
+}
+
+#' The line under each number box.
+#' @noRd
+registerOmicDaBoxLines <- function(output, input, da, binding) {
+    proteomics <- is.null(binding)
+    refuses <- !identical(binding$omic_type, "transcriptomics")
+    specs <- Filter(Negate(is.null), omicDaBoxSpecs(da))
+    lapply(names(specs), function(name) {
+        spec <- specs[[name]]
+        output[[paste0(name, "_line")]] <- shiny::renderUI({
+            value <- input[[name]]
+            if (is.null(value)) return(NULL)
+            problem <- if (refuses) omicDaBoxProblem(name, value, proteomics)
+            if (!is.null(problem)) return(shiny::tags$span(class = "help-block text-danger", problem))
+            shiny::helpText(omicNumberHint(value, spec$min, spec$max, spec$value))
+        })
+    })
+}
+
 #' Why Run cannot be pressed, as sentences, or NULL. Proteomics (`binding` NULL): the loaded table and the steps that
 #' stop a run. The other omics: the running step (a quiet picture of the same omic does not count), then what the press
 #' itself would refuse.
@@ -11,7 +64,8 @@ omicDaRunReason <- function(session, tab, workflowData, da, binding, input = NUL
     if (is.null(binding)) {
         blocker <- omicDaPluginRunBlocker(workflowData)
         if (!is.null(blocker)) return(blocker)
-        return(if (is.null(tab$current_s4_object)) protDaNotNormalisedText())
+        if (is.null(tab$current_s4_object)) return(protDaNotNormalisedText())
+        return(omicDaRunBoxProblem(input, da, NULL))
     }
     busy <- workflowDaBusyText(omicDaHoldingStep(session, binding$omic_type))
     if (!is.null(busy)) return(busy)
@@ -30,7 +84,8 @@ omicDaRunReason <- function(session, tab, workflowData, da, binding, input = NUL
     contrasts <- workflowData$contrasts_tbl
     if (is.null(contrasts) || nrow(contrasts) == 0) return(da$texts[["contrasts_none"]])
     refusal <- omicDaRunCheck(workflowData, da, binding, data$current, contrasts, input)$refusal
-    if (!is.null(refusal)) paste0(sub("[. ]+$", "", refusal), ".")
+    if (!is.null(refusal)) return(paste0(sub("[. ]+$", "", refusal), "."))
+    omicDaRunBoxProblem(input, da, binding)
 }
 
 #' A reason without the status panel's "[NOT READY]" label and line breaks.
@@ -96,6 +151,7 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
 registerOmicDaPage <- function(session, output, input, tab, workflowData, da, binding,
                                toggle = shinyjs::toggleState) {
     term <- tolower(omicDaTerm(da, TRUE))
+    registerOmicDaBoxLines(output, input, da, binding)
     run <- registerOmicAction(session, "run_da_analysis",
         function() omicDaReasonWords(omicDaRunReason(session, tab, workflowData, da, binding, input)),
         omicDaRunLabel(da), output, toggle)

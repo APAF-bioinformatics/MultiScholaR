@@ -43,7 +43,7 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
         registerProtNormServerObservers(input = list(), output = new.env(), session = list(ns = identity),
             workflowData = list(state_update_trigger = NULL, state_manager = list(workflow_type = workflow_type)),
             normData = new.env(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
-            generatePreNormalisationQcFn = NULL, generatePostNormalisationQcFn = NULL, generateRuvCorrectedQcFn = NULL,
+            generatePreNormalizationQcFn = NULL, generatePostNormalizationQcFn = NULL, generateRuvCorrectedQcFn = NULL,
             getPlotAestheticsFn = NULL, getRuvGroupingVariableFn = NULL,
             observeFn = function(expr) force(expr), observeEventFn = function(...) invisible(NULL),
             updateRadioButtonsFn = function(session, inputId, choices, selected) updates[[length(updates) + 1L]] <<- selected,
@@ -190,7 +190,7 @@ test_that("KIT-304 T7: the limpa radio's default show and hide do nothing withou
     expect_no_error(registerProtNormServerObservers(input = list(), output = new.env(), session = list(ns = identity),
         workflowData = list(state_update_trigger = NULL, state_manager = list(workflow_type = "DIA_LIMPA")),
         normData = new.env(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
-        generatePreNormalisationQcFn = NULL, generatePostNormalisationQcFn = NULL, generateRuvCorrectedQcFn = NULL,
+        generatePreNormalizationQcFn = NULL, generatePostNormalizationQcFn = NULL, generateRuvCorrectedQcFn = NULL,
         getPlotAestheticsFn = NULL, getRuvGroupingVariableFn = NULL,
         observeFn = function(expr) force(expr), observeEventFn = function(...) invisible(NULL),
         updateRadioButtonsFn = function(...) NULL, renderUIFn = function(expr) NULL))

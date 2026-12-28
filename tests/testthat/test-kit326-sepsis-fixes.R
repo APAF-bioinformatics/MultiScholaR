@@ -69,7 +69,7 @@ test_that("KIT-326 (2): ITSD normalisation removes the flagged standards, with n
     assay <- normalised@metabolite_data$GCMS
     expect_false(any(c("ITSD-Valine", "ITSD-Sorbitol") %in% assay$metabolite))
     expect_setequal(assay$metabolite, c("Glucose", "Lactate"))
-    expect_true(isTRUE(normalised@args$ITSDNormalisation$applied_per_assay$GCMS))
+    expect_true(isTRUE(normalised@args$ITSDNormalization$applied_per_assay$GCMS))
 })
 
 test_that("KIT-326 (2): an assay with no flagged row uses the pattern; with neither it is not normalised, with a reason", {
@@ -79,12 +79,12 @@ test_that("KIT-326 (2): an assay with no flagged row uses the pattern; with neit
     two@metabolite_data$OTHER <- second
     normalised <- suppressWarnings(suppressMessages(normaliseUntransformedData(two, method = "ITSD")))
     expect_setequal(normalised@metabolite_data$GCMS$metabolite, c("Glucose", "Lactate"))
-    expect_true(isTRUE(normalised@args$ITSDNormalisation$applied_per_assay$OTHER))
+    expect_true(isTRUE(normalised@args$ITSDNormalization$applied_per_assay$OTHER))
     expect_false("Glucose2" %in% normalised@metabolite_data$OTHER$metabolite)
     none <- k326Object(TRUE)
     none@metabolite_data$OTHER <- second
     kept <- suppressWarnings(suppressMessages(normaliseUntransformedData(none, method = "ITSD")))
-    expect_false(isTRUE(kept@args$ITSDNormalisation$applied_per_assay$OTHER))
+    expect_false(isTRUE(kept@args$ITSDNormalization$applied_per_assay$OTHER))
     expect_identical(kept@metabolite_data$OTHER$metabolite, second$metabolite)
 })
 

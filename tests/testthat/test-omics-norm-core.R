@@ -94,7 +94,7 @@ normCoreInput <- function(scenario) {
         min_pearson_correlation_threshold = 0.5)
 }
 
-#' Run the in-process normalisation once, today's (`handleLipidNormRunNormalisation`, metab's observer wrapper) or the
+#' Run the in-process normalisation once, today's (`handleLipidNormRunNormalization`, metab's observer wrapper) or the
 #' core's (the frame's part as today's: the start line, then the core under the progress wrapper), and record what it
 #' left: history, state digests, provenance, `normData`, the log, notifications, progress and the QC files.
 #' Scenarios: skip (ITSD off, cyclicloess, RUV skip), manual (a manual ITSD selection, quantile, RUV manual k 2 / 5%),
@@ -144,8 +144,8 @@ normCoreRun <- function(omic, scenario, core) {
     withr::local_seed(20261108L)
     suppressWarnings(suppressMessages(if (!core) {
         if (identical(omic, "lipid")) {
-            # Read only by the quarantined lipid block (Q-88): handleLipidNormRunNormalisation was deleted by KIT-105 W4.
-            handleLipidNormRunNormalisation(input, workflow, paths, spec$omic_type, norm_data, log,
+            # Read only by the quarantined lipid block (Q-88): handleLipidNormRunNormalization was deleted by KIT-105 W4.
+            handleLipidNormRunNormalization(input, workflow, paths, spec$omic_type, norm_data, log,
                 getPlotAestheticsFn = function() aesthetics)
         } else {
             # Read only by the quarantined metab block (Q-110): runMetabNormNormalisationObserverWrapper was deleted by
@@ -410,7 +410,7 @@ test_that("the metab binding's composite_figure gives today's product through th
 })
 
 test_that("runWorkflowOmicsInProcessNormalisation is lipid's in-process sequence: states, provenance, normData, log (lipid)", {
-    testthat::skip("quarantined: Q-88 (KIT-105 W4) its \"today\" side is handleLipidNormRunNormalisation, deleted with mod_lipid_norm_workflow_helpers.R; the lipid tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) (the three runs), MCI-021.1 to .3 and the lipid_canonical norm step")
+    testthat::skip("quarantined: Q-88 (KIT-105 W4) its \"today\" side is handleLipidNormRunNormalization, deleted with mod_lipid_norm_workflow_helpers.R; the lipid tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) (the three runs), MCI-021.1 to .3 and the lipid_canonical norm step")
     runs <- list()
     for (scenario in c("skip", "manual", "automatic", "error")) {
         today <- normCoreRun("lipid", scenario, core = FALSE)

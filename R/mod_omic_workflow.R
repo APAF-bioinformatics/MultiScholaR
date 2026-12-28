@@ -179,6 +179,10 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     if (is.null(facts)) return(list(where = where))
     pages <- workflowData$page_states
     differential <- pages[["differential_expression"]] %||% pages[["differential_analysis"]]
+    if (omicEarlierReport(workflowData, facts$tab_status, experiment_paths)) {
+        if (identical(facts$tab_status[["session_summary"]], "complete")) facts$tab_status[["session_summary"]] <- "pending"
+        facts$report_earlier <- TRUE
+    }
     if (isTRUE(differential$loaded)) {
         # a loaded session is what Run would test: nothing of the project's own table is owed (C1)
         facts$filter_open <- FALSE
@@ -199,6 +203,20 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
 #' The next line for the open page.
 #' @noRd
 omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
+    summary_page <- identical(open, "session_summary")
+    earlier <- isTRUE(facts$report_earlier) && (summary_page || identical(omicWorkStep(omic, states), "session_summary"))
+    if (earlier && summary_page && identical(page$state, "done")) page$state <- "ready"
+    line <- omicWorkflowStepLine(omic, route, open, facts, states, page)
+    if (!earlier) return(line)
+    said <- paste("A report from an earlier session is in the folder. Generate it again if the analysis has changed",
+        "since.")
+    line$text <- paste(c(said, line$text), collapse = " ")
+    line
+}
+
+#' The line about the step the work stands at, without what the whole analysis has to add to it.
+#' @noRd
+omicWorkflowStepLine <- function(omic, route, open, facts, states, page) {
     keys <- states$key
     if (!is.null(page)) {
         own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])

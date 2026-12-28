@@ -158,7 +158,7 @@ test_that("H2: a table normalised after every step was undone is never taken aga
     withDIAStateScope(f$manager, function() f$manager$saveState("normalized", f$object, list(), "old version"))
     norm <- new.env()
     norm$normalization_input_reference <- f$old
-    expect_error(withDIAStateScope(f$manager, function() diaNormalisationSource(f$manager, norm)),
+    expect_error(withDIAStateScope(f$manager, function() diaNormalizationSource(f$manager, norm)),
         class = "prot_norm_no_qc_table")
     notice <- withDIAStateScope(f$manager, function() discardDIAStaleNormalisation(f$manager, f$old))
     expect_match(notice, "press 'Save Design'", fixed = TRUE)
