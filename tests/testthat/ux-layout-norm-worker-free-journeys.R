@@ -56,8 +56,10 @@ normFreeShot <- function(driver, name) {
 
 # Press one button as a user can (only once it is on), with a picture half a second later, and time the step. `away` leaves
 # for the Design page in the same script as the press. Finished: the card says `words` (away: no step's notice for 3 s).
-# Free: Run, Apply and Skip are on again, no step's notice stands and no reason says a step is running.
-normFreePress <- function(driver, omic, button, words, label, away = FALSE, limit = 600) {
+# Free: Run, Apply and Skip are on again, no step's notice stands and no reason says a step is running. `early` presses
+# Skip while this step runs: it must stand there switched off, or answer with a text. `quiet` (Run on a page that already
+# shows a result): finished once no step's notice has stood for 3 s.
+normFreePress <- function(driver, omic, button, words, label, away = FALSE, early = FALSE, quiet_end = away || early, limit = 600) {
     ids <- normFreeIds(omic)
     held <- ids[c("run", "apply", "skip")]
     id <- ids[[button]]
@@ -81,6 +83,18 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, limi
     Sys.sleep(0.5)
     normFreeShot(driver, paste(omic, label, "running", sep = "-"))
     message("NORMFREE ", omic, " ", label, " while running | ", paste(unlist(normFreeLook(driver, held)), collapse = " | "))
+    if (early) {
+        skip <- sprintf("document.getElementById('%s')", ids$skip)
+        stood <- jsonlite::fromJSON(driver$get_js(sprintf(paste0("(function(){ var b=%s; return JSON.stringify({shown: ",
+            "!!b && b.offsetParent !== null, off: !!b && (b.disabled || b.classList.contains('disabled'))}); })()"), skip)))
+        driver$run_js(sprintf("var b=%s; if (b) b.click();", skip))
+        Sys.sleep(1)
+        said <- normFreeLook(driver, held)
+        message("NORMFREE ", omic, " ", label, " Skip pressed while Run goes: shown ", stood$shown, ", off ", stood$off,
+            " | notices: ", said$notices, " | why: ", said$why)
+        normFreeShot(driver, paste(omic, label, "early-skip", sep = "-"))
+        expect_true(stood$shown && (stood$off || nzchar(said$notices)), info = paste(omic, label, "early Skip"))
+    }
     finished <- free <- NA_real_
     quiet <- NA_real_
     repeat {
@@ -88,7 +102,7 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, limi
         seen <- normFreeLook(driver, held)
         working <- grepl("Applying", seen$notices, fixed = TRUE) || grepl("still running", seen$why, fixed = TRUE)
         if (is.na(finished)) {
-            if (!away) {
+            if (!quiet_end) {
                 if (grepl(words, seen$card, fixed = TRUE)) finished <- now
             } else if (working) quiet <- NA_real_ else if (is.na(quiet)) quiet <- now else if (now - quiet >= 3)
                 finished <- quiet
@@ -101,6 +115,8 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, limi
     message("NORMFREE ", omic, " ", label, ": finished ", round(finished, 1), " s, free ", round(free, 1), " s | ",
         paste(unlist(seen), collapse = " | "))
     normFreeShot(driver, paste(omic, label, "end", sep = "-"))
+    # The early press is not carried out later.
+    if (early) expect_no_match(seen$card, "Correlation filter: skipped", fixed = TRUE)
     expect_false(is.na(finished), info = paste(omic, label, "did not finish"))
     expect_true(!is.na(free) && free - finished <= 15, info = paste(omic, label, "buttons held"))
     if (away) {
@@ -120,6 +136,7 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, limi
 
 normFreeJourney <- function(driver, omic) {
     normFreePress(driver, omic, "run", "Normalisation done", "1-run")
+    normFreePress(driver, omic, "run", "Normalisation done", "1b-early-skip", early = TRUE)
     normFreePress(driver, omic, "apply", "Correlation filter: applied", "2-apply")
     normFreePress(driver, omic, "skip", "Correlation filter: skipped", "3-skip")
     normFreePress(driver, omic, "reset", "Undone.", "4-reset")

@@ -531,7 +531,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     output$norm_card <- shiny::renderUI({
         head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline), lapply(list(...), shiny::tags$p))
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
-            "Nothing was saved for it. Change the RUV settings or choose no removal, then run again. The reason is in the log."))
+            paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
+                if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
         if (!normalised()) {
             return(head(if (undone()) paste0("Undone.", if (qc_done())
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
