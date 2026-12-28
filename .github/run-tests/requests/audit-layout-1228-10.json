@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-10: results of a loaded session at 3bc564b4",
+  "package_commit": "00c79fefa8decc70b8f89a7242d1f453693ff8b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-belong.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
