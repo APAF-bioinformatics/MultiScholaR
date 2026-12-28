@@ -1,0 +1,27 @@
+{
+ "requested_by": "UX later-norm lane: latnorm21b-red",
+ "label": "latnorm21b-red",
+ "package_commit": "701b294fcf80abc84deafae224ed83a428bf09cf",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g129-replicate-filter-groups.R",
+  "test-ux-fix2-qvalue-question-all-steps.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
