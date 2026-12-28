@@ -1,0 +1,23 @@
+{
+  "requested_by": "coordinator: first imports that stay pending, merged tree with and without the session repairs, synthetic data",
+  "label": "import-probe",
+  "package_commit": "bd15ce5dadf1d67ab7d9157625cb07a5561a31e8",
+  "base_commit": "2991efefac43fff85bb29a98fd2b6eff47cc7c81",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
