@@ -96,7 +96,8 @@ mod_integration_results_ui <- function(id) {
         testid(shiny::plotOutput(ns("tsne_plot"), height = "480px"), "integration-results-tsne-plot"),
         shiny::h4(texts[["save_heading"]]),
         shiny::p(shiny::em(texts[["results_provisional"]])),
-        testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary", icon = shiny::icon("save")),
+        testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary", icon = shiny::icon("save"),
+            onclick = integrationImportOffScript(ns("save"))),
             "integration-results-save"),
         testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved")))
 }

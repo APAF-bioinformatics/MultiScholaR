@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Integration: the Save buttons on Results and Record are off until the save has finished.
 * Proteomics: after a new differential analysis, study_parameters.txt no longer lists the enrichment settings of the run made on the earlier analysis.
 * Proteomics: enrichment now runs for a design saved without comparisons, on the comparisons the differential analysis tested; before, it stopped with an internal message naming missing tables.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.
