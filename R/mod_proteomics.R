@@ -164,7 +164,8 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       file <- asked
       askOmicDaSessionReplace(session, conditionMessage(condition), function() open_checkpoint(TRUE, file))
     }, error = function(error) {
-      checkpoint_status(paste("Checkpoint open failed:", conditionMessage(error)))
+      checkpoint_status(if (inherits(error, "trx_session_refused")) conditionMessage(error) else
+        paste("Checkpoint open failed:", conditionMessage(error)))
       logger::log_error(paste("Peptide checkpoint open failed:", conditionMessage(error)))
     })
   }

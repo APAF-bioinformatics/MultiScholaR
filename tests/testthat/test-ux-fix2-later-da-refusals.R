@@ -1,0 +1,81 @@
+# A2: a cut or wrong proteomics session or checkpoint file is refused as such, not blamed on the disk.
+
+ldrFiles <- function(root) {
+    text <- file.path(root, "text.msdia.tar")
+    writeLines("this is a text file", text)
+    member <- file.path(root, "member.bin")
+    writeBin(as.raw(seq_len(200000L) %% 251L), member)
+    wrong <- file.path(root, "wrong.msdia.tar")
+    withr::with_dir(root, utils::tar(wrong, "member.bin", tar = "internal"))
+    cut <- file.path(root, "cut.msdia.tar")
+    writeBin(readBin(wrong, "raw", n = 20000L), cut)
+    c(cut = cut, wrong = wrong, text = text)
+}
+
+ldrLoad <- function(file, source_dir) {
+    seen <- new.env(parent = emptyenv())
+    seen$notes <- character()
+    testthat::local_mocked_bindings(is_test_mode = function() TRUE) # the upload box, not the desktop file chooser
+    testthat::local_mocked_bindings(
+        showNotification = function(ui, action = NULL, duration = 5, closeButton = TRUE, id = NULL,
+            type = c("default", "message", "warning", "error"), session = NULL) {
+            seen$notes <- c(seen$notes, paste(as.character(ui), collapse = " "))
+            invisible("notification")
+        }, withProgress = function(expr, ...) expr, incProgress = function(...) NULL, .package = "shiny")
+    workflow <- shiny::reactiveValues(state_manager = NULL, design_matrix = NULL, contrasts_tbl = NULL)
+    da_data <- shiny::reactiveValues()
+    utils::capture.output(suppressMessages(shiny::testServer(function(input, output, session) {
+        da_server_load_session_handler(input, output, session, da_data, workflow, list(source_dir = source_dir))
+    }, {
+        session$setInputs(session_archive_standard = data.frame(name = basename(file), datapath = file))
+        session$setInputs(load_filtered_session = 1)
+    })))
+    seen$notes
+}
+
+test_that("Load Filtered Session refuses a cut, wrong or text file as not a complete session", {
+    for (kind in c("cut", "wrong", "text")) {
+        root <- withr::local_tempdir()
+        source_dir <- file.path(root, "source")
+        dir.create(source_dir)
+        notes <- ldrLoad(ldrFiles(root)[[kind]], source_dir)
+        expect_identical(notes, trxSessionRefusalTexts("proteomics")$damaged, info = kind)
+        expect_identical(list.files(source_dir, all.files = TRUE, no.. = TRUE), character(), info = kind)
+    }
+})
+
+test_that("a cut, wrong or text file is not opened as a peptide checkpoint, and nothing changes", {
+    for (kind in c("cut", "wrong", "text")) {
+        root <- withr::local_tempdir()
+        source_dir <- file.path(root, "source")
+        dir.create(source_dir)
+        workflow <- new.env(parent = emptyenv())
+        refused <- tryCatch(suppressMessages(openDIAPeptideCheckpoint(ldrFiles(root)[[kind]], workflow,
+            list(userData = new.env()), list(source_dir = source_dir))), error = identity)
+        expect_s3_class(refused, "trx_session_refused")
+        expect_match(conditionMessage(refused), "could not be read as a complete peptide checkpoint", fixed = TRUE,
+            info = kind)
+        expect_identical(ls(workflow), character(), info = kind)
+        expect_identical(list.files(source_dir, all.files = TRUE, no.. = TRUE), character(), info = kind)
+    }
+})
+
+test_that("an archive of another omic is named as such and nothing of it stays", {
+    root <- withr::local_tempdir()
+    closed <- 0L
+    testthat::local_mocked_bindings(
+        openDIANativeSession = function(path, project_root) list(manager = list(.context = list(store = list(
+            identity = list(workflow_id = "LIPIDOMICS"))))),
+        closeDIAStateAdapter = function(manager) closed <<- closed + 1L)
+    expect_identical(ldrLoad(ldrFiles(root)[["text"]], root),
+        sprintf(trxSessionRefusalTexts("proteomics")$other, "lipidomics"))
+    expect_identical(closed, 1L)
+})
+
+test_that("saving a peptide checkpoint of protein data says why nothing was saved", {
+    manager <- list(workflow_type = "DIA", current_state = "protein_s4_created")
+    refused <- tryCatch(saveDIAPeptideCheckpoint(list(state_manager = manager), list(userData = new.env()), list()),
+        error = identity)
+    expect_match(conditionMessage(refused), "No checkpoint was saved, because the data are no longer peptides",
+        fixed = TRUE)
+})
