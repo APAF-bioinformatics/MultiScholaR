@@ -1,0 +1,164 @@
+# Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
+# run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
+# tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
+compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "c90ee31154953335c0ef206ce3eec9c6e907b220")
+compat_making <- identical(case, "audit-compat-make")
+# a sub-tab whose name is spelled differently in the version that runs
+compat_name <- function(x, tabset, value) {
+  both <- c(value, sub("Finalise", "Finalize", value), sub("Finalize", "Finalise", value))
+  found <- js(x, sprintf("(function(){var t=document.getElementById(%s);if(!t){return '';}return %s.filter(function(v){return t.querySelector('a[data-value=\"'+v+'\"]');})[0]||'';})()", q(tabset), jsonlite::toJSON(both)))
+  if (is.character(found) && nzchar(found)) found else value
+}
+base_tab <- tab
+tab <- function(x, tabset, value) base_tab(x, tabset, compat_name(x, tabset, value))
+compat_set <- h$e2e_set_input_and_idle
+assign("e2e_set_input_and_idle", function(driver, input_id, value, ...) {
+  if (is.character(value) && length(value) == 1L && grepl("^Finali[sz]e QC$", value)) value <- compat_name(list(driver = driver), input_id, value)
+  compat_set(driver, input_id, value, ...)
+}, envir = h)
+
+compat_choose <- function(x) {
+  go(x, tabs$norm)
+  if (omic %in% c("lipidomics", "metabolomics") || (omic == "proteomics" && !limpa)) set(x, id("norm", "norm_method"), "cyclicloess")
+  set(x, id("norm", "ruv_design"), "groups_all_features"); set(x, id("norm", "ruv_k_rule"), "user"); set(x, id("norm", "ruv_k_user"), 1L)
+}
+compat_qc <- function(x) {
+  if (omic == "proteomics") return(stages$qc(x))
+  trx <- omic == "transcriptomics"
+  qc_tab(x, "", if (trx) "Expression Filter" else "Intensity Filter"); press(x, id("qc", if (trx) "filter-apply_filter" else "intensity-apply_filter"), "Apply Filter", 600)
+  qc_tab(x, "", if (trx) "Duplicate Genes" else "Duplicate Resolution"); press(x, id("qc", "duplicates-detect_duplicates"), "Detect Duplicates", 300); press(x, id("qc", "duplicates-resolve_duplicates"), "Resolve Duplicates", 300)
+  qc_tab(x, "", "Finalize QC"); press(x, id("qc", "s4_finalize-finalize_qc"), "Finalize QC", 300)
+  open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]; go_on <- grep("anyway", open, value = TRUE); if (length(go_on)) press(x, sub("~.*", "", go_on[[1L]]), "Finish anyway", 300)
+}
+compat_normalise <- function(x, label) {
+  press(x, id("norm", "run_normalization"), paste(label, "run normalisation"), 900); probe(x, paste0(label, "-run"))
+  if (omic != "transcriptomics") correlation(x, "apply", label, 0.45)
+  if (limpa) covariates(x, label)
+}
+compat_answer <- function(x, label) for (i in 1:3) {
+  open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]; if (!length(open)) break
+  note(paste(label, "window", i), list(buttons = open, text = js(x, "Array.from(document.querySelectorAll('.modal')).filter(function(e){return e.checkVisibility();}).map(function(e){return e.innerText;}).join(' || ')")))
+  chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (!length(chosen)) break
+  press(x, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900)
+}
+compat_analyse <- function(x, label) { step(paste(label, "analysis"), analyse(x, label)); compat_answer(x, paste(label, "analysis")); step(paste(label, "enrichment"), enrich(x, label)); step(paste(label, "save, copy, report"), summarise(x, label, TRUE)) }
+
+# the words of the step row: the page frame's states (new layout) or the row of circles (before it)
+compat_steps_js <- "(function(){var clean=function(s){return (s||'').replace(/\\s+/g,' ').trim();};
+var frame=Array.from(document.querySelectorAll('.omic-frame[data-steps]')).map(function(e){return JSON.parse(e.getAttribute('data-steps'));});
+var where=Array.from(document.querySelectorAll('.omic-where')).map(function(e){return clean(e.innerText);});
+var next=Array.from(document.querySelectorAll('.omic-next')).filter(function(e){return e.checkVisibility();}).map(function(e){return clean(e.innerText);});
+var circles=Array.from(document.querySelectorAll('.stepper-step')).map(function(e){return clean(e.innerText)+' = '+e.className.replace('stepper-step','').trim();});
+var tabs=Array.from(document.querySelectorAll('[id$=\"workflow_tabs\"] > li, [id$=\"_tabs\"][data-tabsetid] > li')).filter(function(e){return e.checkVisibility();}).map(function(e){return clean(e.innerText)+' ['+(e.querySelector('a')||{getAttribute:function(){return '';}}).getAttribute('data-value')+'] '+e.className;});
+return JSON.stringify({frame:frame,where:where,next:next,circles:circles,tabs:tabs});})()"
+compat_steps <- function(x) tryCatch(jsonlite::fromJSON(js(x, compat_steps_js), simplifyVector = FALSE), error = function(e) conditionMessage(e))
+compat_text_js <- "(function(){var bad=function(e){return e.closest('.shiny-notification,script,style');};var pane=document.querySelector('.content-wrapper')||document.body;return pane.innerText;})()"
+# everything the page holds: every tab's words, every option's value, the step row on each main tab
+compat_snap <- function(x, label) step(paste("snapshot", label), {
+  probe(x, label)
+  steps <- list(); for (name in unlist(list(import_tab, design_tab, unname(tabs)))) if (!(omic != "proteomics" && name == "enrichment")) { go(x, name); steps[[name]] <- compat_steps(x) }
+  jsonlite::write_json(steps, file.path(out, paste0("steps-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
+  note(paste(label, "STEPS"), lapply(steps, function(s) if (length(s$frame)) paste(c(vapply(s$frame[[1L]], function(r) paste0(r$name, "=", r$word), ""), "| next:", unlist(s[["next"]])), collapse = "; ") else paste(unlist(s$circles), collapse = "; ")))
+  texts <- list()
+  try(uxWalk(x$driver, function(driver, state) { Sys.sleep(0.7); path <- paste(vapply(state$tab_path, function(p) as.character(p$value %||% ""), ""), collapse = " / "); texts[[path]] <<- js(x, compat_text_js) }))
+  jsonlite::write_json(texts, file.path(out, paste0("text-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
+  writeLines(as.character(js(x, "(function(){var v=Shiny.shinyapp.$inputValues,o={};Object.keys(v).sort().forEach(function(k){if(!/plotly|_rows_|_cell|_search|_state|clientdata|\\.clientValue|^\\./.test(k)){o[k]=v[k];}});return JSON.stringify(o,null,1);})()")), file.path(out, paste0("inputs-", label, ".json")))
+  for (name in c(tabs$da, tabs$summary)) { go(x, name); shot(x, paste0(label, "-", name), paste(label, name)) }
+})
+
+# every file of the project as text, so that the versions can be compared line by line
+compat_leaf <- function(value, path, add, depth = 0L) {
+  if (depth > 14L) return(add(path, "<deeper>"))
+  if (is.null(value)) return(add(path, "NULL"))
+  if (inherits(value, "ggplot")) return(add(path, paste("ggplot", paste(utils::capture.output(utils::str(tryCatch(as.list(value$labels), error = function(e) NULL))), collapse = " "))))
+  if (is.environment(value)) return(add(path, paste("<environment>", paste(class(value), collapse = "/"), paste(sort(ls(value)), collapse = ","))))
+  if (is.function(value)) return(add(path, paste("<function>", digest::digest(paste(deparse(value), collapse = "\n")))))
+  if (isS4(value) && !is.numeric(value) && !inherits(value, "Matrix")) { add(path, paste("<S4>", class(value)[[1L]])); for (s in methods::slotNames(value)) compat_leaf(tryCatch(methods::slot(value, s), error = function(e) "<no slot>"), paste0(path, "@", s), add, depth + 1L); return(invisible()) }
+  if (is.data.frame(value) || (is.matrix(value) && is.numeric(value))) {
+    add(path, sprintf("<%s> %d x %d rows %s", class(value)[[1L]], NROW(value), NCOL(value), digest::digest(rownames(value))))
+    for (n in seq_len(NCOL(value))) { one <- if (is.data.frame(value)) value[[n]] else value[, n]; name <- colnames(value)[n] %||% n; add(paste0(path, "$", name), if (is.numeric(one)) digest::digest(signif(as.numeric(one), 12)) else if (length(unique(as.character(one))) <= 12L) paste(unique(as.character(one)), collapse = " | ") else digest::digest(as.character(unlist(one)))) }
+    return(invisible())
+  }
+  if (is.list(value)) { add(path, paste("<list>", length(value), class(value)[[1L]])); names <- names(value) %||% rep("", length(value)); for (i in seq_along(value)) compat_leaf(tryCatch(.subset2(value, i), error = function(e) "<unread>"), paste0(path, "$", if (nzchar(names[[i]])) names[[i]] else i), add, depth + 1L); return(invisible()) }
+  if (is.language(value)) return(add(path, paste(deparse(value), collapse = " ")))
+  if (is.atomic(value)) add(path, if (length(value) <= 30L) paste0("<", class(value)[[1L]], "> ", paste(if (is.numeric(value) && !is.factor(value)) format(signif(as.numeric(value), 12), digits = 12) else as.character(value), collapse = " | ")) else paste(class(value)[[1L]], length(value), digest::digest(if (is.numeric(value) && !is.factor(value)) signif(as.numeric(value), 12) else as.character(value)))) else add(path, paste("<", typeof(value), ">"))
+}
+compat_file <- function(file) {
+  table <- function(data) { con <- textConnection("text", "w", local = TRUE); on.exit(close(con)); utils::write.table(data, con, sep = "\t", quote = FALSE, row.names = FALSE); textConnectionValue(con) }
+  kind <- tolower(tools::file_ext(file))
+  if (file.size(file) > 6e7) return(paste("<large>", file.size(file)))
+  if (kind %in% c("txt", "tsv", "tab", "csv", "md", "json", "ini", "rmd", "html", "r", "yml", "yaml", "log", "fasta", "cls", "gct")) {
+    if (kind == "html") { text <- suppressWarnings(system2("pandoc", c("-t", "plain", "--wrap=none", shQuote(file)), stdout = TRUE, stderr = FALSE, timeout = 120)); if (length(text)) return(text) }
+    return(readLines(file, warn = FALSE))
+  }
+  if (kind == "docx") return(suppressWarnings(system2("pandoc", c("-t", "plain", "--wrap=none", shQuote(file)), stdout = TRUE, stderr = FALSE, timeout = 120)))
+  if (kind == "xlsx") { names <- openxlsx::getSheetNames(file); return(unlist(lapply(names, function(s) c(paste("## sheet", s), table(openxlsx::read.xlsx(file, s, colNames = FALSE, skipEmptyRows = FALSE)))))) }
+  if (kind == "parquet") return(table(as.data.frame(arrow::read_parquet(file))))
+  if (kind == "rds") { lines <- new.env(); lines$x <- character(); add <- function(path, text) lines$x[[length(lines$x) + 1L]] <- paste0(path, "\t", substr(text, 1L, 2000L)); compat_leaf(readRDS(file), "", add); return(lines$x) }
+  paste("<binary>", kind, unname(tools::md5sum(file)), file.size(file))
+}
+compat_dump <- function(x, label) step(paste("files", label), {
+  target <- file.path(tempdir(), "dump", label); unlink(target, recursive = TRUE); dir.create(target, recursive = TRUE); root <- normalizePath(x$project_root)
+  all <- list.files(root, recursive = TRUE, full.names = TRUE, all.files = TRUE); rel <- substring(all, nchar(root) + 2L)
+  writeLines(sprintf("%s\t%s\t%s\t%s", rel, file.size(all), unname(tools::md5sum(all)), format(file.mtime(all), "%H:%M:%S")), file.path(out, paste0("files-", label, ".tsv")))
+  for (i in which(!grepl("(^|/)[.][^/]+/|cache|[.]duckdb", rel))) {
+    text <- tryCatch(compat_file(all[[i]]), error = function(e) paste("<cannot be read>", conditionMessage(e)))
+    file <- file.path(target, paste0(rel[[i]], ".dump")); dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE); writeLines(as.character(text), file, useBytes = TRUE)
+  }
+  old <- setwd(dirname(target)); on.exit(setwd(old)); system2("tar", c("-czf", shQuote(file.path(out, paste0("dump-", label, ".tgz"))), label))
+})
+compat_log <- function(name) if (file.exists(file.path(out, "app-log.txt"))) file.rename(file.path(out, "app-log.txt"), file.path(out, paste0("app-log-", name, ".txt")))
+
+compat_make <- function() {
+  x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
+  step("prepare", prepare(x))
+  if (grepl("^ckpt", argument)) step("checkpoint", {
+    qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600); probe(x, "qvalue")
+    press(x, "proteomics_workflow-save_peptide_checkpoint", "Save peptide checkpoint", 300); note("checkpoint said", text_of(x, "proteomics_workflow-peptide_checkpoint_status"))
+  }) else {
+    step("qc", compat_qc(x)); step("choose", compat_choose(x)); step("normalise", compat_normalise(x, "old"))
+    if (omic != "transcriptomics") step("export", export(x, "old"))
+    step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
+    compat_analyse(x, "old"); compat_snap(x, "old")
+  }
+  compat_dump(x, "old"); stop_app(x)
+}
+compat_from_old <- function() {
+  keep <- file.path(tempdir(), "old-project"); dir.create(keep); keep <- normalizePath(keep); old <- old_tree(compat_versions$old)
+  unlink(file.path(old, "tests", c("ux-verify-e", "ux-capture")), recursive = TRUE); file.copy(file.path(package, "tests", c("ux-capture", "ux-verify-e")), file.path(old, "tests"), recursive = TRUE)
+  file.copy(file.path(package, "tests/testthat/helper-e2e-browser.R"), file.path(old, "tests/ux-verify-e/newer-helper.R"))
+  library_dir <- file.path(tempdir(), "old-library"); dir.create(library_dir); env <- paste0("R_LIBS=", paste(c(library_dir, .libPaths()), collapse = .Platform$path.sep))
+  system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "--no-docs", paste0("--library=", library_dir), old), env = env, stdout = FALSE, stderr = FALSE)
+  setwd(old); on.exit(setwd(package))
+  system2(file.path(R.home("bin"), "Rscript"), c("tests/ux-verify-e/run.R", "audit-compat-make", lane_id, argument), env = c(env, paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "made"))))
+  keep
+}
+run_case <- function() {
+  if (grepl("-wide", argument)) wide_data()
+  if (compat_making) return(compat_make())
+  kept <- compat_from_old(); route <- sub("-.*", "", argument)
+  backup <- file.path(tempdir(), "backup"); dir.create(backup); all_of <- function(d) list.files(d, full.names = TRUE, all.files = TRUE, no.. = TRUE)
+  file.copy(all_of(kept), backup, recursive = TRUE, copy.date = TRUE)
+  system2("tar", c("-czf", shQuote(file.path(out, "made-by-old.tgz")), "-C", shQuote(dirname(kept)), "old-project"))
+  archive <- if (route == "ckpt") { found <- list.files(backup, "msdia[.]tar$", recursive = TRUE, full.names = TRUE, all.files = TRUE); note("checkpoints", basename(found)); found[[1L]] }
+  for (side in c("base", "new")) {
+    unlink(all_of(kept), recursive = TRUE); if (route != "ckpt") file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
+    app_tree <<- old_tree(compat_versions[[side]]); x <- context("aud_compat"); x$project_root <- kept; L <- function(...) paste0(side, "-", ...)
+    if (route == "ckpt") {
+      step(L("open"), { start(x); stages$setup(x); js(x, "(function(){document.querySelectorAll('[id$=peptide_checkpoint_panel] details').forEach(function(e){e.open=true;});return true;})()"); go(x, import_tab)
+        h$e2e_upload_file(x$driver, "proteomics_workflow-peptide_checkpoint_upload", archive); settle(x, 60); press(x, "proteomics_workflow-open_peptide_checkpoint", L("open checkpoint"), 600); compat_answer(x, L("open checkpoint")); note(L("checkpoint said"), text_of(x, "proteomics_workflow-peptide_checkpoint_status")) })
+      compat_snap(x, L("loaded")); step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); step(L("export"), export(x, L("again"))); compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
+    } else {
+      step(L("open"), { start(x); reopen_project(x) }); compat_snap(x, L("reopened"))
+      if (route == "session") {
+        step(L("load"), load_session(x, L("loaded"))); compat_answer(x, L("load")); compat_snap(x, L("loaded"))
+        compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
+      } else {
+        step(L("import"), { made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE); note(L("design files"), substring(made, nchar(kept) + 2L)); foreign_import(x, dirname(made[!grepl("backup|publication|summary", made)][[1L]]), L("own")) }); compat_answer(x, L("import")); compat_snap(x, L("imported"))
+        step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again"))); compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
+      }
+    }
+    stop_app(x); compat_log(side)
+  }
+}
