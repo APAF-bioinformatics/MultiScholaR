@@ -41,7 +41,10 @@ test_that("the tracked final count is that of the table in use after a Reset, an
     kit225LabelFreeChain(fixture)
     norm <- new.env(parent = emptyenv())
     kit225Click(fixture, norm, "skip")
-    kit225Correlation(fixture, norm)
+    # The run, then what the module edge does with its result (`completeProtNormCorrelationWorkflow`).
+    final <- kit225Correlation(fixture, norm)
+    kit225Quiet(finalizeProtNormCorrelationWorkflowState(final, fixture$workflow, 0.5, messageFn = function(...) NULL,
+        catFn = function(...) NULL))
     head <- function() withDIAStateScope(fixture$manager, function() readDIAStateMetadata(fixture$manager)$data$metadata$proteins)
     said <- function(at) cat("\nREPORT-COUNT", at, "head:", fixture$manager$current_state, "proteins in it:", head(),
         "tracked final_for_de:", fixture$workflow$protein_counts$final_for_de, "DA tab:",
@@ -52,6 +55,7 @@ test_that("the tracked final count is that of the table in use after a Reset, an
     fewer <- fixture$original
     ids <- fewer@protein_quant_table[[fewer@protein_id_column]]
     fewer@protein_quant_table <- fewer@protein_quant_table[ids != ids[[1L]], ]
+    row.names(fewer@protein_quant_table) <- NULL
     kit225Commit(fixture, "duplicates_removed", fewer)
     kit225Click(fixture, norm, "skip")
     said("after the second normalisation")
