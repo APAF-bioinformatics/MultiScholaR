@@ -129,7 +129,7 @@ test_that("each state has its own bar, card, Run button and next line", {
   })
 })
 
-test_that("running, failed, cancelled and undone each have their own bar, card and next line", {
+test_that("running, failed and cancelled have their own bar, card and next line; an Undo takes the result away", {
   testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
   testthat::local_mocked_bindings(omicEnrichResultsStale = function(...) FALSE)
   background <- new.env()
@@ -183,22 +183,20 @@ test_that("running, failed, cancelled and undone each have their own bar, card a
     expect_match(line(), "read the reason below", fixed = TRUE)
   })
 
-  # an Undo upstream: the signal the shell sends, after a run of this session
+  # an Undo upstream takes the result away (the tab is restarted), so the page shows no result, not an old one
   shiny::testServer(function(input, output, session) {
     tab <<- runOmicEnrichServer(input, output, session, "x", workflow,
       list(source_dir = withr::local_tempdir(), pathway_dir = "/p"), enrichPageConfig(), NULL)
   }, {
     session$setInputs(organism_taxid = "9606", selected_contrast = "B_vs_A", up_cutoff = 0, down_cutoff = 0,
       q_cutoff = 0.05, correction_method = "gSCS")
-    session$userData$omicEnrichDoneAt <- "28 Dec 2026, 13:27"
     tab$analysis_complete <- TRUE
     session$flushReact()
     workflow$analysis_undone <- list(count = 1L, steps = c("differential_expression", "enrichment_analysis"))
     session$flushReact()
     expect_false(tab$analysis_complete)
-    expect_match(paste(output$enrich_card$html, collapse = ""), "Undone.", fixed = TRUE)
-    expect_match(paste(output$bar_status$html, collapse = ""), "The earlier enrichment result was set aside.",
-      fixed = TRUE)
+    expect_match(paste(output$enrich_card$html, collapse = ""), "No result yet", fixed = TRUE)
+    expect_match(output$download_enrichment_results_why, "There is no result yet", fixed = TRUE)
   })
 })
 

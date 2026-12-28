@@ -1342,23 +1342,8 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     used <- entered_method()
     shiny::helpText(omicEnrichDataSentText(used))
   })
-  # an Undo upstream takes the results away (the tab is restarted); the page says that it did
-  undone <- shiny::reactiveVal(FALSE)
-  forget <- function(say) {
-    had <- isTRUE(shiny::isolate(tab$analysis_complete)) || length(session$userData$omicEnrichDoneAt) > 0L
-    session$userData$omicEnrichDoneAt <- NULL
-    undone(say && had)
-  }
-  shiny::observeEvent(workflowData$analysis_undone, {
-    if ("enrichment_analysis" %in% workflowData$analysis_undone$steps) forget(TRUE)
-  }, ignoreInit = TRUE, priority = 10) # before the tab is restarted, while it still says there was a result
-  shiny::observeEvent(workflowData$analysis_restart, forget(FALSE), ignoreInit = TRUE)
-  shiny::observeEvent(input$run_enrichment_analysis, undone(FALSE))
   output$bar_status <- shiny::renderUI({
     state <- page()
-    if (undone() && state$look %in% c("ready", "not_ready")) {
-      return(omicBarStatusUi("undone", "The earlier enrichment result was set aside."))
-    }
     if (state$look == "ready" && isTRUE(background$cancelled)) {
       return(omicBarStatusUi("undone", "The run was cancelled. No result was kept.", "Cancelled"))
     }
@@ -1370,16 +1355,13 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     again <- omicEnrichComparisonsText(comparisons())
     earlier <- function() earlierRun()
     paragraphs <- function(text) if (length(text)) lapply(strsplit(text, "\n", fixed = TRUE)[[1L]], shiny::tags$p)
-    headline <- if (undone() && state$look == "ready") {
-      "Undone. Press 'Run Enrichment Analysis' to run this step again."
-    } else if (undone()) "Undone. The earlier enrichment result was set aside."
     switch(state$look,
-      not_ready = omicResultCard("none", headline, body = if (identical(state$variant, "table")) {
+      not_ready = omicResultCard("none", body = if (identical(state$variant, "table")) {
           shiny::tags$p(protSessionAfterEnrichmentTexts()$enrichment_da_stale)
         } else if (is.null(tab$da_results_data)) {
           paragraphs(earlier() %||% noDa())
         } else shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
-      ready = omicResultCard("none", headline, body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
+      ready = omicResultCard("none", body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
       running = omicResultCard("running", "Running the enrichment analysis"),
       refused = omicResultCard("refused", "Not done", body = shiny::tagList(shiny::tags$p(unfinished()),
         if (isTRUE(tab$analysis_complete)) shiny::tags$p("The results below are from the earlier run."))),
