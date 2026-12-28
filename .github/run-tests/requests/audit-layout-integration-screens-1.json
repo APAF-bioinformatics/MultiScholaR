@@ -1,0 +1,32 @@
+{
+  "requested_by": "independent audit of the Integration pages",
+  "label": "audit: integration screenshots, contrast, widths",
+  "package_commit": "89544fa8aabb5b288bbed090f0866d453f767e89",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens-integration",
+      "out_pattern": "[.](png|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
