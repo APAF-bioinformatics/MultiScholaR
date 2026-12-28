@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux fix2: reproduce the RUV export wait stop on a commit where it was seen; synthetic data",
+  "label": "ux2probe3-m146",
+  "package_commit": "f87650683e70b8a5adb085071d6fe710ff304ef6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-rdsprobe-01.R",
+    "test-e2e-rdsprobe-02.R",
+    "test-e2e-rdsprobe-03.R",
+    "test-e2e-rdsprobe-04.R",
+    "test-e2e-rdsprobe-05.R",
+    "test-e2e-rdsprobe-06.R",
+    "test-e2e-rdsprobe-07.R",
+    "test-e2e-rdsprobe-08.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
