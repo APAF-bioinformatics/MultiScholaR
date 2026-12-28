@@ -227,8 +227,8 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
     earlier <- isTRUE(facts$report_earlier) && (summary_page || identical(omicWorkStep(omic, states), "session_summary"))
     if (earlier && summary_page && identical(page$state, "done")) page$state <- "ready"
     line <- omicWorkflowStepLine(omic, route, open, facts, states, page)
-    if (isTRUE(facts$comparisons_changed) && open %in% c("design_matrix", "differential_expression",
-            "differential_analysis")) {
+    # the differential page says this in its result card (`omicDaComparisonsChangedText()`), so only Design says it here
+    if (isTRUE(facts$comparisons_changed) && identical(open, "design_matrix")) {
         line$text <- paste(paste("The comparisons on Design have changed since the analysis was run; its results are for",
             "the comparisons it tested."), line$text)
     }

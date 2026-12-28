@@ -818,7 +818,7 @@ omicDaNoSourceText <- function(workflowData, source) {
     held <- if (is.null(manager)) character() else
         tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character())
     if (identical(source$class, "TranscriptomicsAssayData") || !length(setdiff(held, "initial"))) return(source$no_data)
-    paste("There is no normalised table to analyse: normalisation has not been run, or Quality Control was changed after it.",
+    paste("There is no normalised table to analyse: normalisation has not been run, or Quality control was changed after it.",
         "On the Normalisation tab press 'Run Normalisation Pipeline', then apply or skip the correlation filter, then run",
         "the analysis.")
 }
@@ -927,7 +927,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             if (is.function(da$model$formula)) settings$formula_string <- da$model$formula(manager, source)
-            shown <- omicDaRunSettings(manager, source, settings, da)
+            shown <- c(omicDaRunSettings(manager, source, settings, da), list(comparisons = as.character(contrastsTbl$contrasts)))
             da$run$managed(binding, runner, manager, source, settings, contrasts, experiment_paths = experimentPaths,
                 deliver = function(results, export) {
                     fitted()
@@ -944,7 +944,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
                 })
             return(list(status = "dispatched"))
         }
-        shown <- omicDaRunSettings(manager, source, settings, da)
+        shown <- c(omicDaRunSettings(manager, source, settings, da), list(comparisons = as.character(contrastsTbl$contrasts)))
         results <- da$run$in_process(manager, source, settings, contrasts)$results
         fitted()
         completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding, shown = shown)

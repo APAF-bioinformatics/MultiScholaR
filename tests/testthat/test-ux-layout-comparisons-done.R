@@ -20,6 +20,8 @@ test_that("only the comparisons changed: the step stays Done and the line says w
         said <- function(open) omicWorkflowNextLine("lipidomics", NULL, open, facts, states, NULL)$text %||% ""
         expect_match(said("design_matrix"), "The comparisons on Design have changed since the analysis was run", fixed = TRUE)
         expect_no_match(said("quality_control"), "The comparisons on Design", fixed = TRUE)
+        # the differential page says it once, in its result card
+        expect_no_match(said("differential_analysis"), "The comparisons on Design", fixed = TRUE)
         # back to the tested comparisons: Done without the line
         save("KO-WT")
         facts <- omicSavedFacts(bus)
