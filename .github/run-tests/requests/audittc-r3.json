@@ -1,0 +1,34 @@
+{
+  "requested_by": "Loaded threshold and protein counts: independent audit",
+  "label": "audittc-r3",
+  "package_commit": "eed23be58caf1e3ec76b5d8900708be17facaf11",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-tc-count-dia.R",
+    "test-e2e-aud-tc-count-lfq.R",
+    "test-e2e-aud-tc-count-limpa.R",
+    "test-e2e-aud-tc-count-tmt.R",
+    "test-e2e-aud-tc-thr-old-dia.R",
+    "test-e2e-aud-tc-thr-old-limpa.R",
+    "test-e2e-aud-tc-thr-tmt.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
