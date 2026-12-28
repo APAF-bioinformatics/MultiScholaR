@@ -14,6 +14,14 @@ summaryStatus <- function(omic, da = TRUE) {
     status
 }
 
+# The step list's state for the Summary step, as the shell draws it.
+summaryRow <- function(omic, workflow) {
+    shiny::isolate({
+        states <- omicFactStates(omic, omicSavedFacts(workflow))
+        states$state[states$key == "session_summary"]
+    })
+}
+
 # What the shell says on the Summary page, from the state the page handed over.
 summaryLine <- function(omic, workflow) {
     shiny::isolate({
@@ -230,8 +238,10 @@ test_that("RNA saved before the RUVIII export is not finished until it is saved 
         expect_match(card, "Not done", fixed = TRUE)
         expect_match(card, "The integration file is not written yet: press Save again.", fixed = TRUE)
         expect_false(grepl(">Done<", card, fixed = TRUE))
+        expect_false(summaryRow("transcriptomics", workflow) == "done")
         reference$written <- TRUE
         session$setInputs(save_workflow_args = 2)
+        expect_identical(summaryRow("transcriptomics", workflow), "done")
         expect_match(as.character(output$part_save$html), "Saved for integration", fixed = TRUE)
         expect_match(summaryLine("transcriptomics", workflow)$text, "Finished.", fixed = TRUE)
     })
@@ -323,12 +333,15 @@ test_that("copied files follow the shared out-of-date rule, whatever the run's i
 test_that("a second copy says that only the earlier report moved, and a failed report is not Finished", {
     runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
         session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        expect_identical(summaryRow("lipidomics", workflow), "done")
         session$setInputs(copy_to_publication = 2)
+        expect_false(summaryRow("lipidomics", workflow) == "done")
         bar <- as.character(output$bar_status$html)
         expect_match(bar, "Only the earlier report was moved to the backup folder.", fixed = TRUE)
         expect_false(grepl("analysis changed", bar, fixed = TRUE))
         expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
         session$setInputs(generate_report = 2)
+        expect_identical(summaryRow("lipidomics", workflow), "done")
         testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
             notify("The report was not made: the folder cannot be written to.", "error", NULL)
             list()
