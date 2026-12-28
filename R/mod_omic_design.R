@@ -97,6 +97,8 @@ omicsDesignPageStyle <- function() {
   .omic-design-steps button { background: transparent; border: 0; padding: 0; color: inherit; font-weight: 700;
     text-align: left; text-decoration: underline; margin-right: 8px; }
   .omic-design-word { float: right; font-size: 12px; font-weight: 700; margin-left: 8px; }
+  .omic-design-page summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
+  body.dark-mode .omic-design-page summary { color: #7fc4ff; }
   .omic-design-page .nav-tabs { display: flex; flex-wrap: wrap; }
   .omic-design-page .nav-tabs::before { display: none; }
   .omic-design-page .nav-tabs::after { content: 'Optional:'; order: 1; width: 100%; font-size: 12px; margin-top: 4px; }
