@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout: joined shell head (differential page lane and the 1225 merge), every file against the merged base; synthetic data",
+  "label": "ux-layout-joined-ff44c520",
+  "package_commit": "ff44c5201c1f10ab6ea5e924a4aabe780ad3c0c5",
+  "base_commit": "45dd1c681200160e5fab147dd79c7b1394c31f06",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 12,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
