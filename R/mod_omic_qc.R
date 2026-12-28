@@ -367,7 +367,7 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
             waiting$for_data <- !there
             if (!there) {
                 return(shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
-                    " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
+                    " Please complete the 'Design' step first. QC tabs will appear here once data is available."))
             }
         }
         shiny::tagList(shiny::tags$p(omicQcGuide(config$shell$omic_type)),

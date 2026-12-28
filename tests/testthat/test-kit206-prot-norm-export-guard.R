@@ -48,7 +48,7 @@ k206PlantEarlierRun <- function(fixture) k206Scope(fixture, function() {
 
 #' The tab's in-process normalisation click.
 k206Click <- function(fixture, norm, mode = "skip") {
-    protNormCoreQuiet(k206Call(runDIAReferenceNormalisation, list(settings = k206Settings(mode),
+    protNormCoreQuiet(k206Call(runDIAReferenceNormalization, list(settings = k206Settings(mode),
         workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group", pre_qc = NULL)))

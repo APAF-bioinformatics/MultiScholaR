@@ -444,7 +444,7 @@ loadLipidNormModuleHarness <- function(
                 module_env$capturedObserverEvents,
                 "input$run_normalization"
             )
-            do.call(module_env$handleLipidNormRunNormalisation, args)
+            do.call(module_env$handleLipidNormRunNormalization, args)
         }
 
         invisible(args$input)
@@ -537,7 +537,7 @@ loadLipidNormModuleHarness <- function(
 
         invisible(args$selectedTab)
     }
-    module_env$handleLipidNormRunNormalisation <- function(...) {
+    module_env$handleLipidNormRunNormalization <- function(...) {
         module_env$runNormalisationHelperCalls <- c(
             module_env$runNormalisationHelperCalls,
             list(list(...))
@@ -2178,7 +2178,7 @@ test_that("registerLipidNormItsdSelectionTracking keeps the per-assay ITSD selec
     ))
 })
 
-test_that("handleLipidNormRunNormalisation keeps the skip-path contract stable", {
+test_that("handleLipidNormRunNormalization keeps the skip-path contract stable", {
     progress_calls <- list()
     qc_calls <- list()
     saved_states <- list()
@@ -2212,7 +2212,7 @@ test_that("handleLipidNormRunNormalisation keeps the skip-path contract stable",
     norm_data$post_filter_obj <- NULL
     experiment_paths <- list(lipid_qc_dir = tempdir())
 
-    result <- handleLipidNormRunNormalisation(
+    result <- handleLipidNormRunNormalization(
         input = list(
             apply_itsd = FALSE,
             itsd_aggregation = "mean",

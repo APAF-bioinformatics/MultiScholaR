@@ -449,8 +449,8 @@ uxaNormaliseWith <- function(fixture, norm, method) {
     args <- list(settings = settings, workflow = fixture$workflow, norm_data = norm, paths = fixture$paths,
         omic_type = "proteomics", experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group", pre_qc = NULL)
-    protNormCoreQuiet(do.call(runDIAReferenceNormalisation,
-        args[intersect(names(args), names(formals(runDIAReferenceNormalisation)))]))
+    protNormCoreQuiet(do.call(runDIAReferenceNormalization,
+        args[intersect(names(args), names(formals(runDIAReferenceNormalization)))]))
     norm$normalization_complete <- TRUE
     uxfSkipCorrelation(fixture, norm)
 }

@@ -321,7 +321,7 @@ test_that("VAL-26: TMT and LFQ open the QC tab after the design", {
           "normalization",
           list(state_manager = workflow_data$state_manager, tab_status = workflow_data$tab_status),
           list(pre_norm_qc_generated = FALSE),
-          generatePreNormalisationQcFn = function() calls$generated <- calls$generated + 1L,
+          generatePreNormalizationQcFn = function() calls$generated <- calls$generated + 1L,
           notifyInvalidStateFn = function(currentState) {
             calls$warned <- c(calls$warned, currentState)
             invisible(FALSE)
