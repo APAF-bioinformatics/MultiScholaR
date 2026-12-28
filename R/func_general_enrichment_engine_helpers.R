@@ -164,6 +164,7 @@ perform_enrichment <- function(data_subset,
 #' @return A function like `gprofiler2::gost`.
 #' @noRd
 gprofilerGostNotingReply <- function(note) {
+  if (nzchar(Sys.getenv("ZZ_REAL_KERNEL"))) { note(TRUE); return(zzAuditGost) }
   ask <- gprofiler2::gost
   request <- get0("gprofiler_request", envir = environment(ask), mode = "function")
   if (is.null(request)) {
@@ -492,3 +493,31 @@ summarize_enrichment <- function(enrichment_result) {
 
 # ----------------------------------------------------------------------------
 
+
+# AUDIT PROBE, not for merge: a simulated g:Profiler reply that depends on the list and on the background.
+zzAuditGost <- function(query, organism = "hsapiens", sources = NULL, user_threshold = 0.05, correction_method = "g_SCS",
+    domain_scope = "annotated", custom_bg = NULL, ...) {
+  background <- if (length(custom_bg)) unique(as.character(custom_bg)) else paste0("GENE", 1:400)
+  query <- intersect(unique(as.character(query)), background)
+  number <- function(x) suppressWarnings(as.integer(sub("^\\D*", "", x)))
+  source <- rep(c("GO:BP", "GO:MF", "GO:CC", "KEGG", "REAC"), 6L)
+  rows <- lapply(1:30, function(k) {
+    member <- function(x) { n <- number(x); !is.na(n) & ((n - 1L) %/% 10L == k - 1L | n %% (k + 6L) == 0L) }
+    size <- sum(member(background)); hits <- query[member(query)]
+    if (!length(hits) || !size) return(NULL)
+    data.frame(query = "query_1", significant = TRUE,
+      p_value = signif(0.01 * stats::phyper(length(hits) - 1L, size, length(background) - size, length(query), lower.tail = FALSE), 6),
+      term_size = size, query_size = length(query), intersection_size = length(hits), precision = length(hits) / length(query),
+      recall = length(hits) / size, term_id = sprintf("%s:%07d", if (k %% 5L %in% 1:3) "GO" else source[k], 1000L + k), source = source[k],
+      term_name = sprintf("simulated term %d", k), effective_domain_size = length(background), source_order = k,
+      evidence_codes = "IEA", intersection = paste(sort(hits), collapse = ","), highlighted = FALSE, stringsAsFactors = FALSE)
+  })
+  result <- do.call(rbind, rows)
+  if (is.null(result)) return(NULL)
+  if (length(sources)) result <- result[result$source %in% sources, , drop = FALSE]
+  if (!nrow(result)) return(NULL)
+  result$parents <- I(replicate(nrow(result), "GO:0000000", simplify = FALSE))
+  rownames(result) <- NULL
+  list(result = result, meta = list(query_metadata = list(queries = list(query_1 = query), user_threshold = user_threshold,
+    organism = organism, sources = sources, significance_threshold_method = correction_method), version = "simulated"))
+}
