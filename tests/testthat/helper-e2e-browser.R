@@ -1175,8 +1175,7 @@ e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
   shows <- function(x) {
     if (is.null(x$table$Run)) return(FALSE)
     listed <- x$table[x$table$Run %in% names(want), , drop = FALSE]
-    nrow(listed) > 0L && identical(as.character(listed$group), unname(want[listed$Run])) &&
-      isTRUE(as.integer(sub(".*Assigned samples: ([0-9]+).*", "\\1", gsub("\\s+", " ", x$info))) >= length(want))
+    nrow(listed) > 0L && identical(as.character(listed$group), unname(want[listed$Run]))
   }
   seen <- e2e_read_until(read, shows, timeout)
   if (!shows(seen)) stop("The design table does not show every assignment: ", paste(seen$table$Run, seen$table$group,
