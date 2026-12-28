@@ -446,6 +446,7 @@ readDIAResultDisplay <- function(manifest, contrast, expression = FALSE) {
         "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment", "low_intensity_value", "gene_name", "gene_names", "Protein.Ids", "Entry",
         "description")), selected$columns)
     result <- readDIAContrastOutput(selected, "da_proteins_long", columns)
+    result$contrasts <- manifest$contrasts # names and expressions, for the titles
     if (expression) result$theObject <- readDIAExecutionComponents(manager, manifest$source,
         fields = c("protein_quant_table", "design_matrix"))
     result
@@ -463,8 +464,10 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     identity <- diaComponentScientificIdentity(manager, manifest$source, "DA-heatmap-clustering",
         c(parameters, list(result = selected$tables$da_proteins_long$entity_id)))
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "scientific_product", identity)
-    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(hit$value$value,
-        color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
+    # The title's direction is read from the manifest's contrasts, which the cached product does not hold.
+    expression <- daComparisonExpression(manifest$contrasts, contrast)
+    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(c(hit$value$value,
+        list(contrast_expression = expression)), color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
     result_scope <- newWorkflowTableReadScope(manager$.context$store, selected$tables$da_proteins_long)
     on.exit(releaseWorkflowTableReadScope(result_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(result_scope)
@@ -507,7 +510,8 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
         newSavedWorkflowScientificProduct(product, "dia-heatmap-clustering"),
         basename(tempfile("dia-heatmap-")), identity, "scientific_product")
     rootDIAProduct(manager, reference, list(manifest$source, selected$tables$da_proteins_long))
-    renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram, parameters$scale_data)
+    renderProtDAHeatmapProduct(c(product, list(contrast_expression = expression)), color_scheme, show_gene_names,
+        show_dendrogram, parameters$scale_data)
 }
 
 #' Resolve one contrast's saved tables or display products for an output consumer.

@@ -197,9 +197,9 @@ ENRICHMENT_PLOT_SEED <- 119L
 #' @param direction `"up"` or `"down"`, for the title.
 #' @return A ggplot, or NULL when the result is NULL or has no terms.
 #' @noRd
-buildEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
+buildEnrichmentGgplot <- function(enrichment_result, contrast, direction, expression = NULL) {
   if (isS4(enrichment_result)) {
-    return(buildClusterProfilerEnrichmentGgplot(enrichment_result, contrast, direction))
+    return(buildClusterProfilerEnrichmentGgplot(enrichment_result, contrast, direction, expression))
   }
   # Defensive check for empty or NULL results
   if (is.null(enrichment_result) || is.null(enrichment_result$result) || nrow(enrichment_result$result) == 0) {
@@ -257,7 +257,7 @@ buildEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
       legend.position = "right"
     ) +
     ggplot2::labs(
-      title = paste0("Enrichment for ", contrast, " (", direction, "-regulated)"),
+      title = paste0("Enrichment for ", daComparisonTitle(contrast, expression), " (", direction, "-regulated)"),
       x = "Annotation Source", y = "-log10(adjusted p-value)"
     ) +
     ggplot2::guides(color = "none")
@@ -308,7 +308,7 @@ setEnrichmentPlotInputs <- function(enrichment_result, plot_data, q_cutoff, sign
 #' @param contrast,direction As `buildEnrichmentGgplot`.
 #' @return A ggplot, or NULL when the result has no terms.
 #' @noRd
-buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
+buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, direction, expression = NULL) {
   if (nrow(enrichment_result@result) == 0) {
     return(NULL)
   }
@@ -383,7 +383,7 @@ buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, di
       legend.text = ggplot2::element_text(size = 8)
     ) +
     ggplot2::labs(
-      title = paste0(contrast, " ", tools::toTitleCase(direction), "-regulated"),
+      title = paste0(daComparisonTitle(contrast, expression), " ", tools::toTitleCase(direction), "-regulated"),
       x = "GO Category",
       y = value_axis
     )
@@ -394,8 +394,8 @@ buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, di
 #' @return `list(static, interactive)`: the ggplot (`buildEnrichmentGgplot`) and its plotly conversion; both NULL
 #'   when the result is NULL or has no terms.
 #' @noRd
-buildEnrichmentPlot <- function(enrichment_result, contrast, direction) {
-  static <- buildEnrichmentGgplot(enrichment_result, contrast, direction)
+buildEnrichmentPlot <- function(enrichment_result, contrast, direction, expression = NULL) {
+  static <- buildEnrichmentGgplot(enrichment_result, contrast, direction, expression)
   if (is.null(static)) {
     return(list(static = NULL, interactive = NULL))
   }
@@ -416,7 +416,8 @@ resolveEnrichmentPlotly <- function(enrichment_results, contrast, direction) {
   if (!is.null(stored)) {
     return(stored)
   }
-  buildEnrichmentPlot(enrichment_results@enrichment_data[[contrast]][[direction]], contrast, direction)$interactive
+  buildEnrichmentPlot(enrichment_results@enrichment_data[[contrast]][[direction]], contrast, direction,
+    daComparisonExpression(enrichment_results@contrasts, contrast))$interactive
 }
 
 
@@ -425,9 +426,9 @@ resolveEnrichmentPlotly <- function(enrichment_results, contrast, direction) {
 # ----------------------------------------------------------------------------
 # Plot generation function
 #' @export
-generate_enrichment_plots <- function(enrichment_result, contrast, direction, pathway_dir) {
+generate_enrichment_plots <- function(enrichment_result, contrast, direction, pathway_dir, expression = NULL) {
   # KIT-119: the plot is drawn by the builder the tab uses at render time.
-  static_plot <- buildEnrichmentGgplot(enrichment_result, contrast, direction)
+  static_plot <- buildEnrichmentGgplot(enrichment_result, contrast, direction, expression)
   if (is.null(static_plot)) {
     return(list(static = NULL, interactive = NULL))
   }
