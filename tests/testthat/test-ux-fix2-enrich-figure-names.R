@@ -10,7 +10,9 @@ test_that("the enrichment and co-regulation figures are named and say where thei
 })
 
 test_that("the enrichment page's markup holds no random part", {
-    page <- function() paste(as.character(mod_omic_enrich_ui("e", omicGuiConfig("proteomics")$enrichment)), collapse = "")
+    # Shiny numbers its tab sets at random; those numbers are left out, as in the other captures of a page.
+    page <- function() gsub("(data-tabsetid=\"|#?tab-)[0-9]+", "\\1N",
+        paste(as.character(mod_omic_enrich_ui("e", omicGuiConfig("proteomics")$enrichment)), collapse = ""))
     withr::with_seed(1, first <- page())
     withr::with_seed(2, second <- page())
     expect_identical(first, second)

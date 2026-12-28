@@ -9,7 +9,7 @@ test_that("E2E proteomics: enrichment runs on the tested comparisons and names t
   lane <- read_e2e_manifest()[["prot_dia"]]
   design <- e2e_read_lane_design(lane)
   builder <- function(input) e2e_input_id("proteomics", "design", paste0("builder-", input))
-  enrich <- function(input) e2e_input_id("proteomics", "enrichment", input)
+  enrich <- function(input) e2e_input_id("proteomics", "enrich", input)
   # HT takes one sample of each group and is alone in batch 2, so HT against WT cannot be told from the batch.
   taken <- c(utils::tail(design$sample[design$group == "WT"], 1L), utils::tail(design$sample[design$group == "KO"], 1L))
   design$group[design$sample %in% taken] <- "HT"
