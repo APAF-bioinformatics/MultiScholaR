@@ -1,0 +1,27 @@
+{
+  "requested_by": "engine-output lane: Windows engine output and task payload off pipes; affected R test files",
+  "label": "engine-output 9bbcacfc",
+  "package_commit": "9bbcacfc524435b25120666d783badb9ee0ceb71",
+  "base_commit": "ba32924ec9b3485fe00929c66f249cfd94e7e2b4",
+  "tools_ref": "",
+  "tests": [
+    "test-background-task-payload.R",
+    "test-ux-fix2-desktop.R",
+    "test-kit361-string-background.R",
+    "test-kit412-uniprot-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-ux-normrefuse-press-refused.R",
+    "test-kit446-release-metadata.R",
+    "test-kit382-chooser-shell.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
