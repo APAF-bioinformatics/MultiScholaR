@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent audit of ux-fix2-filter-removed-1228 (e8a6a7569)",
+ "label": "audit-removed-units-2",
+ "package_commit": "caa4000b9ddc32de907410375fdef691dd56f177",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-removed-omics.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "AUD_EXPORT_ONLY": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
