@@ -100,6 +100,7 @@ test_that("point 3: long group names are reported when the design is saved", {
 })
 
 test_that("point 2: the reason comes before the file list, so that a cut error still carries it, for an assay's long name too", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
     long <- file.path(strrep("d", 250L), "de_averylongassayname_lipids_groupKO-groupWT_long_annot.xlsx")
     error <- tryCatch(checkWorkflowFigureFiles(long, "the files could not be copied", windows = TRUE, copied = FALSE),
         error = conditionMessage)
@@ -180,4 +181,194 @@ test_that("point 3: saving a design with names too long for the folder says so o
         expect_null(seen$notes[[1L]]$duration)
         expect_identical(seen$notes[[1L]]$id, "path_too_long_lipidomics")
     })
+})
+
+# A project with a pending DA publication.
+pendingPaths <- function(project) {
+    paths <- list(base_dir = project, publication_graphs_dir = file.path(project, "graphs"),
+        source_dir = file.path(project, "scripts", "lipidomics"))
+    dir.create(paths$publication_graphs_dir, showWarnings = FALSE)
+    file.create(file.path(paths$publication_graphs_dir, ".multischolar_da_publication_pending"))
+    paths
+}
+
+test_that("the application monitor accepts a new request id and stops nothing", {
+    skip_if_not(file.exists("/proc/self/cgroup"), "Linux cgroups")
+    directory <- withr::local_tempdir()
+    id <- workflowNewRequestId(1L)
+    writeWorkflowExecutionMessage(file.path(directory, "application-monitor-snapshot-request.rds"),
+        list(schema = 1L, request_id = id))
+    saveRDS(TRUE, file.path(directory, "application-monitor-done.rds"))
+    group <- sub("^0::", "", readLines("/proc/self/cgroup", n = 1L))
+    stopped <- character()
+    testthat::local_mocked_bindings(
+        readWorkflowExecutionRequest = function(arguments) list(scope = "application", directory = directory,
+            config = list(control_group = group, slice = "msr.slice", policy = workflowExecutionPolicy(TRUE))),
+        workflowMemoryCounter = function(...) 0, workflowHostAvailable = function() 64 * 1024^3,
+        workflowSystemd = function(args, ...) stopped <<- c(stopped, args), .package = "MultiScholaR")
+    workflowMonitorMain(c("request", "hash"))
+    expect_null(readRDS(file.path(directory, "application-monitor-result.rds"))$reason)
+    expect_length(stopped, 0L)
+    expect_true(file.exists(file.path(directory, paste0("application-monitor-snapshot-", id, ".rds"))))
+})
+
+test_that("a new request id is one the store does not hold yet", {
+    store <- withr::local_tempdir()
+    dir.create(file.path(store, ".workflow-export", "wfx-aaaaaaaaaaaa"), recursive = TRUE)
+    ids <- c("wfx-aaaaaaaaaaaa", "wfx-bbbbbbbbbbbb")
+    drawn <- 0L
+    expect_identical(workflowNewRequestId(1L, store, draw = function() ids[[drawn <<- drawn + 1L]]), "wfx-bbbbbbbbbbbb")
+})
+
+test_that("proteins: a run that cannot be saved is said above the earlier run's results, or with no results, and the step is open", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) Inf, .package = "MultiScholaR")
+    logger::log_threshold(logger::FATAL)
+    withr::defer(logger::log_threshold(logger::INFO))
+    for (earlier in c(TRUE, FALSE)) {
+        paths <- pendingPaths(longProject(60L))
+        captured <- NULL
+        testthat::local_mocked_bindings(installWorkflowManagedStep = function(session, input, workflow_data, operation,
+            publication, ui, ...) {
+            captured <<- ui
+            list()
+        }, .package = "MultiScholaR")
+        shiny::testServer(function(input, output, session) {
+            tab <- withDaRunState(shiny::reactiveValues(da_results_list = if (earlier) list(contrasts = data.frame(a = 1:2),
+                parameters = list(formula = "~ 0 + group", qvalue = 0.05)), analysis_complete = earlier,
+                contrasts_available = NULL, current_s4_object = 1))
+            bus <- shiny::reactiveValues(design_matrix = data.frame(group = c("KO", "WT")), contrasts_tbl = NULL,
+                state_update_trigger = NULL,
+                tab_status = list(differential_expression = "complete", differential_abundance = "complete"))
+            session$userData$workflow_omics_actions <- list(proteomics = list())
+            da_server_run_analysis_handler(input, output, session, session$ns, tab, bus, paths, "proteomics")
+            registerOmicDaPluginTextOutputs(output, tab, list(texts = list(status_waiting = "waiting")), NULL)
+            session$userData$bus <- bus
+        }, {
+            session$flushReact()
+            captured$failed(simpleError("the files could not be copied: missing or empty: 'da_proteins_x_long_annot.xlsx'"))
+            session$flushReact()
+            status <- output$da_status
+            expect_match(status, "NOT saved", fixed = TRUE)
+            expect_match(status, "da_proteins_x_long_annot.xlsx", fixed = TRUE)
+            expect_no_match(status, "Analysis Complete", fixed = TRUE)
+            expect_no_match(status, "available in all tabs", fixed = TRUE)
+            expect_no_match(status, "too long for Windows", fixed = TRUE)
+            expect_match(status, if (earlier) "The results shown are from the earlier analysis (formula ~ 0 + group"
+                else "There are no results on this page.", fixed = TRUE)
+            expect_identical(session$userData$bus$tab_status$differential_expression, "pending")
+            expect_identical(session$userData$bus$tab_status$differential_abundance, "pending")
+        })
+    }
+})
+
+test_that("the not-saved text is cleared by a restart and by an omics session load", {
+    tab <- withDaRunState(shiny::reactiveValues(da_results_list = list(1), analysis_complete = TRUE))
+    setDaRunState(tab, "unsaved", "NOT saved")
+    restartOmicDaState(tab)
+    expect_null(shiny::isolate(daRunState(tab)$unsaved))
+    setDaRunState(tab, "unsaved", "NOT saved")
+    testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+        removeNotification = function(...) invisible(NULL), .package = "shiny")
+    testthat::local_mocked_bindings(clearOmicDaResults = function(...) invisible(NULL),
+        markSessionExported = function(...) invisible(NULL), showOmicDaLoadedDesign = function(...) invisible(NULL),
+        omicDaForgetNotTested = function(...) invisible(NULL), .package = "MultiScholaR")
+    loadOmicDaSession(NULL, new.env(), tab, list(), list(session_load = list(handler = function(...)
+        list(status = "success"))), list())
+    expect_null(shiny::isolate(daRunState(tab)$unsaved))
+})
+
+test_that("no limit found: nothing says the folder is too long, and paths are counted in characters", {
+    project <- longProject(170L)
+    long <- file.path(project, "scripts/lipidomics/.workflow-export/a-0123456789abcdef/f/da_output_dir",
+        "de_LCMS_Positive_lipids_groupKO_treated-groupWT_control_long_annot.xlsx")
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) Inf, .package = "MultiScholaR")
+    error <- tryCatch(checkWorkflowFigureFiles(long, "the files could not be copied", windows = TRUE, copied = FALSE),
+        error = conditionMessage)
+    expect_no_match(cli::ansi_strip(error), "too long for Windows", fixed = TRUE)
+    text <- noteWorkflowDaUnsaved(pendingPaths(project), "lipidomics", c("KO", "WT"), error, notify = function(...) NULL)
+    expect_no_match(text, "too long for Windows", fixed = TRUE)
+    expect_match(text, "Saving failed", fixed = TRUE)
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    wide <- file.path("", strrep("\u7814", 120L), "de_long_annot.xlsx") # over 259 bytes, under 259 characters
+    error <- tryCatch(checkWorkflowFigureFiles(wide, "copy failed", windows = TRUE, copied = FALSE), error = conditionMessage)
+    expect_no_match(cli::ansi_strip(error), "too long for Windows", fixed = TRUE)
+    # An export that names a file, none over the limit, in a folder whose longest results would not fit: the true reason.
+    short <- "the files could not be copied: missing or empty: 'de_long_annot.xlsx'"
+    text <- noteWorkflowDaUnsaved(pendingPaths(project), "lipidomics", c("KO", "WT"), short, notify = function(...) NULL)
+    expect_no_match(text, "too long for Windows", fixed = TRUE)
+})
+
+test_that("after the project is moved, the refusal does not quote the old folder", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    old <- longProject(150L)
+    noteWorkflowDaUnsaved(pendingPaths(old), "lipidomics", c("KO", "WT"), "worker_failed", notify = function(...) NULL)
+    moved <- longProject(60L)
+    paths <- pendingPaths(moved)
+    file.copy(file.path(old, "graphs", ".multischolar_da_publication_pending"), paths$publication_graphs_dir, overwrite = TRUE)
+    refusal <- tryCatch(assertWorkflowDaPublicationComplete(paths), error = conditionMessage)
+    expect_no_match(refusal, old, fixed = TRUE)
+    expect_match(refusal, "NOT saved", fixed = TRUE)
+    expect_match(refusal, "run the differential analysis again", ignore.case = TRUE)
+})
+
+test_that("the design warning is withdrawn when the names fit, and counts the comparisons that will be tested", {
+    events <- character()
+    testthat::local_mocked_bindings(showNotification = function(...) events <<- c(events, "show"),
+        removeNotification = function(...) events <<- c(events, "remove"), .package = "shiny")
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    long <- c(strrep("k", 40L), strrep("w", 40L))
+    bus <- shiny::reactiveValues(design_matrix = NULL, contrasts_tbl = NULL)
+    shiny::testServer(function(input, output, session) watchWorkflowDesignPaths(bus, "lipidomics",
+        list(base_dir = strrep("a", 100L))), {
+        session$flushReact()
+        # Long group names that no comparison uses together: nothing to warn about.
+        bus$contrasts_tbl <- data.frame(contrasts = "groupKO-groupWT")
+        bus$design_matrix <- data.frame(group = c(long, "KO", "WT"))
+        session$flushReact()
+        expect_identical(events, character())
+        bus$contrasts_tbl <- data.frame(contrasts = paste0("group", long[[1L]], "-group", long[[2L]]))
+        session$flushReact()
+        expect_identical(events, "show")
+        bus$design_matrix <- data.frame(group = c("KO", "WT"))
+        bus$contrasts_tbl <- data.frame(contrasts = "groupKO-groupWT")
+        session$flushReact()
+        expect_identical(events, c("show", "remove"))
+    })
+})
+
+test_that("the worker's copies are removed once published, and never a pending one", {
+    source <- withr::local_tempdir()
+    requests <- file.path(source, ".dia-native-0123456789ab", ".workflow-entities", ".workflow-export")
+    for (request in list(c("wfx-aaaaaaaaaaaa", "complete"), c("wfx-bbbbbbbbbbbb", "publication_pending"))) {
+        dir.create(file.path(requests, request[[1L]]), recursive = TRUE)
+        jsonlite::write_json(list(schema = "multischolar.workflow_action.v1", status = request[[2L]]),
+            file.path(requests, request[[1L]], "journal.json"), auto_unbox = TRUE)
+        dir.create(file.path(source, ".workflow-export", sub("wfx-", "p-", request[[1L]]), "d"), recursive = TRUE)
+    }
+    dir.create(file.path(source, ".workflow-export", "p-cccccccccccc")) # no request found: kept
+    removePublishedWorkflowCopies(file.path(requests, "wfx-aaaaaaaaaaaa"))
+    expect_setequal(list.files(file.path(source, ".workflow-export")), c("p-bbbbbbbbbbbb", "p-cccccccccccc"))
+})
+
+test_that("a project adopted in the app's longer folder gets the short copies and is counted", {
+    project <- longProject(60L)
+    request <- file.path(project, "scripts", "proteomics", ".dia-gui-adoption-0123456789abcd", ".workflow-entities",
+        ".workflow-export", "wfx-aaaaaaaaaaaa")
+    expect_match(workflowRequestPublication(request, "omics-publication")$path, "scripts/proteomics/.workflow-export/p-",
+        fixed = TRUE)
+    source <- file.path(project, "scripts", "proteomics")
+    dir.create(file.path(source, ".dia-gui-adoption-0123456789abcd"), recursive = TRUE)
+    plain <- workflowPathNeed(60L, "proteomics")
+    adopted <- workflowPathNeed(60L, "proteomics", source_dir = source)
+    expect_identical(adopted$open - plain$open, 6L)
+    expect_identical(adopted$steps - plain$steps, 6L)
+    expect_identical(adopted$results, plain$results)
+})
+
+test_that("the logs menu is named only in the desktop app", {
+    notice <- function() as.character(omicStartFailedNotice("lipidomics", "x", list(base_dir = "/tmp/p"), limit = Inf))
+    withr::local_envvar(MSR_BUNDLE = "")
+    expect_no_match(notice(), "Open the logs folder", fixed = TRUE)
+    withr::local_envvar(MSR_BUNDLE = "/bundle")
+    expect_match(notice(), "Open the logs folder", fixed = TRUE)
 })
