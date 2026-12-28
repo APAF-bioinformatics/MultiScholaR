@@ -193,6 +193,10 @@
    [
     "n-dia-long"
    ],
+   [
+    "n-lipid-groups.off",
+    "n-dia-groups.off"
+   ],
    "end"
   ],
   "limpa": [
