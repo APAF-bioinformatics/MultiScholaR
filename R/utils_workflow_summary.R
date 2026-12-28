@@ -354,7 +354,10 @@ workflowEnrichmentMissingFiles <- function(workflowData, omicType, pathwayDir) {
         data <- methods::slot(readDIAStateObject(manager, marker$state), "enrichment_data")
         expected <- unlist(lapply(names(data), function(contrast) lapply(c("up", "down"), function(direction) {
             result <- data[[contrast]][[direction]]
-            if (!is.null(result) && NROW(if (is.list(result)) result$result else result) > 0L)
+            if (is.list(result) && !is.data.frame(result)) result <- result$result
+            # The writer's rule: a clusterProfiler object's rows are all of `@result`; its NROW drops those above the cutoffs.
+            if (methods::is(result, "enrichResult")) result <- result@result
+            if (!is.null(result) && NROW(result) > 0L)
                 paste0(contrast, "_", direction, "_enrichment_results.tsv")
         })))
         as.character(expected[!file.exists(file.path(pathwayDir, expected))])

@@ -193,3 +193,18 @@ test_that("result tables that are not in the project are found, named and said i
     expect_match(omicSummaryNotCopiedText(list(list(type = "enrichment_missing", display_name = "Enrichment results"))),
         "run the enrichment analysis again", fixed = TRUE)
 })
+
+# A list with no significant term still has its table: the object's own row count leaves those terms out.
+test_that("a clusterProfiler table without a significant term is still named when it is not in the project", {
+    term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.9,
+        p.adjust = 0.9, qvalue = 0.9, geneID = "A", Count = 1L, row.names = "GO:1")
+    object <- methods::new("enrichResult", result = term, pvalueCutoff = 0.05, qvalueCutoff = 0.05, pAdjustMethod = "BH")
+    results <- methods::new("EnrichmentResults", contrasts = tibble::tibble(), enrichment_data = list(
+        "groupKO-groupWT" = list(up = object, down = list(result = object))))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        withWorkflowStateScope = function(manager, code) code(),
+        diaEnrichmentProduct = function(...) list(state = "enriched"),
+        readDIAStateObject = function(...) results, .package = "MultiScholaR")
+    expect_identical(workflowEnrichmentMissingFiles(list(state_manager = NULL), "proteomics", withr::local_tempdir()),
+        paste0("groupKO-groupWT_", c("up", "down"), "_enrichment_results.tsv"))
+})
