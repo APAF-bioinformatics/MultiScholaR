@@ -45,6 +45,9 @@ k261Fixture <- function(omic, root) {
         commitWorkflowOmicsStoreStep(owner, paste0(spec$prefix, "_qc_finalize"), paste0(spec$prefix, "_qc_complete"), config,
             "QC processing complete - ready for normalisation")
     })))
+    # As Finalise QC leaves the tab marks: Run is off until Quality control is complete.
+    fixture$workflow$tab_status <- utils::modifyList(as.list(shiny::isolate(fixture$workflow$tab_status)),
+        list(quality_control = "complete"))
     fixture
 }
 

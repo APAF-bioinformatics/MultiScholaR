@@ -757,8 +757,6 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
                 "Reset to pre-normalisation state", source = normData$post_filter_obj)
         }
         normData$normalization_complete <- FALSE
-        normData$reset_done <- TRUE
-        normData$correlation_skipped <- NULL
         normData$ruv_complete <- FALSE
         normData$ruv_run_stopped <- FALSE
         workflowData$ruv_run_failed <- FALSE
@@ -1009,7 +1007,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             }
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
-            normData$correlation_skipped <- FALSE
             normData$correlation_filtering_complete <- TRUE
             completeOmicNormTab(workflowData)
             # KIT-255 (VAL-283): the samples the filter set missing in one assay (read from the state's `args` on both routes).
@@ -1097,7 +1094,6 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     committed <- tryCatch({
         commitWorkflowOmicsStoreStep(workflowData$state_manager, step, step, workflowData$config_list,
             "Normalisation complete (correlation filtering skipped)")
-        normData$correlation_skipped <- TRUE
         TRUE
     }, error = function(e) {
         # KIT-254: after a return to the run's result the head is that table, so the tab's fields are cleared, not put back.
@@ -1600,8 +1596,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
     normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
-    normData$session_saved <- normData$correlation_skipped <- NULL
-    normData$reset_done <- FALSE
+    if (length(shiny::isolate(normData$session_saved))) normData$session_saved <- NULL
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
 }

@@ -442,7 +442,6 @@ resetProtNormReactiveState <- function(
   normData$normalization_complete <- FALSE
   normData$ruv_complete <- FALSE
   normData$correlation_filtering_complete <- FALSE
-  normData$correlation_skipped <- NULL
   normData <- setDIAOwnedPayload(normData, "normalized_protein_obj", NULL)
   normData <- setDIAOwnedPayload(normData, "ruv_normalized_obj", NULL)
   normData <- setDIAOwnedPayload(normData, "correlation_filtered_obj", NULL)
@@ -532,7 +531,6 @@ runProtNormResetWorkflow <- function(
     normData = normData,
     workflowData = workflowData
   )
-  normData$reset_done <- TRUE
 
   resetOutputsFn(
     output = output

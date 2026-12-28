@@ -2933,7 +2933,6 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
     # GUI audit P-35: a new correlation result is the RUV covariates' new input.
     if (!is.null(norm_data$ruv_covariates_input_reference)) norm_data$ruv_covariates_input_reference <- NULL
     norm_data$correlation_threshold <- if (skipped) 0 else threshold
-    norm_data$correlation_skipped <- skipped
     spec <- readDIAStateMetadata(manager, final)$data
     accepted <- getDIAStateReference(manager)
     # KIT-052 (KIT-285): drawn in a short folder and copied into the action staging folder (`withWorkflowShortStaging`), as the
