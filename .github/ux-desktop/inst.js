@@ -259,6 +259,7 @@ async function setup() {
 }
 // DATA: files a scenario made itself (or copied to another folder), by the name the lane gives them; else the committed ones.
 let DATA = {};
+let TAXON = '';
 const seed = (f) => (DATA[f] || path.join(E2E, lane.fixture_dir, f)).replace(/\\/g, '/');
 async function importData() {
   if (omic === 'proteomics') {
@@ -266,6 +267,7 @@ async function importData() {
     await page.set(id('import', 'search_results_typed'), seed(lane.seed_file)); await sleep(1500);
     await page.set(id('import', 'fasta_file_typed'), seed(lane.fasta_file)); await sleep(1000);
     await page.set(id('import', 'format_override'), lane.import_tool);
+    if (TAXON) { await page.set(id('import', 'taxon_id'), Number(TAXON)); await page.set(id('import', 'organism_name'), TAXON === '9606' ? 'Homo sapiens' : 'Escherichia coli'); }
     if (lane.import_tool === 'diann') await page.set(id('import', 'dia_route'), lane.use_limpa ? 'DIA_LIMPA' : 'DIA');
   } else {
     const assays = lane.assays.filter(Boolean);
@@ -712,6 +714,7 @@ S.j = async () => {
   check('download report', (d.changed || []).some((x) => x.zip && x.zip.docx && !x.zip.errors.length), (d.changed || []).map((x) => [x.file, x.bytes, x.zip]));
   okPress('export session state', await sp('route', 'state', 300000));
   onDisk('route');
+  pdfLetters();
   for (const [p] of files(daDir())) if (/\.(tsv|csv|tab)$/.test(p) && fs.statSync(p).size < 4e6) { try { fs.copyFileSync(p, path.join(L.OUT, `da-${path.basename(p)}`)); } catch (e) { /* */ } }
   const github = await page.eval("Array.from(document.querySelectorAll('p, label')).filter(e=>e.offsetParent&&/GitHub/i.test(e.innerText)).map(e=>e.innerText.trim())");
   check('GitHub push says it is not offered here', github.some((t) => /not available in the installed/i.test(t)), github);
@@ -739,8 +742,7 @@ const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Do
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
-  const src = path.join(E2E, lane.fixture_dir);
-  for (const f of [lane.seed_file, lane.fasta_file, lane.assay2_file].filter(Boolean)) { DATA[f] = path.join(dir, f); fs.copyFileSync(path.join(src, f), DATA[f]); }
+  for (const f of [lane.seed_file, lane.fasta_file, lane.assay2_file].filter(Boolean)) { const from = seed(f); DATA[f] = path.join(dir, f); fs.copyFileSync(from, DATA[f]); }
 }
 const TO_XLSX = 'a<-commandArgs(TRUE);x<-utils::read.delim(a[1],check.names=FALSE,quote="");openxlsx::write.xlsx(x,a[2]);cat(nrow(x),"rows")';
 S.n = async () => {
@@ -748,9 +750,10 @@ S.n = async () => {
   const folder = NAMES[name];
   laneInto(path.join(L.WORK, 'input', folder));
   if (excel) for (const f of [lane.seed_file, lane.assay2_file].filter(Boolean)) {
+    const from = DATA[f];
     const x = path.join(path.dirname(DATA[f]), `${path.basename(f, path.extname(f))} αβ [1].xlsx`);
     const tmp = path.join(L.WORK, 'plain.xlsx');
-    log('Excel file', L.sh(RSCRIPT, ['--vanilla', '-e', TO_XLSX, path.join(E2E, lane.fixture_dir, f), tmp]));
+    log('Excel file', L.sh(RSCRIPT, ['--vanilla', '-e', TO_XLSX, from, tmp]));
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
@@ -765,6 +768,7 @@ S.n = async () => {
   await toSummary('names');
   for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000], ['state', 300000]]) okPress(`folder "${folder}": ${b}`, await sp('names', b, ms));
   onDisk('names');
+  pdfLetters();
   rErrors(`folder "${folder}"`);
   await closeApp('first');
   await startAgain('reopened');
@@ -774,10 +778,478 @@ S.n = async () => {
   await closeApp('second');
 };
 
+// ------------------------------------------------------------------ quick double presses, a held button, Undo and Reset
+// REPEAT 'double': every press made through the page is made twice, 90 ms apart, as a double click does; 'held': the
+// button has the keyboard and Enter is held for 4 s (the system's key repeat, 30 presses a second).
+let REPEAT = '';
+function repeatPresses(mode) {
+  REPEAT = mode;
+  const plain = L.Page.prototype.click;
+  L.Page.prototype.click = async function click(selector, ms) {
+    if (!REPEAT || /btn-|tile-|data-value=|add_factor|add_contrast|assign_metadata/.test(selector)) return plain.call(this, selector, ms);
+    await this.waitFor(`document.querySelector(${JSON.stringify(selector)})`, ms, selector);
+    await repeated(selector);
+    await this.idle();
+    return undefined;
+  };
+}
+async function repeated(selector, mode = REPEAT) {
+  const s = JSON.stringify(selector);
+  await page.eval(`(()=>{const e=document.querySelector(${s});e.scrollIntoView({block:'center'});e.focus();if(!window.__sent){window.__sent=[];$(document).on('shiny:inputchanged',e=>{if(/action/.test(e.inputType||'')||typeof e.value==='number'&&e.value>0&&document.getElementById(e.name)?.classList.contains('action-button'))window.__sent.push(e.name.split('-').pop());});}window.__sent.length=0;})()`);
+  if (mode === 'double') await page.eval(`new Promise(r=>{const e=document.querySelector(${s});e.click();setTimeout(()=>{const f=document.querySelector(${s});if(f)f.click();r(1)},90)})`);
+  else {
+    const ev = (type, auto) => page.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined, autoRepeat: auto }, 120000).catch(() => {});
+    await ev('keyDown', false);
+    for (let i = 0; i < 110; i++) { await sleep(33); ev('keyDown', true); }
+    await ev('keyUp', false);
+  }
+  await sleep(1000);
+  log('REPEATED', mode, selector, 'sent to the application', await page.eval('window.__sent.slice()').catch(() => '?'));
+}
+const historyText = async () => { await goTab('qc'); if (isProt()) return ''; await page.set(qcId(`${short === 'trx' ? 'trx' : short}_qc_tabs`), 'Finalize QC'); await sleep(1500); await settle(60000, 2000); return page.eval(`(document.getElementById('${qcId('s4_finalize-state_history')}')||{}).innerText||''`); };
+
+// q: the route with every step button pressed twice (or held); the tables must be those of the single-press journey.
+S.q = async () => {
+  const mode = VARIANT || 'double';
+  project(`q-${KEY}-${mode}`);
+  repeatPresses(mode);
+  await upTo('da', { exportToo: true });
+  await page.notes('after DA');
+  const mine = daTables(`repeat-${mode}`);
+  const refer = path.join(SHARED, `tables-${KEY}.json`);
+  if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), mine); check(`${mode} presses: tables as with single presses`, cmp.same, cmp); } else check(`${mode} presses: DA tables`, mine.length > 0, mine.slice(0, 5));
+  if (!isProt()) check(`${mode} presses: processing history`, null, await historyText());
+  await toSummary('repeat');
+  for (const b of ['save-args', 'copy-publication', 'generate-report', 'export-state']) {
+    const from = rlogLines().length; await watchNotes();
+    await repeated(T(`${short}-summary-${b}`), mode); await settle(900000, 5000);
+    const said = await readNotes();
+    check(`${mode} press: ${b}`, !said.some((t) => /error|fail/i.test(t)), { said, log: rlogLines().slice(from).filter((l) => /ERROR/.test(l)).slice(0, 5) });
+  }
+  onDisk('repeat');
+  rErrors(`${mode} presses`);
+};
+// u: Undo, Revert, Reset (QC, normalisation, design), pressed twice quickly.
+S.u = async () => {
+  project(`u-${KEY}`);
+  await upTo('design');
+  if (isProt()) {
+    await goTab('qc');
+    const dia = lane.workflow_type === 'DIA';
+    if (dia) {
+      await page.set(qcId('qc_tabs_lfq'), 'Peptide QC');
+      for (const [t, a, c] of DIA_PEPTIDE.slice(0, 3)) { await page.set(qcId('peptide_qc-peptide_filter_tabs'), t); await sleep(700); await apply(a, c); }
+    } else { await page.set(qcId('qc_tabs_tmt'), 'Protein QC'); await proteinSteps(PROTEIN_STEPS.slice(0, 3)); }
+    const undo = await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('button')).find(e=>e.offsetParent&&/^\\s*Undo last step/.test(e.innerText));return b?b.id:null})()`);
+    await watchNotes(); await repeated(I(undo), 'double'); await settle(300000, 5000);
+    const said = await readNotes(); shot('u-undo');
+    check('Undo last step pressed twice quickly: one step undone', said.filter((t) => /undid|undone|reverted/i.test(t)).length <= 1, { button: undo, said, screen: (await screenNow()).status });
+  } else {
+    await goTab('qc');
+    if (omic === 'transcriptomics') { await page.testid('trx-qc-apply-filter'); } else await page.clickId(qcId('intensity-apply_filter'));
+    await settle();
+    if (omic !== 'transcriptomics') { await innerTab('/duplicate/i'); await sleep(1500); await page.eval(`(()=>{const b=document.querySelector('[id$="resolve_duplicates"]');if(b)b.click()})()`); await settle(); }
+    const before = await historyText();
+    await watchNotes(); await repeated(I(qcId('s4_finalize-undo_last')), 'double'); await settle(300000, 5000);
+    const after = await historyText(); shot('u-undo');
+    check('Undo last step pressed twice quickly: one step undone', null, { before, after, said: await readNotes() });
+  }
+  await step('qc', async () => { if (isProt() && lane.workflow_type !== 'DIA') { await page.set(qcId('qc_tabs_tmt'), 'Protein QC'); } await qc(); });
+  await step('norm', normalise);
+  await step('reset', async () => {
+    await watchNotes(); await repeated(I(nid('reset_normalization')), 'double'); await settle(300000, 5000); shot('u-reset');
+    const s = await screenNow();
+    check('Reset to Pre-Normalization pressed twice quickly', !(await readNotes()).some((t) => /error|fail/i.test(t)), { said: await readNotes(), modal: s.modal });
+    if (s.modal.length) { await page.eval("(()=>{const b=Array.from(document.querySelectorAll('.modal.in button')).filter(x=>x.offsetParent&&!/cancel/i.test(x.innerText));if(b.length)b[b.length-1].click()})()"); await settle(); }
+  });
+  await step('normalise again', normalise);
+  await exportSession('after-reset');
+  await runDa('after-reset', false);
+  const cmp = fs.existsSync(path.join(SHARED, `tables-${KEY}.json`)) ? sameTables(JSON.parse(fs.readFileSync(path.join(SHARED, `tables-${KEY}.json`), 'utf8')), daTables('after-reset')) : null;
+  check('after Undo and Reset: DA tables as in the plain journey', cmp ? cmp.same : null, cmp || daTables('after-reset').length);
+  await step('design-reset', async () => {
+    await goTab('design');
+    const b = `${W}${STEP.design}-builder-reset_changes`;
+    await watchNotes(); await repeated(I(b), 'double'); await settle(120000, 3000); shot('u-design-reset');
+    check('Design: Reset pressed twice quickly', !(await readNotes()).some((t) => /error/i.test(t)), { said: await readNotes(), modal: (await screenNow()).modal });
+  });
+  rErrors('undo and reset');
+};
+
+// ------------------------------------------------------------------ enrichment, with real public accessions and random numbers
+async function fasta(query, size) {
+  const r = await fetch(`https://rest.uniprot.org/uniprotkb/search?format=fasta&size=${size}&query=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(120000) });
+  if (!r.ok) throw new Error(`UniProt answered ${r.status}`);
+  return (await r.text()).split(/\n(?=>)/).filter(Boolean).map((e) => { const [h, ...q] = e.split('\n'); return { header: h, seq: q.join(''), acc: h.split('|')[1], name: h.split('|')[2].split(' ')[0], gene: (h.match(/GN=(\S+)/) || [])[1] || '' }; });
+}
+// 45 ribosomal proteins up in KO, 255 others flat: over-representation of the ribosome is the expected answer.
+async function realGenes(taxon) {
+  const ribo = await fasta(`reviewed:true AND organism_id:${taxon} AND go:0003735 AND length:[60 TO 900]`, 45);
+  const rest = (await fasta(`reviewed:true AND organism_id:${taxon} AND NOT go:0003735 AND length:[150 TO 900]`, 255));
+  const all = [...ribo.map((p) => ({ ...p, up: true })), ...rest];
+  let seed = 4711; const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  const nor = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const dir = path.join(L.WORK, `genes-${taxon}`); fs.mkdirSync(dir, { recursive: true });
+  const src = fs.readFileSync(path.join(E2E, lane.fixture_dir, lane.seed_file), 'utf8').split(/\r?\n/)[0].split('\t');
+  const runs = fs.readFileSync(path.join(E2E, lane.fixture_dir, 'design.tsv'), 'utf8').trim().split(/\r?\n/).slice(1).map((l) => l.split('\t')[0]);
+  const lines = [src.join('\t')];
+  for (const p of all) {
+    const base = 20 + 2 * nor();
+    const value = (run, extra = 0) => 2 ** (base + extra + 0.15 * nor() + (p.up && /KO/.test(run) ? 2 : 0));
+    if (lane.import_tool === 'diann') {
+      const peps = p.seq.split(/(?<=[KR])/).filter((x) => x.length >= 7 && x.length <= 30 && !/[^ACDEFGHIKLMNPQRSTVWY]/.test(x)).slice(0, 4);
+      for (const pep of peps) { const off = nor(); for (const run of runs) {
+        const q = value(run, off);
+        const v = { Run: run, 'Protein.Group': p.acc, 'Protein.Ids': p.acc, 'Protein.Names': p.name, Genes: p.gene, 'Modified.Sequence': pep, 'Stripped.Sequence': pep, 'Precursor.Id': `${pep}2`, 'Precursor.Charge': 2,
+          'Q.Value': 0.001, 'Global.Q.Value': 0.001, 'PG.Q.Value': 0.001, 'Global.PG.Q.Value': 0.001, Proteotypic: 1, 'Precursor.Quantity': q.toFixed(1), 'Precursor.Normalised': q.toFixed(1) };
+        lines.push(src.map((h) => (h in v ? v[h] : '')).join('\t'));
+      } }
+    } else {
+      const pep = p.seq.split(/(?<=[KR])/).find((x) => x.length >= 7 && x.length <= 30) || p.seq.slice(0, 12);
+      lines.push(src.map((h) => (/^Abundance|LFQ/.test(h) ? value((h.match(/(WT|KO)_\d+/) || [''])[0]).toFixed(1) : /Accession|Protein\.IDs|Majority/.test(h) ? p.acc : /Sequence/.test(h) ? pep : /names/.test(h) ? (/Gene/.test(h) ? p.gene : p.name) : '')).join('\t'));
+    }
+  }
+  DATA[lane.seed_file] = path.join(dir, lane.seed_file); fs.writeFileSync(DATA[lane.seed_file], `${lines.join('\n')}\n`);
+  DATA[lane.fasta_file] = path.join(dir, lane.fasta_file); fs.writeFileSync(DATA[lane.fasta_file], all.map((p) => `${p.header}\n${p.seq}\n`).join(''));
+  log('real genes', { taxon, ribosomal: ribo.length, others: rest.length, rows: lines.length - 1 });
+}
+const en = (x) => `${W}${isProt() ? 'enrichment_analysis' : 'enrichment'}-${x}`;
+// e-<route>-<human|ecoli>: g:Profiler for human, clusterProfiler for E. coli (UniProt's GO terms). Cancel first, then a full run.
+S.e = async () => {
+  const human = VARIANT !== 'ecoli';
+  const taxon = human ? '9606' : '83333';
+  project(`e-${KEY}-${VARIANT}`);
+  await realGenes(taxon);
+  const cache = F.uniprotCache; F.uniprotCache = () => {}; // the application asks UniProt itself
+  await start(); await step('setup', setup); 
+  await step('import', async () => { TAXON = taxon; await importData(); });
+  await step('design', design); await page.notes('after design');
+  await step('qc', qc); await step('norm', normalise);
+  await exportSession('enrich'); await runDa('first', false);
+  F.uniprotCache = cache;
+  TAB.enrich = 'enrichment';
+  await step('enrich-tab', async () => {
+    await goTab('enrich');
+    check('enrichment: taxon box', null, await page.eval(`(document.getElementById('${en('organism_taxid')}')||{}).value`));
+    await page.set(en('organism_taxid'), taxon); await page.set(en('up_cutoff'), 0); await page.set(en('down_cutoff'), 0);
+    log('method', await page.eval(`(document.getElementById('${en('analysis_method_display')}')||{}).innerText`));
+  });
+  const run = `document.getElementById('${en('run_enrichment_analysis')}')`;
+  // Cancel
+  await watchNotes();
+  await page.eval(`${run}.click()`);
+  try {
+    await page.waitFor(`document.getElementById('${en('enrichment_cancel')}')`, 60000, 'the Cancel button');
+    await sleep(2500); shot('enrich-running');
+    await page.realClick(I(en('enrichment_cancel')));
+    await sleep(6000); await settle(120000, 4000);
+    const said = await readNotes();
+    check('enrichment cancelled', said.some((t) => /was cancelled/.test(t)), { said, runButton: await state(I(en('run_enrichment_analysis'))), files: L.tree(PROJECTS, 6000).filter((f) => /enrichment_task_/.test(f)).slice(0, 5) });
+  } catch (e) { check('enrichment cancelled', false, e.message); }
+  const r = await press('enrich', 'run-enrichment', I(en('run_enrichment_analysis')), 900000);
+  const done = Date.now() + 900000;
+  while (Date.now() < done && await page.eval(`!!document.getElementById('${en('enrichment_cancel')}')`).catch(() => true)) await sleep(3000);
+  await sleep(4000); await settle(300000, 8000);
+  const want = human ? 'gprofiler2' : 'clusterprofiler';
+  await page.set(en('enrichment_method_tabs'), want); await sleep(4000); await settle();
+  shot('enriched');
+  const shown = await page.eval(`(()=>{const t=(i)=>{const e=document.getElementById(i);return e?e.innerText.trim().slice(0,900):null};const p='${en('')}';const k='${human ? 'gprofiler' : 'clusterprofiler'}';
+    return {status:t(p+'enrichment_status'),stats:t(p+k+'_summary_stats'),rows:document.querySelectorAll('[id="'+p+k+'_results_table"] tbody tr').length,first:t(p+k+'_results_table'),plot:!!document.querySelector('[id="'+p+k+'_plot"] .main-svg, [id="'+p+k+'_plot"] img')}})()`);
+  check(`enrichment by ${want}: terms shown`, shown.rows > 1 && /ribosom|translation/i.test(JSON.stringify(shown)), { shown, said: r.shown });
+  check(`enrichment by ${want}: plot`, shown.plot, '');
+  okPress(`enrichment by ${want}: download`, await download('enrich', 'download-enrichment', I(en('download_enrichment_results'))));
+  await toSummary('enrich');
+  for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000]]) okPress(`enrichment project: ${b}`, await sp('enrich', b, ms));
+  onDisk('enrich');
+  const rep = fs.readdirSync(L.OUT).filter((f) => /^report-enrich/.test(f)).map((f) => fs.readFileSync(path.join(L.OUT, f), 'utf8')).join('\n');
+  check('report names enriched terms', /ribosom/i.test(rep), rep.split('\n').filter((l) => /enrich/i.test(l)).slice(0, 12));
+  rErrors('enrichment');
+};
+
+// ------------------------------------------------------------------ integration, import to report
+S.i = async () => {
+  const name = VARIANT === 'odd' ? NAMES.odd : 'integration';
+  project(name);
+  const corpus = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'integration', 'corpus');
+  await start();
+  await page.testid('tile-integration'); await page.testid('btn-start-analysis');
+  await page.waitFor("document.getElementById('project_dir')", 30000, 'the setup window'); await sleep(1000);
+  fs.mkdirSync(PROJECTS, { recursive: true });
+  await page.set('experiment_label', label); await page.set('project_dir', PROJECTS.replace(/\\/g, '/'));
+  await page.testid('btn-confirm-setup'); await sleep(8000);
+  for (const o of ['lipidomics', 'metabolomics', 'proteomics', 'transcriptomics']) fs.cpSync(path.join(corpus, o), path.join(BASE, 'integration', o), { recursive: true });
+  const T1 = async (x, ms = 900000) => { const from = rlogLines().length; await watchNotes(); await page.testid(x); await sleep(4000); await settle(ms, 5000); return { said: await readNotes(), log: rlogLines().slice(from).filter((l) => /ERROR/.test(l)).slice(0, 6) }; };
+  const text = (x) => page.eval(`(()=>{const e=document.querySelector('[data-testid="${x}"]');return e?e.innerText.trim().replace(/\\s+/g,' ').slice(0,700):null})()`);
+  const goTo = async (re) => { log('tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id="integration_workflow-integration_tabs"] a[data-value]')).find(x=>${re}.test(x.innerText));if(!a)return 'none';a.click();return a.getAttribute('data-value')})()`))); await sleep(4000); await settle(300000, 4000); };
+  await T1('integration-import-rescan');
+  let r = await T1('integration-import-commit'); shot('i-import'); check('integration: import', !r.log.length, [await text('integration-import-omics'), r]);
+  await goTo('/match/i'); r = await T1('integration-alignment-confirm'); shot('i-match'); check('integration: matching', !!(await text('integration-alignment-confirmed')), [await text('integration-alignment-confirmed'), r]);
+  await goTo('/model|train/i'); r = await T1('integration-model-run');
+  await page.waitFor("((window.msrDesktop||{}).unsaved||[]).length>0", 900000, 'a trained model').catch((e) => log(e.message)); await settle(300000, 5000);
+  shot('i-model'); check('integration: model trained', /factor/i.test(await text('integration-model-result') || ''), [await text('integration-model-run-status'), await text('integration-model-result'), r]);
+  await goTo('/result/i'); await sleep(10000); await settle(300000, 6000);
+  r = await T1('integration-results-save'); shot('i-results'); check('integration: results saved', /saved/i.test(await text('integration-results-saved') || ''), [await text('integration-results-saved'), r]);
+  await goTo('/record/i'); r = await T1('integration-record-save'); shot('i-record');
+  const report = [...files(PROJECTS).keys()].filter((p) => /\.(docx|html)$/i.test(p));
+  check('integration: record and report', report.length > 0, [await text('integration-record-status'), report.map(inspect), r]);
+  onDisk('integration'); rErrors('integration');
+  const c = await closeApp('integration'); check('integration: close', c.left.length === 0, c);
+};
+
+// ------------------------------------------------------------------ files another program holds (Windows), older files moved aside
+async function otherContrast() {
+  await goTab('design');
+  const b = (x) => `${W}${STEP.design}-builder-${x}`;
+  await page.set(b('main_tabs'), 'Contrasts'); await sleep(1000);
+  for (let i = 0; i < 4; i++) { await page.eval(`(()=>{const e=document.getElementById('${b('defined_contrasts_display')}');const x=e&&e.querySelector('button');if(x)x.click()})()`); await settle(60000, 1500); }
+  const choices = await page.options(b('contrast_group1'));
+  const [x, y] = lane.expected_contrasts[0].split('_vs_');
+  const match = (v) => choices.find((h) => h.toLowerCase() === v.toLowerCase()) || choices.find((h) => h.toLowerCase().endsWith(`_${v.toLowerCase()}`)) || v;
+  await page.select(b('contrast_group1'), [match(y)], false); await page.select(b('contrast_group2'), [match(x)], false);
+  await page.clickId(b('add_contrast')); await page.clickId(b('save_results')); await sleep(3000); await settle(300000, 4000);
+  if (await page.has(`${W}${STEP.design}-confirm_design_resave`)) { await page.clickId(`${W}${STEP.design}-confirm_design_resave`); await settle(300000, 4000); }
+  await page.notes('design saved with the other comparison');
+}
+const tableFile = (f) => /(^|\/)results\/.*\.(tsv|xlsx|csv)$/i.test(f) && /da_|de_/i.test(f);
+S.a = async () => {
+  project(`a-${KEY}`);
+  await upTo('da', { exportToo: true });
+  await toSummary('aside'); await sp('aside', 'copy', 600000);
+  await otherContrast();
+  if (!(await stepDone('norm')) || isProt()) log('steps after the design save', await screenNow());
+  await runDa('second', false);
+  await toSummary('aside2');
+  const r = await sp('aside2', 'copy', 600000);
+  const modal = await page.eval("Array.from(document.querySelectorAll('.modal-body pre')).map(e=>e.innerText).join('\\n')");
+  const listed = modal.split('\n').map((l) => l.trim()).filter(Boolean);
+  check('Copy lists older files and offers to move them', listed.length > 0, { n: listed.length, first: listed.slice(0, 3), modal: (r.screen || {}).modal });
+  if (!listed.length) return;
+  const move = '[id$="set_aside_unmade"]';
+  const there = () => listed.filter((f) => fs.existsSync(f)).length;
+  if (WIN) {
+    const one = listed.find((f) => /\.xlsx$/.test(f)) || listed[Math.floor(listed.length / 2)];
+    const n = path.resolve(one);
+    await held('aside', (f) => path.resolve(path.join(PROJECTS, f)) === n, async () => {
+      const m = await press('aside-held', 'move-and-copy', move, 600000);
+      const said = JSON.stringify([m.shown, m.screen]);
+      check('Move aside with one file open: says so, nothing lost', /close the program|open in another|could not be moved/i.test(said), { held: path.basename(one), stillThere: there(), of: listed.length, shown: m.shown, modal: (m.screen || {}).modal, status: (m.screen || {}).status, log: m.log });
+      const aside = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /set_aside_before_copy/.test(p));
+      check('Move aside refused: each listed file is in one place', aside.filter((p) => !/moved_files/.test(p)).length + there() === listed.length, { aside: aside.map(rel).slice(0, 10), there: there(), listed: listed.length });
+    });
+    if (!(await page.eval(`!!document.querySelector('${move}')`))) { await page.eval("document.querySelectorAll('.modal.in [data-dismiss], .modal.in [data-bs-dismiss]').forEach(b=>b.click())"); await sleep(1500); await sp('aside3', 'copy', 600000); }
+  }
+  const m = await press('aside', 'move-and-copy', move, 600000);
+  check('Move aside, then copied', there() === 0 && !bad(m).length, { left: there(), shown: m.shown, status: (m.screen || {}).status });
+  onDisk('aside'); rErrors('move aside');
+};
+// h: one published file open in another program during Copy, during the report, and during Run DA (Windows).
+S.h = async () => {
+  project(`h-${KEY}`);
+  await upTo('da', { exportToo: true });
+  await toSummary('held'); for (const b of ['save', 'copy', 'generate']) okPress(`before: ${b}`, await sp('before', b, 900000));
+  const cases = [['published table', (f) => /results_summary\/.*\.xlsx$/i.test(f), 'copy'], ['report', (f) => /\.docx$/i.test(f), 'generate'], ['study_parameters.txt', (f) => /scripts\/.*study_parameters\.txt$/.test(f), 'save']];
+  for (const [what, pick, b] of cases) {
+    let once = false;
+    await held(what.replace(/\W/g, '-'), (f) => pick(f) && !once && (once = true), async () => {
+      await toSummary(`held-${b}`);
+      const r = await sp(`held-${b}`, b, 900000);
+      check(`${b} while its ${what} is open in another program: says so`, /open in another|close|could not|permission|not (saved|copied|written)/i.test(JSON.stringify([r.shown, r.screen])), { shown: r.shown, status: (r.screen || {}).status, log: r.log });
+    });
+    okPress(`${b} after the ${what} is closed`, await sp(`released-${b}`, b, 900000));
+  }
+  let once = false;
+  await held('da-table', (f) => tableFile(f) && !once && (once = true), async () => {
+    const from = rlogLines().length; await watchNotes(); await runDa('held', false);
+    check('Run DA while one of its tables is open: result or a clear message', null, { said: await readNotes(), status: (await screenNow()).status, log: rlogLines().slice(from).filter((l) => /ERROR|WARN/.test(l)).slice(0, 8) });
+  });
+  await runDa('released', false);
+  check('Run DA after the table is closed', daTables('released').length > 0, await screenNow());
+  rErrors('files held');
+};
+
+// ------------------------------------------------------------------ a renamed sample
+S.d = async () => {
+  project(`d-${KEY}`);
+  cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design);
+  const b = (x) => `${W}${STEP.design}-builder-${x}`;
+  await page.set(b('main_tabs'), 'Rename Samples').catch(() => {});
+  const old = (await page.options(b('sample_to_rename'))).filter(Boolean)[0];
+  const fresh = 'Renamed α-1';
+  await page.select(b('sample_to_rename'), [old], false); await page.set(b('new_sample_name'), fresh);
+  await watchNotes(); await page.clickId(b('rename_sample')); await settle(60000, 2500);
+  check('rename: said', null, { old, fresh, said: await readNotes() });
+  await watchNotes(); await page.clickId(b('save_results')); await sleep(3000); await settle(300000, 4000);
+  if (await page.has(`${W}${STEP.design}-confirm_design_resave`)) { await page.clickId(`${W}${STEP.design}-confirm_design_resave`); await settle(300000, 4000); }
+  shot('d-saved');
+  const said = await readNotes();
+  const onFile = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /design_matrix\.tab$/.test(p)).map((p) => fs.readFileSync(p, 'utf8'));
+  const name = (onFile.join('\n').match(/Renamed[^\t\n"]*/) || [])[0];
+  check('Save Design with a renamed sample', !!name && !said.some((t) => /error|fail/i.test(t)), { inFile: name, said, modal: (await screenNow()).modal });
+  await step('qc', qc); await step('norm', normalise); await exportSession('renamed'); await runDa('renamed', false);
+  const t = daTables('renamed'); check('renamed sample: DA tables', t.length > 0, t.length);
+  const head = [...files(daDir()).keys()].filter((p) => /\.(tsv|csv)$/.test(p)).map((p) => fs.readFileSync(p, 'utf8').split('\n')[0]).filter((l) => /Renamed/.test(l)).length;
+  check('renamed sample: the new name is in the results', head > 0, { files: head });
+  await toSummary('renamed'); for (const x of ['save', 'copy', 'generate']) okPress(`renamed sample: ${x}`, await sp('renamed', x, 900000));
+  await closeApp('renamed'); await startAgain('renamed');
+  const l = await loadSession('renamed'); check('renamed sample: session loads', !bad(l.r).length, { asked: l.asked, said: l.r.shown });
+  await step('look at design', async () => { await goTab('design'); await sleep(3000); });
+  check('renamed sample: the Design page lists the new name', (await page.eval(`(document.getElementById('${b('data_table')}')||{}).innerText||''`)).includes('Renamed'), ''); shot('d-reopened');
+  rErrors('rename');
+};
+
+// ------------------------------------------------------------------ closing, stopping by force, another project
+const clickOnly = (sel) => page.eval(`(()=>{const e=Array.from(document.querySelectorAll(${JSON.stringify(sel)})).find(x=>x.offsetParent)||document.querySelector(${JSON.stringify(sel)});e.click()})()`);
+const leftovers = () => L.tree(PROJECTS, 8000).filter((f) => /tmp|temp|partial|pending|\.lock|\.part|staging|incoming|\.new/i.test(f)).slice(0, 40);
+// k: the application ended by force n ms after the press of an export; then opened again, loaded, exported and copied.
+S.k = async () => {
+  project(`k-${KEY}`);
+  await upTo('da', { exportToo: true });
+  await toSummary('k'); await sp('k', 'save', 300000); await sp('k', 'copy', 600000);
+  const good = daTables('before-stop');
+  const cases = [['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 900],
+    ['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 2500],
+    ['copy', async () => { await toSummary('kc'); }, T(`${short}-summary-copy-publication`), 1500], ['run DA', async () => { await goTab('da'); }, T(`${short}-da-run`), 4000]];
+  for (const [what, go, sel, ms] of cases) {
+    const tag = `${what.replace(/\W/g, '-')}-${ms}`;
+    const before = files(PROJECTS); const old = new Set(leftovers());
+    await go(); await settle(300000, 3000); await clickOnly(sel); await sleep(ms);
+    const busy = await page.eval("({busy:document.documentElement.classList.contains('shiny-busy'),running:Object.keys((window.msrDesktop||{}).running||{})})").catch((e) => e.message);
+    L.killAll(); await sleep(4000);
+    const changedFiles = [...files(PROJECTS)].filter(([p, v]) => before.get(p) !== v).map(([p]) => rel(p));
+    const empty = [...files(PROJECTS)].filter(([p, v]) => /^0:/.test(v) && !before.has(p)).map(([p]) => rel(p));
+    check(`stopped by force during ${tag}: what is left`, null, { busy, changed: changedFiles.length, newTemporary: leftovers().filter((f) => !old.has(f)), emptyNew: empty.slice(0, 10), rLeft: L.shortProcs() });
+    L.saveAppLogs(`killed-${tag}`);
+    await startAgain(tag);
+    const l = await loadSession(tag);
+    check(`stopped by force during ${tag}: the exported session still loads`, !l.r.result && !bad(l.r).length, { asked: l.asked, said: l.r.shown, log: l.r.log });
+    shot(`k-${tag}-loaded`);
+    await runDa(tag, false);
+    const cmp = sameTables(good, daTables(tag)); check(`stopped by force during ${tag}: DA tables as before`, cmp.same, cmp);
+    await toSummary(tag); okPress(`stopped by force during ${tag}: copy`, await sp(tag, 'copy', 600000));
+    okPress(`stopped by force during ${tag}: export again`, await exportSession(tag));
+    log('left after a complete round', leftovers());
+  }
+  rErrors('after forced stops');
+};
+// c: File > Quit's key and the window's button during a step: the question, "keep open", then "stop and close"; another project.
+S.c = async () => {
+  project(`c-${KEY}`);
+  await upTo('norm');
+  const running = async () => { await goTab('norm'); await clickOnly(`[data-testid="${short}-norm-run"]`); await sleep(2500); return page.eval("({busy:document.documentElement.classList.contains('shiny-busy'),running:Object.keys((window.msrDesktop||{}).running||{})})").catch((e) => e.message); };
+  for (const how of ['button', 'keys']) {
+    const was = await running(); const n = events('close-question').length;
+    if (how === 'keys') { L.focusApp(); await sleep(300); key(WIN ? 'f4' : 'ctrlq'); } else L.closeWindow();
+    await sleep(4500); const q = events('close-question').slice(n).map((e) => e.message);
+    await answer(`c-${how}`, 0); // Keep MultiScholaR open
+    await settle(600000, 5000); shot(`c-${how}-kept`);
+    check(`closing by ${how} during a step: asked, kept open, the step finished`, q.length === 1 && L.procs().length > 0 && !(await readNotes().then((x) => JSON.stringify(x))).includes('error'), { was, asked: q, normDone: await state(`[data-testid="${short}-norm-run"]`) });
+  }
+  // another project
+  await page.eval("(()=>{const a=document.querySelector('a[data-value=\"home\"]');if(a)a.click()})()"); await sleep(3000);
+  await page.testid('btn-start-analysis'); await sleep(3000); shot('c-other-project');
+  const asked = await page.eval("Array.from(document.querySelectorAll('.modal.in .modal-content')).map(e=>e.innerText)");
+  check('question before another project', asked.some((x) => /Start another project\?/.test(x)), asked);
+  const boxes = events('box').length;
+  await clickOnly(T('btn-start-other-project')); await sleep(12000);
+  const more = events('box').slice(boxes).map((e) => e.message); if (more.length) await answer('c-other', 1);
+  page = await L.ready(); await sleep(3000); shot('c-fresh');
+  check('another project: a fresh start page', await page.eval("!!document.querySelector('[data-testid=\"btn-start-analysis\"]')&&!document.querySelector('[data-testid$=\"-tab-import\"],[data-testid$=\"-tab-setup\"]')"), { boxes: more });
+  project(`c-${KEY}-2`, 'second'); cacheFor();
+  await step('second setup', setup); await step('second import', importData);
+  check('another project: import works', await page.eval(`!!document.querySelector('[id="${TABSET}"]')`), await screenNow());
+  // stop the step and close
+  await step('design', design); await step('qc', qc);
+  const was = await running();
+  const c = await closeApp('c-stop'); check('closing during a step: asked, stopped, nothing left', c.asked.length === 1 && c.left.length === 0, { was, ...c });
+  await startAgain('after-close'); check('the project opens after a stopped step', true, (await screenNow()).notices); rErrors('closing');
+};
+
+// Lipid and metabolite tables of 80 rows (the committed ones have three to ten): random numbers, every fourth row up in KO,
+// some names with Greek letters and marks that figures and files have to keep.
+const GREEK = ['α-Tocopherol', 'β-Carotene', 'γ-Aminobutyric acid', 'δ-Valerolactam', 'Δ9-THC', 'ω-3 arachidonic acid', "5'-AMP (β)", 'N,N-Dimethyl-µ-glycine'];
+function wide() {
+  if (!['lipidomics', 'metabolomics'].includes(omic)) return;
+  let seed = 90210; const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  const nor = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const dir = path.join(L.WORK, 'wide'); fs.mkdirSync(dir, { recursive: true });
+  for (const [k, f] of [lane.seed_file, lane.assay2_file].filter(Boolean).entries()) {
+    const head = fs.readFileSync(path.join(E2E, lane.fixture_dir, f), 'utf8').split(/\r?\n/)[0].split('\t');
+    const out = [head.join('\t')];
+    for (let i = 0; i < 80; i++) {
+      const lipid = omic === 'lipidomics'; const cls = ['PC', 'PE', 'SM', 'TG'][i % 4]; const base = 14 + 3 * rnd();
+      const name = i < GREEK.length ? GREEK[i] : lipid ? `${cls} ${30 + (i % 12)}:${Math.floor(i / 12)}` : `Compound ${k + 1}-${i}`;
+      const v = { LipidName: name, LipidClass: cls, FattyAcid: '16:0/18:1', IonType: '[M+H]+', BaseRt: (2 + i / 10).toFixed(2), CalcMz: (600 + i * 1.01).toFixed(3), Grade: 'A', 'Feature.Name': name, 'm.z': (100 + i * 3.017).toFixed(4), 'Retention.Time': (1 + i / 12).toFixed(2), Adduct: '[M+H]+' };
+      out.push(head.map((h) => (h in v ? v[h] : (2 ** (base + 0.2 * nor() + (/^KO/.test(h) && i % 4 === 0 ? 1.5 : 0))).toFixed(1))).join('\t'));
+    }
+    DATA[f] = path.join(dir, f); fs.writeFileSync(DATA[f], `${out.join('\n')}\n`);
+  }
+}
+// Greek letters in every PDF of the project: the text layer read back.
+function pdfLetters() {
+  const tool = WIN ? 'C:\\Program Files\\Git\\mingw64\\bin\\pdftotext.exe' : 'pdftotext';
+  const pdfs = [...files(PROJECTS).keys()].filter((p) => /\.pdf$/i.test(p) && !/set_aside|workflow-export/.test(p));
+  const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
+  const named = rows.filter((r) => r.names);
+  check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { pdfs: rows.length, withNames: named.slice(0, 12) });
+}
+
+// ------------------------------------------------------------------ the system's file and folder windows
+async function chooseIn(tag, buttonSelector, target) {
+  const n = events('choose-path').length;
+  const known = new Set(L.windows().map((w) => w.id));
+  await page.realClick(buttonSelector); await sleep(5000); shot(`f-${tag}-window`);
+  const w = L.windows().find((x) => !known.has(x.id) && x.w > 300);
+  if (WIN) { L.sh('pwsh', ['-NoProfile', '-Command', 'Set-Clipboard -Value $env:UX_CLIP'], { env: { ...process.env, UX_CLIP: target } }); await sleep(500); key('paste'); } else {
+    if (w) L.sh('wmctrl', ['-i', '-a', w.id]);
+    L.xdo('key', '--clearmodifiers', 'ctrl+l'); await sleep(700); L.xdo('type', '--delay', '60', target);
+  }
+  await sleep(1500); shot(`f-${tag}-typed`); key('enter'); await sleep(3000);
+  if (L.windows().some((x) => w && x.id === w.id)) { key('enter'); await sleep(2500); }
+  const still = w && L.windows().some((x) => x.id === w.id);
+  if (still) { shot(`f-${tag}-still-open`); key('esc'); await sleep(1500); }
+  return { title: w && w.title, outcome: events('choose-path').slice(n).map((e) => e.outcome), stillOpen: !!still };
+}
+S.f = async () => {
+  const folder = path.join(L.WORK, 'choose', NAMES.odd); fs.mkdirSync(folder, { recursive: true });
+  laneInto(folder); project('chooser');
+  await start();
+  await tile(); await page.set('experiment_label', LABEL);
+  const btn = await page.eval("(()=>{const b=Array.from(document.querySelectorAll('.modal.in button.shinyDirectories, .modal.in button.shinyFiles')).find(e=>e.offsetParent);return b?b.id:null})()");
+  log('folder button', btn);
+  if (btn) {
+    const r = await chooseIn('folder', I(btn), folder);
+    const box = await page.eval("document.getElementById('project_dir').value");
+    check('folder window: the chosen folder fills the box', box.replace(/\\/g, '/').normalize('NFC') === folder.replace(/\\/g, '/').normalize('NFC'), { ...r, box });
+  } else check('folder window: button', false, await page.eval("document.querySelector('.modal.in').innerText.slice(0,500)"));
+  await page.set('project_dir', path.join(folder, 'projects').replace(/\\/g, '/')); fs.mkdirSync(path.join(folder, 'projects'));
+  await page.testid('btn-confirm-setup'); await sleep(8000); await settle(120000);
+  for (const [name, f, input] of [['search', lane.seed_file, 'search_results_typed'], ['fasta', lane.fasta_file, 'fasta_file_typed']]) {
+    const bid = await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('button.shinyFiles')).find(e=>e.offsetParent&&/${name}/.test(e.id));return b?b.id:null})()`);
+    if (!bid) { check(`file window ${name}: button`, false, ''); continue; }
+    const target = path.join(folder, f);
+    const r = await chooseIn(name, I(bid), target); await settle(60000, 2500);
+    const box = await page.eval(`document.getElementById('${id('import', input)}').value`);
+    check(`file window ${name}: the chosen file fills the box`, box.replace(/\\/g, '/').normalize('NFC') === target.replace(/\\/g, '/').normalize('NFC'), { ...r, box });
+  }
+  await page.testid(`${short}-import-process`); await sleep(4000); await settle(600000, 4000); shot('f-imported');
+  check('import of the files chosen in the window', !(await readNotes().then((x) => JSON.stringify(x))).match(/error/i) && await stepDone('design'), (await screenNow()).notices);
+  rErrors('file windows');
+};
+
+// ------------------------------------------------------------------ what is in the bundle
+S.b = async () => {
+  const out = L.sh(RSCRIPT, ['--vanilla', '-e', 'p<-installed.packages()[,c("Package","Version")];write.table(p,commandArgs(TRUE)[1],sep="\\t",quote=FALSE,row.names=FALSE);cat("gprofiler2",as.character(packageVersion("gprofiler2")),packageVersion("gprofiler2")>="0.2.3","|",R.version.string,"|cairo",capabilities("cairo"),"|locale",Sys.getlocale("LC_CTYPE"),"|",as.character(packageVersion("MultiScholaR")))', path.join(L.OUT, 'packages.tsv')], { timeout: 120000 });
+  check('gprofiler2 at least 0.2.3 in the bundle', /gprofiler2 \S+ TRUE/.test(out), out);
+  const want = ['clusterProfiler', 'gprofiler2', 'openxlsx', 'readxl', 'Glimma', 'limma', 'edgeR', 'fastduckdb', 'duckdb', 'shinyFiles', 'rmarkdown', 'officer', 'flextable', 'limpa'];
+  const have = fs.existsSync(path.join(L.OUT, 'packages.tsv')) ? fs.readFileSync(path.join(L.OUT, 'packages.tsv'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')[0]) : [];
+  check('packages the routes need are in the bundle', want.every((p) => have.includes(p)), want.filter((p) => !have.includes(p)));
+};
+
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
   project(KEY);
+  wide();
   await S[KIND]();
   if (L.procs().length) await closeApp('end');
   fs.writeFileSync(path.join(L.OUT, 'DONE.txt'), `${seq}\n`);

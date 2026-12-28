@@ -42,7 +42,7 @@ function shot(name) {
 
 const KEYS = { alt: ['alt', '%'], enter: ['Return', '{ENTER}'], esc: ['Escape', '{ESC}'], down: ['Down', '{DOWN}'], up: ['Up', '{UP}'], right: ['Right', '{RIGHT}'],
   left: ['Left', '{LEFT}'], tab: ['Tab', '{TAB}'], f4: ['alt+F4', '%{F4}'], ctrlq: ['ctrl+q', '^q'], zoomin: ['ctrl+plus', '^{ADD}'], zoomout: ['ctrl+minus', '^{SUBTRACT}'],
-  zoom0: ['ctrl+0', '^0'], f11: ['F11', '{F11}'] };
+  zoom0: ['ctrl+0', '^0'], f11: ['F11', '{F11}'], paste: ['ctrl+v', '^v'] };
 function key(name) {
   if (WIN) { if (name === 'alt') ps('alt'); else ps('keys', KEYS[name][1]); } else xdo('key', '--clearmodifiers', KEYS[name][0]);
 }
