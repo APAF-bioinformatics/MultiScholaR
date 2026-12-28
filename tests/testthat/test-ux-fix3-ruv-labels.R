@@ -31,3 +31,24 @@ test_that("the RNA display table is listed under the name the run wrote, and the
     expect_identical(spec()$display_name, "TMM logCPM, no RUV applied (display only)")
     expect_identical(trxDisplayLogCpmFiles(FALSE), c("normalised_log_values.tsv", "ruv_normalised_log_values.tsv"))
 })
+
+test_that("an earlier project's table is not labelled RUV-corrected where its record says no RUV ran", {
+    source_dir <- withr::local_tempdir()
+    expect_false(trxRecordSaysNoRuv(source_dir))
+    writeLines('{"steps":[{"operation":"trx_ruvs","outcomes":{"k":0}}]}', file.path(source_dir, "analysis_record.json"))
+    expect_true(trxRecordSaysNoRuv(source_dir))
+    files <- transcriptomicsResultsSummaryFiles(list(publication_graphs_dir = withr::local_tempdir(), source_dir = source_dir,
+        gene_qc_dir = withr::local_tempdir(), da_output_dir = withr::local_tempdir()))
+    labels <- vapply(files, function(file) file$display_name, "")
+    expect_true("TMM logCPM, no RUV applied (display only)" %in% labels)
+    expect_false(any(grepl("RUVs-corrected", labels, fixed = TRUE)))
+})
+
+test_that("a placeholder title does not call the figure RUV-corrected", {
+    expect_identical(protNormFigureTitle("ruv_corrected_pca.png"), "RUV step PCA")
+})
+
+test_that("the corrected RNA figures say the values are corrected for display only", {
+    plot <- trxCorrectedNote(ggplot2::ggplot())
+    expect_identical(plot$labels$subtitle, "Values shown: corrected for display only")
+})

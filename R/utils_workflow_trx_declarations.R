@@ -1201,8 +1201,9 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         directory <- omicsStagedPublicationDir(request, "gene_qc_dir")
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
+        note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png"))), "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
     })
@@ -1603,7 +1604,8 @@ trxFinalPca <- function(object, color = "group", shape = NULL) {
     x <- trxAssayInputs(object)
     k <- sum(startsWith(names(x$design), "W_"))
     title <- if (k > 0L) sprintf("PCA: After RUVs (k=%d)", k) else "PCA: After TMM normalisation (no unwanted variation removed)"
-    trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), title, group_col = color %||% "group")
+    plot <- trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), title, group_col = color %||% "group")
+    if (k > 0L) trxCorrectedNote(plot) else plot
 }
 
 #' The filtering metrics of a state (the binding's `filtering_metrics`): genes, and per run the library size and the genes

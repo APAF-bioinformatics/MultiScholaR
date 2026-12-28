@@ -1071,6 +1071,18 @@ omicsDaHeatmapCopySpec <- function(current_paths) {
     Filter(Negate(is.null), specs)
 }
 
+#' Whether the analysis record in `source_dir` says that the RUVs step applied no factor. FALSE without a record.
+#' @noRd
+trxRecordSaysNoRuv <- function(source_dir) {
+    path <- if (length(source_dir) == 1L) file.path(source_dir, "analysis_record.json") else ""
+    if (!file.exists(path)) return(FALSE)
+    record <- tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(error) NULL)
+    ruvs <- Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps %||% list())
+    if (!length(ruvs)) return(FALSE)
+    outcomes <- ruvs[[length(ruvs)]]$outcomes
+    isFALSE(outcomes$ruv_applied) || identical(as.numeric(unlist(outcomes$k)), 0)
+}
+
 #' The transcriptomics results-summary files (KIT-097's output map): KIT-095's publication operations' files by the
 #' notebook's names. The Glimma pages are store assets, not files, and are not copied.
 #' @param current_paths The experiment's paths.
@@ -1089,7 +1101,8 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
             if (length(qc) && file.exists(file.path(qc, "normalised_log_values.tsv"))) {
                 file(qc, "normalised_log_values.tsv", "Publication_tables", "TMM logCPM, no RUV applied (display only)")
             } else {
-                file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)")
+                file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", if (trxRecordSaysNoRuv(current_paths$source_dir))
+                    "TMM logCPM, no RUV applied (display only)" else "RUVs-corrected logCPM (display only)")
             },
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),

@@ -120,6 +120,10 @@ trxStagePanels <- function(mats, titles, design) {
     stats::setNames(c(pca, rle), c(paste0("pca_", names(mats)), paste0("rle_", names(mats))))
 }
 
+#' T-4 (approved 2026-12-29, DRAFT wording): the RUVs figures draw values corrected for display; the test uses the factors.
+#' @noRd
+trxCorrectedNote <- function(plot) plot + ggplot2::labs(subtitle = "Values shown: corrected for display only")
+
 #' The notebook's normalisation-stage grid: PCA and RLE for raw, TMM and RUVs (rmd:490-506).
 #' @param log_cpm_raw,log_cpm_tmm,log_cpm_ruvs The three stages' genes-by-runs matrices.
 #' @param design The validated design.
@@ -131,7 +135,9 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
     removed <- best_k > 0L
     panels <- if (removed) {
         trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm, ruvs = log_cpm_ruvs),
-            list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design)
+            list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design) |>
+            (\(p) { p[c("pca_ruvs", "rle_ruvs")] <- lapply(p[c("pca_ruvs", "rle_ruvs")], function(panel) {
+                panel$plot <- trxCorrectedNote(panel$plot); panel }); p })()
     } else {
         trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm),
             list(raw = "Before normalisation", tmm = "After TMM normalisation"), design)

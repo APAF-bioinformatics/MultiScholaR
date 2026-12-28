@@ -123,6 +123,8 @@ rebuildWorkflowDiaQcPlot <- function(product) {
     ggplot2::scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     ggplot2::scale_color_manual(values = omicsGroupColours(data[[parameters$color_variable]])) +
     ggplot2::coord_cartesian(xlim = metadata$x_limits, ylim = metadata$y_limits)
+  # S-11: how many features the PCA used (a product saved before has none, and its figure says nothing about it)
+  if (!is.null(metadata$caption)) plot <- plot + ggplot2::labs(caption = metadata$caption)
   if (!is.null(parameters$shape_variable) && nzchar(parameters$shape_variable)) {
     plot <- plot + ggplot2::scale_shape_manual(
       values = c(16, 17, 15, 3, 7, 8, 0, 1, 2, 4, 5, 6, 9, 10, 11))
