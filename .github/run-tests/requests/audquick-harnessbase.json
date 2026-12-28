@@ -1,0 +1,26 @@
+{
+ "requested_by": "independent audit of the RUV rule repair; synthetic data",
+ "label": "audquick-harnessbase",
+ "package_commit": "ba32924ec9b3485fe00929c66f249cfd94e7e2b4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

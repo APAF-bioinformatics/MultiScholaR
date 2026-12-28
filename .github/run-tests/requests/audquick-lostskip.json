@@ -1,0 +1,27 @@
+{
+ "requested_by": "independent audit of the RUV rule repair; synthetic data",
+ "label": "audquick-lostskip",
+ "package_commit": "4dee6313f07e00679d394cbb9393452f76911a47",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-quick-press.R",
+  "test-e2e-browser-harness.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
