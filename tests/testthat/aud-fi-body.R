@@ -76,7 +76,7 @@ aud_design <- function(driver, omic, folder, label) {
   asked <- character()
   for (i in 1:20) { Sys.sleep(2); for (one in c("foreign_design_confirm", "confirm_design_resave")) if (isTRUE(aud_press(driver, id(one)))) asked <- c(asked, one) }
   e2e_wait_for_idle(driver, timeout = 600000L)
-  cat("\nAUD | SAID |", label, "| answered:", paste(unique(asked), collapse = ","), "|", substr(paste(unlist(driver$get_js("window.__seen")), collapse = " | "), 1L, 900L), "\n")
+  cat("\nAUD | SAID |", label, "| answered:", paste(unique(asked), collapse = ","), "|", substr(paste(unlist(driver$get_js("window.__seen")), collapse = " | "), 1L, 3000L), "\n")
 }
 aud_da <- function(driver, omic, paths, saved, label) {
   da <- list.files(paths$da_output_dir, "[.]tsv$", recursive = TRUE, full.names = TRUE)
@@ -89,6 +89,24 @@ aud_da <- function(driver, omic, paths, saved, label) {
   Sys.sleep(5); after <- .uxn_tables(paths)
   cat("\nAUD | DA |", label, "| files:", length(saved), "| equal to the saved session's:", identical(after[names(saved)], saved), "\n")
   expect_identical(after[names(saved)], saved, info = label)
+}
+# which columns of the DA table differ between two projects
+aud_columns <- function(label, a, b) {
+  read <- function(paths) {
+    f <- list.files(paths$da_output_dir, "[.]tsv$", recursive = TRUE, full.names = TRUE)
+    stats::setNames(lapply(f, utils::read.delim, check.names = FALSE, colClasses = "character", quote = ""), basename(f))
+  }
+  a <- read(a); b <- read(b)
+  for (f in union(names(a), names(b))) {
+    x <- a[[f]]; y <- b[[f]]
+    if (is.null(x) || is.null(y)) { cat("\nAUD | COLUMNS |", label, "|", f, "| only on one side\n"); next }
+    common <- intersect(names(x), names(y))
+    differ <- if (nrow(x) == nrow(y)) common[!mapply(identical, x[common], y[common])] else "row count"
+    cat("\nAUD | COLUMNS |", label, "|", f, "| rows", nrow(x), nrow(y), "| only first:", setdiff(names(x), names(y)), "| only second:",
+      setdiff(names(y), names(x)), "| differ:", differ, "| same columns:", length(common) - length(intersect(differ, common)), "\n")
+    for (one in intersect(utils::head(differ, 4L), common)) { i <- which(x[[one]] != y[[one]] | is.na(x[[one]]) != is.na(y[[one]]))
+      cat("AUD | CELLS |", one, "|", length(i), "rows, first:", x[[one]][i[1L]], "/", y[[one]][i[1L]], "\n") }
+  }
 }
 aud_journey <- function(lane_id, how) {
   family <- if (startsWith(lane_id, "prot")) .uxn_prot(lane_id) else if (identical(lane_id, "rna")) .uxn_rna(parent.frame()) else .uxn_wide(lane_id)
@@ -118,8 +136,15 @@ aud_journey <- function(lane_id, how) {
     if (!isTRUE(aud$loaded)) return(analyse(driver, file, paths, design_only = design_only, ready = ready))
     before <- page(driver)
     if (prot) { aud_refused(driver, omic, lane, limpa, "refused after a choice by hand"); aud_same("refused after a choice by hand", before, page(driver)) }
-    if (identical(how, "import")) return(analyse(driver, file, paths, ready = ready))
-    aud_design(driver, omic, aud_folder(aud$calls[[1L]]$source_dir, "none"), "completed design folder")
+    if (identical(how, "import")) {
+      # the refused import above ticked it; a new project has it unticked
+      if (prot) e2e_set_input_and_idle(driver, e2e_input_id(omic, "import", "mixed_species_fasta"), FALSE, timeout = 240000L)
+      return(analyse(driver, file, paths, ready = ready))
+    }
+    folder <- aud_folder(aud$calls[[1L]]$source_dir, "none")
+    finish <- function(driver, paths, ready) {
+    if (prot) guiEntryInstallUniprotCache(paths)
+    aud_design(driver, omic, folder, "completed design folder")
     if (prot) {
       if (limpa) e2e_run_prot_dia_limpa_qc(driver, timeout = 240000L) else if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 240000L) else e2e_run_prot_protein_qc(driver, timeout = 240000L)
       ready(driver)
@@ -136,6 +161,20 @@ aud_journey <- function(lane_id, how) {
     if (prot) e2e_click_optional_input_id(driver, e2e_input_id(omic, "da", "acknowledge_qvalue_warning"), timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, if (prot) "differential_expression" else "differential_analysis", "complete", timeout = 600000L)
     e2e_wait_for_idle(driver, timeout = 600000L)
+    }
+    finish(driver, paths, ready)
+    if (prot) {
+      # the control: the same folder imported into a new project where no session was loaded
+      tag <- paste0("AUD", gsub("[^a-z]", "", lane_id)); label <- paste0("UXN-", tag, "-f")
+      root <- file.path(tempdir(), paste0("E2E-UXN-", tag, "-", Sys.getpid()))
+      fresh <- family$paths(root, label); second <- .uxn_start(omic, label, root)
+      on.exit(e2e_stop_driver(second), add = TRUE)
+      finish(second, fresh, function(driver) NULL)
+      aud$fresh <- .uxn_tables(fresh)
+      aud_columns("loaded then folder, against new project + folder", paths, fresh)
+      aud_columns("loaded then folder, against new project + search file", paths, aud$calls[[1L]])
+      aud_columns("new project + folder, against new project + search file", fresh, aud$calls[[1L]])
+    }
   }
   # where the session is loaded: the empty project beside the session's own, or that project
   aud$here <- function(original) if (isTRUE(family$empty_project)) {

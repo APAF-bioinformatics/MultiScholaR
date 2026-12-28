@@ -347,6 +347,7 @@ uxn_journey <- function(family, tag) {
     expect_false(identical(pages$loaded[names(expected)], pages$new))
     expect_identical(pages$after[names(expected)], expected)
     after <- .uxn_tables(loaded_paths)
+    if (exists("aud", inherits = TRUE) && !is.null(aud$fresh)) reference <- aud$fresh
     cat("\nCOMPARED |", tag, "| files:", length(reference), "| equal to the new project's:",
       identical(after[names(reference)], reference), "| equal to the loaded session's:",
       identical(after[names(reference)], original[names(reference)]), "\n")
