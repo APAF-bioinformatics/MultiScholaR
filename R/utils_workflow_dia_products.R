@@ -1229,7 +1229,8 @@ assertQcStepNotApplied <- function(workflowData, state_name) {
 #' @return TRUE invisibly, or an error of class `prot_qc_step_applied` (shown as a plain notice).
 #' @noRd
 assertPeptideStepBeforeRollup <- function(state_name, history) {
-    peptide <- c("intensity_filtered", "replicate_filtered", "sample_filtered", "peptide_accession_cleaned")
+    peptide <- c("protein_peptide_filtered", "precursor_rollup", "intensity_filtered", "replicate_filtered",
+        "sample_filtered", "imputed", "peptide_accession_cleaned", "log2_matrix")
     rollup <- intersect(c("protein_s4_created", "protein_dpc_quant"), history)
     if (!state_name %in% peptide || !length(rollup)) return(invisible(TRUE))
     name <- qcUndoStepTitle(rollup[[1L]])
