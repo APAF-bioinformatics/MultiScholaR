@@ -1058,7 +1058,7 @@ S.e = async () => {
   check(`enrichment by ${want}: plot`, shown.plot, '');
   okPress(`enrichment by ${want}: download`, await download('enrich', 'download-enrichment', I(en('download_enrichment_results'))));
   const chan = await watched(); fs.writeFileSync(path.join(L.OUT, 'channels.txt'), chan.join('\n'));
-  check('every R program of this journey (engine, step workers, background tasks): no channel is a pipe', chan.length > 1 && !/PIPE|not read|unknown/.test(chan.join('\n')), { programs: chan.length, pipes: chan.filter((l) => /PIPE|not read|unknown/.test(l)).slice(0, 6), kinds: [...new Set(chan.map((l) => l.replace(/^\d+ /, '').replace(/[0-9a-f]{8,}/g, '#').slice(0, 170)))].slice(0, 12) });
+  winOnly('every R program of this journey (engine, step workers, background tasks): no channel is a pipe', chan.length > 1 && !/PIPE|not read|unknown/.test(chan.join('\n')), { programs: chan.length, pipes: chan.filter((l) => /PIPE|not read|unknown/.test(l)).slice(0, 6), kinds: [...new Set(chan.map((l) => l.replace(/^\d+ /, '').replace(/[0-9a-f]{8,}/g, '#').slice(0, 170)))].slice(0, 12) });
   await toSummary('enrich');
   for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000]]) okPress(`enrichment project: ${b}`, await sp('enrich', b, ms));
   onDisk('enrich');
@@ -1941,7 +1941,7 @@ S.ks = async () => {
 };
 const linuxChannels = (p) => { try {
   if (!/exec\/R$/.test(fs.readlinkSync(`/proc/${p}/exe`))) return null;
-  const of = (n) => { const t = fs.readlinkSync(`/proc/${p}/fd/${n}`); return /^pipe:/.test(t) ? 'PIPE' : /^socket:/.test(t) ? 'socket' : /^\/dev\//.test(t) ? 'character device' : 'file'; };
+  const of = (n) => { const t = fs.readlinkSync(`/proc/${p}/fd/${n}`); return /^pipe:/.test(t) ? 'PIPE' : /^socket:/.test(t) ? 'PIPE (socket pair)' : /^\/dev\//.test(t) ? 'character device' : 'file'; };
   return `${p} stdin=${of(0)} stdout=${of(1)} stderr=${of(2)} ${fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ').replace(/^.*(--file=|--args)/, '$1')}`; } catch (e) { return null; } };
 const channelsNow = () => (WIN ? L.ps('channels').split(/\r?\n/).filter(Boolean) : fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p)).map(linuxChannels).filter(Boolean));
 // from now until the returned function is called: a line for every R program that ran, also a short one
@@ -1956,6 +1956,8 @@ function channelWatch() {
 }
 // fd-<route>: what the input, output and error channels of the engine and of the step workers are. A pipe is the condition of the
 // crash of 28 December (R 4.6.1 on Windows reads past the end of a pipe's name).
+// The engine's output is a file on Windows only; on Linux it is a pipe by design (a socket pair of Node), so there the channels are only written down.
+const winOnly = (name, ok, d) => check(name, WIN ? ok : null, d);
 S.fd = async () => {
   project(`fd-${KEY}`); await upTo('da', { exportToo: true });
   const seen = new Map();
@@ -1964,7 +1966,7 @@ S.fd = async () => {
   const w0 = channelWatch(); await sleep(4000); await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(20000); await settle(300000, 3000);
   for (const l of await w0()) seen.set(l.split(' ')[0], l);
   const e = engine.map((p) => seen.get(p)); const w = [...seen].filter(([p]) => !engine.includes(p)).map(([, l]) => l);
-  check('engine: no channel is a pipe', e.length === 1 && !/PIPE|not read|unknown/.test(e[0]), e);
+  winOnly('engine: no channel is a pipe', e.length === 1 && !/PIPE|not read|unknown/.test(e[0]), e);
   check('step workers: seen, and no channel is a pipe', w.length > 0 && !/PIPE|not read|unknown/.test(w.join('\n')), w);
   rErrors('channels');
   // the engine's log: complete, both streams, the last lines there when R itself ends without warning; then Restart, closing, a second start
@@ -1979,7 +1981,7 @@ S.fd = async () => {
   check('R itself ended: one box, it names the two logs, and the last lines are in the log', box.length === 1 && /engine stopped/.test(box[0].message || '') && lastBefore.every((l) => after.includes(l)), { box: box.map((b) => [b.title, b.message, b.detail]), lastBefore, linesBefore: lines.length, linesAfter: after.length });
   await answer('fd', 0); let ok = await again().then(() => true, (x) => x.message);
   check('Restart: the application answers, a new engine log is written', ok === true && names().length === first.length + 1 && rlogLines().some((l) => /^MSR-LAUNCHER \{/.test(l)), { ok, logs: names() });
-  if (ok === true) { seen.clear(); const e2 = note(); check('after Restart: no channel of the engine is a pipe', e2.length === 1 && !/PIPE|not read|unknown/.test(seen.get(e2[0])), [...seen.values()]); await setup(); }
+  if (ok === true) { seen.clear(); const e2 = note(); winOnly('after Restart: no channel of the engine is a pipe', e2.length === 1 && !/PIPE|not read|unknown/.test(seen.get(e2[0])), [...seen.values()]); await setup(); }
   await closeApp('fd-close'); check('closed: no R left', L.rProcs().length === 0, L.shortProcs());
   await startAgain('fd-second'); check('second start: the project opens', await page.eval(`!!document.querySelector('[id^="${W}"]')`), await screenNow());
   await closeApp('fd-second-close');
