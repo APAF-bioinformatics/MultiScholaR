@@ -46,6 +46,10 @@ daNotEstimableReason <- function(x, weight, design, formula, estimable) {
     model_formula <- tryCatch(stats::as.formula(formula), error = function(e) NULL)
     if (is.null(model_formula)) return(unknown)
     design <- asOmicsDesignLabels(as.data.frame(design))
+    # a factor keeps the level of a group whose samples were all removed: that is the reason, and no term of the formula is
+    gone <- if ("group" %in% base::names(design)) setdiff(levels_of, as.character(design$group)) else character()
+    if (length(gone)) return(sprintf("group %s has no samples left, so this comparison cannot be made",
+        paste(gone, collapse = " and group ")))
     full <- tryCatch(stats::model.matrix(model_formula, stats::model.frame(model_formula, design)), error = function(e) NULL)
     if (is.null(full)) return(unknown)
     term_of <- c("(Intercept)", attr(stats::terms(model_formula), "term.labels"))[attr(full, "assign") + 1L]
@@ -121,10 +125,13 @@ daAmbiguousContrastReasons <- function(columns, contrasts, groups) {
         both <- if (all(words %in% groups) && all(words %in% columns)) words
         if (!length(both)) return(NA_character_)
         name <- both[[1L]]
-        other <- if (name %in% paste0("group", groups)) sprintf("the model's name for group %s", sub("^group", "", name)) else
-            "a column of the model"
-        sprintf(paste("'%s' is both a group name and %s, so it could mean two different things; rename that group or",
-            "column on the Design page, press Save, then run again"), name, other)
+        twice <- name %in% paste0("group", groups)
+        other <- if (twice) sprintf("the model's name for group %s", sub("^group", "", name)) else "a column of the model"
+        whose <- if (twice) "one of those two groups" else sprintf("group %s", name)
+        # DRAFT wording. The Design page can give samples another group name; it cannot rename a group or a column.
+        sprintf(paste("'%s' is both a group name and %s, so it could mean two different things. On the Design page, give",
+            "the samples of %s another group name (Factors: Add group label; then Assign Metadata: Assign), add the",
+            "comparison again, press Save, then run again"), name, other, whose)
     }, "", USE.NAMES = FALSE)
 }
 
@@ -170,3 +177,48 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
 #' Sentences joined with "; ", without a full stop before the semicolon.
 #' @noRd
 joinDaReasons <- function(reasons) gsub(".;", ";", paste(reasons, collapse = "; "), fixed = TRUE)
+
+#' Comparisons with the safe names of the groups that start with a digit (`daSafeGroupNames`), in the expression (with or
+#' without the `group` prefix) and in the comparison's name before `=`, which the fit reads as R too. Whole names only,
+#' each replaced once: `1` is not part of `10`, of `WT1` or of `1h`. In the comparison's name `_` separates words.
+#' @param contrasts Comparison strings (`name=expression` or the expression). @param group_mapping The original names,
+#'   named by their safe names.
+#' @return The strings.
+#' @noRd
+daSafeGroupContrasts <- function(contrasts, group_mapping) {
+    contrasts <- as.character(contrasts)
+    renamed <- group_mapping[names(group_mapping) != group_mapping]
+    if (!length(renamed)) return(contrasts)
+    escaped <- gsub("([][{}()+*^$.|?\\\\-])", "\\\\\\1", renamed[order(-nchar(renamed))])
+    either <- paste(escaped, collapse = "|")
+    in_name <- paste0("(?<![A-Za-z0-9.])(group)?(", either, ")(?![A-Za-z0-9.])")
+    in_expression <- paste0("(?<![A-Za-z0-9._])(group|(?<![*/]))(", either, ")(?![A-Za-z0-9._])")
+    heads <- ifelse(grepl("=", contrasts, fixed = TRUE), sub("=.*$", "=", contrasts), "")
+    # the prefix the fit's names carry (`daSafeGroupNames`), the same for every renamed group
+    to <- paste0("\\1", substr(names(renamed)[[1L]], 1L, nchar(names(renamed)[[1L]]) - nchar(renamed[[1L]])), "\\2")
+    paste0(gsub(in_name, to, heads, perl = TRUE), gsub(in_expression, to, substring(contrasts, nchar(heads) + 1L), perl = TRUE))
+}
+
+#' The names the fit uses for the groups: one that starts with a digit gets `grp_` before it (the fit reads names as R),
+#' or `ggrp_` and so on where that would be the name of another group. Others are kept.
+#' @param groups The design's group of each sample. @return One name per element.
+#' @noRd
+daSafeGroupNames <- function(groups) {
+    groups <- as.character(groups)
+    digit <- grepl("^[0-9]", groups)
+    prefix <- "grp_"
+    while (any(paste0(prefix, groups[digit]) %in% groups)) prefix <- paste0("g", prefix)
+    groups[digit] <- paste0(prefix, groups[digit])
+    groups
+}
+
+#' Stop before the fit if renaming changed which samples share a group.
+#' @noRd
+daAssertSameGroups <- function(original, renamed) {
+    if (!identical(match(original, unique(original)), match(renamed, unique(renamed)))) {
+        # DRAFT wording for the owner.
+        stop("The analysis was stopped: the names used for the fit would have merged two groups. Rename the groups on ",
+            "the Design page so that no group is called grp_ followed by another group's name.", call. = FALSE)
+    }
+    invisible(TRUE)
+}

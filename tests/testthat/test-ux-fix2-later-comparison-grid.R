@@ -54,7 +54,13 @@ test_that("the grid: one reading runs with its numbers, two readings are refused
         label <- paste(set, formula, contrast, sep = " | ")
         cat("GRID ", label, " | ", if (got$ran) paste(sprintf("%.17g", got$logFC), collapse = " ") else "refused",
           "\n", sep = "", file = stderr())
-        if (columns && !two_readings) {
+        # 1, 2 and group1 under an intercept formula: the renaming of 1 and 2 makes group1 the reference level, so 2
+        # against group1 names a column the fit does not have. Refused before as well.
+        renamed_reference <- set == "digits" && !grepl("0 +", formula, fixed = TRUE) &&
+          setequal(words, c("group2", "groupgroup1"))
+        if (renamed_reference) {
+          expect_false(got$ran, info = label)
+        } else if (columns && !two_readings) {
           expect_true(got$ran, info = paste(label, got$why))
           if (got$ran) {
             weights <- (colnames(x) == words[[1L]]) - (colnames(x) == words[[2L]])

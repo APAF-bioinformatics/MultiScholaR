@@ -80,6 +80,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         if (is.null(norm$assay_names)) normData$assay_names <- NULL
         if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
             resetProtNormOutputs(output)
+            normData$correlation_listed <- NULL
             output$ruv_covariates_summary <- shiny::renderText(NULL)
         }
     }, "normalization") # G1-07, G3-01
@@ -168,10 +169,15 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     registerOmicNormRuvCancorOutputs(output, normData)
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
+        output$correlation_removed_samples <- omicNormCorrelationRemovedSamples(normData, workflowData,
+            config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
         output$final_qc_heading <- shiny::renderText(omicNormFinalQcHeading(normData))
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
+        shiny::observeEvent(input$confirm_correlation_loss, if (omicsCorrelationGroupConfirmed(normData))
+            applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
+        shiny::observeEvent(input$cancel_correlation_loss, omicsCorrelationGroupCancelled(normData))
     }
     # VAL-1254: a loaded session puts the tab back as the run left it (an omic with its own export).
     if (is.function(norm$export$restore)) {
@@ -647,6 +653,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         # This run replaces what a loaded `.rds` recorded of its own.
         if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
+        # the filter's summary and list look again at the table in use
+        normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         addLog("Normalization pipeline complete!")
@@ -839,7 +847,10 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     run$handler(run, config$binding$binding, workflowData$state_manager, settings, normData, workflowData$config_list,
         experimentPaths, addLog, notify = function(...) shiny::showNotification(...), setStatus = function(tab, value) {
             omicNormStatusSetter(workflowData)(tab, value)
-            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, at_press$status)
+            if (identical(value, "complete")) {
+                normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
+                settleNormReplacedSteps(workflowData, at_press$status)
+            }
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
@@ -931,6 +942,28 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
     }, error = function(error) character())
 }
 
+#' The samples a filter's state removed from the table it was made from, and the groups it left without a value in an
+#' assay; NULL where either state cannot be read (the filter is then taken as before).
+#' @noRd
+omicNormCorrelationRemoval <- function(binding, manager, before, after) {
+    tryCatch({
+        old <- readWorkflowOmicsMetadata(binding, manager, before)
+        new <- readWorkflowOmicsMetadata(binding, manager, after)
+        if (is.null(old) || is.null(new)) return(NULL)
+        sample <- old$slots$sample_id %||% "Run"
+        group <- old$slots$group_id %||% "group"
+        removed <- setdiff(as.character(old$design_matrix[[sample]]), as.character(new$design_matrix[[sample]]))
+        removal <- omicsCorrelationRemoval(old$design_matrix, sample, group, removed)
+        # The groups emptied in one assay while the design keeps samples of them (found by the filter itself).
+        removal$blanked <- Filter(length, lapply(new$slots$args$correlation_blanked %||% list(),
+            function(groups) setdiff(groups, removal$lost)))
+        removal
+    }, error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The removed samples could not be listed:", conditionMessage(error))))
+        NULL
+    })
+}
+
 #' What a press of Apply or Skip says before anything has been normalised (DRAFT wording).
 #' @param label The text of the tab's Run button.
 #' @noRd
@@ -965,7 +998,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     if (!omicNormCorrelationReady(normData, config, workflowData$state_manager)) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
     threshold <- input$min_pearson_correlation_threshold
-    normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
     shiny::showNotification("Applying correlation filter...", id = "corr_working", duration = NULL)
     binding <- config$binding$binding
@@ -979,6 +1011,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         pressed$snapshot <- manager$.context$snapshot
     }
     undo <- function(error) {
+        normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
         if (!isTRUE(pressed$cut)) return(invisible(NULL))
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
@@ -995,10 +1028,23 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
                 class = "omic_norm_correlation_input_stale")
         }
         logger::log_info("Calculating Pearson correlations per sample pair...")
+        input_reference <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
+        page <- shiny::getDefaultReactiveDomain()
         finish <- function(corr_results, reference) {
+            removal <- omicNormCorrelationRemoval(binding, manager, input_reference, reference)
+            # Asked after the step: the head goes back as for a refused threshold, so nothing has changed.
+            if (!is.null(removal) && !omicsCorrelationGroupAllowed(normData, removal, threshold)) {
+                publishWorkflowStateHead(manager$.context, pressed$snapshot)
+                shiny::removeNotification("corr_working")
+                addLog("The correlation filter would remove a whole group: asked first, nothing changed")
+                return(shiny::showModal(omicsCorrelationGroupModal(removal, threshold, page$ns), session = page))
+            }
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
             normData$correlation_filtering_complete <- TRUE
+            # The threshold kept by a session and named by an export summary is the one applied, never one that was
+            # refused or cancelled.
+            normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold
             completeOmicNormTab(workflowData)
             # KIT-255 (VAL-283): the samples the filter set missing in one assay (read from the state's `args` on both routes).
             notice <- omicNormCorrelationNotice(binding, manager, reference)
