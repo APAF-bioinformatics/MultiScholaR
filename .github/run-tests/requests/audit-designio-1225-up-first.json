@@ -1,0 +1,27 @@
+{
+ "requested_by": "first imports of a new project, 20 per side, with the new upload wait. Head = merged 7e3b4ba5 + session repairs c3d5a467, base = merged alone. Fixed before the run: 0 of 20 on the head means the stops came from the test; any stop on the head must be explained from the app-state text. test-e2e-audit-early-press.R uses the former upload step and only notes how far the file was at the press; made-up data",
+ "label": "audit-designio-1225-up-first",
+ "package_commit": "579a68e69ee0a0f6a3c358f7410b436a984b4425",
+ "base_commit": "84db8d5431cb3535d5d9485378e9a064da509a48",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-session-reopen.R",
+  "test-e2e-ux-fix2-session-reopen-again.R",
+  "test-e2e-audit-early-press.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
