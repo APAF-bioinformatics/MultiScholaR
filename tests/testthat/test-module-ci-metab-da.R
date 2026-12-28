@@ -178,8 +178,8 @@ test_that("MCI-016.2 formula and contrast preflight rejects invalid differential
     module_ci_metab_da_data_env(), list(), config$da, config$binding$binding))
   expect_identical(analysis_state$status, "error")
   expect_false(shell_called)
-  expect_match(analysis_state$errorMessage, "references terms absent", fixed = TRUE)
-  expect_match(capture$notifications[[1L]][[1L]], "references terms absent", fixed = TRUE)
+  expect_match(analysis_state$errorMessage, "needs group 'MISSING', which has no sample", fixed = TRUE)
+  expect_match(capture$notifications[[1L]][[1L]], "needs group 'MISSING', which has no sample", fixed = TRUE)
 })
 
 test_that("MCI-016.3 DA orchestration preserves schema, provenance, edge cases, and intensity columns", {

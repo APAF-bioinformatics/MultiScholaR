@@ -1287,7 +1287,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
-            "[error 5 -] Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"),
+            "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps."),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2168,7 +2168,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
-        notes = "[error 5 -] Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+        notes = "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -4208,7 +4208,7 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[error 10 -] Error in differential abundance analysis: differential analysis contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ",
+            "[error 10 -] Error in differential abundance analysis: The comparison 'groupZ-groupA' needs group 'Z', which has no sample. Groups with samples: 'A' and 'B'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             "remove da_working"),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -4854,11 +4854,12 @@ omicDaRefusedLines <- list(
             "missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
     lipid_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
     metab_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
-    lipid_invalid_preflight = list(run_invalid = paste("Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent",
-        "from the model matrix: groupMISSING")),
-    metab_invalid_preflight = list(run_invalid = paste("Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent",
-        "from the model matrix: groupMISSING")),
-    prot_invalid_preflight = list(run_invalid = "differential analysis contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ"),
+    lipid_invalid_preflight = list(run_invalid = paste("The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample.",
+        "Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
+    metab_invalid_preflight = list(run_invalid = paste("The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample.",
+        "Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
+    prot_invalid_preflight = list(run_invalid = paste("The comparison 'groupZ-groupA' needs group 'Z', which has no sample.",
+        "Groups with samples: 'A' and 'B'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
     prot_refusals = list(run_no_data = "Error in differential abundance analysis: no filtered protein data is loaded"))
 for (case in names(omicDaRefusedLines)) {
     for (step in names(omicDaRefusedLines[[case]])) {
@@ -4932,9 +4933,9 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     running_abundance <- "[default NULL da_running] Running differential abundance analysis..."
     lipid <- omicDaW1Notes("lipid_invalid_preflight", "run_invalid")
     expect_identical(lipid, c(running_abundance, "remove da_running",
-        "[error 5 -] Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"))
+        "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps."))
     expect_identical(omicDaW1Notes("metab_invalid_preflight", "run_invalid"),
-        "[error 5 -] Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING")
+        "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.")
     # Trx has no app-side preflight: the declaration refuses the contrast after the running notice.
     trx <- omicDaW1Notes("trx_refusals", "run_invalid")
     expect_identical(trx[1:2], c(running, "remove da_running"))
@@ -5828,7 +5829,7 @@ for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
 test_that("a refused first run gives the reason alone, and a session load forgets it", {
     captures <- omicDaW1Case("lipid_invalid_preflight")$captures
     status <- paste(captures$run_invalid$values[["da_status"]], collapse = "\n")
-    expect_match(status, "The last run was refused: Lipidomics differential analysis contrast 'groupMISSING-groupWT'", fixed = TRUE)
+    expect_match(status, "The last run was refused: The comparison 'groupMISSING-groupWT'", fixed = TRUE)
     expect_no_match(status, "earlier analysis", fixed = TRUE)
 })
 
