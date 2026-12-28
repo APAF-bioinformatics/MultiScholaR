@@ -1,0 +1,38 @@
+{
+ "requested_by": "later-norm audit: audlnorm8-units-on-base-e79091cb",
+ "label": "audlnorm8-units-on-base-e79091cb",
+ "package_commit": "e79091cbee171197b549be3f22f3546f4d18982e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-correlation-before-norm.R",
+  "test-ux-fix2-correlation-provenance.R",
+  "test-ux-fix2-da-one-group.R",
+  "test-ux-fix2-da-reaudit2.R",
+  "test-ux-fix2-late-peptide-steps.R",
+  "test-ux-fix2-limpa-ruv-leftovers.R",
+  "test-ux-fix2-norm-design-choices.R",
+  "test-ux-fix2-qvalue-question-all-steps.R",
+  "test-ux-fix2-ruv-diagnostics-undo.R",
+  "test-ux-g129-replicate-filter-groups.R",
+  "test-workflow-native-session.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
