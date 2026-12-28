@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* A path box emptied after a choice now says which file or folder is still chosen.
 * Setup window: Continue with an empty experiment label or folder now says so under that box. Design page: "Import Existing Design" pressed without a folder now says that no folder is chosen.
 * Design page: "Import Existing Design" from a folder that is not the project's own now says that the project's data are now that folder's data, and names the folder.
 * DRAFT WORDING FOR THE OWNER. Proteomics: a chosen FASTA file that cannot be read is now said on the page; the import goes on without gene names and annotation from it, as before.

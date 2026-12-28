@@ -46,3 +46,39 @@ test_that("UXP DIA: an empty label and a missing folder are each said", {
 test_that("UXP metabolomics: an empty label and a missing folder are each said", {
   .uxm_press("metabolomics")
 })
+
+# The path boxes exist in the desktop form only, so this one runs the app without test mode.
+test_that("UXP: an emptied path box says what is still chosen", {
+  skip_if_no_e2e_browser()
+  root <- file.path(tempdir(), paste0("uxm-box-", Sys.getpid()))
+  dir.create(root)
+  fasta <- file.path(root, "synthetic.fasta")
+  writeLines(c(">sp|P00001|ONE_HUMAN Synthetic OS=Homo sapiens OX=9606 GN=ONE PE=1 SV=1", "MKWVTFISLL"), fasta)
+  project <- normalizePath(testthat::test_path("..", ".."))
+  installed <- identical(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED"), "1")
+  app <- function() {
+    setwd(project)
+    if (installed) library(MultiScholaR) else {
+      pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
+    }
+    run_app()
+  }
+  driver <- shinytest2::AppDriver$new(app, name = "uxp-box", timeout = 90000L, load_timeout = 180000L,
+    width = 1440L, height = 1100L)
+  withr::defer(e2e_stop_driver(driver))
+  e2e_with_failure_artifacts(driver, "UXP-box", {
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, "uxm", root, timeout = 60000L)
+    box <- e2e_input_id("proteomics", "import", "fasta_file_typed")
+    e2e_wait_for_input_id(driver, box, timeout = 120000L)
+    e2e_set_input_and_idle(driver, box, fasta, timeout = 60000L)
+    e2e_set_input_and_idle(driver, box, "", timeout = 60000L)
+    said <- e2e_read_until(function() gsub("[[:space:]]+", " ", driver$get_js(paste0("Array.from(document.",
+      "querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))),
+      "still chosen", 60000L)
+    cat("\nUXP after the box was emptied:", said, "\n")
+    expect_match(said, "still chosen", fixed = TRUE)
+    expect_match(said, "synthetic.fasta", fixed = TRUE)
+  })
+})
