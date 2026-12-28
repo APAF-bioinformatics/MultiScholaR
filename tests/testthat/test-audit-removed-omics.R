@@ -38,7 +38,7 @@ cases <- list(
   # S1, S2 fail in both assays; S3, S4 hold no value in pos and pass in neg: pos has no value of the group left
   empty_there = list(noisy = list(pos = A[1:2], neg = A[1:2]), empty = list(pos = A[3:4]), asks = 1L),
   all = list(noisy = list(pos = paste0("S", 1:12), neg = paste0("S", 1:12)), asks = 0L))
-for (omic in c("lipid", "metab")) for (name in names(cases)) local({
+if (!nzchar(Sys.getenv("AUD_EXPORT_ONLY"))) for (omic in c("lipid", "metab")) for (name in names(cases)) local({
   omic <- omic; name <- name; case <- cases[[name]]
   test_that(paste("audit", omic, name), {
     make <- omicsDaContrastsFixture
@@ -73,6 +73,34 @@ for (omic in c("lipid", "metab")) for (name in names(cases)) local({
       say(omic, name, "applied:", m$current_state, table(), "LIST", text(), "SUMMARY", plain(output$correlation_filter_summary), "NOTES", paste(notes, collapse = " // "), "TABS", paste(names(fx$workflow$tab_status), unlist(fx$workflow$tab_status), collapse = " "))
       go("skip_correlation_filter"); say(omic, name, "skipped:", m$current_state, table(), "LIST", text())
       if (has_list) expect_no_match(text(), "Removed")
+    })))
+  })
+})
+
+# Cancel, then the export: which threshold does the saved session name?
+for (omic in c("lipid", "metab")) local({
+  omic <- omic
+  test_that(paste("audit", omic, "the session exported after Cancel names the threshold the table was filtered with"), {
+    object <- audObject(omic, list(pos = A, neg = A))
+    build <- noSamplesCase; environment(build) <- list2env(list(omicsDaContrastsFixture = function(omic) object), parent = environment(noSamplesCase))
+    fx <- build(omic); m <- fx$workflow$state_manager; shown <- audModals()
+    fx$workflow$contrasts_tbl <- NULL
+    suppressMessages(suppressWarnings(shiny::testServer(fx$norm, args = list(id = "norm", workflow_data = fx$workflow, experiment_paths = fx$paths, omic_type = fx$type, experiment_label = "test"), {
+      nd <- session$returned
+      nd$post_norm_obj <- getWorkflowStateReference(m, paste0(omic, "_normalized")); nd$normalization_complete <- TRUE
+      session$setInputs(norm_method = "none", ruv_mode = "skip", apply_itsd = FALSE, ruv_grouping_variable = "group", min_pearson_correlation_threshold = 0.1)
+      session$setInputs(apply_correlation_filter = 1L); before <- nd$ruv_run_inputs$min_pearson_correlation_threshold; k <- length(shown$html)
+      if (k) session$setInputs(confirm_correlation_loss = 1L)
+      # the noisy group still passes at a low threshold or is confirmed; what counts is the last applied one
+      applied <- 0.1
+      session$setInputs(min_pearson_correlation_threshold = 0.6); session$setInputs(apply_correlation_filter = 2L)
+      asked <- length(shown$html) - k
+      session$setInputs(cancel_correlation_loss = 1L)
+      say(omic, "asked at 0.6:", asked, "kept threshold", nd$ruv_run_inputs$min_pearson_correlation_threshold, "applied", applied, "state", m$current_state)
+      session$setInputs(export_session = 1L); session$flushReact()
+      files <- list.files(fx$paths$source_dir, pattern = "summary.*txt$", full.names = TRUE)
+      for (f in files) say(omic, "summary file", basename(f), paste(grep("orrelation", readLines(f, warn = FALSE), value = TRUE), collapse = " // "))
+      if (asked) expect_identical(nd$ruv_run_inputs$min_pearson_correlation_threshold, applied)
     })))
   })
 })
