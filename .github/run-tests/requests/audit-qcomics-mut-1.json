@@ -1,0 +1,32 @@
+{
+ "requested_by": "audit of ux-layout-qcomics-1228: which tests notice a broken function; synthetic data",
+ "label": "audit-qcomics-mut-1",
+ "package_commit": "c4ef82899eb966bfc598321af487b3b779fc332c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qcomics-mut.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
