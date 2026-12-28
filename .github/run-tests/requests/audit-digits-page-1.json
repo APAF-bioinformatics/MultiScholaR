@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit: digit names through the app, both branches merged",
+  "label": "audit-digits-page-1",
+  "package_commit": "9fb899a8711bdc5e8035371fabdb9a7ebcba407f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-digits-page.R",
+    "test-zz-audit-digit-names.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
