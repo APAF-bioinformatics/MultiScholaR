@@ -169,6 +169,21 @@ protQcStepGroupUi <- function(ns, tabset) {
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only
       ".nav:has(> li:only-child > a[data-value='Protein QC']) { display: none; }",
+      # The line of steps done and not done repeats the step boxes: it is shown once the last step has run.
+      "body:not(.msr-prot-qc-ended) [id^='proteomics-'][id$='-qc_step_status'] .help-block { display: none; }",
+      # Running, while R computes in the application's own process and cannot redraw: the shared rule of the DA page
+      # (`pageFrameCss`) for the Apply buttons of these steps.
+      "body:has(.omic-substeps [id*='-apply_'].msr-pressed) .omic-next { visibility: hidden; }",
+      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) .omic-card > *,",
+      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) [id$=bar_status] > * { display: none; }",
+      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) .omic-card::before {",
+      "content: 'Running. The result appears here when it has finished.'; display: block; font-size: 20px; }",
+      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) [id$=bar_status]::before {",
+      "content: 'Running. Other buttons are paused until it has finished.'; font-weight: 700; }",
+      ".omic-substeps .tabbable:has(> .tab-content > .tab-pane.active > .omic-bar [id*='-apply_'].msr-pressed) >",
+      ".nav li.active > a .omic-step-word { font-size: 0; }",
+      ".omic-substeps .tabbable:has(> .tab-content > .tab-pane.active > .omic-bar [id*='-apply_'].msr-pressed) >",
+      ".nav li.active > a .omic-step-word::after { content: 'Running'; font-size: 12px; }",
       sep = "\n")))),
     shiny::div(class = "omic-substeps", shiny::uiOutput(ns("step_list")), tabset)
   )
@@ -530,6 +545,9 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         quiet <- !identical(table$state[match(step$key, table$key)], "now")
         shinyjs::toggleClass(id = full(step$apply), class = "omic-quiet", condition = quiet)
         shinyjs::toggle(id = full("figure"), condition = step$state %in% history())
+        # the button's own words already say there is nothing to undo: the sentence is left to screen readers
+        shinyjs::toggleClass(id = full(paste0(step$undo, "_why")), class = "sr-only",
+          condition = is.null(busy()) && is.null(qcUndoPlan(shiny::isolate(workflow_data$state_manager), step$target)))
       })
       output[[full("bar_status")]] <- shiny::renderUI({
         now <- history()

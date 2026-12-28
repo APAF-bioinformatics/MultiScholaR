@@ -166,3 +166,34 @@ test_that("bar and card follow the history: ready, done, undone", {
         expect_match(text(output[[paste0(key, "card_head")]]), "Undone. Press Apply Filter", fixed = TRUE)
     })
 })
+
+test_that("a refusal of a step is kept in its bar, in the message's own words, until the step is pressed again", {
+    saved_states <- "raw_data_s4"
+    manager <- list(workflow_type = "DIA", getHistory = function() as.list(saved_states))
+    data <- shiny::reactiveValues(state_manager = manager, state_update_trigger = 0L,
+        tab_status = list(design_matrix = "complete", quality_control = "pending"), filtering_progress = NULL)
+    text <- function(value) paste(unlist(lapply(value, as.character)), collapse = " ")
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+        session$setInputs(`peptide_qc-peptide_filter_tabs` = "Q-Value Filter")
+        step <- list(ns = function(x) session$ns("peptide_qc-qvalue_filter-"), userData = session$userData)
+        protQcSay("Error applying Q-value filter: no rows remain", session = step)
+        session$flushReact()
+        key <- "peptide_qc-qvalue_filter-"
+        bar <- text(output[[paste0(key, "bar_status")]])
+        expect_match(bar, "Not done", fixed = TRUE)
+        expect_match(bar, "Error applying Q-value filter: no rows remain", fixed = TRUE)
+        expect_identical(data$page_states$quality_control$state, "refused")
+        expect_false(grepl("no rows remain", text(output[["peptide_qc-rollup-bar_status"]]), fixed = TRUE))
+        session$setInputs(`peptide_qc-qvalue_filter-apply_qvalue_filter` = 1L)
+        session$flushReact()
+        expect_match(text(output[[paste0(key, "bar_status")]]), "Ready", fixed = TRUE)
+        expect_identical(data$page_states$quality_control$state, "ready")
+    })
+})
+
+test_that("a skipped step is called skipped in the line of steps, not not done", {
+    line <- omicQcStepStatus(c("raw_data_s4", "imputed"), "proteomics", "DIA", "imputed")
+    expect_match(line, "Skipped: Imputation. Not done: Q-Value Filter", fixed = TRUE)
+    expect_false(grepl("Imputation", sub("^.*Not done: ", "", line), fixed = TRUE))
+    expect_false(grepl("Skipped", omicQcStepStatus("raw_data_s4", "proteomics", "DIA"), fixed = TRUE))
+})

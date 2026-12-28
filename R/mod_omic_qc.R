@@ -194,7 +194,11 @@ omicQcStepStatus <- function(history, omic_type, route = NULL, skipped = charact
     if (!length(titles)) return("")
     missing <- qcStepsNotApplied(history, omic_type, route, skipped)
     done <- setdiff(unname(titles), missing)
-    paste0("Done: ", if (length(done)) paste(done, collapse = ", ") else "none", ". Not done: ",
+    # a step that was skipped, by the user or because there was nothing for it to do, is not "not done"
+    left <- unname(titles[intersect(names(titles), skipped)])
+    missing <- setdiff(missing, left)
+    paste0("Done: ", if (length(done)) paste(done, collapse = ", ") else "none", ".",
+        if (length(left)) paste0(" Skipped: ", paste(left, collapse = ", "), "."), " Not done: ",
         if (length(missing)) paste(missing, collapse = ", ") else "none", ".")
 }
 
