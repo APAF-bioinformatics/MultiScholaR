@@ -103,6 +103,11 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
         seen$in_use <- any(grepl("correlation_filtered$", workflowLineHistory(manager)))
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
         seen$none <- seen$removed_text()
+        # Reset puts the table back and takes the list off the page
+        seen$log$notes <- character()
+        press("reset_normalization")
+        seen$reset_list <- seen$removed_text()
+        seen$reset_notes <- seen$log$notes
       })
     expect_length(result$asked, 1L)
     expect_match(result$asked[[1L]], paste("every sample of group", result$group), fixed = TRUE)
@@ -129,6 +134,9 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
       expect_no_match(result$renormalised_summary, "[0-9]")
     }
     expect_match(result$none, "No sample was removed.", fixed = TRUE)
+    expect_no_match(result$reset_list, "Removed|Samples left|No sample")
+    expect_false(any(grepl("Error", result$reset_notes, fixed = TRUE)))
+    expect_true(any(grepl("reset", result$reset_notes, ignore.case = TRUE)))
     # the differential analysis of the filtered table says why a comparison with that group cannot be tested
     groups <- unique(as.character(result$table@design_matrix$group))
     table <- result$table
@@ -198,6 +206,16 @@ for (omic in c("lipid", "metab")) local({
       expect_identical(manager$current_state, applied)
       expect_length(shown$html, 2L)
       expect_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed [0-9]+ samples?: ")
+      # a second press that is cancelled leaves the applied threshold, in the tab's kept inputs and in the export
+      session$setInputs(min_pearson_correlation_threshold = 0.51)
+      session$setInputs(apply_correlation_filter = 3L)
+      expect_length(shown$html, 3L)
+      session$setInputs(cancel_correlation_loss = 2L)
+      expect_identical(norm_data$ruv_run_inputs$min_pearson_correlation_threshold, 0.5)
+      session$setInputs(export_session = 1L)
+      written <- list.files(case$paths$source_dir, "filtered_session_summary\\.txt$", full.names = TRUE, recursive = TRUE)
+      expect_length(written, 1L)
+      expect_true("- Correlation threshold: 0.5" %in% readLines(written[[1L]]))
       # once the table in use no longer comes through the filter, neither the list nor the summary is shown (the mock
       # is closed here: one left to the end of the test would outlive the server's expression)
       testthat::with_mocked_bindings({
@@ -288,4 +306,47 @@ test_that("a group the filter leaves with one sample is listed with 1 and is not
     data.frame(Protein.Ids = "p1", a1 = 1, a2 = 1, a3 = 1), 0.5, Run.x, Run.y,
     Protein.Ids, pearson_correlation))
   expect_identical(sort(setdiff(names(kept), "Protein.Ids")), c("a1", "a2"))
+})
+
+test_that("a filter applied again after a RUV step records the samples it removed", {
+  design <- function(runs) data.frame(Run = runs)
+  tables <- list(full = design(c("a1", "a2", "b1", "b2")), kept = design(c("a1", "a2")))
+  testthat::local_mocked_bindings(materializeWorkflowTable = function(context, reference) tables[[reference]],
+    .package = "MultiScholaR")
+  entry <- function(table) list(data = list(components = list(design_matrix = table), slots = list(sample_id = "Run")))
+  context <- list(snapshot = list(state_history = list("protein_replicate_filtered", "correlation_filtered")))
+  records <- list(protein_replicate_filtered = entry("full"))
+  # the state names the RUV step in use at the press, which is no longer in the history, or names itself
+  for (previous in c("ruv_covariates", "correlation_filtered")) {
+    outcomes <- workflowRecordCorrelationOutcomes(list(), "pearson-selection", list(),
+      c(entry("kept"), list(previous_state = previous)), records, context)
+    expect_identical(outcomes$correlation_removed_from_design, list("b1", "b2"))
+  }
+})
+
+for (managed in c(FALSE, TRUE)) local({
+  managed <- managed
+  test_that(paste("a re-import takes the removed samples off the proteomics page,", if (managed) "worker" else "process"), {
+    skip_if_not(workflowOwnerCapable())
+    shown <- ucrModals()
+    make <- function(env) {
+      fixture <- protNormCoreOwner(env)
+      fixture$workflow <- do.call(shiny::reactiveValues, as.list(fixture$workflow))
+      fixture
+    }
+    result <- usfDrive(make = make, type = "LFQ", managed = managed, steps = function(press, seen) {
+      press("run_normalization", ruv_mode = "skip")
+      source <- usfState(list(manager = seen$fixture$manager))
+      chosen <- ucrGroupThreshold(source, protNormCoreQuiet(pearsonCorForSamplePairs(source,
+        tech_rep_remove_regex = "pool", correlation_group = "group")))
+      press("apply_correlation_filter", min_pearson_correlation_threshold = chosen$threshold)
+      press("confirm_correlation_loss")
+      seen$before <- seen$removed_text()
+      shiny::isolate(seen$fixture$workflow$analysis_restart <- 1L)
+      for (i in seq_len(3L)) press("skip_nothing")
+      seen$after <- seen$removed_text()
+    })
+    expect_match(result$before, "Removed [0-9]+ samples?: ")
+    expect_no_match(result$after, "Removed|Samples left")
+  })
 })

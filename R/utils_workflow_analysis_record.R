@@ -140,13 +140,13 @@ workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record,
         as.character(as.data.frame(materializeWorkflowTable(context, reference))[[entry$data$slots$sample_id %||% "Run"]])
     }
     previous <- record$previous_state
-    # A proteomics filter applied over an earlier one reads the normalisation's table again and replaces the earlier
-    # filter, but the state is saved onto itself and so names itself as its previous state: the removed samples are
-    # counted against the step before it in the history.
-    if (proteomics && identical(previous, "correlation_filtered")) {
+    # A proteomics filter applied over an earlier one reads the normalisation's table again and replaces that filter, but
+    # the state's record names what was in use at the press: itself, or a RUV step run after the earlier filter and no
+    # longer in the history. The removed samples are then counted against the step before the filter in the history.
+    if (proteomics) {
         history <- as.character(unlist(context$snapshot$state_history))
-        earlier <- history[seq_len(match(previous, history, nomatch = 1L) - 1L)]
-        previous <- if (length(earlier)) earlier[[length(earlier)]]
+        earlier <- history[seq_len(match("correlation_filtered", history, nomatch = 1L) - 1L)]
+        if (length(earlier) && !isTRUE(previous %in% earlier)) previous <- earlier[[length(earlier)]]
     }
     before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
     removed <- if (is.null(before)) character() else setdiff(before, runs(record))

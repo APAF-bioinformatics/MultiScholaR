@@ -972,8 +972,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     threshold <- input$min_pearson_correlation_threshold
-    threshold_before <- shiny::isolate(normData$ruv_run_inputs$min_pearson_correlation_threshold)
-    normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
     shiny::showNotification("Applying correlation filter...", id = "corr_working", duration = NULL)
     binding <- config$binding$binding
@@ -986,11 +984,8 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     keep <- function() {
         pressed$snapshot <- manager$.context$snapshot
     }
-    # A press that leaves the table as it was leaves the threshold kept for a session and an export summary as it was.
-    keep_threshold <- function() normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold_before
     undo <- function(error) {
         normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
-        if (!isTRUE(pressed$cut) || omicsCorrelationRefused(error)) keep_threshold()
         if (!isTRUE(pressed$cut)) return(invisible(NULL))
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
@@ -1014,7 +1009,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             # Asked after the step: the head goes back as for a refused threshold, so nothing has changed.
             if (!is.null(removal) && !omicsCorrelationGroupAllowed(normData, removal, threshold)) {
                 publishWorkflowStateHead(manager$.context, pressed$snapshot)
-                keep_threshold()
                 shiny::removeNotification("corr_working")
                 addLog("The correlation filter would remove a whole group: asked first, nothing changed")
                 return(shiny::showModal(omicsCorrelationGroupModal(removal, threshold, page$ns), session = page))
@@ -1022,6 +1016,9 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
             normData$correlation_filtering_complete <- TRUE
+            # The threshold kept by a session and named by an export summary is the one applied, never one that was
+            # refused or cancelled.
+            normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold
             completeOmicNormTab(workflowData)
             # KIT-255 (VAL-283): the samples the filter set missing in one assay (read from the state's `args` on both routes).
             notice <- omicNormCorrelationNotice(binding, manager, reference)
