@@ -5,7 +5,7 @@ name: Installed application test
 
 on:
   push:
-    branches: [ux-fix2-installed-test-1228, ux-fix2-installed-test-b-1228, ux-fix2-installed-test-c-1228, ux-fix2-installed-test-d-1228]
+    branches: [ux-fix2-installed-test-1228, ux-fix2-installed-test-b-1228, ux-fix2-installed-test-c-1228, ux-fix2-installed-test-d-1228, ux-fix2-installed-test-old-1228]
     paths: [.github/ux-desktop/run.txt]
 
 permissions:
