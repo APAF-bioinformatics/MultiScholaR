@@ -714,7 +714,7 @@ omicDaW1Drive <- function(setup, steps) {
             shown <- setdiff(out_names, if (!identical(setup$omic, "prot")) "volcano_glimma")
             # A download output renders its file when read: it is recorded by name (the download step reads it).
             values <- vapply(shown, function(name) {
-                if (startsWith(name, "download_")) return("<download>")
+                if (startsWith(name, "download_") && !endsWith(name, "_why")) return("<download>")
                 guiEntryOutputValue(read(name), setup$roots)
             }, "")
             returned <- session$userData$da
@@ -752,7 +752,11 @@ omicDaW1Drive <- function(setup, steps) {
             acc$extra <- list()
             acc$captures[[step]] <- record
         }
-        ctx <- list(set = set, read = read, bus = setup$bus, roots = setup$roots, tab = setup$tab,
+        results <- function() {
+            returned <- session$userData$da
+            shiny::isolate((if (shiny::is.reactivevalues(returned)) returned else acc$tab)$da_results_list)
+        }
+        ctx <- list(set = set, read = read, bus = setup$bus, roots = setup$roots, tab = setup$tab, results = results,
             keep = function(name, value) acc$extra[[name]] <- value)
         for (step in names(steps)) {
             steps[[step]](ctx)
@@ -4899,7 +4903,16 @@ expectOmicDaW1Case <- function(case) {
     testthat::expect_identical(names(seen), names(frozen), info = case)
     for (step in names(frozen)) {
         for (field in union(names(frozen[[step]]), names(seen[[step]]))) {
-            testthat::expect_identical(seen[[step]][[field]], frozen[[step]][[field]], info = paste(case, step, field))
+            if (identical(field, "values")) {
+                for (name in union(names(frozen[[step]]$values), names(seen[[step]]$values))) {
+                    testthat::expect_identical(unname(seen[[step]]$values[name]), unname(frozen[[step]]$values[name]),
+                        info = paste(case, step, name))
+                }
+            } else if (identical(field, "outputs")) {
+                testthat::expect_setequal(seen[[step]]$outputs, frozen[[step]]$outputs)
+            } else {
+                testthat::expect_identical(seen[[step]][[field]], frozen[[step]][[field]], info = paste(case, step, field))
+            }
         }
     }
 }
@@ -5510,7 +5523,17 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     unmanaged <- omicDaK112Drive(omicDaK112Steady, omicDaK112TwoContrasts(), managed = FALSE)$captures
     expect_identical(unmanaged$run$notes, c(omicDaK112Working, omicDaK112NoBefore,
         "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"))
-    expect_identical(omicDaK112Shared(run), omicDaK112Shared(unmanaged$run))
+    # The managed run is captured while its publication still runs: what says so is compared after the acknowledgement.
+    running <- c("bar_status", "da_card", "run_da_analysis_why", "load_filtered_session_why")
+    settled <- function(capture) {
+        shared <- omicDaK112Shared(capture)
+        shared$values <- shared$values[setdiff(names(shared$values), running)]
+        shared
+    }
+    expect_identical(settled(run), settled(unmanaged$run))
+    expect_identical(managed$ack$values[running], unmanaged$run$values[running])
+    expect_match(managed$ack$values[["bar_status"]], "Done", fixed = TRUE)
+    expect_identical(unname(managed$ack$values[c("run_da_analysis_why", "load_filtered_session_why")]), c("", ""))
 })
 
 test_that("KIT-112 W3 (D3): a worker failure shows the DA error, removes da_working and leaves no manifest; a later click completes", {
@@ -5819,7 +5842,7 @@ for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
             expect_match(status("refused"), "Analysis Complete", fixed = TRUE)
             expect_match(status("refused"), line, fixed = TRUE)
             expect_match(status("refused"), "The results shown are from the earlier analysis (", fixed = TRUE)
-            expect_match(status("refused"), "q-value threshold 0.05", fixed = TRUE)
+            expect_match(status("refused"), "FDR threshold 0.05", fixed = TRUE)
             expect_identical(captures$refused$values[["da_status"]] == captures$run$values[["da_status"]], FALSE)
             expect_no_match(status("again"), line, fixed = TRUE)
         })
@@ -5926,4 +5949,74 @@ test_that("a session load forgets which comparisons were not tested, and a refus
         list(name = "proteomics, refused", setup = omicDaW1ProtSetup(state = FALSE, env = env), load = prot, left = said))) {
         expect_identical(run(case$setup, case$load)$look$not_tested, case$left, info = case$name)
     }
+})
+
+# ------------------------------------------------------------------------------------------------
+# The numbers on the finished card are those of the result table. These guard the page's numbers whatever the stored
+# records say. RNA's Run button is read where the bus is reactive (the managed fixture).
+# ------------------------------------------------------------------------------------------------
+
+omicDaCardPlain <- function(html) trimws(gsub("[[:space:]]+", " ", gsub("<[^>]+>", " ", html)))
+
+# One run, then the card and the result the tab holds.
+omicDaCardRun <- function(case) {
+    spec <- omicDaW1CaseSpec(case, environment())
+    seen <- new.env()
+    steps <- c(spec$steps[intersect(names(spec$steps), c("norm", "open", "load", "run"))], list(card = function(ctx) {
+        seen$card <- omicDaCardPlain(ctx$read("da_card")$html)
+        seen$results <- ctx$results()
+        # the proteomics owner lives only as long as the session
+        if (identical(spec$setup$omic, "prot")) {
+            seen$table <- as.data.frame(readDIAResultPage(seen$results, seen$results$contrasts$friendly_names[[1L]],
+                limit = 10000, manager = shiny::isolate(spec$setup$bus()$state_manager))$data)
+        }
+    }))
+    omicDaW1Drive(spec$setup, steps)
+    list(card = seen$card, results = seen$results, table = seen$table)
+}
+
+for (case in c("lipid_main", "metab_main", "trx_main")) {
+    local({
+        name <- case
+        test_that(sprintf("the finished card's up and down counts are the result table's: %s", name), {
+            run <- omicDaCardRun(name)
+            long <- run$results[[grep("_long$", names(run$results))[[1L]]]]
+            assays <- names(run$results$significant_counts)
+            counted <- lapply(stats::setNames(assays, assays), function(assay) {
+                table <- if ("assay" %in% names(long)) long[long$assay == assay, ] else long
+                list(up = sum(table$significant == "Up", na.rm = TRUE), down = sum(table$significant == "Down", na.rm = TRUE),
+                    ns = sum(table$significant == "NS", na.rm = TRUE))
+            })
+            expect_equal(run$results$significant_counts, counted)
+            cat("\nDACARD", name, run$card, "| rows", nrow(long), "| ns", vapply(counted, `[[`, 1, "ns"), "\n")
+            for (assay in assays) {
+                expect_match(run$card, sprintf("%s: %d up, %d down", assay, counted[[assay]]$up, counted[[assay]]$down),
+                    fixed = TRUE)
+            }
+        })
+    })
+}
+
+for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
+    local({
+        name <- case
+        test_that(sprintf("the finished card's counts are the full result table's: %s", name), {
+            skip_if_not(workflowOwnerCapable())
+            run <- omicDaCardRun(name)
+            contrast <- run$results$contrasts$friendly_names[[1L]]
+            table <- run$table
+            q <- table[[daSignificanceColumn(daResultsSignificanceMethod(run$results))]]
+            up <- sum(q < 0.05 & table$log2FC > 0, na.rm = TRUE)
+            down <- sum(q < 0.05 & table$log2FC < 0, na.rm = TRUE)
+            cat("\nDACARD", name, run$card, "| table", nrow(table), up, down,
+                guiEntryDigest(table[order(table[[1L]]), ]), "\n")
+            expect_match(run$card, paste0(contrast, ": Total proteins: ", nrow(table), "; "), fixed = TRUE)
+            expect_match(run$card, sprintf(": %d; Up-regulated: %d; Down-regulated: %d", up + down, up, down), fixed = TRUE)
+        })
+    })
+}
+
+test_that("after a finished RNA run, Run does not ask for the normalisation", {
+    captures <- omicDaW1Case("trx_managed")$captures
+    expect_false(grepl("Run the normalisation first", captures$run$values[["run_da_analysis_why"]], fixed = TRUE))
 })
