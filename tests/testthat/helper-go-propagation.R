@@ -115,7 +115,8 @@ goPropRunEvidence <- function(state, pathway_dir) {
 #' proteins, the DA fitted, published with the annotation table, then the enrichment as the tab runs it, with the
 #' annotation table the project's `uniprot_dat_cln.RDS` (as the replay reads it). Writes the analysis record.
 #' @param go_propagation NULL (the tab's case: the run takes its default) or a value passed in the run's inputs.
-goPropRunProject <- function(root, annotations, go_propagation = NULL, process_fn = processEnrichments, down_cutoff = 0) {
+goPropRunProject <- function(root, annotations, go_propagation = NULL, process_fn = processEnrichments, down_cutoff = 0,
+                             saved_comparisons = TRUE) {
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     paths <- goPropPaths(root)
     for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
@@ -142,6 +143,8 @@ goPropRunProject <- function(root, annotations, go_propagation = NULL, process_f
         friendly_names = "B_vs_A", stringsAsFactors = FALSE)
     workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
         qc_params = list(protein_qc = list()), config_list = list()))
+    # A design saved without comparisons: the bus holds none and the DA compares every pair of groups.
+    if (!saved_comparisons) rm("contrasts_tbl", envir = workflow)
     parameters <- c(list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = down_cutoff,
         q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE),
         if (!is.null(go_propagation)) list(go_propagation = go_propagation))
@@ -151,7 +154,7 @@ goPropRunProject <- function(root, annotations, go_propagation = NULL, process_f
         da_data$current_s4_object <- getDIAStateReference(manager)
         da_data$contrasts_available <- contrasts$contrasts
         manifest <- runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
-            treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = contrasts, publish = FALSE)
+            treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = if (saved_comparisons) contrasts, publish = FALSE)
         produceDIADaPublication(manager, manifest, annotations, 0.05, paths[c("da_output_dir", "publication_graphs_dir")],
             save_assets = FALSE)
         run <<- runWorkflowEnrichment(workflow, omicGuiConfig("proteomics")$enrichment, manifest, parameters, paths,
