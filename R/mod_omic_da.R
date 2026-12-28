@@ -373,8 +373,8 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
             if (isTRUE(tab$analysis_complete)) omicDaUnsavedStatus(omicDaCompleteStatus(
                 omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), omicDaComparisonsChanged(tab, workflowData),
-                omicDaRunLabel(da)),
-                daRunState(tab)$unsaved) else
+                omicDaRunLabel(da),
+                !NROW(workflowData$contrasts_tbl)), daRunState(tab)$unsaved) else
                 omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -1647,7 +1647,8 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
         if (isTRUE(tab$analysis_complete)) {
-            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), omicDaRunLabel(da))
+            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), omicDaRunLabel(da),
+                !NROW(workflowData$contrasts_tbl))
         }
         view <- daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
         # A run of the proteomics plugin that could not be saved puts nothing on the page: what is there is the earlier one's.
@@ -1683,14 +1684,16 @@ daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results
 #' every pair, because the design had none, differs once the design has some.
 #' @param tab The tab's values.
 #' @param workflowData The workflow bus, or NULL.
-#' @return TRUE or FALSE; FALSE without results, without a design list or when the run's list cannot be read.
+#' @return TRUE or FALSE; FALSE without results or when the run's list cannot be read.
 #' @noRd
 omicDaComparisonsChanged <- function(tab, workflowData) {
     if (is.null(workflowData) || !isTRUE(tab$analysis_complete)) return(FALSE)
     design <- workflowData$contrasts_tbl
-    if (!NROW(design)) return(FALSE)
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
+        # no comparisons now: proteomics says "removed" only of a run seen here to have had them
+        if (!NROW(design) && isTRUE(attr(analysed, "proteomics")) &&
+            !(!is.null(tab$listed_run) && identical(tab$listed_run, tab$da_results_list))) return(FALSE)
         !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))
@@ -1704,8 +1707,12 @@ omicDaNextRunContrasts <- function(text, changed) if (changed) paste("For the ne
 
 #' The status of a finished analysis, with a line when the comparisons have changed since (DRAFT wording).
 #' @noRd
-omicDaCompleteStatus <- function(text, changed, button) {
+omicDaCompleteStatus <- function(text, changed, button, removed = FALSE) {
     if (!changed) return(text)
+    if (removed) {
+        return(paste(text, "The comparisons were removed after this run: these results are for the earlier list.",
+            sep = "\n\n"))
+    }
     paste(text, sprintf(paste("The comparisons were changed after this run: these results are for the earlier list.",
         "Press '%s' to analyse the new one."), button), sep = "\n\n")
 }

@@ -193,6 +193,8 @@ collectProtNormExportSessionData <- function(
   )
   # Which imported sample each saved name is; absent for a design with no record.
   session_data$design_renames <- workflowData$design_renames
+  # A skipped correlation filter (added only then): the summary says so.
+  if (workflowCorrelationWasSkipped(workflowData$state_manager, "correlation_filtered")) session_data$correlation_skipped <- TRUE
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))

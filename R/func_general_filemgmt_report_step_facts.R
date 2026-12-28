@@ -746,8 +746,18 @@ reportBatchFormula <- function(formula, declared) {
 
 #' The protein count after RUV-III. A declared design with factors tested the uncorrected values, and is described so;
 #' otherwise the sentence of earlier versions.
+#' @param count The proteins of the table after RUV.
+#' @param tested The proteins the differential analysis tested, or NA.
 #' @noRd
-reportRuvProteinCountText <- function(declared, count, da_present = TRUE) {
+reportRuvProteinCountText <- function(declared, count, da_present = TRUE, tested = NA) {
+    # The count for the differential analysis is the number tested. With factors in the model the table after RUV is not
+    # the tested one, so without that number no count is given.
+    if (da_present) {
+        if (!is.na(tested)) count <- tested
+        else if (!is.null(declared) && reportRuvFactorsInModel(declared)) {
+            return(" The uncorrected values were tested, with the factors in the model.")
+        }
+    }
     remained <- paste0(reportCounted(count, "protein"), " remained")
     for_da <- if (da_present) " for differential abundance analysis." else "."
     if (is.null(declared) || !reportRuvFactorsInModel(declared)) {

@@ -844,7 +844,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # [OK] NEW: Add Enrichment Organism Filtering section
-    if (enrichment_current && !is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter)) {
+    # The filter's counts are of one enrichment run: a new table (Reset, Undo, another run) leaves them behind.
+    if (enrichment_current && !is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter) &&
+        (!usesDIAReferenceStates(manager) || studyParameterEnrichmentIsCurrent(manager))) {
         cat("WORKFLOW ARGS: Adding enrichment organism filtering information\n")
         filter_info <- workflow_data$enrichment_organism_filter
 
@@ -899,7 +901,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Protein Filtering Summary
-    output_lines <- c(output_lines, studyParameterProteinCountLines(workflow_data$protein_counts, analysis_record))
+    output_lines <- c(output_lines, studyParameterProteinCountLines(studyParameterAnalysedProteins(manager, analysis_record), analysis_record))
 
     # Add configuration parameters (now includes S4 parameters)
     config_lines <- c(

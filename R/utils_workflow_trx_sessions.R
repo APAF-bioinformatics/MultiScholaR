@@ -564,6 +564,16 @@ restoreTrxNormTabState <- function(workflowData, normData, config) {
     invisible(TRUE)
 }
 
+#' Whether the lipid or metabolite correlation filter of the current table was skipped: Skip commits
+#' `<prefix>_norm_complete`, and an Apply after it takes that state out of the history.
+#' @param manager The session owner.
+#' @param prefix The omic binding's state prefix.
+#' @return TRUE or FALSE.
+#' @noRd
+omicsCorrelationWasSkipped <- function(manager, prefix) {
+    paste0(prefix, "_norm_complete") %in% as.character(unlist(manager$getHistory()))
+}
+
 #' Lipidomics' and metabolomics' `norm$export$restore`: the Normalization tab's values as the run left them. A session
 #' without them (an `.rds` from an earlier version) leaves the tab as it is.
 #' @noRd
@@ -574,9 +584,8 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
     normData$ruv_run_inputs <- held$ruv_inputs
     # After a skipped filter the slider is not put back: what was saved with it was never applied. The history says which.
     values <- held$ruv_inputs
-    skipped <- paste0(config$binding$binding$prefix, "_norm_complete")
     if (!is.null(values$min_pearson_correlation_threshold) &&
-        skipped %in% as.character(unlist(shiny::isolate(workflowData$state_manager)$getHistory()))) {
+        omicsCorrelationWasSkipped(shiny::isolate(workflowData$state_manager), config$binding$binding$prefix)) {
         values$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
     }
     if (length(values)) normData$ruv_restore <- list(values = values, at = Sys.time())
