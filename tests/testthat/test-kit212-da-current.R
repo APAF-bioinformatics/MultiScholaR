@@ -505,7 +505,7 @@ k212Prot <- function(envir = parent.frame()) {
     args <- list(settings = settings, workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL), ruv_qc = function(reference) invisible(NULL),
         grouping = function() "group", pre_qc = NULL)
-    protNormCoreQuiet(do.call(runDIAReferenceNormalisation, args[intersect(names(args), names(formals(runDIAReferenceNormalisation)))]))
+    protNormCoreQuiet(do.call(runDIAReferenceNormalization, args[intersect(names(args), names(formals(runDIAReferenceNormalization)))]))
     protNormCoreQuiet(runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, 0.5, FALSE, "proteomics", "core",
         function() "group", function() list(color_var = "group", shape_var = NULL)))
     norm$correlation_filtering_complete <- TRUE

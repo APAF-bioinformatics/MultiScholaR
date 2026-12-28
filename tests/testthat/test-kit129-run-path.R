@@ -80,14 +80,14 @@ test_that("(item 1) a request runs the new design's declaration only when it nam
     entry <- function(name) workflowOperationEntry(name)
     pick <- function(name, parameters) workflowRequestOperation(NULL, entry(name), NULL, parameters)$declaration
     # today's declarations are the registry's, unchanged
-    expect_identical(entry("normalization-ruv")$parameters, diaNormalisationOperation()$parameters)
+    expect_identical(entry("normalization-ruv")$parameters, diaNormalizationOperation()$parameters)
     expect_identical(entry("lipid_ruv")$parameters, omicsRuvParameterNames)
     expect_identical(entry("lipid_da_contrast")$parameters, c("formula", "qvalue", "lfc", "contrast", "friendly_name", "significance_method")) # KIT-325
     # classic: the selector ruv_design
     classic <- kit129ProtParameters()
     expect_identical(pick("normalization-ruv", classic)$parameters, entry("normalization-ruv")$parameters)
     expect_identical(pick("normalization-ruv", c(classic, list(ruv_design = "groups_all_features", ruv_k_rule = "user",
-        ruv_k_seed = NULL)))$parameters, diaNormalisationOperation("declared")$parameters)
+        ruv_k_seed = NULL)))$parameters, diaNormalizationOperation("declared")$parameters)
     # DIA with limpa: the selector ruv_control_rule
     dia <- resolveDIARuvCovariatesParameters(list(), "group")
     expect_identical(pick("protein_ruv_covariates", dia)$parameters, entry("protein_ruv_covariates")$parameters)
@@ -130,7 +130,7 @@ test_that("(item 1) with the gate off the tab's requests are today's; with it on
     settings <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = 7L))
     norm_data <- new.env()
     norm_data$normalization_input_reference <- list(entity_id = "source")
-    request <- function() diaNormalisationRequest(NULL, settings, norm_data, "group")$parameters
+    request <- function() diaNormalizationRequest(NULL, settings, norm_data, "group")$parameters
     off <- withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), request())
     expect_identical(names(off), c(setdiff(names(kit129ProtParameters()), "grouping"), "grouping"))
     on <- withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), request())
@@ -156,8 +156,8 @@ test_that("(item 1) classic proteomics: the compute half runs the new design and
     source <- getDIAStateReference(manager)
     declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        today <- computeDIAReferenceNormalisation(manager, source, kit129ProtParameters())
-        new <- computeDIAReferenceNormalisation(manager, source, declared)
+        today <- computeDIAReferenceNormalization(manager, source, kit129ProtParameters())
+        new <- computeDIAReferenceNormalization(manager, source, declared)
         spec <- readDIAStateMetadata(manager, new$value$final)$data
         step <- list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, contrast = "a=grouptreated-groupcontrol",
             annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a",
@@ -258,13 +258,13 @@ test_that("(item 2) classic proteomics: the option set's None declares itself an
     source <- getDIAStateReference(manager)
     none <- c(kit129ProtParameters("skip"), list(ruv_design = "none", ruv_k_rule = NULL, ruv_k_seed = NULL))
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        today <- computeDIAReferenceNormalisation(manager, source, kit129ProtParameters("skip"))
-        new <- computeDIAReferenceNormalisation(manager, source, none)
+        today <- computeDIAReferenceNormalization(manager, source, kit129ProtParameters("skip"))
+        new <- computeDIAReferenceNormalization(manager, source, none)
         list(today = today, new = new, state = readDIAExecutionComponents(manager, new$value$final),
             normalised = readDIAExecutionComponents(manager, new$value$normalized),
             method = workflowSourceRuvDaMethod(manager, new$value$final),
             today_da = kit129ProtDa(manager, today$value$final), new_da = kit129ProtDa(manager, new$value$final),
-            refused = tryCatch(computeDIAReferenceNormalisation(manager, source, c(kit129ProtParameters(), list(ruv_design = "none",
+            refused = tryCatch(computeDIAReferenceNormalization(manager, source, c(kit129ProtParameters(), list(ruv_design = "none",
                 ruv_k_rule = "user", ruv_k_seed = NULL))), error = function(e) e))
     }))
     expect_s3_class(out$refused, "workflow_execution_invalid")
@@ -295,7 +295,7 @@ test_that("(item 2) classic proteomics: a count of 0 declares the design without
     automatic[c("auto_percentage_min", "auto_percentage_max", "separation_metric", "k_penalty_weight", "adaptive_k_penalty")] <-
         list(5, 10, "max_difference", 0.5, TRUE)
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, source, c(automatic, list(ruv_design = "groups_all_features",
+        run <- computeDIAReferenceNormalization(manager, source, c(automatic, list(ruv_design = "groups_all_features",
             ruv_k_rule = "num_sv_be", ruv_k_seed = NULL)))
         list(run = run, state = readDIAExecutionComponents(manager, run$value$final),
             normalised = readDIAExecutionComponents(manager, run$value$normalized), da = kit129ProtDa(manager, run$value$final))
@@ -314,7 +314,7 @@ test_that("(item 2) classic proteomics: the factors-in-the-model test is saved u
     source <- getDIAStateReference(manager)
     declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        new <- computeDIAReferenceNormalisation(manager, source, declared)
+        new <- computeDIAReferenceNormalization(manager, source, declared)
         first <- kit129ProtDa(manager, new$value$final)
         state <- readDIAExecutionComponents(manager, new$value$final)
         list(first = first, state = state)
@@ -406,12 +406,12 @@ test_that("(item 3) classic proteomics: the step's record names the design, the 
     source <- getDIAStateReference(manager)
     declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = 11L))
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, source, declared)
+        run <- computeDIAReferenceNormalization(manager, source, declared)
         record <- list(config = list(ruv_k = run$value$best_k), data = list(products = list(normalization_science = run$reference)))
         list(run = run, normalised = readDIAExecutionComponents(manager, run$value$normalized),
             outcomes = workflowRecordStepOutcomes(manager$.context, "ruv_corrected", "normalization-ruv", record, list()),
             today = workflowRecordStepOutcomes(manager$.context, "ruv_corrected", "normalization-ruv",
-                list(config = list(ruv_k = 1), data = list(products = list(normalization_science = computeDIAReferenceNormalisation(manager,
+                list(config = list(ruv_k = 1), data = list(products = list(normalization_science = computeDIAReferenceNormalization(manager,
                     source, kit129ProtParameters())$reference))), list()))
     }))
     n <- out$normalised
@@ -560,11 +560,11 @@ test_that("(item 5) classic proteomics: in process, by the worker's handlers and
         source <- getDIAStateReference(manager)
         kit129Quiet(withDIAStateScope(manager, function() {
             if (identical(path, "process")) {
-                run <- computeDIAReferenceNormalisation(manager, source, declared)
+                run <- computeDIAReferenceNormalization(manager, source, declared)
                 final <- run$value$final
                 da <- computeDIAReferenceDaContrast(manager, final, kit129DaStep(manager, final, contrast), "iq")$run$value
             } else {
-                worker <- computeWorkflowDiaNormalisationAction(manager, list(input_references = list(state = source), parameters = declared), "whole")
+                worker <- computeWorkflowDiaNormalizationAction(manager, list(input_references = list(state = source), parameters = declared), "whole")
                 run <- list(value = hydrateSavedWorkflowEntity(manager$.context$store, worker$reference)$value)
                 final <- run$value$final
                 handoff <- computeWorkflowDiaContrastAction(manager, list(input_references = list(state = final),
@@ -746,7 +746,7 @@ kit129ProtRunPath <- function(parameters, contrast, object = makeWorkflowCheckpo
     manager <- kit129ProtStore(object = object)
     source <- getDIAStateReference(manager)
     kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, source, parameters)
+        run <- computeDIAReferenceNormalization(manager, source, parameters)
         final <- run$value$final
         da <- computeDIAReferenceDaContrast(manager, final, kit129DaStep(manager, final, contrast), "iq")$run$value
         list(value = run$value, state = readDIAExecutionComponents(manager, final),
@@ -1190,7 +1190,7 @@ test_that("(fourth pass item 4) each omic's step writes the check on its W into 
     source <- getDIAStateReference(manager)
     declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, source, declared)
+        run <- computeDIAReferenceNormalization(manager, source, declared)
         record <- list(config = list(ruv_k = run$value$best_k), data = list(products = list(normalization_science = run$reference)))
         list(run = run, outcomes = workflowRecordStepOutcomes(manager$.context, "ruv_corrected", "normalization-ruv", record, list()))
     }))
@@ -1203,7 +1203,7 @@ test_that("(fourth pass item 4) each omic's step writes the check on its W into 
     expect_match(shown, sprintf("Largest association of an estimated unwanted factor with your groups: %.3f", association$ruv_group_association),
         fixed = TRUE)
     # today's design records nothing of the check
-    today <- kit129Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager, source, kit129ProtParameters())))
+    today <- kit129Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, source, kit129ProtParameters())))
     expect_null(today$value$ruv_result$ruv_group_association)
     expect_true(isTRUE(protNormRuvDesignResult(today$value)$legacy))
 })
@@ -1325,7 +1325,7 @@ test_that("(fifth pass item 3) classic proteomics: a supplied list on the run pa
     protected <- object
     protected@args[[QC_PROTECTED_ARGS_KEY]] <- listed # KIT-312: the state the filters left
     manager <- kit129ProtStore(object = protected)
-    warned <- kit129UnmatchedWarning(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager,
+    warned <- kit129UnmatchedWarning(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager,
         getDIAStateReference(manager), declared)))
     expect_identical(warned[c("matched", "listed", "unmatched")], list(matched = length(listed) - 1L, listed = length(listed),
         unmatched = "NOT_A_PROTEIN"))
@@ -1570,8 +1570,8 @@ test_that("(KIT-312 T6) classic proteomics journey with protected filter steps: 
         finishDIAReferenceProteinStep(workflow, replicate, publish = FALSE)
         parameters <- c(kit129ProtParameters(), list(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = 11L,
             ruv_control_ids = listed))
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     }))
     record <- buildWorkflowAnalysisRecord(manager)
@@ -1610,8 +1610,8 @@ test_that("(KIT-312 T6b) classic proteomics: a record without the marker replays
             ruv_control_ids = listed)) else kit129ProtParameters()
         # what 0.9.1 did: the controls stay in the tables the DA tests
         final <- withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"), kit129Quiet(withDIAStateScope(manager, function() {
-            run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-            commit <- diaNormalisationCommit(manager, parameters, run)
+            run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+            commit <- diaNormalizationCommit(manager, parameters, run)
             commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
             run$value
         })))
@@ -1642,8 +1642,8 @@ test_that("(sixth pass items 4 to 6) classic proteomics: the record and the stud
         setDIAStepProvenance(manager, "design_builder")
         manager$saveState("protein_replicate_filtered", object, list(), "fixture")
         run <- kit129Quiet(withDIAStateScope(manager, function() {
-            run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-            commit <- diaNormalisationCommit(manager, parameters, run)
+            run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+            commit <- diaNormalizationCommit(manager, parameters, run)
             commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
             run
         }))
@@ -1698,7 +1698,7 @@ test_that("(sixth pass items 4 to 6) classic proteomics: the record and the stud
     legacy_step <- Filter(function(step) identical(step$operation, "normalization-ruv"), legacy_record$steps)[[1L]]
     expect_false(any(RUV_DESIGN_RECORD_FIELDS %in% names(legacy_step$outcomes)))
     recorded_names <- vapply(legacy_step$parameters, function(p) p$name, "")
-    expect_true(all(diaNormalisationOperation()$parameters %in% recorded_names))
+    expect_true(all(diaNormalizationOperation()$parameters %in% recorded_names))
     expect_false(any(setdiff(RUV_DESIGN_REQUEST_PARAMETERS, "ruv_k") %in% recorded_names))
     expect_null(workflowRuvDesignSummary(legacy_record))
     expect_identical(workflowRuvDesignStudyLines(legacy_record), character())
@@ -1833,8 +1833,8 @@ test_that("(KIT-313 T6b) classic proteomics and DIA: a record without the first-
         manager
     }
     normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run$value
     }))
@@ -1911,8 +1911,8 @@ test_that("(KIT-313 T3, table A to B) classic proteomics and DIA: a record under
         manager
     }
     normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run$value
     }))
@@ -2065,8 +2065,8 @@ test_that("(KIT-313 T5) classic proteomics and DIA: another design gains no fiel
     manager$saveState("protein_replicate_filtered", object, list(), "fixture")
     parameters <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
     classes <- kit313WarningClasses(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     }))
     expect_false(any(c("ruv_factors_follow_groups_warning", "ruv_warning") %in% classes))
@@ -2153,15 +2153,15 @@ test_that("(sixth pass items 4 and 5) DIA with limpa: the record carries the dec
 })
 
 # Seventh pass items 2 and 3: the proteomics integration input (KIT-061) of a new design's run, committed as the tab commits
-# it (`diaNormalisationCommit`) and written by the Summary's writer (`protSummaryIntegrationWrite`), read back by the contract.
+# it (`diaNormalizationCommit`) and written by the Summary's writer (`protSummaryIntegrationWrite`), read back by the contract.
 kit129IntegrationInput <- function(parameters, env = parent.frame()) {
     manager <- kit129ProtStore(env)
     manager$setWorkflowType("DIA")
     root <- withr::local_tempdir(.local_envir = env)
     path <- file.path(root, "integration", "proteomics", INTEGRATION_INPUT_MANIFEST)
     out <- kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         list(run = run, commit = commit, normalised = readDIAExecutionComponents(manager, run$value$normalized))
     }))
@@ -2230,8 +2230,8 @@ test_that("(seventh pass item 3) classic proteomics: the integration input names
     manager <- kit129ProtStore()
     manager$setWorkflowType("DIA")
     kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), kit129ProtParameters())
-        commit <- diaNormalisationCommit(manager, kit129ProtParameters(), run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), kit129ProtParameters())
+        commit <- diaNormalizationCommit(manager, kit129ProtParameters(), run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     }))
     write_manifest <- function(dir) {
@@ -2266,8 +2266,8 @@ test_that("(KIT-314 N-12) classic proteomics: the record of groups_all_features_
     setDIAStepProvenance(manager, "design_builder")
     manager$saveState("protein_replicate_filtered", object, list(), "fixture")
     value <- kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run$value
     }))
@@ -2302,7 +2302,7 @@ test_that("(VAL-1257) proteomics: the count beside a typed k does not see pooled
     source <- getDIAStateReference(manager)
     seen <- kit129CountSeen()
     declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
-    kit129Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager, source, declared)))
+    kit129Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, source, declared)))
     expect_length(seen$calls, 1L)
     expect_setequal(seen$calls[[1L]]$samples, setdiff(object@design_matrix$Run, pooled))
     expect_length(seen$calls[[1L]]$groups, 10L)
@@ -2390,8 +2390,8 @@ test_that("(VAL-1257 R1, R2) proteomics: pooled samples change neither a refused
         as.character(object@design_matrix$tech_rep_group))
     parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
     normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run$value
     }))
@@ -2613,7 +2613,7 @@ test_that("(VAL-1257 R5) classic proteomics, batch in the model: a batch of pool
     parameters <- c(kit129ProtParameters("skip", NULL), list(ruv_design = "batch_in_model", ruv_batch_column = "batch",
         ruv_k_rule = "user", ruv_k_seed = 1L))
     expect_no_error(kit129Quiet(withDIAStateScope(manager, function()
-        computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters))))
+        computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters))))
 })
 
 # VAL-1257 (third audit M1): pooled runs marked together as technical replicates of one pooled sample declare no

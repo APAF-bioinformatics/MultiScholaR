@@ -546,7 +546,7 @@ OMIC_IMPORT_NO_SAMPLE_TEXT <- "No sample column is ticked. Tick at least one sam
 
 # KIT-385 (DRAFT): the line under the finished-import boxes (all omics); the owner sets the final wording.
 OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
-    "After the import, the next step is Design.",
+    "After the import, the next step is the Design tab.",
     "You import the data once; each later step has its own button."
 )
 

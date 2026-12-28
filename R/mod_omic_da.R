@@ -434,6 +434,8 @@ omicDaVolcanoPageFrame <- function(page) {
 #' Glimma's "Save All" first asks with `confirm()`. A frame without `allow-modals` (`omicDaVolcanoPageFrame`) shows no
 #' question and answers "no", so nothing was saved. In such a frame the script answers that one question "yes"; the
 #' frame's sandbox stays as it is. A frame without a sandbox asks as before.
+#' Glimma's "Save Data" and "Save Plot" menus open to the right of their button and were cut off at the frame's edge in a
+#' narrow window. An opened menu is moved sideways until it is inside the frame.
 #' @param page The page's HTML.
 #' @return The HTML with the script before `</body>`, or at the end when there is none.
 #' @noRd
@@ -463,6 +465,13 @@ daVolcanoPageDocument <- function(page) {
         " if (sandbox && sandbox.indexOf('modals') < 0) { var ask = window.confirm;",
         " window.confirm = function(text) {",
         " return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }",
+        " function place() { var open = document.querySelectorAll('.dropdown-content.show');",
+        " Array.prototype.forEach.call(open, function(menu) { menu.style.transform = '';",
+        " var box = menu.getBoundingClientRect(), width = document.documentElement.clientWidth;",
+        " var shift = Math.max(Math.min(0, width - box.right), -box.left);",
+        " if (shift) menu.style.transform = 'translateX(' + shift + 'px)'; }); }",
+        " document.addEventListener('click', function() { setTimeout(place, 0); }, true);",
+        " window.addEventListener('resize', place);",
         " })();</script>")
     found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
     at <- found[[length(found)]]
@@ -1084,6 +1093,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     }
     tab$da_results_list <- results
     tab$analysis_complete <- TRUE
+    omicResultsChanged(workflowData)
     setDaRunState(tab, "shown", shown)
     setDaRunState(tab, "refusal", NULL)
     status <- workflowData$tab_status

@@ -60,10 +60,10 @@ test_that("MCI-021.2 ITSD matrix serializes regex, manual, absent, and invalid I
 
   expect_false(any(grepl("^IS_", module_ci_lipid_norm_feature_ids(regex_norm, "LCMS_Pos"))))
   expect_false(any(grepl("^IS_", module_ci_lipid_norm_feature_ids(regex_norm, "GCMS"))))
-  expect_true(isTRUE(regex_norm@args$ITSDNormalisation$applied))
-  expect_identical(regex_norm@args$ITSDNormalisation$itsd_aggregation, "median")
-  expect_identical(regex_norm@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 2L)
-  expect_identical(regex_norm@args$ITSDNormalisation$itsd_counts_per_assay$GCMS, 2L)
+  expect_true(isTRUE(regex_norm@args$ITSDNormalization$applied))
+  expect_identical(regex_norm@args$ITSDNormalization$itsd_aggregation, "median")
+  expect_identical(regex_norm@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 2L)
+  expect_identical(regex_norm@args$ITSDNormalization$itsd_counts_per_assay$GCMS, 2L)
 
   manual_ids <- lapply(object@lipid_data, function(assay) {
     c("IS_A", "IS_B")
@@ -74,8 +74,8 @@ test_that("MCI-021.2 ITSD matrix serializes regex, manual, absent, and invalid I
     itsd_feature_ids = manual_ids,
     itsd_aggregation = "mean"
   )))
-  expect_identical(manual_norm@args$ITSDNormalisation$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
-  expect_identical(manual_norm@args$ITSDNormalisation$itsd_counts_per_assay$GCMS, 2L)
+  expect_identical(manual_norm@args$ITSDNormalization$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
+  expect_identical(manual_norm@args$ITSDNormalization$itsd_counts_per_assay$GCMS, 2L)
 
   manual_indices <- lapply(object@lipid_data, function(assay) {
     match(c("IS_A", "IS_B"), assay$lipid_id)
@@ -98,7 +98,7 @@ test_that("MCI-021.2 ITSD matrix serializes regex, manual, absent, and invalid I
   expect_true(itsd_pipeline$result)
   expect_true(isSavedWorkflowReference(norm_data$post_itsd_obj)) # KIT-075: the state's reference
   expect_true("lipid_itsd_norm" %in% workflow$state_manager$getHistory())
-  expect_identical(module_ci_lipid_norm_state(workflow, norm_data$post_itsd_obj)@args$ITSDNormalisation$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
+  expect_identical(module_ci_lipid_norm_state(workflow, norm_data$post_itsd_obj)@args$ITSDNormalization$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
 
   no_itsd <- module_ci_lipid_norm_object(layout = "gc", include_itsd = FALSE, positive_only = TRUE)
   no_itsd_warnings <- character()
@@ -303,7 +303,7 @@ test_that("MCI-021.5 session export matrix preserves lipidomics, RUV, ITSD, and 
   expect_identical(session_data$ruv_mode, "automatic")
   expect_true(isTRUE(session_data$itsd_applied))
   expect_identical(session_data$itsd_aggregation, "median")
-  expect_identical(session_data$current_s4_object@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 2L)
+  expect_identical(session_data$current_s4_object@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 2L)
   expect_identical(session_data$current_s4_object@args$ruv_number_k$LCMS_Pos, 1L)
   expect_identical(session_data$ruv_optimization_results$LCMS_Pos$best_k, 1L)
   expect_equal(session_data$feature_counts$LCMS_Pos$features, nrow(session_data$current_s4_object@lipid_data$LCMS_Pos))
