@@ -43,6 +43,12 @@ integrationRecordTexts <- function() {
         report_intro = paste("This report was written by MultiScholaR from the integration's analysis record. Every value",
             "below is read from the record."),
         section_methods = "Methods (draft)",
+        # Record tab (DRAFT, the owner sets the final wording).
+        report_button = "Download the report",
+        copy_button = "Copy the methods text",
+        copy_done = "The methods text is copied.",
+        copy_failed = "The text could not be copied. Select it above and copy it.",
+        record_outdated = "The analysis changed after the record was saved. Save the record again.",
         methods_draft_note = paste("A draft for the methods section, written from the record: check the wording before",
             "using it."),
         section_inputs = "Data sets combined",

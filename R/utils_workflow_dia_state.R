@@ -1609,7 +1609,7 @@ buildProtDesignStateCheckpoint <- function(
   # builder's own design has both).
   absent <- setdiff(c("group", "replicates"), names(workflowData$design_matrix))
   if (length(absent)) {
-    rlang::abort(sprintf(paste("Invalid proteomics design import: design_matrix.tab has no column named %s. Add it, or",
+    rlang::abort(sprintf(paste("Invalid proteomics design import: the design file has no column named %s. Add it, or",
       "save the design again in MultiScholaR and import that folder."), paste(absent, collapse = " or ")),
       class = "omics_design_refused")
   }

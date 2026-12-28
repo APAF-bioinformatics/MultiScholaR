@@ -251,7 +251,7 @@ test_that("metabolomics: a run's comparisons are the design's; a changed list is
 })
 
 # A proteomics DA of groups A, B and C, run by the analysis itself.
-uxlProteomicsRun <- function(formula, env = parent.frame()) {
+uxlProteomicsRun <- function(formula, env = parent.frame(), listed = TRUE) {
     root <- withr::local_tempdir(.local_envir = env)
     paths <- lapply(stats::setNames(nm = c("source_dir", "da_output_dir", "publication_graphs_dir")),
         function(name) file.path(root, name))
@@ -276,14 +276,14 @@ uxlProteomicsRun <- function(formula, env = parent.frame()) {
     manager$saveState("correlation_filtered", object, list(), "fixture")
     contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"),
         full_format = c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"), stringsAsFactors = FALSE)
-    workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
+    workflow <- list2env(list(state_manager = manager, contrasts_tbl = if (listed) contrasts, tab_status = list(),
         config_list = list()))
     withDIAStateScope(manager, function() {
         data <- new.env(parent = emptyenv())
         data$current_s4_object <- getDIAStateReference(manager)
-        data$contrasts_available <- contrasts$contrasts
+        data$contrasts_available <- c(contrasts$contrasts, if (!listed) "groupC-groupB")
         suppressWarnings(suppressMessages(runDIAReferenceDaAnalysis(list(formula_string = formula,
-            da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), data, workflow, paths, contrasts = contrasts,
+            da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), data, workflow, paths, contrasts = if (listed) contrasts,
             publish = FALSE)))
     })
     list(manager = manager, contrasts = contrasts)
@@ -302,6 +302,29 @@ test_that("proteomics: a comparison the run could not estimate is no change; rem
     removed <- run$contrasts[1L, ]
     expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
         list(state_manager = run$manager, contrasts_tbl = removed)))
+})
+
+test_that("proteomics: a run without comparisons that left a pair out is not called one whose comparisons were removed", {
+    run <- uxlProteomicsRun("~ 0 + group + batch", listed = FALSE)
+    analysed <- workflowDaComparisons(list(state_manager = run$manager))
+    expect_null(analysed$chosen_by)
+    expect_false(omicDaComparisonsChanged(list(analysis_complete = TRUE),
+        list(state_manager = run$manager, contrasts_tbl = NULL)))
+})
+
+# An earlier version's run of a design without comparisons stores every pair and no mark: after its session is opened
+# nothing was removed. "Removed" is said of a run made here with comparisons.
+test_that("proteomics: a stored run without a mark is never said to have had its comparisons removed", {
+    run <- uxlProteomicsRun("~ 0 + group")
+    bus <- list(state_manager = run$manager, contrasts_tbl = NULL)
+    loaded <- list(analysis_complete = TRUE, da_results_list = list(run = "loaded"))
+    expect_false(omicDaComparisonsChanged(loaded, bus))
+    seen <- new.env()
+    completeDIADaDisplay(seen, list2env(list(contrasts_tbl = run$contrasts, tab_status = list())), list(run = "here"))
+    expect_true(omicDaComparisonsChanged(as.list(seen), bus))
+    # another result on the page since, as a session load puts there
+    seen$da_results_list <- list(run = "loaded")
+    expect_false(omicDaComparisonsChanged(as.list(seen), bus))
 })
 
 # Audit of e95b2e2c: after a second run the heading goes, although analysis_complete stays TRUE.

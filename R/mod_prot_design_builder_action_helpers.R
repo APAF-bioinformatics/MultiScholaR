@@ -15,8 +15,8 @@ applyProtDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor
     selected <- which(designMatrix$Run %in% selectedRuns)
     replicateNumbers <- resolveOmicsDesignReplicateNumbers(designMatrix, selected, selectedRuns, replicateStart,
         replicateFromNames, consecutive)
-    designMatrix$factor1[selected] <- factor1Selection
-    designMatrix$factor2[selected] <- factor2Selection
+    designMatrix$factor1[selected] <- factor1Selection %||% NA_character_
+    designMatrix$factor2[selected] <- factor2Selection %||% NA_character_
     designMatrix$factor3[selected] <- if (!is.null(factor3Selection) && factor3Selection != "") {
         factor3Selection
     } else {

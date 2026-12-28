@@ -198,6 +198,15 @@ omicEnrichSettingsColumn <- function(ns, config) {
       shiny::br(),
       shiny::br(),
 
+      shiny::downloadButton(
+        ns("download_all_comparisons"),
+        "Download all comparisons (.zip)",
+        width = "100%"
+      ),
+
+      shiny::br(),
+      shiny::br(),
+
       # Status display
       shiny::h5("Analysis Status"),
       shiny::verbatimTextOutput(ns("enrichment_status")),
@@ -298,8 +307,10 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%")
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(
+                    plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%")
+                  )
                 ),
                 shiny::br()
               )
@@ -366,8 +377,10 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%")
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(
+                    plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%")
+                  )
                 ),
                 shiny::br()
               )
@@ -560,8 +573,11 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     workflowData$state_update_trigger
     omicEnrichResultsStale(tab, workflowData, config)
   })
-  shiny::observe(tryCatch(shinyjs::toggleState(id = "download_enrichment_results", condition = !stale()),
-    error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
+  shiny::observe(tryCatch({
+    current <- !stale()
+    shinyjs::toggleState(id = "download_enrichment_results", condition = current)
+    shinyjs::toggleState(id = "download_all_comparisons", condition = current)
+  }, error = function(e) logger::log_warn(paste("The download buttons could not be changed:", conditionMessage(e)))))
   # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
   # G3-41: what the status says of a run that did not finish, until the next Run.
@@ -576,6 +592,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
     function() omicEnrichRecordedFastaGeneNames(workflowData, config),
+    comparisonsNote = function() omicEnrichLeftOutText(workflowData$contrasts_tbl, tab$da_results_data),
     function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
     function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
@@ -601,39 +618,87 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   registerOmicEnrichResultOutputs(output, input, tab, workflowData, config, unused)
   # KIT-167: the 2 x 2 counts, the unmapped download and the taxon pre-fill, only when the group offers the choice.
   if (!is.null(config$id_column$mapped)) registerReferenceMappingEnrichOutputs(input, output, session, workflowData)
+  # Both downloads refuse results that are not current or not saved.
+  refuse_download <- function() {
+    # KIT-449 (K449P-04): checked at the click, shown, then refused.
+    if (omicEnrichResultsStale(tab, workflowData, config)) {
+      omicEnrichRememberNotice(session,
+        shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL))
+      stop(omicEnrichResultsNotCurrentNotice())
+    }
+    # A run that was not saved leaves its results on the tab; they are never paired with another run's settings.
+    if (!isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results))) {
+      shiny::showNotification(omicEnrichUnsavedRunText(), type = "warning", duration = 10)
+      stop(omicEnrichUnsavedRunText())
+    }
+  }
+  # One comparison's archive: `results` is `list(gprofiler, clusterprofiler, stringdb)`.
+  write_archive <- function(file, contrast, results, ...) {
+    used <- ran()
+    writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = contrast,
+      significanceRule = used$significance_rule %||% "qvalue",
+      # Without a run an empty organism box leaves the method unnamed; the download is still written.
+      methodInfo = run_method(used) %||% tryCatch(method(), shiny.silent.error = function(e) list()), organismTaxid = used$organism_taxid %||% input$organism_taxid,
+      upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
+      qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = results$gprofiler,
+      clusterprofilerResults = results$clusterprofiler, stringdbResults = results$stringdb,
+      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
+      coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
+      fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
+      correctionMethod = used$correction_method %||% input$correction_method, # G3-37
+      notRunNote = if (!isTRUE(tab$analysis_complete)) {
+        omicEnrichNotRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
+          omicEnrichHeldWay(workflowData))
+      }, ...)
+  }
   output$download_enrichment_results <- shiny::downloadHandler(
     filename = function() buildProtEnrichResultsDownloadFilename(input$selected_contrast),
     content = function(file) {
-      # KIT-449 (K449P-04): checked at the click, shown, then refused.
-      if (omicEnrichResultsStale(tab, workflowData, config)) {
-        omicEnrichRememberNotice(session,
-          shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL))
-        stop(omicEnrichResultsNotCurrentNotice())
-      }
-      # A run that was not saved leaves its results on the tab; they are never paired with another run's settings.
-      if (!isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results))) {
-        shiny::showNotification(omicEnrichUnsavedRunText(), type = "warning", duration = 10)
-        stop(omicEnrichUnsavedRunText())
-      }
-      used <- ran()
-      writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
-        significanceRule = used$significance_rule %||% "qvalue",
-        # Without a run an empty organism box leaves the method unnamed; the download is still written.
-        methodInfo = run_method(used) %||% tryCatch(method(), shiny.silent.error = function(e) list()), organismTaxid = used$organism_taxid %||% input$organism_taxid,
-        upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
-        qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
-        clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
-        notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
-        coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
-        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
-        correctionMethod = used$correction_method %||% input$correction_method, # G3-37
-        notRunNote = if (!isTRUE(tab$analysis_complete)) {
-          omicEnrichNotRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
-            omicEnrichHeldWay(workflowData))
-        })
+      refuse_download()
+      write_archive(file, input$selected_contrast, list(gprofiler = tab$gprofiler_results,
+        clusterprofiler = tab$clusterprofiler_results, stringdb = tab$stringdb_results))
+    })
+
+  output$download_all_comparisons <- shiny::downloadHandler(
+    filename = function() buildProtEnrichResultsDownloadFilename("all_comparisons"),
+    content = function(file) {
+      refuse_download()
+      made_with <- tab$da_results_data$contrasts
+      comparisons <- as.character(made_with$friendly_names)
+      # Without a differential analysis there is no comparison: the zip holds the summary that says so.
+      if (!length(comparisons)) return(write_archive(file, "none", list()))
+      writeOmicEnrichAllComparisons(file, comparisons, tab$all_enrichment_results, made_with, write_archive)
     })
 
   tab
+}
+
+#' One zip with a folder per comparison, each holding what the download of that comparison holds.
+#' @param file The zip to write.
+#' @param comparisons The comparisons' names as the selector shows them.
+#' @param all_results The run's results by comparison (`tab$all_enrichment_results`).
+#' @param contrasts_tbl The contrasts table (`resolveProtEnrichContrastsTable`).
+#' @param write_archive `function(file, contrast, results, zipFn, tempDir)` writing one comparison's files.
+#' @noRd
+writeOmicEnrichAllComparisons <- function(file, comparisons, all_results, contrasts_tbl, write_archive) {
+  root <- tempfile("enrichment_all_")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  folders <- make.unique(gsub("[^A-Za-z0-9_.-]", "_", comparisons), sep = "_")
+  for (i in seq_along(comparisons)) {
+    folder <- file.path(root, folders[[i]])
+    scratch <- tempfile("enrichment_one_")
+    dir.create(folder)
+    dir.create(scratch)
+    shown <- resolveProtEnrichSelectedContrastResults(comparisons[[i]], all_results, contrasts_tbl)
+    results <- if (shown$found) list(gprofiler = shown$gprofilerResults, clusterprofiler = shown$clusterprofilerResults,
+      stringdb = shown$stringdbResults) else list()
+    # The files are copied into the comparison's folder instead of being zipped on their own.
+    write_archive(folder, comparisons[[i]], results, tempDir = scratch,
+      zipFn = function(zipfile, files, flags) file.copy(files, zipfile))
+    unlink(scratch, recursive = TRUE)
+  }
+  zip::zipr(zipfile = file, files = file.path(root, folders))
 }
 
 #' KIT-432 (plan 2c): the annotated share of each comparison as the run's step recorded it (`enrichment_coverage_share`
@@ -704,7 +769,8 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     shiny::req(tab$all_enrichment_results)
     cat(sprintf("*** CONTRAST CHANGED: User selected '%s' ***\n", input$selected_contrast))
     shown <- resolveProtEnrichSelectedContrastResults(input$selected_contrast, tab$all_enrichment_results,
-      resolveProtEnrichContrastsTable(workflowData))
+      # The names are looked up in the comparisons the results were made with, not in those saved on Design since.
+      shiny::isolate(tab$da_results_data)$contrasts %||% resolveProtEnrichContrastsTable(workflowData))
     showOmicEnrichContrast(tab, shown)
   })
 }
@@ -970,7 +1036,8 @@ omicEnrichOrganismChangedNotice <- function() {
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
                                             stale = function() FALSE, runMethod = function(used) NULL,
                                             unfinished = function() NULL, fastaGeneNames = function() NULL,
-                                            earlierRun = function() NULL, noDa = function() NULL) {
+                                            earlierRun = function() NULL, noDa = function() NULL,
+                                            comparisonsNote = function() NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
@@ -1001,10 +1068,37 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
         !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
       text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")
     }
+    text <- paste(c(comparisonsNote(), text), collapse = "\n\n")
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
+}
+
+#' DRAFT wording: the comparisons saved on Design that enrichment leaves out, and why: the model could not test them, or
+#' they were saved after the differential analysis. Enrichment runs on the comparisons that analysis tested.
+#' @param saved The contrasts table saved on Design, or NULL. @param manifest The differential analysis' manifest.
+#' @return One line for each comparison left out, or NULL.
+#' @noRd
+omicEnrichLeftOutText <- function(saved, manifest) {
+  tested <- manifest$contrasts
+  if (!is.data.frame(tested) || !is.data.frame(saved) || !nrow(saved)) return(NULL)
+  saved <- normaliseProtDaContrastsTable(saved)
+  left <- saved[!saved$contrasts %in% tested$contrasts, , drop = FALSE]
+  if (!nrow(left)) return(NULL)
+  # in the model's record of an accepted manifest, at the top of one not yet accepted
+  refused <- c(manifest$not_estimable, manifest$model$not_estimable)
+  reasons <- stats::setNames(vapply(refused, function(item) as.character(item$reason), ""),
+    vapply(refused, function(item) as.character(item$comparison), ""))
+  lines <- vapply(as.character(left$friendly_names), function(name) {
+    if (name %in% names(reasons)) {
+      sprintf("Not included: %s. The model cannot test it: %s.", name, reasons[[name]])
+    } else {
+      sprintf(paste("Not included: %s. It has not been analysed yet: press 'Run DA Analysis' on the Differential",
+        "Expression tab to include it."), name)
+    }
+  }, "")
+  paste(lines, collapse = "\n")
 }
 
 #' DRAFT wording: a download asked for while the results on the tab are of a run that was not saved.

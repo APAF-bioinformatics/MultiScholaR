@@ -924,11 +924,17 @@ diaDaStatusText <- function(contrasts) paste("[OK] Analysis Complete\n",
 completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
+    # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
+    # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
+    da_data$listed_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl)) manifest
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"
     status$enrichment_analysis <- "pending"
     workflow$tab_status <- status
+    # The enrichment of the earlier differential analysis no longer describes this one: study_parameters.txt leaves it out.
+    workflow$enrichment_ui_params <- NULL
+    workflow$enrichment_organism_filter <- NULL
     # G1-14: a session that holds no state from before normalisation writes its results without those columns
     if (inherits(workflow$state_manager, "DIAStateAdapter") && is.null(protDaStateBeforeNormalisation(workflow$state_manager)))
         noticeProtDaBeforeReason(PROT_DA_NO_BEFORE_REASON)
