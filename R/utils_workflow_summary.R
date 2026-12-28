@@ -449,9 +449,25 @@ workflowSummaryInputNotRemovedText <- function(folder) {
         "this save did not write it: delete that folder, or save again once it can be removed."), folder)
 }
 
+#' G1-42: whether this session never held a normalised table, as the Summary's refusal says it. A session whose analysis
+#' was started again may have held one, so it is not counted.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowSummaryNeverNormalised <- function(workflowData, omicType) {
+    if (isTRUE(shiny::isolate(workflowData$analysis_restart) > 0L)) return(FALSE)
+    texts <- omicNormGuardTexts()
+    tryCatch({
+        assertWorkflowSummaryHeadFinal(workflowData, omicType)
+        FALSE
+    }, error = function(e) conditionMessage(e) %in% c(texts$summary_none, texts$summary_prot_none))
+}
+
 #' Save the workflow's parameters: first the omic's earlier integration input is removed (KIT-228: one removal for every
 #' way the Save can end without a new input, so the integration cannot import an input this Save did not write; a removal
-#' that fails is named and the Save goes on), then the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`),
+#' that fails is named and the Save goes on; G1-42: a session that never held a normalised table saves and removes
+#' nothing), then the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`),
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
@@ -522,6 +538,14 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # Also a Save pressed again while the runner retries a failed publication (VAL-393, audit C01 and C02): the runner
         # reports a retry for ANY step of the omic with a publication pending, and a resumed request can be dropped as
         # superseded, so the input is removed here as on every Save; the retry path says so (below).
+        # G1-42: except where there is nothing newer than the earlier file, because this session never held a table.
+        if (!is.null(inputFolder) && dir.exists(inputFolder) && workflowSummaryNeverNormalised(workflowData, omicType)) {
+            text <- paste("Nothing was saved: this session holds no normalised table. Load your exported session, or run",
+                "the analysis again. The earlier file for the integration was left as it is.")
+            notify(text, "error", NULL)
+            failed(simpleError(text))
+            return(invisible(NULL))
+        }
         if (!is.null(inputFolder)) {
             earlier <- dir.exists(inputFolder)
             tryCatch(removeOmicIntegrationInput(earlierDir, omicType),
