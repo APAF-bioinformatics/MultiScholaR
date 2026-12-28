@@ -828,7 +828,7 @@ S.n = async () => {
   if (long) {
     const two = ({ dia: 'd', lipid: 'l', metab: 'm', trx: 'r', tmt: 't', lfq: 'q', limpa: 'p' }[KEY] || 'x') + { groups: 'g', far: 'f', len30: 'a', len97: 'b', len105: 'c', len112: 'e', len97twice: 'h' }[name]; // a folder of its own for each case
     TWICE = name === 'len97twice';
-    const lead = WIN ? `D:/${two}/` : path.join(L.WORK, `${two}/`); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, long - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
+    const lead = WIN ? `D:/${two}/` : path.join(L.WORK, `${two}/`); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.padEnd(200, 'x').slice(0, long - lead.length - label.length - 1).replace(/ $/, 'x'); BASE = path.join(PROJECTS, label);
     if (name === 'groups' || name === 'far') GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
   }
   log('project folder', BASE, String(BASE.length));

@@ -14,7 +14,8 @@
     "n-dia-len112.off"
    ],
    [
-    "n-dia-len97twice.off"
+    "n-dia-len97twice.off",
+    "n-dia-len30.off"
    ],
    "end"
   ],
@@ -30,6 +31,9 @@
    [
     "n-lipid-len112.off",
     "n-lipid-far.off"
+   ],
+   [
+    "n-lipid-len30.off"
    ],
    "end"
   ],
