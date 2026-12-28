@@ -1,0 +1,34 @@
+{
+ "requested_by": "test corrections lane: after merging ux-fix2-merged-1225 into ux-fix2-test-ruv-panel-1228; RUV section on",
+ "label": "testcorr B: merged e69c8b7a, the files of the new-data body and omics-session",
+ "package_commit": "277f7b436bd8063c9602cf19dabfb0b4b4b4f12b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-copy-set-aside.R",
+  "test-e2e-ux-fix2-session-newdata-dia.R",
+  "test-e2e-ux-fix2-session-newdata-lfq.R",
+  "test-e2e-ux-fix2-session-newdata-limpa.R",
+  "test-e2e-ux-fix2-session-newdata-lipid.R",
+  "test-e2e-ux-fix2-session-newdata-metab.R",
+  "test-e2e-ux-fix2-session-newdata-rna.R",
+  "test-e2e-ux-fix2-session-newdata-tmt-batch.R",
+  "test-e2e-ux-fix2-session-newdata-tmt.R",
+  "test-e2e-ux-fix2-session-refresh-omics.R",
+  "test-ux-fix2-omics-session-e2e.R"
+ ],
+ "shards": 11,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
