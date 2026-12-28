@@ -893,7 +893,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Protein Filtering Summary
-    output_lines <- c(output_lines, studyParameterProteinCountLines(studyParameterAnalysedProteins(manager), analysis_record))
+    output_lines <- c(output_lines, studyParameterProteinCountLines(studyParameterAnalysedProteins(manager, analysis_record), analysis_record))
 
     # Add configuration parameters (now includes S4 parameters)
     config_lines <- c(

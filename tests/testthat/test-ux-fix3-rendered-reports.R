@@ -665,7 +665,7 @@ for (kind in c("dia", "limpa", "lfq", "tmt")) local({
 
 # A RUV design that ran: the last RUV step and the model of the differential analysis, as the record holds them, beside
 # a study_parameters.txt that still holds an earlier run's sentence.
-ux3_design_run <- function(kind, k, design = "groups_all_features", rule = "num_sv_be", da = TRUE, count = FALSE) {
+ux3_design_run <- function(kind, k, design = "groups_all_features", rule = "num_sv_be", da = TRUE, count = FALSE, tested = NULL) {
     batch <- design %in% c("batch_in_model", "groups_all_features_batch")
     trx <- identical(kind, "trx")
     lipid <- kind %in% c("lipid", "metab")
@@ -688,7 +688,8 @@ ux3_design_run <- function(kind, k, design = "groups_all_features", rule = "num_
         tested_matrix = if (k > 0L) "uncorrected" else "normalised"))
     study <- function(...) c(ux3_study(...), "", "Unwanted variation (RUV):", "-------------------------",
         "* Methods text: Stale sentence of an earlier run.",
-        if (count) c("", "Protein Filtering Summary:", "--------------------------", "* Proteins after RUV filtering: 321"))
+        if (count) c("", "Protein Filtering Summary:", "--------------------------", "* Proteins after RUV filtering: 321",
+            if (!is.null(tested)) paste("* Final proteins for DE analysis:", tested)))
     paste(ux3_render(kind, "all", steps = steps, model = model, study = study, rich = lipid, da = da), collapse = " ")
 }
 
@@ -720,6 +721,17 @@ test_that("each report tells a RUV design that found no factor from one that was
             expect_match(two, "uncorrected abundance matrix", fixed = TRUE, info = kind)
             expect_match(two, "group + W1 + W2", fixed = TRUE, info = kind)
         }
+    }
+})
+
+test_that("with factors in the model the RUV sentence gives the number tested, not the number after RUV", {
+    for (kind in c("dia", "lfq", "tmt")) {
+        text <- ux3_design_run(kind, 2L, count = TRUE, tested = 389L)
+        expect_match(text, "389 proteins remained for differential abundance analysis. Their uncorrected values were tested",
+            fixed = TRUE, info = kind)
+        expect_no_match(text, "321 proteins remained", info = kind)
+        # the number tested is not known: no count is given
+        expect_no_match(ux3_design_run(kind, 2L, count = TRUE), "remained for differential abundance analysis", info = kind)
     }
 })
 
