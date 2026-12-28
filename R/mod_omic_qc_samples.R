@@ -37,7 +37,7 @@ mod_omic_qc_samples_ui <- function(id, config) {
             DT::DTOutput(ns("sample_table")),
             shiny::br(),
             shiny::div(id = ns("heatmap_box"), style = "display: none;", shinyjqui::jqui_resizable(
-                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")),
+                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%"))),
             details = shiny::verbatimTextOutput(ns("sample_results"))))))
 }
 
