@@ -27,7 +27,8 @@
 #' The word each step state carries, so that no state is told by colour alone.
 #' @noRd
 omicStepWords <- function() {
-    c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date")
+    c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
+        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish")
 }
 
 #' The state of each step, from the saved tab statuses only, so that it goes back when they do (undo, new import).
@@ -249,7 +250,8 @@ omicNextStepTexts <- function() {
         session_summary.ready = say("Next, step 1 of 3: press {button}."),
         session_summary.collect = say("Next, step 2 of 3: press {button}."),
         session_summary.report = say("Next, step 3 of 3: press {button}."),
-        session_summary.done = say("Finished. To combine this analysis with another omic, open Integration."),
+        session_summary.done = say(paste("Finished. Your results are in {folder}. To combine this analysis with another",
+            "omic, open Integration.")),
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
         session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
             "the analysis settings.")),
@@ -568,6 +570,17 @@ omicPageOptional <- function(omic) {
 # The page frame, the action bar and the result card.
 # ------------------------------------------------------------------------------------------------
 
+#' The words of the steps inside a page (quality control), for the page script to write into their tabs. Draw it, from
+#' a `uiOutput` if the states change, inside the `div.omic-substeps` that holds the tabset.
+#' @param states A data frame or list of lists: `value` (the tab's value), `state` (a name of `omicStepWords()`) and, to
+#'   number on across groups of tabs, `n`.
+#' @noRd
+omicSubStepsUi <- function(states) {
+    states <- as.data.frame(states)
+    states$word <- unname(omicStepWords()[states$state])
+    shiny::tags$span(hidden = NA, `data-steps` = as.character(jsonlite::toJSON(states)))
+}
+
 #' Where the user is, and the next line with its "go to" button (`<id>-next_go`). The step states travel as the
 #' `data-steps` attribute, for the page script to write into the tabs; pages are never locked.
 #' @param ns The shell's namespace function.
@@ -695,14 +708,14 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
 }
 
 #' The result card.
-#' @param state `none` (before a run), `running`, `done`, `refused` or `attention` (amber: no usable result, or out of
-#'   date).
+#' @param state `none` (before a run), `running`, `done`, `refused`, `undone` or `attention` (amber: no usable result,
+#'   or out of date).
 #' @param headline What was done or not done, with the numbers.
 #' @param settings One line naming the settings used.
 #' @param body Tables and figures; for `refused`, why, what to do and whether anything changed.
 #' @param details Shown closed: times, files, today's text output.
 #' @noRd
-omicResultCard <- function(state = c("none", "running", "done", "refused", "attention"), headline = NULL,
+omicResultCard <- function(state = c("none", "running", "done", "refused", "attention", "undone"), headline = NULL,
                            settings = NULL, body = NULL, details = NULL) {
     state <- match.arg(state)
     headline <- headline %||% switch(state, none = "No result yet", running = "Running",
@@ -806,14 +819,21 @@ pageFrameScript <- function() {
     var held = null, going = null;
     // The tabs under a page's frame are its step list: each gets its number and the word of its state.
     function steps() {
-      document.querySelectorAll('.omic-frame[data-steps]').forEach(function(frame) {
+      var moves = {peptide_checkpoint_panel: 'setup_import-optional_extra',
+        peptide_checkpoint_save_panel: 'quality_control-more_extra'};
+      Object.keys(moves).forEach(function(id) {
+        var part = document.querySelector('[id$=' + id + ']'), slot = document.querySelector('[id$=' + moves[id] + ']');
+        if (part && slot && part.parentNode !== slot) slot.appendChild(part);
+      });
+      document.querySelectorAll('[data-steps]').forEach(function(frame) {
         var states = JSON.parse(frame.getAttribute('data-steps'));
-        var holder = frame.closest('.tab-pane') || document;
+        var inner = frame.closest('.omic-substeps');
+        var holder = inner || frame.closest('.tab-pane') || document;
         var list = Array.from(holder.querySelectorAll('ul.nav')).filter(function(ul) {
           return states.every(function(s) { return ul.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']'); });
         })[0];
         if (!list) return;
-        if (!list.classList.contains('omic-steps')) list.classList.add('omic-steps');
+        if (!inner && !list.classList.contains('omic-steps')) list.classList.add('omic-steps');
         states.forEach(function(s, i) {
           var a = list.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']');
           var word = a.querySelector('.omic-step-word'), number = a.querySelector('.omic-step-n');
@@ -825,7 +845,7 @@ pageFrameScript <- function() {
             word = document.createElement('span'); word.className = 'omic-step-word';
             a.appendChild(word);
           }
-          if (number.textContent !== String(i + 1)) number.textContent = String(i + 1);
+          if (number.textContent !== String(s.n || i + 1)) number.textContent = String(s.n || i + 1);
           if (word.textContent !== s.word) word.textContent = s.word;
           if (a.getAttribute('data-omic-state') !== s.state) a.setAttribute('data-omic-state', s.state);
         });
@@ -969,7 +989,8 @@ pageFrameCss <- function() {
   .nav.omic-steps > li > a { height: 100%; border: 1px solid #767e88; }
   .omic-step-n { display: inline-block; min-width: 1.6em; font-weight: 700; }
   .omic-step-word { display: block; font-size: 12px; margin-top: 2px; }
-  .nav.omic-steps a[data-omic-state=now] .omic-step-word { font-weight: 700; text-decoration: underline; }
+  .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }
+  .nav a[data-omic-state=now] .omic-step-word { font-weight: 700; text-decoration: underline; }
   .omic-status > * { margin-right: 8px; }
   .omic-tag { display: inline-block; border-radius: 3px; padding: 1px 8px; font-weight: 700; color: #fff; }
   .omic-tag-not_ready { background: #8a5a00; }
@@ -985,6 +1006,7 @@ pageFrameCss <- function() {
   .omic-card-refused { border-left-color: #b33a2b; }
   .omic-card-running { border-left-color: #17657d; }
   .omic-card-attention { border-left-color: #c98a1b; }
+  .omic-card-undone { border-left-color: #555c66; }
   body.dark-mode .omic-next, body.dark-mode .omic-bar { background: #16213e; color: #e4e4e4; }
   body.dark-mode .omic-bar .btn.btn:disabled, body.dark-mode .omic-bar .btn.btn.disabled,
   body.dark-mode .omic-bar .omic-main .btn.btn:disabled, body.dark-mode .omic-bar .omic-main .btn.btn.disabled {

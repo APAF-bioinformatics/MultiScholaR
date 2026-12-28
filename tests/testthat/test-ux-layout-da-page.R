@@ -108,7 +108,9 @@ test_that("the page script comes to rest on a page with a step list", {
     page <- tempfile(fileext = ".html")
     writeLines(paste0("<html><body><div class='tab-pane'>",
         "<div class='omic-frame' data-steps='[{\"value\":\"a\",\"state\":\"now\",\"word\":\"Now\"}]'></div>",
-        "<ul class='nav'><li><a data-value='a' href='#'>Import</a></li></ul></div><script>",
+        "<ul class='nav'><li><a data-value='a' href='#'>Import</a></li></ul>",
+        "<div class='omic-substeps'>", as.character(omicSubStepsUi(list(list(value = "q", state = "skipped", n = 7)))),
+        "<ul class='nav'><li><a data-value='q' href='#'>Imputation</a></li></ul></div></div><script>",
         pageFrameScript(), "</script></body></html>"), page)
     browser$Page$navigate(paste0("file://", normalizePath(page, winslash = "/")))
     Sys.sleep(2)
@@ -116,6 +118,9 @@ test_that("the page script comes to rest on a page with a step list", {
         "document.querySelector('ul.nav a').textContent + ' | ' + document.querySelector('ul.nav').className",
         returnByValue = TRUE, timeout_ = 20)
     expect_identical(read$result$value, "1ImportNow | nav omic-steps")
+    sub <- browser$Runtime$evaluate("document.querySelector('.omic-substeps a').textContent", returnByValue = TRUE,
+        timeout_ = 20)
+    expect_identical(sub$result$value, "7ImputationSkipped")
 })
 
 test_that("the where line names a route only after import, and never the omic twice", {
