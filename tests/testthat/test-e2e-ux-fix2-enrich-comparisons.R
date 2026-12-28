@@ -29,6 +29,10 @@ test_that("E2E proteomics: enrichment runs on the tested comparisons and names t
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     guiEntryInstallUniprotCache(paths)
     e2e_upload_lane_inputs(driver, lane)
+    # The press is lost when it arrives while the uploads are still being taken in.
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 180000L)
     e2e_click_process_import(driver, "proteomics")
     step("setup_import", "setup_import", 180000L)
     e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
