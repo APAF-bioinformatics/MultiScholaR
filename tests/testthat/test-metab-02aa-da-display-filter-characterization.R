@@ -1923,7 +1923,7 @@ test_that("metabolomics differential abundance analysis-input seam preserves mis
   expect_null(no_data$contrastsTbl)
   expect_identical(
     no_data$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   wrong_class <- resolveMetabDaAnalysisInputs(
@@ -1935,7 +1935,7 @@ test_that("metabolomics differential abundance analysis-input seam preserves mis
   expect_false(isTRUE(wrong_class$ok))
   expect_identical(
     wrong_class$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   missing_contrasts <- resolveMetabDaAnalysisInputs(
@@ -1977,7 +1977,7 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
         ok = FALSE,
         currentS4 = NULL,
         contrastsTbl = NULL,
-        errorMessage = "No metabolomics data loaded. Please load a filtered session first."
+        errorMessage = "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
       )
     },
     runAnalysisShell = function(...) stop("shell should not run when validation fails"),
@@ -1991,13 +1991,13 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
   expect_identical(analysis_state$stage, "resolve_analysis_inputs")
   expect_identical(
     analysis_state$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
   expect_identical(
     captured_notifications,
     list(
       list(
-        "No metabolomics data loaded. Please load a filtered session first.",
+        "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5
       )

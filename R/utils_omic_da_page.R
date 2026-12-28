@@ -102,7 +102,10 @@ omicDaPageState <- function(tab, workflowData, reason) {
     refusal <- daRunState(tab)$refusal
     if (!is.null(refusal)) {
         workflowData$state_update_trigger
-        if (identical(daRunSignature(workflowData), refusal$signature)) return("refused")
+        # results that still hold stay "Done": the refusal is then a sentence of its own on the card
+        if (identical(daRunSignature(workflowData), refusal$signature) && !isTRUE(tab$analysis_complete)) {
+            return("refused")
+        }
     }
     if (isTRUE(tab$analysis_complete)) return("done")
     if (!is.null(reason)) "not_ready" else "ready"
@@ -141,8 +144,12 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
             if (length(shown)) paste0(contrast, ": ", paste(shown, collapse = "; "))
         }
     }
+    refusal <- daRunState(tab)$refusal
+    refused <- if (!is.null(refusal) && identical(daRunSignature(workflowData), refusal$signature)) {
+        paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ". These results are from the run before it.")
+    }
     list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
-        settings = if (nzchar(settings)) paste0("Settings: ", settings, "."))
+        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused), collapse = " "))
 }
 
 #' The page's bar, button owners and card head, and what the shell's next line reads (`setOmicPageState()`).
