@@ -1,0 +1,29 @@
+{
+ "requested_by": "ux layout, step row follows the shell's tabs; synthetic data",
+ "label": "layout-server-shared-0c2c9909",
+ "package_commit": "0c2c9909b06e8d07bd678a81e4989f6b72c1583d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-workflow-server-shared.R",
+  "test-page-frame.R",
+  "test-page-frame-browser.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
