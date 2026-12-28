@@ -792,7 +792,7 @@ pageFrameScript <- function() {
           return states.every(function(s) { return ul.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']'); });
         })[0];
         if (!list) return;
-        list.classList.add('omic-steps');
+        if (!list.classList.contains('omic-steps')) list.classList.add('omic-steps');
         states.forEach(function(s, i) {
           var a = list.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']');
           var word = a.querySelector('.omic-step-word'), number = a.querySelector('.omic-step-n');

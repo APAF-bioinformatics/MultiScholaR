@@ -97,3 +97,23 @@ test_that("the shell draws the frame and no circles", {
     expect_match(html, "data-steps=", fixed = TRUE)
     expect_false(grepl("stepper-circle", html, fixed = TRUE))
 })
+
+# The page script watches class changes, so writing the step list must not itself count as a change: the page froze.
+test_that("the page script comes to rest on a page with a step list", {
+    skip_if_not_installed("chromote")
+    skip_on_cran()
+    browser <- tryCatch(chromote::ChromoteSession$new(), error = function(e) NULL)
+    skip_if(is.null(browser), "no browser")
+    on.exit(browser$close(), add = TRUE)
+    page <- tempfile(fileext = ".html")
+    writeLines(paste0("<html><body><div class='tab-pane'>",
+        "<div class='omic-frame' data-steps='[{\"value\":\"a\",\"state\":\"now\",\"word\":\"Now\"}]'></div>",
+        "<ul class='nav'><li><a data-value='a' href='#'>Import</a></li></ul></div><script>",
+        pageFrameScript(), "</script></body></html>"), page)
+    browser$Page$navigate(paste0("file://", normalizePath(page, winslash = "/")))
+    Sys.sleep(2)
+    read <- browser$Runtime$evaluate(
+        "document.querySelector('ul.nav a').textContent + ' | ' + document.querySelector('ul.nav').className",
+        returnByValue = TRUE, timeout_ = 20)
+    expect_identical(read$result$value, "1ImportNow | nav omic-steps")
+})
