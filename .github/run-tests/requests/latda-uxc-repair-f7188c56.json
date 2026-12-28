@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-da lane: latda-uxc-repair-f7188c56",
+ "label": "latda-uxc-repair-f7188c56",
+ "package_commit": "f7188c56ef32aaa9e2c46a73d5acb6a7ba4712be",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-da-comparisons.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
