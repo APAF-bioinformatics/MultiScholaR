@@ -1617,6 +1617,12 @@ async function engineGone() {
 S.l = async () => {
   const { spawnSync } = require('child_process');
   const commit = process.env.MSR_PACKAGE_COMMIT || '';
+  for (const t of ['choose-path', 'messages', 'results-folder', 'hang-watch']) {
+    const f = path.join('packaging', 'electron', `${t}.test.js`); if (!fs.existsSync(path.join(process.env.GITHUB_WORKSPACE, f))) { check(`unit test ${t}`, null, 'not in this version'); continue; }
+    const r = spawnSync(process.execPath, ['--test', f], { encoding: 'utf8', timeout: 300000, cwd: process.env.GITHUB_WORKSPACE, maxBuffer: 3e7 });
+    const out = `${r.stdout || ''}${r.stderr || ''}\nexit ${r.status}\n`; fs.writeFileSync(path.join(L.OUT, `unit-${t}.txt`), out);
+    check(`unit test ${t}`, r.status === 0, { status: r.status, counts: out.split('\n').filter((x) => /(tests|pass|fail|skipped) \d+/.test(x)) });
+  }
   const passes = [['test setting off', {}, ['--expect-test-features', 'off', '--expect-package-commit', commit, '--fault-cases', '--dialog-cases']],
     ['test setting on', { MULTISCHOLAR_TEST_FEATURES: '1' }, ['--expect-test-features', 'on']],
     ['ELECTRON_RUN_AS_NODE=1', { ELECTRON_RUN_AS_NODE: '1' }, ['--expect-test-features', 'off', '--expect-run-as-node-variable', '1']]];
