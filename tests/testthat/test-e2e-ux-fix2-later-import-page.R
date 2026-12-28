@@ -69,8 +69,10 @@ test_that("UXG TMT: a heading that is there twice is called repeated", {
       sub("Abundance: F1: 126, WT_1", "Abundance: 126", lines[[1L]], fixed = TRUE), fixed = TRUE)
     file <- file.path(root, basename(e2e_lane_seed_path(lane)))
     writeLines(lines, file)
-    e2e_upload_file(driver, e2e_input_id("proteomics", "import", "search_results_standard"), file)
-    e2e_set_input(driver, e2e_input_id("proteomics", "import", "format_override"), lane$import_tool)
+    # The lane's own upload, FASTA included, with the altered table in the search results' place.
+    upload <- e2e_upload_lane_inputs
+    environment(upload) <- list2env(list(e2e_lane_seed_path = function(...) file), parent = environment(upload))
+    upload(driver, lane)
     e2e_wait_for_idle(driver, timeout = 120000L)
     e2e_click_process_import(driver, "proteomics")
     said <- .uxg_said(driver, "heading")
@@ -79,29 +81,34 @@ test_that("UXG TMT: a heading that is there twice is called repeated", {
   })
 })
 
-test_that("UXG metabolomics: a design for other samples, and Na for a number, are refused in plain words", {
-  .uxg_app("UXG-design", "metabolomics", function(driver, root) {
+.uxg_design <- function(label, table_of, pattern) {
+  .uxg_app(paste0("UXG-design-", label), "metabolomics", function(driver, root) {
     lane <- read_e2e_manifest()[["metab_lc"]]
     e2e_upload_lane_inputs(driver, lane)
     e2e_click_process_import(driver, "metabolomics")
     e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 180000L)
     design <- e2e_read_lane_design(lane)
-    press <- function(label, table, pattern) {
-      folder <- file.path(root, label)
-      dir.create(folder)
-      utils::write.table(table, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
-      e2e_switch_workflow_tab(driver, "metabolomics", "design", timeout = 180000L)
-      e2e_click_input_id(driver, e2e_input_id("metabolomics", "design", "show_import_modal"), timeout = 120000L)
-      dir_input <- e2e_input_id("metabolomics", "design", "import_dir")
-      e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
-      e2e_set_input_and_idle(driver, dir_input, folder, timeout = 60000L)
-      e2e_click_input_id(driver, e2e_input_id("metabolomics", "design", "confirm_import"), timeout = 120000L)
-      said <- .uxg_said(driver, pattern)
-      cat("\nUXG", label, "said:", said, "\n")
-      expect_match(said, pattern, fixed = TRUE)
-    }
-    press("other", data.frame(Run = paste0("zz", seq_along(design$sample)), group = design$group,
-      replicates = seq_along(design$sample)), "You can also enter the design on the Design page.")
-    press("na", data.frame(Run = design$sample, group = design$group, replicates = "Na"), "is read as \"no number\"")
+    folder <- file.path(root, "given")
+    dir.create(folder)
+    utils::write.table(table_of(design), file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE,
+      quote = FALSE)
+    e2e_switch_workflow_tab(driver, "metabolomics", "design", timeout = 180000L)
+    e2e_click_input_id(driver, e2e_input_id("metabolomics", "design", "show_import_modal"), timeout = 120000L)
+    dir_input <- e2e_input_id("metabolomics", "design", "import_dir")
+    e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
+    e2e_set_input_and_idle(driver, dir_input, folder, timeout = 60000L)
+    e2e_click_input_id(driver, e2e_input_id("metabolomics", "design", "confirm_import"), timeout = 120000L)
+    said <- .uxg_said(driver, pattern)
+    cat("\nUXG", label, "said:", said, "\n")
+    expect_match(said, pattern, fixed = TRUE)
   })
+}
+
+test_that("UXG metabolomics: a design for other samples is refused in plain words", {
+  .uxg_design("other", function(design) data.frame(Run = paste0("zz", seq_along(design$sample)), group = design$group,
+    replicates = seq_along(design$sample)), "You can also enter the design on the Design page.")
+})
+test_that("UXG metabolomics: Na for a replicate number is named", {
+  .uxg_design("na", function(design) data.frame(Run = design$sample, group = design$group, replicates = "Na"),
+    "is read as \"no number\"")
 })
