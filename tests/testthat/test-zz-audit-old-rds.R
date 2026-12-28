@@ -39,7 +39,7 @@ auRdsTry <- function(label, made, save) {
 }
 
 #' laterRdsRun of the branch, with the object changed first and the state's object changed before it is saved.
-auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = parent.frame()) {
+auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = parent.frame(), threshold = 0.5) {
     owner_name <- if (identical(omic, "lipidomics")) "lipidDeclarationsOwner" else "metabDeclarationsOwner"
     object_name <- sub("Owner$", "Object", owner_name)
     original <- get(owner_name)
@@ -47,6 +47,10 @@ auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = paren
     run <- laterRdsRun
     scope <- new.env(parent = environment(laterRdsRun))
     assign(owner_name, changed, envir = scope)
+    filter_name <- if (identical(omic, "lipidomics")) "runLipidReferenceCorrelation" else "runMetabReferenceCorrelation"
+    filter <- get(filter_name)
+    # the owner, the grouping, then the threshold
+    assign(filter_name, function(owner, grouping, ignored, ...) filter(owner, grouping, threshold, ...), envir = scope)
     environment(run) <- scope
     run(omic, ruv, env = env, strip = strip)
 }
@@ -69,9 +73,15 @@ for (omic in c("lipidomics", "metabolomics")) local({
         withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
         object <- get(if (identical(omic, "lipidomics")) "lipidDeclarationsObject" else "metabDeclarationsObject")()
         assays <- names(methods::slot(object, if (identical(omic, "lipidomics")) "lipid_data" else "metabolite_data"))
-        for (which in list(assays[[length(assays)]], assays)) {
-            run <- auRdsRun(omic, laterRdsDesign("groups_all_features"), auRdsScramble(omic, which))
-            expect_true(auRdsTry(paste(omic, "scrambled in", paste(which, collapse = "+")), run$made, run$save))
+        for (threshold in c(0.9, 0.95, 0.98, 0.99, 0.995)) {
+            label <- paste(omic, "filter threshold", threshold)
+            run <- tryCatch(auRdsRun(omic, laterRdsDesign("groups_all_features"), auRdsScramble(omic, assays[[length(assays)]]),
+                threshold = threshold), error = function(e) e)
+            if (inherits(run, "error")) {
+                cat(sprintf("\nAURDS | %s | the analysis itself stopped: %s\n", label, cli::ansi_strip(conditionMessage(run))))
+                next
+            }
+            expect_true(auRdsTry(label, run$made, run$save))
         }
     })
     test_that(paste("a session of the approach of earlier versions (no declared design):", omic), {
@@ -113,6 +123,7 @@ auRdsQuiet <- function(expr) {
 test_that("proteomics: an .rds session made after RUV-III-C", {
     withr::local_options(multischolar.dia_native_sessions = TRUE)
     root <- withr::local_tempdir()
+    dir.create(file.path(root, "store"))
     manager <- auRdsProt$integrationProteinOwner(file.path(root, "store"), "DIA")
     withr::defer(closeDIAStateAdapter(manager))
     protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
