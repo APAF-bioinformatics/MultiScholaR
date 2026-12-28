@@ -862,18 +862,6 @@ app_server <- function(input, output, session) {
     shiny::req(earlier_problem())
     shiny::div(class = "alert alert-danger", role = "alert", earlier_problem())
   })
-  # The label and folder boxes are not shown there, so the press says here what is missing. DRAFT wording.
-  observeEvent(input$confirm_setup, {
-    typed <- input$browse_earlier_typed %||% ""
-    if (setup_earlier && is.null(earlierProjectParts(typed))) {
-      earlier_problem(if (nzchar(setupCleanPath(typed))) {
-        "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
-      } else {
-        "Continue did nothing: type or choose the folder of the earlier project."
-      })
-      enableSetupContinue()
-    }
-  })
   openProjectSetup <- function(label, earlier = FALSE) {
     open <- length(values$initialized_omics) > 0L
     # The buttons are off in this state; the press is still checked.
@@ -1067,14 +1055,30 @@ app_server <- function(input, output, session) {
       },
       add = TRUE
     )
-    req(input$experiment_label)
-    req(input$project_dir)
-    project_dir <- setupCleanPath(input$project_dir)
-    req(nzchar(project_dir))
-
-    label <- input$experiment_label
-    if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
-    req(nzchar(label))
+    if (setup_earlier) {
+      # From the folder box itself: the hidden label and folder boxes are refilled by a round trip through the browser,
+      # which a quick press is ahead of. DRAFT wording.
+      typed <- input$browse_earlier_typed %||% ""
+      parts <- earlierProjectParts(typed)
+      if (is.null(parts)) {
+        earlier_problem(if (nzchar(setupCleanPath(typed))) {
+          "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
+        } else {
+          "Continue did nothing: type or choose the folder of the earlier project."
+        })
+        return()
+      }
+      label <- parts$label
+      project_dir <- parts$dir
+    } else {
+      project_dir <- setupCleanPath(input$project_dir %||% "")
+      label <- input$experiment_label %||% ""
+      # DRAFT
+      if (!nzchar(trimws(label))) label_problem("Continue did nothing: type a name for the experiment.")
+      if (!nzchar(project_dir)) showFolderProblem("Continue did nothing: type or choose the folder to save the project in.")
+      if (!nzchar(trimws(label)) || !nzchar(project_dir)) return()
+      if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
+    }
     # G4-06: a new project's label must be a folder name. An existing folder, from any earlier version, opens as it is
     # when it is a project.
     if (is.null(earlierProjectParts(file.path(project_dir, label)))) {
