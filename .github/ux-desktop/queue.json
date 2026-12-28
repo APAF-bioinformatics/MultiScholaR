@@ -17,6 +17,18 @@
     "n-trx-odd",
     "n-lfq-odd"
    ]
+  ],
+  "hang": [
+   [
+    "z-lipid"
+   ],
+   [
+    "o-lipid",
+    "o-lipid-odd"
+   ],
+   [
+    "x-lipid"
+   ]
   ]
  },
  "windows": {
@@ -36,6 +48,18 @@
    [
     "n-trx-odd",
     "n-lfq-odd"
+   ]
+  ],
+  "hang": [
+   [
+    "z-lipid"
+   ],
+   [
+    "o-lipid",
+    "o-lipid-odd"
+   ],
+   [
+    "x-lipid"
    ]
   ]
  }
