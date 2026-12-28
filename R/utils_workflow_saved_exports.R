@@ -731,7 +731,7 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
     size <- file.size(files)
     unwritten <- files[if (is.null(copied)) is.na(size) | size <= 0 else !copied | is.na(size)]
     if (!length(unwritten)) return(invisible(files))
-    lengths <- nchar(enc2utf8(unwritten), type = "bytes")
+    lengths <- nchar(enc2utf8(unwritten), type = "chars")
     # KIT-052 (KIT-134 run 44241609555): ggsave's PNG device (ragg) writes no file from 260 characters even with Windows
     # long paths enabled; a copy and every other writer fail from 260 only with them disabled, Windows' default.
     hint <- if (is.null(copied)) paste("the longest of these paths is {max(lengths)} characters; Windows cannot write a",
@@ -741,7 +741,8 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
             "shorter path, or enable Windows long paths.")
     # The reason comes first: a worker's error is cut at 1024 characters.
     cli::cli_abort(c(message,
-        if (windows && any(lengths > 259L)) c("x" = hint),
+        # ggsave's PNG device stops at 259 whatever the system's setting; a copy only where a limit is found by writing.
+        if (windows && any(lengths > (if (is.null(copied)) 259L else workflowPathLimit()))) c("x" = hint),
         "x" = "missing or empty: {.file {basename(unwritten)}}",
         "i" = "in {.path {unique(dirname(unwritten))}}"),
         class = c("workflow_figure_unwritten", class))
@@ -851,9 +852,36 @@ WORKFLOW_REQUEST_ID_PATTERN <- "^wfx-[a-f0-9]{12}([a-f0-9]{20})?$"
 #' A new request id. Short: it is a folder name in the store's working paths (Windows stops at 259 characters), and
 #' the unit names already read these 12 characters.
 #' @param generation The controller's generation.
+#' @param directory The store's folder: an id it already holds a request under is drawn again.
+#' @param draw The draw, for tests.
 #' @noRd
-workflowNewRequestId <- function(generation) {
-    paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), generation), algo = "sha256"), 1L, 12L))
+workflowNewRequestId <- function(generation, directory = NULL,
+    draw = function() paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), generation), algo = "sha256"), 1L, 12L))) {
+    repeat {
+        id <- draw()
+        if (is.null(directory) || !file.exists(file.path(directory, ".workflow-export", id))) return(id)
+    }
+}
+
+#' Delete the short publication folders (`workflowShortPublicationFolder`) whose request's journal says complete: the
+#' results are in the project, and nothing reads the copies again. A folder of a pending request, or of a request that
+#' is not found, is kept.
+#' @param request_dir The request just published.
+#' @noRd
+removePublishedWorkflowCopies <- function(request_dir) {
+    current <- workflowShortPublicationFolder(request_dir)
+    if (is.null(current)) return(invisible(NULL))
+    exports <- dirname(current)
+    stores <- list.files(dirname(exports), pattern = "^[.]dia-(native|gui-adoption)", all.files = TRUE, full.names = TRUE)
+    for (folder in list.files(exports, pattern = "^p-[a-f0-9]{12}$", full.names = TRUE)) {
+        requests <- file.path(stores, ".workflow-entities", ".workflow-export", sub("^p-", "wfx-", basename(folder)))
+        requests <- requests[dir.exists(requests)]
+        complete <- length(requests) > 0L && all(vapply(requests, function(request) identical(tryCatch(
+            readWorkflowExecutionJournal(list(request_dir = request))$status, error = function(error) NULL), "complete"),
+            logical(1)))
+        if (complete) unlink(path.expand(folder), recursive = TRUE, expand = FALSE)
+    }
+    invisible(NULL)
 }
 
 #' The folder a worker's publication is copied into inside its request folder, and the folder of each role there (KIT-052,
@@ -884,7 +912,8 @@ workflowRequestPublication <- function(request_dir, earlier) {
 workflowShortPublicationFolder <- function(request_dir) {
     entities <- dirname(dirname(request_dir))
     state_root <- dirname(entities)
-    if (!identical(basename(entities), ".workflow-entities") || !startsWith(basename(state_root), ".dia-native")) return(NULL)
+    if (!identical(basename(entities), ".workflow-entities") || !grepl("^[.]dia-(native|gui-adoption)", basename(state_root)))
+        return(NULL)
     file.path(dirname(state_root), ".workflow-export", paste0("p-", substr(sub("^wfx-", "", basename(request_dir)), 1L, 12L)))
 }
 

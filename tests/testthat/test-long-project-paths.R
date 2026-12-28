@@ -143,7 +143,7 @@ test_that("point 2: results that could not be saved are said, kept for Copy and 
     workflow$design_matrix <- data.frame(group = c("KO", "WT"))
     da <- list(status_key = "differential_analysis", tabs = list(), assays = "single")
     attr(tab, "da_run") <- shiny::reactiveValues()
-    failed <- tryCatch(checkWorkflowFigureFiles(file.path(project, "d", "de_negmode_lipids_groupKO-groupWT_long_annot.xlsx"),
+    failed <- tryCatch(checkWorkflowFigureFiles(file.path(project, strrep("d", 100L), "de_negmode_lipids_groupKO-groupWT_long_annot.xlsx"),
         "the files could not be copied", windows = TRUE, copied = FALSE), error = conditionMessage)
     da$name <- "lipidomics"
     suppressWarnings(completeOmicDaRun(list(significant_counts = list()), tab, workflow, NULL, paths, da,

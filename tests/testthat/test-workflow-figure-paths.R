@@ -284,7 +284,9 @@ test_that("the omics worker draws its figures in a short folder: from a long pro
     request <- file.path(done$paths$request_dir, "p", "l", names)
     expect_true(all(nchar(request) >= 260L))
     expect_true(all(nchar(drawn$paths) < 260L))
-    expect_true(all(file.exists(request)))
+    # The worker's copies now go to the short folder beside the store, not to `request`. (This helper publishes without
+    # the controller's journal step, which is what deletes them: test-long-project-paths.R covers that.)
+    expect_true(all(file.exists(file.path(workflowShortPublicationFolder(done$paths$request_dir), "l", names))))
     expect_setequal(list.files(fixture$paths$lipid_qc_dir, "[.]png$"), names)
     expect_identical(list.files(tempdir(), pattern = "^wfx-"), scratch_before)
 })
@@ -461,6 +463,8 @@ test_that("a failed copy says, on Windows, that the project's path is too long w
     copied <- file.path(directory, "copied.png")
     file.create(copied)
     message_of <- function(...) figurePathText(expect_error(checkWorkflowFigureFiles(...), class = "workflow_figure_unwritten"))
+    # A copy's hint is given only where a limit is found by writing (here a system that has it is stood in).
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
     windows <- message_of(c(copied, long), "files could not be copied", windows = TRUE, copied = c(TRUE, FALSE))
     expect_match(windows, basename(long), fixed = TRUE)
     # A copy may carry an empty file: it is not named.
@@ -896,6 +900,8 @@ test_that("a file the session archive cannot copy into its request folder stops 
 })
 
 test_that("a Summary save that cannot write a file says so, naming the file and, on Windows, its length", {
+    # A copy's hint is given only where a limit is found by writing (here a system that has it is stood in).
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
     config <- omicGuiConfig("lipidomics")$summary
     base <- withr::local_tempdir()
     paths <- list(base_dir = base, source_dir = file.path(base, "scripts", "lipidomics"), integration_dir = file.path(base, "integration"))

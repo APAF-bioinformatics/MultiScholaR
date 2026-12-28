@@ -35,12 +35,13 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         unsaved <- noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group,
           conditionMessage(error))
         setDaRunState(da_data, "unsaved", unsaved)
+        if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
         if (is.null(unsaved)) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error))
       },
       plot_identity = function(id) da_data$volcano_plot_identity <- id),
     deliver = function(result) {
       setDaRunState(da_data, "refusal", NULL)
-      setDaRunState(da_data, "unsaved", NULL)
+      clearDaUnsaved(da_data)
       completeDIADaDisplay(da_data, workflow_data, result$manifest)
       update_contrast_choices(result$manifest)
       warnDaQvalueFallback(result$manifest)
@@ -131,6 +132,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group, conditionMessage(e))
       }
       setDaRunState(da_data, "unsaved", unsaved)
+      if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
       after <- shiny::isolate(da_data$da_results_list)
       if (is.null(unsaved) && (is.null(after) || identical(after, before))) noteDaRunRefusal(da_data, workflow_data, reason)
     }
@@ -226,6 +228,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           return(invisible(NULL))
         }
         setDaRunState(da_data, "refusal", NULL)
+        clearDaUnsaved(da_data)
         update_contrast_choices(manifest)
         warnDaQvalueFallback(manifest)
         notifyDaReplicateAveraging(manifest$model) # KIT-434 (B1)
@@ -240,4 +243,13 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     shiny::removeNotification("da_working")
     })
   })
+}
+
+#' A differential analysis whose results are not on disk leaves the step open.
+#' @noRd
+protDaMarkNotDone <- function(workflow_data) {
+    status <- shiny::isolate(workflow_data$tab_status)
+    status$differential_expression <- status$differential_abundance <- "pending"
+    workflow_data$tab_status <- status
+    invisible(NULL)
 }

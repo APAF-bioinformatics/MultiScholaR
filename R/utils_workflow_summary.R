@@ -197,7 +197,11 @@ assertWorkflowDaPublicationComplete <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (!is.null(marker) && file.exists(marker)) {
         # A reason kept in the marker (the folder's path is too long) replaces "run it again", which could not help.
-        reason <- tryCatch(paste(readLines(marker, warn = FALSE), collapse = " "), error = function(error) "")
+        kept <- tryCatch(readLines(marker, warn = FALSE), error = function(error) character())
+        # `folder, head, reason`; a moved project keeps the head only.
+        reason <- if (length(kept) != 3L) paste(kept, collapse = " ") else
+            if (identical(kept[[1L]], workflowProjectFolder(paths))) paste(kept[[2L]], kept[[3L]]) else
+                paste(kept[[2L]], "The project has been moved since then: run the differential analysis again.")
         rlang::abort(if (nzchar(reason)) reason else omicNormGuardTexts()$da_publication_pending,
             class = "workflow_da_publication_pending")
     }

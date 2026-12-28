@@ -1069,13 +1069,17 @@ daRunRefusalView <- function(status, tab, workflowData, shown) {
         if (!identical(daRunSignature(workflowData), refusal$signature)) return(status)
     }
     line <- paste0("The last run was refused: ", sub("[. ]+$", "", refusal$reason), ".")
-    if (!is.null(tab$da_results_list)) {
-        parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
-            if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
-        line <- paste0(line, " The results shown are from the earlier analysis",
-            if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
-    }
+    if (!is.null(tab$da_results_list)) line <- paste(line, daEarlierResultsSentence(shown))
     paste(status, line, sep = "\n\n")
+}
+
+#' Which analysis the results on a tab are from, when the last run gave none.
+#' @param shown `list(formula, q)` of the results on the tab, or NULL.
+#' @noRd
+daEarlierResultsSentence <- function(shown) {
+    parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
+        if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
+    paste0("The results shown are from the earlier analysis", if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
 }
 
 #' The completion (mod_lipid_da_analysis_helpers.R:216-360 at 2269a45f): the results on the tab, the status, the notices,
@@ -1151,16 +1155,21 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             tableAssayChoices = c("All", unique(long$assay)))
     }
     logger::log_info("   Writing DA results to disk...")
-    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
+    # The export's notices are held until "complete" has been said or withheld, so that they follow it as they did.
+    held <- list()
+    hold <- function(...) held[[length(held) + 1L]] <<- list(...)
+    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da, hold) else
+        exportOmicDaInProcess(workflowData, experimentPaths, da, binding, hold)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     # Results that are not on disk are said, lastingly, and the step is not marked done; the page keeps its tables.
     unsaved <- if (identical(export$status, "error")) {
         noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$message)
     }
-    setDaRunState(tab, "unsaved", unsaved)
+    if (is.null(unsaved)) clearDaUnsaved(tab) else setDaRunState(tab, "unsaved", unsaved)
     # "Complete" is said only when no result file failed to be written.
     if (!identical(export$status, "error")) shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
+    for (note in held) do.call(shiny::showNotification, note)
     if (identical(export$status, "error")) {
         status <- workflowData$tab_status
         status[[da$status_key]] <- "pending"
@@ -1185,7 +1194,7 @@ omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs)
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.
 #' Unset output directories skip it (mod_lipid_da_analysis_helpers.R:347-349 at 2269a45f).
 #' @noRd
-exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
+exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding, notify = shiny::showNotification) {
     if (is.null(experimentPaths$da_output_dir) || is.null(experimentPaths$publication_graphs_dir)) {
         logger::log_warn("   Output directories not configured, skipping file output")
         return(list(status = "skipped", success = FALSE))
@@ -1197,17 +1206,17 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
             list(), experimentPaths)
     }, error = function(e) list(success = FALSE, message = conditionMessage(e)))
     if (is.function(da$run$export_report)) display <- da$run$export_report(display)
-    omicDaReportExport(display, experimentPaths, da)
+    omicDaReportExport(display, experimentPaths, da, notify)
 }
 
 #' The export's notice, naming heat maps only when their files were written (G2-09); a heat map that was expected and is
 #' not on disk is said.
 #' @noRd
-omicDaReportExport <- function(export, experimentPaths, da) {
+omicDaReportExport <- function(export, experimentPaths, da, notify = shiny::showNotification) {
     expected <- omicDaSavesHeatmaps(da)
     graphs <- experimentPaths$publication_graphs_dir
     written <- expected && (is.null(graphs) || length(list.files(file.path(graphs, "Heatmaps"))) > 0L)
-    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written)
+    reportWorkflowOmicsDaExport(export, notify, heatmaps = written, heatmaps_missing = expected && !written)
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1345,6 +1354,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     }
     if (identical(res$status, "success")) {
         setDaRunState(tab, "refusal", NULL)
+        clearDaUnsaved(tab)
         omicDaForgetNotTested(session)
     }
     if (!is.null(res$contrast_choices)) {
@@ -1437,6 +1447,7 @@ restartOmicDaState <- function(tab, session = NULL) {
     tab$analysis_complete <- FALSE
     # The line about a refused run is of the analysis that was started again, or undone.
     setDaRunState(tab, "refusal", NULL)
+    clearDaUnsaved(tab)
     setDaRunState(tab, "shown", NULL)
     if (!is.null(session)) omicDaForgetNotTested(session)
     invisible(tab)
@@ -1568,7 +1579,11 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
             tab, workflowData, daRunShownSettings(tab$da_results_list))
-        omicDaUnsavedStatus(view, daRunState(tab)$unsaved)
+        # A run of the proteomics plugin that could not be saved puts nothing on the page: what is there is the earlier one's.
+        unsaved <- daRunState(tab)$unsaved
+        if (is.null(unsaved)) return(view)
+        paste(unsaved, if (is.null(tab$da_results_list)) "There are no results on this page." else
+            daEarlierResultsSentence(daRunShownSettings(tab$da_results_list)), sep = "\n\n")
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)

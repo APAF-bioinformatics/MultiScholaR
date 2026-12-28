@@ -2041,7 +2041,7 @@ workflowMonitorMain <- function(arguments) {
                 snapshot <- readRDS(snapshot_path)
                 if (is.list(snapshot) && identical(snapshot$schema, 1L) &&
                     is.character(snapshot$request_id) && length(snapshot$request_id) == 1L &&
-                    grepl("^wfx-[a-f0-9]{32}$", snapshot$request_id)) {
+                    grepl(WORKFLOW_REQUEST_ID_PATTERN, snapshot$request_id)) {
                     writeWorkflowExecutionMessage(file.path(request$directory, paste0(
                         "application-monitor-snapshot-", snapshot$request_id, ".rds")),
                     list(schema = 1L, scope = "application", max_anon = max_anon,
@@ -2267,7 +2267,7 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     wire <- stashWorkflowSuppliedLists(owner$manager, parameters)
     job$existing_entities <- list.files(file.path(store$directory, "entities"))
     job$existing_pending <- list.files(file.path(store$directory, ".pending"), all.files = TRUE, no.. = TRUE)
-    id <- workflowNewRequestId(owner$control$generation)
+    id <- workflowNewRequestId(owner$control$generation, store$directory)
     paths <- workflowExportPaths(store$directory, id)
     token <- list(request_id = id, incarnation = store$identity$incarnation,
         input_ids = vapply(input_references, `[[`, character(1), "entity_id"),
@@ -2532,6 +2532,7 @@ publishWorkflowFixtureResult <- function(owner, paths) {
         journal$status <- "complete"
         journal$delivery_generation <- owner$control$generation
         writeWorkflowExportJournal(paths, journal)
+        removePublishedWorkflowCopies(paths$request_dir)
         return(result)
     }
     output <- file.path(paths$request_dir, "required-output")

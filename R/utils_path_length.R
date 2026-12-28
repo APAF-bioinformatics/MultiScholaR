@@ -12,7 +12,7 @@ PATH_TAIL_STAGING <- 46L
 #' Whether a file can be written at a path of `length` characters, tried in a folder of its own under `root`. The attempt
 #' decides, not the operating system's name or the long-path setting.
 #' @noRd
-workflowPathWritable <- function(length, root = tempfile("msr-path-")) {
+workflowPathWritable <- function(length, root = tempfile("msr-path-", tmpdir = workflowShortScratchRoot())) {
     on.exit(unlink(path.expand(root), recursive = TRUE, expand = FALSE), add = TRUE)
     folder <- root
     while (nchar(folder, type = "chars") < length - 110L) folder <- file.path(folder, strrep("p", 100L))
@@ -33,10 +33,12 @@ workflowPathLimit <- function(writable = workflowPathWritable) {
     if (writable(300L) || !writable(120L)) Inf else 259L
 }
 
-#' The length of the longest group comparison in a file name, `group<A>-group<B>`, from the two longest group names, or
-#' the given length while the names are not known.
+#' The length of the longest group comparison in a file name, `group<A>-group<B>`: of the comparisons that will be
+#' tested when they are known, else from the two longest group names, or the given length while neither is known.
 #' @noRd
-workflowContrastChars <- function(group_names = NULL, unknown = 15L) {
+workflowContrastChars <- function(group_names = NULL, unknown = 15L, comparisons = NULL) {
+    tested <- as.character(comparisons[!is.na(comparisons) & nzchar(comparisons)])
+    if (length(tested)) return(max(nchar(tested, type = "chars") + ifelse(grepl("group", tested, fixed = TRUE), 0L, 10L)))
     groups <- unique(as.character(group_names[!is.na(group_names)]))
     if (!length(groups)) return(unknown)
     longest <- utils::head(sort(nchar(groups, type = "chars"), decreasing = TRUE), 2L)
@@ -47,9 +49,11 @@ workflowContrastChars <- function(group_names = NULL, unknown = 15L) {
 #' @param project_chars Length of the project folder (with its label).
 #' @param omic The omic (or `integration`).
 #' @param contrast_chars Length of the longest comparison in a file name (`workflowContrastChars`).
+#' @param source_dir The omic's scripts folder of an open project: a session adopted there (`.dia-gui-adoption-*`, 6
+#'   characters longer than `.dia-native-*`) makes the store's paths that much longer.
 #' @return `list(open, steps, results)`, path lengths in characters.
 #' @noRd
-workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L) {
+workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_dir = NULL) {
     scripts <- project_chars + nchar("/scripts/") + nchar(omic)
     comparison <- strrep("c", contrast_chars)
     # The longest result file of each omic. The proteomics page is named `<A>_vs_<B>`, 7 characters shorter than
@@ -63,7 +67,9 @@ workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L) {
             sprintf("publication_graphs_dir/Heatmaps/negmode_%s_heatmap.png", comparison)),
         transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png", comparison),
         "")
-    list(open = scripts + PATH_TAIL_OPEN, steps = scripts + PATH_TAIL_STEPS,
+    adopted <- if (length(source_dir) == 1L &&
+        length(list.files(source_dir, pattern = "^[.]dia-gui-adoption-", all.files = TRUE))) 6L else 0L
+    list(open = scripts + PATH_TAIL_OPEN + adopted, steps = scripts + PATH_TAIL_STEPS + adopted,
         results = if (any(nzchar(member))) scripts + PATH_TAIL_STAGING + max(nchar(member)) else 0L)
 }
 
@@ -80,13 +86,14 @@ workflowProjectFolder <- function(paths) {
 #' @param omic The omic.
 #' @param group_names The design's group names.
 #' @param limit `workflowPathLimit()`.
+#' @param comparisons The comparisons that will be tested, when known.
 #' @return The text, or NULL when the paths fit.
 #' @noRd
-workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = workflowPathLimit()) {
+workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = workflowPathLimit(), comparisons = NULL) {
     project <- workflowProjectFolder(paths)
     if (is.null(project) || !is.finite(limit)) return(NULL)
     chars <- nchar(project, type = "chars")
-    need <- workflowPathNeed(chars, omic, workflowContrastChars(group_names))
+    need <- workflowPathNeed(chars, omic, workflowContrastChars(group_names, comparisons = comparisons), paths$source_dir)
     longest <- max(need$steps, need$results)
     if (longest <= limit) return(NULL)
     sprintf(paste("The project folder's path is too long for Windows: %s has %d characters, and the result files would",
@@ -107,6 +114,36 @@ workflowUnwrittenNames <- function(message) {
         if (length(found) > 3L) " and others" else "")
 }
 
+#' The reason when it is the length of the paths: only where a limit is found by writing, and a path passes it. An export
+#' that names the files it did not write says itself how long the longest is; otherwise the longest result paths are
+#' calculated.
+#' @param paths,omic,group_names As `workflowResultsPathProblem`.
+#' @param message The export's error, without terminal codes.
+#' @return The text, or NULL.
+#' @noRd
+workflowUnsavedPathReason <- function(paths, omic, group_names, message) {
+    limit <- workflowPathLimit()
+    project <- workflowProjectFolder(paths)
+    if (is.null(project) || !is.finite(limit)) return(NULL)
+    if (!grepl("missing[[:space:]]+or[[:space:]]+empty", message)) return(workflowResultsPathProblem(paths, omic, group_names, limit))
+    seen <- regmatches(message, regexec("longest[[:space:]]+of[[:space:]]+these[[:space:]]+paths[[:space:]]+is[[:space:]]+([0-9]+)", message))[[1L]]
+    if (length(seen) != 2L || as.integer(seen[[2L]]) <= limit) return(NULL)
+    sprintf(paste("The project folder's path is too long for Windows: %s has %d characters, and a result file would need a",
+        "path of %s characters, where Windows stops at %d. Make the project in a shorter folder, for example directly under",
+        "Documents (or use shorter group names), and run the analysis there."), project, nchar(project, type = "chars"),
+        seen[[2L]], as.integer(limit))
+}
+
+#' Forget that a tab's results are not on disk: after a restart, a session load or a run that saved.
+#' @noRd
+clearDaUnsaved <- function(tab) {
+    state <- daRunState(tab)
+    if (is.null(state) || is.null(shiny::isolate(state$unsaved))) return(invisible(NULL))
+    state$unsaved <- NULL
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("da_not_saved")
+    invisible(NULL)
+}
+
 #' Say that the differential analysis' results are not on disk, and keep a path-length reason where Copy and the Report
 #' read it (the pending marker of `removeWorkflowDaOwnFigures`).
 #' @param paths,omic,group_names As `workflowResultsPathProblem`.
@@ -118,18 +155,13 @@ noteWorkflowDaUnsaved <- function(paths, omic, group_names = NULL, message = NUL
     marker <- workflowDaPublicationMarker(paths)
     if (is.null(marker) || !file.exists(marker)) return(NULL)
     message <- cli::ansi_strip(paste(message, collapse = " "))
-    reason <- workflowResultsPathProblem(paths, omic, group_names)
-    # The export's own check saw a path over the limit (a name the calculation does not know, such as an assay's).
-    project <- workflowProjectFolder(paths)
-    if (is.null(reason) && !is.null(project) && grepl("too[[:space:]]+long[[:space:]]+for[[:space:]]+Windows", message)) {
-        reason <- sprintf(paste("The project folder's path is too long for Windows: %s has %d characters. Make the project in",
-            "a shorter folder, for example directly under Documents (or use shorter group names), and run the analysis there."),
-            project, nchar(project, type = "chars"))
-    }
+    reason <- workflowUnsavedPathReason(paths, omic, group_names, message)
     head <- paste(c("The results of this differential analysis are NOT saved on disk.", workflowUnwrittenNames(message)),
         collapse = " ")
-    if (!is.null(reason)) {
-        tryCatch(writeLines(paste(head, reason), marker), error = function(error)
+    project <- workflowProjectFolder(paths)
+    if (!is.null(reason) && !is.null(project)) {
+        # The folder is kept with the reason: after the project is moved the reason is of another folder.
+        tryCatch(writeLines(c(project, head, reason), marker), error = function(error)
             logger::log_warn(logger::skip_formatter(paste("The reason could not be kept:", conditionMessage(error)))))
     }
     text <- paste(head, reason %||% paste0("Saving failed: ", sub("[. ]+$", "", message),
@@ -174,13 +206,19 @@ setupPathTooLongText <- function(chars, most) {
 #' @return An observer, invisibly.
 #' @noRd
 watchWorkflowDesignPaths <- function(workflow_data, omic, paths) {
+    shown <- FALSE
     shiny::observe({
         design <- workflow_data$design_matrix
-        if (!is.data.frame(design) || is.null(design$group)) return(invisible(NULL))
-        problem <- shiny::isolate(workflowResultsPathProblem(paths, omic, design$group))
+        contrasts <- workflow_data$contrasts_tbl
+        problem <- if (is.data.frame(design) && !is.null(design$group)) shiny::isolate(workflowResultsPathProblem(paths,
+            omic, design$group, comparisons = contrasts$contrasts))
+        id <- paste0("path_too_long_", omic)
         if (!is.null(problem)) {
-            shiny::showNotification(problem, id = paste0("path_too_long_", omic), type = "warning", duration = NULL)
+            shiny::showNotification(problem, id = id, type = "warning", duration = NULL)
+        } else if (shown) {
+            shiny::removeNotification(id)
         }
+        shown <<- !is.null(problem)
     })
 }
 
@@ -198,5 +236,6 @@ omicStartFailedNotice <- function(omic, reason, paths, limit = workflowPathLimit
     shiny::div(class = "alert alert-danger", role = "alert",
         shiny::h4(sprintf("The %s page could not start, so its buttons do nothing.", omic)),
         shiny::p(if (chars + open > limit) setupPathTooLongText(chars, limit - open) else paste("Reason:", reason)),
-        shiny::p("The log has the details: Help > Open the logs folder, newest r-*.log file."))
+        shiny::p(if (nzchar(Sys.getenv("MSR_BUNDLE"))) "The log has the details: Help > Open the logs folder, newest r-*.log file."
+            else "The R console has the details."))
 }
