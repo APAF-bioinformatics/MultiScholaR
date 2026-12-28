@@ -9,7 +9,10 @@
     "y-lipid",
     "j-lipid"
    ],
-   "end"
+   [
+    "o-lipid",
+    "o-lipid-odd"
+   ]
   ]
  },
  "windows": {
@@ -21,8 +24,7 @@
    [
     "j-lipid",
     "o-tmt-bracket"
-   ],
-   "end"
+   ]
   ]
  }
 }

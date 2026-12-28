@@ -677,6 +677,10 @@ async function saveAll() {
   await sleep(1500);
   const button = await centre("f.contentDocument.querySelector('.saveSubset')");
   await mouse('mouseMoved', button); await sleep(300); await mouse('mousePressed', button); await mouse('mouseReleased', button); await sleep(1500);
+  const seen = await page.eval(`(()=>{const f=${doc};const a=Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All');const r=a.getBoundingClientRect();const g=f.contentDocument.createRange();g.selectNodeContents(a);const x=g.getBoundingClientRect();return {textRight:Math.round(x.right),itemRight:Math.round(r.right),frameWidth:f.contentDocument.documentElement.clientWidth,window:[window.innerWidth,window.innerHeight]}})()`);
+  shot('save-all-menu');
+  check('volcano: the save menu can be read', seen.textRight <= seen.frameWidth, seen);
+  if (seen.textRight > seen.frameWidth) { await page.eval(`(()=>{const f=${doc};Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All').scrollIntoView({block:'center',inline:'end'})})()`); await sleep(1000); }
   const link = await centre("Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All')");
   await mouse('mouseMoved', link); await sleep(800);
   const known = new Set(L.windows().map((w) => w.id)); const before = snapshot(); const boxes = events('box').length;
@@ -760,7 +764,8 @@ S.n = async () => {
     const from = DATA[f];
     const x = path.join(path.dirname(DATA[f]), `${path.basename(f, path.extname(f))} αβ [1].xlsx`);
     const tmp = path.join(L.WORK, 'plain.xlsx');
-    log('Excel file', L.sh(RSCRIPT, ['--vanilla', '-e', TO_XLSX, from, tmp]));
+    const script = path.join(L.WORK, 'to-xlsx.R'); fs.writeFileSync(script, TO_XLSX);
+    log('Excel file', L.sh(RSCRIPT, ['--vanilla', script, from, tmp]));
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
@@ -1115,9 +1120,9 @@ S.k = async () => {
   await upTo('da', { exportToo: true });
   await toSummary('k'); await sp('k', 'save', 300000); await sp('k', 'copy', 600000);
   const good = daTables('before-stop');
-  const cases = [['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 900],
-    ['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 2500],
-    ['copy', async () => { await toSummary('kc'); }, T(`${short}-summary-copy-publication`), 1500], ['run DA', async () => { await goTab('da'); }, T(`${short}-da-run`), 4000]];
+  const cases = [['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 120],
+    ['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 400],
+    ['copy', async () => { await toSummary('kc'); }, T(`${short}-summary-copy-publication`), 700], ['run DA', async () => { await goTab('da'); }, T(`${short}-da-run`), 4000]];
   for (const [what, go, sel, ms] of cases) {
     const tag = `${what.replace(/\W/g, '-')}-${ms}`;
     const before = files(PROJECTS); const old = new Set(leftovers());
@@ -1197,9 +1202,9 @@ function wide() {
 function pdfLetters() {
   const tool = WIN ? 'C:\\Program Files\\Git\\mingw64\\bin\\pdftotext.exe' : 'pdftotext';
   const pdfs = [...files(PROJECTS).keys()].filter((p) => /\.pdf$/i.test(p) && !/set_aside|workflow-export/.test(p));
-  const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
+  const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), chars: text.length, greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
   const named = rows.filter((r) => r.names);
-  check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { pdfs: rows.length, withNames: named.slice(0, 12) });
+  check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { tool: !WIN || fs.existsSync(tool), pdfs: rows.length, withText: rows.filter((r) => r.chars > 5).length, withNames: named.slice(0, 12), some: rows.filter((r) => /olcano|eatmap/.test(r.file)).slice(0, 4) });
 }
 
 // ------------------------------------------------------------------ the system's file and folder windows
@@ -1247,7 +1252,9 @@ S.f = async () => {
 
 // ------------------------------------------------------------------ what is in the bundle
 S.b = async () => {
-  const out = L.sh(RSCRIPT, ['--vanilla', '-e', 'p<-installed.packages()[,c("Package","Version")];write.table(p,commandArgs(TRUE)[1],sep="\\t",quote=FALSE,row.names=FALSE);cat("gprofiler2",as.character(packageVersion("gprofiler2")),packageVersion("gprofiler2")>="0.2.3","|",R.version.string,"|cairo",capabilities("cairo"),"|locale",Sys.getlocale("LC_CTYPE"),"|",as.character(packageVersion("MultiScholaR")))', path.join(L.OUT, 'packages.tsv')], { timeout: 120000 });
+  const script = path.join(L.WORK, 'packages.R'); // a file: Windows' command line loses the quotes
+  fs.writeFileSync(script, 'p<-installed.packages()[,c("Package","Version")];write.table(p,commandArgs(TRUE)[1],sep="\\t",quote=FALSE,row.names=FALSE);cat("gprofiler2",as.character(packageVersion("gprofiler2")),packageVersion("gprofiler2")>="0.2.3","|",R.version.string,"|cairo",capabilities("cairo"),"|locale",Sys.getlocale("LC_CTYPE"),"|",as.character(packageVersion("MultiScholaR")))');
+  const out = L.sh(RSCRIPT, ['--vanilla', script, path.join(L.OUT, 'packages.tsv')], { timeout: 120000 });
   check('gprofiler2 at least 0.2.3 in the bundle', /gprofiler2 \S+ TRUE/.test(out), out);
   const want = ['clusterProfiler', 'gprofiler2', 'openxlsx', 'readxl', 'Glimma', 'limma', 'edgeR', 'fastduckdb', 'duckdb', 'shinyFiles', 'rmarkdown', 'officer', 'flextable', 'limpa'];
   const have = fs.existsSync(path.join(L.OUT, 'packages.tsv')) ? fs.readFileSync(path.join(L.OUT, 'packages.tsv'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')[0]) : [];
@@ -1338,7 +1345,7 @@ S.x = async () => {
 const MENU_AT = WIN ? { file: 22, help: 125, y: 42 } : { file: 16, help: 137, y: 13 };
 async function menuItem(tag, menu, item) { // item: 1 for the first
   L.focusApp(); await sleep(800);
-  const w = L.appWindow(); const x = w.x + MENU_AT[menu]; const y = w.y + MENU_AT.y;
+  const at = await page.eval('[screenX, screenY]'); const x = at[0] + MENU_AT[menu]; const y = at[1] + MENU_AT.y;
   if (WIN) L.ps('lclick', x, y); else { L.xdo('mousemove', String(x), String(y)); L.xdo('click', '1'); }
   await sleep(900); shot(`o-${tag}-menu`);
   for (let i = 0; i < item; i++) { key('down'); await sleep(250); }
@@ -1433,9 +1440,31 @@ S.y = async () => {
   run('sudo', ['umount', dir]); fs.rmSync(from, { recursive: true, force: true });
 };
 
+// w: the saved session of another project, chosen from its folder: the question about the other project (both kinds of folder name).
+S.w = async () => {
+  const src = [];
+  for (const n of ['space', 'odd']) {
+    project(path.join('w', NAMES[n]), `first ${n}`); await upTo('norm'); await exportSession(n);
+    const f = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /filtered_session.*\.(tar|rds)$/.test(p)).sort().pop();
+    src.push([n, f]); log('session file', String(f)); await closeApp(`w-${n}`);
+  }
+  for (const [n, f] of src) {
+    project(path.join('w', 'second'), `second ${n}`); cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design);
+    await step('tab', async () => { await goTab('da'); });
+    const box = `${W}${STEP.da}-session_archive_typed`;
+    if (!(await page.has(box))) { log('no box for another file'); check(`session of another project (folder "${NAMES[n]}")`, null, 'no box for a session file on this page'); await closeApp('w'); continue; }
+    await page.set(box, f.replace(/\\/g, '/')); await settle(60000, 2500);
+    const r = await press(`other-${n}`, 'load-session', T(`${short}-da-load-session`), 300000);
+    const asked = (r.screen && r.screen.modal) || [];
+    check(`session of another project, folder "${NAMES[n]}": asks and names the project`, asked.some((m) => m.includes(`first ${n}`)), { asked, said: r.shown, log: r.log });
+    rErrors(`session of another project ${n}`); await closeApp(`w-second-${n}`);
+  }
+};
+
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
+  if (WIN) log('screen', L.ps('resolution', ...(/small$/.test(VARIANT) ? [1024, 768] : [1920, 1080])));
   project(KEY);
   wide();
   await S[KIND]();

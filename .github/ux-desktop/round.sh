@@ -21,7 +21,8 @@ for s in $round; do
     UX_OUT="$(cygpath -w "$UX_OUT")"; UX_WORK="$(cygpath -w "$UX_WORK")"
     timeout -k 10 5400 node "$here/inst.js" "$s" || echo "$s ended with $?"
   else
-    source "$here/display.sh" 1920 1080
+    case "$s" in *small) size="1024 768" ;; *) size="1920 1080" ;; esac # -small: the screen of a small laptop
+    source "$here/display.sh" $size
     timeout -k 10 5400 dbus-run-session -- node "$here/inst.js" "$s" || echo "$s ended with $?"
   fi
 done
