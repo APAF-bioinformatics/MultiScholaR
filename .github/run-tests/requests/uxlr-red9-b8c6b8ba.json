@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: run-comparison tests on the audited head 514ee174, expected to fail",
+  "label": "uxlr-red9-b8c6b8ba",
+  "package_commit": "b8c6b8ba7da8e5eb31520510ea2025896ca8dfd4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
