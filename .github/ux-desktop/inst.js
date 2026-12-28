@@ -661,7 +661,7 @@ async function exportSession(tag) {
   return press(tag, 'norm-export', T(`${short}-norm-export-session`));
 }
 // Glimma's "Save All" in the interactive volcano: real mouse in the frame, the system's Save window, the file.
-async function saveAll() {
+async function saveAll(leave = 0) {
   await goTab('da');
   log('volcano tab', String(await innerTab('/volcano/i')));
   await sleep(8000); await settle(300000);
@@ -686,7 +686,20 @@ async function saveAll() {
   const known = new Set(L.windows().map((w) => w.id)); const before = snapshot(); const boxes = events('box').length;
   mouse('mousePressed', link).catch(() => {}); mouse('mouseReleased', link).catch(() => {});
   let dialog = null; const end = Date.now() + 40000;
-  while (Date.now() < end && !dialog) { await sleep(1500); dialog = L.windows().find((w) => !known.has(w.id) && w.w > 300 && w.h > 200); }
+  // Proteomics: Glimma first asks with the browser's confirm(), a box without a title that Enter answers with OK.
+  let asked = false;
+  while (Date.now() < end + leave && !dialog) {
+    await sleep(1500); dialog = L.windows().find((w) => !known.has(w.id) && w.w > 300 && w.h > 200 && !/not answering/.test(w.title));
+    if (!dialog && !asked && Date.now() > end - 35000) {
+      asked = true; shot('save-all-question');
+      if (leave) { // the question left open
+        await sleep(leave); shot('save-all-question-left'); const late = events('box').slice(boxes).map((e) => `${e.title}: ${e.message}`);
+        check(`the question left open for ${Math.round(leave / 1000)} s: no other box`, late.length === 0, late);
+        if (late.length) { await answer('save-all-late', 0); shot('save-all-after-wait'); }
+      }
+      key('enter');
+    }
+  }
   shot('save-all-window');
   if (dialog) { await sleep(1500); if (WIN) key('enter'); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
   await sleep(6000);
@@ -1217,14 +1230,18 @@ async function chooseIn(tag, buttonSelector, target) {
     if (w) L.sh('wmctrl', ['-i', '-a', w.id]);
     L.xdo('key', '--clearmodifiers', 'ctrl+l'); await sleep(700); L.xdo('type', '--delay', '60', target);
   }
-  await sleep(1500); shot(`f-${tag}-typed`); key('enter'); await sleep(3000);
+  await sleep(1500); shot(`f-${tag}-typed`);
+  // GTK's window does not take the automated Return key: its Open button is pressed with the mouse
+  if (!WIN && w) { const d = L.windows().find((x) => x.id === w.id) || w; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } else key('enter');
+  await sleep(3000);
   if (L.windows().some((x) => w && x.id === w.id)) { key('enter'); await sleep(2500); }
   const still = w && L.windows().some((x) => x.id === w.id);
   if (still) { shot(`f-${tag}-still-open`); key('esc'); await sleep(1500); }
   return { title: w && w.title, outcome: events('choose-path').slice(n).map((e) => e.outcome), stillOpen: !!still };
 }
 S.f = async () => {
-  const folder = path.join(L.WORK, 'choose', NAMES.odd.replace('É', 'é')); // xdotool types a small é for É fs.mkdirSync(folder, { recursive: true });
+  const folder = path.join(L.WORK, 'choose', NAMES.odd.replace('É', 'é')); // xdotool types a small é for É
+  fs.mkdirSync(folder, { recursive: true });
   laneInto(folder); project('chooser');
   await start();
   await tile(); await page.set('experiment_label', LABEL);
@@ -1277,6 +1294,9 @@ S.g = async () => {
   check(`S4 export ${times} times in one session`, done === times, { done, sizes });
   rErrors('repeated S4 export');
 };
+
+// v: Save All's question left open for 45 s.
+S.v = async () => { project(`v-${KEY}`); await upTo('da', { exportToo: true }); await saveAll(45000); rErrors('question left open'); };
 
 // x: the shell itself. Window size and theme after a restart; engine stopped; page stopped; page not answering; a start while closing.
 const mains = () => L.shortProcs().filter((p) => p.kind === 'main' && !/crashpad|chrome_/i.test(p.name));
