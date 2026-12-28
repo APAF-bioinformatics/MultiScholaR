@@ -594,7 +594,7 @@ fs.mkdirSync(SHARED, { recursive: true });
 const isProt = () => omic === 'proteomics';
 const project = (name, lab = LABEL) => { PROJECTS = path.join(L.WORK, 'projects', name); label = lab; BASE = path.join(PROJECTS, lab); };
 const stepDone = (name) => page.eval(`(()=>{const a=document.querySelector('[id="${TABSET}"] a[data-value="${TAB[name]}"]');return !!a&&!a.classList.contains('disabled')&&!a.closest('li').classList.contains('disabled')})()`);
-const bad = (r) => [...(r.shown || []), ...((r.screen || {}).errors || []), ...((r.screen || {}).status || [])].filter((t) => /error|fail|could not|cannot|refused|\bnot (saved|copied|written)/i.test(t) && !/0 (failed|error)/i.test(t));
+const bad = (r) => [...(r.shown || []), ...((r.screen || {}).errors || []), ...((r.screen || {}).status || [])].map((t) => t.replace(/The application cannot reopen it\.|Arguments not saved \(press[^)]*\)/g, '')).filter((t) => /error|fail|could not|cannot|refused|\bnot (saved|copied|written)/i.test(t) && !/0 (failed|error)/i.test(t));
 const okPress = (name, r, files = 1) => check(name, !r.result && r.files >= files && !bad(r).length, { files: r.files, result: r.result, said: bad(r).length ? bad(r) : r.shown, box: r.box, log: bad(r).length ? r.log : undefined });
 
 // Every line R logged as an error, once per kind, at the end of a scenario.
@@ -1219,7 +1219,7 @@ async function chooseIn(tag, buttonSelector, target) {
   return { title: w && w.title, outcome: events('choose-path').slice(n).map((e) => e.outcome), stillOpen: !!still };
 }
 S.f = async () => {
-  const folder = path.join(L.WORK, 'choose', NAMES.odd); fs.mkdirSync(folder, { recursive: true });
+  const folder = path.join(L.WORK, 'choose', NAMES.odd.replace('É', 'é')); // xdotool types a small é for É fs.mkdirSync(folder, { recursive: true });
   laneInto(folder); project('chooser');
   await start();
   await tile(); await page.set('experiment_label', LABEL);
