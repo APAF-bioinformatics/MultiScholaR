@@ -314,6 +314,8 @@ omicNextStepTexts <- function() {
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
+        differential.refused.unsaved = say(paste("Next: the results are not saved. Read why below, correct it, then press",
+            "{button} again.")),
 
         enrichment_analysis.not_ready = say("Next: go to Differential abundance and run it.", "differential"),
         enrichment_analysis.not_ready.filter = say("Next: go to Normalisation and apply or skip the correlation filter.",

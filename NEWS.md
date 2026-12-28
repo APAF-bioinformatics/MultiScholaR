@@ -1,6 +1,9 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. A differential analysis whose results could not be saved on disk is no longer shown as done on its page: the page says the results are not saved and what to do next.
+* DRAFT WORDING FOR THE OWNER. Proteomics: the message after Load Filtered Session names the same next step as the step list, also when a RUV-III computation had failed.
+* In a narrow window, a warning about an unwanted factor beside the Run button no longer covers the settings: the button bar scrolls away with the page.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the warning that an estimated unwanted factor is associated with your groups is now beside the Run button, so it is seen before the run is started. Its wording and when it appears are unchanged.
 * DRAFT WORDING FOR THE OWNER. Proteomics: differential abundance results brought back by Load Filtered Session count as done: Summary and report opens and no new run is asked for. Results that do not belong to the loaded table are not shown, as before.
 * DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running", and a screen reader is told once. After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
