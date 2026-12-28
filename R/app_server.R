@@ -1167,11 +1167,10 @@ app_server <- function(input, output, session) {
     shinydashboard::tabItem(
       tabName = paste0(omic, "_tab"),
       # G2-04: the module pages of these omics print their own "<Omic> Workflow" heading.
+      # For screen readers only; the experiment stands in the module page's own first line.
       if (!omic %in% c("lipidomics", "metabolomics", "transcriptomics")) {
-        shiny::h2(tools::toTitleCase(omic), " Workflow")
+        shiny::h2(class = "sr-only", tools::toTitleCase(omic), " Workflow")
       },
-      shiny::h4("Experiment: ", shiny::isolate(values$experiment_label)),
-      shiny::br(),
       shiny::uiOutput(paste0("reopen_note_", omic)),
 
       # Load the appropriate UI module
