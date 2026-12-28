@@ -1,0 +1,19 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-base-designmodule-2, synthetic data",
+ "label": "later-sessions-base-designmodule-2",
+ "package_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-design-module.R",
+  "test-workflow-checkpoint-harness.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
