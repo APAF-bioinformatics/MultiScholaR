@@ -79,7 +79,9 @@ omicsDesignIntroText <- function(omic = "proteomics") {
     size <- if (identical(omic, "transcriptomics")) {
         "at least two samples per group"
     } else "two or more samples per group are recommended"
-    paste0("Tell the app which group each sample belongs to. 1 Add your group labels, control first. 2 Give each ",
+    # transcriptomics alone uses the order of the labels, as the order of its groups
+    first <- if (identical(omic, "transcriptomics")) ", control first" else ""
+    paste0("Tell the app which group each sample belongs to. 1 Add your group labels", first, ". 2 Give each ",
         "sample a group (", size, "). 3 Choose which groups to compare. Then press Save Design. The other tabs are ",
         "optional.")
 }
