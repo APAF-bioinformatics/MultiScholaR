@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX review round two, independent audit of options after a session load: unit files on the trial merge",
+  "label": "UX audit options: d61-unit",
+  "package_commit": "680932b2ac131480f6e426ede50875c5a5d888c8",
+  "base_commit": "6da51f9aabb428e1069efebb0bb8d9ac2f84cf94",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R",
+    "test-ux-fix2-session-d.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
