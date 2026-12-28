@@ -133,7 +133,7 @@ test_that("renderProtNormFinalQcPlot falls back to placeholder text when no plot
 
   renderProtNormFinalQcPlot(
     normData = norm_data,
-    renderPlotFn = function(expr) force(expr),
+    renderPlotFn = function(expr, ...) force(expr),
     resolveFinalQcRenderStateFn = function(finalQcPlot, finalFilteringPlot) {
       list(mode = "empty", finalQcPlot = finalQcPlot, finalFilteringPlot = finalFilteringPlot)
     },

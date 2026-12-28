@@ -1702,7 +1702,11 @@ omicNormSlotMismatches <- function(capture) {
         shown <- capture$images[[id]]
         ok <- if (file %in% capture$qc_files) {
             file %in% strsplit(sub(" alt=.*$", "", shown), "|", fixed = TRUE)[[1L]] &&
-                identical(sub("^.* alt=", "", shown), paste(parts[[2L]], "-", assay))
+                identical(sub("^.* alt=", "", shown), sprintf("%s %s, %s",
+                    c(pca = "PCA", density = "PC1 and PC2 box plots", rle = "Relative log expression (RLE) plot",
+                        correlation = "Sample correlation plot")[[parts[[2L]]]],
+                    c(post_filter = "before normalisation", post_norm = "after normalisation",
+                        ruv_corrected = "after RUV-III")[[parts[[3L]]]], assay))
         } else any(vapply(c("Plot not generated yet:", "Plot could not be drawn:", "Plot not produced for this route:"),
             function(reason) identical(shown, paste("<none>", reason, file)), logical(1))) # KIT-344: the alt names the reason
         if (!ok) bad <- c(bad, sprintf("%s shows '%s', not %s", id, shown, file))
@@ -2116,9 +2120,9 @@ test_that("KIT-120 W3: with its own server, the frame registers the state and th
         # The stage grid: the fixed assay, the files `<stage prefix>_<kind>.png` in the group's QC directory.
         expect_identical(shiny::isolate(session$returned$assay_names), "proteins")
         # (a slot whose file exists shows it, with the alt `<kind> - <assay>`; one without names the file it looks for)
-        expect_identical(output$pca_post_filter_assay1$alt, "pca - proteins")
+        expect_identical(output$pca_post_filter_assay1$alt, "PCA before normalisation, proteins")
         expect_match(output$pca_post_filter_assay1$src, "^data:image/png")
-        expect_identical(output$correlation_ruv_corrected_assay1$alt, "correlation - proteins")
+        expect_identical(output$correlation_ruv_corrected_assay1$alt, "Sample correlation plot after RUV-III, proteins")
         expect_identical(output$density_post_norm_assay1$alt, "Plot not generated yet: post_norm_density.png")
         expect_identical(output$rle_post_filter_assay1$alt, "Plot not generated yet: pre_norm_rle.png")
     })))
