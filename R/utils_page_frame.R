@@ -1051,6 +1051,8 @@ pageFrameCss <- function() {
   .wrapper:has(.omic-bar) { height: auto; min-height: 100%; overflow-x: clip; overflow-y: visible; }
   .omic-card summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
   body.dark-mode .omic-card summary { color: #7fc4ff; }
+  /* A card's amber or red advisory has its own ground: its summary takes the advisory's ink. */
+  body div.omic-card div.alert summary { color: inherit; }
   /* Quality-control steps in rows of equal widths: up to 5 in one row, then 3, 4, 5 or 6 to a row. */
   .omic-substeps > .tabbable > .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .omic-substeps > .tabbable > .nav::before, .omic-substeps > .tabbable > .nav::after { display: none; }
