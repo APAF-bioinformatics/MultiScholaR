@@ -235,7 +235,7 @@ test_that("a card counts against the step applied before it, and the preview sho
     shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
         session$flushReact()
         expect_match(qcprotText(output[["protein_qc-intensity_filter-card_head"]]), "900 proteins", fixed = TRUE)
-        expect_match(qcprotText(output[["protein_qc-cleanup-card_head"]]), "890 of 900", fixed = TRUE)
+        expect_match(qcprotText(output[["protein_qc-cleanup-card_head"]]), "890 proteins (900 before)", fixed = TRUE)
     })
     # the progress list keeps a step where it was first applied
     steps <- c("1_Raw_Data", "2_qval_filtered", "4_precursor_rollup", "5_intensity_filtered", "3_protein_peptide_filtered")
