@@ -1,0 +1,27 @@
+{
+  "requested_by": "later-import: head, second script correction",
+  "label": "uxli-page3-head",
+  "package_commit": "b37f182f59f9fa8616cbd1694a800a5b261bd124",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-import-page.R",
+    "test-e2e-ux-fix2-later-import-one-message.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
