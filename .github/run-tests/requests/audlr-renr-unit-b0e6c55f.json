@@ -1,0 +1,25 @@
+{
+  "requested_by": "Audit of the report enrichment lane: unit tests of the repair against its test-only commit",
+  "label": "audlr-renr-unit-b0e6c55f",
+  "package_commit": "b0e6c55fe1cab21870a4e88179b490eb146f537f",
+  "base_commit": "da80041745355e0e8bf4aa090bde1349fa632a0b",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-report-enrichment.R",
+    "test-omics-summary-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
