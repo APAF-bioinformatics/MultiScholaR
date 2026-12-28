@@ -37,3 +37,12 @@ test_that("proteomics: 11h against 1h gives the numbers the same data give under
   letters_named <- run(c("a", "b", "c"), "b_vs_a=groupb-groupa")
   expect_equal(digits, letters_named, ignore_attr = TRUE)
 })
+
+test_that("names with a sign are refused at Design Save; numbers and 1.5h are not", {
+  design <- function(groups) data.frame(Run = paste0("S", 1:4), group = rep(groups, each = 2), stringsAsFactors = FALSE)
+  check <- function(groups) validateOmicsDesignContrasts(design(groups), data.frame(
+    contrasts = sprintf("group%s-group%s", groups[[2L]], groups[[1L]]), stringsAsFactors = FALSE),
+    omicsDesignRules("proteomics"), "~ 0 + group")
+  expect_match(paste(check(c("1-day", "2-day"))$errors, collapse = " "), "cannot be used in a comparison")
+  for (groups in list(c("1", "10"), c("1.5h", "1h"), c("WT1", "1"))) expect_true(check(groups)$valid)
+})

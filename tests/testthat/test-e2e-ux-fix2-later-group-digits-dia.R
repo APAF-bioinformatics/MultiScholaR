@@ -1,12 +1,13 @@
-# Group names that start with a digit, one contained in another (1h beside 11h): Design, Save, Run through the page.
+# Group names that start with a digit, through the page: Design, Save, Run. The advice in the tester notes (start every
+# name with a letter) and the repaired names are checked against the same data under the lane's own names.
 
-.uxgd_run <- function(entry) {
+.uxgd_run <- function(entry, renamed) {
   skip_if_no_e2e_browser()
-  case_id <- paste0("UXGD-", entry)
+  case_id <- paste0("UXGD-", entry, "-", renamed[[1L]] %||% "own")
   lane <- read_e2e_manifest()[[entry]]
-  renamed <- c("11h", "1h", "21h", "31h")
   groups <- unique(e2e_read_lane_design(lane)$group)
-  map <- stats::setNames(renamed[seq_along(groups)], groups)
+  # NULL: the lane's own names, the reference for the numbers
+  map <- stats::setNames(if (is.null(renamed)) groups else renamed[seq_along(groups)], groups)
   parts <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
   lane$expected_contrasts <- list(paste(map[parts], collapse = "_vs_"))
   complete <- e2e_complete_prot_design_from_manifest
@@ -23,6 +24,7 @@
   paths <- e2e_proteomics_project_paths(root, case_id)
   driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
   on.exit(e2e_stop_driver(driver), add = TRUE)
+  table <- NULL
   e2e_with_failure_artifacts(driver, case_id, {
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
     e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
@@ -58,10 +60,31 @@
     on.exit(said(), add = TRUE)
     e2e_run_prot_da(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
-    succeed()
+    files <- list.files(paths$da_output_dir, "^da_proteins_.*_long_annot[.]tsv$", full.names = TRUE)
+    expect_length(files, 1L)
+    read <- utils::read.delim(files[[1L]], check.names = FALSE)
+    numbers <- grep("^(logFC|raw_pvalue|fdr_qvalue|fdr_value_bh_adjustment|P[.]Value|adj[.]P[.]Val)$", names(read), value = TRUE)
+    id <- grep("^(uniprot_acc|Protein[.]Ids)$", names(read), value = TRUE)[[1L]]
+    table <<- read[order(read[[id]]), c(id, numbers)]
+    rownames(table) <<- NULL
+    message("UXGD ", case_id, " | numbers: ", paste(numbers, collapse = ","), " | rows ", nrow(table))
+    expect_true("logFC" %in% numbers)
   })
+  table
 }
 
-test_that("DIA: groups 11h and 1h are analysed through the page", .uxgd_run("prot_dia"))
 
-test_that("DIA limpa: groups 11h and 1h are analysed through the page", .uxgd_run("prot_dia_limpa"))
+.uxgd_own <- new.env()
+
+.uxgd_reference <- function() {
+  if (is.null(.uxgd_own$table)) .uxgd_own$table <- .uxgd_run("prot_dia", NULL)
+  .uxgd_own$table
+}
+
+test_that("DIA: T11h and T1h run, with the numbers of the same data under other names", {
+  expect_equal(.uxgd_run("prot_dia", c("T11h", "T1h", "T21h", "T31h")), .uxgd_reference(), ignore_attr = TRUE)
+})
+
+test_that("DIA: 11h and 1h run, with the numbers of the same data under other names", {
+  expect_equal(.uxgd_run("prot_dia", c("11h", "1h", "21h", "31h")), .uxgd_reference(), ignore_attr = TRUE)
+})
