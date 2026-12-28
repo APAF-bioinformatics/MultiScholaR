@@ -457,13 +457,17 @@ test_that("KIT-203 S10: the tab offers both rules before Run, each with its note
     expect_true(grepl("p_adjust_family: Benjamini-Hochberg over every term of 10 to 500 tested proteins.", html,
         fixed = TRUE)) # KIT-205 (SD-1 (b))
     expect_true(grepl("Significance cutoff:", html, fixed = TRUE))
-    # No output is added: the module's output ids are the base commit's.
+    # The module's output ids: the base commit's without the comparisons box, and the page parts'.
     expect_identical(sort(unique(k203Outputs(ui))), c(
-        "enrichment_analysis-analysis_method_display", "enrichment_analysis-clusterprofiler_plot",
+        "enrichment_analysis-analysis_method_display", "enrichment_analysis-annotation_note",
+        "enrichment_analysis-bar_status", "enrichment_analysis-clusterprofiler_plot",
+        "enrichment_analysis-clusterprofiler_plot_about",
         "enrichment_analysis-clusterprofiler_results_table", "enrichment_analysis-clusterprofiler_summary_stats",
-        "enrichment_analysis-contrasts_display", "enrichment_analysis-enrichment_status",
-        "enrichment_analysis-gprofiler_plot", "enrichment_analysis-gprofiler_results_table",
-        "enrichment_analysis-gprofiler_summary_stats"))
+        "enrichment_analysis-da_threshold_note", "enrichment_analysis-data_sent",
+        "enrichment_analysis-download_enrichment_results_why", "enrichment_analysis-enrich_card",
+        "enrichment_analysis-enrichment_status", "enrichment_analysis-gprofiler_plot",
+        "enrichment_analysis-gprofiler_plot_about", "enrichment_analysis-gprofiler_results_table",
+        "enrichment_analysis-gprofiler_summary_stats", "enrichment_analysis-run_enrichment_analysis_why"))
     # An omic whose services lack clusterProfiler has no selector.
     no_cp <- config
     no_cp$services <- setdiff(config$services, "clusterprofiler")
