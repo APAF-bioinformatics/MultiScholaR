@@ -585,3 +585,33 @@ test_that("a retried publication that fails for the path says so in plain words 
     expect_match(workflowDroppedText(unwritable = TRUE), "too long for Windows", fixed = TRUE)
     expect_match(workflowDroppedText(), "Press its button again", fixed = TRUE)
 })
+
+# The longest comparison-named file of each omic's first differential analysis as the installed app stages it (runs
+# 52271157498 and 52258813316), for the groups KO_treated_24_hours and WT_untreated_control. A second run keeps the
+# earlier file under previous/ instead of f/, 7 characters longer.
+test_that("every omic says may be too long while only a second run fails, and is too long once the first does", {
+    pair <- "groupKO_treated_24_hours-groupWT_untreated_control"
+    versus <- "KO_treated_24_hours_vs_WT_untreated_control"
+    staged <- function(omic, rest) paste0("scripts/", omic, "/.workflow-export/a-0123456789abcdef/f/", rest)
+    first <- list(
+        lipidomics = staged("lipidomics", paste0("publication_graphs_dir/Heatmaps/negmode_", pair, "_heatmap.png")),
+        metabolomics = staged("metabolomics", paste0("da_output_dir/de_negmode_metabolites_", pair, "_long_annot.xlsx")),
+        transcriptomics = staged("transcriptomics", paste0("publication_graphs_dir/NumSigDeMolecules/summary_barplot_",
+            versus, ".png")),
+        # Proteomics stops at its quality-control figures first, at any comparison name.
+        proteomics = paste0(PATH_QC_FOLDER, "f/", PATH_QC_NAME))
+    stops <- c(lipidomics = 100L, metabolomics = 97L, transcriptomics = 93L, proteomics = 100L)
+    begins <- c(lipidomics = 93L, metabolomics = 90L, transcriptomics = 86L, proteomics = 93L)
+    for (omic in names(first)) {
+        # The first length at which a path of 260 characters is needed.
+        expect_identical(260L - 1L - nchar(first[[omic]]), stops[[omic]], info = omic)
+        text <- function(chars) workflowResultsPathProblem(list(base_dir = strrep("a", chars)), omic,
+            c("KO_treated_24_hours", "WT_untreated_control"), limit = 259L, comparisons = pair)
+        expect_null(text(begins[[omic]] - 1L), info = omic)
+        for (chars in c(begins[[omic]], stops[[omic]] - 1L)) {
+            expect_match(text(chars), "may be too long", fixed = TRUE, info = paste(omic, chars))
+            expect_match(text(chars), "stops the analysis there", fixed = TRUE, info = paste(omic, chars))
+        }
+        expect_match(text(stops[[omic]]), "is too long", fixed = TRUE, info = omic)
+    }
+})
