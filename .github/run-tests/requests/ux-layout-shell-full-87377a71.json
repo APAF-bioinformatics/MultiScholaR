@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout: shell audit table, every file against the base; synthetic data",
+  "label": "ux-layout-shell-full-87377a71",
+  "package_commit": "87377a710048721296a8fe47eb8a2691e38637b6",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 12,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
