@@ -2044,6 +2044,7 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) 
     metadata$normalization_method <- resolveDIANormalisationMethod(manager, run, metadata$normalization_method)
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
+    metadata$correlation_skipped <- if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) TRUE
     metadata$da_ui_params <- workflow$da_ui_params
     # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
     metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
@@ -2477,6 +2478,7 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list",
         "design_renames")) metadata[field] <- list(workflow_data[[field]])
+    if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) metadata$correlation_skipped <- TRUE
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)

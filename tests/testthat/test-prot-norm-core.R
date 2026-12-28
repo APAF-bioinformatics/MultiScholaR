@@ -31,7 +31,7 @@ protNormCoreBodyDigests <- c(
     resolveProtNormCorrelationResultFilenames = "55944dc746f87220718ccf901be206cb4db0c5186df5081736a71f766e10a7e6",
     saveProtNormCorrelationResults = "4b3a2391cea3ffa07f61d865eb60a872402a4862ec1ceee9970862c49348a58c",
     saveProtNormExportMetadataFiles = "51b26cb0b588270032a2f22f98350dbfebf324eed5b5ab76745daae45bab28f3",
-    buildProtNormExportSummaryContent = "6d9f6dfae03215a14af70506e13000499f519a2338c57414cb109e0461d9f1c9",
+    buildProtNormExportSummaryContent = "372632ac3de9040cd4d7e92f0d7a98b53879a6e71ab769039c7c98668b2c02ee",
     generateProtNormCompositeQcFigure = "53de966907828f2f8b54114e23d8df72509b18ecf400b4b1bcc667d055b8b37e",
     finalizeProtNormWorkflowState = "6348516fc7f8f3adfef0c9250aa6e92a616a0a9d6a5710992b1ed49bb8f93f89",
     buildProtNormManualRuvResult = "f83b5129eee4bae937f4c2462d229c187fa87d93326f25ec12058108ede24595",
