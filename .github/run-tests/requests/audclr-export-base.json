@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audclr-export-base",
+  "label": "audclr-export-base",
+  "package_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-export-buttons.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
