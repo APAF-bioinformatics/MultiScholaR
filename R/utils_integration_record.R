@@ -48,6 +48,7 @@ integrationRecordTexts <- function() {
         copy_button = "Copy the methods text",
         copy_done = "The methods text is copied.",
         copy_failed = "The text could not be copied. Select it above and copy it.",
+        record_outdated = "The analysis changed after the record was saved. Save the record again.",
         methods_draft_note = paste("A draft for the methods section, written from the record: check the wording before",
             "using it."),
         section_inputs = "Data sets combined",
