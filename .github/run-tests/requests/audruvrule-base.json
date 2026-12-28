@@ -1,0 +1,26 @@
+{
+ "requested_by": "independent audit of the RUV rule repair; synthetic data",
+ "label": "audruvrule-base",
+ "package_commit": "1f7cdfcc89f4de9da8246f39c3b069ce8fe91897",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-audit-ruv-rule-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
