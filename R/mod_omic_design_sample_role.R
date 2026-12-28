@@ -6,8 +6,9 @@
 #' @noRd
 omicsSampleRolePanel <- function(ns) {
     omicsDesignKeepChoices(shiny::wellPanel(shiny::tags$details(
-        shiny::tags$summary("Optional: pooled, QC, blank and empty samples",
-            shiny::textOutput(ns("sample_role_heading"), inline = TRUE)),
+        # one piece of HTML: no space before the heading's colon
+        shiny::tags$summary(shiny::HTML(paste0("Optional: pooled, QC, blank and empty samples",
+            shiny::textOutput(ns("sample_role_heading"), inline = TRUE)))),
         shiny::uiOutput(ns("sample_role_summary")),
         shiny::fluidRow(
             shiny::column(6, shiny::selectizeInput(ns("sample_role_runs"), "Samples:", choices = NULL, multiple = TRUE)),
