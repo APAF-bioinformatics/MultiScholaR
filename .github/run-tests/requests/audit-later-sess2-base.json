@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit: the same probes on the commit before the two repairs; RUV skip",
+  "label": "audit-later-sess2-base",
+  "package_commit": "9303075601483b5c486eda558c0c385f759bc657",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-later-sess2-probe.R",
+    "test-audit-later-sess2-journey.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
