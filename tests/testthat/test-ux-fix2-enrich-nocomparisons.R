@@ -26,3 +26,56 @@ test_that("the tab finds the comparisons of the finished differential analysis w
   expect_identical(resolveProtEnrichRawContrastName("B_vs_A", table)$rawContrastName, "groupB-groupA")
   expect_null(resolveProtEnrichContrastsTable(shiny::reactiveValues(contrasts_tbl = NULL)))
 })
+
+test_that("a comparison saved after the differential analysis leaves enrichment running with the same results", {
+  skip_if_not_installed("GO.db")
+  skip_if_not_installed("clusterProfiler")
+  withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false")
+  annotations <- goPropAnnotate(goPropT7Raw(), withr::local_tempdir())
+  run <- function(saved_after) {
+    root <- withr::local_tempdir(.local_envir = parent.frame())
+    utils::capture.output(out <- suppressMessages(suppressWarnings(
+      goPropRunProject(root, annotations, saved_after = saved_after))))
+    out
+  }
+  extra <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), full_format = c("B_vs_A=groupB-groupA",
+    "C_vs_A=groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"), stringsAsFactors = FALSE)
+  results <- function(x) goPropRunEvidence(x$state, x$paths$pathway_dir)
+  expect_identical(results(run(extra))$tables, results(run(NULL))$tables)
+})
+
+test_that("the line under the status names each saved comparison that is left out, and why", {
+  tested <- data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT")
+  saved <- data.frame(contrasts = c("groupKO-groupWT", "groupHT-groupWT", "groupWT-groupKO"),
+    friendly_names = c("KO_vs_WT", "HT_vs_WT", "WT_vs_KO"))
+  manifest <- list(contrasts = tested, model = list(not_estimable = list(list(comparison = "HT_vs_WT",
+    reason = "the difference between HT and WT cannot be separated from the batch"))))
+  expect_identical(strsplit(omicEnrichLeftOutText(saved, manifest), "\n", fixed = TRUE)[[1L]], c(
+    "Not included: HT_vs_WT. The model cannot test it: the difference between HT and WT cannot be separated from the batch.",
+    paste("Not included: WT_vs_KO. It has not been analysed yet: press 'Run DA Analysis' on the Differential",
+      "Expression tab to include it.")))
+  expect_null(omicEnrichLeftOutText(saved[1L, ], manifest))
+  expect_null(omicEnrichLeftOutText(NULL, manifest))
+  expect_null(omicEnrichLeftOutText(saved, NULL))
+})
+
+test_that("the results of a comparison are found after other comparisons are saved on Design", {
+  made_with <- data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT")
+  terms <- data.frame(term_id = "GO:1")
+  seen <- new.env()
+  local_mocked_bindings(
+    resolveProtEnrichSelectedContrastResults = function(selected, all_results, contrasts_tbl) {
+      seen$table <- contrasts_tbl
+      list(found = FALSE)
+    },
+    restoreOmicEnrichRun = function(...) NULL, .package = "MultiScholaR")
+  shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) {
+    tab <- shiny::reactiveValues(analysis_complete = TRUE, da_results_data = list(contrasts = made_with),
+      all_enrichment_results = list("groupKO-groupWT" = list(gprofiler_results = terms)))
+    saved <- shiny::reactiveValues(contrasts_tbl = data.frame(contrasts = "groupHT-groupWT", friendly_names = "HT_vs_WT"))
+    registerOmicEnrichSelectedContrastObserver(input, tab, saved, list())
+  }), {
+    session$setInputs(selected_contrast = "KO_vs_WT")
+    expect_identical(seen$table, made_with)
+  })
+})

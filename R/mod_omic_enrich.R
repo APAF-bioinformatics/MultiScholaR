@@ -584,6 +584,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
     function() omicEnrichRecordedFastaGeneNames(workflowData, config),
+    comparisonsNote = function() omicEnrichLeftOutText(workflowData$contrasts_tbl, tab$da_results_data),
     function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
     function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
@@ -654,8 +655,11 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     filename = function() buildProtEnrichResultsDownloadFilename("all_comparisons"),
     content = function(file) {
       refuse_download()
-      writeOmicEnrichAllComparisons(file, as.character(tab$da_results_data$contrasts$friendly_names),
-        tab$all_enrichment_results, resolveProtEnrichContrastsTable(workflowData), write_archive)
+      made_with <- tab$da_results_data$contrasts
+      comparisons <- as.character(made_with$friendly_names)
+      # Without a differential analysis there is no comparison: the zip holds the summary that says so.
+      if (!length(comparisons)) return(write_archive(file, "none", list()))
+      writeOmicEnrichAllComparisons(file, comparisons, tab$all_enrichment_results, made_with, write_archive)
     })
 
   tab
@@ -757,7 +761,8 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     shiny::req(tab$all_enrichment_results)
     cat(sprintf("*** CONTRAST CHANGED: User selected '%s' ***\n", input$selected_contrast))
     shown <- resolveProtEnrichSelectedContrastResults(input$selected_contrast, tab$all_enrichment_results,
-      resolveProtEnrichContrastsTable(workflowData))
+      # The names are looked up in the comparisons the results were made with, not in those saved on Design since.
+      shiny::isolate(tab$da_results_data)$contrasts %||% resolveProtEnrichContrastsTable(workflowData))
     showOmicEnrichContrast(tab, shown)
   })
 }
@@ -1023,7 +1028,8 @@ omicEnrichOrganismChangedNotice <- function() {
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
                                             stale = function() FALSE, runMethod = function(used) NULL,
                                             unfinished = function() NULL, fastaGeneNames = function() NULL,
-                                            earlierRun = function() NULL, noDa = function() NULL) {
+                                            earlierRun = function() NULL, noDa = function() NULL,
+                                            comparisonsNote = function() NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
@@ -1054,10 +1060,36 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
         !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
       text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")
     }
+    text <- paste(c(comparisonsNote(), text), collapse = "\n\n")
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
+}
+
+#' DRAFT wording: the comparisons saved on Design that enrichment leaves out, and why: the model could not test them, or
+#' they were saved after the differential analysis. Enrichment runs on the comparisons that analysis tested.
+#' @param saved The contrasts table saved on Design, or NULL. @param manifest The differential analysis' manifest.
+#' @return One line for each comparison left out, or NULL.
+#' @noRd
+omicEnrichLeftOutText <- function(saved, manifest) {
+  tested <- manifest$contrasts
+  if (!is.data.frame(tested) || !is.data.frame(saved) || !nrow(saved)) return(NULL)
+  saved <- normaliseProtDaContrastsTable(saved)
+  left <- saved[!saved$contrasts %in% tested$contrasts, , drop = FALSE]
+  if (!nrow(left)) return(NULL)
+  refused <- manifest$model$not_estimable
+  reasons <- stats::setNames(vapply(refused, function(item) as.character(item$reason), ""),
+    vapply(refused, function(item) as.character(item$comparison), ""))
+  lines <- vapply(as.character(left$friendly_names), function(name) {
+    if (name %in% names(reasons)) {
+      sprintf("Not included: %s. The model cannot test it: %s.", name, reasons[[name]])
+    } else {
+      sprintf(paste("Not included: %s. It has not been analysed yet: press 'Run DA Analysis' on the Differential",
+        "Expression tab to include it."), name)
+    }
+  }, "")
+  paste(lines, collapse = "\n")
 }
 
 #' DRAFT wording: a download asked for while the results on the tab are of a run that was not saved.
