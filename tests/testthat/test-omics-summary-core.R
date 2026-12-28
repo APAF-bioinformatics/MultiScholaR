@@ -443,6 +443,8 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
 
 test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so instead of [OK]", {
     dirs <- omicsSummaryCoreDirs()
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))  # G3-16: a copy without them is refused before it starts
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,
@@ -483,6 +485,8 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
 
 test_that("(R5 item 6, P-30 route B) the copy calls reclaimWorkflowMemory once after copyToResultsSummary, on success and on failure; a failed reclaim does not fail the copy", {
     dirs <- omicsSummaryCoreDirs()
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))  # G3-16: a copy without them is refused before it starts
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,

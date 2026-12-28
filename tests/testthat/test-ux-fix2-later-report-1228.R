@@ -218,7 +218,8 @@ test_that("RNA: a run's comparisons are the design's; a changed list is reported
         commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete")
         runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))
         runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
-            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), fixture$workflow$contrasts_tbl)
+            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1),
+            trxDaContrastEntries(fixture$workflow$contrasts_tbl))  # the entries the tab hands the run
     }))
     uxlRunComparisons(owner, fixture$workflow$contrasts_tbl)
 })
