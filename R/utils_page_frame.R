@@ -259,6 +259,7 @@ omicNextStepTexts <- function() {
             "filter, open {finish}.")),
         quality_control.ready.finish = say("Next: press {button}."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
+        quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press Remove."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
             "the Expression Filter.")),
         quality_control.done = say("Next: open step {n}, {name}."),
@@ -436,6 +437,7 @@ omicQcNextStep <- function(omic, route, state, facts) {
     # Finalise QC has no settings to check
     if (state == "ready" && omic != "proteomics" && at == length(titles)) key <- "quality_control.ready.finish"
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
+    if (state == "refused" && identical(facts$variant, "removal")) key <- "quality_control.refused.removal"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"

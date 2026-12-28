@@ -266,7 +266,8 @@ omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, f
     if (!has_data) return(value("not_ready", at))
     if (running) return(value("running", at))
     component <- list$component[[at]]
-    if (failed) return(value("refused", at, variant = "failed"))
+    # a refused removal is mended by another choice of samples, so its sentence names Remove, not Check Samples
+    if (failed) return(value("refused", at, variant = if (component == "omic_qc_samples") "removal" else "failed"))
     if (is.na(now)) return(value("done", nrow(list)))
     # A step that only shows something, has nothing to do, or is applied leads on to the step the list marks.
     # RNA's Duplicate Genes sentence names the Expression Filter, so it stands only while that filter is not applied.

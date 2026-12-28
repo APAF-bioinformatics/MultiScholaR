@@ -160,6 +160,8 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             rm(object)
             shown(summary)
             shiny::updateSelectizeInput(session, "samples_to_remove", choices = summary$table$Sample, selected = character())
+            # the check went through: a removal refused earlier is no longer what the page speaks of
+            if (identical(shiny::isolate(omicQcShared(session, omic_type, "failed")())$title, title)) record(NULL)
         }, error = function(e) {
             message <- paste("Error checking the samples:", e$message)
             logger::log_error(message)
