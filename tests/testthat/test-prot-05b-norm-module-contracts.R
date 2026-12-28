@@ -169,12 +169,13 @@ test_that("renderProtNormRuvOptimizationTable formats highlighted rows when resu
     datatableFn = function(data, options, rownames) {
       list(data = data, options = options, rownames = rownames)
     },
-    formatStyleFn = function(table, column, target, backgroundColor) {
+    formatStyleFn = function(table, column, valueColumns, backgroundColor, color) {
       format_call <<- list(
         table = table,
         column = column,
-        target = target,
-        backgroundColor = backgroundColor
+        valueColumns = valueColumns,
+        backgroundColor = backgroundColor,
+        color = color
       )
       list(formatted = TRUE, table = table)
     },
@@ -184,7 +185,8 @@ test_that("renderProtNormRuvOptimizationTable formats highlighted rows when resu
   )
 
   expect_equal(format_call$column, "percentage")
-  expect_equal(format_call$target, "row")
+  expect_equal(format_call$valueColumns, "percentage")
+  expect_equal(format_call$color$values, "#1a1a1a")
   expect_equal(format_call$backgroundColor$levels, 2)
   expect_equal(format_call$backgroundColor$values, "#e6f3ff")
   expect_true(isTRUE(rendered$formatted))

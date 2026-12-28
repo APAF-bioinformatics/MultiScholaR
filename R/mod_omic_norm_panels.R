@@ -1868,7 +1868,7 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
                 selection = list(mode = "multiple", selected = chosen %||% which(selection_table$is_candidate)),
                 filter = "top", options = list(pageLength = 10, scrollX = TRUE, order = list(list(4, "desc"), list(3, "asc"))),
                 rownames = FALSE) |>
-                DT::formatStyle("is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda")) |>
+                omicNormItsdCandidateStyle() |>
                 DT::formatRound(columns = c("mean_intensity", "cv_percent"), digits = 2)
         })
     })
@@ -2009,4 +2009,11 @@ omicSliderNumberScript <- function() {
         "$(document).on('keydown', 'input.slider-number', function(e) {",
         "  if (e.key === 'Enter') { e.preventDefault(); $(this).trigger('change'); }",
         "});", sep = "\n")
+}
+
+#' The green of a candidate internal standard, with dark text on it in both themes.
+#' @noRd
+omicNormItsdCandidateStyle <- function(table) {
+    DT::formatStyle(table, "is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda"),
+        color = DT::styleEqual(TRUE, "#1a1a1a"))
 }
