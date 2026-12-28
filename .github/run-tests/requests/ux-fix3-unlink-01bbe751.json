@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux-fix3-unlink-1229: three removals read their path as written; affected files",
+  "label": "ux-fix3 unlink",
+  "package_commit": "01bbe75120581347c9bfbd80c8fc8019ff9b5714",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-unlink-join.R",
+    "test-ux-fix2-enrich-download-all.R",
+    "test-general-heatmap-support-direct-shared.R",
+    "test-ux-fix2-later-da-heatmap.R",
+    "test-ux-fix2-da-pdf-greek.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-general-enrichment-shared.R",
+    "test-prot-da-render-direct-shared.R",
+    "test-e2e-ux-fix2-enrich-comparisons.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
