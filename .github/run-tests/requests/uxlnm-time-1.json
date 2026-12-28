@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux layout, Normalisation page: preview timing; synthetic data",
+  "label": "uxlnm-time-1",
+  "package_commit": "bd0e2b2bcb81862b4b820712d521cb15e1190167",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-preview-time.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_PREVIEW_TIME": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
