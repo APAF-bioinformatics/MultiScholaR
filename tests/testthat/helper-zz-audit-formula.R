@@ -77,6 +77,13 @@ aujJourney <- function(omic, name, steps, expected) {
     e2e_upload_lane_inputs(first, lane)
     e2e_click_process_import(first, omic)
     e2e_answer_start_again(first)
+    for (i in 1:4) {
+      held <- notes(first)
+      tell("import, look ", i, ": ", tryCatch(e2e_digest_step_status(e2e_state_digest(first), omic, "setup_import"), error = conditionMessage), " | ", held)
+      if (!grepl("before processing the data", held)) break
+      Sys.sleep(10); e2e_wait_for_idle(first, timeout = 240000L)
+      e2e_click_process_import(first, omic); e2e_answer_start_again(first); Sys.sleep(5)
+    }
     e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 180000L)
     if (prot) e2e_complete_prot_design_from_manifest(first, lane, timeout = 180000L) else e2e_complete_lipid_design_from_manifest(first, lane, timeout = 180000L)
     e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
