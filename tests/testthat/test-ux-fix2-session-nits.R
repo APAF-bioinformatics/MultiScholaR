@@ -89,3 +89,48 @@ test_that("a session file that stays out of date is said in one sentence", {
     expect_null(ensure())
     expect_null(ensure(renew = TRUE))
 })
+
+test_that("after an export of a session file a chosen .rds is another file, not an error", {
+    context <- new.env()
+    context$store <- list(identity = "open")
+    context$head <- list(entity_id = "head")
+    context$owned_export <- list(identity = "open", generation = "head", format = "native_v1")
+    manager <- structure(list(.context = context), class = "DIAStateAdapter")
+    testthat::local_mocked_bindings(checkWorkflowEntityStore = function(...) invisible(NULL),
+        assertDIAExportReady = function(...) invisible(NULL))
+    path <- withr::local_tempfile(fileext = ".rds")
+    saveRDS(list(), path)
+    expect_null(resolveDIAOwnedExport(manager, path))
+})
+
+test_that("Design entries that are not saved are told from the saved design", {
+    state <- function(group, contrasts, saved_formula = "~ 0 + group") list(
+        design_matrix = function() data.frame(Run = c("r1", "r2"), group = group, replicates = c(1L, 1L)),
+        removed_samples = function() character(), factors = function() character(),
+        contrasts = function() contrasts, renames = function() character(), formula = function() saved_formula)
+    saved <- list(design_matrix = data.frame(Run = c("r1", "r2"), group = c("a", "b"), replicates = c(1, 1)),
+        contrasts_tbl = data.frame(contrasts = "groupb-groupa"),
+        config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+    listed <- buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group)
+    other <- buildOmicsDesignContrastState(data.frame(contrasts = "groupa-groupb"), saved$design_matrix$group)
+    none <- buildOmicsDesignContrastState(NULL)
+    expect_false(omicsDesignUnsavedEntries(state(c("a", "b"), listed), saved))
+    expect_true(omicsDesignUnsavedEntries(state(c("a", "b"), other), saved))
+    expect_true(omicsDesignUnsavedEntries(state(c("a", "a"), listed), saved))
+    expect_false(omicsDesignUnsavedEntries(state(c(NA, NA), none), NULL))
+    expect_true(omicsDesignUnsavedEntries(state(c("a", NA), none), NULL))
+})
+
+test_that("a window with an analysis and no results has something a load would replace, and says so plainly", {
+    manager <- structure(list(getHistory = function() list("initial", "protein_s4")), class = "DIAStateAdapter")
+    session <- list(userData = new.env())
+    bus <- list(state_manager = manager)
+    expect_true(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    bus$state_manager <- structure(list(getHistory = function() list("initial")), class = "DIAStateAdapter")
+    expect_false(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    expect_null(daSessionUnsavedText(session, "lipidomics"))
+    session$userData$omics_design_unsaved_lipidomics <- function() TRUE
+    expect_true(daSessionWindowHoldsWork(session, bus, NULL, "lipidomics"))
+    expect_match(daSessionUnsavedText(session, "lipidomics"), "will be lost", fixed = TRUE)
+    expect_false(grepl("differential results", daSessionReplaceText(FALSE), fixed = TRUE))
+})

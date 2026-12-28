@@ -1,9 +1,11 @@
 # The record around "Undo last step", "Run Normalization" after it, and a design saved after a normalisation. The
-# projects and helpers are those of test-ux-fix2-record-line.R.
+# projects and helpers are those of test-ux-fix2-record-line*.R.
 library(testthat)
 
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
-    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+for (file in c("helper-ux-fix2-record-line.R", "test-ux-fix2-record-line-prot-trx.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+    }
 }
 
 # ---- "Undo last step" after a normalisation: one step back in the order things were done ------------------------------

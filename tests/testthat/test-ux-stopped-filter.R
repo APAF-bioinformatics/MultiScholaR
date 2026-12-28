@@ -42,6 +42,7 @@ usfDrive <- function(steps, make = protNormW1LimpaOwner, type = NULL, managed = 
     do.call(session$setInputs, protNormW3Inputs("covariates"))
     seen$correlation_text <- function() paste(output$correlation_filter_summary, collapse = "\n")
     seen$ruv_text <- function() paste(output$ruv_covariates_summary, collapse = "\n")
+    seen$removed_text <- function() paste(output$correlation_removed_samples$html, collapse = "\n")
     steps(press, seen)
   })))
   c(as.list(seen), fixture)

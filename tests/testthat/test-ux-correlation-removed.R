@@ -38,14 +38,19 @@ test_that("the removal lists the samples with their groups and how many are left
     "No sample was removed.\nSamples left in each group: A 2, B 2.")
 })
 
-test_that("a comparison with a group that has no sample left is refused with that reason", {
-  design <- data.frame(Run = c("a1", "a2"), group = c("A", "A"))
-  text <- omicsDaGoneGroupsText(design, "group", "B_vs_A=groupB-groupA")
-  expect_match(text, "No sample of group B is left in the data, so the comparison B-A cannot be tested.", fixed = TRUE)
-  expect_null(omicsDaGoneGroupsText(design, "group", "groupA"))
+test_that("a comparison with a group that has no sample left is said as that", {
+  design <- data.frame(Run = c("a1", "a2", "c1", "c2"), group = c("A", "A", "C", "C"))
+  text <- omicsDaPlainGroupErrors("DA contrast 'B' references terms absent from the model matrix: groupB", design,
+    "group", data.frame(contrasts = "B_vs_A=groupB-groupA"))
+  expect_match(text, "needs group 'B', which has no sample", fixed = TRUE)
 })
 
-for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), c("DIA_LIMPA", "worker"),
+test_that("removing every sample is left to the filter's own refusal", {
+  design <- data.frame(Run = c("a1", "b1"), group = c("A", "B"))
+  expect_true(omicsCorrelationGroupAllowed(list(), omicsCorrelationRemoval(design, "Run", "group", c("a1", "b1")), 0.9))
+})
+
+for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), c("DIA", "process"), c("DIA_LIMPA", "worker"),
   c("DIA_LIMPA", "process"))) local({
   type <- case[[1L]]
   managed <- identical(case[[2L]], "worker")
@@ -76,7 +81,7 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), 
         press("apply_correlation_filter")
         press("confirm_correlation_loss")
         seen$applied <- state()
-        seen$summary <- seen$correlation_text()
+        seen$summary <- seen$removed_text()
         press("confirm_correlation_loss")
         seen$twice <- identical(state(), seen$applied)
         seen$table <- usfState(list(manager = manager))
@@ -88,7 +93,7 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), 
         # none removed
         do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
-        seen$none <- seen$correlation_text()
+        seen$none <- seen$removed_text()
       })
     expect_length(result$asked, 1L)
     expect_match(result$asked[[1L]], paste("every sample of group", result$group), fixed = TRUE)
@@ -104,6 +109,15 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), 
     removed <- unlist(result$record[[length(result$record)]]$outcomes$correlation_removed_from_design)
     expect_true(length(removed) > 0L)
     expect_match(result$none, "No sample was removed.", fixed = TRUE)
+    # the differential analysis of the filtered table says why a comparison with that group cannot be tested
+    groups <- unique(as.character(result$table@design_matrix$group))
+    testthat::local_mocked_bindings(assertDIAExportReady = function(...) invisible(NULL),
+      isSavedWorkflowReference = function(...) TRUE, readDIAStateMetadata = function(...) list(data = list()),
+      readDIAExecutionComponents = function(...) result$table, .package = "MultiScholaR")
+    comparison <- paste0("group", result$group, "-group", setdiff(groups, result$group)[[1L]])
+    expect_error(diaDaRequest(NULL, list(formula_string = "~ 0 + group"), list(current_s4_object = "filtered"), list(),
+      data.frame(contrasts = comparison), data.frame()), paste("needs group", paste0("'", result$group, "'")),
+      fixed = TRUE)
   })
 })
 
@@ -125,7 +139,7 @@ omicsDaContrastsFixture <- function(omic) {
 
 for (omic in c("lipid", "metab")) local({
   omic <- omic
-  test_that(paste(omic, "- a whole group is asked about first; Apply anyway removes it, and the DA says why"), {
+  test_that(paste(omic, "- a whole group is asked about first; Apply anyway removes it"), {
     case <- noSamplesCase(omic)
     shown <- ucrModals()
     manager <- case$workflow$state_manager
@@ -153,16 +167,10 @@ for (omic in c("lipid", "metab")) local({
       session$setInputs(confirm_correlation_loss = 3L)
       expect_identical(manager$current_state, applied)
       expect_length(shown$html, 2L)
-      expect_match(paste(output$correlation_filter_summary, collapse = " "), "Removed [0-9]+ samples?: ")
+      expect_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed [0-9]+ samples?: ")
     })))
     steps <- buildWorkflowAnalysisRecord(manager)$steps
     selection <- steps[[length(steps)]]$outcomes
     expect_true(length(unlist(selection$correlation_removed_from_design)) > 0L)
-    reference <- getWorkflowStateReference(manager)
-    object <- withWorkflowStateScope(manager, function() readWorkflowExecutionComponents(manager, reference,
-      fields = "design_matrix"))
-    binding <- get(paste0(case$type, "DeclarationBinding"), asNamespace("MultiScholaR"))
-    expect_error(binding$da_preflight(object, data.frame(contrasts = paste0("group", group, "-group",
-      setdiff(design$group, group)[[1L]])), "~ 0 + group"), "No sample of group")
   })
 })
