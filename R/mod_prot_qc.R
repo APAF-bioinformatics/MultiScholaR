@@ -243,11 +243,13 @@ protQcRouteSteps <- function(route) {
   protQcPageSteps()[keys]
 }
 
-#' The steps the app cannot finish Quality control without: the one that makes the protein table and the last one.
+#' The steps the app cannot finish Quality control without: the one that makes the protein table, the one that makes
+#' what it reads (IQ reads the `Peptide.Imputed` column, DPC quantification the log2 matrix) and the last one.
 #' @noRd
 protQcNeededSteps <- function(route) {
   keys <- names(protQcRouteSteps(route))
-  c(intersect(c("protein_qc-rollup", "protein_qc-dpc_quant"), keys), utils::tail(keys, 1L))
+  c(intersect(c("peptide_qc-imputation", "peptide_qc-log2_matrix", "protein_qc-rollup", "protein_qc-dpc_quant"),
+    keys), utils::tail(keys, 1L))
 }
 
 #' The state of each step, from the history alone, so that all go back with an Undo. "Do this now" is the first step
@@ -511,6 +513,14 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         }
         if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
         keys <- names(protQcRouteSteps(route()))
+        if (step$key == "protein_qc-rollup" && step$key %in% keys &&
+            !all_steps[["peptide_qc-imputation"]]$state %in% now) {
+          return(omicBarStatusUi("not_ready", paste("This step needs Imputation first. To keep the missing values,",
+            "tick 'Skip imputation' there and apply it.")))
+        }
+        if (step$key == "protein_qc-dpc_quant" && !all_steps[["peptide_qc-log2_matrix"]]$state %in% now) {
+          return(omicBarStatusUi("not_ready", "This step needs the Log2 Matrix step first."))
+        }
         table_step <- intersect(c("protein_qc-rollup", "protein_qc-dpc_quant"), keys)
         if (length(table_step) && step$group == "protein_qc" && match(step$key, keys) > match(table_step, keys) &&
             !all_steps[[table_step]]$state %in% now) {

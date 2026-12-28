@@ -87,7 +87,13 @@ test_that("a step left out is not done, a skipped one says so and Undo takes the
     expect_identical(states$state[match("protein_qc-replicate_filter", states$key)], "needed")
     back <- protQcStepStates(steps, c("raw_data_s4", "qvalue_filtered"), needed = needed)
     expect_identical(of(back, "protein_peptide_filter"), "now")
-    expect_identical(of(back, "imputation"), "not_done")
+    expect_identical(of(back, "imputation"), "needed")
+})
+
+test_that("the steps the protein table cannot be made without are marked as needed", {
+    expect_true(all(c("peptide_qc-imputation", "protein_qc-rollup") %in% protQcNeededSteps("DIA")))
+    expect_true(all(c("peptide_qc-log2_matrix", "protein_qc-dpc_quant") %in% protQcNeededSteps("DIA_LIMPA")))
+    expect_identical(protQcNeededSteps("TMT"), "protein_qc-replicate_filter")
 })
 
 test_that("the line under the protein filter keeps what the filter keeps", {
