@@ -24,6 +24,7 @@ omicEnrichBackgroundState <- function(session) {
   state$progress_observer <- NULL
   state$teardown <- NULL
   shiny::withReactiveDomain(session, {
+    state$changed <- shiny::reactiveVal(0L) # the page reads it: a run started or ended
     # The child is started by the caller (so that a start failure reaches the in-process fallback); the task only
     # waits for its end and hands the outcome to the handler of the stage that started it.
     state$extended <- shiny::ExtendedTask$new(function(spec) {
@@ -45,6 +46,13 @@ omicEnrichBackgroundState <- function(session) {
     }
   })
   state
+}
+
+#' Tell the page that a background run started or ended.
+#' @noRd
+omicEnrichBackgroundChanged <- function(state) {
+  if (is.function(state$changed)) state$changed(shiny::isolate(state$changed()) + 1L)
+  invisible(NULL)
 }
 
 #' Cancel the running Enrichment task: kill the child, close the notice, leave the tab and the results as before.
@@ -108,6 +116,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   state$serial <- state$serial + 1L
   serial <- state$serial
   state$active <- TRUE
+  omicEnrichBackgroundChanged(state)
   state$task <- NULL
   run <- new.env(parent = emptyenv())
   run$context <- NULL
@@ -121,6 +130,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   # What every ending does: the window, the folders, the child and the Run button.
   teardown <- function() {
     state$active <- FALSE
+    omicEnrichBackgroundChanged(state)
     if (!is.null(state$progress_observer)) state$progress_observer$destroy()
     state$progress_observer <- NULL
     tryCatch(progress$close(), error = function(e) NULL)
@@ -138,6 +148,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     tab$current_s4_object <- tab$da_results_data$source
     teardown()
     if (isTRUE(completed)) {
+      omicEnrichNoteTime(session, "omicEnrichDoneAt")
       ran(parameters)
       shiny::showNotification(omicEnrichCompletedText(parameters$selected_contrast, tab$all_enrichment_results),
         type = "message", duration = 5, session = session)

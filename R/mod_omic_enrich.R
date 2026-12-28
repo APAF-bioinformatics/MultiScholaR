@@ -39,42 +39,68 @@
 #' @noRd
 mod_omic_enrich_ui <- function(id, config) {
   ns <- shiny::NS(id)
+  bar <- omicActionBarUi(ns,
+    main = shiny::actionButton(ns("run_enrichment_analysis"), omicEnrichRunLabel(), class = "btn-primary",
+      icon = shiny::icon("play")),
+    others = list(shiny::downloadButton(ns("download_enrichment_results"), omicEnrichDownloadLabel(),
+      class = "btn-success")))
 
   shiny::tagList(
-    shiny::wellPanel(
-      shiny::fluidRow(
-        omicEnrichSettingsColumn(ns, config),
-        shiny::column(9,
-          do.call(shiny::tabsetPanel, c(list(id = ns("enrichment_method_tabs")),
-            lapply(config$services, omicEnrichServiceTab, ns = ns)))
-        )
-      )
+    omicEnrichOptionalLine(), bar,
+    shiny::fluidRow(
+      omicEnrichSettingsColumn(ns, config),
+      shiny::column(8, omicEnrichCardColumn(ns, config))
     )
   )
 }
 
-#' The settings column: the contrast, the cutoffs, the taxon, the organism filter (when configured), the method and
-#' contrasts displays, Run, the download, the status and the correction method.
+#' The words of the two buttons of the action bar.
+#' @noRd
+omicEnrichRunLabel <- function() "Run Enrichment Analysis"
+#' @noRd
+omicEnrichDownloadLabel <- function() "Download results for this comparison (.zip)"
+
+#' The line that says the step may be left out, with the way on to the report: the link opens the shell's tab of the
+#' Summary step. DRAFT WORDING FOR THE OWNER.
+#' @noRd
+omicEnrichOptionalLine <- function() {
+  summary <- Filter(function(tab) identical(tab$status_key, "session_summary"), omicPageTabs("proteomics"))[[1L]]
+  shiny::tags$p(class = "omic-optional",
+    "This step is optional: the report can be made without it. ",
+    shiny::tags$a(href = "#", class = "omic-to-summary", `data-testid` = "omic-enrich-to-summary",
+      onclick = sprintf(paste0("var t = this.closest('.tabbable'); var a = t && t.querySelector(",
+        "':scope > ul.nav a[data-value=\"%s\"]'); if (a) { a.click(); window.scrollTo(0, 0); } return false;"),
+        summary$value),
+      "Go to Summary and report"))
+}
+
+#' The settings in three numbered parts: the organism with the tool it leads to and what is sent, the cutoffs of the
+#' lists, and the method; the optional parts are closed.
 #' @noRd
 omicEnrichSettingsColumn <- function(ns, config) {
   cutoffs <- config$cutoffs
-  shiny::column(3,
+  shiny::column(4,
     shiny::wellPanel(
       shiny::h4("Enrichment Analysis Settings"),
 
-      # Contrast selector
-      shiny::selectInput(
-        ns("selected_contrast"),
-        "Comparison to display:",
-        choices = NULL,
-        width = "100%"
+      shiny::h5("1 Organism"),
+      shiny::textInput(
+        ns("organism_taxid"),
+        "Organism Taxon ID:",
+        value = config$taxon$default,  # Default to human, will be updated by server
+        placeholder = "e.g., 9606 for human"
       ),
-      shiny::helpText("Every comparison is analysed when you press Run. This choice only sets which one is shown."),
+      shiny::helpText("NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis."),
+      # Analysis method display
+      shiny::tags$strong("Analysis Method"),
+      shiny::verbatimTextOutput(ns("analysis_method_display")),
+      shiny::helpText("Automatically determined based on organism support"),
+      shiny::uiOutput(ns("data_sent")),
 
       shiny::hr(),
 
       # Only the parameters that ACTUALLY EXIST in processEnrichments
-      shiny::h5("Enrichment Settings"),
+      shiny::h5("2 Which proteins are listed"),
       shiny::numericInput(
         ns("up_cutoff"),
         "Up list: log2 fold change above",
@@ -109,20 +135,26 @@ omicEnrichSettingsColumn <- function(ns, config) {
       shiny::helpText(paste("Features with a differential-abundance value below this value (on the column that decided significance)",
         "form the up and down lists; a term is called significant when its adjusted value (below) is below it.")),
 
-      # KIT-203: the clusterProfiler route's significance rule, outside every results tab's condition
-      if ("clusterprofiler" %in% config$services) omicEnrichSignificanceRuleInput(ns),
-
-      shiny::textInput(
-        ns("organism_taxid"),
-        "Organism Taxon ID:",
-        value = config$taxon$default,  # Default to human, will be updated by server
-        placeholder = "e.g., 9606 for human"
+      shiny::hr(),
+      shiny::h5("3 Method"),
+      # The one correction or rule that applies to the tool of the organism above is shown (the page script's job).
+      shiny::div(id = ns("correction_box"),
+        shiny::selectInput(
+          ns("correction_method"),
+          "Correction Method:",
+          choices = as.list(config$correction$choices),
+          selected = config$correction$selected
+        ),
+        shiny::helpText("g:SCS: More conservative, reduces false positives but may miss terms."),
+        shiny::helpText("FDR: Detects more terms but higher false positive risk.")
       ),
-      shiny::helpText("NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis."),
+      # KIT-203: the clusterProfiler route's significance rule, outside every results tab's condition
+      if ("clusterprofiler" %in% config$services) shiny::div(id = ns("rule_box"), omicEnrichSignificanceRuleInput(ns)),
 
       # KIT-432 B3: the annotation source, only when the group offers the choice. DRAFT WORDING FOR THE OWNER: the
       # two choices, the file label, both column labels and the help text.
-      if (isTRUE(config$annotation_table$supported)) shiny::tagList(
+      if (isTRUE(config$annotation_table$supported)) shiny::tags$details(
+        shiny::tags$summary("Optional: use my own annotation file"),
         shiny::radioButtons(ns("annotation_source"), "Gene Ontology annotation:",
           choices = c(`UniProt (default)` = "uniprot", `My own file` = "file"),
           selected = config$annotation_table$default),
@@ -150,8 +182,8 @@ omicEnrichSettingsColumn <- function(ns, config) {
       ),
 
       # Mixed species filtering checkbox, when the omic filters by organism
-      if (!is.null(config$organism_filter)) shiny::tagList(
-        shiny::hr(),
+      if (!is.null(config$organism_filter)) shiny::tags$details(
+        shiny::tags$summary("Optional: data with several species"),
         shiny::h5("Multi-Species Filtering"),
         shiny::checkboxInput(
           ns("enable_organism_filter"),
@@ -159,60 +191,36 @@ omicEnrichSettingsColumn <- function(ns, config) {
           value = FALSE
         ),
         shiny::helpText("Enable if using mixed-species FASTA (e.g., with contaminants). Filters differential abundance results to target organism before enrichment analysis.")
-      ),
+      )
+    )
+  )
+}
 
-      # Analysis method display
-      shiny::h5("Analysis Method"),
-      shiny::verbatimTextOutput(ns("analysis_method_display")),
-      shiny::helpText("Automatically determined based on organism support"),
-
-      shiny::hr(),
-
-      # Available contrasts display
-      shiny::h5("Available Contrasts"),
-      shiny::verbatimTextOutput(ns("contrasts_display")),
-      shiny::helpText("Contrasts from differential abundance analysis"),
-
-      shiny::br(),
-
-      # Main action button
-      shiny::actionButton(
-        ns("run_enrichment_analysis"),
-        "Run Enrichment Analysis",
-        class = "btn-primary",
-        width = "100%",
-        icon = shiny::icon("play")
-      ),
-
-      shiny::br(),
-      shiny::br(),
-
-      # Download button
-      shiny::downloadButton(
-        ns("download_enrichment_results"),
-        "Download results for this comparison (.zip)",
-        class = "btn-success",
-        width = "100%"
-      ),
-
-      shiny::br(),
-      shiny::br(),
-
+#' The result card: what was done or why nothing was, then the comparison to show and the results; the status text and
+#' the comparisons under "Details".
+#' @noRd
+omicEnrichCardColumn <- function(ns, config) {
+  shiny::div(class = "omic-enrich-results",
+    shiny::uiOutput(ns("enrich_card")),
+    # Contrast selector
+    shiny::selectInput(
+      ns("selected_contrast"),
+      "Comparison to display:",
+      choices = NULL,
+      width = "100%"
+    ),
+    shiny::helpText("Every comparison is analysed when you press Run. This choice only sets which one is shown."),
+    do.call(shiny::tabsetPanel, c(list(id = ns("enrichment_method_tabs")),
+      lapply(config$services, omicEnrichServiceTab, ns = ns))),
+    shiny::tags$details(
+      shiny::tags$summary("Details"),
       # Status display
       shiny::h5("Analysis Status"),
       shiny::verbatimTextOutput(ns("enrichment_status")),
-
-      shiny::conditionalPanel(
-        condition = sprintf("input['%s'] == 'gprofiler2'", ns("enrichment_method_tabs")),
-        shiny::selectInput(
-          ns("correction_method"),
-          "Correction Method:",
-          choices = as.list(config$correction$choices),
-          selected = config$correction$selected
-        ),
-        shiny::helpText("g:SCS: More conservative, reduces false positives but may miss terms."),
-        shiny::helpText("FDR: Detects more terms but higher false positive risk.")
-      )
+      # Available contrasts display
+      shiny::h5("Available Contrasts"),
+      shiny::verbatimTextOutput(ns("contrasts_display")),
+      shiny::helpText("Contrasts from differential abundance analysis")
     )
   )
 }
@@ -240,10 +248,13 @@ omicEnrichSignificanceRuleInput <- function(ns) {
     ),
     shiny::helpText(paste("Used for organisms outside g:Profiler's 13 (the clusterProfiler route); g:Profiler applies",
       "its own correction.")),
-    lapply(seq_len(nrow(rules)), function(i) shiny::conditionalPanel(
-      condition = sprintf("input['%s'] == '%s'", ns("significance_rule"), rules$rule[[i]]),
-      shiny::helpText(rules$note[[i]])
-    ))
+    shiny::tags$details(
+      shiny::tags$summary("How was this rule checked? (simulation results)"),
+      lapply(seq_len(nrow(rules)), function(i) shiny::conditionalPanel(
+        condition = sprintf("input['%s'] == '%s'", ns("significance_rule"), rules$rule[[i]]),
+        shiny::helpText(rules$note[[i]])
+      ))
+    )
   )
 }
 
@@ -542,6 +553,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }
   shiny::observeEvent(workflowData$da_analysis_results_list, {
     cat("*** ENRICHMENT: DE results detected - updating contrasts ***\n")
+    omicEnrichNoteTime(session, "omicEnrichDaAt")
     holdOmicEnrichManifest(session, tab, workflowData$da_analysis_results_list)
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
@@ -552,8 +564,6 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     workflowData$state_update_trigger
     omicEnrichResultsStale(tab, workflowData, config)
   })
-  shiny::observe(tryCatch(shinyjs::toggleState(id = "download_enrichment_results", condition = !stale()),
-    error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
   # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
   # G3-41: what the status says of a run that did not finish, until the next Run.
@@ -574,15 +584,10 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
   shiny::observeEvent(input$enrichment_cancel, cancelOmicEnrich(background), ignoreInit = TRUE)
-  # The Run is off until the tab holds a differential analysis (the status says what to do). A run in progress keeps it
-  # off by its own rule.
-  shiny::observe({
-    # Sent again when a tab is opened: a change sent before the page holds the button is lost.
-    if (!is.null(selectedTab)) selectedTab()
-    ready <- !is.null(tab$da_results_data)
-    if (!isTRUE(background$active)) tryCatch(omicEnrichSetRunEnabled(session, ready),
-      error = function(e) logger::log_warn(paste("The Run button could not be changed:", conditionMessage(e))))
-  })
+  registerOmicEnrichPage(session, output, input, tab, workflowData, config, method, ran, stale, run_method,
+    unfinished, background, selectedTab,
+    function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
+    function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
   shiny::observeEvent(input$run_enrichment_analysis,
     runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
       background = background, unfinished = unfinished))
@@ -875,6 +880,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   # The tab holds the source reference after the run, success or failure (the start commit's `on.exit`).
   tab$current_s4_object <- tab$da_results_data$source
   if (completed) {
+    omicEnrichNoteTime(session, "omicEnrichDoneAt")
     ran(parameters) # KIT-115 (A107-09)
     shiny::showNotification(omicEnrichCompletedText(input$selected_contrast, tab$all_enrichment_results),
       type = "message", duration = 5)
