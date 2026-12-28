@@ -112,7 +112,11 @@ test_that("G1-41: with a project open, Start Analysis asks, and nothing is set u
       }
       home <- shell2Html(output$home_project)
       expect_no_match(home, "display: none", fixed = TRUE)
-      expect_match(home, paste0("Open project: first_", omic, ", in ", first), fixed = TRUE)
+      expect_match(home, "Tick another omic to add it to this project.", fixed = TRUE)
+      expect_no_match(home, first, fixed = TRUE)
+      where <- shell2Html(output$home_next)
+      expect_match(where, paste0("Project first_", omic), fixed = TRUE)
+      expect_match(where, first, fixed = TRUE)
       expect_identical(tools::md5sum(list.files(first, recursive = TRUE, full.names = TRUE)), before)
     }))
   }

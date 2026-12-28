@@ -465,17 +465,63 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
     })
 }
 
-#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
-#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults.
+#' The supplied control list a session load put on the bus goes (a list typed since stays). A design-folder import does
+#' this before it writes the design, so that the loaded list is not written with it.
 #' @noRd
-endSessionFilledOptions <- function(workflowData) {
+dropSessionControlList <- function(workflowData) {
     listed <- shiny::isolate(workflowData$session_control_list)
     if (length(listed) && identical(shiny::isolate(workflowData$ruv_control_list), listed)) workflowData$ruv_control_list <- NULL
     workflowData$session_control_list <- NULL
+    invisible(workflowData)
+}
+
+#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
+#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults. Called only once
+#' the import is complete: the tabs reset what they hold as soon as they are told, which an import that then fails or
+#' is cancelled cannot take back.
+#' @noRd
+endSessionFilledOptions <- function(workflowData) {
+    dropSessionControlList(workflowData)
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
+    # The notice that an imported folder's data were taken is no longer about the data held.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_folder_data")
     invisible(workflowData)
+}
+
+#' Run `then` for each new value of `at()`, once every change the browser had made by then has reached the server: a
+#' choice made while an import was running arrives after the import's own code has run. The browser is asked to answer,
+#' and it answers after what it sent before.
+#' @param input,session The module's.
+#' @param at A function giving the trigger, read reactively.
+#' @param id An input id of its own.
+#' @noRd
+onBrowserCaughtUp <- function(input, session, at, id, then) {
+    shiny::observeEvent(at(), shinyjs::runjs(sprintf("Shiny.setInputValue('%s', Math.random(), {priority: 'event'});",
+        session$ns(id))))
+    shiny::observeEvent(input[[id]], then())
+}
+
+#' Forget that a session load filled an input once it shows another value, so that one changed away and back to the
+#' loaded value counts as the user's.
+#' @param input The module's.
+#' @param store The tab's reactive values, holding `session_filled`.
+#' @noRd
+trackSessionFilled <- function(input, store) {
+    shown <- new.env(parent = emptyenv())
+    shiny::observe({
+        filled <- store$session_filled
+        if (!length(filled)) return(rm(list = ls(shown), envir = shown))
+        changed <- Filter(function(id) {
+            same <- identical(as.character(input[[id]]), as.character(filled[[id]]))
+            if (same) assign(id, filled[[id]], envir = shown)
+            !same && identical(shown[[id]], filled[[id]])
+        }, names(filled))
+        if (!length(changed)) return(invisible(NULL))
+        rm(list = changed, envir = shown)
+        store$session_filled <- filled[setdiff(names(filled), changed)]
+    })
 }
 
 #' Put each input a session load filled back to the page's default, unless it has since been changed by hand.
@@ -518,6 +564,16 @@ restoreTrxNormTabState <- function(workflowData, normData, config) {
     invisible(TRUE)
 }
 
+#' Whether the lipid or metabolite correlation filter of the current table was skipped: Skip commits
+#' `<prefix>_norm_complete`, and an Apply after it takes that state out of the history.
+#' @param manager The session owner.
+#' @param prefix The omic binding's state prefix.
+#' @return TRUE or FALSE.
+#' @noRd
+omicsCorrelationWasSkipped <- function(manager, prefix) {
+    paste0(prefix, "_norm_complete") %in% as.character(unlist(manager$getHistory()))
+}
+
 #' Lipidomics' and metabolomics' `norm$export$restore`: the Normalization tab's values as the run left them. A session
 #' without them (an `.rds` from an earlier version) leaves the tab as it is.
 #' @noRd
@@ -526,7 +582,13 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
     if (is.null(held)) return(invisible(FALSE))
     # The options of the run go back on the tab (`registerOmicNormRuvDesign`), so that a second run is the same run.
     normData$ruv_run_inputs <- held$ruv_inputs
-    if (length(held$ruv_inputs)) normData$ruv_restore <- list(values = held$ruv_inputs, at = Sys.time())
+    # After a skipped filter the slider is not put back: what was saved with it was never applied. The history says which.
+    values <- held$ruv_inputs
+    if (!is.null(values$min_pearson_correlation_threshold) &&
+        omicsCorrelationWasSkipped(shiny::isolate(workflowData$state_manager), config$binding$binding$prefix)) {
+        values$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
+    }
+    if (length(values)) normData$ruv_restore <- list(values = values, at = Sys.time())
     for (field in omicsSessionNormReferences()) normData[[field]] <- held$references[[field]]
     for (field in setdiff(names(held), c("references", "ruv_optimization_results", "ruv_design_result", "ruv_inputs"))) {
         normData[[field]] <- held[[field]]
@@ -616,17 +678,26 @@ isOmicsSessionWriteFailure <- function(error) {
     inherits(error, "saved_entity_write") || grepl(OMICS_SESSION_WRITE_FAILURE, conditionMessage(error), ignore.case = TRUE)
 }
 
+#' Whether the folder has too little room left to unpack a file of this size.
+#' @noRd
+isOmicsSessionDiskShort <- function(directory, bytes) {
+    free <- tryCatch(ps::ps_disk_usage(directory)$available[[1L]], error = function(e) NA_real_)
+    isTRUE(free < bytes + 1e6)
+}
+
 #' Open an archive into a private folder of the project, or refuse it in a plain sentence. Nothing of a refused file stays
 #' in the project.
+#' @param texts The refusals: `write`, `newer` and `damaged`.
+#' @param other `function(workflow)`: the refusal of an archive of another kind, or NULL to take it.
 #' @noRd
-openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+openRefusableSessionArchive <- function(archive, source_dir, texts, other = function(workflow) NULL) {
     staged <- function() list.files(source_dir, pattern = "^[.]dia-native-import-", all.files = TRUE, full.names = TRUE)
     before <- staged()
     refuse <- function(text) {
         unlink(path.expand(as.character(setdiff(staged(), before))), recursive = TRUE, expand = FALSE)
         rlang::abort(text, class = "trx_session_refused")
     }
-    if (file.access(source_dir, mode = 2L) != 0L) refuse(trxSessionRefusalTexts()$write)
+    if (file.access(source_dir, mode = 2L) != 0L) refuse(texts$write)
     imported <- tryCatch(openDIANativeSession(archive, source_dir), error = function(error) {
         reason <- conditionMessage(error)
         logger::log_error(logger::skip_formatter(paste("The session file was refused:", reason)))
@@ -637,15 +708,24 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
         # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
         logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
         full <- any(grepl(OMICS_SESSION_WRITE_FAILURE, c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
-        refuse(trxSessionRefusalTexts(omic_type)[[if (newer) "newer" else if (full) "write" else "damaged"]])
+        # On a full disk the unpacking's own report can be lost too, so the room left is looked at before the clean-up.
+        full <- full || isOmicsSessionDiskShort(source_dir, max(0, file.size(archive), na.rm = TRUE))
+        refuse(texts[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
-    workflow <- imported$manager$.context$store$identity$workflow_id
-    if (!identical(workflow, toupper(omic_type))) {
+    text <- other(imported$manager$.context$store$identity$workflow_id)
+    if (!is.null(text)) {
         closeDIAStateAdapter(imported$manager)
-        refuse(sprintf(trxSessionRefusalTexts(omic_type)$other,
-            if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
+        refuse(text)
     }
     imported
+}
+
+#' @rdname openRefusableSessionArchive
+#' @noRd
+openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+    texts <- trxSessionRefusalTexts(omic_type)
+    openRefusableSessionArchive(archive, source_dir, texts, function(workflow) if (!identical(workflow, toupper(omic_type)))
+        sprintf(texts$other, if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
 }
 
 #' The session's files by the place they go to in this project. Files that could run as code are left out, also when an

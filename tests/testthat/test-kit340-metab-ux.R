@@ -18,14 +18,24 @@ test_that("M03: the export pop-up is true for the omic; the analysis noun comes 
     expect_identical(pop(TRUE), "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
     expect_identical(pop(FALSE), "Differential abundance results saved to disk (tables and volcano plots)")
     da <- function(omic) omicGuiConfig(omic)$da
+    # The notice the tab itself shows names RNA's analysis as its pages do (VAL-1254).
+    said <- function(omic) {
+        seen <- character()
+        testthat::local_mocked_bindings(showNotification = function(ui, ...) seen <<- c(seen, paste(ui)), .package = "shiny")
+        omicDaReportExport(list(success = TRUE), list(), da(omic))
+        seen[[1L]]
+    }
+    expect_identical(said("transcriptomics"), "Differential expression results saved to disk (tables and volcano plots)")
+    expect_identical(said("metabolomics"), "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
+    expect_identical(said("lipidomics"), "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
     expect_true(omicDaSavesHeatmaps(da("metabolomics")))
     expect_true(omicDaSavesHeatmaps(da("lipidomics")))
     expect_false(omicDaSavesHeatmaps(da("transcriptomics")))
     expect_identical(omicDaCompleteText(da("metabolomics")), "Differential abundance analysis complete!")
     expect_identical(omicDaCompleteText(da("lipidomics")), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText(da("transcriptomics")), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(da("transcriptomics")), "Differential expression analysis complete!")
     expect_identical(omicDaRunningText(da("metabolomics")), "Running differential abundance analysis...")
-    expect_identical(omicDaRunningText(da("transcriptomics")), "Running differential abundance analysis...")
+    expect_identical(omicDaRunningText(da("transcriptomics")), "Running differential expression analysis...")
     expect_match(paste(as.character(omicDaHeatmapSaveNote(TRUE)), collapse = ""), "default heatmaps are saved with the results", fixed = TRUE)
 })
 

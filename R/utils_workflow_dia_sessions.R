@@ -588,6 +588,7 @@ runDIANativeSessionExport <- function(manager, metadata, output_dir,
         cli::cli_abort("native export requires a DIA state owner", class = "saved_entity_scope")
     }
     assertDIAExportReady(manager, allow_action = "session-export")
+    clearWorkflowPathFailure()
     context <- manager$.context
     checkWorkflowEntityStore(context$store)
     root <- normalizePath(output_dir, winslash = "/", mustWork = TRUE)
@@ -2043,6 +2044,7 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) 
     metadata$normalization_method <- resolveDIANormalisationMethod(manager, run, metadata$normalization_method)
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
+    metadata$correlation_skipped <- if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) TRUE
     metadata$da_ui_params <- workflow$da_ui_params
     # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
     metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
@@ -2476,6 +2478,7 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list",
         "design_renames")) metadata[field] <- list(workflow_data[[field]])
+    if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) metadata$correlation_skipped <- TRUE
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
@@ -2699,7 +2702,8 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
     checkDIAPeptideCheckpointIdle(workflow_data, session, saving = TRUE)
     manager <- workflow_data$state_manager
     if (!isDIAPeptideCheckpoint(manager)) {
-        cli::cli_abort("select a DIA peptide state before saving a checkpoint",
+        cli::cli_abort(paste("No checkpoint was saved, because the data are no longer peptides: they have been rolled up to",
+            "proteins. To keep your work, press 'Export Filtered Data Session' on the Normalisation step once it is done."),
             class = "saved_entity_unsupported")
     }
     design_reader <- session$userData$peptide_checkpoint_design
@@ -2758,6 +2762,20 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
         extra_references = collected$references, dependencies = dependencies)$publication
 }
 
+#' The sentences a refused peptide checkpoint is answered with (DRAFT wording for the owner).
+#' @noRd
+diaPeptideCheckpointRefusalTexts <- function() {
+    list(
+        damaged = paste("The file could not be read as a complete peptide checkpoint, so it was not opened. The open project is",
+            "unchanged. Choose another checkpoint file ending .msdia.tar, or save the checkpoint again."),
+        newer = paste("This checkpoint was saved by a newer version of MultiScholaR, so it was not opened. The open project is",
+            "unchanged. Update MultiScholaR, then open the file again."),
+        write = paste("The checkpoint was not opened because a file could not be written. The open project is unchanged.",
+            "Check the free disk space and the permissions of the project folder, then press 'Open peptide checkpoint' again."),
+        other = paste("This file is not a peptide checkpoint of a DIA project, so it was not opened. The open project is",
+            "unchanged. Choose a file saved with 'Save peptide checkpoint'."))
+}
+
 #' Open a validated peptide archive without going through the protein DA loader.
 #' @param path Explicit local native archive.
 #' @param workflow_data,session,paths Current GUI ownership and project paths.
@@ -2766,7 +2784,8 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
 openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replace = FALSE) {
     checkDIAPeptideCheckpointIdle(workflow_data, session)
     previous <- workflow_data$state_manager
-    imported <- openDIANativeSession(path, paths$source_dir)
+    texts <- diaPeptideCheckpointRefusalTexts()
+    imported <- openRefusableSessionArchive(path, paths$source_dir, texts)
     manager <- imported$manager
     adopted <- FALSE
     # A failed Open closes the staged owner and removes the private folder it extracted into.
@@ -2776,13 +2795,19 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         removeDIAReplacedSessionFolder(extracted, NULL, paths)
     }, add = TRUE)
     metadata <- imported$metadata
-    validateDIAPeptideCheckpointMetadata(metadata)
-    if (!identical(metadata$checkpoint_kind, "peptide-qc") || !isDIAPeptideCheckpoint(manager) ||
+    usable <- tryCatch({
+        validateDIAPeptideCheckpointMetadata(metadata)
+        TRUE
+    }, error = function(error) {
+        logger::log_error(logger::skip_formatter(paste("The checkpoint was refused:", conditionMessage(error))))
+        FALSE
+    })
+    if (!usable || !identical(metadata$checkpoint_kind, "peptide-qc") || !isDIAPeptideCheckpoint(manager) ||
         !is.data.frame(metadata$peptide_design$design_matrix) ||
         !is.list(metadata$column_mapping) || is.null(metadata$column_mapping$run_col) ||
         !isSavedWorkflowReference(imported$extra_references$data_tbl) ||
         !isSavedWorkflowReference(imported$extra_references$data_cln)) {
-        cli::cli_abort("archive is not a supported peptide checkpoint", class = "saved_entity_invalid")
+        rlang::abort(texts$other, class = "trx_session_refused")
     }
     convertDIANativeLegacyCheckpoints(manager)
     # KIT-222 (owner's OD-3): a design whose sample names hold runs of two marking actions is named on open.
@@ -2834,9 +2859,10 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
+    recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
+    # The pages are told only once nothing can fail any more: they empty what they show of the analysis before.
     workflow_data$native_session_restored <- Sys.time()
     workflow_data$state_update_trigger <- Sys.time()
-    recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     adopted <- TRUE
     if (!is.null(aside)) shiny::showNotification(protSessionAsideText(aside), type = "message", duration = NULL)

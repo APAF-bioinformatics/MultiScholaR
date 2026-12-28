@@ -22,6 +22,77 @@
 # raw-logCPM PCA and RLE come from the worker on a managed session, or from the state read for one action in process.
 
 # ---------------------------------------------------------------------------------------------------------------
+# Reads per sample before the filter: a display of the count table the filter uses. No limit and no judgement.
+# ---------------------------------------------------------------------------------------------------------------
+
+#' Each design run's total count in the table the expression filter reads: the state before the filter when it is
+#' applied, else the present one. The table is read a page at a time.
+#' @param history State names. @return `list(reads, pooled, table)`: the totals by run, the pooled or QC runs among
+#'   them, and in words which table was counted; NULL when no table can be named.
+#' @noRd
+trxQcReadsBefore <- function(manager, history) {
+    binding <- transcriptomicsDeclarationBinding
+    at <- match(trxExpressionFilterStep()$state_name, history)
+    before <- if (is.na(at)) history else utils::head(history, at - 1L)
+    # a normalised table holds no counts
+    if (!length(before) || (is.na(at) && !is.null(tryCatch({
+        assertOmicQcHeadNotNormalised(binding, manager)
+        NULL
+    }, omic_qc_input_normalised = function(e) e)))) return(NULL)
+    state <- before[[length(before)]]
+    meta <- readWorkflowOmicsMetadata(binding, manager, state)
+    if (is.null(meta)) return(NULL)
+    design <- as.data.frame(meta$design_matrix)
+    sample_id <- meta$slots$sample_id
+    reads <- withWorkflowStateScope(manager, function() omicsVisitAssays(binding, manager, meta$reference,
+        function(assay, scope) {
+            runs <- intersect(as.character(design[[sample_id]]), scope$metadata$columns)
+            total <- stats::setNames(numeric(length(runs)), runs)
+            streamWorkflowTableRows(scope, runs, function(page, offset, row_names) {
+                total <<- total + vapply(runs, function(run) sum(page[[run]], na.rm = TRUE), numeric(1))
+                invisible(NULL)
+            })
+            total
+        }))[[1L]]
+    changes <- c(if (paste0(binding$prefix, "_duplicates_resolved") %in% before) "after duplicate genes were resolved",
+        if (paste0(binding$prefix, "_samples_removed") %in% before) "without the samples you removed")
+    list(reads = reads, pooled = intersect(names(reads), omicsExcludedRuns(design, sample_id)),
+        table = paste(c("the imported count table", changes), collapse = ", "))
+}
+
+#' The one sentence of the reads per sample: lowest, median and highest.
+#' @param found `trxQcReadsBefore()`.
+#' @noRd
+trxQcReadsSentence <- function(found) {
+    reads <- found$reads
+    number <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+    name <- function(run) if (run %in% found$pooled) paste0(run, ", pooled or QC") else run
+    low <- which.min(reads)
+    high <- which.max(reads)
+    sprintf("Reads per sample before the filter: lowest %s (%s), median %s, highest %s (%s). Counted in %s.",
+        number(reads[[low]]), name(names(reads)[[low]]), number(stats::median(reads)), number(reads[[high]]),
+        name(names(reads)[[high]]), found$table)
+}
+
+#' The sentence, with every sample's total folded under Details.
+#' @noRd
+trxQcReadsUi <- function(found) {
+    if (is.null(found) || !length(found$reads)) return(NULL)
+    number <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+    rows <- lapply(seq_along(found$reads), function(i) {
+        run <- names(found$reads)[[i]]
+        shiny::tags$tr(shiny::tags$td(run), shiny::tags$td(style = "text-align: right;", number(found$reads[[i]])),
+            shiny::tags$td(if (run %in% found$pooled) "pooled or QC"))
+    })
+    shiny::tagList(shiny::p(trxQcReadsSentence(found)),
+        shiny::tags$details(shiny::tags$summary("Reads of each sample"),
+            shiny::div(style = "max-height: 300px; overflow: auto;", shiny::tags$table(class = "table table-condensed",
+                shiny::tags$thead(shiny::tags$tr(shiny::tags$th("Sample"), shiny::tags$th("Reads"),
+                    shiny::tags$th("Type"))),
+                shiny::tags$tbody(rows)))))
+}
+
+# ---------------------------------------------------------------------------------------------------------------
 # The sub-tab.
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -31,31 +102,34 @@
 #' @noRd
 mod_trx_qc_filter_ui <- function(id) {
     ns <- shiny::NS(id)
-    shiny::tabPanel("Expression Filter", shiny::br(), shiny::fluidRow(
+    shiny::tabPanel("Expression Filter",
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("apply_filter"), "Apply Filter", class = "btn-primary"),
+            "trx-qc-apply-filter"), others = list(shiny::actionButton(ns("revert_filter"), "Revert", class = "btn-warning"))),
+        shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Gene Expression Filter"),
             shiny::p("Removes genes with too few reads to be tested. A gene is kept when it has about 10 or more reads in",
                 "at least as many samples as your smallest group (for a smallest group above 10: 10 samples plus 70 % of the",
                 "rest). Genes with the same count in every sample are also removed."),
+            shiny::uiOutput(ns("reads_before")),
             shiny::tags$details(shiny::tags$summary("Details"), shiny::helpText("edgeR's filterByExpr on the TMM-scaled",
                 "library sizes of the design's groups, with its defaults: min.count 10, min.total.count 15, large.n 10,",
-                "min.prop 0.7.")),
-            shiny::hr(),
-            shiny::div(testid(shiny::actionButton(ns("apply_filter"), "Apply Filter", class = "btn-primary", width = "48%"), "trx-qc-apply-filter"),
-                shiny::actionButton(ns("revert_filter"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),
-        shiny::column(8, shiny::verbatimTextOutput(ns("filter_results")), shiny::textOutput(ns("revert_note")), DT::DTOutput(ns("sample_metrics")), shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")),
+                "min.prop 0.7.")))),
+        shiny::column(8, omicQcCardUi(ns, shiny::textOutput(ns("revert_note")), DT::DTOutput(ns("sample_metrics")),
+            shiny::div(id = ns("plot_box"), style = "display: none;", shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")),
             shiny::fluidRow(shiny::column(6, shiny::plotOutput(ns("raw_pca"), height = "400px"),
                     shiny::helpText("Each dot is a sample. Samples of one group should lie together.")),
                 shiny::column(6, shiny::plotOutput(ns("raw_rle"), height = "400px"),
-                    shiny::helpText("Boxes should be centred on 0 and similar in height; a box far from the others is a sample to check."))))))
+                    shiny::helpText("Boxes should be centred on 0 and similar in height; a box far from the others is a sample to check.")))),
+            details = shiny::verbatimTextOutput(ns("filter_results"))))))
 }
 
 #' Apply the filter: on the worker under a managed session (the commit, then the raw figures), or through the wrapper.
 #' @param shown The sub-tab's `reactiveVal` of what it displays.
 #' @noRd
-runTrxQcExpressionFilter <- function(workflowData, shown, output) {
+runTrxQcExpressionFilter <- function(workflowData, shown, output, record = function(message) NULL) {
     manager <- workflowData$state_manager
+    record(NULL)
     finish <- function(counts, metrics, stats) {
         shown(list(counts = counts, metrics = metrics, stats = stats))
         output$revert_note <- shiny::renderText("")
@@ -69,6 +143,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
         message <- if (inherits(error, "omic_qc_input_normalised")) conditionMessage(error) else
             paste("Error applying the expression filter:", trxConditionText(error))
         logger::log_error(message)
+        record(message)
         shiny::showNotification(message, type = "error", duration = 15)
         TRUE
     })
@@ -96,6 +171,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
                 }
             }
             runner$run(actions, done = function() finish(held$counts, held$metrics, held$stats), failed = function(error) {
+                record(conditionMessage(error))
                 if (inherits(error, "omic_qc_input_normalised")) shiny::showNotification(conditionMessage(error), type = "error", duration = 15)
             })
             return(invisible(NULL))
@@ -109,6 +185,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
         finish(run$value$counts, metrics, stats)
     }, error = function(error) {
         message <- paste("Error applying the expression filter:", trxConditionText(error))
+        record(trxConditionText(error))
         logger::log_error(message)
         shiny::showNotification(message, type = "error", duration = 15)
     })
@@ -121,6 +198,70 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
 mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_label) {
     shiny::moduleServer(id, function(input, output, session) {
         shown <- shiny::reactiveVal(NULL)
+        undone <- registerOmicQcUndone(workflow_data, "filter")
+        output$revert_note <- shiny::renderText("") # no turning circle before the first press
+        binding <- transcriptomicsDeclarationBinding
+        config <- list(binding = list(binding = binding, read_metadata = function(manager)
+            readWorkflowOmicsMetadata(binding, manager)))
+        title <- "Expression Filter"
+        state_name <- trxExpressionFilterStep()$state_name
+        history <- omicQcHistory(session, workflow_data, "transcriptomics")
+        done <- shiny::reactive(state_name %in% history())
+        running <- shiny::reactive(identical(omicQcBusyReason(session, "expression_filter", binding$prefix),
+            "This step is already running."))
+        record <- omicQcFailureRecorder(session, workflow_data, "transcriptomics", title)
+        failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, "transcriptomics", "failed")(), title, history()))
+        registerOmicAction(session, "apply_filter", function() {
+            manager <- workflow_data$state_manager
+            reason <- omicQcBusyReason(session, "expression_filter", binding$prefix) %||%
+                if (!is.null(manager) && isDIASessionOwnerPending(manager)) "No count data are imported yet." else
+                    omicQcHeadReason(workflow_data, config)
+            at <- match(state_name, history())
+            reason %||% if (!is.na(at)) omicQcAlreadyDoneText(length(history()) - at + 1L)
+        }, "Apply Filter", output)
+        shiny::observe({
+            counts <- shown()$counts
+            if (!is.null(counts) && isTRUE(counts$after_zero_variance == 0)) {
+                omicQcRecordEmpty(session, workflow_data, "transcriptomics", title)
+            }
+        })
+        gone <- shiny::reactive(identical(omicQcEmptyOf(omicQcShared(session, "transcriptomics", "empty")(), history()), title))
+        output$bar_status <- shiny::renderUI(if (gone()) omicQcEmptyBar(title) else
+            omicQcBarStatus(title, running(), done(),
+                omicTrxFilterReadyText(omicQcShared(session, "transcriptomics", "duplicates")(), history()),
+                !is.null(workflow_data$state_manager), !is.null(failure())))
+        output$card <- shiny::renderUI({
+            if (running()) return(omicQcCardHead("Running Expression Filter. Please wait..."))
+            if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
+            if (gone()) return(omicQcEmptyHead(title, "gene"))
+            counts <- shown()$counts
+            if (done() && !is.null(counts)) {
+                table <- data.frame(Assay = "counts", Original = counts$before, Filtered = counts$after_zero_variance,
+                    Removed = counts$before - counts$after_zero_variance)
+                pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix))
+                samples <- length(shown()$metrics$library_size)
+                number <- function(x) format(x, big.mark = ",", trim = TRUE)
+                return(omicQcCardHead(omicQcKeptLine(title, table, "gene", if (samples) samples), c(sprintf(paste(
+                    "%s removed as too low to test, %s with the same value in every sample. Settings: edgeR filterByExpr",
+                    "with its defaults (min.count 10, min.total.count 15, large.n 10, min.prop 0.7)."),
+                    number(counts$before - counts$after_filter_by_expr),
+                    number(counts$after_filter_by_expr - counts$after_zero_variance)), trimws(pooled))))
+            }
+            if (done()) return(omicQcCardHead("Expression Filter done", "The counts are shown after a run in this session."))
+            line <- omicQcUndone(undone(), history())
+            if (!is.null(line)) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", line))
+            omicQcCardHead("No result yet", "Press Apply Filter above.")
+        })
+        # Display only: a failure leaves the sentence out and never stands in the filter's way.
+        reads <- shiny::reactive({
+            states <- history()
+            tryCatch(trxQcReadsBefore(workflow_data$state_manager, states), error = function(e) {
+                logger::log_warn(paste("Reads per sample not shown:", conditionMessage(e)))
+                NULL
+            })
+        })
+        output$reads_before <- shiny::renderUI(tryCatch(trxQcReadsUi(reads()), error = function(e) NULL))
+        shiny::observe(shinyjs::toggle(id = "plot_box", condition = !is.null(shown()$metrics)))
         # KIT-101 F-17: the server starts after the design; a click made before it started is not run then.
         clickAfterStart <- qcClickAfterStart(input, "apply_filter")
         shiny::observeEvent(input$apply_filter, {
@@ -137,7 +278,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             if (workflowPressRefused(session, own = "expression_filter")) return(invisible(NULL))
             if (omicQcFilterAlreadyDone(transcriptomicsDeclarationBinding, workflow_data$state_manager,
                 trxExpressionFilterStep()$state_name)) return(invisible(NULL))
-            runTrxQcExpressionFilter(workflow_data, shown, output)
+            runTrxQcExpressionFilter(workflow_data, shown, output, record)
         })
         # The shared revert (mod_omic_qc.R): the previous state selected, the display cleared.
         # KIT-341 (UX-T08): the result text is a standing output of what the tab holds (as the table and figures are), not
@@ -147,8 +288,11 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
             paste0(trxQcFilterText(shown()$counts), if (nzchar(pooled)) "\n\n", pooled)
         })
+        omicQcKeepHidden(output, "filter_results")
         registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
-            function() shown(NULL), "Reverted the expression filter to")
+            function() {
+                shown(NULL)
+            }, "Reverted the expression filter to")
         dropOmicQcOnRestart(workflow_data, output, "filter", list(shown), "revert_note") # G3-01, G1-07
         output$sample_metrics <- DT::renderDT({
             shiny::req(shown()$metrics)

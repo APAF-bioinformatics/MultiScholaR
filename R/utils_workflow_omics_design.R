@@ -775,7 +775,8 @@ omicsDesignRunMismatchText <- function(differences) {
         if (length(differences$not_in_design)) sprintf("In your data but not in the design file (%d): %s.",
             length(differences$not_in_design), listed(differences$not_in_design)))
     paste(c("The samples in the design file are not the samples of your imported data, so the design was not used.",
-        parts, "The 'Run' column of the design file must list exactly the samples of your data."), collapse = " ")
+        parts, "The 'Run' column of the design file must list exactly the samples of your data.",
+        "You can also enter the design on the Design page."), collapse = " ")
 }
 
 #' KIT-350. The design's runs as the imported data names them. The import's own sample-name cleaning
@@ -859,6 +860,14 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     if (prot) rules$label <- "Proteomics"
     assays <- if (prot) list(data = stats::setNames(as.data.frame(as.list(rep(0, length(session$runs)))), session$runs)) else session$data
     mapping <- if (prot) list(sample_columns = session$runs) else session$column_mapping
+    # The columns chosen at import are the samples; a numeric annotation column (m.z, retention time) is not one.
+    if (!prot && length(mapping$sample_columns)) {
+        unchosen <- replace(mapping, "sample_columns", list(NULL))
+        assays <- lapply(assays, function(table) {
+            others <- setdiff(omicsDesignSampleColumnsForAssay(table, unchosen, rules), mapping$sample_columns)
+            as.data.frame(table)[!names(table) %in% others]
+        })
+    }
     checked <- validateOmicsDesignAlignment(designMatrix, assays, rules, columnMapping = mapping)
     if (!isTRUE(checked$valid)) {
         omicsDesignRefuse(paste("The design file cannot be used:", paste(checked$errors, collapse = "; ")))
@@ -1119,7 +1128,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
     absent <- setdiff(c("group", "replicates"), names(imported$design_matrix))
-    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: design_matrix.tab has no column",
+    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: the design file has no column",
         "named %s. Add it, or save the design again in MultiScholaR and import that folder."), design$label_lower,
         paste(absent, collapse = " or ")))
     designMatrix <- imported$design_matrix |>
@@ -1127,14 +1136,22 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     object <- buildImportedOmicsDesignObject(function() design$build_object(omicsDesignImportedLevels(design,
         list(data_cln = imported$assay_list, design_matrix = designMatrix, config_list = imported$config_list),
         imported$column_mapping, imported$group_order), imported$column_mapping), design$label_lower)
+    # A failure before the session holds the design puts the bus back, as a Save's does.
+    kept <- keepOmicsDesignSave(workflowData, NULL)
+    earlierTables <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$data_tbl))
+    held <- FALSE
+    on.exit(if (!held) {
+        kept$restore()
+        workflowData$data_tbl <- earlierTables
+    }, add = TRUE)
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
     workflowData$design_renames <- imported$design_renames %||% omicsDesignRenameRecord(imported$column_mapping)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
-    # What a loaded session filled in goes before the folder's own values are set.
-    endSessionFilledOptions(workflowData)
+    # A loaded session's control list goes before the folder's own is set.
+    dropSessionControlList(workflowData)
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
     if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.
@@ -1152,6 +1169,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
+    held <- TRUE
     writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
     replaceOmicsDesignFormula(workflowData)
     tryCatch({
@@ -1633,6 +1651,13 @@ applyOmicsDesignUnchanged <- function(workflowData, results, daStatusKey, notify
     clearOmicsDesignDataPending()
     clearOmicsDesignRefusal()
     changed <- omicsDesignContrastsChanged(results$contrasts_tbl, workflowData$contrasts_tbl)
+    # What a finished analysis tested, for the step list and the next line (`omicSavedFacts()`). A save that also carries a
+    # formula (`quiet`) does leave the analysis to be run again.
+    if (changed && !quiet && identical(shiny::isolate(workflowData$tab_status)[[daStatusKey]], "complete")) {
+        workflowData$comparisons_tested <- shiny::isolate(workflowData$contrasts_tbl)
+    } else if (quiet) {
+        workflowData$comparisons_tested <- NULL
+    }
     workflowData$contrasts_tbl <- results$contrasts_tbl
     workflowData$config_list <- results$config_list
     manager <- workflowData$state_manager

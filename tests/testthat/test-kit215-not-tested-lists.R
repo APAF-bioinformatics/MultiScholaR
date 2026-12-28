@@ -396,8 +396,10 @@ test_that("KIT-215 T6: each template states the list not tested, with the route'
             go_text, fixed = TRUE), info = template)
         expect_true(grepl(k215Bullet("none of its proteins has a gene name, and g:Profiler tests gene names"),
             gp_text, fixed = TRUE), info = template)
-        expect_true(grepl(k215Limits, gp_text, fixed = TRUE), info = template)
+        # G3-39: a run that records its g:Profiler lists names them instead of the old limit
+        expect_true(grepl("g:Profiler answered every list sent to it", gp_text, fixed = TRUE), info = template)
         expect_false(grepl(k215Limits, go_text, fixed = TRUE), info = template)
+        expect_false(grepl("g:Profiler answered", go_text, fixed = TRUE), info = template)
     }
 })
 

@@ -42,7 +42,7 @@ test_that("VAL-1203: no between-sample menu offers scale, and each offers None",
     expect_identical(omicGuiConfig(omic)$norm$panels$between_sample$default, "cyclicloess", info = omic)
   }
   # Transcriptomics has no between-sample choice today. Offering None there is not built: an open scope decision under
-  # VAL-1203 (1), because TMM is used by the filter, the logCPM, the RUV steps and the differential abundance.
+  # VAL-1203 (1), because TMM is used by the filter, the logCPM, the RUV steps and the differential expression.
   expect_null(omicGuiConfig("transcriptomics")$norm$panels$between_sample)
 })
 

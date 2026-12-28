@@ -191,3 +191,11 @@ test_that("transcriptomics: the expression filter pressed twice more is told thr
     expect_match(text, sprintf("Run 1: .*[(]%d genes before filtering.*Run 2: .*[(]%d genes before filtering.*Run 3: .*[(]%d genes before filtering",
         before[[1L]], before[[2L]], before[[3L]]))
 })
+
+test_that("a kept step of the wrong type leaves the whole line unused", {
+    snapshot <- list(current_state = "a", states = list(a = list(entity_id = "1")),
+        step_provenance = list(a = list(line = "1", line_table = "1")), line_steps = list("1" = list(state = "a")))
+    expect_length(workflowStoredLine(snapshot), 1L)
+    snapshot$line_steps[["1"]] <- "altered by hand"
+    expect_null(workflowStoredLine(snapshot))
+})
