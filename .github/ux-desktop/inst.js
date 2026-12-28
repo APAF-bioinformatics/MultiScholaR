@@ -1654,6 +1654,16 @@ async function engineGone() {
 // m: a FORCED END of the engine (not a crash) shortly after "Use Existing Project". m-<route>-child: R itself, the child of the
 // Rscript.exe the application started, as in a real crash, 5 tries per moment. m-<route>-starter: only Rscript.exe (the id in r-started),
 // 2 tries per moment, and how long R lives on, also beside the engine of the restarted application. Then the box, Restart, the project opened again, and the result files on disk.
+// R itself: the one process below the started Rscript.exe that has R.dll loaded; with the line of parents up to the started one.
+function engineLine(starter) {
+  if (!WIN) return null;
+  const all = JSON.parse(L.sh('pwsh', ['-NoProfile', '-Command', "ConvertTo-Json -Compress @(Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ pid = $_.ProcessId; ppid = $_.ParentProcessId; name = $_.Name } })"], { quiet: true, timeout: 60000 }));
+  const up = (p) => { const l = [p]; while (l.length < 6 && l[l.length - 1].pid !== starter) { const q = all.find((x) => x.pid === l[l.length - 1].ppid); if (!q) return null; l.push(q); } return l[l.length - 1].pid === starter ? l : null; };
+  const lines = all.map(up).filter((l) => l && l.length > 1);
+  const hasR = lines.filter((l) => /True/.test(L.sh('pwsh', ['-NoProfile', '-Command', `[bool]((Get-Process -Id ${l[0].pid} -ErrorAction SilentlyContinue).Modules.ModuleName -contains 'R.dll')`], { quiet: true, timeout: 60000 })));
+  if (hasR.length !== 1) log('R itself not certain', JSON.stringify({ lines, hasR }));
+  return hasR.length === 1 ? hasR[0] : null;
+}
 S.m = async () => {
   const child = VARIANT !== 'starter'; const tries = child ? 5 : 2;
   project(`m-${KEY}`); await upTo('da', { exportToo: true });
@@ -1669,8 +1679,8 @@ S.m = async () => {
       fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
       const n = events('box').length; await start(); await tile();
       await page.set('experiment_label', label); await page.set('project_dir', PROJECTS.replace(/\\/g, '/')); await page.testid('btn-confirm-setup'); await sleep(2500);
-      const starter = events('r-started').pop().pid; const kids = L.rProcs().filter((p) => p.ppid === starter); const engine = kids.length === 1 ? kids[0].pid : null;
-      if (engine === null) throw new Error(`the child of ${starter} was not found: ${JSON.stringify(L.rProcs())}`);
+      const starter = events('r-started').pop().pid; const line = engineLine(starter); if (!rows.length) log('from the application\'s process to R itself', JSON.stringify(line)); const engine = line && line.length > 1 ? line[0].pid : null;
+      if (engine === null) throw new Error(`R itself below ${starter} was not found; nothing was ended`);
       const pid = child ? engine : starter; const lives = () => L.rProcs().some((p) => p.pid === engine);
       await page.eval("document.querySelector('[data-testid=\"btn-reuse-project\"]').click()"); const t0 = Date.now();
       await sleep(Math.max(0, ms - 60)); L.kill(pid); row.endedAfterMs = Date.now() - t0;
