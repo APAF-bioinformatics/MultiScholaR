@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-unchecked-failfirst, synthetic data",
+ "label": "later-sessions-unchecked-failfirst",
+ "package_commit": "0dca30f8095128fc2b223683dcbf7a5623ade9e5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-unchecked.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
