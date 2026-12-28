@@ -159,7 +159,7 @@ test_that("KIT-186 T7 the report of a run without RUV (design none) says that no
   text <- if (length(report)) module_ci_trx_docx_text(report[[1L]]) else ""
   for (statement in c(
     "No correction for unwanted variation was applied: the analysis was run without RUV, as chosen on the normalisation tab.",
-    "The differential abundance model held the experimental groups alone (~ 0 + group).",
+    "The differential expression model held the experimental groups alone (~ 0 + group).",
     "so the third column shows the TMM logCPM again")) expect_true(grepl(statement, text, fixed = TRUE), info = statement)
   for (statement in c("RUVs factors W_1", "inferred empirical negative control")) {
     expect_false(grepl(statement, text, fixed = TRUE), info = statement)
@@ -200,7 +200,7 @@ test_that("KIT-192 T7b the report of a declared design whose k is 0 names the ap
     paste("(k = 0; recorded reason: the estimated count found no unwanted factor (no component above the permutation",
       "null))"),
     "This means the rule found no factor it could separate from noise, not that no unwanted variation is present.",
-    "The differential abundance model held the experimental groups alone (~ 0 + group).",
+    "The differential expression model held the experimental groups alone (~ 0 + group).",
     "so the third column shows the TMM logCPM again")) {
     expect_true(grepl(squash(statement), squash(text), fixed = TRUE), info = paste(statement, "| rendered:", shown))
   }
