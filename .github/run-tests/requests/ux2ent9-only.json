@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session entries: sample types and group order after a session load; synthetic data",
+  "label": "ux2ent9-only",
+  "package_commit": "d645b263123068207a4d84ee34aa2032a9f72fd7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-entries-only-lipid.R",
+    "test-e2e-ux-fix2-session-entries-only-metab.R",
+    "test-e2e-ux-fix2-session-entries-only-rna.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
