@@ -1,0 +1,37 @@
+{
+  "requested_by": "later-long-paths audit: a project and session made by 6fec opened on the long-paths head; synthetic data",
+  "label": "latelong-old-6fec-d",
+  "package_commit": "2f6260b7cbf5d19b9c5f7e22a80b127fc2050847",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "prot_dia",
+        "session-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/latelong-old-6fec-d",
+        "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+      },
+      "out": "ux-out/latelong-old-6fec-d",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
