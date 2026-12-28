@@ -1,0 +1,31 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-g2-head, synthetic data",
+ "label": "later-sessions-g2-head",
+ "package_commit": "16d05094761911d64c6149b64b7ac09de7c2be24",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-design-import.R",
+  "test-workflow-omics-import.R",
+  "test-omics-design-core.R",
+  "test-omic-design-module.R",
+  "test-ux-fix2-push-kept.R",
+  "test-kit222-replicate-keys.R",
+  "test-kit410-parity.R",
+  "test-omics-design-import-no-annotation.R",
+  "test-ux-fix2-missing-number.R",
+  "test-ux-fix-model.R",
+  "test-ux-fix2-design-own-folder.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-design-folder.R",
+  "test-ux-fix2-omics-session.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
