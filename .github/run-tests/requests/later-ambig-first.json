@@ -1,0 +1,19 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-ambig-first, synthetic data",
+ "label": "later-ambig-first",
+ "package_commit": "62eb2e33e3213bd57de10e35d50b0fb712214343",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-ambiguous-names.R",
+  "test-ux-fix2-later-formula-spelling.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
