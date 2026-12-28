@@ -787,8 +787,8 @@ omicImportReading <- function(on) {
     })
 }
 
-#' Locks column lists while a file is read: the names they hold are the earlier file's, and a column chosen then
-#' would be put back without a word when the new names arrive. Each list opens again with that update.
+#' Locks column lists while a file is read: a column chosen then would be put back without a word when the read's
+#' names and choices arrive. Each list opens again with that update.
 #' @noRd
 omicImportLockLists <- function(ids) {
     shinyjs::runjs(sprintf(paste0(
@@ -839,6 +839,29 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::updateSelectInput(session, "annotation_col_custom", choices = c("No annotation column" = "", headers),
             selected = keep("annotation_col_custom"))
     }
+    # The recognised format's lists: a column the user chose by hand stays chosen while the file read has it. `sent`
+    # is what the last read chose, `hand` what the user chose instead, kept over an unreadable file.
+    sent <- list()
+    hand <- list()
+    note_hand <- function(id) {
+        chosen <- shiny::isolate(input[[id]])
+        if (length(chosen) == 1L && nzchar(chosen) && !is.null(sent[[id]])) {
+            hand[[id]] <<- if (!identical(chosen, sent[[id]])) chosen
+        }
+    }
+    list_choice <- function(id, label, choices, selected) {
+        offered <- as.character(unlist(choices, use.names = FALSE))
+        sent[[id]] <<- as.character(c(unlist(selected), offered))[1L]
+        kept <- hand[[id]]
+        if (!is.null(kept)) {
+            if (kept %in% offered) return(kept)
+            hand[[id]] <<- NULL
+            shown <- function(x) if (identical(x, OMICS_IMPORT_NO_COLUMN)) "no column" else sprintf('"%s"', x)
+            shiny::showNotification(sprintf("%s is now %s: this file has no column %s, which you had chosen.", label,
+                shown(sent[[id]]), shown(kept)), type = "warning", duration = 30)
+        }
+        selected
+    }
     # G2-07: the app's own refusals are shown; a reader's raw text goes neither into the page nor into the log.
     read_failed <- function(slot, path, error) {
         name <- local_data[[paste0(slot, "_shown")]]
@@ -853,8 +876,10 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         on.exit(omicImportReading(FALSE), add = TRUE)
         omicImportReading(TRUE)
         shiny::req(local_data$assay1_file)
-        # Both reading paths send both lists anew: the new names, or none after a file that was not read.
-        omicImportLockLists(session$ns(c(ids[["id_col_custom"]], "annotation_col_custom")))
+        # Both reading paths send every list anew: the new names, or none after a file that was not read.
+        lists <- c(ids[["id_col"]], "annotation_col")
+        omicImportLockLists(session$ns(c(lists, ids[["id_col_custom"]], "annotation_col_custom")))
+        for (id in lists) note_hand(id)
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
         local_data$unticked <- character()
@@ -870,10 +895,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             local_data$assay1_import_result <- preview$import_result
             local_data$assay1_data <- preview$assay_data
             shiny::updateSelectInput(session, ids[["id_col"]], choices = preview$updates$id$choices,
-                selected = preview$updates$id$selected)
+                selected = list_choice(ids[["id_col"]], import$id_label, preview$updates$id$choices,
+                    preview$updates$id$selected))
             names_choice <- omicImportNameChoices(preview$updates$annotation)
             shiny::updateSelectInput(session, "annotation_col", choices = names_choice$choices,
-                selected = names_choice$selected)
+                selected = list_choice("annotation_col", import$annotation_label, names_choice$choices,
+                    names_choice$selected))
             if (!is.null(preview$updates$is_pattern)) {
                 shiny::updateTextInput(session, "is_pattern", value = preview$updates$is_pattern)
             }

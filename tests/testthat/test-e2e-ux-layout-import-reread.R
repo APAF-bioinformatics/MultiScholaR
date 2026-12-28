@@ -72,15 +72,37 @@ test_that("metabolomics: a custom table imports once its ID column is chosen fro
       "Feature.Name")
     expect_false(off())
     # A later read: the list holds the earlier file's names meanwhile, so it is locked until the new ones arrive.
-    driver$run_js(sprintf(paste0("window.__lock=[]; var s=document.getElementById(%s);",
-      " new MutationObserver(function(){window.__lock.push(s.disabled);}).observe(s, {attributeFilter:['disabled']});"),
-      quoted("metabolite_id_col_custom")))
+    lists <- vapply(c("metabolite_id_col", "annotation_col", "metabolite_id_col_custom", "annotation_col_custom"),
+      input, character(1L), USE.NAMES = FALSE)
+    ids <- jsonlite::toJSON(lists)
+    driver$run_js(sprintf(paste0("window.__lock={}; %s.forEach(function(id){var s=document.getElementById(id);",
+      " window.__lock[id]=[]; new MutationObserver(function(){window.__lock[id].push(s.disabled);})",
+      ".observe(s, {attributeFilter:['disabled']});});"), ids))
+    locked_then_open <- sprintf(paste0("%s.every(function(id){var l=window.__lock[id];",
+      " return l.indexOf(true) >= 0 && l[l.length-1] === false;})"), ids)
     e2e_upload_file(driver, input("assay1_file_std"), seed)
-    e2e_wait_for_js(driver, script = "window.__lock.indexOf(true) >= 0 && window.__lock.slice(-1)[0] === false",
-      timeout = 120000L)
+    e2e_wait_for_js(driver, script = locked_then_open, timeout = 120000L)
     e2e_wait_for_idle(driver, timeout = 120000L)
     expect_identical(driver$get_js(sprintf("document.getElementById(%s).value", quoted("metabolite_id_col_custom"))),
       "Feature.Name")
+    expect_false(off())
+    # Never locked for good: after a file that cannot be read every list is open, and the next file opens them too.
+    bad <- file.path(root, "unreadable.tsv")
+    set.seed(1224)
+    writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
+    open <- sprintf("%s.every(function(id){var s=document.getElementById(id); return !s.disabled && !s.selectize.isDisabled;})", ids)
+    driver$run_js(sprintf("window.__lock={}; %s.forEach(function(id){window.__lock[id]=[];});", ids))
+    e2e_upload_file(driver, input("assay1_file_std"), bad)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    e2e_wait_for_js(driver, script = open, timeout = 60000L)
+    expect_true(off())
+    e2e_upload_file(driver, input("assay1_file_std"), seed)
+    e2e_wait_for_js(driver, script = sprintf(
+      "(function(){var s=document.getElementById(%s); return !!(s.selectize && s.selectize.options['Feature.Name']);})()",
+      quoted("metabolite_id_col_custom")), timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    e2e_wait_for_js(driver, script = open, timeout = 60000L)
+    e2e_set_input_and_idle(driver, input("metabolite_id_col_custom"), "Feature.Name")
     expect_false(off())
     e2e_click_process_import(driver, "metabolomics")
     e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 300000L)
