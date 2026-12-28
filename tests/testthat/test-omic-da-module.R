@@ -5829,7 +5829,7 @@ for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
 test_that("a refused first run gives the reason alone, and a session load forgets it", {
     captures <- omicDaW1Case("lipid_invalid_preflight")$captures
     status <- paste(captures$run_invalid$values[["da_status"]], collapse = "\n")
-    expect_match(status, "The last run was refused: Lipidomics DA contrast 'groupMISSING-groupWT'", fixed = TRUE)
+    expect_match(status, "The last run was refused: The comparison 'groupMISSING-groupWT'", fixed = TRUE)
     expect_no_match(status, "earlier analysis", fixed = TRUE)
 })
 

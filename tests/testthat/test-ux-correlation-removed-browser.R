@@ -60,11 +60,17 @@ test_that("UCR: proteomics with RUV, the question, the list and Reset in a brows
     Sys.sleep(3)
     app$wait_for_idle(duration = 3000, timeout = 600000L)
   }
-  app$set_inputs(`norm-ruv_design` = "groups_all_features", allow_no_input_binding_ = TRUE, wait_ = FALSE)
-  app$set_inputs(`norm-ruv_k_rule` = "user", allow_no_input_binding_ = TRUE, wait_ = FALSE)
-  app$set_inputs(`norm-ruv_k_user` = 1, `norm-ruv_grouping_variable` = "group", `norm-norm_method` = "quantile",
-    allow_no_input_binding_ = TRUE, wait_ = FALSE)
   settle()
+  # the page's own controls, clicked as a user does
+  radio <- function(id, value) app$run_js(sprintf("document.querySelector(\"input[name='%s'][value='%s']\").click()", id, value))
+  radio("norm-ruv_design", "groups_all_features")
+  settle()
+  radio("norm-ruv_k_rule", "user")
+  settle()
+  app$run_js("var k = $('#norm-ruv_k_user'); k.val(1); k.trigger('change')")
+  settle()
+  message("UCR design: ", text(paste0("[document.querySelector(\"input[name='norm-ruv_design']:checked\").value,",
+    "document.querySelector(\"input[name='norm-ruv_k_rule']:checked\").value]")))
   click("norm-run_normalization")
   settle()
   state <- facts()
