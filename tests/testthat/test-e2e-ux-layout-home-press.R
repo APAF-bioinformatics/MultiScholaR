@@ -52,7 +52,8 @@ homePress <- function(window, hold, width, afterRefusal) {
     mouse("mouseReleased", before)
     Sys.sleep(5)
     clicks <- js("window.msrClicks")
-    after <- if (isTRUE(js("!!document.getElementById('confirm_setup')"))) title() else ""
+    # empty when the window is gone; the window about an existing folder has another title
+    after <- title()
     cat("PRESS", case, "moved", round(moved), "px, clicks", clicks, ", window before:", opened, ", after:",
         after, "\n")
     expect_identical(as.integer(clicks), 1L, info = case)
