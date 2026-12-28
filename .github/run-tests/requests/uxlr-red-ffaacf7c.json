@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX later round, Summary/report lane: new tests on the merge branch code, expected to fail",
+  "label": "uxlr-red-ffaacf7c",
+  "package_commit": "ffaacf7c2cd6e89b3b3276ec0d419df8ec6990eb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-correlation-figure.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
