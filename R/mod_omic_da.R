@@ -802,7 +802,8 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
             object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
                 readWorkflowOmicsState(binding, manager, current$reference)
             preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
-            if (!isTRUE(preflight$valid)) refusal <- paste(omicsDaPlainGroupErrors(preflight$errors,
+            if (!isTRUE(preflight$valid)) refusal <- daFormulaMismatchReason(joinDaReasons(preflight$errors), contrasts,
+                formula, methods::slot(object, "design_matrix")) %||% paste(omicsDaPlainGroupErrors(preflight$errors,
                 methods::slot(object, "design_matrix"), methods::slot(object, "group_id"), contrasts), collapse = "; ")
         }
         if (is.null(refusal) && isTRUE(da$test_choice) && is.function(binding$da_test_refusal)) {
@@ -914,6 +915,8 @@ omicDaPreflight <- function(workflowData, current, contrasts, settings, da, bind
     })
     if (isTRUE(preflight$valid)) return(NULL)
     message <- joinDaReasons(preflight$errors)
+    message <- daFormulaMismatchReason(message, contrasts, settings$formula_string,
+        shiny::isolate(workflowData$design_matrix)) %||% message
     if (running) shiny::removeNotification("da_running")
     shiny::showNotification(message, type = "error", duration = 5)
     list(status = "error", stage = "preflight", errorMessage = message)
@@ -930,7 +933,8 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
     # A run that fails after its own results are on the tab does not leave them described as earlier ones.
     fail <- function(message) {
         after <- shiny::isolate(tab$da_results_list)
-        reason <- daRunReason(message, contrastsTbl, settings$formula_string)
+        reason <- daRunReason(message, contrastsTbl, settings$formula_string,
+            shiny::isolate(workflowData$design_matrix))
         failOmicDaRun(reason, session)
         if (is.null(after) || identical(after, before)) noteDaRunRefusal(tab, workflowData, reason)
     }
@@ -1010,10 +1014,38 @@ daRunShownSettings <- function(results) {
     list(formula = results$parameters$formula, q = results$parameters$qvalue)
 }
 
+#' A comparison refused because it was saved for another formula: its groups are in the design, and the model has no
+#' term of that name (`KO-WT` against `groupKO`, or the reference group of a model with an intercept). Said as which
+#' comparison, which formula and what to do. NULL for any other message, and for a group no sample is in.
+#' @noRd
+daFormulaMismatchReason <- function(message, contrastsTbl, formula, design) {
+    found <- regmatches(message, regexec(
+        "DA contrast '([^']+)' references terms absent from the model matrix: ([A-Za-z0-9._]+(, [A-Za-z0-9._]+)*)",
+        message))[[1L]]
+    if (!length(found) || length(formula) != 1L || !"group" %in% names(design)) return(NULL)
+    missing <- strsplit(found[[3L]], ", ", fixed = TRUE)[[1L]]
+    groups <- unique(as.character(design$group[!is.na(design$group)]))
+    if (!all(missing %in% c(groups, paste0("group", groups)))) return(NULL)
+    row <- match(found[[2L]], as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]]))
+    name <- if (!is.na(row) && !is.null(contrastsTbl[["friendly_names"]]))
+        paste0(contrastsTbl[["friendly_names"]][[row]], " (", found[[2L]], ")") else found[[2L]]
+    # The formula is named in full: the Design page may have been saved with another. One that names every group is
+    # kept; another keeps its other terms (dropping a batch or donor term would be another analysis).
+    others <- setdiff(attr(stats::terms(stats::as.formula(formula)), "term.labels"), "group")
+    advised <- if (omicsDesignContrastsUseGroupPrefix(formula, design)) trimws(formula) else
+        paste(c("~ 0 + group", others), collapse = " + ")
+    # DRAFT wording for the owner.
+    sprintf(paste0("the comparison %s cannot be tested with the formula %s: the model has no term named %s. On the ",
+        "Design page, set the formula to %s, press Save, then run again with that formula"),
+        name, trimws(formula), paste0("'", missing, "'", collapse = " or "), advised)
+}
+
 #' The reason a run gave no result, in plain words. A comparison that names a term the model does not have otherwise
 #' arrives as R's "object 'groupC' not found".
 #' @noRd
-daRunReason <- function(message, contrastsTbl, formula = NULL) {
+daRunReason <- function(message, contrastsTbl, formula = NULL, design = NULL) {
+    mismatch <- daFormulaMismatchReason(message, contrastsTbl, formula, design)
+    if (!is.null(mismatch)) return(mismatch)
     missing <- regmatches(message, regexec("object '([^']+)' not found", message))[[1L]]
     if (length(missing) != 2L || is.null(contrastsTbl) || !nrow(contrastsTbl)) return(message)
     expressions <- as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]])
