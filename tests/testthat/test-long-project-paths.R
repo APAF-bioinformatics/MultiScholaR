@@ -469,14 +469,73 @@ test_that("one character too many is said as 1 character", {
         figures = FALSE), "by 1 character:", fixed = TRUE)
 })
 
-test_that("a folder where only quality-control figures or the session may not fit is said as may be too long", {
-    paths <- function(chars) list(base_dir = strrep("a", chars))
-    for (chars in c(93L, 104L)) {
-        text <- workflowResultsPathProblem(paths(chars), "proteomics", c("KO", "WT"), limit = 259L)
-        expect_match(text, "may be too long", fixed = TRUE, info = chars)
-        expect_match(text, "applied a second time", fixed = TRUE, info = chars)
+# The proteomics quality-control names of each route's finished project; the text follows from these lengths.
+test_that("each proteomics route's longest figure name gives the lengths at which its figures stop", {
+    records <- list.files(testthat::test_path("..", "testdata", "gui-entry"), pattern = "^prot.*[.]json$", full.names = TRUE)
+    expect_gte(length(records), 5L)
+    longest <- vapply(records, function(record) {
+        text <- paste(readLines(record, warn = FALSE), collapse = "\n")
+        found <- regmatches(text, gregexpr('filtering_qc/<TIME>/[^"/]+', text))[[1L]]
+        max(nchar(sub(".*/", "", found)))
+    }, numeric(1))
+    expect_identical(max(longest), nchar(PATH_QC_NAME) + 0)
+    # The first run stops above 99 characters of project folder, a second Apply above 92.
+    expect_identical(c(workflowPathNeed(99L, "proteomics")$first, workflowPathNeed(92L, "proteomics")$fixed), c(259L, 259L))
+})
+
+test_that("may be too long up to 99 characters, is too long from 100, and both say what stops and by how much", {
+    text <- function(chars) workflowResultsPathProblem(list(base_dir = strrep("a", chars)), "proteomics", c("KO", "WT"),
+        limit = 259L)
+    expect_null(text(92L))
+    for (chars in c(93L, 99L)) {
+        expect_match(text(chars), sprintf("may be too long for Windows, by %s", workflowCharacters(chars - 92L)),
+            fixed = TRUE, info = chars)
     }
-    expect_match(workflowResultsPathProblem(paths(130L), "proteomics", c("KO", "WT"), limit = 259L), "is too long", fixed = TRUE)
+    for (chars in c(100L, 112L)) {
+        expect_match(text(chars), sprintf("is too long for Windows by %s", workflowCharacters(chars - 92L)), fixed = TRUE,
+            info = chars)
+    }
+    for (chars in c(93L, 99L, 100L, 112L)) {
+        expect_match(text(chars), "stops the analysis there", fixed = TRUE, info = chars)
+        expect_match(text(chars), "Start the project in a shorter folder", fixed = TRUE, info = chars)
+        expect_no_match(text(chars), "can still be saved", fixed = TRUE, info = chars)
+    }
+})
+
+test_that("a second Apply that cannot keep the earlier figure records the path length as the cause", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    original <- checkWorkflowFigureFiles
+    testthat::local_mocked_bindings(checkWorkflowFigureFiles = function(files, ..., windows) original(files, ..., windows = TRUE),
+        checkWorkflowEntityStore = function(...) NULL, getDIAStateReference = function(manager) list(entity_id = "e1"),
+        .package = "MultiScholaR")
+    withr::defer(clearWorkflowPathFailure())
+    root <- file.path(withr::local_tempdir(), strrep("p", 100L), strrep("q", 100L))
+    dir.create(root, recursive = TRUE)
+    root <- normalizePath(root, winslash = "/")
+    staging <- workflowStagedRequest(root, "qvalue", "e1")
+    paths <- workflowExportPaths(root, staging$request_id)
+    names <- as.vector(outer(paste0("2_qval_filtered_", c("proteins_total", "proteins_per_run", "peptides_total",
+        "peptides_per_protein", "peptides_per_run", "combined_plots")), c("png", "pdf"), paste, sep = "."))
+    writeWorkflowExportJournal(paths, list(schema = "multischolar.dia_qc_publication.v1", status = "outputs_pending",
+        request_id = staging$request_id, state_id = "e1", incarnation = "i1",
+        files = stats::setNames(rep(list(list(sha256 = "new", bytes = 1)), length(names)), names)))
+    dir.create(file.path(paths$request_dir, staging$staged), showWarnings = FALSE)
+    for (name in names) {
+        writeLines("new", file.path(paths$request_dir, staging$staged, name))
+        writeLines("old", file.path(root, name))
+    }
+    journal <- jsonlite::read_json(file.path(paths$request_dir, "journal.json"))
+    journal$files <- lapply(stats::setNames(names, names), function(name) list(
+        sha256 = digest::digest(file = file.path(paths$request_dir, staging$staged, name), algo = "sha256"), bytes = 4))
+    writeWorkflowExportJournal(paths, journal)
+    # A plain file where the folder of earlier figures goes: the copy fails, as one too long does on Windows.
+    writeLines("x", file.path(paths$request_dir, "previous"))
+    manager <- list(.context = list(store = list(identity = list(incarnation = "i1"))))
+    arguments <- list(step_name = "2_qval_filtered", omic_type = "proteomics", experiment_label = "a",
+        progress_owner = shiny::reactiveValues(), project_dirs = list(proteomics_a = list(time_dir = root)))
+    expect_error(suppressWarnings(publishDIAQvalueOutput(manager, list(stateReference = list(entity_id = "e1")),
+        arguments, identity)), class = "workflow_figure_unwritten")
+    expect_match(workflowPathPendingReason(), "too long for Windows", fixed = TRUE)
 })
 
 test_that("the comparison and assay names are counted as the file names will hold them", {
