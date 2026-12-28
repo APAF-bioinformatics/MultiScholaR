@@ -139,7 +139,12 @@ test_that("AUW4 what a session archive records of the later steps", {
   }
   withDIAStateScope(fixture$manager, function() write("before the load", fixture$workflow, fixture$manager))
   reopen <- function(label) {
-    archive <- uxpHeld(fixture)
+    all <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    named <- jsonlite::fromJSON(file.path(fixture$paths$source_dir, "filtered_session_latest.json"), simplifyVector = FALSE)
+    current <- all[basename(all) %in% basename(unlist(named))]
+    if (length(current) != 1L) current <- all[[which.max(file.mtime(all))]]
+    message("AUW4 ", label, " | session files ", length(all), ", opened ", match(current, all), ", the first export's: ", identical(basename(current), basename(fixture$archive)))
+    archive <- file.path(withr::local_tempdir(), basename(current)); file.copy(current, archive)
     recorded <- protNormCoreQuiet(openDIANativeSession(archive, fixture$paths$source_dir))
     message("AUW4 ", label, " | file records: ", paste(names(later), vapply(names(later), function(n) auwShow(recorded$metadata[[n]]), ""), collapse = " | "))
     closeDIAStateAdapter(recorded$manager)
