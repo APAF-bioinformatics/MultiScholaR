@@ -101,6 +101,7 @@ omicQcSamplesResultText <- function(removed, remaining) {
 #' the removal of the chosen samples through the core's QC action, Revert, the table and the heat map.
 #' @noRd
 registerOmicQcSamples <- function(input, output, session, workflow_data, omic_type, config) {
+    output$sample_results <- shiny::renderText("")
     binding <- config$binding$binding
     working <- "omic_samples_removing"
     shown <- shiny::reactiveVal(NULL)

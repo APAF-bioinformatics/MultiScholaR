@@ -28,6 +28,13 @@ qcScreensPage <- function(driver, name) {
         Sys.sleep(1)
         driver$get_screenshot(file.path(qcScreensDir(), paste0(label, "-", theme, ".png")), selector = "viewport")
     }
+    # no output on the page keeps a turning circle while nothing runs
+    turning <- as.character(driver$get_js(paste0("(function() { return Array.from(document.querySelectorAll(",
+        "'.tab-pane.active .recalculating')).filter(function(e) { return e.offsetParent !== null && ",
+        "!(e.classList.contains('shiny-html-output') && !e.classList.contains('shiny-table-output')); })",
+        ".map(function(e) { return e.id; }).join(' '); })()")))
+    qcScreensNote(paste0(name, "-circles"), turning)
+    expect_identical(turning, "", info = name)
     shoot(name)
     top <- place()
     qcScreensNote(name, top)

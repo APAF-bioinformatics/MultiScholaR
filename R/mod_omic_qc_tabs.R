@@ -369,6 +369,7 @@ omicQcUndoneLine <- function(workflow_data) {
 #' its counts, text and figure) and Revert, then the outputs (mod_lipid_qc_intensity_server_helpers.R:126-271).
 #' @noRd
 registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_type, config) {
+    output$filter_results <- shiny::renderText("")
     binding <- config$binding$binding
     texts <- config$qc$texts
     working <- config$qc$notification_ids[["intensity"]]
@@ -629,6 +630,7 @@ omicQcDuplicatesText <- function(resolved, prefix) {
 #' (mod_lipid_qc_duplicates_server_helpers.R:552-642).
 #' @noRd
 registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic_type, config) {
+    output$resolution_results <- shiny::renderText("")
     binding <- config$binding$binding
     texts <- config$qc$texts
     working <- config$qc$notification_ids[["duplicates"]]
@@ -849,6 +851,7 @@ omicQcItsdTabsUi <- function(metrics, ns) {
 #' the summary, the figures' tabs and the two figures.
 #' @noRd
 registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
+    output$is_results <- shiny::renderText("")
     binding <- config$binding$binding
     working <- config$qc$notification_ids[["itsd"]]
     metrics <- shiny::reactiveVal(NULL)
@@ -952,6 +955,7 @@ mod_omic_qc_finalize_ui <- function(id, config) {
 #' @noRd
 mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment_label, config) {
     shiny::moduleServer(id, function(input, output, session) {
+        output$finalize_results <- shiny::renderText("") # no turning circle before the first press
         plot <- registerOmicQcFinalize(input, output, workflow_data, omic_type, config)
         registerOmicQcRevertObserver(input, output, "undo_last", workflow_data, "finalize_results",
             function() plot(NULL), "Undid the last quality-control step to", "Undo last step")

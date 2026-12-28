@@ -199,6 +199,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
     shiny::moduleServer(id, function(input, output, session) {
         shown <- shiny::reactiveVal(NULL)
         undone <- shiny::reactiveVal(NULL)
+        output$revert_note <- shiny::renderText("") # no turning circle before the first press
         binding <- transcriptomicsDeclarationBinding
         config <- list(binding = list(binding = binding, read_metadata = function(manager)
             readWorkflowOmicsMetadata(binding, manager)))
