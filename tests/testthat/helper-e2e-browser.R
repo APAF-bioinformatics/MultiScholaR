@@ -140,7 +140,7 @@ e2e_new_app_driver <- function(
         expect_values_screenshot_args = FALSE,
         options = list(
           multischolar.test_mode = TRUE,
-          shiny.testmode = TRUE
+          shiny.testmode = TRUE, shiny.trace = TRUE
         )
       ),
       list(...)
