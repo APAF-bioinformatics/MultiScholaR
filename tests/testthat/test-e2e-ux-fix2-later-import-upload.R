@@ -15,6 +15,11 @@ library(testthat)
   jsonlite::toJSON(paste0(input, "_progress"), auto_unbox = TRUE),
   jsonlite::toJSON(paste0(button, "-loading"), auto_unbox = TRUE)))
 
+# The sentence under the page's action bar that says why the button is off.
+.uxu_why <- function(driver, button) driver$get_js(sprintf(
+  "(function(){var w=document.querySelector('[data-omic-why=\"' + %s + '\"]'); return w ? w.textContent : '';})()",
+  jsonlite::toJSON(button, auto_unbox = TRUE)))
+
 .uxu_print <- function(label, state) cat("\nUXU", label, jsonlite::toJSON(state, auto_unbox = TRUE), "\n")
 
 .uxu_speed <- function(driver, bytes_per_second) driver$get_chromote_session()$Network$emulateNetworkConditions(
@@ -90,12 +95,9 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     sequences <- .uxu_file(root, "synthetic.fasta", ">sp|P00001|ONE_HUMAN One OS=Homo sapiens OX=9606 GN=ONE",
       "MKWVTFISLLFLFSSAYSRGVFRRDAHKSEVAHRFKDLGEENFKALVLIA", 2)
     .uxu_slow(driver, "first file", button, report, first)
-    before <- .uxu_state(driver, button, report)
-    driver$run_js(sprintf("document.getElementById(%s).click();", jsonlite::toJSON(button, auto_unbox = TRUE)))
-    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "FASTA", 60000L)
-    cat("\nUXU press once the file has arrived:", said, "\n")
-    expect_identical(as.numeric(.uxu_state(driver, button, report)$presses), as.numeric(before$presses) + 1)
-    e2e_wait_for_idle(driver, timeout = 120000L)
+    # On this page a button that still lacks a file is off and says which, so there is nothing to press.
+    expect_true(.uxu_state(driver, button, report)$disabled)
+    expect_match(e2e_read_until(function() .uxu_why(driver, button), "FASTA", 60000L), "FASTA", fixed = TRUE)
     .uxu_slow(driver, "second file", button, fasta, sequences)
     second <- .uxu_file(root, "report2.tsv", "Run\tProtein.Group\tPrecursor.Id", "b\tP00001\tPEPTIDE2", 3)
     .uxu_slow(driver, "replaced file", button, report, second)
@@ -135,10 +137,11 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     emptied <- .uxu_state(driver, button, report)
     .uxu_print("box emptied", emptied)
     expect_false(emptied$off)
-    press()
-    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "Please choose", 60000L)
-    cat("\nUXU press after the box was emptied:", said, "\n")
-    expect_match(said, "a search results file", fixed = TRUE)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_true(.uxu_state(driver, button, report)$disabled)
+    why <- e2e_read_until(function() .uxu_why(driver, button), "results file", 60000L)
+    cat("\nUXU reason after the box was emptied:", why, "\n")
+    expect_match(why, "results file", fixed = TRUE)
   })
 })
 
@@ -156,5 +159,45 @@ test_that("UXU metabolomics: the import button waits for a second assay file", {
     .uxu_print("first assay read", .uxu_state(driver, button, assay1))
     large <- .uxu_file(root, "assay2.csv", "Name,s1,s2,s3", "compound,1,2,3", 3)
     .uxu_slow(driver, "second assay", button, assay2, large)
+  })
+})
+
+# The page's own "Ready"/"Next" words, seen or not, while a second upload of the table is under way.
+.uxu_words <- function(driver) driver$get_js(paste0("Array.from(document.querySelectorAll('.omic-bar .omic-status'))",
+  ".filter(function(e){return e.offsetParent !== null && getComputedStyle(e).visibility === 'visible';}).length"))
+
+test_that("UXU transcriptomics: the import button waits for a count table, first and replaced; a failed one is dropped", {
+  .uxu_app("transcriptomics", function(driver, root) {
+    button <- e2e_input_id("transcriptomics", "import", "process_import")
+    counts <- e2e_input_id("transcriptomics", "import", "assay1_file_std")
+    e2e_wait_for_input_id(driver, counts, timeout = 120000L)
+    header <- "gene_id,s1,s2,s3"
+    first <- .uxu_file(root, "counts.csv", header, "gene,1,2,3", 3)
+    .uxu_slow(driver, "count table", button, counts, first)
+    second <- .uxu_file(root, "counts2.csv", header, "gene,4,5,6", 3)
+    .uxu_speed(driver, 300000)
+    .uxu_upload(driver, counts, second)
+    .uxu_until(driver, button, counts, TRUE)
+    expect_identical(as.integer(.uxu_words(driver)), 0L)
+    .uxu_until(driver, button, counts, FALSE)
+    .uxu_speed(driver, -1)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_identical(as.integer(.uxu_words(driver)), 1L)
+
+    driver$get_chromote_session()$Network$setBlockedURLs(urls = list("*/upload/*"))
+    .uxu_upload(driver, counts, first)
+    Sys.sleep(5)
+    driver$get_chromote_session()$Network$setBlockedURLs(urls = list())
+    failed <- .uxu_state(driver, button, counts)
+    .uxu_print("failed count table", failed)
+    expect_match(failed$note, "did not arrive", fixed = TRUE)
+    driver$run_js(sprintf("document.getElementById(%s).dispatchEvent(new Event('cancel', {bubbles: true}));",
+      jsonlite::toJSON(counts, auto_unbox = TRUE)))
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    emptied <- .uxu_state(driver, button, counts)
+    .uxu_print("box emptied", emptied)
+    expect_false(emptied$off)
+    # Nothing is left chosen, so the earlier table cannot be imported behind an empty box.
+    expect_true(emptied$disabled)
   })
 })

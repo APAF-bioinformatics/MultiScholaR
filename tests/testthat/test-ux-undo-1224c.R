@@ -43,7 +43,8 @@ heldBus1224 <- function(manager) {
 
 kept1224 <- function(workflow) {
     values <- shiny::isolate(shiny::reactiveValuesToList(workflow))
-    values <- values[setdiff(names(values), c("state_manager", "state_update_trigger", "import_restored"))]
+    # `page_states` is what each page last showed (for the next line), not part of the project.
+    values <- values[setdiff(names(values), c("state_manager", "state_update_trigger", "import_restored", "page_states"))]
     values <- values[!vapply(values, is.null, logical(1))]
     values[sort(names(values))]
 }

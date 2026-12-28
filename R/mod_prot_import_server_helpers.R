@@ -210,6 +210,8 @@ registerProtImportOutputs <- function(
   output$import_status <- renderUiFn({
     # After an import the route is fixed for the project: lock the choice (the help text under it says why).
     if (!is.null(workflowData$data_tbl)) tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
+    changed <- isTRUE(workflowData$page_states$setup_import_changed)
+    if (changed && is.null(localData$import_error) && !isTRUE(localData$processing)) return(NULL)
     buildStatusUiFn(
       isProcessing = localData$processing,
       dataTbl = workflowData$data_tbl,
@@ -222,9 +224,16 @@ registerProtImportOutputs <- function(
   })
 
   output$data_summary <- renderUiFn({
+    # Data opened from a checkpoint or a session: the earlier import's record describes other data.
+    log <- if (isTRUE(localData$restored)) {
+      protImportRestoredSummaryLog(workflowData)
+    } else {
+      protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import)
+    }
+    if (isTRUE(localData$restored) && is.null(log)) return(NULL)
     summary_arguments <- list(
       dataTbl = workflowData$data_tbl,
-      setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
+      setupImportLog = log,
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
     # With several plexes, a saved design in which they coincide with the groups is said here.
@@ -235,6 +244,17 @@ registerProtImportOutputs <- function(
   })
 
   invisible(output)
+}
+
+#' The Data Summary of opened data, from the summary stored with it; NULL where none is stored.
+#' @noRd
+protImportRestoredSummaryLog <- function(workflowData) {
+  manager <- workflowData$state_manager
+  if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+  stored <- tryCatch(getDIAImportMetadata(manager)$import_summary, error = function(error) NULL)
+  if (is.null(stored)) return(NULL)
+  c(stored, list(detected_format = workflowData$data_format, data_type = workflowData$data_type,
+    organism = workflowData$organism_name %||% "not recorded", taxon_id = workflowData$taxon_id %||% "not recorded"))
 }
 
 #' Whether the saved design's batches cannot be separated from its groups.
@@ -310,6 +330,11 @@ registerProtImportObservers <- function(
   # The Design page leaves its entries while the organism window is open.
   if (is.environment(tryCatch(session$userData, error = function(e) NULL))) {
     session$userData$prot_organism_window <- function() localData$waiting_for_organism_selection
+  }
+  # A test that passes a stand-in session has no page to draw.
+  if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
+    registerProtImportPage(input, output, session, workflowData, localData, searchResultsPathReactive,
+      fastaPathReactive, activeFormatReactive)
   }
   observeEventFn(input$capture_checkpoints, {
     updateCheckpointCaptureFn(
@@ -390,6 +415,7 @@ registerProtImportObservers <- function(
 
     # G6-11: a DIA import publishes its tables with hard links; refused here, before anything is read or written.
     if (protImportNeedsHardLinks(format, input$dia_route, experimentPaths$source_dir)) {
+      localData$import_error <- PROT_IMPORT_NO_HARD_LINKS_TEXT
       showNotificationFn(PROT_IMPORT_NO_HARD_LINKS_TEXT, type = "error", duration = NULL)
       return(invisible(NULL))
     }
@@ -764,4 +790,132 @@ recordProtImportOrganismSource <- function(workflowData, organism) {
   recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
     publish = FALSE, source = source)
   invisible(NULL)
+}
+
+#' The Import page's action bar, number-box sentences, card head and state (shared page parts). One owner of the two
+#' buttons' grey state. ALL WORDING IS A PROPOSAL.
+#' @noRd
+registerProtImportPage <- function(input, output, session, workflowData, localData, searchResultsPathReactive,
+                                   fastaPathReactive, activeFormatReactive) {
+  path <- function(reactive) tryCatch(reactive(), shiny.silent.error = function(condition) NULL)
+  busy <- function() workflowDaBusyText(workflowSessionRunningStep(session))
+  taxon_problem <- function() protImportTaxonProblem(input$taxon_id, input$mixed_species_fasta)
+  psm <- function() !is.null(localData$psm_info) && identical(path(activeFormatReactive), "pd_tmt")
+  noLimpa <- function() identical(path(activeFormatReactive), "diann") && identical(input$dia_route, "DIA_LIMPA") &&
+    !requireNamespace("limpa", quietly = TRUE)
+  process_reason <- function() {
+    if (!is.null(busy())) return(busy())
+    missing <- c("the results file", "the FASTA file")[!c(shiny::isTruthy(path(searchResultsPathReactive)),
+      shiny::isTruthy(path(fastaPathReactive)))]
+    if (length(missing)) return(sprintf("Choose %s first.", paste(missing, collapse = " and ")))
+    if (identical(input$format_override, "auto") && identical(path(activeFormatReactive), "unknown"))
+      return(PROT_IMPORT_UNKNOWN_FORMAT_TEXT)
+    if (noLimpa()) return(protImportNoLimpaText(omicGuiConfig("proteomics")$import))
+    if (psm()) return("This file lists peptide-spectrum matches: use 'Combine the matches and import' on this page.")
+    if (!is.null(taxon_problem())) paste("Correct the Taxonomy ID:", taxon_problem())
+  }
+  process_off <- registerOmicAction(session, "process_data", process_reason, "Process Imported Data", output)
+  registerOmicAction(session, "psm_confirm", function() {
+    if (!is.null(busy())) return(busy())
+    if (!is.null(protImportPsmCutoffProblem(input$psm_q_threshold))) "Correct the confidence cut-off."
+  }, "Combine the matches and import", output)
+  output$taxon_note <- shiny::renderUI({
+    problem <- taxon_problem()
+    if (!is.null(problem)) shiny::tags$p(class = "text-danger", problem)
+  })
+  output$psm_q_note <- shiny::renderUI({
+    problem <- protImportPsmCutoffProblem(input$psm_q_threshold)
+    if (!is.null(problem)) shiny::tags$p(class = "text-danger", problem)
+  })
+
+  refused <- function() localData$import_error
+  organismOpen <- function() isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
+  imported <- function() !is.null(workflowData$data_tbl) && !is.null(workflowData$data_format) && !organismOpen()
+  # Data opened from a checkpoint or a session is not what the earlier import's record describes. A load of the
+  # window's own export keeps the state owner, and with it the record.
+  restored <- function() isTRUE(localData$restored)
+  importOwner <- shiny::reactiveVal(NULL)
+  counted <- function() {
+    # As the Data Summary counts: after "keep only proteins from selected organism", what is left.
+    log <- protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import)
+    if (restored() || is.null(log$n_proteins)) return(NULL)
+    sprintf("%s protein groups in %s sample%s", format(log$n_proteins, big.mark = ","), log$n_runs,
+      if (identical(as.numeric(log$n_runs), 1)) "" else "s")
+  }
+  # What this import was made of, so that a later change can be named. The organism boxes are left out: the import
+  # fills them itself from the FASTA file.
+  settings <- function() {
+    list(files = list(path(searchResultsPathReactive), path(fastaPathReactive)), options = list(input$format_override,
+      isTRUE(input$sanitize_names), isTRUE(input$mixed_species_fasta), input$fragpipe_use_maxlfq,
+      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$spectronaut_quantity,
+      localData$uniprot_mapping_file, localData$uniparc_mapping_file, localData$config_file_path, input$psm_q_threshold,
+      input$psm_interference, input$psm_mapping_standard$datapath))
+  }
+  importedSettings <- shiny::reactiveVal(NULL)
+  # The column headings of the file the import read, taken when it finishes: a later choice is another file.
+  importedColumns <- shiny::reactiveVal(NULL)
+  shiny::observeEvent(workflowData$import_stamp, {
+    importedSettings(shiny::isolate(settings()))
+    localData$restored <- FALSE
+    importOwner(shiny::isolate(workflowData$state_manager))
+    importedColumns(shiny::isolate(tryCatch({
+      if (is.null(localData$psm_info)) protImportFileColumns(readProtImportHeaders(path(searchResultsPathReactive)),
+        workflowData$data_format, workflowData$processing_log$setup_import$import_options)
+    }, error = function(error) NULL)))
+  })
+  opened <- function() {
+    if (!is.null(importOwner()) && identical(workflowData$state_manager, importOwner())) return()
+    importedSettings(NULL)
+    importedColumns(NULL)
+    localData$restored <- TRUE
+  }
+  shiny::observeEvent(workflowData$native_session_restored, opened())
+  shiny::observeEvent(workflowData$session_reloaded, opened())
+  # B3: a refusal is about the files and settings of that press; a new file, format or a corrected number ends it.
+  chosen <- NULL
+  forgetRefusal <- function() {
+    if (!is.null(shiny::isolate(localData$import_error))) localData$import_error <- NULL
+  }
+  shiny::observe({
+    now <- list(path(searchResultsPathReactive), path(fastaPathReactive), input$format_override)
+    if (!is.null(chosen) && !identical(now, chosen)) forgetRefusal()
+    chosen <<- now
+  })
+  taxonWasBad <- FALSE
+  shiny::observe({
+    bad <- !is.null(taxon_problem())
+    if (taxonWasBad && !bad) forgetRefusal()
+    taxonWasBad <<- bad
+  })
+  changed <- function() imported() && !is.null(importedSettings()) && !identical(importedSettings(), settings())
+  shiny::observeEvent(path(searchResultsPathReactive), omicImportCloseFileHelp(session))
+  for (id in c("search_results_path", "fasta_file_path", "uniprot_mapping_path", "uniparc_mapping_path",
+    "config_file_path")) output[[id]] <- shiny::renderText("No file chosen yet")
+  page <- shiny::reactive(list(
+    state = omicImportPageState(isTRUE(localData$processing), refused(), imported() && !changed(), process_off()),
+    changed = changed(), button = if (psm()) "Combine the matches and import" else "Process Imported Data",
+    chosen = shiny::isTruthy(path(searchResultsPathReactive)) && shiny::isTruthy(path(fastaPathReactive)),
+    done_text = "The result is below."))
+  registerOmicImportPage(output, workflowData, page)
+  output$card_head <- shiny::renderUI({
+    state <- page()$state
+    if (state == "running") return(omicImportCardHead("Running: import. Please wait..."))
+    if (state == "refused") return(omicImportCardHead("Not done", "The reason is below."))
+    if (organismOpen()) return(omicImportCardHead("Import not finished"))
+    if (changed()) {
+      log <- workflowData$processing_log$setup_import
+      newFile <- !identical(importedSettings()$files, settings()$files)
+      return(omicImportCardHead("Out of date", if (newFile) {
+        sprintf(paste("Imported so far: %s (%s samples). The file you have just chosen is not imported yet. Press",
+          "Process Imported Data."), log$search_file, log$n_runs)
+      } else "The result below is of the earlier import."))
+    }
+    if (state == "done") return(omicImportCardHead(paste(c("Import done", counted()), collapse = ": ")))
+    omicImportCardHead("No result yet", "Choose your two files, then press Process Imported Data.")
+  })
+  output$card_facts <- shiny::renderUI({
+    workflowData$tab_status
+    if (!restored()) buildProtImportReadFactsUi(workflowData, importedColumns())
+  })
+  invisible(page)
 }
