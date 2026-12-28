@@ -31,13 +31,16 @@ library(testthat)
   # Save, Copy and Report on the Summary page; the notifications and the report's text
   deliver <- function(driver, what) {
     driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(n){n.remove();}); true")
-    report <- e2e_run_prot_summary_report(driver, lane = lane, project_base_dir = base, experiment_label = case_id,
+    e2e_run_prot_summary_report(driver, lane = lane, project_base_dir = base, experiment_label = case_id,
       case_id = paste0(case_id, "-", what), description = what, timeout = 600000L)
     e2e_wait_for_idle(driver, timeout = 600000L)
     said <- as.character(driver$get_js(
       "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' | ')"))
     message(sprintf("---- %s %s notifications [%s]", case_id, what, said))
-    list(said = said, text = .uxe_docx(report))
+    # the report in the publication folder (the download keeps the template's file name)
+    made_reports <- list.files(base, "_report_.*[.]docx$", recursive = TRUE, full.names = TRUE)
+    made_reports <- made_reports[!grepl("backup|replaced_by", made_reports)]
+    list(said = said, text = .uxe_docx(made_reports[which.max(file.mtime(made_reports))]))
   }
   tables <- function() list.files(paths$pathway_dir, pattern = "_enrichment_results[.]tsv$")
 
