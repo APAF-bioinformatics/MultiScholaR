@@ -361,6 +361,7 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint({
         tab$analysis_complete
+        tab$da_results_list # a second run leaves analysis_complete TRUE: its results say that the run's list is new
         cat(omicsDaSampleRoleNote( # VAL-1253
             omicDaNextRunContrasts(omicDaContrastsText(workflowData$contrasts_tbl, da$texts),
                 omicDaComparisonsChanged(tab, workflowData)),
