@@ -411,20 +411,6 @@ enableSetupContinue <- function() {
 #' @noRd
 setupOnWindows <- function() identical(.Platform$OS.type, "windows")
 
-#' KIT-374. Whether Windows has long paths switched on (`LongPathsEnabled` = 1). Any error, missing value or other value
-#' counts as off, so the user is warned rather than left unwarned. The key is the one packaging/verify/figure-paths.R reads.
-#' `readRegistry` exists in utils on Windows only, so it is looked up by name (a plain `utils::readRegistry` is reported by
-#' R CMD check on other systems).
-#' @param readFn Returns the registry value (injectable for tests).
-#' @noRd
-windowsLongPathsEnabled <- function(readFn = function() {
-                                      reader <- get("readRegistry", envir = asNamespace("utils"))
-                                      reader("SYSTEM\\CurrentControlSet\\Control\\FileSystem", "HLM")$LongPathsEnabled
-                                    }) {
-  value <- tryCatch(readFn(), error = function(e) NULL)
-  isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
-}
-
 #' KIT-374. The default "Directory Path": `<profile>/MultiScholaR`, a short folder the user can always create; on Windows
 #' outside the OneDrive-redirected Documents folder that `~` means to R there, and on Linux not the bare home folder
 #' (G6-11). An empty profile path keeps `normalizePath("~")`.
@@ -951,22 +937,24 @@ app_server <- function(input, output, session) {
       return()
     }
 
-    # KIT-374: a project folder longer than 60 characters is warned about on Windows when long paths are off (KIT-052
-    # measured the limits at 77 and about 99 characters; 60 is the documented margin). With long paths on every figure was
-    # present at 101 to 131 characters, so no warning is shown; beyond 131 is not measured. A registry read that fails
-    # counts as off. The first Continue shows the warning and keeps this window open; Continue again with the same folder
-    # goes on, and a changed folder is checked again. showNotification is the imported binding, as in the code around it
-    # (the same package-namespace mocks capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
-    if (on_windows) {
-      measured <- setupMeasuredPath(project_dir, label)
-      if (nchar(measured, type = "chars") > 60L && !windowsLongPathsEnabled() && !identical(setup_path_warned(), measured)) {
-        setup_path_warned(measured)
-        showNotification(
-          setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
-          type = "warning", duration = 30, id = "setup_long_path_warning"
-        )
-        return()
-      }
+    # KIT-374: the paths the app will write below this folder, against what this system takes (found by writing, not by
+    # its name or setting). Where nothing could be saved the folder is refused; where some files may not fit, the first
+    # Continue warns and keeps this window open, Continue again with the same folder goes on, and a changed folder is
+    # checked again. showNotification is the imported binding, as in the code around it (the same package-namespace mocks
+    # capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
+    measured <- setupMeasuredPath(project_dir, label)
+    path_verdict <- setupProjectPathVerdict(measured, values$selected_omics)
+    if (identical(path_verdict$state, "refuse")) {
+      showFolderProblem(path_verdict$text)
+      return()
+    }
+    if (identical(path_verdict$state, "warn") && !identical(setup_path_warned(), measured)) {
+      setup_path_warned(measured)
+      showNotification(
+        setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
+        type = "warning", duration = 30, id = "setup_long_path_warning"
+      )
+      return()
     }
 
     values$experiment_label <- label
@@ -1416,6 +1404,7 @@ app_server <- function(input, output, session) {
 
               # Store the workflow data
               values$workflow_state[[omic]] <- workflow_data
+              if (!is.null(workflow_data)) watchWorkflowDesignPaths(workflow_data, omic, values$project_dirs[[omic]])
               message(sprintf("   Workflow data stored for %s", omic))
 
               # Mark as initialized immediately to prevent re-entry
@@ -1429,6 +1418,9 @@ app_server <- function(input, output, session) {
           error = function(e) {
             message(sprintf("   ERROR initializing server for %s: %s", omic, e$message))
             logger::log_error(paste("Could not initialize server for", omic, ":", e$message))
+            # The page is never left dead without a word: it says so itself, for any reason.
+            shiny::insertUI(paste0("#shiny-tab-", omic, "_tab"), where = "afterBegin",
+              ui = omicStartFailedNotice(omic, e$message, values$project_dirs[[omic]]), immediate = TRUE, session = session)
             # Even on error, we might want to mark as initialized to prevent infinite loops,
             # or we might want to retry? For now, let's NOT mark it so it might try again if fixed?
             # Actually, better to mark it to avoid crashing the observer repeatedly.
