@@ -642,7 +642,8 @@ omicsImportFlaggedIds <- function(assays, id_col, is_flag_col) {
 #' I11. The import's source artifacts in `experiment_paths$source_dir`: each assay as
 #' `data_cln_<assay>.tab`, the manifest, the column mapping, copies of the source files and the
 #' omic's summary file (the lipid and metab source artifacts at c1041c56). Where the folder holds a saved design, its
-#' tables, manifest and column mapping are left as they are.
+#' tables, manifest and column mapping are left as they are, and the copies and the summary wait in `pending` for the
+#' next design save: until then the project's record names the files its saved tables came from.
 #' @param source_files A named list of source paths; NULL entries are skipped.
 #' @param summary_file `config$import$summary_file`.
 #' @return A list: `written`, and `paths` and `source_copies`; or `written = FALSE` with a reason.
@@ -656,7 +657,13 @@ writeOmicsImportArtifacts <- function(assays, column_mapping, experiment_paths, 
     assay_names <- names(assays)
     paths <- list()
     # With a saved design these files are part of it: they are replaced by the next design save, not by an import.
-    if (!file.exists(file.path(source_dir, "design_matrix.tab"))) {
+    design_saved <- file.exists(file.path(source_dir, "design_matrix.tab"))
+    record_dir <- source_dir
+    if (design_saved) {
+        record_dir <- tempfile("import-pending-")
+        dir.create(record_dir)
+    }
+    if (!design_saved) {
         for (name in assay_names) {
             path <- file.path(source_dir, paste0("data_cln_", name, ".tab"))
             # a new file: a Save may hold the earlier one set aside by a hard link
@@ -671,7 +678,7 @@ writeOmicsImportArtifacts <- function(assays, column_mapping, experiment_paths, 
         jsonlite::write_json(column_mapping, paths$column_mapping, auto_unbox = TRUE, pretty = TRUE,
             null = "null")
     }
-    copy_dir <- file.path(source_dir, "import_sources")
+    copy_dir <- file.path(record_dir, "import_sources")
     dir.create(copy_dir, recursive = TRUE, showWarnings = FALSE)
     copies <- character()
     source_files <- Filter(Negate(is.null), as.list(source_files))
@@ -688,10 +695,10 @@ writeOmicsImportArtifacts <- function(assays, column_mapping, experiment_paths, 
         sample_count = length(column_mapping$sample_columns),
         sample_columns = paste(column_mapping$sample_columns, collapse = ","),
         stringsAsFactors = FALSE)
-    paths$import_summary <- file.path(source_dir, summary_file)
+    paths$import_summary <- file.path(record_dir, summary_file)
     utils::write.table(summary_rows, file = paths$import_summary, sep = "\t", row.names = FALSE,
         quote = FALSE)
-    list(written = TRUE, paths = paths, source_copies = copies)
+    c(list(written = TRUE, paths = paths, source_copies = copies), if (design_saved) list(pending = record_dir))
 }
 
 #' I12. The import's processing log, with the feature count per assay under the omic's key

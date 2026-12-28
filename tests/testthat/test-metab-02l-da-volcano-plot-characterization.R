@@ -162,8 +162,8 @@ test_that("metabolomics DA volcano list-method preserves grouped plot names and 
 
   expect_s3_class(primary_plot, "mock_plot")
   expect_s3_class(secondary_plot, "mock_plot")
-  expect_match(primary_plot$title, "^primary - groupB-groupA\\s*$")
-  expect_match(secondary_plot$title, "^primary - groupC-groupA\\s*$")
+  expect_match(primary_plot$title, "^primary - B compared with A\\s*$")
+  expect_match(secondary_plot$title, "^primary - C compared with A\\s*$")
   expect_identical(primary_plot$log_q_value_column, "lqm")
   expect_identical(primary_plot$log_fc_column, "logFC")
   expect_equal(

@@ -104,7 +104,15 @@ completeOmicImport <- function(workflow_data, config, design_status = "open_if_d
         status[[design_key]] <- "pending"
     }
     workflow_data$tab_status <- status
-    if (isTRUE(notify)) showNotification(config$import$success_text, type = "message")
+    if (isTRUE(notify)) {
+        log <- shiny::withReactiveDomain(NULL, shiny::isolate(workflow_data$processing_log))
+        if (length(log$setup_import$artifacts$pending)) {
+            showNotification(paste(config$import$success_text, OMIC_SAVED_DESIGN_KEPT_TEXT), type = "message",
+                duration = 15)
+        } else {
+            showNotification(config$import$success_text, type = "message")
+        }
+    }
     invisible(status)
 }
 
@@ -202,3 +210,7 @@ registerOmicImportPage <- function(output, workflow_data, page) {
     })
     invisible(page)
 }
+
+#' Said after an import into a project that holds a saved design (DRAFT wording for the owner).
+#' @noRd
+OMIC_SAVED_DESIGN_KEPT_TEXT <- "The saved project keeps the earlier design and tables until you save the design again."

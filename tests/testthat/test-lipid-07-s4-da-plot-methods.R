@@ -175,7 +175,7 @@ test_that("plotVolcanoS4 stores one named plot per contrast with classified poin
     expect_named(plotted_results, "Assay1")
     expect_named(plotted_results$Assay1@volcano_plot, "groupB-groupA")
     expect_length(volcano_calls, 1)
-    expect_identical(volcano_calls[[1]]$title, "Assay1 - groupB-groupA")
+    expect_identical(volcano_calls[[1]]$title, "Assay1 - B compared with A")
     expect_identical(volcano_calls[[1]]$log_q_value_column, "lqm")
     expect_identical(volcano_calls[[1]]$log_fc_column, "logFC")
     expect_identical(as.character(volcano_calls[[1]]$data$label), c("Significant Up", "Significant Down"))
