@@ -6,11 +6,14 @@ test_that("each whole name is replaced once", {
   mapping <- .uxgd_mapping(c("1", "2", "10", "1h", "11h", "1.5", "WT1"))
   expect_identical(daSafeGroupContrasts(c("group10-group1", "group11h-group1h", "groupWT1-group1", "group1.5-group1",
     "a_1_vs_2=group1-group2", "1h-11h", "(group1+group2)/2-group10"), mapping), c("groupgrp_10-groupgrp_1",
-    "groupgrp_11h-groupgrp_1h", "groupWT1-groupgrp_1", "groupgrp_1.5-groupgrp_1", "a_1_vs_2=groupgrp_1-groupgrp_2",
+    "groupgrp_11h-groupgrp_1h", "groupWT1-groupgrp_1", "groupgrp_1.5-groupgrp_1", "a_grp_1_vs_grp_2=groupgrp_1-groupgrp_2",
     "grp_1h-grp_11h", "(groupgrp_1+groupgrp_2)/2-groupgrp_10"))
   # names that worked before are written as before
   expect_identical(daSafeGroupContrasts("group7d-group1d", .uxgd_mapping(c("1d", "7d"))), "groupgrp_7d-groupgrp_1d")
   expect_identical(daSafeGroupContrasts("groupKO-groupWT", .uxgd_mapping(c("WT", "KO"))), "groupKO-groupWT")
+  # the comparison's name starts with a digit too, and the fit reads it as R
+  expect_identical(daSafeGroupContrasts("11h_vs_1h=group11h-group1h", .uxgd_mapping(c("1h", "11h"))),
+    "grp_11h_vs_grp_1h=groupgrp_11h-groupgrp_1h")
 })
 
 test_that("proteomics: 11h against 1h gives the numbers the same data give under letter names", {
@@ -26,10 +29,11 @@ test_that("proteomics: 11h against 1h gives the numbers the same data give under
     suppressMessages(capture.output(result <- differentialAbundanceAnalysis(object,
       contrasts_tbl = data.frame(contrasts = contrast), formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
       treat_lfc_cutoff = 0)))
-    table <- result$contrasts_results_table[[1L]]
+    table <- result$contrasts_results_table
+    if (!is.data.frame(table)) table <- table[[1L]]
     table[order(table$uniprot_acc %||% rownames(table)), c("logFC", "P.Value")]
   }
-  digits <- run(c("1h", "11h", "21h"), "group11h-group1h")
-  letters_named <- run(c("a", "b", "c"), "groupb-groupa")
+  digits <- run(c("1h", "11h", "21h"), "11h_vs_1h=group11h-group1h")
+  letters_named <- run(c("a", "b", "c"), "b_vs_a=groupb-groupa")
   expect_equal(digits, letters_named, ignore_attr = TRUE)
 })

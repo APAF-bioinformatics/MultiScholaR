@@ -137,17 +137,22 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
 #' @noRd
 joinDaReasons <- function(reasons) gsub(".;", ";", paste(reasons, collapse = "; "), fixed = TRUE)
 
-#' Comparisons with the safe names of the groups that start with a digit (`grp_<name>`), with or without the `group`
-#' prefix. Whole names only, each replaced once: `1` is not part of `10`, of `WT1` or of `1h`.
-#' @param contrasts Comparison strings. @param group_mapping The original names, named by their safe names.
+#' Comparisons with the safe names of the groups that start with a digit (`grp_<name>`), in the expression (with or
+#' without the `group` prefix) and in the comparison's name before `=`, which the fit reads as R too. Whole names only,
+#' each replaced once: `1` is not part of `10`, of `WT1` or of `1h`. In the comparison's name `_` separates words.
+#' @param contrasts Comparison strings (`name=expression` or the expression). @param group_mapping The original names,
+#'   named by their safe names.
 #' @return The strings.
 #' @noRd
 daSafeGroupContrasts <- function(contrasts, group_mapping) {
+    contrasts <- as.character(contrasts)
     renamed <- group_mapping[names(group_mapping) != group_mapping]
-    if (!length(renamed)) return(as.character(contrasts))
-    names_in_pattern <- renamed[order(-nchar(renamed))]
-    names_in_pattern <- gsub("([][{}()+*^$.|?\\\\-])", "\\\\\\1", names_in_pattern)
-    pattern <- paste0("(?<![A-Za-z0-9._])(group|(?<![*/]))(", paste(names_in_pattern, collapse = "|"),
-        ")(?![A-Za-z0-9._])")
-    gsub(pattern, "\\1grp_\\2", as.character(contrasts), perl = TRUE)
+    if (!length(renamed)) return(contrasts)
+    escaped <- gsub("([][{}()+*^$.|?\\\\-])", "\\\\\\1", renamed[order(-nchar(renamed))])
+    either <- paste(escaped, collapse = "|")
+    in_name <- paste0("(?<![A-Za-z0-9.])(group)?(", either, ")(?![A-Za-z0-9.])")
+    in_expression <- paste0("(?<![A-Za-z0-9._])(group|(?<![*/]))(", either, ")(?![A-Za-z0-9._])")
+    heads <- ifelse(grepl("=", contrasts, fixed = TRUE), sub("=.*$", "=", contrasts), "")
+    paste0(gsub(in_name, "\\1grp_\\2", heads, perl = TRUE),
+        gsub(in_expression, "\\1grp_\\2", substring(contrasts, nchar(heads) + 1L), perl = TRUE))
 }
