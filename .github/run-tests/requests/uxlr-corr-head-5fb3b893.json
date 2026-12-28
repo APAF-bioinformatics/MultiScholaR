@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX later round, Summary/report lane: figure without a note",
+  "label": "uxlr-corr-head-5fb3b893",
+  "package_commit": "5fb3b89334e163e0b102a2c5f3fa9e0ea6f415c7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-correlation-figure.R",
+    "test-kit339-ux-quick-fixes.R",
+    "test-ux-fix-export-audit.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-ux-fix2-later-report-1228.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: figure without a note",
+  "label": "uxlr-corr-red-019164c6",
+  "package_commit": "019164c67592598fb0903eb85ca823503fa6e7a2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-correlation-figure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
