@@ -215,7 +215,7 @@ for (omic in c("lipid", "metab")) local({
       session$setInputs(export_session = 1L)
       written <- list.files(case$paths$source_dir, "filtered_session_summary\\.txt$", full.names = TRUE, recursive = TRUE)
       expect_length(written, 1L)
-      expect_true("- Correlation threshold: 0.5" %in% readLines(written[[1L]]))
+      expect_identical(grep("Correlation threshold", readLines(written[[1L]]), value = TRUE), "- Correlation threshold: 0.5")
       # once the table in use no longer comes through the filter, neither the list nor the summary is shown (the mock
       # is closed here: one left to the end of the test would outlive the server's expression)
       testthat::with_mocked_bindings({

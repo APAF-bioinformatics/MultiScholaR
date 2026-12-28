@@ -7,6 +7,8 @@ library(testthat)
   package <- normalizePath(testthat::test_path("..", ".."))
   writeLines(c(
     "library(shiny)",
+    # the fixtures' files are found from the package's folder
+    sprintf("setwd(%s)", deparse(package)),
     sprintf("package <- %s", deparse(package)),
     "pkgload::load_all(package, export_all = TRUE, helpers = TRUE, attach_testthat = TRUE, quiet = TRUE)",
     "for (e in parse(file.path(package, 'tests', 'testthat', 'test-ux-correlation-removed.R'))) {",
