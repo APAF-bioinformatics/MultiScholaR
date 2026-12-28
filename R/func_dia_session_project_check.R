@@ -400,7 +400,11 @@ diaSessionResultsBelong <- function(results, session_data, formula, design = ses
         return(FALSE)
     }
     ui <- session_data$da_ui_params
-    agrees <- function(a, b) is.null(a) || is.null(b) || isTRUE(all.equal(as.numeric(a), as.numeric(b)))
+    # Every version that writes results records the limits they were fitted with, so results without them are not
+    # taken to agree. The session's own setting may be absent (a session saved again from a window that had loaded it):
+    # the boxes then take the limits of the results.
+    agrees <- function(set, fitted) !is.null(fitted) &&
+        (is.null(set) || isTRUE(all.equal(as.numeric(set), as.numeric(fitted))))
     agrees(ui$q_value_threshold, parameters$qvalue) && agrees(ui$log_fold_change_cutoff, parameters$lfc)
 }
 
