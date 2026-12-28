@@ -1,0 +1,18 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, e148743a and 9bfb8af0; synthetic data",
+  "label": "audl-new-base",
+  "package_commit": "ace6d21d570c4340a0185e8ce9b614cbf59b7724",
+  "tests": [
+    "test-ux-fix2-enrich-nocomparisons.R",
+    "test-ux-fix2-enrich-settings.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
