@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux layout: new shell tests; synthetic data",
+  "label": "ux-layout-new-058e62a4",
+  "package_commit": "058e62a4c060a447d6d55f2e86c0c7e4b2853f9d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-outdated.R",
+    "test-ux-layout-tables.R",
+    "test-ux-layout-earlier-report.R",
+    "test-ux-layout-da-page.R",
+    "test-ux-layout-messages.R",
+    "test-ux-layout-home.R",
+    "test-ux-layout-button-names.R",
+    "test-page-frame.R",
+    "test-ux-fix2-shell-colours.R",
+    "test-ux-fix2-shell-pages-dia.R",
+    "test-ux-fix2-shell-pages-lipid.R",
+    "test-ux-fix2-shell-browser.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
