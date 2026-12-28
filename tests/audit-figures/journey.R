@@ -1,11 +1,11 @@
 # Audit only, never merged. One app journey per lane; synthetic data, first group higher in more features. Usage: journey.R <lane>
-lane_id <- commandArgs(TRUE)[[1L]]
-root_pkg <- getwd(); out <- file.path(root_pkg, "audit-out", lane_id); dir.create(out, showWarnings = FALSE, recursive = TRUE)
+lane_id <- commandArgs(TRUE)[[1L]]; named <- grepl("-named$", lane_id); lane_id <- sub("-named$", "", lane_id)
+root_pkg <- getwd(); out <- file.path(root_pkg, "audit-out", paste0(lane_id, if (named) "-named")); dir.create(out, showWarnings = FALSE, recursive = TRUE)
 Sys.setenv(NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1", TESTTHAT = "true", MULTISCHOLAR_E2E_ARTIFACT_DIR = file.path(out, "fail"))
 library(testthat); setwd("tests/testthat"); suppressMessages(library(MultiScholaR))
 env <- new.env(parent = asNamespace("MultiScholaR"))
 for (f in list.files(".", "^helper.*[.]R$")) tryCatch(sys.source(f, env), error = function(e) message("helper ", f, ": ", conditionMessage(e)))
-assign("lane_id", lane_id, env); assign("out", out, env)
+assign("lane_id", lane_id, env); assign("named", named, env); assign("out", out, env)
 eval(quote({
 say <- function(...) { l <- sprintf(...); cat(l, "\n", sep = "", file = file.path(out, "said.txt"), append = TRUE); message(l) }
 T <- 300000L
@@ -15,6 +15,7 @@ limpa <- lane_id == "prot_dia_limpa"
 new <- switch(lane_id, prot_dia = c("Treated", "Control"), prot_lfq = c("2h_Knockout_high_dose_treated_with_compound", "2h_Knockout"),
   prot_tmt = c("KO.1", "KO"), prot_dia_limpa = c("KO", "WT"), lipid_canonical = c("2h_Knockout_high_dose_treated_with_compound", "2h_Knockout"),
   metab_gc = c("KO.1", "KO"), trx_screen = c("Sera.2h", "Sera"))
+if (named) new <- c("KO", "WT")
 old <- if (trx) c("Sera", "RPMI") else c("KO", "WT")
 fx <- file.path(tempfile("fx")); dir.create(fx); file.copy(.e2e_fixture_root(), fx, recursive = TRUE); fxr <- file.path(fx, "e2e")
 assign(".e2e_fixture_root", local({ r <- fxr; function() r }), envir = environment(e2e_lane_seed_path))
@@ -74,6 +75,14 @@ step("design", { tab("design"); sb("main_tabs", "Factors")
   for (p in list(new, rev(new))) { for (i in 1:2) e2e_set_selectize_values(d, B(paste0("contrast_group", i)), p[[i]], timeout = T, multiple = FALSE); cb("add_contrast") }
   say("listed: %s", gsub("\\s+", " ", js(sprintf("document.getElementById(%s).innerText", q(B("defined_contrasts_display")))))); shot("design")
   cb("save_results"); e2e_wait_for_step_status(d, omic, "design_matrix", "complete", timeout = T); say("notes: %s", notes()) })
+# a hand-written comparison whose name is the reverse of its expression, through the page's own import
+if (named) step("named", { src <- dirname(list.files(root, "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)[[1L]]); folder <- file.path(root, "handmade"); dir.create(folder)
+  file.copy(list.files(src, "^(design_matrix[.]tab|data_cln.*[.]tab|assay_manifest[.]txt|column_mapping[.]json|config[.]ini|manifest[.]json|group_order.*)$", full.names = TRUE), folder)
+  writeLines("WT_vs_KO=groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  e2e_click_input_id(d, id("design", "show_import_modal"), timeout = T); dir_input <- id("design", if (prot) "import_dir_text" else "import_dir"); e2e_wait_for_input_id(d, dir_input, timeout = T)
+  e2e_set_input_and_idle(d, dir_input, folder, timeout = 60000L); e2e_click_input_id(d, id("design", "confirm_import"), timeout = T); e2e_answer_start_again(d); idle(8)
+  say("notes after import: %s", notes()); say("listed after import: %s", gsub("\\s+", " ", js(sprintf("(document.getElementById(%s)||{innerText:'none'}).innerText", q(B("defined_contrasts_display")))))); shot("named-import")
+  say("file: %s", paste(readLines(file.path(src, "contrast_strings.tab")), collapse = " ; ")) })
 step("qc", { switch(lane_id, prot_dia = e2e_run_prot_dia_qc(d, timeout = T), prot_dia_limpa = e2e_run_prot_dia_limpa_qc(d, timeout = T), lipid_canonical = e2e_run_lipid_qc_finalize(d, timeout = T),
     metab_gc = e2e_run_metab_qc_finalize(d, timeout = T), trx_screen = { tab("qc"); e2e_click_testid(d, "trx-qc-apply-filter", timeout = T); e2e_wait_for_r6_state(d, omic, "trx_expression_filtered", timeout = T); set("qc", "trx_qc_tabs", "Finalize QC"); e2e_click_input_id(d, id("qc", "s4_finalize-finalize_qc"), timeout = T) },
     e2e_run_prot_protein_qc(d, timeout = T)); idle(8); alts("qc last step"); shot("qc-last")
@@ -100,13 +109,14 @@ step("volcano", { set("da", "da_results_tabs", "Volcano Plot"); n <- 0
   for (k in opts("volcano_contrast")) { n <- n + 1; set("da", "volcano_contrast", k); set("da", "volcano_interactive", FALSE); idle(4); say("chosen %s", k); alts(paste("volcano", k)); shot(paste0("volcano-", n))
     set("da", "volcano_interactive", TRUE); idle(8); glimma(); shot(paste0("glimma-", n)) } })
 if (!trx) step("heatmap", { set("da", "da_results_tabs", "Heatmap"); n <- 0; for (k in opts("heatmap_contrast")) { n <- n + 1; set("da", "heatmap_contrast", k); idle(8); alts(paste("heatmap", k)); shot(paste0("heatmap-", n), D("heatmap_plot")); press(D("save_heatmap")); say("notes: %s", notes()) } })
-if (lane_id == "prot_dia") step("enrich", { n <- 0; for (k in c(paste0(new[1], "_vs_", new[2]), paste0(new[2], "_vs_", new[1]))) { n <- n + 1; e2e_run_prot_enrichment_backend(d, "gprofiler2", organism_taxid = "9606", expected_contrast = k, timeout = T); idle(8)
+if (lane_id == "prot_dia") step("enrich", { n <- 0; for (k in if (named) opts("volcano_contrast") else c(paste0(new[1], "_vs_", new[2]), paste0(new[2], "_vs_", new[1]))) { n <- n + 1; e2e_run_prot_enrichment_backend(d, "gprofiler2", organism_taxid = "9606", expected_contrast = k, timeout = T); idle(8)
     say("enrich %s | plot title: %s", k, js(sprintf("[...document.querySelectorAll('[id=\"%s\"] .gtitle')].map(e=>e.textContent).join(' | ')", id("enrich", "gprofiler_plot")))); shot(paste0("enrich-", n), id("enrich", "gprofiler_plot")) } })
 step("summary", { tab("summary"); set("summary", "experiment_label", case)
   for (a in c("save-args", "copy-publication", "generate-report")) { js("document.querySelectorAll('.shiny-notification').forEach(e=>e.remove())"); e2e_click_testid(d, paste0(P, "-summary-", a), timeout = T); idle(12); say("%s: %s | %s", a, notes(), js(sprintf("(document.getElementById(%s)||{}).innerText", q(id("summary", "copy_status"))))) }
   e2e_wait_for_selector(d, paste0(P, "-summary-download-report"), timeout = T)
   r <- e2e_get_download(d, id("summary", "download_report"), artifact_dir = out, filename = "report.docx"); say("report %d bytes", file.size(r)) })
 try(e2e_stop_driver(d))
+for (f in list.files(root, "[.]html$", recursive = TRUE, full.names = TRUE)) if (grepl("Interactive_Volcano", f) && !grepl("results_summary", f)) { dir.create(file.path(out, "html"), showWarnings = FALSE); file.copy(f, file.path(out, "html")) }
 # what is on disk: names, md5, the saved figures and the result tables
 files <- list.files(root, recursive = TRUE, full.names = TRUE)
 rel <- sub(paste0(root, "/"), "", files, fixed = TRUE); writeLines(paste(rel, file.size(files)), file.path(out, "files.txt"))
