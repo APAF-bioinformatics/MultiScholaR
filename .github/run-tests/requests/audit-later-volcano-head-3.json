@@ -1,0 +1,28 @@
+{
+  "requested_by": "Audit: proteomics volcano controls, after analysis, after load, saved file and in page; corrected probe, clean merge",
+  "label": "audit-later-volcano-head-3",
+  "package_commit": "fe93ad9744371d1e0ead5f11b1b29e8512cfc448",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-volcano-prot-dia.R",
+    "test-audit-volcano-prot-dia-limpa.R",
+    "test-audit-volcano-prot-tmt.R",
+    "test-audit-volcano-prot-lfq.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
