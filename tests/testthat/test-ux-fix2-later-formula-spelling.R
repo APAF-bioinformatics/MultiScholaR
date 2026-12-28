@@ -84,7 +84,13 @@ test_that("a comparison saved for another formula is refused with the comparison
   said <- daRunReason(absent("KO, WT"), table, "~ 0 + group", .uxfs_design)
   expect_match(said, "KO_vs_WT (KO-WT)", fixed = TRUE)
   expect_match(said, "formula ~ 0 + group", fixed = TRUE)
-  expect_match(said, "press Save", fixed = TRUE)
+  expect_match(said, "On the Design page, press Save again", fixed = TRUE)
+  # A formula with an intercept keeps its other terms in the advice.
+  for (formula in c("~ group + batch", "~ batch + group", "~ 0 + batch + group")) {
+    expect_match(daRunReason(absent("KO"), table, formula, .uxfs_design), "set the formula to ~ 0 + group + batch,",
+      fixed = TRUE, info = formula)
+  }
+  expect_match(daRunReason(absent("KO"), table, "~ group", .uxfs_design), "set the formula to ~ 0 + group,", fixed = TRUE)
   expect_match(daRunReason(paste("Lipidomics", absent("KO")), table, "~ group", .uxfs_design), "press Save", fixed = TRUE)
   # A group no sample is in keeps its own message.
   gone <- "DA contrast 'groupZ-groupWT' references terms absent from the model matrix: groupZ"
