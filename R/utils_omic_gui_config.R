@@ -1367,7 +1367,7 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
                 "Skip RUV (default)" = "skip"), default = "skip", percentage = 5, k = 2, noun = noun),
             actions = list(), export = list(button = "export_session")),
         plot_tabs = c("itsd", "ruv", "pca", "density", "rle", "correlation", "correlation_filter", "log"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 2L,
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 2L,
         ruv_heading = "RUV Parameter Optimisation Results",
         ruv_help = paste("Canonical correlation plots and optimisation summary per assay. Each assay is optimised",
             "independently."),
@@ -2737,7 +2737,7 @@ omicGuiProteomicsNorm <- function() {
                 help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
                     "skip the correlation filter first."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
         ruv_heading = if (omicGuiRuvDesignEnabled("proteomics")) "What RUV did in this run" else "RUV Parameter Optimisation Results",
         ruv_help = if (omicGuiRuvDesignEnabled("proteomics")) paste("The summary shows the number of factors (k) and the",

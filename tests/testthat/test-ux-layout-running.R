@@ -8,7 +8,8 @@ test_that("an accepted press shows Running until the server answers, also when i
         shiny::tags$head(shiny::tags$script(shiny::HTML(pressGuardScript())),
             shiny::tags$style(shiny::HTML(pageFrameCss()))),
         shiny::div(class = "tab-pane", shiny::div(class = "omic-next", "Next: press Run."),
-            shiny::uiOutput("t-da_card"), shiny::actionButton("t-run_da_analysis", "Run")))
+            shiny::uiOutput("t-da_card"), shiny::actionButton("t-run_da_analysis", "Run"),
+            shiny::div(role = "status")))
     server <- function(input, output, session) {
         said <- shiny::reactiveVal("Not done")
         output[["t-da_card"]] <- shiny::renderUI(shiny::tags$h3(said()))
@@ -27,8 +28,12 @@ test_that("an accepted press shows Running until the server answers, also when i
         driver$run_js("document.getElementById('t-run_da_analysis').click()")
         Sys.sleep(1)
         expect_match(seen(), "Running.*\\|hidden", info = press)
+        # said once, as text in the page's status region, and gone with the mark
+        expect_identical(driver$get_js("document.querySelector('[role=status]').textContent"),
+            "Running. Other buttons are paused until it has finished.", info = press)
         driver$wait_for_js("!document.querySelector('.msr-pressed')", timeout = 30000L)
         expect_match(seen(), "^none\\|visible", info = press)
+        expect_identical(driver$get_js("document.querySelector('[role=status]').textContent"), "", info = press)
         expect_identical(driver$get_js("document.querySelector('#t-da_card h3').textContent"), "Refused")
     }
 })
