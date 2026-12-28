@@ -69,7 +69,7 @@ cancelOmicEnrich <- function(state) {
 omicEnrichWorkingUi <- function(session) {
   shiny::tagList(
     "Running the enrichment analysis. This can take several minutes. You can wait here, or press Cancel to stop it.",
-    shiny::actionButton(session$ns("enrichment_cancel"), "Cancel", class = "btn-sm"))
+    shiny::actionButton(session$ns("enrichment_cancel"), "Cancel", class = "btn-sm msr-cancel"))
 }
 
 #' DRAFT wording (the owner sets it): the notice after a cancelled run.
