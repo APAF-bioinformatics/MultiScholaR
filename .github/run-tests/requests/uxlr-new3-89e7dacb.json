@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX later round, Summary/report lane: the new tests and the analysis module on the head",
+  "label": "uxlr-new3-89e7dacb",
+  "package_commit": "89e7dacb008fae445d957f350437dc634c4e6704",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-omic-da-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
