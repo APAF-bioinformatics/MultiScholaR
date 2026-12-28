@@ -969,12 +969,13 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 #' The tab's report of a worker's DA export, in the words of the in-process write (`list(status, success, message)`).
 #' @noRd
 reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn,
-    heatmaps = TRUE, heatmaps_missing = FALSE) {
+    heatmaps = TRUE, heatmaps_missing = FALSE, analysis = "DA") {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
-        notify(if (isTRUE(heatmaps)) "Differential abundance results saved to disk (tables, volcano plots, heatmaps)" else
-            "Differential abundance results saved to disk (tables and volcano plots)", type = "message", duration = 5)
+        # RNA's pages call the analysis differential expression, so its notice does too (`analysis`; VAL-1254).
+        notify(paste(analysis, if (isTRUE(heatmaps)) "results saved to disk (tables, volcano plots, heatmaps)" else
+            "results saved to disk (tables and volcano plots)"), type = "message", duration = 5)
         if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", id = "da_heatmap_missing", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }

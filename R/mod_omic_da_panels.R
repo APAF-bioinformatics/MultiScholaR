@@ -664,7 +664,7 @@ omicDaPluginLayout <- function(da) {
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("br"),
         list(plugin = da$plugins[["archive"]]),
-        node("helpText", "Load Filtered Session: the latest session, a portable native DIA archive, or a historical RDS session.")),
+        node("helpText", "Load Filtered Session: this project's latest session, a session file ending .msdia.tar, or an .rds session of an earlier version.")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning"))))

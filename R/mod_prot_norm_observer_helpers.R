@@ -237,7 +237,6 @@ protNormFrameServer <- function(input, output, session, context) {
     normData$correlation_summary_ready <- NULL
     output$correlation_filter_summary <- shiny::renderText("")
     output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
-    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
     output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
@@ -338,12 +337,18 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$best_k <- metadata$ruv_k
     normData$control_genes_index <- ruv$best_control_genes_index
     normData$correlation_threshold <- metadata$correlation_threshold
+    normData$correlation_skipped <- NULL
     normData$pre_norm_qc_generated <- FALSE
     # VAL-1254: the RUV options of the run go back on the tab, so that a second run is the same run. A session saved
     # before they were kept leaves the tab as it is.
     normData$ruv_run_inputs <- metadata$ruv_run_inputs
     restore <- metadata$ruv_run_inputs
     restore$min_pearson_correlation_threshold <- metadata$correlation_threshold %||% restore$min_pearson_correlation_threshold
+    # A skipped filter is saved with a threshold of 0, as an applied threshold of 0 is; only the filter's state says which.
+    if (!is.null(restore$min_pearson_correlation_threshold) && "correlation_filtered" %in% active_history &&
+        isTRUE(readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))$config$skipped)) {
+      restore$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
+    }
     if (isTRUE(metadata$normalization_method %in% omicGuiProteomicsNorm()$panels$between_sample$methods))
       restore$norm_method <- metadata$normalization_method
     if (length(restore)) normData$ruv_restore <- list(values = restore, at = Sys.time())

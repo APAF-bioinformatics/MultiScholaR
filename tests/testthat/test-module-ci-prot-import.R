@@ -120,7 +120,7 @@ test_that("MCI-004.3 MaxQuant LFQ matrix covers LFQ detection, flags, missing ge
   no_intensity <- module_ci_prot_make_maxquant(variant = "missing_intensity")
   expect_error(
     importMaxQuantData(no_intensity),
-    "No MaxQuant intensity columns found",
+    "This file has no MaxQuant intensity columns",
     fixed = TRUE
   )
 

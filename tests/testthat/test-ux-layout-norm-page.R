@@ -76,7 +76,7 @@ test_that("every omic names its state and its button to the shell, with one fill
             }
             data$normalization_complete <- TRUE
             session$flushReact()
-            expect_identical(page()$state, "done", info = omic)
+            expect_identical(page()$state, if (filter) "filter" else "done", info = omic)
             if ("export" %in% names(omicGuiConfig(omic)$norm$panels)) expect_identical(
                 isTRUE(rec$on[[omicGuiConfig(omic)$norm$panels$export$button]]), omic != "proteomics", info = omic)
             if (filter) {
@@ -86,6 +86,7 @@ test_that("every omic names its state and its button to the shell, with one fill
                 expect_match(as.character(session$getOutput("bar_status")$html), "Step 1 of 2 done", fixed = TRUE)
                 data$correlation_filtering_complete <- TRUE
                 session$flushReact()
+                expect_identical(page()$state, "done", info = omic)
             }
             expect_identical(filled(), character(), info = omic)
             expect_match(as.character(session$getOutput("norm_card")$html), "Normalisation done", fixed = TRUE)
@@ -97,6 +98,10 @@ test_that("every omic names its state and its button to the shell, with one fill
             expect_identical(filled(), "run_normalization", info = omic)
             session$setInputs(reset_normalization = 1L)
             bus$ruv_run_failed <- FALSE
+            session$flushReact()
+            # A press that did nothing is not an undo; the reset handler says when it was one.
+            expect_no_match(as.character(session$getOutput("norm_card")$html), "Undone", fixed = TRUE)
+            data$reset_done <- TRUE
             session$flushReact()
             expect_match(as.character(session$getOutput("norm_card")$html), "Undone. Press", fixed = TRUE)
         })
@@ -153,4 +158,136 @@ test_that("a threshold that would remove every sample has a next line, with or w
         fixed = TRUE)
     expect_match(omicNextStep("lipidomics", "LIPIDOMICS", c(facts, list(threshold = NA_real_)))$text, "press Skip",
         fixed = TRUE)
+})
+
+# A session on the page with an action that can be put on its runner.
+normLayoutRunning <- function(omic, data, bus, rec) {
+    function(input, output, session) {
+        act <- shiny::reactiveVal(NULL)
+        session$userData$act <- act
+        session$userData$workflow_omics_actions <- stats::setNames(list(list(step = list(active = act))), omic)
+        normLayoutServer(omic, data, bus, rec)(input, output, session)
+    }
+}
+
+normLayoutRecord <- function() {
+    rec <- new.env()
+    rec$on <- rec$shown <- rec$filled <- list()
+    rec
+}
+
+test_that("a running step is shown, and Run is off with its reason while it runs", {
+    for (omic in c("proteomics", "lipidomics")) {
+        data <- shiny::reactiveValues(normalization_complete = FALSE, correlation_filtering_complete = FALSE)
+        bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+        rec <- normLayoutRecord()
+        shiny::testServer(normLayoutRunning(omic, data, bus, rec), {
+            session$flushReact()
+            expect_true(rec$on$run_normalization, info = omic)
+            session$userData$act(list(operation = "normalization-ruv"))
+            session$flushReact()
+            expect_match(as.character(session$getOutput("bar_status")$html), "Other buttons are paused", fixed = TRUE)
+            expect_identical(shiny::isolate(bus$page_states$normalization$state), "running", info = omic)
+            expect_false(rec$on$run_normalization, info = omic)
+            expect_match(session$getOutput("run_normalization_why"), "A step is still running.", fixed = TRUE)
+        })
+    }
+})
+
+test_that("before Quality control is finished Run is off with its reason, unfilled, and the card asks for no press", {
+    for (omic in normLayoutOmics) {
+        data <- shiny::reactiveValues(normalization_complete = FALSE, correlation_filtering_complete = FALSE)
+        bus <- shiny::reactiveValues(tab_status = list(quality_control = "pending"))
+        rec <- normLayoutRecord()
+        shiny::testServer(normLayoutServer(omic, data, bus, rec), {
+            session$flushReact()
+            expect_false(rec$on$run_normalization, info = omic)
+            expect_match(session$getOutput("run_normalization_why"), "Quality control is not finished.", fixed = TRUE)
+            expect_identical(names(Filter(isTRUE, rec$filled)), character(), info = omic)
+            expect_no_match(as.character(session$getOutput("norm_card")$html), "Press ", fixed = TRUE)
+        })
+    }
+})
+
+test_that("the saved session line goes at every press that changes the table, and with the normalisation", {
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = TRUE)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+    shiny::testServer(normLayoutServer("proteomics", data, bus, normLayoutRecord()), {
+        session$flushReact()
+        saved <- function() {
+            data$session_saved <- "/p/source/a.rds"
+            session$flushReact()
+        }
+        presses <- c("run_normalization", "apply_correlation_filter", "skip_correlation_filter", "apply_ruv_covariates",
+            "reset_normalization")
+        for (i in seq_along(presses)) {
+            saved()
+            expect_false(is.null(session$getOutput("session_saved")$html), info = presses[[i]])
+            do.call(session$setInputs, stats::setNames(list(1L), presses[[i]]))
+            expect_null(shiny::isolate(data$session_saved), info = presses[[i]])
+        }
+        saved()
+        data$normalization_complete <- FALSE
+        session$flushReact()
+        expect_null(shiny::isolate(data$session_saved))
+    })
+})
+
+test_that("on DIA with limpa the shell hears that the filter, then the RUV factors, are still open", {
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"), state_manager = list(workflow_type = "DIA_LIMPA"),
+        ruv_correction_selected = TRUE)
+    rec <- normLayoutRecord()
+    testthat::local_mocked_bindings(protNormRuvPendingForDa = function(...) TRUE)
+    shiny::testServer(normLayoutServer("proteomics", data, bus, rec), {
+        session$flushReact()
+        expect_identical(shiny::isolate(bus$page_states$normalization$state), "filter")
+        expect_false(rec$on$apply_ruv_covariates)
+        expect_match(session$getOutput("apply_ruv_covariates_why"), "Apply or skip the correlation filter first.", fixed = TRUE)
+        data$correlation_filtering_complete <- TRUE
+        session$flushReact()
+        expect_identical(shiny::isolate(bus$page_states$normalization$state), "ruv")
+        expect_true(rec$on$apply_ruv_covariates)
+    })
+    facts <- list(tab_status = NULL, ruv = TRUE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE,
+        normalised = TRUE, no_samples = FALSE, comparisons = 1L, outdated = character(), page = "normalization",
+        button = "Run Normalisation & RUV")
+    expect_match(omicNextStep("proteomics", "DIA_LIMPA", c(facts, list(state = "filter")))$text, "apply or skip", fixed = TRUE)
+    expect_match(omicNextStep("proteomics", "DIA_LIMPA", c(facts, list(state = "ruv")))$text, "Compute RUV-III Covariates",
+        fixed = TRUE)
+})
+
+test_that("an Apply at 0 is not called a Skip", {
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = TRUE,
+        correlation_threshold = 0, correlation_skipped = FALSE)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+    shiny::testServer(normLayoutServer("proteomics", data, bus, normLayoutRecord()), {
+        session$flushReact()
+        said <- function() paste(as.character(session$getOutput("bar_status")$html), as.character(session$getOutput("norm_card")$html))
+        expect_match(said(), "Correlation filter applied.", fixed = TRUE)
+        expect_match(said(), "Correlation filter: applied at 0.", fixed = TRUE)
+        expect_no_match(said(), "skipped", fixed = TRUE)
+        data$correlation_skipped <- TRUE
+        session$flushReact()
+        expect_match(said(), "Correlation filter skipped: every sample is kept.", fixed = TRUE)
+    })
+})
+
+test_that("the card says the factors removed only where they are known", {
+    expect_null(omicNormRuvFacts(list(ruv_optimization_results = list()), "lipidomics"))
+    expect_null(omicNormRuvFacts(list(best_k = 2), "proteomics"))
+    expect_identical(omicNormRuvFacts(list(best_k = 2, ruv_complete = TRUE, control_genes_index = c(TRUE, FALSE, TRUE)),
+        "proteomics"), "Unwanted variation (RUV): 2 factors estimated from 2 control proteins.")
+    expect_identical(omicNormRuvFacts(list(ruv_optimization_results = list(Pos = list(best_k = 2), Neg = list(best_k = 1))),
+        "lipidomics"), "Unwanted variation (RUV): 2 factors in Pos, 1 factor in Neg.")
+    expect_null(omicNormTableSize(list(), "lipidomics", "not a reference"))
+})
+
+test_that("the folded parts show that they open", {
+    for (omic in normLayoutOmics) {
+        folded <- regmatches(normLayoutUi(omic), gregexpr("<summary[^>]*>(More[^<]*|Plot Aesthetics|Why these recommendations\\?)",
+            normLayoutUi(omic)))[[1L]]
+        expect_gt(length(folded), 0L)
+        expect_true(all(grepl("list-item", folded) & grepl("underline", folded)), info = omic)
+    }
 })
