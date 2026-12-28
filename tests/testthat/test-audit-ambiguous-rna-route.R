@@ -13,7 +13,7 @@ test_that("RNA route: one refused comparison, the other tested", {
   testthat::local_mocked_bindings(daAmbiguousContrastReasons = function(columns, contrasts, groups) ifelse(gsub("\\s", "", sub("^[^=]*=", "", contrasts)) == gsub("\\s", "", first), "two meanings", NA_character_), .package = "MultiScholaR")
   da <- tryCatch(kit129Quiet(runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner), list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), table)), error = function(e) e)
   if (inherits(da, "error")) message("RNA route STOPPED: ", conditionMessage(da)) else {
-    message("RNA route results: ", paste(names(da$manifest$results), vapply(da$manifest$results, function(r) !is.null(trxDeclValue(owner, r$products$da_contrast)$assays[[1L]]$results$top_table), TRUE), collapse = " ; "))
+    message("RNA route results: ", paste(names(da$manifest$results), vapply(da$manifest$results, function(r) paste("tables:", length(r$assays), "errors:", paste(unlist(r$errors), collapse = " ")), ""), collapse = " ; "))
     message("RNA route not tested: ", paste(vapply(da$manifest$model$not_estimable, function(x) paste(x$comparison, x$reason), ""), collapse = " ; ")) }
   expect_true(TRUE)
 })
