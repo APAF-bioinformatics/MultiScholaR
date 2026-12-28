@@ -1830,6 +1830,28 @@ function dumpsOn() {
   L.sh('reg', ['add', k, '/v', 'DumpType', '/t', 'REG_DWORD', '/d', '1', '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpCount', '/t', 'REG_DWORD', '/d', '30', '/f']);
 }
+// s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
+const CRASH_LOG = `
+$ErrorActionPreference = 'SilentlyContinue'
+foreach ($n in 'Application Error','Windows Error Reporting') { Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName=$n} -MaxEvents 40 | ForEach-Object { 'EVENT ' + $_.TimeCreated.ToString('o') + ' ' + $_.Id + ' ' + ($_.Message -replace '\\s+',' ') } }
+Get-ChildItem 'C:\\ProgramData\\Microsoft\\Windows\\WER',"$env:LOCALAPPDATA\\Microsoft\\Windows\\WER" -Recurse -Filter Report.wer | ForEach-Object { 'REPORT ' + $_.FullName; Get-Content -LiteralPath $_.FullName }
+$cdb = 'C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe'
+Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 10 | ForEach-Object {
+  $m = $_.Message
+  if ($m -match 'Faulting application path: (.*)' ) { $app = $Matches[1].Trim() }
+  if ($m -match 'Faulting module path: (.*)') { $dll = $Matches[1].Trim() }
+  if ($m -match 'Fault offset: 0x([0-9a-fA-F]+)') { $off = $Matches[1] }
+  'NEAREST ' + $app + ' | ' + $dll + ' + 0x' + $off
+  if ((Test-Path $cdb) -and (Test-Path -LiteralPath $dll)) { $b = [IO.Path]::GetFileNameWithoutExtension($dll) -replace '[^A-Za-z0-9_]','_'; & $cdb -z $dll -c ('.symopt+ 0x40; lm; ln ' + $b + '+0x' + $off + '; u ' + $b + '+0x' + $off + ' L8; q') }
+}`;
+S.s = async () => {
+  if (!WIN) return;
+  const script = path.join(L.WORK, 'crash-log.ps1'); fs.writeFileSync(script, CRASH_LOG);
+  const text = String(L.sh('pwsh', ['-NoProfile', '-File', script], { timeout: 300000, quiet: true }));
+  fs.writeFileSync(path.join(L.OUT, 'windows-crash-log.txt'), text.slice(0, 2000000));
+  log('crash log', String(text.length), text.split(/\r?\n/).filter((l) => /^(EVENT|NEAREST)/.test(l)).slice(0, 20));
+  crashRecords('s');
+};
 function crashRecords(tag) {
   if (!WIN) return 0;
   log('WINDOWS CRASH RECORDS', tag, L.sh('pwsh', ['-NoProfile', '-Command', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('o') + ' ' + ($_.Message -replace '\\s+',' ') }"], { quiet: true }));
@@ -1893,7 +1915,11 @@ L.scenario(ROUTE, async () => {
   dumpsOn();
   project(KEY);
   wide();
+  // an engine that crashes by itself: Windows' own record and the dump are read at once, whatever the journey does next
+  let read = false;
+  const look = WIN && !['r', 'm', 'x', 's'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
   await S[KIND]();
+  if (look) clearInterval(look);
   if (L.procs().length) await closeApp('end');
   fs.writeFileSync(path.join(L.OUT, 'DONE.txt'), `${seq}\n`);
 }, 88);
