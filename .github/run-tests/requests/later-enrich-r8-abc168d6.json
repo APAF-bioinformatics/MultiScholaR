@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: final head, the two browser journeys and the two test files of the last change",
+  "label": "later-enrich r8, final head",
+  "package_commit": "abc168d671f494f9a4960dcb8b75b52dac66b664",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-enrich-comparisons.R",
+    "test-ux-fix2-button-state.R",
+    "test-ux-fix2-enrich-nocomparisons.R",
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
