@@ -143,9 +143,11 @@ library(testthat)
     cat("UXD", omic, "comparisons with an emptied group:", .uxd_comparisons(app), "\n")
     emptied <- paste("no sample is in group", groups[[2L]])
     expect_match(e2e_read_until(function() .uxd_comparisons(app), emptied), emptied, fixed = TRUE)
-    .uxd_click(app, "save_results")
-    expect_match(.uxd_notes(app, "save with an emptied group", "The design was not saved."), "The design was not saved.",
+    why <- paste0("#", .uxd_id(app, "save_results"), "_why")
+    expect_match(e2e_read_until(function() .uxd_text(app, why), "Save Design is off."), "Save Design is off.",
       fixed = TRUE)
+    cat("UXD", omic, "save with an emptied group:", .uxd_text(app, why), "\n")
+    expect_true(driver$get_js(sprintf("document.getElementById('%s').disabled", .uxd_id(app, "save_results"))))
     expect_false(file.exists(.uxd_file(app, "design_matrix.tab")))
     .uxd_reset(app, "removed_samples")
     expect_true(all(of_group[[2L]] %in% .uxd_runs(app)))

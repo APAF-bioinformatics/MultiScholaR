@@ -120,7 +120,7 @@ omicsDesignControlListUi <- function(ns, config) {
 #' @noRd
 omicsDesignRdsLoadedText <- function() {
     paste("This analysis was opened from a saved .rds file, which holds no imported tables, so the design cannot be",
-        "changed here. To change it, import the data again on the Setup & Import tab.")
+        "changed here. To change it, import the data again on the Import page.")
 }
 
 #' The design tab's UI: the heading, the help, the multi-assay banner (when configured), the action
@@ -551,7 +551,8 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
             return(sprintf("The %s is still running.", workflowStepName(running)))
         }
         if (!hasData()) {
-            return(if (rdsLoaded()) omicsDesignRdsLoadedText() else "No data are imported yet.")
+            return(if (rdsLoaded()) omicsDesignRdsLoadedText() else
+                "This session holds no imported data. Import the data on the Import page first.")
         }
         progress()$blocker
     }
