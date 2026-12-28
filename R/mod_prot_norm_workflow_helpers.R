@@ -214,7 +214,7 @@ protNormRuvPendingText <- function() paste0("Differential analysis needs the RUV
 #' @noRd
 protNormRuvNextStepText <- function(workflowData) {
   if (!protNormRuvPendingForDa(workflowData)) return(NULL)
-  paste0("Next: press 'Compute RUV-III Covariates' below to apply your RUV choice; the differential analysis needs it.")
+  paste0("Next: press 'Compute RUV-III Covariates' at the top of the page to apply your RUV choice; the differential analysis needs it.")
 }
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.

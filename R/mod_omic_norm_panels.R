@@ -42,7 +42,7 @@ omicNormDesignSelect <- function(ns, id, label) {
 omicNormOptionSections <- function(ns, norm) {
     panels <- norm$panels
     section <- function(name) switch(name,
-        aesthetics = list(shiny::hr(), shiny::tags$details(shiny::tags$summary("Plot Aesthetics"),
+        aesthetics = list(shiny::hr(), shiny::tags$details(omicNormSummary("Plot Aesthetics"),
             shiny::helpText("Only changes how the plots look; does not change the analysis."),
             omicNormDesignSelect(ns, "color_variable", "Colour by:"),
             shiny::helpText("Variable to use for plot colouring"), omicNormDesignSelect(ns, "shape_variable", "Shape by:"),
@@ -71,7 +71,7 @@ omicNormOptionSections <- function(ns, norm) {
             # G4-12: the two sentences first where the omic has internal standards; the simulation's numbers on request.
             if ("itsd" %in% names(panels)) shiny::tagList(
                 shiny::helpText(omicNormMethodAdvice(if (any(grepl("^metab", unlist(norm$testids)))) "metabolites" else "lipids")),
-                shiny::tags$details(shiny::tags$summary("Why these recommendations?"), shiny::helpText(panels$between_sample$help)))
+                shiny::tags$details(omicNormSummary("Why these recommendations?"), shiny::helpText(panels$between_sample$help)))
             else shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
             # G3-10: what a route says about the method (proteomics' server; empty for the other omics).
             shiny::uiOutput(ns("norm_method_note"))),
@@ -81,7 +81,7 @@ omicNormOptionSections <- function(ns, norm) {
         # (`omicNormRuvDesignSection`), where they are shown under today's design; else today's.
         ruv_iii = , ruv_grid = if (!isTRUE(norm$ruv_design$enabled)) omicNormRuvToday(ns, norm),
         # Run and the session export are in the action bar; the reset and the R object are under "More".
-        actions = list(shiny::hr(), shiny::tags$details(shiny::tags$summary("More"),
+        actions = list(shiny::hr(), shiny::tags$details(omicNormSummary("More: reset"),
             omicNormResetButton(ns, if ("reset" %in% names(norm$testids)) norm$testids[["reset"]]),
             omicActionWhyUi(ns("reset_normalization")),
             shiny::helpText(paste("Returns to the table before normalisation. This page's results are discarded and the",
@@ -90,11 +90,15 @@ omicNormOptionSections <- function(ns, norm) {
             shiny::helpText(paste("To continue on another day, use the export button at the top when normalisation is finished.",
                 "Without it, you start again from the import."))),
         # KIT-120: a download button; its handler is the omic's server's (proteomics' S4 compatibility file).
-        s4_download = list(shiny::tags$details(shiny::tags$summary("More: download for R users"),
+        s4_download = list(shiny::tags$details(omicNormSummary("More: download for R users"),
             shiny::downloadButton(ns(panels$s4_download$button), panels$s4_download$label),
             shiny::helpText(panels$s4_download$help))))
     lapply(stats::setNames(names(panels), names(panels)), section)
 }
+
+#' The line that opens a folded part, with the marker and underline that show it opens.
+#' @noRd
+omicNormSummary <- function(text) shiny::tags$summary(text, style = "display: list-item; cursor: pointer; text-decoration: underline;")
 
 #' The reset button, with its test id when the omic has one (KIT-110: trx's; lipid and metab have none).
 #' @noRd
@@ -1529,7 +1533,10 @@ omicNormRuvSingleResult <- function(ns) {
 #' @noRd
 omicNormCorrelationHelp <- function(route) {
     filter <- paste("A sample stays if its correlation with at least one other sample of its group reaches this value;",
-        "otherwise it is removed from the rest of the analysis.")
+        "otherwise it is removed from the rest of the analysis. A sample with no other sample of its group to compare with",
+        "is kept without being tested.")
+    # Only proteomics names a route, and only its filter leaves pool and QC samples out of the pairs.
+    if (!is.null(route)) filter <- paste(filter, "Pool and QC samples are kept without being tested.")
     skip <- "Keeps every sample. Then go to Differential abundance."
     if (identical(route, "DIA_LIMPA")) {
         filter <- paste(filter, "On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' at the top of the page after this filter to apply it.")
