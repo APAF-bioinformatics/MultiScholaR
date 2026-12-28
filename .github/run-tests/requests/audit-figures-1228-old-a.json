@@ -1,0 +1,35 @@
+{
+  "requested_by": "independent audit of figure titles; synthetic data",
+  "label": "audit-figures-1228-old-a",
+  "package_commit": "d4d0ce2b4919033b4a01eb799863bbe01b3f0b04",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "prot_dia",
+        "lipid_canonical",
+        "prot_dia_limpa",
+        "trx_screen"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
