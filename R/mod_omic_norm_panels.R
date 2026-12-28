@@ -330,9 +330,14 @@ omicNormRuvKSection <- function(ns, design) {
             shiny::helpText("k is the number of separate patterns of unwanted variation (factors) that are estimated",
                 "and taken into account in the test."),
             shiny::tags$div(class = "ruv-design-k-choice",
+                # The page itself offers a design's rules at the click on it (`omicNormRuvKRuleScript`).
+                `data-k-rules-for` = ns("ruv_design"), `data-design` = table$selected,
+                `data-k-rules` = as.character(jsonlite::toJSON(omicNormRuvKRuleChoices(design, table), auto_unbox = TRUE)),
                 shiny::radioButtons(ns("ruv_k_rule"), "How the number of factors is chosen:",
                     choices = stats::setNames(first_rules, labels[first_rules]), selected = first[["k_rule"]],
                     width = "100%"),
+                shiny::tags$div(id = ns("ruv_k_rule_note"), class = "help-block", role = "status", style = "display: none;"),
+                shiny::tags$script(shiny::HTML(omicNormRuvKRuleScript())),
                 shiny::conditionalPanel(condition = "input.ruv_k_rule == 'user'", ns = ns,
                     shiny::numericInput(ns("ruv_k_user"), "Number of factors (k):", value = NA, min = 1, step = 1,
                         width = "100%")),
@@ -487,7 +492,89 @@ omicNormRuvChoiceKept <- function(table, kept = NULL) {
     if (checkmate::test_string(kept) && kept %in% vapply(open, `[[`, character(1), "id")) kept else table$selected
 }
 
-#' Offer the k rules of the selected design, with the rule its figure was measured with selected. A design
+#' What each design of a table offers for k: the rules taken on this route, their labels and the design's own default.
+#' @param design The norm group's `ruv_design`.
+#' @param table The table shown.
+#' @return A list named by design id, one entry for each design that has rules.
+#' @noRd
+omicNormRuvKRuleChoices <- function(design, table) {
+    offering <- Filter(\(option) length(option$k_rules) > 0L, table$options)
+    stats::setNames(lapply(offering, \(option) {
+        # KIT-129 fourth pass item 2: a rule the run path does not take on this route is not offered.
+        rules <- setdiff(option$k_rules, names(table$k_rules_not_offered))
+        list(rules = I(rules), labels = I(unname(vapply(design$k_rules[rules], `[[`, character(1), "label"))),
+            default = option[["k_rule"]])
+    }), vapply(offering, `[[`, character(1), "id"))
+}
+
+#' Plain JavaScript (jQuery, as the page has it). The rules for k follow the design in the page, at the click on the
+#' design, so that a rule chosen afterwards is never put back by the server's later answer, and a run takes what the
+#' page shows. A design change sets that design's own default rule. A rule the user chose that is not offered any more
+#' is replaced by the default, and a line under the choice says so until the next choice.
+#' @noRd
+omicNormRuvKRuleScript <- function() {
+    paste(
+        "(function() {",
+        "  if (window.msrRuvKRules || !window.jQuery) return;",
+        "  var $ = window.jQuery, tables = {}, seen = {}, chosen = {}, setting = false;",
+        "  window.msrRuvKRules = true;",
+        "  var id = function(x) { return $(document.getElementById(x)); };",
+        "  var sibling = function(design, name) { return design.replace(/design$/, name); };",
+        "  var checked = function(name) { return $('input[name=\"' + name + '\"]:checked').val(); };",
+        "  var table = function(design) {",
+        "    return tables[design] || $('[data-k-rules-for=\"' + design + '\"]').data('k-rules') || {};",
+        "  };",
+        "  var offer = function(design, keep) {",
+        "    var entry = table(design)[checked(design)];",
+        "    if (!entry) return;",  # a design without a k of its own leaves the hidden choice as it is
+        "    var rule = sibling(design, 'k_rule'), box = id(rule).find('.shiny-options-group'), own = chosen[design];",
+        "    var lost = own && entry.rules.indexOf(own.value) < 0;",
+        "    box.empty();",
+        "    entry.rules.forEach(function(value, i) {",
+        "      box.append($('<div class=\"radio\">').append($('<label>').append(",
+        "        $('<input type=\"radio\">').attr({name: rule, value: value}), $('<span>').text(entry.labels[i]))));",
+        "    });",
+        "    var selected = keep && own && !lost ? own.value : entry['default'];",
+        "    setting = true;",
+        "    box.find('input[value=\"' + selected + '\"]').prop('checked', true).trigger('change');",
+        "    setting = false;",
+        "    var note = id(sibling(design, 'k_rule_note'));",
+        "    if (lost) {",
+        "      note.text(\"'\" + own.label + \"' is not offered for this approach, so the number of factors is now chosen by '\" +",
+        "        entry.labels[entry.rules.indexOf(selected)] + \"'.\").show();",
+        "      delete chosen[design];",
+        "    }",
+        "  };",
+        "  $(document).on('change', '.shiny-input-radiogroup', function() {",
+        "    var name = this.id, value = checked(name);",
+        "    if (/ruv_design$/.test(name)) {",
+        # The design the page was built with counts as seen: showing the options again with it keeps the rule.
+        "      if ((seen[name] || $('[data-k-rules-for=\"' + name + '\"]').data('design')) === value) return;",
+        "      seen[name] = value;",
+        "      id(sibling(name, 'k_rule_note')).hide();",
+        "      offer(name, false);",
+        "    } else if (/ruv_k_rule$/.test(name) && !setting) {",
+        "      var design = name.replace(/k_rule$/, 'design');",
+        "      chosen[design] = {value: value, label: $.trim($(this).find('input:checked').parent().text())};",
+        "      id(sibling(design, 'k_rule_note')).hide();",
+        "    }",
+        "  });",
+        # The route's own table (the server's `msr-ruv-k-rules`): offered again only where what is shown differs.
+        "  var arm = function() {",
+        "    window.Shiny.addCustomMessageHandler('msr-ruv-k-rules', function(message) {",
+        "      tables[message.design] = message.choices;",
+        "      var entry = message.choices[checked(message.design)];",
+        "      var shown = $('input[name=\"' + sibling(message.design, 'k_rule') + '\"]').map(function() { return this.value; }).get();",
+        "      if (entry && shown.join() !== entry.rules.join()) offer(message.design, true);",
+        "    });",
+        "  };",
+        "  if (window.Shiny && window.Shiny.addCustomMessageHandler) { arm(); } else { $(arm); }",
+        "})();",
+        sep = "\n")
+}
+
+#' Offer the k rules of the selected design, with the rule its figure was measured with selected, from the server: only
+#' where the server itself puts options back (a new import). At a design change the page does it. A design
 #' without a k of its own (today's, none) leaves the choice as it is: its panel is hidden.
 #' @param session The module's session.
 #' @param design The norm group's `ruv_design`.
@@ -506,8 +593,8 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
     invisible(NULL)
 }
 
-#' The section's two observers: the table of the workflow type once it is known (an omic with tables by route),
-#' and the k rules of the selected design. None with the gate off.
+#' The section's observers: the table of the workflow type once it is known (an omic with tables by route), and the
+#' k rules of its designs for the page to offer. None with the gate off.
 #' @param input,session The module's.
 #' @param workflowData The bus.
 #' @param design The norm group's `ruv_design`.
@@ -582,10 +669,14 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         omicNormRuvShowTable(session, design, current$table, kept = if (batch_only) shiny::isolate(input$ruv_design))
         shown(key)
     })
+    # The page offers a design's rules itself; it is told the route's table.
+    shiny::observe(session$sendCustomMessage("msr-ruv-k-rules", list(design = session$ns("ruv_design"),
+        choices = omicNormRuvKRuleChoices(design, shown_table()$table))))
     # VAL-1254: a loaded session's options, after the tab has shown what this design offers (the lower priority).
     if (!is.null(normData)) shiny::observeEvent(normData$ruv_restore, {
         values <- normData$ruv_restore$values
-        for (id in names(values)) session$sendInputMessage(id, list(value = values[[id]]))
+        # The design first: the page sets that design's default rule when it changes, and the saved rule then follows.
+        for (id in names(values)[order(names(values) != "ruv_design")]) session$sendInputMessage(id, list(value = values[[id]]))
         normData$session_filled <- values
         # Used up once the saved design shows: a later choice of design gets its own default rule.
         if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
@@ -612,12 +703,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             return(invisible(NULL))
         }
         earlier$id <- input$ruv_design
-        omicNormRuvShowKRules(session, design, table, input$ruv_design)
-        # A restored design shows its own default rule first; the saved rule is then selected again.
         restore <- shiny::isolate(normData$ruv_restore)$values
-        if (identical(restore$ruv_design, input$ruv_design) && !is.null(restore$ruv_k_rule)) {
-            session$sendInputMessage("ruv_k_rule", list(value = restore$ruv_k_rule))
-        }
         if (identical(restore$ruv_design, input$ruv_design)) normData$ruv_restore <- NULL
     })
     invisible(NULL)
