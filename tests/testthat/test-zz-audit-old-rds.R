@@ -96,6 +96,19 @@ for (omic in c("lipidomics", "metabolomics")) local({
         # refused (NA) or right; a corrected matrix written as the uncorrected one is the fault
         expect_false(identical(result, FALSE))
     })
+    test_that(paste("the same as v0.9.0 leaves it, without ruv_correction_applied:", omic), {
+        parameters <- if (identical(omic, "lipidomics")) lipidDeclarationsRuvParameters() else metabDeclarationsRuvParameters()
+        run <- auRdsRun(omic, parameters, strip = function(object) {
+            object@args$ruv_correction_applied <- NULL
+            object
+        })
+        result <- auRdsTry(paste(omic, "earlier approach, v0.9.0 fields"), run$made, run$save)
+        expect_false(identical(result, FALSE))
+    })
+    test_that(paste("no RUV by today's Skip is still written:", omic), {
+        run <- auRdsRun(omic, laterRdsDesign("none"))
+        expect_true(auRdsTry(paste(omic, "no RUV"), run$made, run$save))
+    })
     test_that(paste("one data set's uncorrected values missing:", omic), {
         withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
         run <- auRdsRun(omic, laterRdsDesign("groups_all_features"), strip = function(object) {
