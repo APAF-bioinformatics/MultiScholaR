@@ -1035,7 +1035,12 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
                                             stale = function() FALSE, runMethod = function(used) NULL,
                                             unfinished = function() NULL, fastaGeneNames = function() NULL,
                                             earlierRun = function() NULL, noDa = function() NULL) {
-  output$analysis_method_display <- shiny::renderText(omicEnrichPlainWords(formatProtEnrichAnalysisMethodText(method())))
+  # a number that cannot be read is said in a sentence, not as R's error
+  output$analysis_method_display <- shiny::renderText({
+    chosen <- tryCatch(method(), shiny.silent.error = function(e) stop(e), error = function(e) conditionMessage(e))
+    if (is.character(chosen)) return("No tool is chosen: the organism must be a positive whole NCBI taxonomy number.")
+    omicEnrichPlainWords(formatProtEnrichAnalysisMethodText(chosen))
+  })
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
     used <- ran() # KIT-115 (A107-09)

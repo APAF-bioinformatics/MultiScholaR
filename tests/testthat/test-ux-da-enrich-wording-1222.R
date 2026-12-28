@@ -85,7 +85,7 @@ test_that("A31 the STRING tab runs nothing and says where STRING enrichment is",
         data.frame(term = "x"), NULL, data.frame(network = "n"))
     expect_false(grepl("STRING-DB", status, fixed = TRUE))
     method <- formatProtEnrichAnalysisMethodText(list(method = "gprofiler2", supported = TRUE, species_name = "Homo sapiens"))
-    expect_match(method, "g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.", fixed = TRUE)
+    expect_match(method, "This run will use: g:Profiler, for Homo sapiens. It tests GO, KEGG and Reactome terms.", fixed = TRUE)
     expect_false(grepl("All enrichment methods available", method, fixed = TRUE))
 })
 

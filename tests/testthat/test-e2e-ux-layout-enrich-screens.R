@@ -184,6 +184,16 @@ test_that("proteomics: a run in progress, a cancelled and a failed one; narrow, 
         e2e_set_input_and_idle(driver, enrich("organism_taxid"), "9606", timeout = 120000L)
         e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis", timeout = 120000L)
 
+        # what keeps the page busy: outputs drawn again and values sent, counted over five seconds
+        driver$run_js(paste0("window.msrSeen = []; $(document).on('shiny:busy shiny:recalculating shiny:inputchanged', ",
+            "function(e) { window.msrSeen.push(e.type.slice(6) + ':' + (e.name || (e.target && e.target.id) || '')); });"))
+        busy <- function(name) {
+            driver$run_js("window.msrSeen = []")
+            Sys.sleep(5)
+            screensNote(paste0(name, "-busy"), driver$get_js(paste0("(function() { var n = {}; window.msrSeen.forEach(",
+                "function(k) { n[k] = (n[k] || 0) + 1; }); return window.msrSeen.length + ' ' + JSON.stringify(n); })()")))
+        }
+        busy("enrich-width-1366")
         # 1280 px wide, then 200 % zoom of that (640 CSS px)
         for (size in list(c(1280L, 720L), c(640L, 360L))) {
             # no wait for a quiet app inside the call: whether it goes quiet is noted below
@@ -193,6 +203,7 @@ test_that("proteomics: a run in progress, a cancelled and a failed one; narrow, 
                 driver$wait_for_idle(duration = 500, timeout = 30000)
                 "yes"
             }, error = function(e) "no"))
+            busy(paste0("enrich-width-", size[1L]))
             driver$run_js("window.scrollTo(0, 0)")
             screensShoot(driver, paste0("enrich-width-", size[1L]))
             screensWidth(driver, paste0("enrich-width-", size[1L]))
