@@ -561,11 +561,6 @@ omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = 
     filled <- filled[setdiff(names(filled), ids)]
     if (length(limits)) {
         for (id in setdiff(names(limits), "da_significance_method")) shiny::updateNumericInput(session, id, value = limits[[id]])
-        if (method_box) {
-            method <- limits$da_significance_method
-            shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(method))
-            if (!length(method)) sayOmicsDaNotRecorded(omicsDaMethodNotRecordedText(recorded))
-        }
         return(c(filled, limits))
     }
     shown <- lapply(stats::setNames(nm = names(defaults)), function(id) {
@@ -573,7 +568,6 @@ omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = 
         if (!length(value) || identical(as.character(value), as.character(earlier[[id]]))) defaults[[id]] else value
     })
     resetSessionFilledInputs(input, earlier)
-    if (method_box) shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(NULL))
     sayOmicsDaNotRecorded(paste0(omicsDaLimitsNotRecordedText(shown, recorded, lfcName, formula), if (method_box) paste0(
         " Nor does it record how significance is decided: the page shows ", daSignificanceLabel(NULL), ".",
         if (length(recorded$da_significance_method)) sprintf(" The earlier analysis record names %s.",
