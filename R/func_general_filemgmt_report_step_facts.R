@@ -545,7 +545,7 @@ reportCorrelationText <- function(facts) {
     } else {
         named <- as.character(unlist(step$step$outcomes$correlation_removed_from_design))
         sprintf("It removed %d %s%s.", before - columns, if (before - columns == 1L) "sample" else "samples",
-            if (length(named) == before - columns) paste0(": ", paste(named, collapse = ", ")) else "")
+            if (length(named) == before - columns) paste0(": ", reportNameList(named)) else "")
     }
     reportStepText(facts, "correlation_filtered", paste0("The sample-correlation filter was applied",
         if (length(threshold) == 1L) paste0(" (threshold ", threshold, ")"), ". ", removed),
