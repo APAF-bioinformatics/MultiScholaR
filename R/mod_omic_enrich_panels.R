@@ -1267,10 +1267,14 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   }
   run <- registerOmicAction(session, "run_enrichment_analysis", run_reason, omicEnrichRunLabel(), output,
     function(id, condition) if (!isTRUE(background$active)) omicEnrichSetRunEnabled(session, condition))
-  registerOmicAction(session, "download_enrichment_results",
-    function() if (stale()) "The results are out of date: run the enrichment again.", omicEnrichDownloadLabel(), output)
-  registerOmicAction(session, "download_all_comparisons",
-    function() if (stale()) "The results are out of date: run the enrichment again.", omicEnrichDownloadAllLabel(), output)
+  # off before there is a result, and for results that are out of date (a run that did not finish keeps its note)
+  no_download <- function() {
+    if (stale()) return("The results are out of date: run the enrichment again.")
+    if (!isTRUE(tab$analysis_complete) && is.null(unfinished()) && is.null(tab$gprofiler_results) &&
+        is.null(tab$clusterprofiler_results)) "There is no result yet: run the enrichment first."
+  }
+  registerOmicAction(session, "download_enrichment_results", no_download, omicEnrichDownloadLabel(), output)
+  registerOmicAction(session, "download_all_comparisons", no_download, omicEnrichDownloadAllLabel(), output)
 
   comparisons <- shiny::reactive({
     held <- tab$contrasts_available

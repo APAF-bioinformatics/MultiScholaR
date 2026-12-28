@@ -17,7 +17,7 @@ enrichPageFacts <- function(da_done = TRUE, enrich_done = FALSE, outdated = char
 test_that("each button of the action bar has exactly one sentence, and the way on to Summary stands on the page", {
   html <- as.character(mod_omic_enrich_ui("e", enrichPageConfig()))
   count <- function(pattern) lengths(regmatches(html, gregexpr(pattern, html, fixed = TRUE)))
-  for (id in c("run_enrichment_analysis", "download_enrichment_results")) {
+  for (id in c("run_enrichment_analysis", "download_enrichment_results", "download_all_comparisons")) {
     expect_identical(count(sprintf("id=\"e-%s\"", id)), 1L, info = id)
     expect_identical(count(sprintf("data-omic-why=\"e-%s\"", id)), 1L, info = id)
   }
@@ -81,6 +81,9 @@ test_that("each state has its own bar, card, Run button and next line", {
       q_cutoff = 0.05, correction_method = "gSCS")
     shows("No result yet", "Not ready", FALSE, "There is no differential analysis to test yet.")
     expect_match(line(enrichPageFacts(da_done = FALSE)), "go to Differential abundance", fixed = TRUE)
+    for (id in c("download_enrichment_results_why", "download_all_comparisons_why")) {
+      expect_match(output[[id]], "There is no result yet", fixed = TRUE, info = id)
+    }
 
     tab$da_results_data <- list()
     tab$contrasts_available <- c("B_vs_A", "C_vs_A")
