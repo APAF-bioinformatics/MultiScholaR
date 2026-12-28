@@ -55,8 +55,10 @@ if (!is.null(outcome)) {
         "message:", paste0("  ", strsplit(outcome, "\n", fixed = TRUE)[[1L]])), collapse = "\n"))
 }
 
-failed <- if (nrow(df)) sum(df$failed) else 0L
-errors <- (if (nrow(df)) sum(df$error) else 0L) + as.integer(!is.null(outcome))
+# Counted from the expectations themselves: testthat's data frame marks an error only when it is a test's last result, so a
+# warning raised after the error (while the test cleans up) hid it.
+failed <- sum(messages$kind == "failure")
+errors <- sum(messages$kind == "error") + as.integer(!is.null(outcome))
 row <- data.frame(file = name, passed = if (nrow(df)) sum(df$passed) else 0L, failed = failed, errors = errors,
     skipped = if (nrow(df)) sum(df$skipped) else 0L, warnings = if (nrow(df)) sum(df$warning) else 0L,
     seconds = round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1),
