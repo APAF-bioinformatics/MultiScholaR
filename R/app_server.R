@@ -157,7 +157,6 @@ homeOverviewUi <- function() {
 homeTopUi <- function() {
   shiny::fluidRow(shiny::column(12,
     shiny::h2("Welcome to MultiScholaR Interactive Workflow"),
-    shiny::p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
     shiny::uiOutput("home_next"),
     omicActionBarUi(identity,
       main = testid(shiny::actionButton("start_analysis", "Start Analysis", class = "btn-primary",
@@ -412,7 +411,6 @@ setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "")
       # Filled from the folder above; the label and folder are not asked a second time.
       shinyjs::hidden(shiny::div(label_box, folder_row)),
       shiny::uiOutput("project_dir_problem"),
-      shiny::textOutput("project_path_preview"),
       disk_advice
     )
   } else {
