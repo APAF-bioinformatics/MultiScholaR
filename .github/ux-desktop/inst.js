@@ -792,6 +792,13 @@ function laneInto(dir) {
   for (const f of [lane.seed_file, lane.fasta_file, lane.assay2_file].filter(Boolean)) { const from = seed(f); DATA[f] = path.join(dir, f); fs.copyFileSync(from, DATA[f]); }
 }
 const TO_XLSX = 'a<-commandArgs(TRUE);x<-utils::read.delim(a[1],check.names=FALSE,quote="");openxlsx::write.xlsx(x,a[2]);cat(nrow(x),"rows")';
+// every file of the project, hidden folders included: length of the whole path, then the path below the project folder
+function pathList(tag) {
+  const out = [];
+  const walk = (d) => { let e = []; try { e = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { out.push(`0 not read: ${d}`); } for (const x of e) { const p = path.join(d, x.name); if (x.isDirectory()) walk(p); else out.push(`${p.length} ${path.relative(BASE, p).replace(/\\/g, '/')}`); } };
+  walk(BASE);
+  fs.writeFileSync(path.join(L.OUT, `paths-${tag}.txt`), `project folder ${BASE.length} characters; groups ${JSON.stringify(GROUPS)}; ${out.length} files\n${out.sort((a, b) => parseInt(b, 10) - parseInt(a, 10)).join('\n')}\n`);
+}
 S.n = async () => {
   const [name, excel] = VARIANT.split('.');
   if (WIN && excel === 'off') { // Windows as most users have it: long paths off (the runner has them on)
@@ -821,6 +828,7 @@ S.n = async () => {
   }
   log('steps shown after DA', await page.eval(`Array.from(document.querySelectorAll('[data-testid^="${short}-tab-"]')).map(e=>e.innerText.trim())`).catch((e) => e.message));
   await page.notes('after DA');
+  pathList('after-da');
   if (WIN) { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
   if (name === 'far') { // results that cannot be written: said for good, never called complete, and no advice to run it again
     const at = await page.eval(SCREEN); const now = JSON.stringify(at); const said = JSON.stringify(daSaid); shot('far-da');
@@ -831,7 +839,7 @@ S.n = async () => {
     check('results not saved: no advice to press again', !/press (the|that step's) button again/i.test(now + said), { said: daSaid, notices: at.notices });
     await toSummary('far');
     for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, /too long/i.test(t) && !/run the (differential )?analysis again|press (the|that step's|its) button again|cannot stage/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
-    rErrors('results not saved'); await closeApp('far'); return;
+    rErrors('results not saved'); pathList('after-report'); await closeApp('far'); return;
   }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
   const refer = path.join(SHARED, `tables-${KEY}.json`);
@@ -843,7 +851,7 @@ S.n = async () => {
   }
   await toSummary('names');
   for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000], ['state', 300000]]) okPress(`folder "${folder}": ${b}`, await sp('names', b, ms));
-  onDisk('names');
+  onDisk('names'); pathList('after-report');
   pdfLetters();
   rErrors(`folder "${folder}"`);
   await closeApp('first');
