@@ -1,0 +1,35 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-4: project of the tester version opened in the new layout",
+  "package_commit": "767b4af4b0176a8d183b2e6199ff3d2ed462ea7f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "audit-cross.R",
+      "args": [],
+      "env": {},
+      "out": "out-cross",
+      "out_pattern": "\\.(txt|tsv)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [
+    "audit-layout-1228-base"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
