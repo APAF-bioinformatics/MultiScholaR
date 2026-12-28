@@ -4,6 +4,7 @@ source(testthat::test_path("aud-lnorm-common.R"), local = TRUE)
 test_that("AUD DIA with limpa: the 1 % question, the late steps, and the RUV files of an earlier normalisation in an odd folder", {
   skip_if_no_e2e_browser()
   a <- aud_open("AUDQ-limpa", "prot_dia_limpa", paste0("Odd [a-c] {x} it's ", Sys.getpid()))
+  a$route <- "DIA_LIMPA"
   d <- a$driver
   on.exit(e2e_stop_driver(d), add = TRUE)
   a$start()
