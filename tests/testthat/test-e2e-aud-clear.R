@@ -1,3 +1,13 @@
+e2e_read_until <- function(read, shows, timeout = 60000L) {
+  ready <- if (is.function(shows)) shows else function(value) any(grepl(shows, value, fixed = TRUE))
+  until <- Sys.time() + timeout / 1000
+  repeat {
+    value <- read()
+    if (isTRUE(ready(value)) || Sys.time() >= until) return(value)
+    Sys.sleep(0.25)
+  }
+}
+
 .auc_table <- function(driver, table_id) {
   rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
     "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
