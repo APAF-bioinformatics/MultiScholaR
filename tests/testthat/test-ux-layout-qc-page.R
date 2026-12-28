@@ -117,7 +117,16 @@ test_that("removing samples warns when a group would keep fewer than two, and on
 })
 
 test_that("a second Apply Filter is off with its reason before the press, and Revert brings it back", {
-    workflow <- module_ci_lipid_qc_workflow(module_ci_lipid_qc_object())
+    # a reactive bus, as the app's: the card after Revert comes from the undo's announcement
+    withr::local_options(shiny.suppressMissingContextError = TRUE)
+    object <- module_ci_lipid_qc_object()
+    workflow <- do.call(shiny::reactiveValues, base::list(config_list = base::list(qc = base::list(mode = "module-ci")),
+        tab_status = base::list(setup_import = "complete", design_matrix = "complete", quality_control = "pending",
+            normalization = "disabled")))
+    frame <- environment()
+    shiny::isolate(omicsTestOwner(object, "lipid_raw_data_s4", workflow = workflow, omic_type = "lipidomics", env = frame))
+    shiny::isolate(workflow$state_manager$saveState("lipid_intensity_filtered", object, workflow$config_list,
+        "the filtered object"))
     utils::capture.output(shiny::testServer(function(input, output, session) {
         session$userData$trigger <- shiny::reactiveVal(TRUE)
         context <- base::list(workflow_data = workflow, experiment_paths = base::list(), omic_type = "lipidomics",

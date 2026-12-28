@@ -65,7 +65,28 @@ qcScreensRunning <- function(driver, button, name) {
     expect_match(as.character(seen), "Running. Other buttons are paused", fixed = TRUE, info = name)
 }
 
-qcScreensJourney <- function(omic, short, prepare) {
+# "Finish anyway" closes its question at once: from that press until the result the Finalise tab must say Running,
+# never its idle card. The browser notes what it shows every 100 ms, also while R computes.
+qcScreensFinishAnyway <- function(driver, qc, short) {
+    e2e_wait_for_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = 120000L)
+    driver$run_js(sprintf("document.getElementById('%s').click()", qc("s4_finalize-finalize_qc")))
+    e2e_wait_for_input_id(driver, qc("s4_finalize-finalize_without_filter"), timeout = 120000L)
+    Sys.sleep(2)
+    driver$run_js(sprintf(paste0("(function() { var b = document.getElementById('%s'); var p = document.getElementById('%s')",
+        ".closest('.tab-pane'); window.omicSeen = []; var note = function() { var c = p.querySelector('[id$=-card]'); ",
+        "window.omicSeen.push(getComputedStyle(c, '::before').content.indexOf('Running') >= 0 ? 'running' : ",
+        "(c.innerText.indexOf('Quality control finished') >= 0 ? 'finished' : 'idle')); }; b.click(); note(); ",
+        "window.omicTimer = setInterval(note, 100); })()"), qc("s4_finalize-finalize_without_filter"),
+        qc("s4_finalize-finalize_qc")))
+    e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 180000L)
+    Sys.sleep(5)
+    seen <- as.character(unlist(driver$get_js("(function() { clearInterval(window.omicTimer); return window.omicSeen; })()")))
+    runs <- rle(seen)
+    qcScreensNote(paste0(short, "-finish-anyway"), paste(runs$values, runs$lengths, collapse = ", "))
+    expect_identical(runs$values, c("running", "finished"))
+}
+
+qcScreensJourney <- function(omic, short, prepare, finish_anyway = FALSE) {
     skip_if(!nzchar(qcScreensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
     dir.create(qcScreensDir(), showWarnings = FALSE, recursive = TRUE)
@@ -98,6 +119,11 @@ qcScreensJourney <- function(omic, short, prepare) {
         e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
         e2e_switch_workflow_tab(driver, omic, "qc", timeout = 120000L)
         e2e_wait_for_selector(driver, paste0(short, "-tab-qc"), timeout = 120000L)
+        if (finish_anyway) {
+            open("omic_qc_finalize")
+            qcScreensFinishAnyway(driver, qc, short)
+            return(invisible(NULL))
+        }
         filter <- if (omic == "transcriptomics") "trx_qc_filter" else "omic_qc_intensity"
         sub <- if (omic == "transcriptomics") "filter" else "intensity"
         open(filter)
@@ -159,4 +185,9 @@ test_that("transcriptomics: every state of the Quality control page", {
         e2e_wait_for_step_status(driver, "transcriptomics", "setup_import", "complete", timeout = 300000L)
         helpers$.e2e_trx_design(driver, design, 300000L)
     })
+})
+
+test_that("Finish anyway: Running stands from the press until the result", {
+    qcScreensJourney("lipidomics", "lipid",
+        qcScreensLane("lipidomics", "lipid_canonical", e2e_complete_lipid_design_from_manifest), finish_anyway = TRUE)
 })
