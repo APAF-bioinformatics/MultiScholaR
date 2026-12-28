@@ -431,21 +431,29 @@ test_that("a refusal met on the worker route stands in the step's bar", {
     })
 })
 
-test_that("after a rollup refused for want of Imputation the next line names Imputation", {
-    box <- qcprotAuditPage("DIA", c("raw_data_s4", "qvalue_filtered", "precursor_rollup"))
-    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
-        session$setInputs(`peptide_qc-peptide_filter_tabs` = "Precursor Rollup",
-            `protein_qc-protein_filter_tabs` = "IQ Protein Rollup", proteomics_tabs = "Protein QC")
-        tabset <- omicGuiProteomicsQc()$tabset_id[["DIA"]]
-        do.call(session$setInputs, stats::setNames(list("Protein QC"), tabset))
-        step <- list(ns = function(x) session$ns("protein_qc-rollup-"), userData = session$userData)
-        protQcSay("Error in IQ protein rollup: The Imputation step has not been applied.", session = step)
-        session$flushReact()
-        hand <- box$data$page_states$quality_control
-        line <- qcNextLine("DIA", hand)
-        expect_match(line$text, "Imputation", fixed = TRUE)
-        expect_false(grepl("again", line$text, fixed = TRUE))
-    })
+test_that("after a rollup refused for want of Imputation the next line keeps to the step list", {
+    saved <- vapply(protQcRouteSteps("DIA"), `[[`, "", "state")
+    before <- unname(saved[seq_len(match("peptide_qc-imputation", names(saved)) - 1L)])
+    line <- function(history, tab) {
+        box <- qcprotAuditPage("DIA", c("raw_data_s4", history))
+        out <- NULL
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+            tabset <- omicGuiProteomicsQc()$tabset_id[["DIA"]]
+            do.call(session$setInputs, stats::setNames(list(if (tab == "IQ Protein Rollup") "Protein QC" else
+                "Peptide QC"), tabset))
+            session$setInputs(`peptide_qc-peptide_filter_tabs` = tab, `protein_qc-protein_filter_tabs` = tab)
+            step <- list(ns = function(x) session$ns("protein_qc-rollup-"), userData = session$userData)
+            protQcSay("Error in IQ protein rollup: The Imputation step has not been applied.", session = step)
+            session$flushReact()
+            out <<- qcNextLine("DIA", box$data$page_states$quality_control)$text
+        })
+        out
+    }
+    expect_length(before, 6L)
+    lacking <- line(before, "IQ Protein Rollup")
+    expect_match(lacking, "Imputation", fixed = TRUE)
+    expect_false(grepl("again", lacking, fixed = TRUE))
+    expect_match(line(character(), "Q-Value Filter"), "Q-Value Filter", fixed = TRUE)
 })
 
 test_that("the DPC step is not called ready without an engine", {

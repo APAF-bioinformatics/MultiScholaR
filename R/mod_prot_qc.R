@@ -770,21 +770,11 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       facts <- protQcNextFacts(states(), steps, open_tabs(),
         ready_to_start = identical(status$design_matrix, "complete"), running = !is.null(busy()))
       refused <- Filter(\(step) identical(step$title, open_tabs()) && identical(said_of(step)$state, "refused"), steps)
-      if (length(refused) && is.null(busy())) {
+      # a rollup refused for want of Imputation is not to be pressed again: the line keeps to the step list
+      wants <- length(refused) && refused[[1L]]$key == "protein_qc-rollup" &&
+        !all_steps[["peptide_qc-imputation"]]$state %in% history()
+      if (length(refused) && !wants && is.null(busy())) {
         facts <- list(state = "refused", variant = "failed", button = refused[[1L]]$button, step = refused[[1L]]$title)
-      }
-      # A rollup refused for want of Imputation is not to be pressed again: the line names Imputation.
-      rollup <- steps[["protein_qc-rollup"]]
-      imputation <- steps[["peptide_qc-imputation"]]
-      if (!is.null(rollup) && is.null(busy()) && identical(said_of(rollup)$state, "refused") &&
-          !imputation$state %in% history()) {
-        facts <- if (identical(open_tabs(), imputation$title)) {
-          list(state = "ready", button = imputation$button, step = imputation$title)
-        } else {
-          # "done" sends the reader to the step after the one handed over
-          before <- steps[[match("peptide_qc-imputation", names(steps)) - 1L]]
-          list(state = "done", button = before$button, step = before$title)
-        }
       }
       setOmicPageState(workflow_data, "quality_control", facts)
     })
