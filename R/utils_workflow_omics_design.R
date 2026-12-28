@@ -523,9 +523,16 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
     if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
-        if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
-        if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
-        return(invisible(TRUE))
+        # The session holds the design by now: a file that cannot be written is said, not thrown.
+        return(invisible(tryCatch({
+            if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
+            if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
+            TRUE
+        }, error = function(error) {
+            notifyOmicsDesignNotWritten(error, "The design was imported into this session.",
+                "Import the folder again to update them.")
+            FALSE
+        })))
     }
     manifest <- file.path(from, "assay_manifest.txt")
     data <- if (file.exists(manifest)) {
@@ -1141,8 +1148,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$design_renames <- imported$design_renames %||% omicsDesignRenameRecord(imported$column_mapping)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
-    # What a loaded session filled in goes before the folder's own values are set.
-    endSessionFilledOptions(workflowData)
+    # A loaded session's control list goes before the folder's own is set.
+    dropSessionControlList(workflowData)
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
     if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.
