@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: the enrichment journey and the figure test after their own mistakes",
+  "label": "later-enrich r7, journey and figure test",
+  "package_commit": "8ab6531693e4fa99dd49a2813e375a560a4d66a7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-enrich-comparisons.R",
+    "test-ux-fix2-enrich-figure-names.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
