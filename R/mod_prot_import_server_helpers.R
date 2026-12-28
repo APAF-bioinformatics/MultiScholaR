@@ -395,6 +395,7 @@ registerProtImportObservers <- function(
 
     # G6-11: a DIA import publishes its tables with hard links; refused here, before anything is read or written.
     if (protImportNeedsHardLinks(format, input$dia_route, experimentPaths$source_dir)) {
+      localData$import_error <- PROT_IMPORT_NO_HARD_LINKS_TEXT
       showNotificationFn(PROT_IMPORT_NO_HARD_LINKS_TEXT, type = "error", duration = NULL)
       return(invisible(NULL))
     }
@@ -780,13 +781,16 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
   busy <- function() workflowDaBusyText(workflowSessionRunningStep(session))
   taxon_problem <- function() protImportTaxonProblem(input$taxon_id, input$mixed_species_fasta)
   psm <- function() !is.null(localData$psm_info) && identical(path(activeFormatReactive), "pd_tmt")
+  noLimpa <- function() identical(path(activeFormatReactive), "diann") && identical(input$dia_route, "DIA_LIMPA") &&
+    !requireNamespace("limpa", quietly = TRUE)
   process_reason <- function() {
     if (!is.null(busy())) return(busy())
-    missing <- c("a search results file", "a FASTA file")[!c(shiny::isTruthy(path(searchResultsPathReactive)),
+    missing <- c("the results file", "the FASTA file")[!c(shiny::isTruthy(path(searchResultsPathReactive)),
       shiny::isTruthy(path(fastaPathReactive)))]
     if (length(missing)) return(sprintf("Choose %s first.", paste(missing, collapse = " and ")))
     if (identical(input$format_override, "auto") && identical(path(activeFormatReactive), "unknown"))
       return(PROT_IMPORT_UNKNOWN_FORMAT_TEXT)
+    if (noLimpa()) return(protImportNoLimpaText(omicGuiConfig("proteomics")$import))
     if (psm()) return("This file lists peptide-spectrum matches: use 'Combine the matches and import' on this page.")
     if (!is.null(taxon_problem())) paste("Correct the Taxonomy ID:", taxon_problem())
   }
@@ -813,9 +817,23 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
     sprintf("%s protein groups in %s sample%s", format(log$n_proteins, big.mark = ","), log$n_runs,
       if (identical(as.numeric(log$n_runs), 1)) "" else "s")
   }
+  # What this import was made of, so that a later change can be named. The organism boxes are left out: the import
+  # fills them itself from the FASTA file.
+  settings <- function() {
+    list(files = list(path(searchResultsPathReactive), path(fastaPathReactive)), options = list(input$format_override,
+      isTRUE(input$sanitize_names), isTRUE(input$mixed_species_fasta), input$fragpipe_use_maxlfq,
+      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$spectronaut_quantity,
+      localData$uniprot_mapping_file, localData$uniparc_mapping_file, localData$config_file_path))
+  }
+  importedSettings <- shiny::reactiveVal(NULL)
+  shiny::observeEvent(workflowData$import_stamp, importedSettings(shiny::isolate(settings())))
+  changed <- function() imported() && !is.null(importedSettings()) && !identical(importedSettings(), settings())
+  shiny::observeEvent(path(searchResultsPathReactive), omicImportCloseFileHelp(session))
+  for (id in c("search_results_path", "fasta_file_path", "uniprot_mapping_path", "uniparc_mapping_path",
+    "config_file_path")) output[[id]] <- shiny::renderText("No file chosen yet")
   page <- shiny::reactive(list(
-    state = omicImportPageState(isTRUE(localData$processing), refused(), imported(), process_off()),
-    button = "Process Imported Data",
+    state = omicImportPageState(isTRUE(localData$processing), refused(), imported() && !changed(), process_off()),
+    changed = changed(), button = "Process Imported Data",
     done_text = if (!is.null(counted())) sprintf("Imported: %s.", counted())))
   registerOmicImportPage(output, workflowData, page)
   output$card_head <- shiny::renderUI({
@@ -823,6 +841,14 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
     if (state == "running") return(omicImportCardHead("Running: import. Please wait..."))
     if (state == "refused") return(omicImportCardHead("Not done", "The reason is below."))
     if (organismOpen()) return(omicImportCardHead("Import not finished"))
+    if (changed()) {
+      log <- workflowData$processing_log$setup_import
+      newFile <- !identical(importedSettings()$files, settings()$files)
+      return(omicImportCardHead("Out of date", if (newFile) {
+        sprintf(paste("Imported so far: %s (%s samples). The file you have just chosen is not imported yet. Press",
+          "Process Imported Data."), log$search_file, log$n_runs)
+      } else "The result below is of the earlier import."))
+    }
     if (state == "done") return(omicImportCardHead(paste(c("Import done", counted()), collapse = ": ")))
     omicImportCardHead("No result yet", "Choose your two files, then press Process Imported Data.")
   })

@@ -33,9 +33,9 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
   if (!is.null(dataTbl) && !is.null(dataFormat)) {
     success <- shiny::tags$div(
       class = "alert alert-success",
-      shiny::tags$strong("[OK] Data imported successfully!"),
+      shiny::tags$strong("Data imported successfully!"),
       shiny::tags$br(),
-      paste("Format:", dataFormat, "| Type:", dataType),
+      paste("Format:", protImportFormatWords(dataFormat), "| Type:", dataType),
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
     )
@@ -54,7 +54,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   summaryInfo <- setupImportLog
 
   listItems <- list(
-    shiny::tags$li(paste("Data format:", toupper(summaryInfo$detected_format))),
+    shiny::tags$li(paste("Data format:", protImportFormatWords(summaryInfo$detected_format))),
     shiny::tags$li(paste("Data type:", summaryInfo$data_type)),
     shiny::tags$li(paste("Total rows:", format(summaryInfo$n_rows, big.mark = ","))),
     shiny::tags$li(paste("Number of runs:", summaryInfo$n_runs)),
@@ -74,6 +74,10 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     paste("Organism:", summaryInfo$organism, "(taxon:", summaryInfo$taxon_id, ")")
   }
   listItems <- append(listItems, list(shiny::tags$li(organismLine)))
+  source <- if (!isTRUE(organismPending) && length(summaryInfo$organism_source) == 1L) {
+    switch(summaryInfo$organism_source, fasta = "taken from the FASTA file", user = "entered by you")
+  }
+  if (!is.null(source)) listItems <- append(listItems, list(shiny::tags$li(paste("Organism source:", source))))
   # KIT-345 (VAL-835; DRAFT): the organism is the unchecked default.
   if (!isTRUE(organismPending) && identical(summaryInfo$organism_source, "default") && isTRUE(as.numeric(summaryInfo$taxon_id) == 9606)) {
     listItems <- append(listItems, list(shiny::tags$li(
@@ -449,8 +453,8 @@ buildProtImportPsmCountsUi <- function(rollup) {
 
 #' "Which file do I need?" for the proteomics routes. DRAFT wording.
 #' @noRd
-protImportFileHelpUi <- function() {
-  omicImportFileHelpUi(
+protImportFileHelpUi <- function(id = NULL) {
+  omicImportFileHelpUi(id = id,
     paste("DIA-NN: choose the main report, report.parquet (DIA-NN 1.9 and later) or report.tsv, one row per precursor",
       "and run. Do not choose report.pg_matrix.tsv or report.pr_matrix.tsv."),
     paste("Proteome Discoverer TMT: export the Proteins table (one row per protein) with the columns 'Accession' and",
@@ -495,4 +499,20 @@ buildProtImportReadFactsUi <- function(workflowData) {
 #' @noRd
 protImportPsmCutoffProblem <- function(value) {
   if (!is.null(value)) omicNumberProblem(value, above = 0, at_most = 1)
+}
+
+#' Said when the limpa package is missing.
+#' @noRd
+protImportNoLimpaText <- function(import) {
+  label <- names(import$route_choice)[match(import$default_route, import$route_choice)]
+  sprintf(paste("The limpa route is not available in this installation (the limpa package is missing). Choose '%s', or",
+    "ask your administrator to install limpa."), label)
+}
+
+#' A detected format as words.
+#' @noRd
+protImportFormatWords <- function(format) {
+  words <- c(diann = "DIA-NN", spectronaut = "Spectronaut", fragpipe = "FragPipe", maxquant = "MaxQuant",
+    pd_tmt = "Proteome Discoverer TMT")
+  if (length(format) == 1L && format %in% names(words)) words[[format]] else toupper(format)
 }

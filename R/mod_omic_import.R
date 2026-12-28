@@ -116,10 +116,21 @@ completeOmicImport <- function(workflow_data, config, design_status = "open_if_d
 #' "Which file do I need?": open when the page is first shown.
 #' @param ... The sentences, one paragraph each.
 #' @noRd
-omicImportFileHelpUi <- function(...) {
-    shiny::tags$details(open = NA, class = "omic-import-help",
+omicImportFileHelpUi <- function(..., id = NULL) {
+    shiny::tags$details(open = NA, class = "omic-import-help", id = id,
         shiny::tags$summary("Which file do I need?"), lapply(list(...), shiny::tags$p))
 }
+
+#' Close "Which file do I need?" once a file is chosen; it stays on the page.
+#' @noRd
+omicImportCloseFileHelp <- function(session) {
+    shinyjs::runjs(sprintf("$('#%s').removeAttr('open');", session$ns("file_help")))
+}
+
+#' The bar's sentence for a finished import whose files or settings have been changed since.
+#' @noRd
+OMIC_IMPORT_CHANGED_TEXT <- paste("The files or settings chosen now are not imported yet. Changes take effect when you",
+    "press 'Process Imported Data' again.")
 
 #' The result card: its head, the panel's own status boxes and what was read from the imported file.
 #' @param ns The import module's namespace function.
@@ -166,11 +177,14 @@ omicImportPageState <- function(running, refused, imported, reason) {
 }
 
 #' The bar's word and sentence, and what the shell's next line reads.
-#' @param page Reactive: `list(state, done_text, button)`.
+#' @param page Reactive: `list(state, done_text, button, changed)`; `changed` marks an import that is out of date.
 #' @noRd
 registerOmicImportPage <- function(output, workflow_data, page) {
     output$bar_status <- shiny::renderUI({
         value <- page()
+        if (isTRUE(value$changed) && value$state != "refused") {
+            return(omicBarStatusUi("attention", OMIC_IMPORT_CHANGED_TEXT, "Out of date"))
+        }
         omicBarStatusUi(value$state, switch(value$state, running = "Other buttons are paused until it has finished.",
             refused = "The reason is below.", done = value$done_text, ready = "Nothing is imported yet.", NULL))
     })

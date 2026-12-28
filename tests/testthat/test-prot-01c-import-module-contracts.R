@@ -216,7 +216,7 @@ test_that("buildProtImportStatusUi reports processing and success states", {
   expect_match(successHtml, "\\[OK\\] Data imported successfully!")
   expect_match(successHtml, "Format: diann \\| Type: peptide")
   # KIT-385: the finished-import box names the next step; no other state does.
-  expect_match(successHtml, "the next step is the Design Matrix tab", fixed = TRUE)
+  expect_match(successHtml, "the next step is Design", fixed = TRUE)
   expect_false(grepl("Design Matrix", processingHtml, fixed = TRUE))
   expect_null(buildProtImportStatusUi(FALSE, NULL, NULL, NULL))
 })
@@ -239,7 +239,7 @@ test_that("buildProtImportDataSummaryUi renders summary fields and peptide row c
   )$html
 
   expect_match(summaryHtml, "Data Summary")
-  expect_match(summaryHtml, "Data format: DIANN")
+  expect_match(summaryHtml, "Data format: DIA-NN")
   expect_match(summaryHtml, "Total rows: 1,234")
   expect_match(summaryHtml, "Number of peptides: 678")
   expect_match(summaryHtml, "Organism: Homo sapiens \\(taxon: 9606 \\)")
