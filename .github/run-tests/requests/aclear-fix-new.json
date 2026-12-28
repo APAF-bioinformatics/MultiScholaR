@@ -1,0 +1,24 @@
+{
+  "requested_by": "Design page assign clear repair",
+  "label": "aclear-fix-new",
+  "package_commit": "7c9884ab14a499dbee3de236af2ce543fce0a805",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-assign-clear.R",
+    "test-e2e-ux-fix2-keep-choices.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

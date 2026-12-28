@@ -1,0 +1,23 @@
+{
+  "requested_by": "Design page assign clear repair",
+  "label": "aclear-fix-smoke",
+  "package_commit": "23023f2559c4d3ab3510164c80de04aa5a523451",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-assign-n1.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
