@@ -127,9 +127,12 @@ appAccessibilityCss <- function() {
   body:not(.dark-mode) .stepper-step.step-current .stepper-label { color: #1f6fa8; }
   body:not(.dark-mode) .stepper-step.step-pending .stepper-label { color: #5f6b76; }
   .shiny-notification-close { min-width: 24px; min-height: 24px; text-align: center; }
-  /* Passing messages: solid in both themes; their place and number are set by the page script (placeMessages). */
-  .shiny-notification { opacity: 1; }
-  #shiny-notification-panel { overflow-y: auto; }
+  /* Messages: solid in both themes, errors above warnings above the rest; the page script places the panel
+     (placeMessages). */
+  .shiny-notification { opacity: 1; flex: 0 0 auto; }
+  #shiny-notification-panel { display: flex; flex-direction: column; overflow-y: auto; }
+  .shiny-notification-warning { order: -1; }
+  .shiny-notification-error { order: -2; }
   @media (prefers-reduced-motion: reduce) { .stepper-circle.current { animation: none !important; } }
   .msr-visually-hidden {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -235,24 +238,15 @@ appAccessibilityScript <- function() {
       });
     }
 
-    // At most two plain passing messages at once, below the header and never over a page's action bar. Errors,
-    // warnings and messages that stay until closed are never held back; a tall stack scrolls.
+    // Where the messages stand: below the header and never over a page's action bar; a tall stack scrolls. No message
+    // is ever hidden or delayed.
     function placeMessages() {
       var panel = document.getElementById('shiny-notification-panel');
       if (!panel) return;
-      var plain = Array.from(panel.querySelectorAll('.shiny-notification')).filter(function(note) {
-        return !note.classList.contains('shiny-notification-error') &&
-          !note.classList.contains('shiny-notification-warning') &&
-          !!(window.jQuery && window.jQuery(note).data('removalCallback'));
-      });
-      plain.forEach(function(note, i) {
-        var held = i < plain.length - 2;
-        if (note.hidden !== held) note.hidden = held;
-      });
       var header = document.querySelector('.main-header');
       var top = Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 4;
       var height = window.innerHeight, bottom = 0, room = height - top;
-      var bar = Array.from(document.querySelectorAll('.omic-bar')).filter(function(x) { return x.offsetParent !== null; })[0];
+      var bar = Array.from(document.querySelectorAll('.omic-bar')).filter(function(x) { return x.getClientRects().length > 0; })[0];
       if (bar) {
         var box = bar.getBoundingClientRect();
         if (box.bottom > top && box.top < height) {
