@@ -617,7 +617,7 @@ omicDaPluginLayout <- function(da) {
         list(plugin = da$plugins[["archive"]]),
         node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
-        node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
+        node("helpText", "Load this project's latest session, a session file ending .msdia.tar, or an .rds session of an earlier version."), node("br")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(

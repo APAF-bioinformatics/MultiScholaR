@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Internal texts replaced by sentences that say what happened and what to do: a search-results file that is not a table (also a PDF or Excel file under a text ending), a MaxQuant file without intensity columns, repeated peptide rows, a copy with required files missing, data that changed while differential results were written, and the note under Load session.
 * DRAFT WORDING FOR THE OWNER. Proteomics: a cut, changed or wrong session file or peptide checkpoint is refused as not being a complete MultiScholaR file (it was blamed on the disk, or answered with internal text), and nothing of it stays in the project.
 * DRAFT WORDING FOR THE OWNER. Save Heatmap, every omic: says "saved" only for files it wrote and names the full folder; a failed save names the files not written; without a heat map it says so (and a comparison without a heat map no longer saves the one drawn before). Lipidomics and metabolomics: Copy to Publication Directory includes the saved heat map, also one saved by an earlier version.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.

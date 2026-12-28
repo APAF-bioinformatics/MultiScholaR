@@ -874,7 +874,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             optional <- failures[!isRequired]
         }
         if (length(required) > 0L) {
-            stop(sprintf("Required publication artifacts missing: %s",
+            stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
+                "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
                 paste(vapply(required, function(failure) failure$display_name, character(1)), collapse = ", ")))
         }
         # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).

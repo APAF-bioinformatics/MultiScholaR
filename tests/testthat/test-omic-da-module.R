@@ -406,7 +406,7 @@ omicDaW1FrozenUi <- list(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix",
-            "Load the latest session, a portable native DIA archive, or a historical RDS session."),
+            "Load this project's latest session, a session file ending .msdia.tar, or an .rds session of an earlier version."),
         choices = list(
             `differential_expression-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `differential_expression-heatmap_cluster_method` = c(

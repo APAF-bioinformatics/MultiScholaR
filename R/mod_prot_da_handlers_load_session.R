@@ -370,7 +370,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           notifyProtDesignEarlierTransform(manager)
           if (!is.null(manager$.context$snapshot$da_results)) {
             results <- resolveDIAStateValue(manager$.context, manager$.context$snapshot$da_results)
-            if (!isDIAResultManifest(results)) stop("Native DA result metadata is invalid")
+            if (!isDIAResultManifest(results)) stop("The differential results in this session file are not complete. Choose another saved session file.")
             current_components <- readDIAStateMetadata(manager)$data$components
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],

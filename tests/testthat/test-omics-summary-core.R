@@ -368,8 +368,8 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
         copyFn = copy)
-    expect_identical(out$error, "Required publication artifacts missing: Design Matrix")
-    expect_identical(notes$shown, "[error 10] Copy error: Required publication artifacts missing: Design Matrix")
+    expect_identical(out$error, "The copy is incomplete: Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.")
+    expect_identical(notes$shown, "[error 10] Copy error: The copy is incomplete: Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.")
     failures <- list(list(display_name = "Heatmaps"))
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
