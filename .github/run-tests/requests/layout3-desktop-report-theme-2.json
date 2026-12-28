@@ -1,0 +1,41 @@
+{
+  "requested_by": "lane G desktop (subagent)",
+  "label": "P-7 report a problem + D5 theme at first start",
+  "package_commit": "e3aac92c4c0c1256ef02aab6226b323c247d7026",
+  "base_commit": "6e9ce4ca2e5f9d189862feab65b5d8c2846addc1",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-report-problem-theme.R",
+    "test-integration-enrichment.R",
+    "test-integration-gui.R",
+    "test-kit240-integration-default.R",
+    "test-kit342-app-shell.R",
+    "test-kit344-plot-display.R",
+    "test-kit351-save-design-session.R",
+    "test-kit352-kegg-release.R",
+    "test-kit373-setup-busy.R",
+    "test-kit381-chooser-newdir.R",
+    "test-page-frame-browser.R",
+    "test-perf-107.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-ux-fix2-shell-colours.R",
+    "test-ux-fix2-shell.R",
+    "test-ux-fix-export-audit2.R",
+    "test-ux-layout-home.R",
+    "test-ux-layout-tables.R",
+    "test-workflow-ui-shared.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
