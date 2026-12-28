@@ -207,6 +207,17 @@ getProteinsHeatMap <- function(
   ))
 }
 
+#' Whether a saved file ends as a complete one of its kind does.
+#' @noRd
+savedFileEndsWith <- function(path, marker) {
+  tail <- min(file.size(path), 32)
+  if (!isTRUE(tail > 0)) return(FALSE)
+  connection <- file(path, "rb")
+  on.exit(close(connection))
+  seek(connection, file.size(path) - tail)
+  length(grepRaw(marker, readBin(connection, "raw", tail), fixed = TRUE)) > 0L
+}
+
 # ----------------------------------------------------------------------------
 # save_heatmap_products
 # ----------------------------------------------------------------------------
@@ -241,18 +252,22 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
   failed <- character()
   # One file: listed as written only when its writer finished and left a file, so that a caller never reports a file of
   # an earlier save, or none, as saved.
-  save_one <- function(suffix, write) {
+  # A full disk can cut a file without any error: each file is also checked for its own end, and a cut one is removed.
+  save_one <- function(suffix, write, whole) {
     path <- file.path(target_dir, paste0(file_prefix, suffix))
+    before <- file.info(path)[, c("size", "mtime")]
     done <- tryCatch(
       {
         write(path)
-        isTRUE(file.size(path) > 0)
+        isTRUE(file.size(path) > 0) && isTRUE(whole(path))
       },
       error = function(e) {
         logger::log_error(logger::skip_formatter(sprintf("   Error saving %s: %s", basename(path), conditionMessage(e))))
         FALSE
       }
     )
+    # What this attempt left unfinished goes; a file of an earlier save that it did not touch stays.
+    if (!done && file.exists(path) && !identical(file.info(path)[, c("size", "mtime")], before)) unlink(path)
     if (done) written <<- c(written, path) else failed <<- c(failed, path)
     logger::log_info(sprintf("   %s: %s", if (done) "Saved" else "Not saved", basename(path)))
   }
@@ -261,11 +276,11 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
   save_one("_heatmap.png", function(path) {
     grDevices::png(path, width = 10, height = 8, units = "in", res = 300)
     tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
-  })
+  }, function(path) savedFileEndsWith(path, "IEND"))
   save_one("_heatmap.pdf", function(path) {
     openFigurePdf(path, width = 10, height = 8)
     tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
-  })
+  }, function(path) savedFileEndsWith(path, "%%EOF"))
 
   # 3. Save Methods Markdown
   save_one("_heatmap_methods.md", function(path) {
@@ -291,7 +306,7 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
     }
 
     writeLines(c(md_lines, "", sprintf("Generated on: %s", Sys.time())), path)
-  })
+  }, function(path) grepl("^Generated on: ", utils::tail(readLines(path, warn = FALSE), 1L)) && savedFileEndsWith(path, "\n"))
 
   # 4. Save Cluster CSV
   if (!is.null(row_clusters)) {
@@ -302,7 +317,7 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
         stringsAsFactors = FALSE
       )
       utils::write.csv(cluster_df, path, row.names = FALSE)
-    })
+    }, function(path) length(readLines(path, warn = FALSE)) == length(row_clusters) + 1L && savedFileEndsWith(path, "\n"))
   } else {
     logger::log_info("   No cluster information to save.")
   }

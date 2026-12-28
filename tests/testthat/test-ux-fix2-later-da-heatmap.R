@@ -103,3 +103,29 @@ test_that("Copy takes a heat map saved with Save Heatmap, also one an earlier ve
             info = omic)
     }
 })
+
+test_that("a picture cut by a full disk is named as not written and does not stay, in every omic", {
+    skip_if_not_installed("ComplexHeatmap")
+    real <- grDevices::dev.off
+    for (prefix in ldaPrefixes) {
+        graphs <- withr::local_tempdir()
+        folder <- file.path(graphs, "Heatmap")
+        # As on a nearly full disk: the device closes without an error and only the first half of the file is there.
+        testthat::local_mocked_bindings(dev.off = function(which = grDevices::dev.cur()) {
+            out <- real(which)
+            for (file in list.files(folder, "[.](png|pdf)$", full.names = TRUE)) {
+                writeBin(readBin(file, "raw", file.size(file) %/% 2), file)
+            }
+            out
+        }, .package = "grDevices")
+        seen <- ldaNotes()
+        saveOmicDaHeatmap(ldaInput, list(current_heatmap_plot = ldaMap()), list(publication_graphs_dir = graphs),
+            ldaDa(prefix))
+        note <- paste(seen$notes, collapse = " ")
+        expect_match(note, "was not saved completely", fixed = TRUE, info = prefix)
+        expect_match(note, paste0(prefix, "B_vs_A_heatmap.png"), fixed = TRUE, info = prefix)
+        expect_match(note, paste0(prefix, "B_vs_A_heatmap.pdf"), fixed = TRUE, info = prefix)
+        expect_identical(list.files(folder, "[.](png|pdf)$"), character(), info = prefix)
+        expect_true(length(list.files(folder, "_methods[.]md$")) == 1L, info = prefix)
+    }
+})
