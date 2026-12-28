@@ -215,6 +215,10 @@ test_that("a clusterProfiler table without a significant term is still named whe
 
 # A later run that the loaded session does not have writes tables under the same names: they are not this analysis's.
 test_that("a table of another run under the same name is not taken as the analysis's table", {
+    # the class is enrichit's; new() does not find it until that namespace is loaded
+    testthat::skip_if_not_installed("enrichit")
+    loadNamespace("enrichit")
+
     stored <- data.frame(term_id = c("GO:1", "GO:2"), p_value = c(1e-04, 0.02))
     term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.5,
         p.adjust = 0.5, qvalue = 0.5, geneID = "A", Count = 1L, row.names = "GO:1")
