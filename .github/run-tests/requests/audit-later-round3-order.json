@@ -1,0 +1,34 @@
+{
+  "requested_by": "audit: formula after run, save and export in each order, synthetic data",
+  "label": "audit-later-round3-order",
+  "package_commit": "88edb8e3efd3e5a85d0d21f53cd05fef38285057",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-auj-p1.R",
+    "test-audit-auj-p2.R",
+    "test-audit-auj-p3.R",
+    "test-audit-auj-p4.R",
+    "test-audit-auj-p5.R",
+    "test-audit-auj-l1.R",
+    "test-audit-auj-l2.R",
+    "test-audit-auj-l3.R",
+    "test-audit-round3-fields.R",
+    "test-audit-later-whole-probe.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
