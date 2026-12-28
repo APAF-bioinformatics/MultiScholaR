@@ -63,7 +63,7 @@ test_that("proteomics says the same before the normalisation", {
     for (route in c("DIA", "DIA_LIMPA")) {
         manager <- new.env()
         manager$workflow_type <- route
-        expect_error(diaCorrelationSource(manager, list()), omicNormNotNormalisedText("Run Normalization & RUV"),
+        expect_error(diaCorrelationSource(manager, list()), omicNormNotNormalisedText("Run Normalisation & RUV"),
             fixed = TRUE)
     }
 })

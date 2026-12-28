@@ -891,7 +891,7 @@ omicsRuvFailedSummaryText <- function() {
 #' @noRd
 omicNormNextStepText <- function(omic_type, filtered, method = NULL, size = NULL) {
     if (identical(omic_type, "transcriptomics")) {
-        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential abundance tab.")
+        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.")
     }
     if (isTRUE(filtered)) return("Step 2 of 2 done. Next: open the differential analysis tab.")
     method <- switch(as.character(method %||% ""), cyclicloess = "Cyclic Loess", quantile = "Quantile", method)

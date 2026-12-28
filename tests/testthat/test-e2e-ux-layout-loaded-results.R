@@ -90,7 +90,7 @@ test_that("results brought back by a session are the finished step: Copy and Rep
       for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       loaded <- isTRUE(second$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
-        "function(n){return /Session loaded|Next: press|Load error|Error loading/.test(n.textContent||'');})")))
+        "function(n){return /Session (of [^\\n]*?)?loaded|Next: (press|open)|Load error|Error loading/.test(n.textContent||'');})")))
     }
     expect_true(loaded)
     e2e_wait_for_idle(second, timeout = 600000L)
