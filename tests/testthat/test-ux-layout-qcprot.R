@@ -63,8 +63,9 @@ test_that("the step list and the next line name the same step after each step of
                     expect_identical(qcNextLine(route, hand)$page, "normalization", info = route)
                 }
                 running <- protQcNextFacts(states, steps, now, running = TRUE)
-                expect_identical(qcNextLine(route, running)$bar, qcNextLine(route, running)$bar)
                 expect_identical(running$state, "running")
+                # the shell's strict check: no state of the page leaves the line empty
+                for (handed in list(hand, running)) expect_true(nzchar(qcNextLine(route, handed)$text), info = route)
             }
         }
         opened <- protQcNextFacts(protQcStepStates(steps, character(), needed = needed), steps, NULL,
