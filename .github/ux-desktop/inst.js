@@ -1449,12 +1449,14 @@ S.y = async () => {
   let r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir });
   check('install.sh with too little room: refused, nothing left', r.status !== 0 && !what(dir).length, { status: r.status, err: r.err, left: top(dir) }); run('sudo', ['umount', dir]);
   // enough at the start, then another program fills the disk
-  dir = path.join(L.WORK, 'filling'); mount(dir, mb * 2 + 1500);
+  const need = Number((/needs ([\d.]+) GB/.exec(r.err) || [])[1] || 2.1) * 1024 + 130; // just enough for the check at the start
+  dir = path.join(L.WORK, 'filling'); mount(dir, Math.round(need));
   const filler = () => spawn('bash', ['-c', `while [ ! -d ${dir}/multischolar/*.partial/app ]; do sleep 0.05; done; dd if=/dev/zero of=${dir}/fill bs=1M`], { stdio: 'ignore' });
   let f = filler(); r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); f.kill();
   check('install.sh while the disk fills up: one message, nothing half-installed', r.status !== 0 && !what(dir).length && r.err.split('\n').length <= 4, { status: r.status, err: r.err, left: top(dir) });
   fs.rmSync(path.join(dir, 'fill'), { force: true });
   r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); check('install.sh after room was made', r.status === 0, { status: r.status, err: r.err });
+  run('sudo', ['mount', '-o', `remount,size=${mb + Math.round(need)}m`, dir]);
   const was = what(dir).join('\n'); f = filler(); r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); f.kill();
   check('install.sh over an earlier copy while the disk fills up: the earlier copy is as it was', r.status !== 0 && what(dir).join('\n') === was, { status: r.status, err: r.err, left: top(dir) });
   run('sudo', ['umount', dir]); fs.rmSync(from, { recursive: true, force: true });
