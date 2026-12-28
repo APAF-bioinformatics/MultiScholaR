@@ -4142,7 +4142,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     # KIT-119 (2), A107-06: every run records its inputs' identities beside the outcomes every step has (it recorded
     # `rows` and `columns` only); the organism filter's outcomes are still absent from an unfiltered run.
     expect_identical(names(r3$step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256",
-        "enrichment_fasta_gene_names")) # VAL-1204
+        "enrichment_lists_without_terms", "enrichment_lists_no_proteins", "enrichment_fasta_gene_names")) # VAL-1204, G3-39
     expect_identical(r3$d6, omicEnrichW113Frozen$gprofiler)
 })
 

@@ -1303,6 +1303,13 @@ trxWriteSummaryText <- function(summary, dataset, path) {
 #' (design `none`, or k of 0; KIT-129), the TMM logCPM it read, in the same layout.
 #' @noRd
 trxWriteIntegrationExport <- function(manager, parameters, path) {
+    invisible(withWorkflowLineTables(manager, function() trxWriteIntegrationExportRead(manager, path)) %||%
+        abortIntegrationInput("the tables behind this one are no longer open in this session: run the normalisation again"))
+}
+
+#' `trxWriteIntegrationExport`, over the tables of the head's line.
+#' @noRd
+trxWriteIntegrationExportRead <- function(manager, path) {
     state <- trxIntegrationRuvState(manager)
     if (!is.null(state) && !state$applied) {
         # KIT-312: the supplied controls the RUVs step removed are not in the file
@@ -1346,7 +1353,7 @@ trxRuviiiExportRestoredValues <- function(manager, export, newY) {
 #' @noRd
 trxIntegrationRuvState <- function(manager) {
     lineage <- protIntegrationInputLineage(manager, until = "trx_ruvs")
-    if (!"trx_ruvs" %in% names(lineage) || is.null(lineage$trx_ruvs)) return(NULL)
+    if (!"trx_ruvs" %in% names(lineage) || is.null(lineage$trx_ruvs) || workflowNewerTable(manager, "trx_ruvs")) return(NULL)
     reference <- getWorkflowStateReference(manager, "trx_ruvs")
     ruvs <- trxStateRuvs(manager, reference)
     list(reference = reference, record = lineage$trx_ruvs, ruvs = ruvs,
@@ -1431,6 +1438,12 @@ trxIntegrationInputDifferential <- function(manager, source) {
 #' @return `list(manifest, samples, matrix, features)`, or NULL when the head's lineage has no RUVs state.
 #' @noRd
 trxIntegrationInputSource <- function(manager) {
+    withWorkflowLineTables(manager, function() trxIntegrationInputRead(manager))
+}
+
+#' `trxIntegrationInputSource`, over the tables of the head's line.
+#' @noRd
+trxIntegrationInputRead <- function(manager) {
     state <- trxIntegrationRuvState(manager)
     if (is.null(state)) return(NULL)
     reference <- state$reference
@@ -1540,7 +1553,14 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' KIT-344 (T23): the table shows the gene id and one name column (DisplaySymbol, not GeneName as well) and the adjusted p-value, with readable labels.
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
-    entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
+    # The results are read by what was tested: after the comparisons are edited on the design, the entry of today's design
+    # can differ in its expression while the name is the same, or be only the name.
+    results <- da_results_list$contrasts_results[[selected_assay]]$results
+    if (!selected_contrast %in% names(results)) {
+        same <- names(results)[sub("=.*$", "", names(results)) == sub("=.*$", "", selected_contrast)]
+        if (length(same)) selected_contrast <- same[[1L]]
+    }
+    entry <- results[[selected_contrast]]
     # KIT-407 (R-02): the rank test has no per-gene model to draw; the interactive volcano is refused with a plain notice
     # (the page action shows the message). A model with no residual degree of freedom has no test either (KIT-331): nothing.
     if (!is.null(entry) && is.null(entry$qlf) && !is.null(entry$top_table$W) && any(!is.na(entry$top_table$PValue))) {

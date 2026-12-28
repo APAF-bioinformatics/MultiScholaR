@@ -884,6 +884,10 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         normData$ruv_diagnostics <- state
         requestOmicNormRuvDiagnostics("after", route, workflowData, normData, addLog)
     }, ignoreInit = TRUE)
+    # An Undo takes the run's states out of the line: what was computed for them leaves the page, as after a Reset.
+    shiny::observeEvent(workflowData$analysis_undone, {
+        refreshOmicNormRuvDiagnostics(workflowData, normData, config)
+    }, ignoreInit = TRUE)
     shiny::observeEvent(input$ruv_diag_compute, {
         stage <- ruvDiagnosticsComputeStage(normData, route$runner())
         if (is.null(stage)) return(invisible(NULL))
