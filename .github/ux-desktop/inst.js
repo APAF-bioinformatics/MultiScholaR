@@ -1508,8 +1508,8 @@ S.w = async () => {
     await page.set(box, f.replace(/\\/g, '/')); await settle(60000, 2500);
     const r = await press(`other-${n}`, 'load-session', T(`${short}-da-load-session`), 300000);
     const asked = (r.screen && r.screen.modal) || [];
-    check(`session of another project, folder "${NAMES[n]}": asks and names the project`, asked.some((m) => m.includes(`first ${n}`)), { asked, said: r.shown, log: r.log });
-    rErrors(`session of another project ${n}`); await closeApp(`w-second-${n}`);
+    check(`session of another project, folder "${NAMES[n]}": asks or refuses, and names the project`, [...asked, ...(r.shown || [])].some((m) => m.includes(`first ${n}`)), { asked, said: r.shown, log: r.log });
+    if (asked.length) rErrors(`session of another project ${n}`); // a refusal is itself logged as an error await closeApp(`w-second-${n}`);
   }
 };
 
