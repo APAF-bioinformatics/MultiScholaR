@@ -751,10 +751,12 @@ reportBatchFormula <- function(formula, declared) {
 #' @noRd
 reportRuvProteinCountText <- function(declared, count, da_present = TRUE, tested = NA) {
     # The count for the differential analysis is the number tested. With factors in the model the table after RUV is not
-    # the tested one, so without that number nothing is said.
+    # the tested one, so without that number no count is given.
     if (da_present) {
         if (!is.na(tested)) count <- tested
-        else if (!is.null(declared) && reportRuvFactorsInModel(declared)) return("")
+        else if (!is.null(declared) && reportRuvFactorsInModel(declared)) {
+            return(" The uncorrected values were tested, with the factors in the model.")
+        }
     }
     remained <- paste0(reportCounted(count, "protein"), " remained")
     for_da <- if (da_present) " for differential abundance analysis." else "."

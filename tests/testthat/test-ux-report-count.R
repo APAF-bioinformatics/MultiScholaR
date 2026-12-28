@@ -72,6 +72,10 @@ test_that("plain run, Reset with one protein fewer, unpublished filter and Undo 
     rcFinish(fixture, norm)
     first <- rcHead(fixture)
     expect_identical(grep("Final|RUV", rcWritten(fixture, "plain run"), value = TRUE), rcFinal(fixture))
+    # another omic's owner: the file states no protein count, whatever its states are named
+    fixture$manager$setWorkflowType("TRANSCRIPTOMICS")
+    expect_false(any(grepl("Final proteins", rcWritten(fixture, "another omic"))))
+    fixture$manager$setWorkflowType("LFQ")
 
     rcFewer(fixture, norm)
     kit225Click(fixture, norm, "skip")

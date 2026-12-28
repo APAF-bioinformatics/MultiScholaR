@@ -23,9 +23,6 @@ test_that("a proteomics export after Skip states that the filter was skipped", {
 # session's number. `threshold` is the slider at the export.
 skipTextExport <- function(fixture, nd, threshold) {
     source_dir <- withr::local_tempdir()
-    testthat::local_mocked_bindings(withProgress = function(message = NULL, value = NULL, expr) expr,
-        incProgress = function(...) invisible(NULL), showNotification = function(...) invisible(NULL),
-        removeNotification = function(...) invisible(NULL), .package = "shiny")
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(exportOmicNormSession(kit254Input(threshold = threshold), fixture$workflow,
         list(source_dir = source_dir), "skip text", nd, function(...) invisible(NULL), fixture$config)))
@@ -37,6 +34,7 @@ skipTextExport <- function(fixture, nd, threshold) {
 for (class in c("lipid", "metab")) {
     test_that(sprintf("%s: the export states a skip, an applied 0 and a filter applied after a skip", class), {
         skip_if_not(workflowOwnerCapable())
+        kit254Notes() # shiny's notices and progress outside a session
         fixture <- kit254Fixture(withr::local_tempdir(), class)
         kit254Defer(fixture)
         nd <- omicNormReactiveState()
