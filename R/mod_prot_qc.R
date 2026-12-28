@@ -581,7 +581,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         # today's text is drawn although "Details" is closed: with the worker the step is over only once it is on the page
         if (step$state %in% history()) {
           tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
-            error = function(e) shiny::invalidateLater(500, session))
+            error = function(e) NULL)
         }
         # the button's own words already say there is nothing to undo: the sentence is left to screen readers
         shinyjs::toggleClass(id = full(paste0(step$undo, "_why")), class = "sr-only",
