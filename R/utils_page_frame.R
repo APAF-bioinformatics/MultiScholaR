@@ -317,6 +317,8 @@ omicNextStepTexts <- function() {
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
         differential.ready.outdated = say("Next: press {button} again: the results are out of date."),
+        differential.not_ready.outdated = say(
+            "Next: the results are out of date. Read beside {button} why it cannot be used yet."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
@@ -504,6 +506,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
+    if (key == "differential.not_ready" && identical(variant, "outdated") && isFALSE(facts$normalised)) variant <- "run"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
     paste(c(key, variant), collapse = ".")

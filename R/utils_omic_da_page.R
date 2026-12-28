@@ -114,6 +114,20 @@ omicDaPageState <- function(tab, workflowData, reason) {
     if (!is.null(reason)) "not_ready" else "ready"
 }
 
+#' What the page says it is in: `omicDaPageState()`, and for results of earlier data `variant = "outdated"`, with
+#' `ready` only where Run can be pressed (`reason` is NULL).
+#' @return `list(state, variant)`, without `variant` when there is none.
+#' @noRd
+omicDaShownState <- function(tab, workflowData, reason) {
+    state <- omicDaPageState(tab, workflowData, reason)
+    if (state == "unsaved") return(list(state = "refused", variant = "unsaved"))
+    # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
+    if (state %in% c("done", "ready", "not_ready") && omicDaOutdated(workflowData)) {
+        return(list(state = if (is.null(reason)) "ready" else "not_ready", variant = "outdated"))
+    }
+    list(state = state)
+}
+
 #' Why differential results are out of date, for the card and the load message.
 #' @noRd
 omicDaOutdatedReason <- function() {
@@ -238,11 +252,7 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
     page <- shiny::reactive({
         reason <- tryCatch(omicDaReasonWords(omicDaRunReason(session, tab, workflowData, da, binding, input)),
             shiny.silent.error = function(condition) NULL, error = function(condition) conditionMessage(condition))
-        state <- omicDaPageState(tab, workflowData, reason)
-        # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
-        outdated <- state %in% c("done", "ready") && omicDaOutdated(workflowData)
-        c(if (state == "unsaved") list(state = "refused", variant = "unsaved") else
-            if (outdated) list(state = "ready", variant = "outdated") else list(state = state),
+        c(omicDaShownState(tab, workflowData, reason),
             list(button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name)))
     })
     key <- if (is.null(binding)) "differential_expression" else "differential_analysis"

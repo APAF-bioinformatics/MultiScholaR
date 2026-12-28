@@ -121,3 +121,27 @@ test_that("the card of results of earlier data names the press only when Run can
             "Out of date: results of the earlier run\n2 contrast(s)")
     })
 })
+
+test_that("shown results of earlier data ask for the press only where Run can be pressed", {
+    local_mocked_bindings(workflowDaResultStatus = function(manager) "stale")
+    bus <- shiny::reactiveValues()
+    tab <- withDaRunState(shiny::reactiveValues(analysis_complete = TRUE, da_results_list = list(
+        significant_counts = list(a = list(up = 1L, down = 2L)))))
+    da <- omicGuiConfig("lipidomics")$da
+    facts <- list(tab_status = as.list(c(setup_import = "complete", design_matrix = "complete",
+        quality_control = "complete", normalization = "complete", differential_analysis = "complete",
+        session_summary = "disabled")), ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE,
+        normalised = TRUE, no_samples = FALSE, comparisons = 1L, outdated = "differential_analysis",
+        page = "differential_analysis", button = omicDaRunLabel(da))
+    shiny::isolate({
+        shown <- omicDaShownState(tab, bus, NULL)
+        expect_identical(shown, list(state = "ready", variant = "outdated"))
+        expect_identical(omicNextStep("lipidomics", NULL, c(facts, shown))$text,
+            paste0("Next: press ", omicDaRunLabel(da), " again: the results are out of date."))
+        blocked <- omicDaShownState(tab, bus, "A threshold box is empty.")
+        expect_identical(blocked, list(state = "not_ready", variant = "outdated"))
+        expect_identical(omicNextStep("lipidomics", NULL, c(facts, blocked))$text, paste0(
+            "Next: the results are out of date. Read beside ", omicDaRunLabel(da), " why it cannot be used yet."))
+        expect_no_match(omicDaCardText(blocked$state, tab, bus, da, list())$settings, "Press", fixed = TRUE)
+    })
+})
