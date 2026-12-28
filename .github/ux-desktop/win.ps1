@@ -26,6 +26,22 @@ public static class W {
   [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);
   [DllImport("ntdll.dll")] public static extern int NtQueryInformationProcess(IntPtr h, int c, ref uint v, int n, IntPtr r);
   [DllImport("ntdll.dll")] public static extern int NtSetInformationProcess(IntPtr h, int c, ref uint v, int n);
+  [StructLayout(LayoutKind.Sequential)] public struct PBI { public IntPtr A, Peb, B, C, D, E; }
+  [DllImport("ntdll.dll", EntryPoint="NtQueryInformationProcess")] public static extern int Basic(IntPtr h, int c, ref PBI v, int n, IntPtr r);
+  [DllImport("kernel32.dll")] public static extern bool ReadProcessMemory(IntPtr h, IntPtr a, out IntPtr v, IntPtr n, IntPtr r);
+  [DllImport("kernel32.dll")] public static extern bool DuplicateHandle(IntPtr p, IntPtr h, IntPtr q, out IntPtr o, uint a, bool i, uint f);
+  [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
+  [DllImport("kernel32.dll")] public static extern uint GetFileType(IntPtr h);
+  public static string Std(IntPtr h) { // what the input, output and error channel of a program are: from its start parameters
+    var b = new PBI(); if (Basic(h, 0, ref b, Marshal.SizeOf(typeof(PBI)), IntPtr.Zero) != 0) return "not read";
+    IntPtr par; if (!ReadProcessMemory(h, b.Peb + 0x20, out par, (IntPtr)8, IntPtr.Zero)) return "not read";
+    var o = new List<string>(); string[] n = { "stdin", "stdout", "stderr" };
+    for (int i = 0; i < 3; i++) { IntPtr s, d; string t;
+      if (!ReadProcessMemory(h, par + 0x20 + 8 * i, out s, (IntPtr)8, IntPtr.Zero)) t = "not read";
+      else if (s == IntPtr.Zero) t = "none"; else if (!DuplicateHandle(h, s, GetCurrentProcess(), out d, 0, false, 2)) t = "invalid";
+      else { uint f = GetFileType(d); t = f == 1 ? "file" : f == 2 ? "character device" : f == 3 ? "PIPE" : "unknown " + f; }
+      o.Add(n[i] + "=" + t); }
+    return String.Join(" ", o); }
   [DllImport("kernel32.dll", SetLastError=true)] public static extern IntPtr CreateRemoteThread(IntPtr h, IntPtr a, UIntPtr s, IntPtr start, IntPtr p, uint f, IntPtr id);
 }
 '@
@@ -76,6 +92,9 @@ switch ($Action) {
     while ($q.Count -and -not $found) { $q = @($all | Where-Object { $q -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }); foreach ($x in $q) { if ((Get-Process -Id $x -ErrorAction SilentlyContinue).Modules.ModuleName -contains 'R.dll') { $found = $x } } }
     if (-not $found) { "none below $A"; break }
     "engine $found " + (& $PSCommandPath errormode "$found") }
+  # every program that has loaded R.dll: its three standard channels
+  'channels' { Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(R|Rscript|Rterm)(\.exe)?$' } | ForEach-Object { $p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
+      if ($p -and $p.Modules.ModuleName -contains 'R.dll') { "$($_.ProcessId) $([W]::Std($p.Handle)) $(([string]$_.CommandLine) -replace '^.*(--file=|--args)', '$1')" } } }
   # an access violation in a new thread of a program this driver started (to prove that a dump is made and read)
   'crash' { $h = (Get-Process -Id ([int]$A)).Handle; $t = [W]::CreateRemoteThread($h, [IntPtr]::Zero, [UIntPtr]::Zero, [IntPtr]16, [IntPtr]::Zero, 0, [IntPtr]::Zero); "thread $t error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
   'resolution' { Set-DisplayResolution -Width ([int]$A) -Height ([int]$B) -Force | Out-Null; $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($bounds.Width)x$($bounds.Height)" }
