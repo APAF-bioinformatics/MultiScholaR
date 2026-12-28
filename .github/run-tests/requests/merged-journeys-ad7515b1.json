@@ -1,0 +1,26 @@
+{
+  "requested_by": "Coordinator: do two red layout journeys also fail on the merge branch without the layout?",
+  "label": "merged-journeys-ad7515b1",
+  "package_commit": "ad7515b1ec8a5360d877767b2e46821dc036411a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-fix2-later-new-import-metab.R",
+    "test-e2e-ux-fix2-later-new-import-lipid.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
