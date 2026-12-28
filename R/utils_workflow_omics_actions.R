@@ -586,6 +586,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
     prefix <- binding$prefix
     # KIT-305: set where the RUV result is delivered; a failure after it is not a RUV failure.
     ruv_delivered <- FALSE
+    ruv_applied <- NULL
     normData$ruv_run_stopped <- FALSE
     progress <- runner$progress("Running normalization pipeline...")
     total <- 6
@@ -652,6 +653,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         actions <- c(actions, list(omicsManagedCommit(omicsRuvStep(binding, settings$ruv_parameters), config, function(result) {
             # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
             ruv_delivered <<- TRUE
+            ruv_applied <<- result$value$ruv_applied
             if (is.function(on_delivered)) on_delivered()
             # KIT-129 fourth pass item 3: what a new design's run did, for the RUV design section (nothing with the gate off).
             omicNormSetRuvDesignResult(normData, omicsRuvDesignResult(result$value))
@@ -688,7 +690,8 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         if (is.null(settings$assay_names)) return(close_and_finish())
         addLog("Generating composite QC figure...")
         # The states are committed; the figure's failure warns, as it does in process.
-        runner$run(list(omicsManagedProduct(paste0(prefix, "_composite_figure"), list(assay_names = settings$assay_names, ruv_mode = settings$ruv_mode),
+        runner$run(list(omicsManagedProduct(paste0(prefix, "_composite_figure"), list(assay_names = settings$assay_names,
+            ruv_mode = omicsRuvShownMode(settings$ruv_mode, ruv_applied)),
             function(result) {
                 if (isTRUE(result$display$saved)) addLog(sprintf("Composite QC figure saved to: %s", file.path(settings$qc_dir, "composite_QC_figure")))
                 else if (!is.null(result$display$message)) warn_composite(result$display$message)
@@ -783,6 +786,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
     itsd_table, on_stopped = NULL, on_delivered = NULL) {
     # KIT-305: set once the RUV result is delivered; a failure after it is not a RUV failure.
     ruv_delivered <- FALSE
+    ruv_applied <- NULL
     normData$ruv_run_stopped <- FALSE
     figures <- function(object, stage, done) {
         binding$qc_plots(theObject = object, experiment_paths = settings$experiment_paths, stage = stage,
@@ -842,6 +846,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             advance("Running RUV-III batch correction...")
             addLog(paste("Running RUV-III (mode:", settings$ruv_mode, ")"))
             ruv <- runWorkflowOmicsReferenceRuv(binding, manager, settings$ruv_parameters, config)
+            ruv_applied <- ruv$value$ruv_applied
             # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
             ruv_delivered <- TRUE
             if (is.function(on_delivered)) on_delivered()
@@ -861,7 +866,8 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             normData$ruv_corrected_obj <- normData$post_norm_obj
             normData$ruv_complete <- TRUE
         }
-        writeWorkflowOmicsNormComposite(settings$qc_dir, settings$assay_names, settings$ruv_mode, binding$omic_type, addLog = addLog)
+        writeWorkflowOmicsNormComposite(settings$qc_dir, settings$assay_names, omicsRuvShownMode(settings$ruv_mode, ruv_applied),
+            binding$omic_type, addLog = addLog)
         finish()
         invisible(TRUE)
     }, error = function(e) {

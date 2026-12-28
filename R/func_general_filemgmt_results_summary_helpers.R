@@ -1085,7 +1085,12 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     figures <- function(dir, stem, dest, label) lapply(c(".png", ".pdf"), function(ext) file(dir, paste0(stem, ext), dest, paste(label, ext)))
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
     specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
-            file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)"),
+            # T-4: the name the run wrote; a project of an earlier version holds the first name whether RUV ran or not
+            if (length(qc) && file.exists(file.path(qc, "normalised_log_values.tsv"))) {
+                file(qc, "normalised_log_values.tsv", "Publication_tables", "TMM logCPM, no RUV applied (display only)")
+            } else {
+                file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)")
+            },
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
         figures(graphs, "canonical_correlation_panels", "Publication_figures", "CCA Panels"),

@@ -198,7 +198,7 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
         if (is.null(qc_dir) || !dirExistsFn(qc_dir) || is.null(assay_names)) return(c(empty, list(compositeSaved = FALSE)))
         ncol_composite <- if (identical(ruv_mode, "skip")) 2 else 3
         stages <- c("pre_norm", "post_norm", "ruv_corrected")[seq_len(ncol_composite)]
-        column_labels <- c("Pre-Normalisation", "Post-Normalisation", "RUV-Corrected")[seq_len(ncol_composite)]
+        column_labels <- c("Pre-Normalisation", "Post-Normalisation", omicsRuvColumnLabel(ruv_mode))[seq_len(ncol_composite)]
         all_plot_files <- c()
         all_row_labels <- list()
         # KIT-327: per assay, directly below its own rows, the figure of the RUV factors against the design across the
@@ -343,4 +343,17 @@ omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, c
         logger::log_error(paste("[generateCompositeFromFiles] Error:", e$message))
         NULL
     })
+}
+
+#' The caption of the combined figure's third column (T-4, DRAFT wording): nothing says "RUV-Corrected" where the RUV
+#' step ran and applied no factor (mode `none`: the design none, or a count of 0).
+#' @noRd
+omicsRuvColumnLabel <- function(ruv_mode) if (identical(ruv_mode, "none")) "No RUV applied" else "RUV-Corrected"
+
+#' The RUV mode the combined figure is captioned with: `none` where the RUV step applied no factor to any assay.
+#' @param mode The run's RUV mode.
+#' @param applied The RUV product's `ruv_applied` (one logical, or one per assay); NULL where the product has none.
+#' @noRd
+omicsRuvShownMode <- function(mode, applied) {
+    if (identical(mode, "skip") || !length(applied) || any(unlist(applied))) mode else "none"
 }

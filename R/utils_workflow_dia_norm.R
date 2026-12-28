@@ -674,7 +674,7 @@ resolveProtNormCompositeFigureInputs <- function(ruvMode, qcDir) {
       correlation = c("j)", "k)", "l)"),
       cancor = c("", "m)", "")
     )
-    column_labels <- c("Pre-Normalisation", "Post-Normalisation", "RUV-Corrected")
+    column_labels <- c("Pre-Normalisation", "Post-Normalisation", omicsRuvColumnLabel(ruvMode))
   }
 
   plot_files <- if (!is.null(qcDir)) {

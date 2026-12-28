@@ -1158,8 +1158,13 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
         # KIT-129 fourth pass item 5: a declared design has no grid, so no canonical-correlation panels or grid workbook;
         # its corrected display matrix is published as today's.
         if (!is.null(grid[["ruv_design", exact = TRUE]])) {
+            # T-4: where no RUV ran (the design none, or k = 0) the table is not named or labelled as RUV-corrected; the
+            # other name's table from an earlier run is removed, so the folder holds one of the two.
+            names <- trxDisplayLogCpmFiles(isTRUE(grid$ruv_design$applied))
             vroom::vroom_write(as.data.frame(trxSavedMatrix(manager, ruvs$corrected)) |> tibble::rownames_to_column("GeneID"),
-                file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), "ruv_normalised_log_values.tsv"))
+                file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), names[[1L]]))
+            project <- workflowRequestExperimentPaths(request)$gene_qc_dir
+            if (!is.null(project)) unlink(file.path(project, names[[2L]]))
             return(list(saved = TRUE, ruv_design = grid$ruv_design$id))
         }
         panels <- trxCcaPanels(grid$best, grid$grid_summary, length(grid$prelim_order))
@@ -1175,6 +1180,13 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
             file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), "ruv_normalised_log_values.tsv"))
         list(saved = TRUE)
     })
+}
+
+#' The display table's file name, then the other name (of an earlier run, or of earlier versions).
+#' @noRd
+trxDisplayLogCpmFiles <- function(applied) {
+    names <- c("ruv_normalised_log_values.tsv", "normalised_log_values.tsv")
+    if (applied) names else rev(names)
 }
 
 #' One stage's PCA and RLE (rmd:441-498): the statistics saved for the tab, the two figures staged.
