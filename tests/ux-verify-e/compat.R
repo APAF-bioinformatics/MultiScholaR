@@ -1,7 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
-compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "c90ee31154953335c0ef206ce3eec9c6e907b220")
+compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "987c27b672584141ca8d201b3851514030936369")
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
 compat_name <- function(x, tabset, value) {
@@ -160,6 +160,11 @@ run_case <- function() {
           stop_app(x); compat_log(side); next
         }
         compat_snap(x, L("loaded"))
+        if (grepl("-direct", argument)) { # Summary straight after the load, without a new analysis; then the project is put back and loaded again
+          go(x, tabs$summary); note(paste(L("direct"), "summary words"), js(x, compat_text_js)); step(L("direct summary"), summarise(x, L("direct"), TRUE)); compat_answer(x, L("direct")); compat_snap(x, L("direct")); compat_dump(x, L("direct"))
+          stop_app(x); compat_log(paste0(side, "-direct")); unlink(all_of(kept), recursive = TRUE); file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
+          x <- context("aud_compat"); x$project_root <- kept; step(L("open again"), { start(x); reopen_project(x) }); step(L("load again"), load_session(x, L("reloaded"))); compat_answer(x, L("load again"))
+        }
         compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
         step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
