@@ -600,10 +600,18 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' its download and the session summary.
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
+    earlier <- values$report_path
+    made <- if (!is.null(earlier)) file.mtime(earlier)
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
         progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
-    if (is.null(report$path)) return(invisible(report))
+    # the press may have added the template to the project
+    output$template_status <- shiny::renderText(workflowSummaryTemplateStatus(config, projectDirs, omicType))
+    if (is.null(report$path)) {
+        if (!is.null(earlier)) omicSummaryReportNotMade(output, values, label, description, projectDirs[[omicType]],
+            workflowData, earlier, made)
+        return(invisible(report))
+    }
     values$report_generated <- TRUE
     values$report_path <- report$path
     if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
@@ -640,6 +648,23 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         )
     })
     invisible(report)
+}
+
+#' After a press that made no report, the session summary no longer calls the earlier one the result (DRAFT wording).
+#' @param earlier,made The earlier report and its time before the press.
+#' @noRd
+omicSummaryReportNotMade <- function(output, values, label, description, paths, workflowData, earlier, made) {
+    saved <- omicSummaryArgsSaved(values, workflowData, paths)
+    stands <- if (!file.exists(earlier)) {
+        "\nThe earlier report is no longer in the results folder."
+    } else if (identical(file.mtime(earlier), made)) {
+        paste0("\nThe earlier report of ", format(made, "%Y-%m-%d %H:%M"), " is still there: ", earlier)
+    } else paste0("\nThe earlier report was replaced by an incomplete file: ", earlier)
+    status <- paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
+        ", New report not made [FAIL]")
+    text <- paste(omicSummaryArgsHeading(saved), label, "\nDescription:", description, "\nTimestamp:", Sys.time(),
+        status, stands)
+    output$session_summary <- shiny::renderText(text)
 }
 
 #' The GitHub push (`pushProjectToGithubFromDirs`), then the session summary.

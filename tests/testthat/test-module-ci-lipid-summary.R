@@ -293,7 +293,7 @@ test_that("MCI-023.3b report rendering through the live handler produces determi
     catFn = function(...) invisible(NULL)
   )
   expect_null(missing_values$report_generated)
-  expect_true("Report generation failed - no output file created" %in% missing_notifications)
+  expect_true("Report generation failed: no report file was written." %in% missing_notifications)
 })
 
 test_that("MCI-023.4 study/session parameter payload preserves lipid metadata", {

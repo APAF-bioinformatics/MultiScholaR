@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Summary, all omics: when the report file is open in another program (for example Word) or cannot be written, Generate Report says so before it starts, names the file and leaves the earlier report as it was; other failures give the error. The message stays until closed, the session summary no longer shows the earlier report as the result of that press, and the template line is updated once the template has been added.
 * DRAFT WORDING FOR THE OWNER. Linux installer: when the files cannot be written (for example the disk fills up) it now says in one message that nothing was installed, and leaves nothing half-installed; an earlier installation of the same version stays as it was.
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
 * DRAFT WORDING FOR THE OWNER. Installed application: Help > About gives the version, build date, licence, project folder, log folder, how the steps run and how to cite, then the technical details, with a Copy button; Help > How to cite gives the package's own citation.

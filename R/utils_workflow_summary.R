@@ -1065,6 +1065,12 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         if (missing && is.null(templateSource) && !isTRUE(report$render_after_failed_template)) {
             list(path = NULL, template = template, templateSource = NULL, bundleError = NULL)
         } else {
+            # a report another program holds open cannot be replaced: said before the long rendering, not after it
+            target <- workflowSummaryReportFile(paths, omicType, label, template)
+            if (!is.null(target) && file.exists(target) && !workflowSummaryFileWritable(target)) {
+                notify(workflowSummaryReportHeldText(target), "error", NULL)
+                return(list(path = NULL, template = template, templateSource = templateSource, bundleError = NULL))
+            }
             progress(0.5, "Rendering report...")
             done <- workflowSummaryReportSettings(config, workflowData, paths, omicType, label, description, catFn = catFn,
                 notify = notify)
@@ -1077,6 +1083,18 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         }
     })
 }
+
+#' The Word file `RenderReport` writes for a template, or NULL without a results folder.
+#' @noRd
+workflowSummaryReportFile <- function(paths, omicType, label, template) {
+    if (is.null(paths$results_summary_dir)) return(NULL)
+    file.path(paths$results_summary_dir, paste0(tools::file_path_sans_ext(template), "_", omicType, "_", label, ".docx"))
+}
+
+#' DRAFT WORDING FOR THE OWNER.
+#' @noRd
+workflowSummaryReportHeldText <- function(target) sprintf(paste("Report generation failed: %s could not be written.",
+    "It is probably open in another program, such as Word. Close it, then press 'Generate Report' again."), target)
 
 #' The settings and the analysis record of the current analysis for a report made without "Save Workflow Arguments". After
 #' the report the record is removed again, so that it does not count as a Save, and the settings file in the source folder
@@ -1275,8 +1293,10 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
                 notify(paste("The analysis record bundle was not exported:", conditionMessage(e)), "warning", NULL)
             })
     }
+    failure <- NULL
     tryCatch({
-        rendered <- renderFn(omic_type = omicType, experiment_label = label, rmd_filename = template)
+        rendered <- withCallingHandlers(renderFn(omic_type = omicType, experiment_label = label, rmd_filename = template),
+            multischolar_report_render_failed = function(e) failure <<- e)
         if (!is.null(rendered) && file.exists(rendered) && workflowSummaryReportHasError(rendered)) {
             notify(sprintf(paste("The report is not complete: part of it could not be written, and the file says which.",
                 "Press 'Save Workflow Arguments', then 'Generate Report' again. The incomplete file is %s."), rendered),
@@ -1297,7 +1317,16 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             notify("Report generated successfully!", "message", 5)
             if (isTRUE(config$report$record_after_success)) exportBundle()
         } else {
-            notify("Report generation failed - no output file created", "error", 10)
+            # DRAFT WORDING FOR THE OWNER; the message stays until closed
+            if (is.null(failure)) {
+                notify("Report generation failed: no report file was written.", "error", NULL)
+            } else if (file.exists(failure$output_file) && !workflowSummaryFileWritable(failure$output_file)) {
+                notify(workflowSummaryReportHeldText(failure$output_file), "error", NULL)
+            } else {
+                notify(paste("Report generation failed: the report could not be written. Error:",
+                    cli::ansi_strip(conditionMessage(failure))), "error", NULL)
+                notify(workflowSummaryFailureHint(), "warning", 10)
+            }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
