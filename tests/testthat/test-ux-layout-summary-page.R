@@ -475,3 +475,17 @@ test_that("a refusal does not stay in the bar after a later step has run", {
         expect_false(grepl("the disk is full", as.character(output$bar_status$html), fixed = TRUE))
     })
 })
+
+test_that("after a report press that made nothing, the template line is read again", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        expect_match(output$template_status, "is added to your project", fixed = TRUE)
+        testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            notify("The report was not made: the folder cannot be written to.", "error", NULL)
+            list()
+        }, workflowSummaryTemplateStatus = function(...) "Report template: in your project.",
+            omicSummaryNotify = function(...) NULL)
+        session$setInputs(generate_report = 1)
+        expect_identical(output$template_status, "Report template: in your project.")
+    })
+})

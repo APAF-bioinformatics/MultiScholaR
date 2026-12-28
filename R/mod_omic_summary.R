@@ -194,6 +194,10 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)
+        # read again after a report press, which may have added the template to the project
+        input$generate_report
+        input$without_da_go
+        input$set_aside_unmade
         # nothing once a report is made: the page then names the report itself
         if (!is.null(values$report_path)) return("")
         omicSummaryTemplateWords(workflowSummaryTemplateStatus(config, projectDirs, omicType))
