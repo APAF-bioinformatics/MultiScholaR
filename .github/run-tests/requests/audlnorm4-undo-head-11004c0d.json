@@ -1,0 +1,28 @@
+{
+ "requested_by": "later-norm audit: audlnorm4-undo-head-11004c0d",
+ "label": "audlnorm4-undo-head-11004c0d",
+ "package_commit": "11004c0d3a9d06b30346e1e66422009afbdc3bd6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-aud-undo-diagnostics.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
