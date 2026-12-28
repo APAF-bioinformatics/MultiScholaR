@@ -52,6 +52,11 @@ function notAnswering(state) {
     lost = 'When MultiScholaR last answered, no finished step was waiting to be exported. If you close or restart it, '
       + `anything typed and not saved is lost. ${kept}`;
   }
+  // An export does not keep a differential analysis run after it.
+  if (unsaved && state.analysed) {
+    lost += '\n\nA differential analysis has been run. After closing or restarting you have to load your session and run '
+      + 'it again; the result files it wrote stay in your project folder.';
+  }
   return {
     title: 'MultiScholaR is not answering',
     message: 'MultiScholaR is not answering. Drawing a large figure or table can take a while.',

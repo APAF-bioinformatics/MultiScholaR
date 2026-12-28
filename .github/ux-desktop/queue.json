@@ -1,44 +1,30 @@
 {
  "linux": {
-  "sess": [
+  "hang": [
    [
-    "w-tmt",
-    "w-lipid"
+    "p-lipid-gone",
+    "p-dia-step"
    ],
    [
-    "w-metab",
-    "w-trx"
+    "z-lipid"
    ],
    [
-    "n-trx-odd",
-    "n-lfq-odd"
+    "l-lipid"
    ],
    "end"
   ]
  },
  "windows": {
-  "sess": [
+  "hang": [
    [
-    "w-tmt",
-    "w-lipid"
+    "p-lipid-gone",
+    "p-dia-step"
    ],
    [
-    "w-metab",
-    "w-trx"
+    "z-lipid"
    ],
    [
-    "n-trx-odd",
-    "n-lfq-odd"
-   ],
-   "end"
-  ],
-  "odd": [
-   [
-    "n-limpa-odd",
-    "n-metab-odd.excel"
-   ],
-   [
-    "a-lfq"
+    "l-lipid"
    ],
    "end"
   ]

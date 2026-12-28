@@ -10,6 +10,7 @@ on:
       - "!ux-fix2-installed-test-d-1228"
       - "!ux-fix2-installed-test-old-1228"
       - "!ux-fix2-installed-test-e-1228"
+      - "!ux-fix2-installed-test-f-1228"
     tags:
       - "v*"
   pull_request:
