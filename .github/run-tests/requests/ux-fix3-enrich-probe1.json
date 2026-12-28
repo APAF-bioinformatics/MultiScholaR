@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix3-enrich-1229: one live UniProt request with public accessions for the column names",
+  "label": "enrich3 uniprot field probe",
+  "package_commit": "045c954916727e6449ed25c2b85ab7c94cfb1b23",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "probe/uniprot-fields.R",
+      "args": [],
+      "env": {},
+      "out": "probe-out",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
