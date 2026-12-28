@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux layout rename round (VAL-1254), full suite and check; synthetic data",
+  "label": "ux-layout-rename",
+  "package_commit": "85f396adaada3cabe68e3a5f6f05e2507636a922",
+  "base_commit": "2e5485d4005fcb8fbf6c91503793a472841715bc",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
