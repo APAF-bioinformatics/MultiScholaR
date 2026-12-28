@@ -103,6 +103,25 @@ test_that("every omic names its state and its button to the shell, with one fill
     }
 })
 
+# Proteomics saves a copy of the table at Skip and at Apply, so the two never compare equal there.
+test_that("proteomics says skipped after Skip and applied after Apply", {
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = TRUE,
+        post_norm_obj = "a saved table", correlation_filtered_obj = "another saved copy of it")
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+    rec <- new.env()
+    rec$on <- rec$shown <- rec$filled <- list()
+    shiny::testServer(normLayoutServer("proteomics", data, bus, rec), {
+        session$flushReact()
+        said <- function() paste(as.character(session$getOutput("bar_status")$html),
+            as.character(session$getOutput("norm_card")$html))
+        expect_match(said(), "Correlation filter skipped: every sample is kept.", fixed = TRUE)
+        expect_no_match(said(), "applied", fixed = TRUE)
+        data$correlation_threshold <- 0.5
+        session$flushReact()
+        expect_match(said(), "Correlation filter applied.", fixed = TRUE)
+    })
+})
+
 test_that("the next line of the Normalisation page follows its state for every omic", {
     facts <- list(tab_status = NULL, ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE,
         normalised = FALSE, no_samples = FALSE, comparisons = 1L, outdated = character())
