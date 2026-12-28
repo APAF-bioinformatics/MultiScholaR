@@ -81,6 +81,7 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                     run$dropped_told <- TRUE
                     shiny::showNotification(workflowDroppedText(), id = "workflow_step_dropped", type = "warning", duration = NULL)
                 }
+                runner$unwritable <- !is.null(workflowPathFailureSentence(conditionMessage(error)))
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).
@@ -149,7 +150,9 @@ workflowOmicsDisplay <- function(runner, key, operation, parameters, read = func
     }
     # The render comes back when the retry clears it.
     if (!is.null(runner$step$pending())) {
-        return(list(message = "An earlier step's files could not be written. Press that step's button again; this display follows."))
+        return(list(message = if (isTRUE(runner$unwritable)) paste("An earlier step's files could not be written: the project",
+            "folder's path is too long for Windows, so pressing that step's button again will not help.") else
+            "An earlier step's files could not be written. Press that step's button again; this display follows."))
     }
     if (key %in% runner$requested) return(NULL)
     runner$requested <- c(runner$requested, key)
@@ -958,9 +961,9 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
             done = function() finish(export),
             # The science is accepted; with the tab's rows the tab warns about the files, as it does in process.
             failed = function(error) {
-                if (!is.null(tab)) return(finish(list(success = FALSE, message = conditionMessage(error))))
+                if (!is.null(tab)) return(finish(list(success = FALSE, message = conditionMessage(error), detail = error$detail)))
                 if (is.function(invalidate)) invalidate()
-                noteWorkflowDaUnsaved(experiment_paths, binding$omic_type, message = conditionMessage(error))
+                noteWorkflowDaUnsaved(experiment_paths, binding$omic_type, message = error$detail %||% conditionMessage(error))
                 failed(error)
             })
     }, failed = failed)
@@ -982,5 +985,5 @@ reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification
     message <- export$message %||% "the export reported no success"
     logWarn(paste("   Could not write DA results to disk:", message))
     notify(paste("Warning: Could not save results to disk:", message), type = "warning", duration = 8)
-    list(status = "error", success = FALSE, message = message)
+    c(list(status = "error", success = FALSE, message = message), if (!is.null(export$detail)) list(detail = export$detail))
 }

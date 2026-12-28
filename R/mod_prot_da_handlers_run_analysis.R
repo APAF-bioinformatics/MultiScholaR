@@ -33,7 +33,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       # A publication that fails says, lastingly, that the results are not on disk.
       failed = function(error) {
         unsaved <- noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group,
-          conditionMessage(error))
+          error$detail %||% conditionMessage(error))
         setDaRunState(da_data, "unsaved", unsaved)
         if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
         if (is.null(unsaved)) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error))

@@ -107,7 +107,7 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
 #' @param message The export's error, without terminal codes.
 #' @noRd
 workflowUnwrittenNames <- function(message) {
-    found <- regmatches(message, gregexpr("'[^'/\\\\]+\\.(tsv|xlsx|csv|png|pdf|html|tab|txt|md)'", message))[[1L]]
+    found <- regmatches(message, gregexpr("'[^'/\\\\]+\\.(tsv|xlsx|csv|png|pdf|html|tab|txt|md|rds|RDS|tar|ini|json|svg|docx|parquet)'", message))[[1L]]
     found <- unique(gsub("'", "", found))
     if (!length(found)) return(NULL)
     sprintf("Not written: %s%s.", paste(utils::head(found, 3L), collapse = ", "),
@@ -132,6 +132,19 @@ workflowUnsavedPathReason <- function(paths, omic, group_names, message) {
         "path of %s characters, where Windows stops at %d. Make the project in a shorter folder, for example directly under",
         "Documents (or use shorter group names), and run the analysis there."), project, nchar(project, type = "chars"),
         seen[[2L]], as.integer(limit))
+}
+
+#' The plain sentence for a failure whose message says a path was too long for Windows, or NULL: repeating the step
+#' writes the same paths, so no notice advises it.
+#' @noRd
+workflowPathFailureSentence <- function(message) {
+    message <- cli::ansi_strip(paste(message, collapse = " "))
+    if (!grepl("too[[:space:]]+long[[:space:]]+for[[:space:]]+Windows|longer[[:space:]]+than[[:space:]]+259", message)) return(NULL)
+    seen <- regmatches(message, regexec("longest[[:space:]]+of[[:space:]]+these[[:space:]]+paths[[:space:]]+is[[:space:]]+([0-9]+)", message))[[1L]]
+    paste0("the project folder's path is too long for Windows",
+        if (length(seen) == 2L) sprintf(" (a file would need a path of %s characters, and Windows stops at 259)", seen[[2L]]),
+        ". Pressing the button again will not help: make the project in a shorter folder, for example directly under ",
+        "Documents (or use shorter group names), and run the analysis there.")
 }
 
 #' Forget that a tab's results are not on disk: after a restart, a session load or a run that saved.

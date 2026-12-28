@@ -497,7 +497,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # KIT-228) and the user is told.
         # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way.
         if (inherits(error, c("omic_norm_correlation_input_stale", "workflow_summary_da_stale"))) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
             notifyInputRemoved("failed")
             failed(error)
             return(invisible(NULL))
@@ -508,7 +508,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
             "integration_input_invalid", "workflow_summary_file_unwritten"))
         if (named) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
         }
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!file.exists(basicParamsFile)) {
@@ -1313,6 +1313,15 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
         notify(workflowSummaryFailureHint(), "warning", 10)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
+}
+
+#' What Save Workflow Arguments says about a file it could not write: in plain words where the path is too long.
+#' @noRd
+workflowSummarySaveFailureText <- function(error) {
+    message <- cli::ansi_strip(conditionMessage(error))
+    plain <- workflowPathFailureSentence(message)
+    paste(c("The session could not be saved:", plain %||% message, if (!is.null(plain)) workflowUnwrittenNames(message)),
+        collapse = " ")
 }
 
 #' Where to look after a failed report (A41): the installed application writes its log in the folder the Help menu opens;

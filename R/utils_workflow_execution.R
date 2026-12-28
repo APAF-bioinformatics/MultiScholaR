@@ -1144,6 +1144,9 @@ workflowManagedFailureText <- function(result, minutes) {
         if (identical(result$worker$Result, "timeout")) return(sprintf(texts[["time_limit"]], format(minutes)))
         return(texts[["stopped"]])
     }
+    if (identical(status, "publication_pending") && !is.null(unwritable <- workflowPathFailureSentence(error))) {
+        return(paste("the result was saved, but its tables and figures could not be written to the project folder:", unwritable))
+    }
     known <- is.character(status) && length(status) == 1L && !is.na(status) && status %in% names(families)
     texts[[if (known) families[[status]] else "internal"]]
 }
@@ -1336,6 +1339,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             text <- workflowManagedFailureText(result, minutes)
             text <- workflowManagedFiguresFailureText(action$operation, text)
             error <- simpleError(text)
+            error$detail <- result$error # the worker's own account: the files and the longest path
             if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
             fail(action, error, result$status, quiet = quiet)
             return()

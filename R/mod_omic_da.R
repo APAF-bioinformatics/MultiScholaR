@@ -1164,7 +1164,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     # Results that are not on disk are said, lastingly, and the step is not marked done; the page keeps its tables.
     unsaved <- if (identical(export$status, "error")) {
-        noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$message)
+        noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$detail %||% export$message)
     }
     if (is.null(unsaved)) clearDaUnsaved(tab) else setDaRunState(tab, "unsaved", unsaved)
     # "Complete" is said only when no result file failed to be written.
