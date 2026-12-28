@@ -563,6 +563,7 @@ omicImportStatusDisplay <- function(workflow_data, labels = NULL, files = NULL, 
     # Changed settings: the card says the result is the earlier one; no box sends the user on.
     if (isTRUE(changed) && !isTRUE(pending)) return(NULL)
     log_info <- workflow_data$processing_log$setup_import
+    if (is.null(log_info$n_samples)) return(NULL)
     samples <- sprintf("%d sample%s", log_info$n_samples, if (log_info$n_samples == 1L) "" else "s")
     named <- if (length(files)) omicsImportPrintable(paste(files, collapse = " and "))
     if (isTRUE(pending)) {
@@ -1250,7 +1251,21 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     })
     # FALSE only where the page shows "Validation Failed"; a check that has not run says nothing.
     invalid <- function() isFALSE(tryCatch(checked()$valid, error = function(error) NULL))
-    output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels,
+    # Data opened from a session is not what this window's import read. Where the session brought its own record, the
+    # card describes that; where it did not, the record still there is the earlier import's and is not shown.
+    import_owner <- shiny::reactiveVal(NULL)
+    import_time <- shiny::reactiveVal(NULL)
+    earlier_record <- function() {
+        !is.null(import_time()) && !identical(workflow_data$state_manager, import_owner()) &&
+            identical(workflow_data$processing_log$setup_import$timestamp, import_time())
+    }
+    opened <- function() {
+        if (identical(workflow_data$state_manager, import_owner())) return()
+        for (name in c("read_facts", "imported_files", "imported_choice", "imported_settings")) local_data[[name]] <- NULL
+    }
+    shiny::observeEvent(workflow_data$native_session_restored, opened())
+    shiny::observeEvent(workflow_data$session_reloaded, opened())
+    output$import_status <- shiny::renderUI(if (!earlier_record()) omicImportStatusDisplay(workflow_data, import$format_labels,
         local_data$imported_files,
         !is.null(local_data$imported_choice) && local_data$choice != local_data$imported_choice,
         !is.null(local_data$assay1_data) && is.null(local_data$assay2_error) && !invalid() && !length(refusal()),
@@ -1275,6 +1290,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     changed <- shiny::reactive(imported() && (pending() || (!is.null(local_data$imported_settings) &&
         !is.null(local_data$assay1_data) && !identical(local_data$imported_settings, settings()))))
     counted <- function() {
+        if (earlier_record()) return(NULL)
         log <- workflow_data$processing_log$setup_import
         features <- log[[import$count_key]]
         if (!length(features)) return(NULL)
@@ -1286,7 +1302,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     refusal <- function() local_data$refused %||% local_data$assay1_error[[1L]]
     registerOmicImportPage(output, workflow_data, shiny::reactive(list(
         state = omicImportPageState(FALSE, refusal(), imported() && !changed(), process_off()),
-        changed = changed(), button = "Process Imported Data",
+        changed = changed(), button = "Process Imported Data", chosen = !is.null(local_data$assay1_data),
         done_text = "The result is below.")))
     output$card_head <- shiny::renderUI({
         if (length(refusal())) return(omicImportCardHead("Not done", refusal()))
@@ -1295,7 +1311,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         omicImportCardHead("No result yet", "Choose your file, check the columns, then press Process Imported Data.")
     })
     output$card_facts <- shiny::renderUI({
-        if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
+        if (!identical(workflow_data$tab_status$setup_import, "complete") || earlier_record()) return(NULL)
         omicImportFeatureTableFacts(workflow_data, config, local_data$read_facts)
     })
     output$is_matches <- shiny::renderUI({
@@ -1371,6 +1387,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                     "Nothing was changed.")
             }
             if (identical(outcome$status, "success")) {
+                import_owner(shiny::isolate(workflow_data$state_manager))
+                import_time(shiny::isolate(workflow_data$processing_log$setup_import$timestamp))
                 local_data$imported_settings <- shiny::isolate(settings())
                 local_data$read_facts <- omicImportReadRecord(outcome$payload, config,
                     shiny::isolate(workflow_data$import_stamp))

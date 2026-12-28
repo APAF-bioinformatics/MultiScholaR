@@ -180,7 +180,8 @@ omicImportPageState <- function(running, refused, imported, reason) {
 }
 
 #' The bar's word and sentence, and what the shell's next line reads.
-#' @param page Reactive: `list(state, done_text, button, changed)`; `changed` marks an import that is out of date.
+#' @param page Reactive: `list(state, done_text, button, changed, chosen)`; `changed` marks an import that is out of
+#'   date, `chosen` that the files are on the page.
 #' @noRd
 registerOmicImportPage <- function(output, workflow_data, page) {
     output$bar_status <- shiny::renderUI({
@@ -193,7 +194,9 @@ registerOmicImportPage <- function(output, workflow_data, page) {
     })
     shiny::observe({
         value <- page()
-        setOmicPageState(workflow_data, "setup_import", list(state = value$state, button = value$button))
+        setOmicPageState(workflow_data, "setup_import", c(list(state = value$state, button = value$button),
+            # With the files there and the button off, the next line must not ask for them.
+            if (value$state == "not_ready" && isTRUE(value$chosen)) list(variant = "chosen")))
         # What is chosen differs from what was imported: the frame shows Import as out of date while this page is open.
         setOmicPageState(workflow_data, "setup_import_changed", isTRUE(value$changed))
     })

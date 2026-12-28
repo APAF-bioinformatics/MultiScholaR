@@ -235,6 +235,7 @@ omicNextStepTexts <- function() {
         home.refused = say("Next: choose a folder you may write to."),
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
+        setup_import.not_ready.chosen = say("Next: correct what is named beside the button, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
         setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
