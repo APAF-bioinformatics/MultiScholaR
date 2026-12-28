@@ -548,7 +548,7 @@ test_that("KIT-274 T15: the Summary page's own control keeps the reason with no 
     nd <- omicNormReactiveState()
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
         workflowSummaryTemplateStatus = function(...) "", .package = "MultiScholaR")
-    k274NoneRun(project$owner)
+    k274Run(project, K274Design, nd) # as T14: the normalisation run, so that a later run can follow it
     config <- omicGuiConfig("transcriptomics")$summary
     page <- function(input, output, session) {
         runOmicSummaryServer(input, output, session, list(transcriptomics = project$paths), "transcriptomics", "demo",
