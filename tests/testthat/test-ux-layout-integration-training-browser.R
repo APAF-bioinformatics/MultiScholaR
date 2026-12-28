@@ -7,8 +7,13 @@ intTrainingApp <- function(env = parent.frame()) {
     dir <- withr::local_tempdir(.local_envir = env)
     writeLines(c(
         sprintf("suppressMessages(pkgload::load_all(%s, export_all = TRUE, helpers = FALSE, quiet = TRUE))", deparse(root)),
+        "steps <- data.frame(value = c('model', 'results', 'record'), word = c('Do this now', 'Done', 'Done'),",
+        "    state = c('now', 'done', 'done'), n = 3:5)",
         "ui <- shiny::fluidPage(shinyjs::useShinyjs(), shiny::div(class = 'integration-page',",
-        "    shiny::div(class = 'omic-next', shiny::p('Next: press Train the model.')), mod_integration_model_ui('m')))",
+        "    omicPageFrameUi(shiny::NS('m'), list(omic = 'Integration', experiment = 'demo', folder = '/tmp/demo'),",
+        "        list(text = 'Next: press Train the model.'), steps),",
+        "    shiny::tabsetPanel(shiny::tabPanel('Model', mod_integration_model_ui('m'), value = 'model'),",
+        "        shiny::tabPanel('Results', value = 'results'), shiny::tabPanel('Record', value = 'record'))))",
         "server <- function(input, output, session) {",
         "    end <- shiny::reactiveVal(list(state = 'ready', text = 'Not trained with these settings yet.'))",
         "    output[['m-bar_status']] <- shiny::renderUI(do.call(omicBarStatusUi, end()))",
@@ -34,6 +39,8 @@ test_that("the Model page says it is training in both places until the training 
     top <- function() app$get_js(paste0("Array.from(document.querySelectorAll('.omic-next')).map(function(e) { ",
         "return e.innerText; }).join(' ').replace(/\\s+/g, ' ')"))
     app$wait_for_js("document.querySelector('.omic-status').innerText.indexOf('Not trained') > -1", timeout = 60000L)
+    word <- function(tab) app$get_js(sprintf("document.querySelector('a[data-value=%s] .omic-step-word').textContent", tab))
+    app$wait_for_js("!!document.querySelector('a[data-value=record] .omic-step-word')", timeout = 30000L)
     after <- c("The model is trained.", "The training failed.", "The training failed.")
     for (i in seq_along(after)) {
         app$run_js("document.getElementById('m-run').disabled = false; document.getElementById('m-run').click()")
@@ -42,10 +49,12 @@ test_that("the Model page says it is training in both places until the training 
         expect_false(grepl("Not trained|is trained|failed", bar()), info = i)
         expect_match(top(), layout[["model_training_line"]], fixed = TRUE, info = i)
         expect_false(grepl("Next:", top(), fixed = TRUE), info = i)
+        expect_identical(c(word("results"), word("record")), c("Out of date", "Out of date"), info = i)
         app$wait_for_js("!document.querySelector('.integration-training-line')", timeout = 30000L)
         Sys.sleep(1)
         expect_match(bar(), after[[i]], fixed = TRUE, info = i)
         expect_false(grepl(layout[["model_bar_training"]], bar(), fixed = TRUE), info = i)
         expect_match(top(), "Next: press Train the model.", fixed = TRUE, info = i)
+        expect_identical(c(word("results"), word("record")), c("Done", "Done"), info = i)
     }
 })

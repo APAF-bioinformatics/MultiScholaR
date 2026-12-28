@@ -234,6 +234,23 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     expect_false(grepl(texts[["short_enrichment"]], said()$short, fixed = TRUE))
     extra <- paste(said()$short, texts[["short_pairing"]], texts[["short_enrichment"]])
     expect_lte(length(strsplit(extra, "\\s+")[[1L]]), 250L)
+    # Group means removed before training: neither text says the factors were learned without the groups.
+    learned <- "learned without the groups"
+    expect_match(said()$full, learned, fixed = TRUE)
+    expect_match(said()$short, learned, fixed = TRUE)
+    for (choice in c("group_means", "group_means_and_batch")) {
+        changed <- read
+        changed$analyses$integration_mofa_model$parameters <- lapply(read$analyses$integration_mofa_model$parameters,
+            function(parameter) {
+                if (identical(parameter$name, "remove_before_training")) parameter$value <- encodeWorkflowRecordValue(choice)
+                parameter
+            })
+        expect_false(grepl(learned, integrationMethodsShort(changed), fixed = TRUE), info = choice)
+        expect_false(grepl(learned, integrationMethodsText(changed), fixed = TRUE), info = choice)
+    }
+    # No test: the full text says what the share in the tables is.
+    expect_match(said(untested("cannot_test"))$full, texts[["methods_untested_share"]], fixed = TRUE)
+    expect_false(grepl(texts[["methods_untested_share"]], said()$full, fixed = TRUE))
     # No factor tested: neither text says a test was run; both say that none was, and why.
     for (status in c("not_tested", "cannot_test")) {
         out <- said(untested(status))

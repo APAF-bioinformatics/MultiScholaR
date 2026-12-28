@@ -394,11 +394,13 @@ integrationRecordTexts <- function() {
         methods_untested_too_few = paste("The factors were not tested against the experimental groups: the test needs at",
             "least two groups and enough samples."),
         methods_untested = "The factors were not tested against the experimental groups.",
+        methods_untested_share = paste("The tables give, for each factor, the share of its variance that lies between the",
+            "groups (R-squared): a description, not a test."),
         short_input_many = "%s (%d data sets)",
         # %s: the omics.
         short_values_normalised = "Normalised, not corrected for unwanted variation: %s.",
         short_values_uncorrected = "Normalised values before correction for unwanted variation: %s.",
-        short_values_corrected = "Corrected for unwanted variation (%s): %%s.",
+        short_values_corrected = "Corrected for unwanted variation: %s.",
         short_claim_limit = paste("In %s, unwanted variation had been removed using the groups, so the factors were not",
             "tested against the groups."),
         short_uncorrected = "Unwanted variation that follows the groups was not removed.",
@@ -1252,7 +1254,7 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
             paste(sprintf("%s %d", rna$view, as.integer(rna$low_expression_dropped)), collapse = ", "))
     }
     removed <- as.character(p("remove_before_training"))
-    removal <- if (length(removed) == 1L && removed %in% c("group_means", "group_means_and_batch")) {
+    removal <- if (length(removed) == 1L && removed %in% INTEGRATION_GROUP_REMOVALS) {
         sprintf(texts[["methods_remove_before_training"]], texts[[paste0("methods_remove_", removed)]])
     }
     sentences <- c(sentences,
@@ -1316,6 +1318,9 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         sentences <- c(sentences, untested %||% sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "",
             kruskal_wallis = "methods_association_kruskal_wallis", permutation = "methods_association_permutation",
             "methods_association")]], integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
+        # No test, but the tables still hold the share between groups: say what it is.
+        shares <- integrationRecordFrame(results$advisory_association %||% results$association)$r2_percent
+        if (!is.null(untested) && any(!is.na(unlist(shares)))) sentences <- c(sentences, texts[["methods_untested_share"]])
         # VAL-1206 APP-02: the pairing test, when it ran (nothing said for a record without it or with it not run).
         pairing <- integrationRecordPairingFacts(results)
         if (!is.null(pairing)) sentences <- c(sentences, sprintf(texts[["methods_pairing"]], pairing$arrangements, pairing$floor,
@@ -1327,8 +1332,10 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     # KIT-141: the enrichment of the factors.
     sentences <- c(sentences, integrationMethodsEnrichment(block, texts))
     claim <- block$claim_limit
+    # "Learned without the groups" is not so when the group means were removed before training.
     sentences <- c(sentences, if (isTRUE(as.logical(s(claim$applies))))
-        sprintf(texts[["methods_claim_limit"]], paste(unlist(claim$group_corrected), collapse = ", ")) else texts[["methods_claim_none"]])
+        sprintf(texts[["methods_claim_limit"]], paste(unlist(claim$group_corrected), collapse = ", ")) else
+            if (!any(removed %in% INTEGRATION_GROUP_REMOVALS)) texts[["methods_claim_none"]])
     # KIT-153: the uncorrected matrices' caution.
     if (isTRUE(as.logical(s(claim$uncorrected)))) sentences <- c(sentences, texts[["methods_claim_uncorrected"]])
     # The settings in the Model tab's words: its label, and the chosen value's words where the tab has them.
@@ -1364,6 +1371,9 @@ integrationRecordUntested <- function(results, texts = integrationRecordTexts())
         if ("cannot_test" %in% status) "methods_untested_too_few" else "methods_untested"]]
 }
 
+# The choices of "remove before training" that take out the group means.
+INTEGRATION_GROUP_REMOVALS <- c("group_means", "group_means_and_batch")
+
 #' The short methods text of the Record tab (150 to 250 words), from the record alone; the full text
 #' (`integrationMethodsText`) stays what the files hold.
 #' @param record The record as read back from `analysis_record.json`.
@@ -1382,8 +1392,9 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
     named <- ifelse(lengths(views) > 1L, sprintf(texts[["short_input_many"]], omics, lengths(views)), omics)
     # The values each omic gave the model, omics with the same said once (`integrationRecordValuesKey`).
     values <- vapply(used, function(input) switch(integrationRecordValuesKey(input),
-        values_corrected = sprintf(texts[["short_values_corrected"]], s(input$correction_text)),
+        values_corrected = texts[["short_values_corrected"]],
         values_uncorrected_available = texts[["short_values_uncorrected"]], texts[["short_values_normalised"]]), character(1))
+    # Each pattern is one of the texts above, never a text already filled: a per cent sign in a name stays a name's.
     said <- vapply(unique(values), function(value) sprintf(value,
         paste(omics[values == value], collapse = ", ")), character(1))
     model <- block$model
@@ -1406,7 +1417,7 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
         sprintf(texts[["short_software"]], version(versions$MOFA2), version(versions$R)),
         texts[[if (identical(s(m$rule), "user_table")) "short_matching_user" else "short_matching_saved"]],
         if (identical(p("technical_replicates"), "average")) texts[["short_replicates_average"]],
-        if (length(removed) == 1L && removed %in% c("group_means", "group_means_and_batch")) {
+        if (length(removed) == 1L && removed %in% INTEGRATION_GROUP_REMOVALS) {
             sprintf(texts[["methods_remove_before_training"]], texts[[paste0("methods_remove_", removed)]])
         },
         if (selection %in% c("top_variance", "variance_above_trend")) {
@@ -1441,7 +1452,7 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
         },
         if (!is.null(results) && !is.null(integrationRecordPairingFacts(results))) texts[["short_pairing"]],
         if (length(integrationMethodsEnrichment(block, texts))) texts[["short_enrichment"]],
-        if (!limited) texts[["methods_claim_none"]],
+        if (!limited && !any(removed %in% INTEGRATION_GROUP_REMOVALS)) texts[["methods_claim_none"]],
         if (isTRUE(as.logical(s(claim$uncorrected)))) texts[["short_uncorrected"]],
         texts[["short_rest"]])
     paste(sentences[nzchar(sentences)], collapse = " ")
@@ -1664,7 +1675,9 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
         expected <- c("analysis_record.json", "analysis_record.xlsx", "study_parameters.txt", paste0("integration_report.", format),
             "model.hdf5", "sample_match.tsv", names_file)
         checkWorkflowFigureFiles(file.path(scratch, expected), "the integration record or report was not written")
-        list(files = expected, methods = integrationMethodsText(read, texts), methods_short = integrationMethodsShort(read, texts))
+        list(files = expected, methods = integrationMethodsText(read, texts), methods_short = tryCatch(integrationMethodsShort(read, texts),
+            # The short text is for the page only: without it the page shows the full one, and the save stands.
+            error = function(error) NA_character_))
     }, message = "the integration record and report could not be copied into the project")
     # An earlier model's table of stand-in names would describe a model.hdf5 that is no longer there.
     if (is.null(value$stand_in_names)) unlink(path.expand(as.character(file.path(directory, "model_names.tsv"))), expand = FALSE)
