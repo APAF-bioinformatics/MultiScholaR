@@ -1,0 +1,26 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-later-repair",
+  "package_commit": "0f04787259ea654fffc47b04d1d4a6c0cdcef1f7",
+  "tests": [
+    "test-zzv-later.R",
+    "test-zzu-parts.R",
+    "test-ux-fix2-enrich-nocomparisons.R",
+    "test-ux-fix2-enrich-download-all.R",
+    "test-ux-fix2-enrich-figure-names.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-integration-record-page.R"
+  ],
+  "shards": 2,
+  "base_commit": "none",
+  "file_timeout_minutes": 150,
+  "env": {
+    "ZZ_REAL_KERNEL": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
