@@ -338,6 +338,7 @@ omicDaFollowHead <- function(workflowData, tab, da) {
         identical(workflowDaResultStatus(manager), "stale"))) {
         tab$da_results_list <- NULL
         tab$analysis_complete <- FALSE
+        clearDaUnsaved(tab)
         tab$current_heatmap_plot <- NULL
         tab$current_row_clusters <- tab$current_col_clusters <- NULL
         status <- workflowData$tab_status
@@ -959,6 +960,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
                 invalidate = function() {
                     tab$da_results_list <- NULL
                     tab$analysis_complete <- FALSE
+                    clearDaUnsaved(tab)
                     status <- workflowData$tab_status
                     status[[da$status_key]] <- "pending"
                     workflowData$tab_status <- status
@@ -1047,7 +1049,7 @@ daRunSignature <- function(workflowData) {
 #' an attribute, so that the values a DA server returns are the ones it returned before.
 #' @noRd
 withDaRunState <- function(tab) {
-    attr(tab, "da_run") <- shiny::reactiveValues(refusal = NULL, shown = NULL)
+    attr(tab, "da_run") <- shiny::reactiveValues(refusal = NULL, shown = NULL, unsaved_signature = NULL)
     tab
 }
 
@@ -1068,6 +1070,13 @@ noteDaRunRefusal <- function(tab, workflowData, reason) {
     setDaRunState(tab, "refusal", list(reason = reason, signature = daRunSignature(workflowData)))
 }
 
+#' Keep why a run's results are not on disk, with the data it was run on.
+#' @noRd
+noteDaRunUnsaved <- function(tab, workflowData, unsaved) {
+    setDaRunState(tab, "unsaved", unsaved)
+    setDaRunState(tab, "unsaved_signature", if (!is.null(unsaved)) daRunSignature(workflowData))
+}
+
 #' The status of a tab whose results are not on disk: the reason first, and no "Analysis Complete".
 #' @noRd
 omicDaUnsavedStatus <- function(status, unsaved) {
@@ -1075,13 +1084,19 @@ omicDaUnsavedStatus <- function(status, unsaved) {
     paste(unsaved, sub("(\\[OK\\] )?Analysis [Cc]omplete\\.?", "Results on this page only", status), sep = "\n\n")
 }
 
-#' Forget a refused run once the data it was about has changed.
+#' Forget a refused or an unsaved run once the data it was about has changed.
 #' @noRd
 registerDaRunRefusalReset <- function(tab, workflowData) {
     shiny::observeEvent(workflowData$state_update_trigger, {
         refusal <- daRunState(tab)$refusal
         if (!is.null(refusal) && !identical(daRunSignature(workflowData), refusal$signature)) {
             setDaRunState(tab, "refusal", NULL)
+        }
+        # An unsaved run may have left nothing on the page, so no removal of results would take its marker.
+        ran_on <- daRunState(tab)$unsaved_signature
+        if (!is.null(ran_on) && !identical(daRunSignature(workflowData), ran_on)) {
+            clearDaUnsaved(tab)
+            setDaRunState(tab, "unsaved_signature", NULL)
         }
     })
     invisible(NULL)
@@ -1196,7 +1211,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     unsaved <- if (identical(export$status, "error")) {
         noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$detail %||% export$message)
     }
-    if (is.null(unsaved)) clearDaUnsaved(tab) else setDaRunState(tab, "unsaved", unsaved)
+    if (is.null(unsaved)) clearDaUnsaved(tab) else noteDaRunUnsaved(tab, workflowData, unsaved)
     # "Complete" is said only when no result file failed to be written.
     if (!identical(export$status, "error")) shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     for (note in held) do.call(shiny::showNotification, note)
@@ -1308,6 +1323,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
 #' The results on the page are of the analysis a load has replaced.
 #' @noRd
 clearOmicDaResults <- function(workflowData, tab, da) {
+    clearDaUnsaved(tab)
     if (is.null(shiny::isolate(tab$da_results_list))) return(invisible(NULL))
     tab$da_results_list <- NULL
     tab$analysis_complete <- FALSE

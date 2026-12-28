@@ -34,7 +34,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       failed = function(error) {
         unsaved <- noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group,
           error$detail %||% conditionMessage(error))
-        setDaRunState(da_data, "unsaved", unsaved)
+        noteDaRunUnsaved(da_data, workflow_data, unsaved)
         if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
         if (is.null(unsaved)) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error))
       },
@@ -131,7 +131,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       unsaved <- if (inherits(e, c("workflow_figure_unwritten", "saved_entity_outputs_pending"))) {
         noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group, conditionMessage(e))
       }
-      setDaRunState(da_data, "unsaved", unsaved)
+      noteDaRunUnsaved(da_data, workflow_data, unsaved)
       if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
       after <- shiny::isolate(da_data$da_results_list)
       if (is.null(unsaved) && (is.null(after) || identical(after, before))) noteDaRunRefusal(da_data, workflow_data, reason)

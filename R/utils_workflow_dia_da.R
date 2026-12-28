@@ -60,6 +60,7 @@ invalidateDIAVisibleResults <- function(da_data, workflow) {
     if (changed) {
         da_data$da_results_list <- NULL
         da_data$analysis_complete <- FALSE
+        clearDaUnsaved(da_data)
         da_data$current_heatmap_plot <- NULL
         da_data$current_row_clusters <- da_data$current_col_clusters <- NULL
         workflow$da_analysis_results_list <- NULL
