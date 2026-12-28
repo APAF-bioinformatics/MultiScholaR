@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-norm lane: latnorm3-corr-app",
+ "label": "latnorm3-corr-app",
+ "package_commit": "b6c596a4706c956c33363c0c89c298b90f40b932",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-correlation-before-norm.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
