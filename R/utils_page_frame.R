@@ -1098,6 +1098,8 @@ pageFrameCss <- function() {
   .omic-bar { position: sticky; top: 0; z-index: 1000; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
     background: #fff; border: 1px solid #767e88; border-radius: 4px; padding: 8px 12px; margin: 10px 0 14px; }
   @media (max-height: 520px) { .omic-bar { position: static; } }
+  /* In a narrow window a bar holding a warning is tall: it scrolls away instead of covering the settings. */
+  @media (max-width: 600px) { .omic-bar:has(.ruv-design-warning) { position: static; } }
   .omic-bar .btn.btn { background: transparent; color: inherit !important; border: 1px solid #767e88; white-space: normal; }
   .omic-bar .omic-main .btn.btn, .omic-next .btn.btn { background: #1f6fa8; border-color: #1f6fa8; color: #fff !important;
     font-weight: 700; }
