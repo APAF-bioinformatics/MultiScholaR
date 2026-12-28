@@ -120,6 +120,12 @@ test_that("the line under the protein filter keeps what the filter keeps", {
     expect_null(protQcProteinRuleText(NULL, 2L, 2L))
 })
 
+test_that("the settings line quotes a delimiter", {
+    step <- protQcPageSteps()[["protein_qc-cleanup"]]
+    expect_identical(protQcSettingsLine(step, list(";", "mean")),
+        "Settings: Protein ID Delimiter ';'; Aggregation Method mean.")
+})
+
 test_that("a group left with one sample or none is named", {
     design <- data.frame(Run = paste0("s", 1:6), group = rep(c("a", "b"), each = 3L))
     expect_null(protQcSmallGroupText(design, design$Run))
@@ -145,6 +151,7 @@ test_that("bar and card follow the history: ready, done, undone", {
         expect_match(text(output[[paste0(key, "bar_status")]]), "The result is below.", fixed = TRUE)
         expect_match(text(output[[paste0(key, "card_head")]]), "Q-Value Filter done", fixed = TRUE)
         expect_identical(data$page_states$quality_control$step, "Q-Value Filter")
+        expect_match(text(output[["protein_qc-intensity_filter-route_help"]]), "On the DIA route", fixed = TRUE)
         saved_states <<- "raw_data_s4"
         data$state_update_trigger <- 2L
         session$flushReact()

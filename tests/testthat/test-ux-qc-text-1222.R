@@ -72,7 +72,7 @@ test_that("A22 A23 A24 A25 the filter descriptions state the rule the code appli
   expect_false(grepl("Number of cores for parallel processing", replicate, fixed = TRUE))
 
   peptide <- ux_html(mod_prot_qc_peptide_intensity_ui("p"))
-  expect_match(peptide, "keeps only peptides measured at or above the intensity threshold set below in every run", fixed = TRUE)
+  expect_match(peptide, "keeps only peptides measured at or above the intensity threshold in every run", fixed = TRUE)
   expect_false(grepl("missing values in ANY sample", peptide, fixed = TRUE))
 
   protein <- ux_html(mod_prot_qc_protein_intensity_ui("q"))
@@ -82,7 +82,7 @@ test_that("A22 A23 A24 A25 the filter descriptions state the rule the code appli
 
   dedup <- ux_html(mod_prot_qc_protein_dedup_ui("d"))
   expect_false(grepl("by taking the mean", dedup, fixed = TRUE))
-  expect_match(dedup, "combined into one, using the method below (default: mean)", fixed = TRUE)
+  expect_match(dedup, "combined into one, using the method above (default: mean)", fixed = TRUE)
 })
 
 ux_contrast <- function(a, b) {

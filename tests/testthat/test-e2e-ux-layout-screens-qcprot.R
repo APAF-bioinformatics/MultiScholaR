@@ -99,7 +99,7 @@ screensCounts <- function(driver, key, name) {
 }
 
 # Project, import and design of one lane; `before` is called while nothing is imported.
-screensQcStart <- function(driver, case_id, lane, before = function() NULL) {
+screensQcStart <- function(driver, case_id, lane, before = function() NULL, route = NULL) {
     root <- tempfile("screens-")
     dir.create(root)
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
@@ -110,6 +110,8 @@ screensQcStart <- function(driver, case_id, lane, before = function() NULL) {
     before()
     e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
     e2e_upload_lane_inputs(driver, lane)
+    if (!is.null(route)) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), route,
+        timeout = 60000L)
     e2e_click_process_import(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
@@ -136,7 +138,8 @@ test_that("DIA: the states of the Quality control page", {
             timeout = 60000L)
         screensQcStart(driver, "ux-layout-qc-dia", read_e2e_manifest()[["prot_dia"]], before = function() {
             e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
-            screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-01-not-ready")
+            Sys.sleep(3)
+            screensShoot(driver, "dia-01-not-ready")
         })
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-02-ready")
@@ -190,7 +193,7 @@ test_that("DIA: the states of the Quality control page", {
 
 test_that("limpa: ready and done", {
     screensQcCase("ux-layout-qc-limpa", function(driver) {
-        screensQcStart(driver, "ux-layout-qc-limpa", read_e2e_manifest()[["prot_dia_limpa"]])
+        screensQcStart(driver, "ux-layout-qc-limpa", read_e2e_manifest()[["prot_dia_limpa"]], route = "DIA_LIMPA")
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "limpa-01-ready")
         screensQcRun(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered")

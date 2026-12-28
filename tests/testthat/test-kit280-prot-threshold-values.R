@@ -544,7 +544,9 @@ test_that("T10b: the percentile control says it marks values and does not remove
     expect_true(grepl("marking does not remove proteins", html, fixed = TRUE))
     expect_true(grepl("Treat a significant result that rests on a marked value with caution", html, fixed = TRUE))
     expect_true(grepl("only an absent value counts as missing", html, fixed = TRUE))
-    expect_true(grepl(k280DiaSentence, html, fixed = TRUE))
+    # the page shows the sentence on the DIA route only, so the server draws it (test-ux-layout-qcprot.R)
+    expect_true(grepl("k280-route_help", html, fixed = TRUE))
+    expect_identical(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE, k280DiaSentence)
 })
 
 # VAL-1257 (re-audit, low): with nothing marked, neither protein filter's text has a line that starts with an extra space.

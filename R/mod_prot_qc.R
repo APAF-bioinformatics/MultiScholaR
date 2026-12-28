@@ -331,8 +331,12 @@ protQcSettingsLine <- function(step, values) {
   # Strict Mode replaces the two counts.
   strict <- "Strict Mode" %in% names(step$settings) && isTRUE(values[[match("Strict Mode", names(step$settings))]])
   keep <- keep & !(strict & names(step$settings) %in% c("Min Replicates per Group", "Min Groups Required"))
-  shown <- vapply(values, \(value) if (is.logical(value)) c("off", "on")[[isTRUE(value) + 1L]] else
-    paste(value, collapse = ", "), character(1))
+  shown <- vapply(values, \(value) {
+    if (is.logical(value)) return(c("off", "on")[[isTRUE(value) + 1L]])
+    text <- paste(value, collapse = ", ")
+    # a delimiter such as ";" is not to be read as the line's own punctuation
+    if (nzchar(text) && !grepl("[[:alnum:]]", text)) paste0("'", text, "'") else text
+  }, character(1))
   if (any(keep)) paste0("Settings: ", paste(names(step$settings)[keep], shown[keep], collapse = "; "), ".")
 }
 
