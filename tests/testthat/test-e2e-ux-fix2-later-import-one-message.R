@@ -1,4 +1,5 @@
 library(testthat)
+source(testthat::test_path("uxn-newdata-body.R"), local = TRUE)
 
 # In the running app: a proteomics project saves a design and opens that folder again with Import Existing Design. What
 # was read and filled in is said in one message. Lines starting `UXO` are what was found.
@@ -19,10 +20,7 @@ test_that("UXM DIA: one message says what the design import read and filled in",
     e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
     .uxp_first_design(app, lane)
     # Every message raised from here on is collected, also one that has closed again.
-    app$driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(records){records.forEach(function(r){",
-      "r.addedNodes.forEach(function(n){ if(n.nodeType===1){ var list = n.matches('.shiny-notification') ? [n] : ",
-      "Array.from(n.querySelectorAll('.shiny-notification')); list.forEach(function(e){ window.__seen.push(",
-      "e.innerText.replace(/\\s+/g,' ')); }); } }); });}).observe(document.body,{childList:true,subtree:true}); 1"))
+    .uxn_watch(app$driver)
     .uxp_design_tab(app)
     e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
     dir_input <- e2e_input_id("proteomics", "design", "import_dir_text")

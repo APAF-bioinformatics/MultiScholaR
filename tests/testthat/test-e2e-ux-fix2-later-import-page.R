@@ -3,9 +3,14 @@ library(testthat)
 # In the running app: what the page says, or proposes, for inputs that were handled silently or wrongly. All inputs are
 # synthetic. Lines starting `UXG` are what was found.
 
-.uxg_said <- function(driver, pattern) e2e_read_until(function() gsub("[[:space:]]+", " ", driver$get_js(paste0(
-  "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))),
-  pattern, 180000L)
+# The whole page's text: a refusal can stand on the page or in a window, not only in a notification.
+.uxg_said <- function(driver, pattern) {
+  text <- e2e_read_until(function() gsub("[[:space:]]+", " ", driver$get_js("document.body.innerText")), pattern, 180000L)
+  at <- regexpr(pattern, text, fixed = TRUE)
+  if (at > 0L) return(substr(text, max(1L, at - 400L), at + 300L))
+  paste(gsub("[[:space:]]+", " ", driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification,",
+    ".modal-body,.alert')).map(function(e){return e.innerText;}).join(' | ')"))), "| page:", substr(text, 1L, 1500L))
+}
 
 .uxg_app <- function(case_id, omic, code, assert_digest = !identical(omic, "transcriptomics")) {
   skip_if_no_e2e_browser()
