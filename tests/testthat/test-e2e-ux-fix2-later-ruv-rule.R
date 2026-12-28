@@ -79,7 +79,7 @@ library(testthat)
 }
 
 test_that("E2E later RUV rule, proteomics: a rule chosen right after the design stays", {
-  .later_rule_journey("proteomics", "prot_lfq", function(driver) {
+  .later_rule_journey("proteomics", "prot_tmt", function(driver) {
     e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 600000L)
   })
 })
