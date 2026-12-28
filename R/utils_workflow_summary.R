@@ -648,8 +648,8 @@ workflowSummaryFileWritable <- function(path) {
 workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
     "Upregulated processes included cellular stress response",
-    # lipidomics and metabolomics: findings that were never filled in
-    "Key findings from the pathway enrichment analysis are summarised",
+    # lipidomics and metabolomics: findings that were never filled in (spelled as the earlier templates spell it)
+    "Key findings from the pathway enrichment analysis are summarized",
     # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
     "Duplicate protein entries were removed to prevent redundancy",
     "were identified and removed to ensure data quality",
