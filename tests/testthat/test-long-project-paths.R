@@ -615,3 +615,25 @@ test_that("every omic says may be too long while only a second run fails, and is
         expect_match(text(stops[[omic]]), "is too long", fixed = TRUE, info = omic)
     }
 })
+
+test_that("Save Workflow Arguments after a step stopped by the path length gives that reason, else its own refusal", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, usesDIAReferenceStates = function(manager) TRUE,
+        withWorkflowStateScope = function(manager, fn) fn(), workflowDaTableState = function(manager) stop("no table"),
+        getDIAStateReference = function(...) NULL, .package = "MultiScholaR")
+    withr::defer(clearWorkflowPathFailure())
+    manager <- list(workflow_type = "proteomics", current_state = "qvalue_filtered", .context = list())
+    said <- function() workflowSummarySaveFailureText(tryCatch(assertProtSummaryHeadFinal(manager),
+        omic_norm_correlation_input_stale = identity))
+    clearWorkflowPathFailure()
+    expect_match(said(), "No normalisation has been run", fixed = TRUE)
+    workflowPathFailureSeen$longest <- 272L
+    expect_match(said(), "by 13 characters", fixed = TRUE)
+    expect_match(said(), "will not help", fixed = TRUE)
+    expect_no_match(said(), "No normalisation has been run", fixed = TRUE)
+    expect_no_match(said(), "press this button again", fixed = TRUE)
+})
+
+test_that("may be too long names what a second run is for a quality-control step", {
+    text <- workflowResultsPathProblem(list(base_dir = strrep("a", 95L)), "proteomics", c("KO", "WT"), limit = 259L)
+    expect_match(text, "undone and applied again", fixed = TRUE)
+})

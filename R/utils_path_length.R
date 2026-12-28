@@ -148,7 +148,8 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
     if (max(need$steps, results_first, if (figures) need$first) <= limit) return(sprintf(paste("The project folder's path",
         "may be too long for Windows, by %s: %s has %d characters, and some of the app's files would need paths of up to",
         "%d characters, where Windows stops at %d. Figures or results may not be written when a step is run a second time",
-        "(a filter or the differential analysis applied again), and a step whose files cannot be written stops the",
+        "(a quality-control step undone and applied again, or the differential analysis run again), and a step whose files",
+        "cannot be written stops the",
         "analysis there. %s%s."), workflowCharacters(longest - limit), project, chars, as.integer(longest),
         as.integer(limit), start,
         if (need$results > limit && length(group_names)) " (or use shorter group names)" else ""))

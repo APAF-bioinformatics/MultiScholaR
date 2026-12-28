@@ -150,6 +150,12 @@ assertProtSummaryHeadFinal <- function(manager) {
         if (normalised || isTRUE(manager$.context$normalisation_undone)) texts$summary_prot else texts$summary_prot_none
     })
     if (is.null(refusal)) return(invisible(TRUE))
+    # Where a path too long stopped the last publication, running the normalisation and saving again cannot help: the
+    # recorded length is given instead. `detail` is what `workflowSummarySaveFailureText` reads.
+    reason <- workflowPathPendingReason()
+    if (!is.null(reason)) rlang::abort(reason, class = "omic_norm_correlation_input_stale", detail = sprintf(
+        "the longest of these paths is %d characters: the project folder's path is too long for Windows",
+        as.integer(workflowPathFailureSeen$longest)))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
 }
 
