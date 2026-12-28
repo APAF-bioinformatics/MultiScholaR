@@ -145,7 +145,8 @@ omicDaFeatureLayout <- function(da) {
 omicDaCardNode <- function(tabset) {
     node <- omicDaNode
     node("div", class = "omic-card", `data-testid` = "omic-result-card", children = list(node("uiOutput", id = "da_card"),
-        tabset, node("details", children = list(node("summary", "Details"), node("verbatimTextOutput", id = "da_status")))))
+        node("div", id = "da_result_tabs", style = "display: none;", children = list(tabset)),
+        node("details", children = list(node("summary", "Details"), node("verbatimTextOutput", id = "da_status")))))
 }
 
 #' The tab's action bar: Run filled, then Download All Results and, where the omic has it, Load Filtered Session, with the
