@@ -100,6 +100,7 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
     # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
     # G3-02: the button names the step it undoes; the finalise's keeps the guard's own "Undo last step (<step>)".
     label <- if (identical(button_text, "Revert")) omicQcRevertLabel else TRUE
+    if (identical(button_text, "Revert")) omicQcRevertWhy(output, button, workflow_data)
     installQcUndoGuard(input, button, workflow_data, label_button = label, accept = qcClickAfterStart(input, button),
         nothing_text = omicQcNothingToUndoText(), undo = function() {
         tryCatch({
@@ -132,6 +133,19 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
 # The page layout (lipidomics, metabolomics, transcriptomics): the numbered step list, the next line's facts and the
 # parts the sub-tabs' action bars share. ALL WORDING IS A PROPOSAL.
 # ------------------------------------------------------------------------------------------------
+
+#' The bar's sentence of a Revert button: why it is off, when there is no step to undo (the guard turns it off); else
+#' empty. It has a value from the start, so that it keeps no turning circle.
+#' @noRd
+omicQcRevertWhy <- function(output, button, workflow_data, session = shiny::getDefaultReactiveDomain()) {
+    why <- function() {
+        none <- tryCatch(identical(qcUndoLabel(workflow_data$state_manager), "Nothing to undo on this tab"),
+            error = function(e) FALSE)
+        if (none) "Revert is off. There is no step to undo yet." else ""
+    }
+    state <- if (is.null(session)) function() "" else shiny::reactivePoll(1000, session, why, why)
+    output[[paste0(button, "_why")]] <- shiny::renderText(state())
+}
 
 #' "Revert (<step>)" from the Undo guard's "Undo last step (<step>)".
 #' @noRd

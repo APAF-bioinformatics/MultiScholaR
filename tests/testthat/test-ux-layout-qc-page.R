@@ -139,6 +139,8 @@ test_that("a second Apply Filter is off with its reason before the press, and Re
         expect_match(why(), "^Apply Filter is off\\. The filter is already done\\.")
         expect_match(card(), "The counts are shown after a run in this session.", fixed = TRUE)
         expect_identical(state(), "done")
+        # the Revert button's own sentence has a value: empty while there is a step to undo
+        expect_identical(output[["qc-duplicates-revert_duplicates_why"]], "")
         revert(1L)
         expect_identical(why(), "")
         expect_identical(state(), "ready")
