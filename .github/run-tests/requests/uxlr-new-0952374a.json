@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX later round, Summary/report lane: new tests and the two nearest files on the head",
+  "label": "uxlr-new-0952374a",
+  "package_commit": "0952374ab23b8baf74f90f4ab4f5d69de566b243",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-without-da-question.R",
+    "test-omic-da-module.R",
+    "test-omics-summary-core.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
