@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-grid-6fec2, synthetic data",
+ "label": "later-grid-6fec2",
+ "package_commit": "1b43248df28a3dd989e1de6f2315a910197c3129",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-comparison-grid.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
