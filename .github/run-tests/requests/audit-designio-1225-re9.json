@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: two app journeys with technical replicates and Quantile, with rendered reports (made-up data)",
+ "label": "audit-designio-1225-re9",
+ "package_commit": "87f212dfcefc671edd21d93cc15032817666ac42",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr13-rep-lfq.R",
+  "test-e2e-apr13-rep-lipid.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
