@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-configopen-failfirst, synthetic data",
+ "label": "later-sessions-configopen-failfirst",
+ "package_commit": "45b6a85dca500497f5d1833412652aa158e98cc2",
+ "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-config-open.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
