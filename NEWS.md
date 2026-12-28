@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
 * Integration, Record: new buttons "Download the report" and "Copy the methods text".
 * Integration, Model: while a model trains on the worker, Train is off and there is a button "Cancel training".
 * Integration: the Save buttons on Results and Record are off until the save has finished.
