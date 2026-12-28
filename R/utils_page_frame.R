@@ -332,6 +332,9 @@ omicNextStepTexts <- function() {
 
         session_summary.not_ready = say(paste("Next: go to {da} and run it. Without it the report has no differential",
             "results."), "differential"),
+        session_summary.not_ready.closed = say(
+            "Next: open {da} and press 'Load Filtered Session' to open the saved analysis.", "differential"),
+        session_summary.ready.integration = say("Save again: the integration file is not written yet. Press {button}."),
         session_summary.done.stale = say("Next: the report holds earlier results. Save, collect and generate it again."),
         session_summary.ready = say("Next, step 1 of 3: press {button}."),
         session_summary.collect = say("Next, step 2 of 3: press {button}."),
@@ -614,7 +617,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
         if (held && work != page) {
             later <- at > match(work, status_keys)
-            own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
+            own <- identical(go, work) || (page == "session_summary" &&
+                (isTRUE(facts$without_da) || identical(facts$variant, "closed")))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||

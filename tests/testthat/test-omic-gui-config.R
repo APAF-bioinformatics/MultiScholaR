@@ -1782,10 +1782,10 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step$error, list(prefix = "RUVIII export error:", type = "error", duration = 15))
     # The panel today renders these strings (mod_trx_summary.R:43-54 at the start commit).
     html <- as.character(htmltools::renderTags(mod_omic_summary_ui("summary", omicGuiConfig("transcriptomics")$summary))$html)
-    # the help stands as one sentence, the rest under "Why these defaults?"
-    help <- paste(step$help, collapse = " ")
-    first <- sub("^([^.]*\\.).*$", "\\1", help)
-    for (text in c(step$title, first, trimws(substring(help, nchar(first) + 1L)), step$button$label, step$button$testid, paste0("summary-", step$choice$output),
+    # the first sentence and the integration file's stand in view, the rest under "Why these defaults?"
+    sentences <- strsplit(paste(step$help, collapse = " "), "(?<=[.]) ", perl = TRUE)[[1L]]
+    expect_lt(regexpr("integration file", html, fixed = TRUE), regexpr("Why these defaults?", html, fixed = TRUE))
+    for (text in c(step$title, sentences, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
         paste0("summary-", step$button$input), paste0("summary-", step$status$output), paste0("summary-", step$figure$output))) {
         expect_true(grepl(text, html, fixed = TRUE), info = text)
     }
