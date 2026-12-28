@@ -218,7 +218,7 @@ valProtScript <- function(r, tool, summary, alternative = NULL, ruv = "either") 
         press = "design_matrix-builder-save_results",
         run = function(api) {
             api$design_overrides()
-            api$design(prefix = "design_matrix-builder-", tech_rep = FALSE,
+            api$design(prefix = "design_matrix-builder-", tech_rep = identical(workflow, "TMT"),   # KIT-295 run 3 (VAL-982): only the TMT route declares its technical replicates
                        match = "design_matrix-builder-selected_runs")
         })  # nolint
     norm <- valStep(
