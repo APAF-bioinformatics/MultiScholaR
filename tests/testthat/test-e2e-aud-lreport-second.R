@@ -21,6 +21,7 @@ test_that("AUD lipidomics: files and report after a second normalisation and a s
       message("---- ", when, ", status: ", t$text_of("[id$='copy_status']"))
     }
     docx <- list.files(root, "[.]docx$", recursive = TRUE, full.names = TRUE)
+    docx <- docx[grepl("report", basename(docx), fixed = TRUE) & !grepl("_backup_", docx, fixed = TRUE)]
     docx <- docx[order(file.mtime(docx))]
     message("---- ", when, ", reports: ", paste(basename(docx), collapse = " "))
     folder <- tempfile("docx"); utils::unzip(utils::tail(docx, 1L), exdir = folder)
@@ -30,11 +31,24 @@ test_that("AUD lipidomics: files and report after a second normalisation and a s
     message("---- ", when, ", lines not in the report before:\n", paste(setdiff(lines, seen), collapse = "\n"))
     seen <<- lines
     # the copied tables are the analysed ones, value by value
-    made <- list.files(paths$da_output_dir, "[.](tsv|xlsx)$", recursive = TRUE, full.names = TRUE)
-    copies <- list.files(paths$results_summary_dir, "[.](tsv|xlsx)$", recursive = TRUE, full.names = TRUE)
-    message("---- ", when, ", analysed tables with an identical copy: ",
-      sum(tools::md5sum(made) %in% tools::md5sum(copies)), " of ", length(made), "; ",
-      paste(basename(made)[!tools::md5sum(made) %in% tools::md5sum(copies)], collapse = " "))
+    book <- list.files(paths$results_summary_dir, "^DA_results_lipidomics[.]xlsx$", recursive = TRUE, full.names = TRUE)
+    book <- book[!grepl("_backup_", book, fixed = TRUE)]
+    expect_length(book, 1L)
+    sheets <- lapply(setdiff(openxlsx::getSheetNames(book), "DA_Results_Index"), function(x) openxlsx::read.xlsx(book, x))
+    made <- list.files(paths$da_output_dir, "_long_annot[.]tsv$", recursive = TRUE, full.names = TRUE)
+    message("---- ", when, ", analysed tables: ", paste(basename(made), collapse = " "), "; sheets: ", length(sheets))
+    expect_length(sheets, length(made))
+    for (file in made) {
+      table <- utils::read.delim(file, check.names = FALSE)
+      equal <- vapply(sheets, function(sheet) identical(dim(sheet), dim(table)) && all(mapply(function(a, b) {
+        if (is.numeric(b) && is.numeric(a)) isTRUE(all.equal(a, b, tolerance = 1e-12)) else
+          identical(ifelse(is.na(a), "", as.character(a)), ifelse(is.na(b), "", as.character(b)))
+      }, sheet, table)), NA)
+      message("---- ", when, ", ", basename(file), " equals a copied sheet: ", any(equal), " (", nrow(table), " x ", ncol(table), ")")
+      if (!any(equal)) for (sheet in sheets) message(paste(utils::capture.output(print(all.equal(
+        unname(as.list(sheet)), unname(as.list(table))))), collapse = "\n"))
+      expect_true(any(equal))
+    }
   }
   tryCatch(e2e_with_failure_artifacts(driver, label, {
     family$analyse(driver, family$seed, paths)

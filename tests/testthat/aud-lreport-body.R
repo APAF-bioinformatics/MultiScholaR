@@ -13,6 +13,7 @@ source(testthat::test_path("uxn-newdata-body.R"), local = TRUE)
 }
 .audl_docx <- function(root) {
   files <- list.files(root, "[.]docx$", recursive = TRUE, full.names = TRUE)
+  files <- files[grepl("report", basename(files), fixed = TRUE) & !grepl("_backup_", files, fixed = TRUE)]
   if (!length(files)) return(NA_character_)
   folder <- tempfile("docx")
   utils::unzip(files[[length(files)]], exdir = folder)
