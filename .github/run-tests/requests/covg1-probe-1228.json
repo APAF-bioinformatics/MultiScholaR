@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX coverage check group 1: probe",
+ "label": "covg1-probe-1228",
+ "package_commit": "2d5c123eb6a24847fa518a128a5365292ceab31f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-coverage-g1-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "limpa"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
