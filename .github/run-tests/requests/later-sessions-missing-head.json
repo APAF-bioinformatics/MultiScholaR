@@ -1,0 +1,21 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-missing-head, synthetic data",
+ "label": "later-sessions-missing-head",
+ "package_commit": "bbf7bf08a39a06b01f60bb9b24822b33bbc76fbe",
+ "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-missing-session.R",
+  "test-module-ci-prot-da.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-shell.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
