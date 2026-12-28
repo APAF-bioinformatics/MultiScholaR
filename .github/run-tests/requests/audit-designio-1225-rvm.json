@@ -1,0 +1,31 @@
+{
+ "requested_by": "audit designio: browser files that no run of the RUV test branch covered, on its merged tip",
+ "label": "audit-designio-1225-rvm",
+ "package_commit": "277f7b436bd8063c9602cf19dabfb0b4b4b4f12b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-session-entries-lipid.R",
+  "test-e2e-ux-fix2-session-entries-metab.R",
+  "test-e2e-ux-fix2-session-entries-prot.R",
+  "test-e2e-ux-fix2-session-entries-rna.R",
+  "test-e2e-ux-fix2-record-stored.R",
+  "test-e2e-ux-fix-designio.R",
+  "test-ux-fix2-session-d-e2e.R",
+  "test-ux-fix-trx-session-e2e.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
