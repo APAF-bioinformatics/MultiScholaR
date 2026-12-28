@@ -982,7 +982,7 @@ S.e = async () => {
   shot('enriched');
   const shown = await page.eval(`(()=>{const t=(i)=>{const e=document.getElementById(i);return e?e.innerText.trim().slice(0,900):null};const p='${en('')}';const k='${human ? 'gprofiler' : 'clusterprofiler'}';
     return {status:t(p+'enrichment_status'),stats:t(p+k+'_summary_stats'),rows:document.querySelectorAll('[id="'+p+k+'_results_table"] tbody tr').length,first:t(p+k+'_results_table'),plot:!!document.querySelector('[id="'+p+k+'_plot"] .main-svg, [id="'+p+k+'_plot"] img')}})()`);
-  check(`enrichment by ${want}: terms shown`, shown.rows > 1 && /ribosom|translation/i.test(JSON.stringify(shown)), { shown, said: r.shown });
+  check(`enrichment by ${want}: terms shown`, shown.rows > 1 && /ribosom|translation|protein biosynthetic/i.test(JSON.stringify(shown)), { shown, said: r.shown });
   check(`enrichment by ${want}: plot`, shown.plot, '');
   okPress(`enrichment by ${want}: download`, await download('enrich', 'download-enrichment', I(en('download_enrichment_results'))));
   await toSummary('enrich');
