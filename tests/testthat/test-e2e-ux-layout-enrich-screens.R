@@ -62,9 +62,17 @@ test_that("proteomics: the states of the Enrichment page", {
     on.exit(e2e_stop_driver(driver), add = TRUE)
     enrich <- function(id) e2e_input_id("proteomics", "enrich", id)
     set <- function(id, value) e2e_set_input_and_idle(driver, enrich(id), value, timeout = 120000L)
+    seen <- 0L
     run <- function() {
         e2e_click_input_id(driver, enrich("run_enrichment_analysis"), timeout = 120000L)
         Sys.sleep(20)
+        # what the app process said of the lists of this run, and the status text
+        logs <- utils::capture.output(print(driver$get_logs()))
+        fresh <- if (length(logs) > seen) logs[(seen + 1L):length(logs)] else logs
+        seen <<- length(logs)
+        screensNote("run-lists", grep("log2FC|About to analyze|[Nn]o .*list|ERROR", fresh, value = TRUE))
+        screensNote("run-status", driver$get_js(sprintf("document.getElementById('%s').textContent",
+            enrich("enrichment_status"))))
     }
     e2e_with_failure_artifacts(driver, case_id, screensLog(driver, {
         e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
