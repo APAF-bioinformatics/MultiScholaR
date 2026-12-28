@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-tests-4",
+  "package_commit": "5e2456f1b240c0ee01e153463ec9c948108c3e0a",
+  "base_commit": "e4bdfdd682e67c675fd4f6b12b1d787b415b3f27",
+  "tests": [
+    "test-e2e-ux-layout-import-escape.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-ux-undo-1224c.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
