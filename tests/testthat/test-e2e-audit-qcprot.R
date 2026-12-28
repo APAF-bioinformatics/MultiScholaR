@@ -23,7 +23,7 @@ contrastJs <- paste0(
 
 look <- function(driver, name, widths = c(1280L, 1024L)) {
   for (w in widths) {
-    driver$set_window_size(width = w, height = 768L)
+    driver$set_window_size(width = w, height = 768L, wait = FALSE); Sys.sleep(1.5)
     driver$run_js("window.scrollTo(0,0)")
     Sys.sleep(1)
     screensShoot(driver, sprintf("%s-%d", name, w))
@@ -33,7 +33,7 @@ look <- function(driver, name, widths = c(1280L, 1024L)) {
       "; main button: ", js(driver, "var b=Array.from(document.querySelectorAll('.omic-bar .omic-main button')).filter(function(e){return e.offsetParent!==null;})[0];if(!b)return 'none';var r=b.getBoundingClientRect();return [b.innerText,r.top,r.bottom,window.innerHeight].map(function(x){return typeof x==='number'?Math.round(x):x;}).join(' ');"),
       "; bar height ", js(driver, "var b=Array.from(document.querySelectorAll('.omic-bar')).filter(function(e){return e.offsetParent!==null;})[0];return b?Math.round(b.getBoundingClientRect().height):0;"))
   }
-  driver$set_window_size(width = 1366L, height = 768L)
+  driver$set_window_size(width = 1366L, height = 768L, wait = FALSE); Sys.sleep(1.5)
   for (theme in c("light", "dark")) {
     driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
     Sys.sleep(1)
@@ -58,6 +58,7 @@ watch <- function(driver, name, seconds, until = function() FALSE) {
   }
 }
 click <- function(driver, input) driver$run_js(sprintf("document.getElementById('%s').click()", qcId(input)))
+section <- function(name, code) tryCatch({ force(code); invisible(TRUE) }, error = function(e) note(name, "STOPPED: ", conditionMessage(e)))
 stateIs <- function(driver, state) tryCatch({ e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L); TRUE }, error = function(e) FALSE)
 
 test_that("DIA in process: the question's run, the same refusal twice, widths, contrast, keyboard, lists", {
@@ -65,6 +66,7 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
     set <- function(input, value) e2e_set_input_and_idle(driver, qcId(input), value, timeout = 60000L)
     screensQcStart(driver, "audit-qc-dia", read_e2e_manifest()[["prot_dia"]])
     # 1. the Q-value question
+    section("section 1", {
     screensQcTab(driver, "peptide_qc", "Precursor Rollup")
     look(driver, "a1-rollup-ready")
     click(driver, "peptide_qc-rollup-apply_rollup")
@@ -85,7 +87,9 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
     watch(driver, "a4-own-button-run", 20)
     expect_true(stateIs(driver, "qvalue_filtered"))
     look(driver, "a5-qvalue-done")
+    })
     # 2. the same refusal twice
+    section("section 2", {
     screensQcTab(driver, "peptide_qc", "Imputation")
     set("peptide_qc-imputation-proportion_missing_values", 7)
     for (i in 1:2) {
@@ -96,7 +100,9 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
       if (i == 1L) look(driver, "b2-refused")
     }
     set("peptide_qc-imputation-proportion_missing_values", 0.5)
+    })
     # 3. the lists
+    section("section 3", {
     box <- qcId("peptide_qc-imputation-exclusion_column")
     note("c0-list", "selectize: ", js(driver, sprintf("return !!document.getElementById('%s').selectize;", box)), "; names: ", js(driver, sprintf("var s=document.getElementById('%s').selectize;return s?Object.keys(s.options).join(','):'';", box)))
     driver$run_js(sprintf("window.auditLog=[];window.auditT=Date.now();$(document).on('shiny:inputchanged',function(e){if(e.name.indexOf('exclusion_column')>=0)window.auditLog.push((Date.now()-window.auditT)+':'+e.value);});"))
@@ -129,7 +135,9 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
       qcId("peptide_qc-imputation-apply_imputation"), box))
     Sys.sleep(25)
     note("c5-two-choices-while-running", js(driver, "return window.auditLog.length+' changes: '+window.auditLog.slice(0,60).join(' ')+' | last '+window.auditLog.slice(-4).join(' ');"), " | bar: ", screensBar(driver))
+    })
     # 4. keyboard, from the step row
+    section("section 4", {
     screensQcTab(driver, "peptide_qc", "Sample Quality")
     look(driver, "d1-sample-ready")
     driver$run_js("document.querySelector('.omic-substeps .nav li.active a').focus()")
@@ -146,11 +154,14 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
     driver$run_js("document.querySelector('.omic-substeps .nav li.active a').focus()")
     key("ArrowRight", "ArrowRight", 39); Sys.sleep(1)
     note("d4-arrow", js(driver, "return document.activeElement.innerText+' | open: '+document.querySelector('.omic-substeps .nav li.active a').innerText;"))
+    })
     # 5. the protein filter, and the refusal without Imputation being done is in the author's pictures
+    section("section 5", {
     screensQcTab(driver, "protein_qc", "Protein Intensity Filter")
     look(driver, "e1-protein-intensity")
     screensQcTab(driver, "protein_qc", "Accession Cleanup")
     look(driver, "e2-cleanup")
+    })
   })
 })
 

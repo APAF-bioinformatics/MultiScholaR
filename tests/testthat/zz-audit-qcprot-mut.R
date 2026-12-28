@@ -1,11 +1,17 @@
 a <- commandArgs(TRUE)
+if (identical(a[1], "parallel")) { # the functions the tests did not notice, three processes at a time
+  quit(status = system(paste("printf '%s\\n'", paste(a[-1], collapse = " "), "| xargs -P 3 -I{} Rscript tests/testthat/zz-audit-qcprot-mut.R {}")))
+}
 suppressMessages(pkgload::load_all(".", export_all = TRUE, helpers = TRUE, quiet = TRUE))
 ns <- asNamespace("MultiScholaR"); pk <- as.environment("package:MultiScholaR")
 put <- function(n, f) for (e in list(ns, pk)) if (exists(n, e, inherits = FALSE)) { if (bindingIsLocked(n, e)) unlockBinding(n, e); assign(n, f, e) }
 mutant <- function(file, fn, from, to) {
   text <- paste(readLines(file.path("R", file)), collapse = "\n")
   if (lengths(regmatches(text, gregexpr(from, text, fixed = TRUE))) < 1L) stop("not found: ", from)
-  ex <- parse(text = sub(from, to, text, fixed = TRUE), keep.source = FALSE)
+  at <- regexpr(paste0("\n", fn, " <- function"), paste0("\n", text), fixed = TRUE)
+  head <- substr(text, 1L, at - 1L); tail <- substring(text, at)
+  if (!grepl(from, tail, fixed = TRUE)) stop("not found after the function's start: ", from)
+  ex <- parse(text = paste0(head, sub(from, to, tail, fixed = TRUE)), keep.source = FALSE)
   hit <- Filter(\(x) is.call(x) && identical(as.character(x[[1]]), "<-") && identical(as.character(x[[2]]), fn), as.list(ex))
   eval(hit[[1]][[3]], ns)
 }
@@ -37,7 +43,7 @@ muts <- list(
  bar_log2 = list(P, R, 'if (step$key == "protein_qc-dpc_quant" && !all_steps', 'if (FALSE && !all_steps'),
  bar_table = list(P, R, 'if (length(table_step) && step$group == "protein_qc"', 'if (FALSE && step$group == "protein_qc"'),
  card_last = list(P, R, 'last <- identical(step$key, utils::tail(names(on_route), 1L))', 'last <- TRUE'),
- card_before = list(P, R, 'before <- Filter(\\(other) other$state %in% now, before)', 'before <- list()'),
+ card_before = list(P, R, 'protQcSavedNames(utils::head(now, max(0L, match(step$state, now) - 1L)), all_steps))', 'character())'),
  card_small = list(P, R, 'if (!is.na(at)) protQcSmallGroupText(design(), workflow_data$filtering_progress@proteins_per_run[[at]]$Run)', 'NULL'),
  rule_evidence = list(P, R, '"different peptide sequences and at least %s different peptide forms."), a, b))', '"different peptide sequences and at least %s different peptide forms."), b, a))'),
  preview_never = list(P, R, 'if (!length(at) || at > length(progress@peptides_per_run)) return(NULL)', 'return(NULL)'),
