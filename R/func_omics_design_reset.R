@@ -114,11 +114,27 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
 #' @noRd
 showOmicsDesignRefusal <- function(text, type = "error") {
   markOmicsDesignNote("design_save_refused", TRUE)
+  omicsDesignKeepRefusal(text)
   shiny::showNotification(text, id = "design_save_refused", type = type, duration = NULL)
 }
 
 #' @noRd
-clearOmicsDesignRefusal <- function() removeOmicsDesignNote("design_save_refused")
+clearOmicsDesignRefusal <- function() {
+  omicsDesignKeepRefusal(NULL)
+  removeOmicsDesignNote("design_save_refused")
+}
+
+#' The refusal as the Design page's bar and card show it (`registerOmicsDesignProgress()`), or NULL. Each page keeps
+#' its own, under its namespace.
+#' @noRd
+omicsDesignKeepRefusal <- function(text) {
+  domain <- shiny::getDefaultReactiveDomain()
+  if (is.null(domain) || !is.environment(domain$userData)) return(invisible(NULL))
+  stores <- domain$userData$omics_design_refusals
+  here <- domain$ns("")
+  for (page in names(stores)) if (startsWith(here, sub("^page:", "", page))) stores[[page]](text)
+  invisible(NULL)
+}
 
 #' Whether the Design page's standing notice `id` is on screen, kept with the application session.
 #' @noRd
@@ -594,7 +610,7 @@ omicsDesignRefusedText <- function(reason) {
 omicsDesignSavedMessage <- function(design, contrasts) {
     if (NROW(contrasts) == 0L) {
         return(paste("Design saved without comparisons. The differential analysis needs at least one:",
-            "add it on the Contrasts tab and save again."))
+            "add it under 3 Comparisons and save again."))
     }
     groups <- as.character(design$group)
     groups <- groups[!is.na(groups) & nzchar(groups)]
@@ -605,7 +621,7 @@ omicsDesignSavedMessage <- function(design, contrasts) {
         length(groups), length(counts), if (length(counts) == 1L) "" else "s",
         paste(names(counts), as.integer(counts), collapse = ", "), length(comparisons),
         if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),
-        "Next: open the Quality Control tab.")
+        "Next: open Quality control.")
 }
 
 #' Comparisons naming a group no sample is in any more (G3-23), as the text to show, named by `contrast_name`. Only for

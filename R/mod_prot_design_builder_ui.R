@@ -25,7 +25,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
     # The UI is extensive, so it is defined here. It is based on the
     # createDesignMatrixUi function from the original shiny_applets.R file.
     shiny::fluidPage(
-        shiny::h2("Design Matrix Builder"), # G6-08: titlePanel also renamed the page, and every table export with it
+        if (save_button) shiny::h2("Design"), # G6-08: titlePanel also renamed the page, and every table export with it
         shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
 
         # Main layout
@@ -33,12 +33,55 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
             # Management tools and Info panel on the left
             shiny::column(
                 4,
-                shiny::uiOutput(ns("design_steps")),
                 shiny::wellPanel(
                     omicsDesignKeepChoices(shiny::tabsetPanel(
                         id = ns("main_tabs"),
                         # opens on the first part that is needed
                         selected = "Factors",
+                        # Factor management tab
+                        shiny::tabPanel(
+                            "1 Group labels", value = "Factors",
+                            shiny::h4("Add New Group Label"),
+                            testid(
+                                shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
+                                "prot-design-new-factor"
+                            ),
+                            testid(
+                                shiny::actionButton(ns("add_factor"), "Add group label"),
+                                "prot-design-add-factor"
+                            ),
+                            omicActionWhyUi(ns("add_factor"))
+                        ),
+
+                        # Metadata assignment tab
+                        shiny::tabPanel(
+                            "2 Assign groups", value = "Assign Metadata",
+                            shiny::h4("Assign groups"),
+                            testid(shiny::selectizeInput(ns("selected_runs"), "Select samples:",
+                                choices = NULL, # Will be populated by server
+                                multiple = TRUE
+                            ), "prot-design-selected-runs"),
+                            testid(shiny::selectInput(ns("factor1_select"), "Group label (required):", choices = c("")), "prot-design-factor1"),
+                            testid(shiny::selectInput(ns("factor2_select"), "Second factor (optional):", choices = c("")), "prot-design-factor2"),
+                            testid(shiny::selectInput(ns("factor3_select"), "Third factor (optional):", choices = c("")), "prot-design-factor3"),
+                            shiny::uiOutput(ns("replicate_inputs")),
+                            omicsDesignReplicateNameControl(ns),
+                            shiny::uiOutput(ns("replicate_name_note")),
+                            testid(
+                                shiny::actionButton(ns("assign_metadata"), "Assign"),
+                                "prot-design-assign-metadata"
+                            ),
+                            omicActionWhyUi(ns("assign_metadata")),
+                            omicsDesignBatchControls(ns)
+                        ),
+
+                        # Contrast tab
+                        shiny::tabPanel(
+                            "3 Comparisons", value = "Contrasts",
+                            omicsDesignComparisonControls(ns, function(control, id) testid(control,
+                                paste0("prot-design-", id)))
+                        ),
+
                         # Sample renaming tab
                         shiny::tabPanel(
                             "Rename Samples",
@@ -50,6 +93,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::column(6, shiny::textInput(ns("new_sample_name"), "New Name:"))
                             ),
                             shiny::actionButton(ns("rename_sample"), "Rename"),
+                            omicActionWhyUi(ns("rename_sample")),
                             shiny::hr(),
                             shiny::h4("Bulk Rename"),
                             shiny::selectizeInput(ns("samples_to_transform"), "Select Samples:",
@@ -71,7 +115,8 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::h5("Preview (First Selected Sample):"),
                                 shiny::verbatimTextOutput(ns("range_preview"))
                             ),
-                            shiny::actionButton(ns("bulk_rename"), "Apply Transformation")
+                            shiny::actionButton(ns("bulk_rename"), "Apply Transformation"),
+                            omicActionWhyUi(ns("bulk_rename"))
                         ),
 
                         # Remove samples tab
@@ -91,43 +136,10 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 class = "btn-danger",
                                 icon = shiny::icon("trash")
                             ),
+                            omicActionWhyUi(ns("remove_samples")),
                             shiny::hr(),
                             shiny::h5("Currently Removed Samples"),
                             shiny::verbatimTextOutput(ns("removed_samples_display"))
-                        ),
-
-                        # Factor management tab
-                        shiny::tabPanel(
-                            "Factors",
-                            shiny::h4("Add New Group Label"),
-                            testid(
-                                shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
-                                "prot-design-new-factor"
-                            ),
-                            testid(
-                                shiny::actionButton(ns("add_factor"), "Add group label"),
-                                "prot-design-add-factor"
-                            )
-                        ),
-
-                        # Metadata assignment tab
-                        shiny::tabPanel(
-                            "Assign Metadata",
-                            shiny::h4("Assign Metadata"),
-                            testid(shiny::selectizeInput(ns("selected_runs"), "Select Runs:",
-                                choices = NULL, # Will be populated by server
-                                multiple = TRUE
-                            ), "prot-design-selected-runs"),
-                            testid(shiny::selectInput(ns("factor1_select"), "Select Factor 1:", choices = c("")), "prot-design-factor1"),
-                            testid(shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")), "prot-design-factor2"),
-                            testid(shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")), "prot-design-factor3"),
-                            shiny::uiOutput(ns("replicate_inputs")),
-                            omicsDesignReplicateNameControl(ns),
-                            testid(
-                                shiny::actionButton(ns("assign_metadata"), "Assign"),
-                                "prot-design-assign-metadata"
-                            ),
-                            omicsDesignBatchControls(ns)
                         ),
 
                         # Technical replicates tab
@@ -157,24 +169,12 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::numericInput(ns("manual_replicate_number"), "Replicate Number:", 
                                     value = 1, min = 1)
                             ),
-                            shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates", 
-                                class = "btn-primary"),
+                            shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates"),
+                            omicActionWhyUi(ns("assign_tech_reps")),
+                            shiny::helpText(omicsDesignPairsText()),
                             shiny::hr(),
                             shiny::h5("Current Technical Replicate Assignments"),
                             shiny::verbatimTextOutput(ns("tech_rep_summary"))
-                        ),
-
-                        # Contrast tab
-                        shiny::tabPanel(
-                            "Contrasts",
-                            shiny::h4("Define Contrasts"),
-                            testid(shiny::selectInput(ns("contrast_group1"), "Group 1:", choices = c("")), "prot-design-contrast-group1"),
-                            testid(shiny::selectInput(ns("contrast_group2"), "Group 2:", choices = c("")), "prot-design-contrast-group2"),
-                            shiny::verbatimTextOutput(ns("contrast_factors_info")),
-                            testid(
-                                shiny::actionButton(ns("add_contrast"), "Add Contrast"),
-                                "prot-design-add-contrast"
-                            )
                         ),
 
                         # Formula tab
@@ -186,7 +186,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                             ),
                             omicsDesignFormulaHelp(),
                             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed
-                            shiny::uiOutput(ns("residual_df_line"))
+                            if (save_button) shiny::uiOutput(ns("residual_df_line"))
                         ),
 
                         # Settings tab for global operations
@@ -229,17 +229,17 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                     # G3-10: what the replicates are used for depends on the route.
                     shiny::uiOutput(ns("technical_use_note")),
                     shiny::helpText(shiny::HTML(
-                        "<b>Contrasts:</b> These define the specific statistical comparisons you want to make ",
+                        "<b>Comparisons:</b> These define the specific statistical comparisons you want to make ",
                         "between the groups you've defined (e.g., 'TreatmentA vs Control', 'Timepoint2 vs Timepoint1'). ",
                         "Contrasts are essential for differential abundance analysis, allowing the statistical model ",
-                        "to test specific hypotheses about differences between your experimental groups. Define them in the 'Contrasts' tab ",
+                        "to test specific hypotheses about differences between your experimental groups. Define them in the 'Comparisons' tab ",
                         "after assigning metadata and creating groups."
                     )),
                     shiny::hr(),
-                    shiny::h5("Available Factors (Defined in 'Factors' Tab)"),
+                    shiny::h5("Available Factors (Defined in 'Group labels' Tab)"),
                     shiny::uiOutput(ns("available_factors_display")),
                     shiny::hr(),
-                    shiny::h5("Defined Contrasts"),
+                    shiny::h5("Defined comparisons"),
                     shiny::uiOutput(ns("defined_contrasts_display"))
                 )
             ),
@@ -249,8 +249,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                 8,
                 omicsSampleRolePanel(ns),
                 shiny::wellPanel(
-                    shiny::h4("Current Design Matrix (All Runs) - Proteomics"),
-                    shiny::uiOutput(ns("missing_group")),
+                    shiny::h4("Your design"),
                     DT::DTOutput(ns("data_table"))
                 ),
                 # The save button is now the primary action for the module to return data.

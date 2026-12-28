@@ -5,15 +5,30 @@
 #' @param ns The builder's namespace function.
 #' @noRd
 omicsSampleRolePanel <- function(ns) {
-    omicsDesignKeepChoices(shiny::wellPanel(
-        shiny::h4("Pooled, QC, blank and empty samples"),
+    omicsDesignKeepChoices(shiny::wellPanel(shiny::tags$details(
+        shiny::tags$summary("Optional: pooled, QC, blank and empty samples",
+            shiny::textOutput(ns("sample_role_heading"), inline = TRUE)),
         shiny::uiOutput(ns("sample_role_summary")),
         shiny::fluidRow(
             shiny::column(6, shiny::selectizeInput(ns("sample_role_runs"), "Samples:", choices = NULL, multiple = TRUE)),
             shiny::column(3, shiny::selectInput(ns("sample_role_type"), "Sample type:", choices = c(
                 "Ordinary sample" = "sample", "Pooled" = "pooled", "QC" = "qc", "Blank" = "blank", "Empty" = "empty"))),
             shiny::column(3, shiny::div(style = "margin-top: 25px;",
-                shiny::actionButton(ns("set_sample_role"), "Set sample type"))))))
+                shiny::actionButton(ns("set_sample_role"), "Set sample type")))))))
+}
+
+#' The closed panel's heading: how many samples have a sample type, or how many names suggest one.
+#' @noRd
+omicsSampleRoleHeading <- function(design, removed = character()) {
+    roles <- omicsBuilderSampleRoles(design, removed)
+    if (length(roles)) {
+        counts <- table(factor(roles, levels = c("pooled", "qc", "blank", "empty")))
+        counts <- counts[counts > 0L]
+        labels <- c(pooled = "pooled", qc = "QC", blank = "blank", empty = "empty")
+        return(paste0(": ", paste(sprintf("%d %s", as.integer(counts), labels[names(counts)]), collapse = ", ")))
+    }
+    suggested <- length(omicsSuggestedSampleRoles(design, removed))
+    if (suggested) sprintf(": sample names suggest %d", suggested) else ": none set"
 }
 
 #' What Set sample type did: how many samples and which. DRAFT wording for the owner.
@@ -185,6 +200,11 @@ omicsRememberImported <- function(state, design) {
 #' The panel's observers and output.
 #' @noRd
 registerOmicsSampleRoleObservers <- function(input, output, session, state) {
+    output$sample_role_heading <- shiny::renderText({
+        design <- state$design_matrix()
+        shiny::req(design)
+        omicsSampleRoleHeading(design, state$removed_samples())
+    })
     output$sample_role_summary <- shiny::renderUI({
         design <- state$design_matrix()
         shiny::req(design)

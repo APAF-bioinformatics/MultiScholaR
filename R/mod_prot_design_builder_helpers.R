@@ -98,7 +98,7 @@ protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
   if (NROW(contrastsTbl) > 0L && !is.null(design)) return(omicsDesignSavedMessage(design, contrastsTbl))
   if (NROW(contrastsTbl) > 0L) return("Design matrix and comparisons saved successfully!")
   paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
-    "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
+    "to choose the comparisons yourself, add them under 3 Comparisons and save again.")
 }
 
 #' Why a proteomics design cannot be saved, or NULL: no source directory, or a comparison naming a term the formula

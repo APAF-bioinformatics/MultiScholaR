@@ -253,7 +253,7 @@ test_that("G3-03 a saved, a refused and a cancelled save each give one message",
 
   expect_identical(omicsDesignSavedMessage(payload$design_matrix, payload$contrasts_tbl), paste(
     "Design matrix and comparisons saved successfully! 4 samples in 2 groups (KO 2, WT 2), 1 comparison (KO vs WT).",
-    "Next: open the Quality Control tab."))
+    "Next: open Quality control."))
   expect_match(omicsDesignSavedMessage(payload$design_matrix, NULL), "Design saved without comparisons", fixed = TRUE)
 
   session <- shiny::MockShinySession$new()
