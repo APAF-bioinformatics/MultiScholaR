@@ -157,3 +157,20 @@ watchWorkflowDesignPaths <- function(workflow_data, omic, paths) {
         }
     })
 }
+
+#' What an omic's page says when its server could not start.
+#' @param omic The omic.
+#' @param reason The error's message.
+#' @param paths The omic's project paths.
+#' @param limit `workflowPathLimit()`.
+#' @return A tag.
+#' @noRd
+omicStartFailedNotice <- function(omic, reason, paths, limit = workflowPathLimit()) {
+    project <- workflowProjectFolder(paths)
+    chars <- if (is.null(project)) 0L else nchar(project, type = "chars")
+    open <- workflowPathNeed(0L, omic)$open
+    shiny::div(class = "alert alert-danger", role = "alert",
+        shiny::h4(sprintf("The %s page could not start, so its buttons do nothing.", omic)),
+        shiny::p(if (chars + open > limit) setupPathTooLongText(chars, limit - open) else paste("Reason:", reason)),
+        shiny::p("The log has the details: Help > Open the logs folder, newest r-*.log file."))
+}

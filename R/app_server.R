@@ -1417,6 +1417,9 @@ app_server <- function(input, output, session) {
           error = function(e) {
             message(sprintf("   ERROR initializing server for %s: %s", omic, e$message))
             logger::log_error(paste("Could not initialize server for", omic, ":", e$message))
+            # The page is never left dead without a word: it says so itself, for any reason.
+            shiny::insertUI(paste0("#shiny-tab-", omic, "_tab"), where = "afterBegin",
+              ui = omicStartFailedNotice(omic, e$message, values$project_dirs[[omic]]), immediate = TRUE, session = session)
             # Even on error, we might want to mark as initialized to prevent infinite loops,
             # or we might want to retry? For now, let's NOT mark it so it might try again if fixed?
             # Actually, better to mark it to avoid crashing the observer repeatedly.

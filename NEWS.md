@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. An analysis page whose server cannot start now says so on the page, with the reason and where the log is; before, its buttons did nothing and only the log said why.
 * DRAFT WORDING FOR THE OWNER. Experiment Setup no longer warns above 60 characters on Windows: it compares the paths the app will write with what the computer takes, refuses a folder in which nothing could be saved, warns where some results may not fit, and says so again when a design with long group names is saved.
 * DRAFT WORDING FOR THE OWNER. Differential analysis results that cannot be written are now said in a message that stays, the step is not marked done, and where the folder path is too long Copy and the report give that reason instead of asking to run the analysis again.
 * DRAFT WORDING FOR THE OWNER. Windows with long paths off: the app's working paths inside a project are about 45 characters shorter, so projects in deeper folders and with longer group names keep their results.
