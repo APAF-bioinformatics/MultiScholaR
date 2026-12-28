@@ -65,10 +65,13 @@ library(testthat)
   list(driver = driver, root = project_root, base = e2e_project_base_dir(project_root, case_id))
 }
 
+.uxf_round <- new.env()
+.uxf_round$n <- 0L
+
 .uxf_proteomics_lane <- function(lane_id) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  case_id <- paste0("UXF-", lane_id)
+  case_id <- paste0("UXF-", lane_id, "-r", .uxf_round$n <- .uxf_round$n + 1L)
   app <- .uxf_start(case_id, "proteomics")
   driver <- app$driver
   paths <- e2e_proteomics_project_paths(app$root, case_id)
