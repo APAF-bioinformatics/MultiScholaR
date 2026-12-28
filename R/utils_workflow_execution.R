@@ -1310,7 +1310,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
                 parameters, owner, reservation = action$reservation,
                 completion_context = context %||% workflowManagedCompletionContext(operation_name, workflow_data))
             managed_action(action)
-        }, error = function(error) fail(action, error))
+        }, error = function(error) {
+            if (!is.null(shiny::isolate(pending_publication()))) error <- workflowRetryFailureError(error)
+            fail(action, error)
+        })
         invisible(NULL)
     }
     shiny::observe({

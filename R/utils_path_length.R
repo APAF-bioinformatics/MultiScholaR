@@ -210,6 +210,19 @@ workflowPathFailureSeen <- new.env(parent = emptyenv())
 #' @noRd
 clearWorkflowPathFailure <- function() workflowPathFailureSeen$longest <- NULL
 
+#' A retried publication's error, in plain words where a path was too long: the retry raises the worker's own account,
+#' which the first failure never shows. The account is kept in `detail`; any other error is returned as it is.
+#' @noRd
+workflowRetryFailureError <- function(error) {
+    sentence <- workflowPathFailureSentence(conditionMessage(error))
+    if (is.null(sentence)) return(error)
+    plain <- simpleError(paste("the result was saved, but its tables and figures could not be written to the project folder:",
+        sentence))
+    plain$detail <- conditionMessage(error)
+    class(plain) <- unique(c(setdiff(class(error), c("rlang_error", "simpleError", "error", "condition")), class(plain)))
+    plain
+}
+
 #' Why outputs are still pending, when the last attempt failed because a path was too long: said in place of "retry",
 #' which cannot help there. NULL for any other failure, which keeps the step's own advice.
 #' @param limit `workflowPathLimit()`.

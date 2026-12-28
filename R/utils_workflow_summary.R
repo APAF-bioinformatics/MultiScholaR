@@ -1318,7 +1318,8 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
 #' What Save Workflow Arguments says about a file it could not write: in plain words where the path is too long.
 #' @noRd
 workflowSummarySaveFailureText <- function(error) {
-    message <- cli::ansi_strip(conditionMessage(error))
+    # A retried publication's error keeps the worker's account, with the length and the files, in `detail`.
+    message <- cli::ansi_strip(error$detail %||% conditionMessage(error))
     plain <- workflowPathFailureSentence(message)
     paste(c("The session could not be saved:", plain %||% message, if (!is.null(plain)) workflowUnwrittenNames(message)),
         collapse = " ")

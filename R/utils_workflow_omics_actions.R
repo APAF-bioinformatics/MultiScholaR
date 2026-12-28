@@ -76,12 +76,12 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 }
                 queued <- run$queued
                 run$queued <- NULL
+                runner$unwritable <- !is.null(workflowPathFailureSentence(conditionMessage(error)))
                 # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
                 if (any(!vapply(queued, is_picture, logical(1)))) {
                     run$dropped_told <- TRUE
-                    shiny::showNotification(workflowDroppedText(), id = "workflow_step_dropped", type = "warning", duration = NULL)
+                    shiny::showNotification(workflowDroppedText(runner$unwritable), id = "workflow_step_dropped", type = "warning", duration = NULL)
                 }
-                runner$unwritable <- !is.null(workflowPathFailureSentence(conditionMessage(error)))
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).
@@ -283,8 +283,10 @@ workflowNoteRefusal <- function(session) {
 
 #' Said when a queued step is dropped because the one before it failed.
 #' @noRd
-workflowDroppedText <- function() {
-    paste("A step that was waiting did not run, because the step before it did not finish. Press its button again.")
+workflowDroppedText <- function(unwritable = FALSE) {
+    paste("A step that was waiting did not run, because the step before it did not finish.", if (unwritable)
+        "The project folder's path is too long for Windows, so pressing its button again will not help." else
+        "Press its button again.")
 }
 
 #' Marks actions that only draw: they save nothing, so their wait in the queue refuses no press.
