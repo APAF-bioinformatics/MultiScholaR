@@ -673,7 +673,7 @@ async function silenceExpected() {
 
 function watchPage(contents) {
   hangWatch = watchHang({
-    ask: () => contents.executeJavaScript('({ unsaved: (window.msrDesktop || {}).unsaved || [] })'),
+    ask: () => contents.executeJavaScript('(function(s) { return { unsaved: s.unsaved || [], analysed: !!s.analysed }; })(window.msrDesktop || {})'),
     held: silenceExpected,
     show: async (state, signal) => {
       const choice = await askBox(texts.notAnswering(state), ['Wait', CLOSE, RESTART], { cancelId: 0, signal, kind: 'hang' });

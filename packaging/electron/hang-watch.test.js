@@ -123,4 +123,9 @@ test('the box says that work is lost only as far as that is known', () => {
   assert.doesNotMatch(none, /work is lost|analysis/);
   assert.match(texts.notAnswering(null).detail, /an analysis that is open is lost/);
   for (const detail of [unsaved, none]) assert.ok(detail.includes(kept));
+  assert.doesNotMatch(none, /differential analysis/);
+  for (const lines of [[], ['Proteomics: press "X".']]) {
+    const analysed = texts.notAnswering({ unsaved: lines, analysed: true }).detail;
+    assert.match(analysed, /differential analysis has been run[^]*run it again; the result files it wrote stay/);
+  }
 });
