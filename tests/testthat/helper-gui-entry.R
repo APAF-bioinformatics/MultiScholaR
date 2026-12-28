@@ -654,6 +654,9 @@ guiEntryExpectLane <- function(lane_id, ceiling = 900) {
     testthat::fail(paste("no frozen oracle for lane", lane_id, "at", path))
     return(invisible(record))
   }
+  # Long paths: no file of the finished project (nor where it is staged) is longer than the folder check counts.
+  testthat::expect_identical(guiEntryPathsNotCounted(unique(unlist(lapply(steps, function(step) names(step$artifacts)))),
+    record$omic), character(), info = paste(lane_id, "paths the folder check does not count"))
   oracle <- jsonlite::read_json(path, simplifyVector = FALSE)
   testthat::expect_identical(names(steps), names(oracle$steps), info = paste(lane_id, "step order"))
   for (id in names(oracle$steps)) {
@@ -1044,4 +1047,29 @@ guiEntryProtSteps <- function(lane) {
         info = "KIT-108 F104-01: the export summary names the rendered report's template")
     }),
     guiEntryStep("summary_export", "session_summary", function(api) api$set(list(`session_summary-export_session_state` = 1L)))))
+}
+
+# Long paths: the files of a finished lane, each also where the app stages it while writing it (the retained earlier file,
+# `previous/`, is the longest), against the longest paths the folder check counts for the omic (`workflowPathNeed`).
+guiEntryPathForms <- function(file, omic) {
+  file <- gsub("<[A-Z]+>", "0123456789012345", file)
+  qc <- "^results/[^/]+/publication_graphs/filtering_qc/[^/]+/"
+  if (identical(omic, "proteomics") && grepl(qc, file)) {
+    return(c(file, file.path(dirname(file), ".workflow-export/q-0123456789abcdef/previous", basename(file))))
+  }
+  if (!startsWith(file, paste0("results/", omic, "/"))) return(file)
+  role <- if (grepl(qc, file)) {
+    paste0(c(lipidomics = "lipid_qc_dir", metabolomics = "metabolite_qc_dir", transcriptomics = "gene_qc_dir")[[omic]], "/",
+      basename(file))
+  } else sub("^results/[^/]+/(publication_graphs|da_output)/", "\\1_dir/", file)
+  c(file, paste0("scripts/", omic, "/.workflow-export/a-0123456789abcdef/previous/", role))
+}
+
+guiEntryPathsNotCounted <- function(files, omic) {
+  files <- setdiff(files, "<store entries>")
+  comparisons <- unique(unlist(regmatches(files, gregexpr("group[A-Za-z0-9]+-group[A-Za-z0-9]+", files))))
+  need <- workflowPathNeed(0L, omic, workflowContrastChars(comparisons = comparisons))
+  counted <- max(need$steps, need$results, need$fixed)
+  forms <- unlist(lapply(files, guiEntryPathForms, omic = omic))
+  forms[nchar(forms) + 1L > counted]
 }

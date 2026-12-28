@@ -404,3 +404,47 @@ test_that("Save Workflow Arguments says a path failure in plain words", {
     other <- structure(class = c("workflow_figure_unwritten", "error", "condition"), list(message = "a file is locked", call = NULL))
     expect_match(workflowSummarySaveFailureText(other), "a file is locked", fixed = TRUE)
 })
+
+# The longest path of each route, from the files of finished projects (the gui-entry lanes' frozen records, which the live
+# lanes are compared with; guiEntryExpectLane also checks its own run). A new longer name fails here.
+test_that("the folder check counts every file of a finished project of each route, staged copies included", {
+    records <- list.files(testthat::test_path("..", "testdata", "gui-entry"), pattern = "[.]json$", full.names = TRUE)
+    expect_gte(length(records), 9L)
+    for (record in records) {
+        steps <- jsonlite::read_json(record, simplifyVector = FALSE)$steps
+        files <- unique(unlist(lapply(steps, function(step) names(step$artifacts))))
+        if (!length(files)) next
+        lane <- sub("[.]json$", "", basename(record))
+        omic <- guiEntryLane(lane)$omic_type
+        expect_identical(guiEntryPathsNotCounted(files, omic), character(), info = lane)
+    }
+})
+
+# The session archive's staged files are named by their SHA-256 (seen in the installed app at 239 characters in a
+# 105-character folder); no finished project keeps them, so they are counted by name here.
+test_that("the folder check counts the session archive's staged files, for every omic", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        staged <- paste0("/scripts/", omic, "/.workflow-export/native-export-0123456789ab/files/", strrep("a", 64L))
+        expect_gte(workflowPathNeed(105L, omic)$fixed, 105L + nchar(staged))
+    }
+})
+
+test_that("a DIA project whose quality-control figures cannot all be written is warned at set-up, not refused", {
+    # Installed app: 105 characters stopped in Quality Control; 97 wrote its figures, and would not on a second Apply.
+    for (chars in c(97L, 105L, 112L)) {
+        expect_identical(setupProjectPathVerdict(strrep("a", chars), "proteomics", 259L)$state, "warn", info = chars)
+    }
+    expect_identical(setupProjectPathVerdict(strrep("a", 58L), "proteomics", 259L)$state, "ok")
+    expect_identical(setupProjectPathVerdict(strrep("a", 97L), "lipidomics", 259L)$state, "ok")
+})
+
+test_that("pending quality-control outputs in a folder too long say so, with the characters, not retry Apply", {
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    long <- workflowPathPendingReason(list(base_dir = strrep("a", 112L)), "proteomics")
+    expect_match(long, "too long for Windows", fixed = TRUE)
+    expect_match(long, "characters too long for", fixed = TRUE)
+    expect_no_match(long, "retry", fixed = TRUE)
+    expect_null(workflowPathPendingReason(list(base_dir = strrep("a", 40L)), "proteomics"))
+    expect_match(workflowPathFailureSentence(paste("the longest of these paths is 262 characters: the project folder's path",
+        "is too long for Windows")), "by 3 characters", fixed = TRUE)
+})
