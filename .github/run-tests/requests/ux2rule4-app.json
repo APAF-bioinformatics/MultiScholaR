@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2: a RUV rule chosen before the app answered the design stays; synthetic data",
+  "label": "ux2rule4-app",
+  "package_commit": "4d498dfffa3250c93c45dfabf287ac1121125d7c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-ruv-rule.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
