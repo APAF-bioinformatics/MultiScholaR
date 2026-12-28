@@ -818,7 +818,7 @@ omicDaNoSourceText <- function(workflowData, source) {
     held <- if (is.null(manager)) character() else
         tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character())
     if (identical(source$class, "TranscriptomicsAssayData") || !length(setdiff(held, "initial"))) return(source$no_data)
-    paste("There is no normalised table to analyse: normalisation has not been run, or Quality Control was changed after it.",
+    paste("There is no normalised table to analyse: normalisation has not been run, or Quality control was changed after it.",
         "On the Normalisation tab press 'Run Normalisation Pipeline', then apply or skip the correlation filter, then run",
         "the analysis.")
 }
