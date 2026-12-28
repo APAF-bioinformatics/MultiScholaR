@@ -1052,7 +1052,7 @@ guiEntryProtSteps <- function(lane) {
 # Long paths: the files of a finished lane, each also where the app stages it while writing it (the retained earlier file,
 # `previous/`, is the longest), against the longest paths the folder check counts for the omic (`workflowPathNeed`).
 guiEntryPathForms <- function(file, omic) {
-  file <- gsub("<[A-Z]+>", "0123456789012345", file)
+  file <- gsub("<[A-Z]+>", "012345678901234", file) # a masked date and time, `YYYYMMDD_HHMMSS`
   qc <- "^results/[^/]+/publication_graphs/filtering_qc/[^/]+/"
   if (identical(omic, "proteomics") && grepl(qc, file)) {
     return(c(file, file.path(dirname(file), ".workflow-export/q-0123456789abcdef/previous", basename(file))))
@@ -1061,7 +1061,8 @@ guiEntryPathForms <- function(file, omic) {
   role <- if (grepl(qc, file)) {
     paste0(c(lipidomics = "lipid_qc_dir", metabolomics = "metabolite_qc_dir", transcriptomics = "gene_qc_dir")[[omic]], "/",
       basename(file))
-  } else sub("^results/[^/]+/(publication_graphs|da_output)/", "\\1_dir/", file)
+  } else sub("^results/[^/]+/publication_graphs/", "publication_graphs_dir/",
+    sub("^results/[^/]+/da_[^/]+/", "da_output_dir/", file))
   c(file, paste0("scripts/", omic, "/.workflow-export/a-0123456789abcdef/previous/", role))
 }
 

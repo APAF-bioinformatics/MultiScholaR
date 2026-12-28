@@ -142,9 +142,11 @@ kit374NoWarning <- function(n, windows, long) {
   invisible(NULL)
 }
 
-test_that("T2b no warning at 40 or 97 characters, with long paths on (130), or off Windows", {
+# 90, not 97: from 93 characters a DIA project's quality-control figures cannot all be written again (the retained earlier
+# copy passes 259), which is now said at set-up.
+test_that("T2b no warning at 40 or 90 characters, with long paths on (130), or off Windows", {
   kit374NoWarning(40L, windows = TRUE, long = FALSE)
-  kit374NoWarning(97L, windows = TRUE, long = FALSE)
+  kit374NoWarning(90L, windows = TRUE, long = FALSE)
   kit374NoWarning(130L, windows = TRUE, long = TRUE)
   kit374NoWarning(130L, windows = FALSE, long = FALSE)
 })
@@ -240,6 +242,7 @@ test_that("T6 a page whose server cannot start says so on the page, with the rea
       invisible(NULL)
     }, .package = "shiny"
   )
+  withr::local_envvar(MSR_BUNDLE = "/bundle") # the desktop app, which has the Help menu
   run374(testServer(app_server, {
     kit374Start(session, base, "demo")
     kit374Click(session, 1)
