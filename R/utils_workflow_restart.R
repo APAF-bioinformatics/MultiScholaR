@@ -106,12 +106,12 @@ dropOmicQcOnRestart <- function(workflowData, output, tab, values = list(), text
 protNormNextStepText <- function(workflowData, normData) {
     manager <- workflowData$state_manager
     if (is.null(manager) || !identical(manager$workflow_type, "DIA_LIMPA") || !isTRUE(normData$normalization_complete)) return(NULL)
-    if (!isTRUE(normData$correlation_filtering_complete)) return("Next: open the 'Correlation Filtering' tab.")
-    if (protNormRuvPendingForDa(workflowData)) return("Next: press 'Compute RUV-III Covariates' on the 'Correlation Filtering' tab.")
+    if (!isTRUE(normData$correlation_filtering_complete)) return("Next: apply or skip the correlation filter.")
+    if (protNormRuvPendingForDa(workflowData)) return("Next: press 'Compute RUV-III Covariates'.")
     "Next: open the Differential abundance tab."
 }
 
-#' The next-step line under "Run Normalization & RUV" (inserted, so the shared panel is as it was).
+#' The next-step line in the result card of the proteomics Normalisation page.
 #' @noRd
 registerProtNormNextStep <- function(output, session, workflowData, normData) {
     output$next_step <- shiny::renderUI({
@@ -121,11 +121,6 @@ registerProtNormNextStep <- function(output, session, workflowData, normData) {
         text <- protNormNextStepText(workflowData, normData)
         if (!is.null(text)) shiny::tags$p(shiny::strong(text))
     })
-    if (inherits(session, "session_proxy") || inherits(session, "ShinySession")) {
-        session$onFlushed(function() tryCatch(shiny::insertUI(paste0("#", session$ns("run_normalization")), "afterEnd",
-            shiny::uiOutput(session$ns("next_step")), immediate = TRUE, session = session),
-            error = function(e) logger::log_warn(paste("The next-step line was not placed:", conditionMessage(e)))), once = TRUE)
-    }
     invisible(NULL)
 }
 

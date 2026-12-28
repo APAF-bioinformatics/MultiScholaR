@@ -1,6 +1,8 @@
 # KIT-261: on a managed session the normalisation tab's "Run Normalisation Pipeline" button follows the omic's runner:
 # disabled, with the label "Please wait: a step is still running..." (a DRAFT for the owner's wording pass, VAL-41),
-# while any step of the omic runs; enabled with its own label when none does. KIT-194's refusal stays the server-side
+# while any step of the omic runs; enabled with its own label when none does.
+# New page layout: the button keeps its label while greyed and the action bar says why (`run_normalization_why`); after
+# a finished run the label ends "again". `rec$toggles` holds every call, so the checks compare changes of state. KIT-194's refusal stays the server-side
 # guard. Lipidomics, metabolomics and transcriptomics (the frame's omics).
 #
 # The harness (ticket section 10.1): the real runner (`installWorkflowOmicsActions`), the real step state machine and the
@@ -17,8 +19,9 @@
 #   Every precondition expectation ("k261 precondition") passes on both; one that fails is stop rule 1.
 #   Head (the fix): every expectation passes.
 
-k261Busy <- "Please wait: a step is still running..."
+k261Busy <- "Run Normalisation Pipeline is off. A step is still running."
 k261Default <- "Run Normalisation Pipeline"
+k261Changes <- function(toggles) rle(toggles)$values
 k261Refusal <- "A step is still running. Press \"Run Normalisation Pipeline\" again when it has finished."
 
 k261Omics <- list(
@@ -171,6 +174,8 @@ k261Snapshot <- function(ctx) {
 
 k261Since <- function(x, n) utils::tail(x, length(x) - n)
 
+k261Why <- function(ctx) ctx$session$getOutput("norm-run_normalization_why")
+
 k261Errors <- function(notes) sub("^\\[error\\] ", "", grep("^\\[error\\] ", notes, value = TRUE))
 
 # ------------------------------------------------------------------------------------------------
@@ -280,12 +285,11 @@ for (omic in c("lipidomics", "metabolomics")) {
                 k261Enter(ctx)
                 k261Held(ctx, qc_figures)
                 expect_identical(utils::tail(ctx$rec$toggles, 1L), FALSE, info = "E1 toggleState")
-                expect_identical(utils::tail(ctx$rec$labels, 1L), k261Busy, info = "E1 label")
+                expect_identical(k261Why(ctx), k261Busy, info = "E1 label")
                 ctx$hold$ops <- character()
                 k261Tick(ctx)
                 expect_null(k261Active(ctx), info = "E2: the entry step ended")
                 expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "E2 toggleState")
-                expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "E2 label")
             })
         })
     })
@@ -304,12 +308,11 @@ test_that("KIT-261 E3: lipidomics, Finalise QC's figure then the entry figures (
         ctx$hold$ops <- "lipid_qc_figures"
         k261Tick(ctx)
         k261Held(ctx, "lipid_qc_figures")
-        expect_identical(ctx$rec$toggles, FALSE, info = "E3: disabled once, while the metrics and then the entry figures ran")
+        expect_identical(utils::tail(k261Changes(ctx$rec$toggles), 1L), FALSE, info = "E3: disabled once, while the metrics and then the entry figures ran")
         ctx$hold$ops <- character()
         k261Tick(ctx)
         expect_null(k261Active(ctx))
-        expect_identical(ctx$rec$toggles, c(FALSE, TRUE), info = "E3 toggleState")
-        expect_identical(ctx$rec$labels, c(k261Busy, k261Default), info = "E3 labels")
+        expect_identical(k261Changes(ctx$rec$toggles), c(TRUE, FALSE, TRUE), info = "E3 toggleState")
     })
 })
 
@@ -325,8 +328,7 @@ test_that("KIT-261 E5: lipidomics, the entry figures fail: the button is enabled
         ctx$hold$ops <- character()
         expect_null(k261Active(ctx))
         expect_true(any(startsWith(k261Log(ctx), "Error generating Pre-QC: ")), info = paste(k261Log(ctx), collapse = " | "))
-        expect_identical(ctx$rec$toggles, c(FALSE, TRUE), info = "E5 toggleState")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "E5 label")
+        expect_identical(k261Changes(ctx$rec$toggles), c(TRUE, FALSE, TRUE), info = "E5 toggleState")
     })
 })
 
@@ -351,12 +353,11 @@ test_that("KIT-261 E6: transcriptomics, the button is disabled with the busy lab
         ctx$session$flushReact()
         k261Held(ctx, "trx_qc_figures")
         expect_identical(utils::tail(ctx$rec$toggles, 1L), FALSE, info = "E6 toggleState")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Busy, info = "E6 label")
+        expect_identical(k261Why(ctx), k261Busy, info = "E6 label")
         ctx$hold$ops <- character()
         k261Tick(ctx)
         expect_null(k261Active(ctx), info = "E6: the step ended")
         expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "E6 toggleState after")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "E6 label after")
     }))))
 })
 
@@ -374,8 +375,8 @@ test_that("KIT-261 E7: lipidomics, during the run the button stays disabled when
         k261Enter(ctx, "qc")
         k261Enter(ctx, "norm")
         k261Held(ctx, "lipid_qc_figures", count + 1L)
-        expect_identical(k261Since(ctx$rec$toggles, toggles), FALSE, info = "E7: disabled once, kept disabled across the re-entry")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Busy, info = "E7 label")
+        expect_identical(k261Changes(k261Since(ctx$rec$toggles, toggles)), FALSE, info = "E7: disabled once, kept disabled across the re-entry")
+        expect_identical(k261Why(ctx), k261Busy, info = "E7 label")
         ctx$hold$ops <- character()
         k261Tick(ctx)
         expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete))
@@ -402,8 +403,8 @@ for (omic in c("lipidomics", "metabolomics")) {
                 expect_identical(utils::tail(log, 1L), "Normalisation pipeline complete!", info = paste(log, collapse = " | "))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete))
             }, managed = FALSE)
-            expect_identical(ctx$rec$toggles, logical())
-            expect_identical(ctx$rec$labels, character())
+            # in process the run is never greyed; only the label of a finished run changes
+            expect_true(all(ctx$rec$toggles))
         })
 
         test_that(paste("KIT-261 G2, G3:", omic, "a press while the entry figures run is refused by KIT-194's guard; after them one press runs"), {
@@ -519,7 +520,7 @@ test_that("KIT-316 I-05: lipidomics, Compute in the application: the button is b
         ctx$session$flushReact()
         k261Held(ctx, diagnostics, count + 1L)
         expect_identical(utils::tail(ctx$rec$toggles, 1L), FALSE, info = "Compute toggleState")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Busy, info = "Compute label")
+        expect_identical(k261Why(ctx), k261Busy, info = "Compute label")
         operations <- ctx$probe$operations
         before <- k261Snapshot(ctx)
         notes <- length(ctx$rec$notes)
@@ -536,7 +537,6 @@ test_that("KIT-316 I-05: lipidomics, Compute in the application: the button is b
         expect_true(any(startsWith(k261Log(ctx), "RUV diagnostics not computed: ")), info = paste(k261Log(ctx), collapse = " | "))
         expect_identical(k261ShuffleStatuses(ctx), automatic)
         expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "enabled after the failure")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "label after the failure")
         # Compute again: held, then delivered: the estimate the analyst asked for, whatever the size
         ctx$hold$ops <- diagnostics
         count <- length(ctx$probe$operations)
@@ -551,7 +551,6 @@ test_that("KIT-316 I-05: lipidomics, Compute in the application: the button is b
         expect_true(computed$requested)
         expect_false(any(computed$d3 == "not_computed_size"), info = paste(computed$d3, collapse = " "))
         expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "enabled after Compute")
-        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "label after Compute")
         # the run starts as before
         notes <- length(ctx$rec$notes)
         k261Press(ctx, 2L)

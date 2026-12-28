@@ -66,12 +66,14 @@ test_that("A3, A35: the correlation tab's texts match what the buttons do", {
   html <- function(slot) as.character(omicNormCorrelationFilterTab(identity, slot))
   limpa <- html("ruv_covariates_panel")
   expect_false(grepl("FINAL STEP|will be flagged|Skip Filtering", limpa))
-  expect_match(limpa, "Samples with correlation below this threshold are removed", fixed = TRUE)
-  expect_match(limpa, "Skip the correlation filter (keep all samples)", fixed = TRUE)
+  bar <- as.character(omicNormActionBar(identity, omicGuiConfig("proteomics")$norm))
+  expect_match(bar, "Skip the correlation filter (keep all samples)", fixed = TRUE)
   # G3-10: the route words the two help texts on the server.
-  expect_match(limpa, "correlation_help", fixed = TRUE)
+  settings <- as.character(omicNormFilterSettings(identity, omicGuiConfig("proteomics")$norm))
+  expect_match(settings, "correlation_help", fixed = TRUE)
   expect_match(omicNormCorrelationHelp("DIA_LIMPA")$filter, "Compute RUV-III Covariates", fixed = TRUE)
-  expect_match(html(NULL), "are removed from the rest of the analysis", fixed = TRUE)
+  expect_match(as.character(omicNormFilterSettings(identity, omicGuiConfig("lipidomics")$norm)),
+    "removed from the rest of the analysis", fixed = TRUE)
 })
 
 test_that("A36: a skipped RUV stage says no RUV was chosen", {
@@ -118,9 +120,9 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
 })
 
 test_that("the other omics' correlation tab and plot note are unchanged", {
-  html <- as.character(omicNormCorrelationFilterTab(identity, NULL))
-  expect_match(html, "Skip the correlation filter (keep all samples)", fixed = TRUE)
-  expect_match(html, "Samples with correlation below this threshold are removed", fixed = TRUE)
+  config <- omicGuiConfig("lipidomics")$norm
+  expect_match(as.character(omicNormActionBar(identity, config)), "Skip the correlation filter (keep all samples)", fixed = TRUE)
+  expect_match(as.character(omicNormFilterSettings(identity, config)), "removed from the rest of the analysis", fixed = TRUE)
   dir <- withr::local_tempdir()
   alt <- NULL
   shiny::testServer(function(input, output, session) {
@@ -178,7 +180,7 @@ test_that("B-2: the Run button's busy state follows the runner the omic's server
     session$flushReact()
     active(NULL)
     session$flushReact()
-    expect_identical(rec$toggles, c(FALSE, TRUE))
+    expect_identical(rle(rec$toggles)$values, c(TRUE, FALSE, TRUE))
   })
 })
 

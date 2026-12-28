@@ -118,9 +118,8 @@ registerProtNormServerObservers <- function(
     shiny::tagList(
       shiny::br(),
       shiny::h5("RUV-III Factors as Covariates (DIA with limpa)"),
+      shiny::helpText("'Compute RUV-III Covariates' at the top of the page applies your RUV choice."),
       shiny::helpText("With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test."),
-      shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
-      shiny::br(), shiny::br(),
       shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("ruv_covariates_summary")),
         style = "white-space: pre-wrap; word-wrap: break-word;"))
   })
@@ -133,18 +132,6 @@ registerProtNormServerObservers <- function(
     selected <- limpa && (if (!is.null(input$ruv_design)) !identical(input$ruv_design, "none") else !identical(input$ruv_mode, "skip"))
     if (!identical(shiny::isolate(workflowData$ruv_correction_selected), selected)) workflowData$ruv_correction_selected <- selected
   })
-
-  # KIT-345 (P06): the RUV covariates button waits while a managed proteomics step (the correlation filter) runs.
-  runner <- workflowOmicsManagedActions("proteomics")
-  if (!is.null(runner) && is.function(runner$step$active)) {
-    shown_idle <- TRUE
-    observeFn({
-      idle <- is.null(runner$step$active())
-      if (identical(idle, shown_idle)) return()
-      shown_idle <<- idle
-      if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::toggleState("apply_ruv_covariates", condition = idle)
-    })
-  }
 
   observeEventFn(input$apply_ruv_covariates, {
     if (refuseMissingReplicateNumber(workflowData$state_manager)) return(invisible(NULL))
@@ -243,8 +230,6 @@ protNormFrameServer <- function(input, output, session, context) {
   if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
     installWorkflowOmicsActions(session, workflowData, "proteomics", experimentLabel, experimentPaths)
   }
-  # Apply and Skip save at the press, which would make a running step's result outdated.
-  registerOmicCommitButtonState("proteomics", c("apply_correlation_filter", "skip_correlation_filter"))
   output$export_s4_compatibility <- protNormS4DownloadHandler(workflowData, normData, experimentPaths, omicType, experimentLabel)
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)

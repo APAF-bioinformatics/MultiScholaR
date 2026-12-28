@@ -124,7 +124,7 @@ test_that("G3-02: the normalisation refusals name the tab, the button and the st
 test_that("G3-19: DIA with limpa keeps the next step on the page", {
     norm <- list(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
     bus <- list(state_manager = list(workflow_type = "DIA_LIMPA"))
-    expect_identical(protNormNextStepText(bus, norm), "Next: open the 'Correlation Filtering' tab.")
+    expect_identical(protNormNextStepText(bus, norm), "Next: apply or skip the correlation filter.")
     norm$correlation_filtering_complete <- TRUE
     testthat::local_mocked_bindings(protNormRuvPendingForDa = function(workflowData) TRUE)
     expect_match(protNormNextStepText(bus, norm), "Compute RUV-III Covariates", fixed = TRUE)

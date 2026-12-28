@@ -36,7 +36,7 @@
 #' @noRd
 mod_omic_norm_ui <- function(id, config) {
     ns <- shiny::NS(id)
-    shiny::tagList(shiny::wellPanel(omicNormRuvDesignSection(ns, config),
+    shiny::tagList(omicNormActionBar(ns, config), shiny::wellPanel(omicNormRuvDesignSection(ns, config),
         shiny::fluidRow(omicNormOptionsColumn(ns, config), omicNormQcTabset(ns, config))))
 }
 
@@ -118,8 +118,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
-        # The Run button waits while a managed step of the omic runs. After the omic's server, which installs the omic's runner.
-        if ("actions" %in% panels) registerOmicNormRunButtonState(session, "proteomics", norm$panels$actions$run_label)
+        # The page's buttons, card and next line. After the omic's server, which installs the omic's runner.
+        registerOmicNormPage(input, output, session, workflowData, normData, "proteomics", norm)
         return(invisible(normData))
     }
     registerOmicNormLogOutput(output, omicNormLogRenderer(normData))
@@ -149,8 +149,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         shiny::removeModal()
         run_pipeline()
     })
-    # KIT-261: under a managed session the Run button shows that a step of the omic is running.
-    if ("actions" %in% panels) registerOmicNormRunButtonState(session, config$binding$binding$omic_type, norm$panels$actions$run_label)
+    registerOmicNormPage(input, output, session, workflowData, normData, config$binding$binding$omic_type, norm)
     if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
         output$norm_next_step <- shiny::renderUI({
             if (!isTRUE(normData$normalization_complete)) return(NULL)
@@ -158,8 +157,6 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
                 shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
         })
     }
-    if ("correlation_filter" %in% tabs) registerOmicCommitButtonState(config$binding$binding$omic_type,
-        c("apply_correlation_filter", "skip_correlation_filter"))
     shiny::observeEvent(input$reset_normalization, if (is.null(norm$reset)) {
         resetOmicNorm(workflowData, normData, addLog, config)
     } else {
@@ -315,7 +312,7 @@ runOmicNormPreQc <- function(workflowData, experimentPaths, normData, addLog, ge
     })
 }
 
-#' KIT-261: the Run button's label while a step of the omic runs (a draft for the owner's wording pass, VAL-41).
+#' What the greyed buttons say while a step runs (a draft for the owner's wording pass, VAL-41).
 #' @noRd
 omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still running...")
 
@@ -351,32 +348,6 @@ registerOmicCommitButtonState <- function(omicType, buttons) {
             if (!open) shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
                 ui = shiny::helpText(id = note, omicNormRunButtonTexts()$busy), session = session)
         })
-    })
-    invisible(NULL)
-}
-
-#' KIT-261: under a managed session the Run button follows the omic's runner (a step of any of its tabs): disabled, with
-#' the busy label, while a step runs; enabled with its own label when none does. Sent only on a change (the first state
-#' is idle). Nothing is registered without a runner (in process); a runner without a step (a test double) counts as idle.
-#' The run rule's refusal (`omicNormRunStart`) stays the guard for a click that reaches the server before the disable
-#' reaches the page.
-#' @param session The tab's module session.
-#' @param omicType The binding's omic type.
-#' @param runLabel The button's own label, or NULL for the default.
-#' @return NULL, invisibly.
-#' @noRd
-registerOmicNormRunButtonState <- function(session, omicType, runLabel = NULL) {
-    runner <- workflowOmicsManagedActions(omicType)
-    if (is.null(runner)) return(invisible(NULL))
-    shown_idle <- TRUE
-    shiny::observe({
-        idle <- !is.function(runner$step$active) || is.null(runner$step$active())
-        if (identical(idle, shown_idle)) return()
-        shown_idle <<- idle
-        shinyjs::toggleState("run_normalization", condition = idle)
-        shiny::updateActionButton(session, "run_normalization",
-            label = if (idle) runLabel %||% "Run Normalisation Pipeline" else omicNormRunButtonTexts()$busy,
-            icon = shiny::icon("play"))
     })
     invisible(NULL)
 }
@@ -883,7 +854,7 @@ omicNormNextStepText <- function(omic_type, filtered, method = NULL, size = NULL
     if (isTRUE(filtered)) return("Step 2 of 2 done. Next: open the differential analysis tab.")
     method <- switch(as.character(method %||% ""), cyclicloess = "Cyclic Loess", quantile = "Quantile", method)
     paste0("Step 1 of 2 done: ", paste(c(size, "normalised"), collapse = " "), if (length(method) && nzchar(method))
-        paste(" with", method), ". Look at the PCA, then finish with step 2 in 'Correlation Filtering' (apply or skip).")
+        paste(" with", method), ". Look at the PCA, then apply or skip the correlation filter.")
 }
 
 #' The table's size for that line, or NULL when it cannot be read.
@@ -1181,6 +1152,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
         })
     })
     markSessionExported(workflowData)
+    normData$session_saved <- artifacts$session_filepath
     addLog(paste("Exported comprehensive session data to:", artifacts$session_filepath))
     shiny::showNotification(sprintf("Session data exported successfully!\nSaved as: %s\nSee summary file for details.",
         artifacts$session_filename), type = "message", duration = 10)

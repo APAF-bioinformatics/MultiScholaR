@@ -707,10 +707,10 @@ buildProtNormCompletionNotification <- function(ruvMode) {
         "Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice.")))
   }
   if (ruvMode == "skip") {
-    return("Normalisation completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
+    return("Normalisation completed (RUV skipped)! Next: apply or skip the correlation filter.")
   }
 
-  "Normalisation and RUV correction completed! Next: the 'Correlation Filtering' tab."
+  "Normalisation and RUV correction completed! Next: apply or skip the correlation filter."
 }
 
 notifyProtNormNormalizationPrereqWarning <- function(
@@ -1358,6 +1358,7 @@ runProtNormExportObserver <- function(
     )
 
     markSessionExported(workflowData)
+    normData$session_saved <- export_result$exportArtifacts$sessionFilepath
     # Stays on the page until closed: it says where the one file that reopens the analysis is.
     showNotificationFn(
       sprintf(
