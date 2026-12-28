@@ -136,13 +136,13 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
   see("removal", page$value("samples_to_remove"), "S7")
   expect_false(grepl("S8", page$rows()), info = omic)
 
-  # Reset takes what the boxes held at the press; an import empties them, also of what was chosen just now
+  # Reset empties no box: what was chosen stays, also what is chosen meanwhile. An import empties them, also of that.
   page$pick("selected_runs", "S1"); page$still()
   page$app$set_inputs("b-reset_scope" = "all", wait_ = FALSE)
   page$click("reset_changes"); page$still()
   page$meanwhile("selected_runs", page$add("selected_runs", "S2"))
   page$click("confirm_reset"); page$still()
-  see("after Reset", paste(page$value("selected_runs"), page$value("samples_to_remove"), sep = " | "), "S2 | ")
+  see("after Reset", paste(page$value("selected_runs"), page$value("samples_to_remove"), sep = " | "), "S1,S2 | S7")
   expect_match(page$rows(), "S8", info = omic)
   page$meanwhile("selected_runs", page$add("selected_runs", "S3"))
   page$app$set_inputs(again = "x", wait_ = FALSE); page$still()
