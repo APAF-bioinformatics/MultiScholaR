@@ -112,3 +112,48 @@ noteWorkflowDaUnsaved <- function(paths, omic, group_names = NULL, message = NUL
     notify(text, id = "da_not_saved", type = "error", duration = NULL)
     text
 }
+
+#' What Experiment Setup says about a project folder before anything is created. Comparisons are not known yet, so the
+#' warning allows for comparison names of 40 characters; the design is checked again when it is saved.
+#' @param project The project folder with its label.
+#' @param omics The selected analyses.
+#' @param limit `workflowPathLimit()`.
+#' @return `list(state)`: `ok`, `warn` (some files may not fit) or `refuse` (nothing could be saved), with `text` for
+#'   `refuse`.
+#' @noRd
+setupProjectPathVerdict <- function(project, omics, limit = workflowPathLimit()) {
+    chars <- nchar(project, type = "chars")
+    if (!length(omics)) omics <- "transcriptomics"
+    needs <- lapply(omics, function(omic) workflowPathNeed(chars, omic, contrast_chars = 40L))
+    open <- max(vapply(needs, function(need) need$open, numeric(1)))
+    if (open > limit) return(list(state = "refuse", text = setupPathTooLongText(chars, limit - (open - chars))))
+    all <- max(vapply(needs, function(need) max(need$steps, need$results), numeric(1)))
+    list(state = if (all > limit) "warn" else "ok")
+}
+
+#' The refusal of a folder in which nothing could be saved.
+#' @param chars Length of the project folder with its label.
+#' @param most The longest that works.
+#' @noRd
+setupPathTooLongText <- function(chars, most) {
+    sprintf(paste("This project folder is too long for Windows: with the experiment label it has %d characters, and at most",
+        "%d work here. Nothing could be saved in it. Make the project in a shorter folder, for example directly under",
+        "Documents, or use a shorter experiment label."), as.integer(chars), as.integer(most))
+}
+
+#' Say, when the design is saved, that the result files of its comparisons cannot be written here.
+#' @param workflow_data The omic's bus.
+#' @param omic The omic.
+#' @param paths The omic's project paths.
+#' @return An observer, invisibly.
+#' @noRd
+watchWorkflowDesignPaths <- function(workflow_data, omic, paths) {
+    shiny::observe({
+        design <- workflow_data$design_matrix
+        if (!is.data.frame(design) || is.null(design$group)) return(invisible(NULL))
+        problem <- shiny::isolate(workflowResultsPathProblem(paths, omic, design$group))
+        if (!is.null(problem)) {
+            shiny::showNotification(problem, id = paste0("path_too_long_", omic), type = "warning", duration = NULL)
+        }
+    })
+}

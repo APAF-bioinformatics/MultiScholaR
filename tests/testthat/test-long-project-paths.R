@@ -129,3 +129,23 @@ test_that("point 2: results that could not be saved are said, kept for Copy and 
     expect_match(refusal, "too long for Windows", fixed = TRUE)
     expect_no_match(refusal, "Run the differential analysis again", fixed = TRUE)
 })
+
+test_that("point 3: saving a design with names too long for the folder says so once, in a message that stays", {
+    paths <- list(base_dir = strrep("a", 100L))
+    seen <- new.env()
+    testthat::local_mocked_bindings(showNotification = function(ui, ..., duration = 5, id = NULL, type = "default") {
+        seen$notes <- c(seen$notes, list(list(text = as.character(ui), duration = duration, id = id)))
+    }, .package = "shiny")
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    bus <- shiny::reactiveValues(design_matrix = NULL)
+    shiny::testServer(function(input, output, session) watchWorkflowDesignPaths(bus, "lipidomics", paths), {
+        session$flushReact()
+        expect_length(seen$notes, 0L)
+        bus$design_matrix <- data.frame(group = c("KO_treated_24_hours_with_the_inhibitor",
+            "WT_untreated_control_of_the_same_batch"))
+        session$flushReact()
+        expect_length(seen$notes, 1L)
+        expect_null(seen$notes[[1L]]$duration)
+        expect_identical(seen$notes[[1L]]$id, "path_too_long_lipidomics")
+    })
+})

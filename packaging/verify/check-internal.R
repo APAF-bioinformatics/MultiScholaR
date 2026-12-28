@@ -69,8 +69,8 @@ if ("fastduckdb" %in% loadedNamespaces()) {
 
 # KIT-374: a print for the record, never a pass or fail: what the Windows branch of the setup window sees on this machine.
 if (is_windows) {
-    cat(sprintf("KIT-374 note: LongPathsEnabled as the app reads it: %s; default project folder: %s\n",
-        tryCatch(as.character(MultiScholaR:::windowsLongPathsEnabled()), error = function(e) conditionMessage(e)),
+    cat(sprintf("KIT-374 note: longest path as the app finds it by writing: %s; default project folder: %s\n",
+        tryCatch(as.character(MultiScholaR:::workflowPathLimit()), error = function(e) conditionMessage(e)),
         tryCatch(MultiScholaR:::setupDefaultProjectDir(), error = function(e) conditionMessage(e))))
 }
 

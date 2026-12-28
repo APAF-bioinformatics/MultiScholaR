@@ -155,7 +155,10 @@ test_that("T3 the default folder is in the profile, is created on Continue, and 
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = ""), normalizePath("~", winslash = "/"))
 
   root <- withr::local_tempdir()
-  home <- file.path(root, strrep("u", 75L))
+  # The measured folder (default folder and label) is 125 characters.
+  home <- kit374LabelFor(root, 125L - nchar("/MultiScholaR/analysis_20261214"))
+  skip_if(nchar(home) < 1L, "temporary folder too long for this test")
+  home <- file.path(root, home)
   default_dir <- file.path(home, "MultiScholaR")
   dir.create(home)
   seen <- kit374Harness(default_dir = default_dir)
