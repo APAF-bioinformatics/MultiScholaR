@@ -96,7 +96,9 @@ workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_d
             sprintf("publication_graphs_dir/Heatmaps/%s_%s_heatmap.png", mode, comparison)),
         metabolomics = c(sprintf("da_output_dir/de_%s_metabolites_%s_long_annot.xlsx", mode, comparison),
             sprintf("publication_graphs_dir/Heatmaps/%s_%s_heatmap.png", mode, comparison)),
-        transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png", comparison),
+        # Named `<A>_vs_<B>`, like the proteomics page.
+        transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png",
+            strrep("c", max(0L, contrast_chars - 7L))),
         "")
     adopted <- if (length(source_dir) == 1L &&
         length(list.files(source_dir, pattern = "^[.]dia-gui-adoption-", all.files = TRUE))) 6L else 0L
@@ -140,12 +142,16 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
     longest <- max(need$steps, need$results, if (figures) need$fixed)
     if (longest <= limit) return(NULL)
     start <- paste("Start the project in a shorter folder, for example directly under Documents")
-    # Only copies made when a step is applied again go over: the first run of every step writes its files.
-    if (max(need$steps, need$results, if (figures) need$first) <= limit) return(sprintf(paste("The project folder's path",
+    # A step's first run stages its result files under `f/`; only a second run keeps the earlier ones under `previous/`.
+    results_first <- if (need$results > 0L) need$results - (nchar("previous/") - nchar("f/")) else 0L
+    # Only that second run goes over.
+    if (max(need$steps, results_first, if (figures) need$first) <= limit) return(sprintf(paste("The project folder's path",
         "may be too long for Windows, by %s: %s has %d characters, and some of the app's files would need paths of up to",
-        "%d characters, where Windows stops at %d. Quality-control figures may not be written when a filtering step is",
-        "applied a second time, and a step whose figures cannot be written stops the analysis there. %s."),
-        workflowCharacters(longest - limit), project, chars, as.integer(longest), as.integer(limit), start))
+        "%d characters, where Windows stops at %d. Figures or results may not be written when a step is run a second time",
+        "(a filter or the differential analysis applied again), and a step whose files cannot be written stops the",
+        "analysis there. %s%s."), workflowCharacters(longest - limit), project, chars, as.integer(longest),
+        as.integer(limit), start,
+        if (need$results > limit && length(group_names)) " (or use shorter group names)" else ""))
     sprintf(paste("The project folder's path is too long for Windows by %s: %s has %d characters, and the app's files would",
         "need paths of up to %d characters, where Windows stops at %d. A step whose files cannot be written stops the",
         "analysis there. %s%s, and run the analysis there."), workflowCharacters(longest - limit), project, chars,
