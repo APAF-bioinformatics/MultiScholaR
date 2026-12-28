@@ -180,6 +180,17 @@ test_that("E2E lipidomics: Copy and Generate Report ask first before a different
         e2e_wait_for_step_status(driver, omic, step, ...)), parent = environment(family$analyse))
     stop_before_da(driver, family$seed, paths)
     e2e_switch_workflow_tab(driver, omic, "summary", timeout = 300000L)
+    # an empty experiment label: said under the field, nothing done
+    label_box <- e2e_input_id(omic, "summary", "experiment_label")
+    e2e_set_input_and_idle(driver, label_box, "", timeout = 60000L)
+    for (press in list(c("lipid-summary-save-args", "saved"), c("lipid-summary-copy-publication", "copied"))) {
+      click(press[[1L]])
+      said <- text_of("[id$='experiment_label_missing']")
+      message("---- empty label: ", said)
+      expect_match(said, paste0("Enter an experiment label first. Nothing was ", press[[2L]], "."), fixed = TRUE)
+    }
+    e2e_set_input_and_idle(driver, label_box, label, timeout = 60000L)
+    expect_identical(trimws(text_of("[id$='experiment_label_missing']")), "")
     click("lipid-summary-copy-publication")
     asked <- text_of(".modal-content")
     message("---- Copy asked:\n", asked)

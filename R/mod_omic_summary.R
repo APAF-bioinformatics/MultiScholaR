@@ -53,6 +53,7 @@ mod_omic_summary_ui <- function(id, config) {
                         shiny::h4("Workflow Parameters"),
                         shiny::textInput(ns("experiment_label"), "Experiment Label:",
                                         value = "", placeholder = config$placeholder),
+                        shiny::uiOutput(ns("experiment_label_missing")),
                         shiny::textAreaInput(ns("description"), "Description:",
                                             value = config$description,
                                             rows = 3, resize = "vertical"),
@@ -229,14 +230,18 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
 
     shiny::observeEvent(input$save_workflow_args, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        shiny::req(input$experiment_label)
+        if (omicSummaryLabelMissing(output, input$experiment_label, "saved")) return(invisible(NULL))
         omicSummarySave(output, values, input$experiment_label, input$description, projectDirs, omicType, workflowData,
             config)
     })
 
+    shiny::observeEvent(input$experiment_label, {
+        if (nzchar(input$experiment_label)) output$experiment_label_missing <- shiny::renderUI(NULL)
+    })
+
     shiny::observeEvent(input$copy_to_publication, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        shiny::req(input$experiment_label)
+        if (omicSummaryLabelMissing(output, input$experiment_label, "copied")) return(invisible(NULL))
         if (omicSummaryAsksWithoutDa("copy", workflowData, omicType, projectDirs[[omicType]])) {
             return(omicSummaryAskWithoutDa(session, copied, "copy", omicType))
         }
@@ -345,6 +350,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     output$session_summary <- shiny::renderText({
         "Ready to save workflow parameters and generate report"
     })
+    output$experiment_label_missing <- shiny::renderUI(NULL)
     output$report_ready <- shiny::reactive({ FALSE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
 
@@ -358,6 +364,15 @@ omicSummaryDaReference <- function(workflowData) {
     manager <- shiny::isolate(workflowData$state_manager)
     if (!usesWorkflowReferenceStates(manager)) return(NULL)
     manager$.context$snapshot$da_results$entity_id
+}
+
+#' Whether the experiment label is empty; if so it is said under the label's field (`done` is what was not done).
+#' @noRd
+omicSummaryLabelMissing <- function(output, label, done) {
+    missing <- !shiny::isTruthy(label)
+    if (missing) output$experiment_label_missing <- shiny::renderUI(shiny::p(class = "text-danger", role = "alert",
+        paste0("Enter an experiment label first. Nothing was ", done, ".")))
+    missing
 }
 
 #' The core's notifications, shown.
