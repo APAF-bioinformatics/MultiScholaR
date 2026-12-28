@@ -273,21 +273,22 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         run_normalization = list(label = run_label, reason = function() {
             if (!is.null(own_step())) "A step is still running."
         }),
-        apply_correlation_filter = list(label = "Apply Correlation Filter", reason = function() {
-            if (!normalised()) "Run the normalisation first." else busy()
-        }),
-        skip_correlation_filter = list(label = "Skip the correlation filter", reason = function() {
-            if (!normalised()) "Run the normalisation first." else busy()
-        }),
+        # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
+        apply_correlation_filter = list(label = "Apply Correlation Filter", reason = function() if (normalised()) busy()),
+        skip_correlation_filter = list(label = "Skip the correlation filter", reason = function() if (normalised()) busy()),
         apply_ruv_covariates = list(label = "Compute RUV-III Covariates", reason = function() {
-            if (!is.null(own_step())) "A step is still running." else busy()
+            if (!normalised() || !limpa()) NULL else if (!is.null(own_step())) "A step is still running." else busy()
         }))
     if (!has_filter) buttons[c("apply_correlation_filter", "skip_correlation_filter")] <- NULL
     if (!proteomics) buttons$apply_ruv_covariates <- NULL
     if (!"actions" %in% names(norm$panels)) buttons$run_normalization <- NULL
     if ("export" %in% names(norm$panels)) buttons[[norm$panels$export$button]] <- list(
         label = norm$panels$export$label %||% "Export Normalised Data",
-        reason = function() if (!normalised()) "Run the normalisation first.")
+        # Proteomics exports the correlation-filtered table; the other omics export from the normalised one.
+        reason = function() {
+            if (!normalised()) "Run the normalisation first."
+            else if (proteomics && !filtered()) "Apply or skip the correlation filter first."
+        })
     # One call per button, each with its own values: a loop's variable would be read late, when the last one holds it.
     lapply(names(buttons), function(button) {
         force(button)

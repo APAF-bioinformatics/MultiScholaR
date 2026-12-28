@@ -65,8 +65,7 @@ test_that("every omic names its state and its button to the shell, with one fill
                 expect_match(session$getOutput("reset_normalization_why"), "^Reset to Pre-Normalisation is off.")
             }
             if (filter) {
-                expect_match(session$getOutput("apply_correlation_filter_why"), "^Apply Correlation Filter is off.")
-                expect_match(session$getOutput("skip_correlation_filter_why"), "^Skip the correlation filter is off.")
+                expect_identical(session$getOutput("apply_correlation_filter_why"), "")
             }
             bus$tab_status <- list(quality_control = "complete")
             session$flushReact()
@@ -74,12 +73,12 @@ test_that("every omic names its state and its button to the shell, with one fill
             expect_identical(filled(), "run_normalization", info = omic)
             if (filter) {
                 expect_false(rec$shown[["apply_correlation_filter-slot"]], info = omic)
-                expect_false(rec$on$apply_correlation_filter, info = omic)
-                expect_match(session$getOutput("skip_correlation_filter_why"), "Run the normalisation first.", fixed = TRUE)
             }
             data$normalization_complete <- TRUE
             session$flushReact()
             expect_identical(page()$state, "done", info = omic)
+            if ("export" %in% names(omicGuiConfig(omic)$norm$panels)) expect_identical(
+                isTRUE(rec$on[[omicGuiConfig(omic)$norm$panels$export$button]]), omic != "proteomics", info = omic)
             if (filter) {
                 expect_true(rec$shown[["skip_correlation_filter-slot"]], info = omic)
                 expect_identical(filled(), if (exists("omicsCorrelationGroupModal", mode = "function"))
