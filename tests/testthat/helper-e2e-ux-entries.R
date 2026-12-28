@@ -499,7 +499,7 @@
 }
 
 .uxe_group_order <- function(app) {
-  unlist(jsonlite::read_json(file.path(app$source_dir, "manifest.json"))$group_order)
+  unlist(jsonlite::read_json(file.path(app$source_dir, "manifest.json"))$group_levels)
 }
 
 # A session over a page that differs from it only in a sample's type (`what` = "page_qc": the page has a QC sample and
@@ -525,6 +525,7 @@
     session <- newest("session_a.msdia.tar")
     design <- .uxe_design_on_disk(app)
     order <- .uxe_group_order(app)
+    stopifnot(length(order) == 2L, setequal(order, unique(design)))
     groups <- split(names(design), design)[order]
     typed_run <- groups[[family$pair[[2L]]]][[1L]]
     qc <- function() {
@@ -556,7 +557,8 @@
       .uxe_save_seen(app)
       expect_identical(.uxe_group_order(app), rev(order))
       # A newer export of the window's own, so that the first one is not the open one.
-      e2e_click_norm_export(driver, omic)
+      app$tab("norm")
+      e2e_click_testid(driver, paste0(.uxe_prefix[[omic]], "-norm-export-session"), timeout = 300000L)
       Sys.sleep(8)
       e2e_wait_for_idle(driver, timeout = 600000L)
     }
