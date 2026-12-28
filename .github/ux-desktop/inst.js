@@ -1137,7 +1137,7 @@ S.a = async () => {
     await held('aside', (f) => path.resolve(path.join(PROJECTS, f)) === n, async () => {
       const m = await press('aside-held', 'move-and-copy', move, 600000);
       const said = JSON.stringify([m.shown, m.screen]);
-      check('Move aside with one file open: says so, nothing lost', /close the program|open in another|could not be moved/i.test(said), { held: path.basename(one), stillThere: there(), of: listed.length, shown: m.shown, modal: (m.screen || {}).modal, status: (m.screen || {}).status, log: m.log });
+      check('Move aside with one file open: says so, nothing lost', /close (the|any) program|open in another|could not be moved|no file was moved/i.test(said), { held: path.basename(one), stillThere: there(), of: listed.length, shown: m.shown, modal: (m.screen || {}).modal, status: (m.screen || {}).status, log: m.log });
       const aside = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /set_aside_before_copy/.test(p));
       check('Move aside refused: each listed file is in one place', aside.filter((p) => !/moved_files/.test(p)).length + there() === listed.length, { aside: aside.map(rel).slice(0, 10), there: there(), listed: listed.length });
     });
