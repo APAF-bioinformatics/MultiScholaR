@@ -1109,6 +1109,67 @@ S.a = async () => {
   check('Move aside, then copied', there() === 0 && !bad(m).length, { left: there(), shown: m.shown, status: (m.screen || {}).status });
   onDisk('aside'); rErrors('move aside');
 };
+// t: the comparisons are changed on Design after a finished analysis, and every result view is looked at before the
+// analysis is run again: one added, the tested one removed (only the reversed one left), then one of two tested removed.
+async function editContrasts(tag, { add = null, removeFirst = false }) {
+  await goTab('design');
+  const b = (x) => `${W}${STEP.design}-builder-${x}`;
+  await page.set(b('main_tabs'), 'Contrasts'); await sleep(1000);
+  const lines = () => page.eval(`(()=>{const e=document.getElementById('${b('defined_contrasts_display')}');return e?Array.from(e.querySelectorAll('button')).map(x=>x.parentElement.innerText.replace(/\\s+/g,' ').trim()):[]})()`);
+  const before = await lines();
+  if (removeFirst) { await page.eval(`document.getElementById('${b('defined_contrasts_display')}').querySelector('button').click()`); await settle(60000, 1500); }
+  if (add) {
+    const choices = await page.options(b('contrast_group1'));
+    const match = (v) => choices.find((h) => h.toLowerCase() === v.toLowerCase()) || choices.find((h) => h.toLowerCase().endsWith(`_${v.toLowerCase()}`)) || v;
+    await page.select(b('contrast_group1'), [match(add[0])], false); await page.select(b('contrast_group2'), [match(add[1])], false);
+    await page.clickId(b('add_contrast')); await settle(60000, 1500);
+  }
+  const after = await lines();
+  await page.clickId(b('save_results')); await sleep(3000); await settle(300000, 4000);
+  if (await page.has(`${W}${STEP.design}-confirm_design_resave`)) { await page.clickId(`${W}${STEP.design}-confirm_design_resave`); await settle(300000, 4000); }
+  const want = before.length + (add ? 1 : 0) - (removeFirst ? 1 : 0);
+  check(`${tag}: the design holds the changed comparisons (else the test itself failed)`, after.length === want, { before, after });
+}
+async function resultViews(tag) {
+  await goTab('da'); await sleep(8000); await settle(180000);
+  const seen = {};
+  for (const [name, re] of [['volcano', '/volcano/i'], ['heatmap', '/heat ?map/i'], ['table', '/table/i']]) {
+    const tab = await innerTab(re); await sleep(8000); await settle(180000);
+    const v = await page.eval(`(()=>{const vis=e=>!!e.offsetParent;const t=e=>e.innerText.replace(/\\s+/g,' ').trim();const s=document.getElementById('${id('da', '')}${name}_contrast');
+      const outs=Array.from(document.querySelectorAll('[id^="${W}${STEP.da}-"].shiny-bound-output')).filter(vis);
+      const pick=(sel)=>outs.flatMap(o=>Array.from(o.querySelectorAll(sel))).filter(vis).length;
+      return {offered:s?Array.from(s.options).map(o=>o.text):null,chosen:s?s.value:null,
+        red:outs.filter(o=>o.classList.contains('shiny-output-error')&&t(o)&&!o.classList.contains('shiny-output-error-validation')).map(o=>o.id+': '+t(o).slice(0,200)),
+        plain:outs.filter(o=>o.classList.contains('shiny-output-error-validation')).map(o=>o.id+': '+t(o).slice(0,300)),
+        images:pick('img'),frames:pick('iframe'),rows:pick('tbody tr'),text:outs.map(t).filter(Boolean).join(' | ').slice(0,600)}})()`);
+    shot(`${tag}-${name}`); seen[name] = v;
+    check(`${tag}: ${name}: no raw error`, !!tab && v.red.length === 0, { tab, red: v.red });
+    check(`${tag}: ${name}: something is drawn, or a plain sentence says why not`, name === 'table' ? v.rows > 0 || v.plain.length > 0 : v.images + v.frames > 0 || v.plain.length > 0, v);
+    if (name === 'heatmap') okPress(`${tag}: save heatmap`, await press(tag, 'save-heatmap', '[id$="-save_heatmap"]'));
+  }
+  log('VIEWS', tag, seen); return seen;
+}
+S.t = async () => {
+  project(`t-${KEY}`);
+  await upTo('da', { exportToo: true });
+  const [x, y] = lane.expected_contrasts[0].split('_vs_').map((g) => GROUPS[g] || g);
+  const tables0 = daTables('t-first');
+  await resultViews('0-just-run');
+  await editContrasts('1-one-added', { add: [y, x] });
+  await resultViews('1-one-added');
+  await editContrasts('2-reversed', { removeFirst: true });
+  await resultViews('2-reversed');
+  const cmp = sameTables(tables0, daTables('t-edited'));
+  check('comparisons changed, not run again: the tables on disk are unchanged', cmp.same, cmp);
+  await editContrasts('3-both', { add: [x, y] });
+  await runDa('both', false);
+  await resultViews('3-both-run');
+  await editContrasts('4-one-removed', { removeFirst: true });
+  await resultViews('4-one-removed');
+  await runDa('last', false);
+  await resultViews('5-run-again');
+  rErrors('changed comparisons');
+};
 // h: one published file open in another program during Copy, during the report, and during Run DA (Windows).
 S.h = async () => {
   project(`h-${KEY}`);
