@@ -1540,7 +1540,14 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' KIT-344 (T23): the table shows the gene id and one name column (DisplaySymbol, not GeneName as well) and the adjusted p-value, with readable labels.
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
-    entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
+    # The results are read by what was tested: after the comparisons are edited on the design, the entry of today's design
+    # can differ in its expression while the name is the same, or be only the name.
+    results <- da_results_list$contrasts_results[[selected_assay]]$results
+    if (!selected_contrast %in% names(results)) {
+        same <- names(results)[sub("=.*$", "", names(results)) == sub("=.*$", "", selected_contrast)]
+        if (length(same)) selected_contrast <- same[[1L]]
+    }
+    entry <- results[[selected_contrast]]
     # KIT-407 (R-02): the rank test has no per-gene model to draw; the interactive volcano is refused with a plain notice
     # (the page action shows the message). A model with no residual degree of freedom has no test either (KIT-331): nothing.
     if (!is.null(entry) && is.null(entry$qlf) && !is.null(entry$top_table$W) && any(!is.na(entry$top_table$PValue))) {

@@ -83,7 +83,7 @@ aud_volcano <- function(session, window, label, dir) {
   for (plot in c("Summary plot (PNG)", "Summary plot (SVG)", "Expression plot (PNG)", "Expression plot (SVG)")) {
     f <- get(plot, press(plot))
     if (!is.null(f)) say(plot, ": file ", sub("^.*__", "", f), " bytes ", file.size(f), " head ",
-      gsub("[^ -~]", ".", rawToChar(replace(b <- readBin(f, "raw", 12), b == 0, as.raw(46)))))
+      paste(format(readBin(f, "raw", 12)), collapse = " "))
   }
   say("asked: ", w("return w.__asked.join(' || ');"))
   say("other question passes through as: ", if (answered && is.null(w("return w.frameElement ? 1 : null;"))) "not tried in page" else
