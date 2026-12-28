@@ -121,13 +121,13 @@ integrationGuiTexts <- function() {
         refused_reason = "%s: %s",
         views_heading = "Data sets found",
         col_view = "Data set",
-        col_features = "Features",
+        col_features = "Proteins, genes, lipids or metabolites",
         col_runs = "Runs",
         col_biological_samples = "Biological samples",
         col_groups = "Groups",
         view_choice_label = "Data sets to combine",
         # %s: the data set, the omic; %d: features, biological samples.
-        view_choice_item = "%s (%s; %d features, %d biological samples)",
+        view_choice_item = "%s (%s; %d %s, %d biological samples)",
         import_button = "Import selected data",
         # UX review G1-37: a second import over a confirmed table or a trained model.
         import_again_title = "Import again?",
@@ -210,7 +210,7 @@ integrationGuiTexts <- function() {
         fact_standards_drop = "%s: %d internal standards removed.",
         fact_standards_keep = "%s: %d internal standards kept.",
         # %s: the data set; %d: features left out, the fewest biological samples a feature needs, the samples kept.
-        fact_sparse = "%s: %d features measured in fewer than %d of the %d biological samples are left out.",
+        fact_sparse = "%s: %d molecules measured in fewer than %d of the %d biological samples are left out.",
         # %d: samples in every data set, the threshold.
         few_samples = paste("Only %d biological samples are measured in every data set (fewer than %d). A factor model",
             "needs more samples; its results may be unstable."),
@@ -221,8 +221,8 @@ integrationGuiTexts <- function() {
             "still train the model; the later factors may not be supported by the data."),
         view_table_heading = "Data sets",
         col_standards_removed = "Internal standards removed",
-        col_sparse = "Features left out (measured in too few samples)",
-        col_features_used = "Features used",
+        col_sparse = "Molecules left out (measured in too few samples)",
+        col_features_used = "Molecules used",
         sample_table_heading = "Biological samples",
         col_sample = "Biological sample",
         col_group = "Group",
@@ -257,7 +257,7 @@ integrationGuiTexts <- function() {
             "same way."),
         refusal_group_conflict = paste("A biological sample is in different groups in different omics. Check the groups",
             "in each omic's design."),
-        refusal_view_empty = "A data set has no feature measured in two or more samples, so nothing of it is left for the model.",
+        refusal_view_empty = "A data set has no molecule measured in two or more samples, so nothing of it is left for the model.",
         # KIT-153.
         refusal_input_matrix_unavailable = paste("The corrected values were chosen, but at least one data set in the model",
             "has none: its omic did not apply the correction for unwanted variation (RUV). Choose the normalised values, or",
@@ -327,27 +327,42 @@ integrationGuiTexts <- function() {
         param_missing_samples = "Samples missing from a data set",
         choice_missing_samples_keep_missing = "kept, with that data set's values missing",
         choice_missing_samples_drop_incomplete = "left out",
-        param_feature_selection = "Features used from each data set",
-        choice_feature_selection_variance_above_trend = paste("the features that vary most for their abundance (variance",
+        param_feature_selection = "Molecules used from each data set",
+        choice_feature_selection_variance_above_trend = paste("the molecules that vary most for their abundance (variance",
             "above the trend of variance with mean abundance)"),
-        choice_feature_selection_top_variance = "the most variable features (variance alone)",
-        choice_feature_selection_none = "all features",
-        help_feature_selection = paste("Selecting the same number of features from each data set keeps a large data set",
-            "from outweighing the small ones. Less abundant features are often noisier; ranking by variance above the",
+        choice_feature_selection_top_variance = "the most variable molecules (variance alone)",
+        choice_feature_selection_none = "all molecules",
+        help_feature_selection = paste("Selecting the same number of molecules from each data set keeps a large data set",
+            "from outweighing the small ones. Less abundant molecules are often noisier; ranking by variance above the",
             "trend keeps that noise from filling the selection."),
-        param_features_per_view = "Number of features kept per data set",
-        help_features_per_view = paste("A data set with more features keeps this many; a smaller data set keeps all of",
-            "its features. Not used when all features are used."),
-        param_min_observed_fraction = "Share of biological samples a feature must be measured in",
-        help_min_observed_fraction = paste("Features measured in fewer biological samples are left out before the",
-            "selection (0.5: at least half of them, and never fewer than two). Not used when all features are used."),
-        param_scaling = "Scaling of each feature",
+        param_features_per_view = "Number of molecules kept per data set",
+        help_features_per_view = paste("A data set with more molecules keeps this many; a smaller data set keeps all of",
+            "its molecules. Not used when all molecules are used."),
+        param_min_observed_fraction = "Share of biological samples a molecule must be measured in",
+        help_min_observed_fraction = paste("Molecules measured in fewer biological samples are left out before the",
+            "selection (0.5: at least half of them, and never fewer than two). Not used when all molecules are used."),
+        param_scaling = "Scaling of each molecule",
         choice_scaling_none = "none: the values as saved",
-        choice_scaling_feature_zscore = "each feature scaled to mean 0 and standard deviation 1",
+        choice_scaling_feature_zscore = "each molecule scaled to mean 0 and standard deviation 1",
         # KIT-151 (INT-24). KIT-239: the simulated pattern's size and the condition in numbers (KIT-151 d, z-summary.tsv:
         # F2 |r| >= 0.9 in 26 against 12 of 30 with missing values, 29 against 26 without, 30 of 30 at 60 samples). The
         # last sentence decided by the owner (VAL-251). KIT-246 (VAL-293): the evidence passage is shared with the
         # Methods paragraph (`integrationScalingEvidenceText`).
+        help_convergence_mode = "How small the change between two training steps must be before training stops. \"Slow\" asks for the smallest change.",
+        help_ard_weights = "Lets the model give a factor little or no part in a data set.",
+        help_ard_factors = "Lets the model give a factor little or no part in a group of samples.",
+        help_spikeslab_weights = "Sets many small weights to zero, so that each factor is described by fewer molecules.",
+        help_factors_shown = "The factors shown in the tables and figures.",
+        help_top_features = "How many molecules are listed for each factor and data set.",
+        help_weight_scale = "How the weights are shown.",
+        help_design_covariate = "The column of the sample table that the factors are compared with.",
+        help_p_adjust_method = "How the p-values are corrected for testing several factors.",
+        help_figure_format = "The file type of the saved figures.",
+        help_figure_width = "The width of the saved figures, in inches.",
+        help_figure_height = "The height of the saved figures, in inches.",
+        help_figure_dpi = "Dots per inch of the saved PNG figures.",
+        help_umap = "Draws a map that places samples with similar factor values near each other.",
+        help_tsne = "Draws a second kind of map of the samples, from the same factor values.",
         help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features are",
             "chosen (the choice uses the values as saved).", integrationScalingEvidenceText()),
         # KIT-151 (audit SCI-12): what scale_views does. KIT-348 (E8): its last sentence, a DRAFT for the owner.
@@ -357,8 +372,8 @@ integrationGuiTexts <- function() {
             "numbers of features; the feature selection does that. It makes almost no difference when each feature is",
             "scaled to mean 0 and standard deviation 1 (the default): each data set's overall standard deviation is then",
             "already close to 1."),
-        param_center_groups = "Centre each feature on its mean",
-        help_center_groups = paste("Required unless each feature is scaled to mean 0 and standard deviation 1, which",
+        param_center_groups = "Centre each molecule on its mean",
+        help_center_groups = paste("Required unless each molecule is scaled to mean 0 and standard deviation 1, which",
             "centres it already."),
         param_num_factors = "Number of factors",
         # KIT-349 (VAL-853, S4; DRAFT). %s: the lowest log2 counts per million, then the share in words.
@@ -372,9 +387,9 @@ integrationGuiTexts <- function() {
         # KIT-349 (VAL-855, S6; DRAFT).
         param_remove_before_training = "Remove before training",
         choice_remove_before_training_none = "nothing",
-        choice_remove_before_training_group_means = "the average of each group, from every feature",
+        choice_remove_before_training_group_means = "the average of each group, from every molecule",
         choice_remove_before_training_group_means_and_batch = paste("the average of each group and the batch you declared,",
-            "from every feature"),
+            "from every molecule"),
         help_remove_before_training = paste("With two groups, the first factor is often the difference between them.",
             "Removing the group averages (and the declared batch) before training lets the model look for patterns shared",
             "between the data sets inside the groups. The factors are then no longer related to the groups by construction,",
@@ -445,9 +460,9 @@ integrationGuiTexts <- function() {
         # %d: biological samples, those measured in every data set.
         result_samples = "Biological samples in the model: %d; measured in every data set: %d.",
         # KIT-151 (audit SCI-12): variance explained refers to the features given to the model.
-        result_variance_heading = "Variance explained in each data set's selected features (all factors together)",
+        result_variance_heading = "Variance explained in each data set's selected molecules (all factors together)",
         col_variance = "Variance explained in the selected features (%)",
-        col_model_features = "Features in the model",
+        col_model_features = "Molecules in the model",
         # %s: the checksum.
         result_saved = "The model file's SHA-256 checksum is %s.",
         # KIT-063 item A: correcting the sample match with an edited table (Sample Matching tab).
@@ -489,8 +504,8 @@ integrationGuiTexts <- function() {
         step_results = "Results",
         results_heading = "Results of the factor model",
         results_intro = paste("What the trained model found: how much of the variation of each data set's selected",
-            "features each factor explains,",
-            "how the factors relate to the groups, which features weigh most on each factor, and how the factors relate to",
+            "molecules each factor explains,",
+            "how the factors relate to the groups, which molecules weigh most on each factor, and how the factors relate to",
             "each other."),
         results_not_trained = "Train a model at the Model tab first.",
         # %s: the time the model was trained.
@@ -514,8 +529,8 @@ integrationGuiTexts <- function() {
         # %s: the warning's text (from the preparation or the training of the model).
         advisory_other = "MOFA2 gave this warning while preparing or training the model: %s",
         variance_heading = "Variance explained",
-        variance_intro = paste("The percentage of the variation of each data set's selected features (the features given",
-            "to the model, not all features measured) that each factor explains. A factor that explains variation in data",
+        variance_intro = paste("The percentage of the variation of each data set's selected molecules (the molecules given",
+            "to the model, not all molecules measured) that each factor explains. A factor that explains variation in data",
             "sets of different omics is shared across those omics; one that explains variation in only one data set is",
             "specific to it. Two data sets of one omic (for example positive and negative mode) measure related",
             "molecules, so a factor active in both is not by itself shared across omics."),
@@ -523,7 +538,7 @@ integrationGuiTexts <- function() {
         variance_not_additive = paste("Each factor's share is worked out on its own, so the shares of the factors in one",
             "data set do not add up to the total for that data set: factors that overlap can add up to more, and the",
             "total is the one to quote."),
-        variance_total_heading = "All factors together, per data set (its selected features)",
+        variance_total_heading = "All factors together, per data set (its selected molecules)",
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
         # KIT-348: renamed heading, DRAFT wording for the owner.
         stability_heading = "Agreement of each factor across training seeds",
@@ -708,7 +723,7 @@ integrationGuiTexts <- function() {
         # KIT-348 (DRAFT, VAL-913, R1): the clause "(%d%% of the samples at most)" is dropped for a model that stored no share.
         # KIT-404 (DRAFT, VAL-917; owner sets wording): the last sentences say "supported" is stability with no error rate.
         support_intro = paste("The model was trained again %d times, each time leaving out %s (%d%% of the samples at most), and each factor was matched",
-            "to its closest factor in the new model by the weights of the features. A factor is marked as supported when",
+            "to its closest factor in the new model by the weights of the molecules. A factor is marked as supported when",
             "the median of its correlations in these runs is at least %s, the lowest is at least %s, and no single sample",
             "carries more of it than 99%% of factors do in normally distributed data of the same size (the limit is shown",
             "beside each share). Supported means only that the factor stays the same when part",
@@ -758,12 +773,12 @@ integrationGuiTexts <- function() {
         support_reason_unstable = "changes when part of the study is left out",
         support_reason_single_sample = "rests mostly on one sample",
         # KIT-349 (VAL-854, S5; DRAFT). %s: the shares, data set by data set; %d: the number of features per data set.
-        balance_statement = paste("Share of the model by data set: %s. Choosing at most %d features from each data set makes",
-            "large data sets equal in size, but a small data set stays small, so data sets with fewer features have less",
+        balance_statement = paste("Share of the model by data set: %s. Choosing at most %d molecules from each data set makes",
+            "large data sets equal in size, but a small data set stays small, so data sets with fewer molecules have less",
             "weight in the factors. The data sets are not re-weighted."),
         # %s: the shares (no feature selection, so no cap).
-        balance_statement_uncapped = paste("Share of the model by data set: %s. All features are used, so data sets with",
-            "more features have more weight in the factors. The data sets are not re-weighted."),
+        balance_statement_uncapped = paste("Share of the model by data set: %s. All molecules are used, so data sets with",
+            "more molecules have more weight in the factors. The data sets are not re-weighted."),
         # KIT-349 (VAL-856, S9; DRAFT).
         concordance_heading = "Do protein and RNA agree gene by gene?",
         # %d: genes in both; %s: the groups compared; %s: Pearson r; %s: Spearman rho; %s: share with the same sign.
@@ -796,14 +811,14 @@ integrationGuiTexts <- function() {
         cell_not_tested = "not given (see How to read this)",
         cell_cannot_test = "cannot be computed (fewer than two groups or too few samples)",
         factor_values_heading = "Factor values per biological sample",
-        weights_heading = "Features with the largest weights",
+        weights_heading = "Molecules with the largest weights",
         # %d: the number of features.
-        weights_intro = paste("The %d features with the largest weights, in absolute value, on the chosen factor in the",
-            "chosen data set. A feature's weight says how strongly it follows the factor; its sign says in which",
+        weights_intro = paste("The %d molecules with the largest weights, in absolute value, on the chosen factor in the",
+            "chosen data set. A molecule's weight says how strongly it follows the factor; its sign says in which",
             "direction. The scaled weight divides by the largest weight of that factor in that data set, so 1 or -1 marks",
-            "the strongest feature.",
+            "the strongest molecule.",
             # KIT-152 (audit SCI-16): the sign and the list's standing.
-            "A factor's sign is arbitrary, so a direction has meaning only against the other features of the same factor.",
+            "A factor's sign is arbitrary, so a direction has meaning only against the other molecules of the same factor.",
             "The list is exploratory: its order was not tested for stability."),
         weights_factor = "Factor",
         weights_view = "Data set",
@@ -838,9 +853,9 @@ integrationGuiTexts <- function() {
         results_settings_heading = "Settings of the results",
         param_factors_shown = "Factors shown",
         choice_factors_shown_all = "all factors",
-        param_top_features = "Number of features listed per factor and data set",
+        param_top_features = "Number of molecules listed per factor and data set",
         param_weight_scale = "Weights shown",
-        choice_weight_scale_scaled = "divided by the largest weight, so the strongest feature is 1 or -1",
+        choice_weight_scale_scaled = "divided by the largest weight, so the strongest molecule is 1 or -1",
         choice_weight_scale_raw = "as estimated",
         param_design_covariate = "Groups the factors are compared with",
         choice_design_covariate_group = "the group of each biological sample",
@@ -864,14 +879,14 @@ integrationGuiTexts <- function() {
         param_figure_width = "Width of the saved figures (inches)",
         param_figure_height = "Height of the saved figures (inches)",
         param_figure_dpi = "Resolution of the saved figures (dots per inch)",
-        param_feature_values = "Values shown for the top features",
+        param_feature_values = "Values shown for the top molecules",
         choice_feature_values_model_input = "the values given to the model",
         help_feature_values = paste("The values each data set gave the model: the runs of a biological sample averaged, only",
-            "the features the model used, and each feature scaled if that scaling was chosen; before MOFA2 centres and",
+            "the molecules the model used, and each molecule scaled if that scaling was chosen; before MOFA2 centres and",
             "scales the data sets itself."),
         param_heatmap_scaling = "Heatmap colours",
-        choice_heatmap_scaling_centre = "each feature centred on its mean",
-        choice_heatmap_scaling_centre_scale = "each feature centred on its mean and scaled to standard deviation 1",
+        choice_heatmap_scaling_centre = "each molecule centred on its mean",
+        choice_heatmap_scaling_centre_scale = "each molecule centred on its mean and scaled to standard deviation 1",
         help_heatmap_scaling = "For display only: the values shown in the scatter plots and saved in the table do not change.",
         param_umap = "Draw a UMAP map of the factors",
         param_umap_n_neighbors = "UMAP: number of neighbours",
@@ -889,17 +904,17 @@ integrationGuiTexts <- function() {
             "factor's sign is arbitrary: a factor and its mirror image describe the same pattern."),
         plot_pairs_one = "Choose two or more factors in the settings to compare them in pairs.",
         # KIT-152: the top features' values against the factor (scatter) and as a heatmap.
-        scatter_heading = "Values of the top features against the factor",
+        scatter_heading = "Values of the top molecules against the factor",
         # %d: the number of features.
-        scatter_intro = paste("For the chosen factor and data set, each panel is one of the %d features with the largest",
+        scatter_intro = paste("For the chosen factor and data set, each panel is one of the %d molecules with the largest",
             "weights in absolute value: its value in each biological sample against that sample's factor value. The",
-            "features were chosen from this model, so a pattern is expected; the ranking is exploratory and was not tested",
-            "for stability. A factor's sign is arbitrary: a feature with a negative weight falls as the factor rises."),
+            "molecules were chosen from this model, so a pattern is expected; the ranking is exploratory and was not tested",
+            "for stability. A factor's sign is arbitrary: a molecule with a negative weight falls as the factor rises."),
         # %s: the values in words.
         scatter_values = "Values shown: %s. Missing values are left out.",
         values_log2 = "the values given to the model, on the log2 scale the omic saved",
         values_log2_cpm = "the values given to the model, in log2 counts per million as the omic saved them",
-        values_feature_zscore = "the values given to the model, each feature scaled to mean 0 and standard deviation 1",
+        values_feature_zscore = "the values given to the model, each molecule scaled to mean 0 and standard deviation 1",
         values_unknown = "the values given to the model, on the scale the omic saved",
         plot_values_log2 = "Value given to the model (log2)",
         plot_values_log2_cpm = "Value given to the model (log2 counts per million)",
@@ -910,12 +925,12 @@ integrationGuiTexts <- function() {
         # %s: the factor, then the data set.
         plot_scatter_title = "%s, %s: features with the largest weights",
         plot_scatter_caption = "Panels in order of the weight's absolute value; missing values left out.",
-        heatmap_heading = "Heatmap of the top features",
-        heatmap_intro_centre = paste("The same features and values, each feature centred on its mean across the biological",
-            "samples, for display only; samples in order of the factor's value, features in order of rank."),
-        heatmap_intro_centre_scale = paste("The same features and values, each feature centred on its mean and scaled to",
+        heatmap_heading = "Heatmap of the top molecules",
+        heatmap_intro_centre = paste("The same molecules and values, each molecule centred on its mean across the biological",
+            "samples, for display only; samples in order of the factor's value, molecules in order of rank."),
+        heatmap_intro_centre_scale = paste("The same molecules and values, each molecule centred on its mean and scaled to",
             "standard deviation 1 across the biological samples, for display only; samples in order of the factor's value,",
-            "features in order of rank."),
+            "molecules in order of rank."),
         plot_heatmap_centre = "Value given to the model,\ncentred per feature",
         plot_heatmap_centre_scale = "Value given to the model,\ncentred and scaled per feature",
         # %s: the factor.
@@ -964,7 +979,7 @@ integrationGuiTexts <- function() {
         step_enrichment = "Enrichment",
         enrich_heading = "Enrichment of a factor",
         enrich_intro = paste("Find the biological processes, pathways or compound classes that follow a factor. Every",
-            "measured feature of the chosen data set, not only those given to the model, is ranked by how closely its",
+            "measured molecule of the chosen data set, not only those given to the model, is ranked by how closely its",
             "values follow the factor across the biological samples (a correlation from -1 to 1). Proteins and genes are",
             "tested with STRING; metabolites and lipids with KEGG or Reactome pathways."),
         enrich_optional = "This step is optional: the Record tab is open without it.",
@@ -975,14 +990,14 @@ integrationGuiTexts <- function() {
         enrich_database_string = "STRING (proteins and genes)",
         enrich_database_kegg = "KEGG pathways (metabolites and lipids)",
         enrich_database_reactome = "Reactome pathways (metabolites and lipids)",
-        enrich_id_column = "Column of the feature table holding the compound identifiers",
+        enrich_id_column = "Column of the molecule table holding the compound identifiers",
         enrich_id_column_kegg = "KEGG compound identifiers (such as C00031) are needed.",
         enrich_id_column_reactome = "ChEBI identifiers (such as CHEBI:17234 or 17234) are needed.",
         enrich_settings_heading = "Settings",
         enrich_correlation_method = "Correlation",
         enrich_correlation_pearson = "Pearson (straight-line relation)",
         enrich_correlation_spearman = "Spearman (rank order)",
-        enrich_min_samples = "Smallest number of biological samples a feature needs to be ranked",
+        enrich_min_samples = "Smallest number of biological samples a molecule needs to be ranked",
         enrich_string_species = "STRING species number (9606 is human, 10090 mouse)",
         enrich_string_fdr = "STRING: show terms up to this false discovery rate",
         enrich_kegg_organism = "KEGG organism code (hsa is human, mmu mouse)",
@@ -1020,12 +1035,12 @@ integrationGuiTexts <- function() {
         # %s: factor, data set, database, release.
         enrich_done = "%s in %s against %s (%s).",
         # %d: measured, ranked, too few samples, no spread, internal standards.
-        enrich_counts = paste("Features: %d measured, %d ranked, %d left out for too few samples, %d left out for no",
+        enrich_counts = paste("Molecules: %d measured, %d ranked, %d left out for too few samples, %d left out for no",
             "spread, %d internal standards left out."),
         # KIT-429 (DRAFT, WORDING-093): the form of an identifier is checked here, not its presence in a database.
         # %d: identifiers in the right form, not in the right form, set aside as a second feature on one identifier.
         enrich_mapping = paste("Identifiers in the right form for the database: %d; not in the right form: %d; set aside",
-            "as a second feature on one identifier: %d."),
+            "as a second molecule on one identifier: %d."),
         # KIT-433 (DRAFT; the owner sets the wording): the reference organism route of STRING.
         enrich_reference_label = "Use the reference organism mapping",
         # %s: the reference organism; %s: its STRING species.
@@ -1040,8 +1055,8 @@ integrationGuiTexts <- function() {
             "would be a separate scope decision."),
         # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous; %s: the "no match" phrase (below);
         # %d: set aside.
-        enrich_reference = paste("%d of %d features (%.0f%%) could be matched to a STRING identifier of %s; %d matched more",
-            "than one entry and were left out; %s; %d were set aside because several features share one",
+        enrich_reference = paste("%d of %d molecules (%.0f%%) could be matched to a STRING identifier of %s; %d matched more",
+            "than one entry and were left out; %s; %d were set aside because several molecules share one",
             "identifier."),
         # DRAFT WORDING (VAL-1206; the owner sets the final wording). The "no match" count in its two causes. %d: no match;
         # %d: with no partner in the reference organism; %d: with a partner that has no STRING identifier.
@@ -1049,7 +1064,7 @@ integrationGuiTexts <- function() {
         enrich_reference_no_match_split = paste("%d had no match (%d have no partner in the reference organism; %d have a",
             "partner that has no STRING identifier)"),
         # %.0f: the share.
-        enrich_reference_floor = paste("Only %.0f%% of the features could be matched, so the enrichment describes only part",
+        enrich_reference_floor = paste("Only %.0f%% of the molecules could be matched, so the enrichment describes only part",
             "of your data. Interpret it with care."),
         # %s: the database; %d: found in its pathway table, with an identifier in the right form, not in the table.
         enrich_in_table = paste("Found in the downloaded %s pathway table for this organism: %d of the %d identifiers in",
@@ -1091,7 +1106,7 @@ integrationGuiTexts <- function() {
         # %d: the number of terms the plot draws at most.
         enrich_plot_note = paste("The plot shows at most %d terms or pathways: those with an adjusted p-value below 0.05 and the",
             "smallest adjusted p-value, over all categories (STRING's Publications are left out). The bar is -log10 of the",
-            "adjusted p-value, and the category is written beside each term. Positive (red): the term's features follow the",
+            "adjusted p-value, and the category is written beside each term. Positive (red): the term's molecules follow the",
             "factor (STRING: the top of the ranked list; KEGG and Reactome: Up, or a positive NES). Negative (blue): they go",
             "against it (STRING: the bottom; Down, or a negative NES). Both (black): STRING found the term enriched at both ends.",
             "The table below lists every term returned."),
@@ -1424,8 +1439,8 @@ integrationGuiTexts <- function() {
         # The first sentence of `enrich_direction` (%s: the feature, its data set; %d: +1 or -1), for camera results.
         enrich_direction_oriented = paste("Direction: the factor is oriented so that its largest weight (%s in %s) is",
             "positive (multiplied by %d)."),
-        enrich_direction_camera = paste("Up: the term's features rise with the factor more than the other features do",
-            "on average; Down: they rise less, or fall more, than the other features do on average."),
+        enrich_direction_camera = paste("Up: the term's molecules rise with the factor more than the other molecules do",
+            "on average; Down: they rise less, or fall more, than the other molecules do on average."),
         # KIT-438 (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K438-*): the co- and anti-regulation tab's own strings (the cell
         # headers, class words, summary sentences, caveats, notices and refusals are KIT-436's, below).
         tab_coregulation = " Co- and anti-regulation",
@@ -1447,8 +1462,8 @@ integrationGuiTexts <- function() {
         cor_view_factor_none = "No filter",
         # %s: the reason (the filter's own sentence).
         cor_view_factor_unavailable = "The factor filter is not available: %s",
-        cor_view_topn_label = "Number of features per data set",
-        cor_view_topn_invalid = "The number of features must be a whole number of at least 1.",
+        cor_view_topn_label = "Number of molecules per data set",
+        cor_view_topn_invalid = "The number of molecules must be a whole number of at least 1.",
         cor_view_centre_label = "Show the genes without evidence in either data set",
         cor_view_apply = "Apply the settings above",
         cor_view_apply_hint = "Changes to the settings above take effect when you press Apply.",
@@ -1474,7 +1489,7 @@ integrationGuiTexts <- function() {
         cor_view_search_found = "%d of %d rows match; matching genes drawn on the grid are outlined.",
         # %d: the matches outlined, then %d: all the matches.
         cor_view_marks_limited = "The grid outlines the first %d matching genes; the table lists all %d.",
-        cor_view_table_heading = "Genes and features",
+        cor_view_table_heading = "Genes and molecules",
         cor_view_pick_label = "Choose a gene (the same as clicking it on the grid)",
         # %d: the rows listed.
         cor_view_pick_limited = "The list holds the first %d rows of the table; use the search to narrow it.",
@@ -1484,7 +1499,7 @@ integrationGuiTexts <- function() {
         cor_view_field_gene = "Gene",
         cor_view_field_match = "Matched through",
         cor_view_field_cell = "Position in the grid",
-        cor_view_field_rna = "RNA feature",
+        cor_view_field_rna = "RNA molecule",
         cor_view_field_protein = "Protein group",
         cor_view_field_members = "Protein group members",
         cor_view_field_protein_genes = "Protein gene names",
@@ -1509,15 +1524,15 @@ integrationGuiTexts <- function() {
         cor_view_called_not_tested = "not tested",
         cor_view_col_gene = "Gene",
         cor_view_col_kind = "Position or reason",
-        cor_view_col_rna_id = "RNA feature",
+        cor_view_col_rna_id = "RNA molecule",
         cor_view_col_rna_fc = "RNA log2 fold change",
         cor_view_col_rna_padj = "RNA adjusted p-value",
         cor_view_col_protein_id = "Protein group",
         cor_view_col_protein_fc = "Protein log2 fold change",
         cor_view_col_protein_padj = "Protein adjusted p-value",
         cor_view_summary_heading = "Summary",
-        cor_view_classes_heading = "Features by pairing",
-        cor_view_col_class = "Features",
+        cor_view_classes_heading = "Molecules by pairing",
+        cor_view_col_class = "Molecules",
         cor_view_subset_heading = "Subset chosen by the factor filter",
         cor_view_help_heading = "What this view shows and does not show",
         # The Results tab's sentence in place of the protein-against-RNA sentence, where the view is available.
@@ -1651,6 +1666,10 @@ integrationGuiUnavailablePanel <- function() {
 
 INTEGRATION_GUI_OMICS <- c("lipidomics", "metabolomics", "proteomics", "transcriptomics")
 
+# The word for what each omic measures, for the Import tab's list of data sets.
+INTEGRATION_GUI_NOUNS <- c(proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
+    metabolomics = "metabolites")
+
 #' One value of a manifest field read by `jsonlite::read_json(simplifyVector = FALSE)`: NA when absent, null or empty.
 #' @noRd
 integrationGuiScalar <- function(value) {
@@ -1721,7 +1740,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
         omic <- basename(dir)
         row <- list(omic = omic, dir = normalizePath(dir, winslash = "/", mustWork = TRUE), status = "ready",
             reason = NA_character_, data_type = NA_character_, values = NA_character_, correction = NA_character_,
-            saved = NA_character_, manifest_sha256 = NA_character_)
+            saved = NA_character_, manifest_sha256 = NA_character_, differential = NA_character_)
         manifest_path <- file.path(dir, INTEGRATION_INPUT_MANIFEST)
         if (!file.exists(manifest_path)) {
             row$status <- "not_saved"
@@ -1747,6 +1766,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
         row$values <- texts[[if (any(vapply(input$views, function(view) isTRUE(view$corrected), logical(1)))) "values_both" else
             "values_normalised"]]
         row$correction <- integrationCorrectionText(manifest, texts)
+        row$differential <- as.character(manifest$differential_analysis$status %||% NA_character_)
         written <- as.character(integrationGuiScalar(manifest$written_at))
         row$saved <- if (is.na(written)) NA_character_ else integrationSavedAtText(written, texts)
         omics[[omic]] <- row
@@ -1766,7 +1786,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
     omic_table <- if (length(omics)) do.call(rbind, lapply(omics, as.data.frame, stringsAsFactors = FALSE)) else
         data.frame(omic = character(), dir = character(), status = character(), reason = character(),
             data_type = character(), values = character(), correction = character(), saved = character(),
-            manifest_sha256 = character(), stringsAsFactors = FALSE)
+            manifest_sha256 = character(), differential = character(), stringsAsFactors = FALSE)
     rownames(omic_table) <- NULL
     view_table <- if (length(views)) do.call(rbind, views) else data.frame(view = character(), omic = character(),
         features = integer(), runs = integer(), biological_samples = integer(), groups = integer(),
@@ -1785,6 +1805,18 @@ integrationScanDisplay <- function(scan, texts = integrationGuiTexts()) {
     table <- data.frame(tools::toTitleCase(omics$omic), omics$data_type, omics$values, omics$correction, omics$saved,
         status, stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_omic", "col_data_type", "col_values", "col_correction", "col_saved", "col_status")])
+    # Only while the co- and anti-regulation tab is offered: whether each saved input holds its differential analysis. The
+    # tab reads proteomics and transcriptomics only.
+    if (integrationCoregulationViewEnabled()) {
+        layout <- integrationLayoutTexts()
+        table[[layout[["col_differential"]]]] <- vapply(seq_len(nrow(omics)), function(i) {
+            if (!omics$omic[[i]] %in% c("proteomics", "transcriptomics")) return(layout[["da_not_used"]])
+            if (is.na(omics$correction[[i]])) return("")
+            key <- switch(omics$differential[[i]] %||% "", current = "da_included", none = "da_not_run",
+                stale = "da_out_of_date", "da_not_included")
+            layout[[key]]
+        }, character(1))
+    }
     table
 }
 
@@ -2485,6 +2517,17 @@ integrationModelSettingsUi <- function(ns, spec = integrationMofaParameterSpec()
     shiny::tagList(shiny::p(shiny::em(note)), inputs)
 }
 
+#' What a training run does, for the progress line. The engine reports no count of its trainings, so none is shown.
+#' @param settings `integrationModelSettings()`'s value.
+#' @noRd
+integrationModelRunningText <- function(settings) {
+    layout <- integrationLayoutTexts()
+    seeds <- as.integer(settings$training_seeds %||% 1L)
+    paste(c(if (seeds > 1L) sprintf(layout[["model_running_seeds"]], seeds) else layout[["model_running_one"]],
+        if (isTRUE(settings$support_check)) layout[["model_running_support"]], layout[["model_running_no_count"]]),
+        collapse = " ")
+}
+
 #' The settings the confirmed sample table fixed, in words.
 #' @param parameters The confirmed parameters (`workflow_data$integration_alignment$parameters`).
 #' @return A character vector.
@@ -2643,7 +2686,19 @@ integrationSavedAtText <- function(written, texts = integrationGuiTexts()) {
 #' The words the layout added.
 #' @noRd
 integrationLayoutTexts <- function() {
-    c(
+    c(import_working = "Importing the selected data sets.",
+        import_da_note = "The column \"Differential analysis\" is needed only for the co- and anti-regulation tab.",
+        col_differential = "Differential analysis",
+        da_included = "included",
+        da_not_run = "not run",
+        da_out_of_date = "out of date",
+        da_not_included = "not included",
+        da_not_used = "not used",
+        model_running_one = "Training the model.",
+        model_running_seeds = "Training %d models, one for each starting seed.",
+        model_running_support = "Then the support check: up to 24 more trainings with part of the study left out.",
+        model_running_no_count = "No count is shown while it runs.",
+        
         busy = "Another step is running.",
         import_off_omics = "Omics ready to combine: %d. At least 2 are needed.",
         import_head_none = "No result yet",
@@ -2693,7 +2748,7 @@ integrationLayoutTexts <- function() {
         results_line_between = "%s%%, adjusted p = %s",
         results_line_view = "%s %s%%",
         results_table_heading = "All factors in one table",
-        results_table_help = paste("Data set columns: percentage of the variation of that data set's selected features.",
+        results_table_help = paste("Data set columns: percentage of the variation of that data set's selected molecules.",
             "'Support check' is the check described under Support and seeds."),
         results_col_between = "Between the groups, % (adjusted p)",
         results_col_support = "Support check",
@@ -2702,14 +2757,14 @@ integrationLayoutTexts <- function() {
         results_number_kept = "The results still use %s.",
         link_variance = "Variance",
         link_groups = "Groups",
-        link_top = "Top features",
+        link_top = "Top molecules",
         link_concordance = "Gene by gene",
         link_support = "Support",
         link_correlation = "Factor to factor",
         link_files = "Files",
         results_look_variance = "Look for a factor with a high share in data sets of more than one omic.",
         results_look_groups = "Look for a factor whose groups lie apart.",
-        results_look_top = "The features with the largest weights on the chosen factor.",
+        results_look_top = "The molecules with the largest weights on the chosen factor.",
         results_look_support = "Which factors stay the same when samples are left out.",
         results_look_correlation = "Factors should differ from each other: values near 0.",
         results_files = "Files saved with the results",

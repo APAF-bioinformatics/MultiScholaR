@@ -773,7 +773,9 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (is.null(current)) return(shiny::div(class = "alert alert-info", texts[["cor_view_not_imported"]]))
             if (inherits(current, "error")) {
                 refusal <- integrationRefusalText(current, texts)
-                return(integrationRefusalUi(refusal$sentence, refusal$detail, texts = texts))
+                missing <- inherits(current, "integration_coregulation_views") || inherits(current, "integration_coregulation_no_da")
+                return(integrationRefusalUi(refusal$sentence, refusal$detail,
+                    class = if (missing) "alert alert-warning" else "alert alert-danger", texts = texts))
             }
             layout <- view_layout()
             shiny::tagList(

@@ -141,15 +141,17 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 parameters <- integrationModelParameters(confirmed$parameters, integrationModelSettings(settings_values(), spec, texts))
                 # KIT-142: the confirmation of the sample table is kept with the model, for the record.
                 confirmation <- integrationConfirmationRecord(confirmed)
+                what <- integrationModelRunningText(integrationModelSettings(settings_values(), spec, texts))
                 runner <- workflowOmicsManagedActions("integration")
                 if (is.null(runner)) {
-                    run <- withProgressFn(message = texts[["run_working"]], value = 0.5,
+                    run <- withProgressFn(message = texts[["run_working"]], detail = what, value = 0.5,
                         quiet(runIntegrationModel(manager, parameters, probe = probe, trainer = trainer, confirmation = confirmation)))
                     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
                     deliver(run$value, run$reference, run$status, export$parameters, confirmed$samples)
                     return(invisible(NULL))
                 }
                 checked <- integrationModelPrecheck(manager, parameters, probe)
+                model$what <- what
                 model$running <- TRUE
                 # KIT-148: the worker is handed the sample match as its table in the store (`checked$request`).
                 runner$run(list(omicsManagedProduct(INTEGRATION_MODEL_OPERATION, checked$request, function(result) {
@@ -220,7 +222,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             if (!is.null(error)) {
                 return(integrationRefusalUi(sprintf(texts[["run_refused"]], error$sentence), error$detail, texts = texts))
             }
-            if (isTRUE(model$running)) return(shiny::div(class = "alert alert-info", texts[["run_working"]]))
+            if (isTRUE(model$running)) return(shiny::div(class = "alert alert-info", shiny::p(texts[["run_working"]]), shiny::p(model$what)))
             stopped <- if (isTRUE(model$cancelled)) shiny::div(class = "alert alert-info", texts[["run_cancelled"]])
             result <- model$result
             if (is.null(result)) return(if (is.null(stopped)) shiny::p(texts[["run_none"]]) else stopped)

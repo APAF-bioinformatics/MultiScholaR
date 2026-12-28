@@ -317,7 +317,7 @@ test_that("KIT-138: the Import tab refuses fewer than two omics and commits the 
         session$flushReact()
         expect_identical(bus$integration_scan$omics$omic, intGuiOmics)
         expect_match(output$scan_summary$html, sprintf(texts[["import_found"]], 4L, 0L), fixed = TRUE)
-        expect_match(output$view_choice$html, "lipidomics_LCMS_Neg (Lipidomics; 150 features, 20 biological samples)",
+        expect_match(output$view_choice$html, "lipidomics_LCMS_Neg (Lipidomics; 150 lipids, 20 biological samples)",
             fixed = TRUE)
         session$setInputs(views = c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg"), import = 1)
         expect_match(output$import_status$html, sprintf(texts[["import_need_two_omics"]], 1L), fixed = TRUE)
@@ -457,7 +457,7 @@ test_that("KIT-139: internal standards, features seen once and few samples are s
         expect_identical(integrationMinObserved(preview$parameters, nrow(preview$aligned$samples)), 3L)
         # KIT-260 (coordinator's ruling, 2026-11-26): the fact found by its text, not its position (VAL-275's names line
         # precedes it), so a later added fact cannot move it.
-        expect_match(facts, "proteomics: 1 features measured in fewer than 3 of the 5 biological samples", fixed = TRUE, all = FALSE)
+        expect_match(facts, "proteomics: 1 molecules measured in fewer than 3 of the 5 biological samples", fixed = TRUE, all = FALSE)
         expect_false(grepl("two samples", texts[["col_sparse"]], fixed = TRUE))
         expect_true(preview$few_samples)
         expect_match(output$alignment_status$html, sprintf(texts[["few_samples"]], 4L, INTEGRATION_FEW_SAMPLES), fixed = TRUE)

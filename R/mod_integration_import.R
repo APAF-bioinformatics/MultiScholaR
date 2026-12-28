@@ -38,6 +38,7 @@ mod_integration_import_ui <- function(id) {
             shiny::uiOutput(ns("scan_summary")),
             shiny::h4(texts[["omics_heading"]]),
             testid(shiny::div(DT::DTOutput(ns("omics_table"))), "integration-import-omics"),
+            if (integrationCoregulationViewEnabled()) shiny::helpText(integrationLayoutTexts()[["import_da_note"]]),
             shiny::uiOutput(ns("not_ready")),
             shiny::h4(texts[["views_heading"]]),
             testid(shiny::div(DT::DTOutput(ns("views_table"))), "integration-import-views"),
@@ -137,7 +138,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             views <- integrationScanReadyViews(scan())
             if (!nrow(views)) return(NULL)
             labels <- sprintf(texts[["view_choice_item"]], views$view, tools::toTitleCase(views$omic),
-                as.integer(views$features), as.integer(views$biological_samples))
+                as.integer(views$features),
+                unname(INTEGRATION_GUI_NOUNS[views$omic]), as.integer(views$biological_samples))
             if (is.null(removed)) {
                 saved <- shiny::isolate(workflow_data$integration_import$views)
                 removed <<- if (is.null(saved)) character() else setdiff(views$view, saved)
@@ -165,7 +167,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                     integrationRefuse(sprintf(texts[["store_unavailable"]], conditionMessage(error)),
                         c("integration_store_unavailable", "integration_gui_refusal"))
                 })
-                integrationCommitImport(manager, request)
+                shiny::withProgress(message = integrationLayoutTexts()[["import_working"]], value = 0.5,
+                    integrationCommitImport(manager, request))
             }, error = function(error) error)
             if (inherits(result, "error")) {
                 if (!is.null(manager)) closeWorkflowStateOwner(manager)
