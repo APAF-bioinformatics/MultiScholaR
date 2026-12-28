@@ -92,6 +92,97 @@ test_that("N8: a project opened from a peptide checkpoint does not show the earl
         session$flushReact()
         expect_no_match(uxfText(output$card_head), "400", fixed = TRUE)
         expect_no_match(uxfText(output$card_facts), "Read from the file", fixed = TRUE)
+        expect_no_match(as.character(output$data_summary$html %||% ""), "400", fixed = TRUE)
+    })
+})
+
+test_that("N8: after a real checkpoint is opened the Data Summary no longer describes the earlier import", {
+    skip_if_not(workflowOwnerCapable())
+    recipe <- readWorkflowCheckpointRecipe("small")
+    recipe$n_proteins <- 8L; recipe$n_samples <- 8L
+    recipe$peptides_per_protein <- 4L; recipe$forms_per_peptide <- 2L
+    object <- makeWorkflowCheckpointPeptide(recipe)
+    root <- withr::local_tempdir()
+    paths <- function(name) {
+        made <- list(source_dir = file.path(root, paste0(name, "-source")), peptide_qc_dir = file.path(root, paste0(name, "-qc")))
+        lapply(made, dir.create)
+        made
+    }
+    bus <- function(native) shiny::reactiveValues(state_manager = native, data_tbl = object@peptide_data,
+        data_cln = object@peptide_data, data_type = "peptide", data_format = "diann",
+        config_list = list(globalParameters = list(workflow_type = "DIA")), design_matrix = object@design_matrix,
+        column_mapping = list(run_col = "Run", protein_col = "Protein.Group", peptide_col = "Stripped.Sequence",
+            raw_quantity_col = "Precursor.Quantity", norm_quantity_col = "Precursor.Normalised"))
+    saved <- paths("save")
+    writeLines("accepted output", file.path(saved$peptide_qc_dir, "peptide.tsv"))
+    archive <- NULL
+    shiny::testServer(function(input, output, session) {}, {
+        session$userData$peptide_checkpoint_design <- function() list(design_matrix = object@design_matrix,
+            groups = unique(object@design_matrix$group), factors = character(), contrasts = data.frame(),
+            removed_samples = character(), formula = "~ 0 + group")
+        native <- WorkflowState$new(audit_enabled = FALSE)
+        native$setWorkflowType("DIA")
+        native$saveState("raw_data_s4", object, list(), "raw_data_s4")
+        archive <<- saveDIAPeptideCheckpoint(bus(native), session, saved)$archive_path
+    })
+    native <- WorkflowState$new(audit_enabled = FALSE)
+    native$setWorkflowType("DIA")
+    workflow <- bus(native)
+    shiny::isolate({
+        workflow$tab_status <- list(setup_import = "complete", design_matrix = "pending")
+        workflow$processing_log <- list(setup_import = list(detected_format = "diann", data_type = "peptide",
+            n_rows = 4000, n_runs = 10, n_proteins = 400, organism = "Earlier organism", taxon_id = 1))
+    })
+    opening <- paths("open")
+    auditProteomics(workflow, function(session, output) {
+        workflow$import_stamp <- "import-earlier"
+        session$flushReact()
+        expect_match(as.character(output$data_summary$html), "Number of protein groups: 400", fixed = TRUE)
+        openDIAPeptideCheckpoint(archive, workflow, session, opening)
+        session$flushReact()
+        shown <- as.character(output$data_summary$html %||% "")
+        expect_no_match(shown, "400", fixed = TRUE)
+        expect_no_match(shown, "Earlier organism", fixed = TRUE)
+        stored <- getDIAImportMetadata(shiny::isolate(workflow$state_manager))$import_summary
+        cat("\nUXR summary stored with the checkpoint:", !is.null(stored), "\n")
+        # Where the opened data carries its own summary, that is what is shown.
+        testthat::local_mocked_bindings(getDIAImportMetadata = function(manager) list(import_summary =
+            list(n_rows = 64L, n_runs = 8L, n_proteins = 8L, n_peptides = 32L)))
+        workflow$data_type <- "protein"
+        session$flushReact()
+        expect_match(as.character(output$data_summary$html), "Number of protein groups: 8", fixed = TRUE)
+        closeDIAStateAdapter(shiny::isolate(workflow$state_manager))
+    })
+})
+
+test_that("N8: an opened session hides lipid facts and counts that describe the earlier import", {
+    skip_if_not(workflowOwnerCapable())
+    dir <- uxfDir()
+    table <- uxfWrite(uxfTable(), dir, "pos.tsv")
+    uxfServer("lipidomics", dir, function(session, output, workflow) {
+        uxfColumns(session, "lipidomics")
+        uxfChoose(session, table)
+        session$setInputs(process_import = 1)
+        session$flushReact()
+        expect_match(uxfText(output$card_head), "4 lipids", fixed = TRUE)
+        expect_match(uxfText(output$import_status), "pos.tsv", fixed = TRUE)
+        # A session that carries no record of its own import leaves this window's record in place.
+        owner <- shiny::isolate(workflow$state_manager)
+        # Opening attaches another state owner.
+        workflow$state_manager <- new.env()
+        workflow$native_session_restored <- Sys.time()
+        session$flushReact()
+        expect_no_match(uxfText(output$card_head), "4 lipids", fixed = TRUE)
+        expect_no_match(uxfText(output$card_facts), "Read from the file", fixed = TRUE)
+        expect_no_match(uxfText(output$import_status), "pos.tsv", fixed = TRUE)
+        # One that brings its own record is described by it, without the earlier file's name.
+        log <- shiny::isolate(workflow$processing_log)
+        log$setup_import$timestamp <- Sys.time() + 60
+        workflow$processing_log <- log
+        session$flushReact()
+        expect_match(uxfText(output$card_head), "4 lipids", fixed = TRUE)
+        expect_no_match(uxfText(output$import_status), "pos.tsv", fixed = TRUE)
+        workflow$state_manager <- owner
     })
 })
 
@@ -109,6 +200,12 @@ test_that("N1, N6: a red check turns the button off with its reason, and the bar
         session$flushReact()
         expect_match(output$process_import_why, "Correct what 'Validation Failed' lists", fixed = TRUE)
         expect_identical(shiny::isolate(workflow$page_states$setup_import$state), "not_ready")
+        # The file is there, so the next line must not ask for it.
+        expect_identical(shiny::isolate(workflow$page_states$setup_import$variant), "chosen")
+        expect_identical(omicNextStepKey("transcriptomics", NULL, "setup_import", "not_ready",
+            list(variant = "chosen")), "setup_import.not_ready.chosen")
+        expect_match(paste(unlist(omicNextStepTexts()[["setup_import.not_ready.chosen"]]), collapse = " "),
+            "correct what is named beside the button", fixed = TRUE)
         uxfChoose(session, good)
         session$flushReact()
         session$setInputs(process_import = 1)
