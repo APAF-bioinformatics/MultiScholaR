@@ -63,6 +63,28 @@ test('no box while silence is expected; the hang is reported once it is not', as
   page.watch.stop();
 });
 
+test('a silent engine with no step recorded puts the box off for 5 minutes, not for good', async (t) => {
+  const page = setUp(t, { reason: () => 'engine' });
+  await page.pass(5 * 60);
+  assert.strictEqual(page.boxes.length, 0);
+  await page.pass(40);
+  assert.strictEqual(page.boxes.length, 1);
+  await page.pass(4 * 60); // "Wait" gives the same time again
+  assert.strictEqual(page.boxes.length, 1);
+  await page.pass(100);
+  assert.strictEqual(page.boxes.length, 2);
+  page.watch.stop();
+});
+
+test('a step that stays recorded keeps the box away for an hour, not for good', async (t) => {
+  const page = setUp(t, { reason: () => 'step' });
+  await page.pass(60 * 60);
+  assert.strictEqual(page.boxes.length, 0);
+  await page.pass(40);
+  assert.strictEqual(page.boxes.length, 1);
+  page.watch.stop();
+});
+
 test('after sleep, or a window that was closed, the page has 30 s again and an open box goes', async (t) => {
   const page = setUp(t, { choice: null });
   await page.pass(36);

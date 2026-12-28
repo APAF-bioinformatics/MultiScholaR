@@ -1,7 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
-* DRAFT WORDING FOR THE OWNER. Installed application: "MultiScholaR is not answering" no longer appears while the page waits for your answer or a print or file window is open, just after the computer wakes from sleep, or while a step is running; its text says what would be lost.
+* DRAFT WORDING FOR THE OWNER. Installed application: "MultiScholaR is not answering" no longer appears while the page waits for your answer or a print or file window is open, just after the computer wakes from sleep, or while a step is running; its text says what would be lost. A step or a silent engine puts it off only for a limited time (one hour with a step recorded as running, five minutes otherwise).
 * DRAFT WORDING FOR THE OWNER. Linux installer: when the files cannot be written (for example the disk fills up) it now says in one message that nothing was installed, and leaves nothing half-installed; an earlier installation of the same version stays as it was.
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
 * DRAFT WORDING FOR THE OWNER. Installed application: Help > About gives the version, build date, licence, project folder, log folder, how the steps run and how to cite, then the technical details, with a Copy button; Help > How to cite gives the package's own citation.
