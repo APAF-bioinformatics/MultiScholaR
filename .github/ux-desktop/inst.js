@@ -69,7 +69,7 @@ z=zipfile.ZipFile(sys.argv[1]); n=z.namelist(); r={'members':len(n),'bad':z.test
 if 'word/document.xml' in n:
     t=re.sub(r'<[^>]+>','',re.sub(r'</w:p>','\\n',z.read('word/document.xml').decode('utf8','replace')))
     r['docx']=True; r['chars']=len(t); r['images']=len([x for x in n if x.startswith('word/media/')])
-    r['errors']=[l.strip()[:200] for l in t.split('\\n') if re.search(r'(?i)\\berror\\b|cannot open|not found|could not|not available',l)][:8]
+    r['errors']=[l.strip()[:200] for l in t.split('\\n') if re.search(r'(?i)(?<!standard )\\berror\\b|cannot open|not found|could not|not available',l)][:8]
     r['start']=' | '.join([l.strip() for l in t.split('\\n') if l.strip()][:5])[:300]
 print(json.dumps(r))
 `;
