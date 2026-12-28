@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the integration input and diagnostics after Undo: synthetic app runs",
+  "label": "UX undo audit: r60-t-managed",
+  "package_commit": "4950e0a49b1544cd8303574449b36f924c85f75a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "trx_screen",
+        "line-J,K,Z,d.groups_all_features.1,D,R,d.groups_all_features.2,D,U.2-J,K,Z,d.groups_all_features.1-panel-managed"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/r60-t-managed"
+      },
+      "out": "ux-out/r60-t-managed",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
