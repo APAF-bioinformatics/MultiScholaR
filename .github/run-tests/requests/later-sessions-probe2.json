@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-probe2, synthetic data",
+ "label": "later-sessions-probe2",
+ "package_commit": "ca8d6d82160580e3e428c02eae030b85f7c109ac",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-zz-later-sessions-probe2.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
