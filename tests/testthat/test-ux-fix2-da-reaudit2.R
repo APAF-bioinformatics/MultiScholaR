@@ -73,11 +73,11 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT", "FRAGPIPE")) {
 }
 
 # Not covered by the refusal (it is for zero samples only): what the analysis says when one group or one sample is left.
-test_that("one group or one sample left: the proteomics analysis names the group column", {
+test_that("one group or one sample left: the proteomics analysis says so and names the group", {
   contrasts <- data.frame(contrasts = "grouptreat-groupctrl")
   for (groups in list(rep("ctrl", 3L), "ctrl")) {
     expect_error(validateProtDaModelAndContrasts(correlationObject(groups), "~ 0 + group", contrasts),
-      "DA formula variable 'group' has a single level in the design; a model term needs at least two", fixed = TRUE)
+      "Only one group has samples ('ctrl'), and a comparison needs two", fixed = TRUE)
   }
   shown <- tryCatch(validateProtDaModelAndContrasts(correlationObject(rep(c("ctrl", "other"), each = 3L)), "~ 0 + group",
     contrasts), error = conditionMessage)

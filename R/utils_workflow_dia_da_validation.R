@@ -148,6 +148,18 @@ assertProtDaDesignTerms <- function(formula_obj, design_matrix) {
       2L
     }
     if (levels_found < 2L) {
+      # "Remove it from the formula" is no way on for the groups themselves: the comparisons are between them.
+      if (identical(variable, "group")) {
+        rlang::abort(
+          sprintf(
+            paste("Only one group has samples ('%s'), and a comparison needs two. Keep samples of another group in the",
+              "earlier steps, or give samples to another group on the Design tab."),
+            unique(as.character(values[!is.na(values)]))
+          ),
+          class = "prot_da_design_term_invalid",
+          call = NULL
+        )
+      }
       rlang::abort(
         sprintf(
           "DA formula variable '%s' has a single level in the design; a model term needs at least two. Remove it from the formula.",
