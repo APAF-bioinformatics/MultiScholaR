@@ -72,6 +72,40 @@ test_that("Integration pages: each state", {
         driver$run_js(sprintf("document.querySelector('[data-testid=\"%s\"]').click()", testid))
         idle()
     }
+    # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
+    widths <- function(name) {
+        for (size in list(c(1280L, 720L), c(640L, 360L))) {
+            driver$set_window_size(size[[1L]], size[[2L]])
+            Sys.sleep(3)
+            note(paste(name, "width", size[[1L]]), js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
+                "if (!pane) return 'no page'; var wide = window.innerWidth; var out = Array.from(pane.querySelectorAll('.btn, .form-control, table, img')).filter(",
+                "function(x) { var r = x.getBoundingClientRect(); var p = x.closest('[style*=overflow], .dataTables_scrollBody, .table-responsive, .shiny-html-output'); ",
+                "return r.width > 0 && r.right > wide + 1 && !(p && p.scrollWidth > p.clientWidth); }).map(function(x) { return x.tagName + '#' + x.id; }); ",
+                "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
+            driver$get_screenshot(file.path(out, paste0(name, "-", size[[1L]], ".png")), selector = "viewport")
+        }
+        driver$set_window_size(1366L, 768L)
+        Sys.sleep(2)
+    }
+    # The keyboard: Tab from the open tab's name reaches the bar's main button; Enter on it is the press.
+    key <- function(name, code, number, text = NULL) {
+        session <- driver$get_chromote_session()
+        session$Input$dispatchKeyEvent(type = "keyDown", key = name, code = code, windowsVirtualKeyCode = number,
+            text = text %||% "")
+        session$Input$dispatchKeyEvent(type = "keyUp", key = name, code = code, windowsVirtualKeyCode = number)
+    }
+    keyboard_press <- function(testid) {
+        driver$run_js("$(\"ul[id$='integration_tabs'] li.active a\").focus()")
+        for (step in seq_len(60L)) {
+            key("Tab", "Tab", 9L)
+            if (isTRUE(js(sprintf("document.activeElement.getAttribute('data-testid') === '%s'", testid)))) break
+        }
+        reached <- isTRUE(js(sprintf("document.activeElement.getAttribute('data-testid') === '%s'", testid)))
+        note("keyboard", paste(testid, if (reached) paste("reached after", step, "Tab presses; Enter pressed") else "NOT reached"))
+        expect_true(reached, info = testid)
+        if (reached) key("Enter", "Enter", 13L, "\r")
+        idle()
+    }
     tryShoot <- function(code) tryCatch(code, error = function(error) note("stopped", conditionMessage(error)))
 
     case_id <- "ux-layout-screens-integration"
@@ -100,19 +134,23 @@ test_that("Integration pages: each state", {
     tab("import")
     press("integration-import-rescan")
     shoot("int-03-import-ready")
-    press("integration-import-commit")
+    widths("int-03-import-ready")
+    keyboard_press("integration-import-commit")
     shoot("int-04-import-done")
     tab("alignment")
     shoot("int-05-alignment-ready")
-    press("integration-alignment-confirm")
+    widths("int-05-alignment-ready")
+    keyboard_press("integration-alignment-confirm")
     shoot("int-06-alignment-done")
     tab("model")
     shoot("int-07-model-ready")
+    widths("int-07-model-ready")
     press("integration-model-run")
     shoot("int-08-model-done")
     tab("results")
     Sys.sleep(20)
     shoot("int-09-results-ready")
+    widths("int-09-results-ready")
     press("integration-results-save")
     Sys.sleep(20)
     shoot("int-10-results-done")
@@ -131,28 +169,30 @@ test_that("Integration pages: each state", {
     })
     tab("enrichment")
     shoot("int-12-enrichment-ready")
+    widths("int-12-enrichment-ready")
     tab("record")
     shoot("int-13-record-ready")
     press("integration-record-save")
     Sys.sleep(20)
     shoot("int-14-record-done")
-    tryShoot({
-        tab("alignment")
-        driver$run_js(paste0("var d = document.querySelectorAll('.integration-page .tab-pane.active details'); ",
-            "d.forEach(function(x) { x.open = true; })"))
-        idle()
-        note("alignment inputs", js(paste0("Array.from(document.querySelectorAll('.integration-page .tab-pane.active input'))",
-            ".map(function(x) { return x.type + ':' + x.name + '=' + x.value + (x.checked ? '*' : ''); }).join(' | ')")))
-        driver$run_js(paste0("var r = Array.from(document.querySelectorAll('.integration-page .tab-pane.active input[type=radio]'))",
-            ".filter(function(x) { return !x.checked; })[0]; if (r) r.click()"))
-        idle()
-        press("integration-alignment-confirm")
-        shoot("int-15-alignment-changed")
-        tab("results")
-        shoot("int-16-results-out-of-date")
-        tab("record")
-        shoot("int-17-record-out-of-date")
-    })
+    widths("int-14-record-done")
+    # A new model: the pages after it are out of date until they are saved again.
+    tab("model")
+    driver$run_js(paste0("var e = document.querySelector('[data-testid=\"integration-model-param-num_factors\"] input'); ",
+        "e.value = 4; $(e).trigger('change')"))
+    idle()
+    shoot("int-15-model-settings-changed")
+    press("integration-model-run")
+    shoot("int-16-model-trained-again")
+    out_of_date <- function(value, name) {
+        tab(value)
+        shoot(name)
+        text <- js("document.body.innerText")
+        note(paste(name, "says out of date"), grepl("out of date", text, ignore.case = TRUE))
+        expect_true(grepl("out of date", text, ignore.case = TRUE), info = name)
+    }
+    out_of_date("results", "int-17-results-out-of-date")
+    out_of_date("record", "int-18-record-out-of-date")
     expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
     expect_next_line_made(driver)
 })
