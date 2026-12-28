@@ -43,118 +43,66 @@ mod_omic_summary_ui <- function(id, config) {
 
     shiny::tagList(
         shiny::fluidPage(
-            shiny::h3("Session Summary & Report Generation"),
-            lapply(config$export_steps, omicSummaryExportStepUi, ns = ns),
-
-            shiny::fluidRow(
-                # Left column: Workflow Parameters
-                shiny::column(6,
-                    shiny::wellPanel(
-                        shiny::h4("Workflow Parameters"),
-                        shiny::textInput(ns("experiment_label"), "Experiment Label:",
-                                        value = "", placeholder = config$placeholder),
-                        shiny::textAreaInput(ns("description"), "Description:",
-                                            value = config$description,
-                                            rows = 3, resize = "vertical"),
-                        shiny::br(),
-                        testid(
-                            shiny::actionButton(ns("save_workflow_args"), "Save Workflow Arguments",
-                                               class = "btn-primary", icon = shiny::icon("save")),
-                            paste0(tp, "-summary-save-args")
-                        )
-                    )
-                ),
-
-                # Right column: File Management
-                shiny::column(6,
-                    shiny::wellPanel(
-                        shiny::h4("File Management"),
-                        shiny::br(),
-                        testid(
-                            shiny::actionButton(ns("copy_to_publication"), "Copy to Publication Directory",
-                                               class = "btn-info", icon = shiny::icon("copy")),
-                            paste0(tp, "-summary-copy-publication")
-                        ),
-                        shiny::br(), shiny::br(),
-                        # KIT-445 (4a): a box only its button fills is shown once the button has been clicked: an output with
-                        # no value keeps Shiny's busy spinner, and this one showed it before any click.
-                        shiny::conditionalPanel(
-                            condition = paste0("input['", ns("copy_to_publication"), "'] > 0"),
-                            omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status")))
-                        )
-                    )
-                )
-            ),
-
-            shiny::fluidRow(
-                # Left column: Report Generation
-                shiny::column(6,
-                    shiny::wellPanel(
-                        shiny::h4("Report Generation"),
-                        shiny::textOutput(ns("template_status")),
-                        shiny::br(),
-                        testid(
-                            shiny::actionButton(ns("generate_report"), "Generate Report",
-                                               class = "btn-success", icon = shiny::icon("file-pdf")),
-                            paste0(tp, "-summary-generate-report")
-                        ),
-                        shiny::br(), shiny::br(),
-                        shiny::conditionalPanel(
-                            condition = paste0("output['", ns("report_ready"), "']"),
-                            testid(
-                                shiny::downloadButton(ns("download_report"), "Download Report",
-                                                     class = "btn-success"),
-                                paste0(tp, "-summary-download-report")
-                            )
-                        )
-                    )
-                ),
-
-                # Right column: GitHub Integration (Optional)
-                shiny::column(6,
-                    shiny::wellPanel(
-                        shiny::h4("Version Control (Optional)"),
-                        if (installed_application) {
-                            shiny::p(paste("Pushing to GitHub is not available in the installed application.",
-                                "To keep this analysis under version control, use your usual Git tool; note that",
-                                "the project's scripts folder holds copies of your input files and analysis data,",
-                                "which you may not be allowed to share."))
-                        } else {
-                            shiny::checkboxInput(ns("enable_github"), "Enable GitHub Push", FALSE)
-                        },
-                        if (!installed_application) shiny::conditionalPanel(
-                            condition = paste0("input['", ns("enable_github"), "']"),
-                            shiny::textInput(ns("github_org"), "GitHub Organisation:", ""),
-                            shiny::textInput(ns("github_email"), "GitHub Email:", ""),
-                            shiny::textInput(ns("github_username"), "GitHub Username:", ""),
-                            shiny::textInput(ns("project_id"), "Project ID:", ""),
-                            shiny::br(),
-                            shiny::actionButton(ns("push_to_github"), "Push to GitHub",
-                                               class = "btn-warning", icon = shiny::icon("github"))
-                        )
-                    )
-                )
-            ),
-
-            shiny::fluidRow(
-                shiny::column(12,
-                    shiny::wellPanel(
-                        shiny::h4("Session Summary"),
-                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("session_summary"))),
-                        shiny::br(),
-                        testid(
-                            shiny::actionButton(ns("export_session_state"), "Export Session State (.RDS)",
-                                               class = "btn-secondary", icon = shiny::icon("download")),
-                            paste0(tp, "-summary-export-state")
-                        ),
-                        # KIT-339 (T17): the export's result stays on screen (DRAFT wording; set by the handler)
-                        shiny::conditionalPanel(
-                            condition = paste0("input['", ns("export_session_state"), "'] > 0"),
-                            omicSummaryWrappedText(shiny::verbatimTextOutput(ns("export_state_status")))
-                        )
-                    )
-                )
-            )
+            shiny::h3("Summary and report"),
+            omicSummaryBarUi(ns, tp),
+            # RNA: the RUVIII export comes before part 1, because the integration file needs it
+            if (length(config$export_steps)) shiny::tagList(
+                shiny::div(id = ns("export_steps_box"), lapply(config$export_steps, omicSummaryExportStepUi, ns = ns)),
+                shinyjs::hidden(shiny::p(id = ns("export_not_needed"), paste("No export is needed here: unwanted",
+                    "variation was not removed, so the integration uses the normalised values.")))),
+            omicSummaryPartUi(ns, "save", "1. Save the analysis settings",
+                shiny::textInput(ns("experiment_label"), "Experiment Label:",
+                    value = "", placeholder = config$placeholder),
+                shiny::textAreaInput(ns("description"), "Description:", value = "",
+                    placeholder = "One or two sentences describing the study; printed in the report.",
+                    rows = 3, resize = "vertical")),
+            omicSummaryPartUi(ns, "copy", "2. Collect the results",
+                # KIT-445 (4a): a box only its button fills is shown once the button has been clicked: an output with
+                # no value keeps Shiny's busy spinner, and this one showed it before any click.
+                shiny::conditionalPanel(
+                    condition = paste0("input['", ns("copy_to_publication"), "'] > 0"),
+                    omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status"))))),
+            omicSummaryPartUi(ns, "report", "3. Make the report",
+                shiny::textOutput(ns("template_status"))),
+            omicSummaryOptionalUi("Optional: export the session snapshot",
+                shiny::uiOutput(ns("part_export")),
+                testid(
+                    shiny::actionButton(ns("export_session_state"), "Export Session State (.RDS)",
+                        class = "btn-default", icon = shiny::icon("download")),
+                    paste0(tp, "-summary-export-state")),
+                omicSummaryWhyLine(ns("export_session_state")),
+                # KIT-339 (T17): the export's result stays on screen (DRAFT wording; set by the handler)
+                shiny::conditionalPanel(
+                    condition = paste0("input['", ns("export_session_state"), "'] > 0"),
+                    omicSummaryWrappedText(shiny::verbatimTextOutput(ns("export_state_status"))))),
+            omicSummaryOptionalUi("Optional: push to GitHub",
+                if (installed_application) {
+                    shiny::p(paste("Pushing to GitHub is not available in the installed application.",
+                        "To keep this analysis under version control, use your usual Git tool; note that",
+                        "the project's scripts folder holds copies of your input files and analysis data,",
+                        "which you may not be allowed to share."))
+                } else {
+                    shiny::tagList(
+                        shiny::p(paste("Creates a private repository named after the Project ID in your GitHub",
+                            "organisation and pushes this project's scripts folder to it. That folder holds copies",
+                            "of your input files and analysis data, which you may not be allowed to share.",
+                            "Needs a GitHub token already configured on this computer.")),
+                        shiny::checkboxInput(ns("enable_github"), "Enable GitHub Push", FALSE))
+                },
+                if (!installed_application) shiny::conditionalPanel(
+                    condition = paste0("input['", ns("enable_github"), "']"),
+                    shiny::textInput(ns("github_org"), "GitHub Organisation:", ""),
+                    shiny::textInput(ns("github_email"), "GitHub Email:", ""),
+                    shiny::textInput(ns("github_username"), "GitHub Username:", ""),
+                    shiny::textInput(ns("project_id"), "Project ID:", ""),
+                    shiny::br(),
+                    shiny::actionButton(ns("push_to_github"), "Push to GitHub",
+                        class = "btn-default", icon = shiny::icon("github")),
+                    omicSummaryWhyLine(ns("push_to_github")),
+                    shiny::uiOutput(ns("part_github"))
+                )),
+            shiny::tags$details(shiny::tags$summary("Details"),
+                omicSummaryWrappedText(shiny::verbatimTextOutput(ns("session_summary"))))
         )
     )
 }
@@ -167,10 +115,13 @@ omicSummaryExportStepUi <- function(step, ns) {
         shiny::h4(step$title),
         do.call(shiny::helpText, as.list(step$help)),
         shiny::uiOutput(ns(step$choice$output)),
-        testid(shiny::actionButton(ns(step$button$input), step$button$label, class = step$button$class,
+        # outlined until the next line asks for it: one filled button at a time
+        testid(shiny::actionButton(ns(step$button$input), step$button$label, class = "btn-default",
             icon = shiny::icon(step$button$icon)), step$button$testid),
+        omicSummaryWhyLine(ns(step$button$input)),
         shiny::br(), shiny::br(), shiny::verbatimTextOutput(ns(step$status$output)),
-        shinyjqui::jqui_resizable(shiny::imageOutput(ns(step$figure$output), height = step$figure$height)))))
+        shinyjs::hidden(shiny::div(id = ns(paste0(step$figure$output, "_box")),
+            shinyjqui::jqui_resizable(shiny::imageOutput(ns(step$figure$output), height = "auto")))))))
 }
 
 #' The Summary & Export tab's server.
@@ -189,7 +140,7 @@ mod_omic_summary_server <- function(id, project_dirs, omic_type, experiment_labe
 #' template status, the save, copy, report, GitHub and session-export observers, then the initial outputs.
 #' @noRd
 runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, experimentLabel, workflowData, config) {
-    lapply(config$export_steps, function(step) {
+    exports <- lapply(config$export_steps, function(step) {
         registerOmicSummaryExportStep(input, output, session, step, workflowData, projectDirs[[omicType]], omicType)
     })
     if (!is.null(experimentLabel)) shiny::updateTextInput(session, "experiment_label", value = experimentLabel)
@@ -198,11 +149,17 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     # KIT-212 (VAL-172; implementation audit K212-I02): the DA the last successful Copy was made under, kept outside
     # `values` (whose fields the Summary captures record).
     copied <- new.env(parent = emptyenv())
+    # What the page shows of the parts (when each was done, what was refused), kept outside `values` likewise.
+    marks <- shiny::reactiveValues(generation = 0L)
+    attr(values, "marks") <- marks
+    attr(values, "exports") <- exports
     # G1-07, G3-01: nothing saved, copied or reported for an earlier analysis counts.
     onOmicAnalysisRestart(workflowData, function() {
         values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
         values$report_path <- NULL
         copied$da <- copied$error <- copied$status <- copied$unmade <- NULL
+        marks$refused <- NULL
+        marks$generation <- shiny::isolate(marks$generation) + 1L
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
         output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
         output$report_ready <- shiny::reactive(FALSE)
@@ -224,7 +181,9 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)
-        workflowSummaryTemplateStatus(config, projectDirs, omicType)
+        # nothing once a report is made: the page then names the report itself
+        if (!is.null(values$report_path)) return("")
+        omicSummaryTemplateWords(workflowSummaryTemplateStatus(config, projectDirs, omicType))
     })
 
     shiny::observeEvent(input$save_workflow_args, {
@@ -290,9 +249,11 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         if (nzchar(Sys.getenv("MSR_BUNDLE"))) return(invisible(NULL))
         shiny::req(input$enable_github, input$github_org, input$github_email, input$github_username, input$project_id)
         shiny::req(values$report_generated)
-        omicSummaryGithub(output, input$experiment_label, input$description, input$github_org, input$github_email,
-            input$github_username, input$project_id, projectDirs, omicType,
+        pushed <- omicSummaryGithub(output, input$experiment_label, input$description, input$github_org,
+            input$github_email, input$github_username, input$project_id, projectDirs, omicType,
             saved = omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]]))
+        omicSummaryRecord(values, "github", workflowData, refused = if (is.null(pushed))
+            "The push to GitHub did not finish. The message and the log say why.")
     })
 
     shiny::observeEvent(input$export_session_state, {
@@ -312,6 +273,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         text <- if (is.null(saved)) message %||% "The session state was not saved." else
             paste0("Session state saved to: ", saved, omicSummarySessionStateNote(omicType))
         output$export_state_status <- shiny::renderText(text)
+        omicSummaryRecord(values, "export", workflowData, refused = if (is.null(saved)) text)
     })
 
     output$session_summary <- shiny::renderText({
@@ -319,6 +281,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
     output$report_ready <- shiny::reactive({ FALSE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+
+    registerOmicSummaryPage(input, output, session, values, projectDirs, omicType, workflowData, config)
 
     invisible(values)
 }
@@ -355,30 +319,35 @@ omicSummaryArgsSaved <- function(values, workflowData, paths) {
 
 #' The session summary's first line and status words on the saved arguments.
 #' @noRd
-omicSummaryArgsHeading <- function(saved) if (saved) "Workflow args created for:" else "Experiment:"
-omicSummaryArgsWord <- function(saved) if (saved) "Arguments saved [OK]" else
-    "Arguments not saved (press 'Save Workflow Arguments')"
+omicSummaryArgsHeading <- function(saved) if (saved) "Settings saved for:" else "Experiment:"
+omicSummaryArgsWord <- function(saved) if (saved) "Settings saved" else
+    "Settings not saved (press 'Save Workflow Arguments')"
 
 #' The save: the core's `saveWorkflowSummaryParameters`, then the session summary.
 #' @noRd
 omicSummarySave <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
     saveWorkflowSummaryParameters(config, workflowData, projectDirs, omicType, label, description,
-        notify = omicSummaryNotify,
+        notify = omicSummaryKeeping(values, "save"),
         done = function(saved) {
             values$workflow_args_saved <- TRUE
+            omicSummarySaved(values, workflowData, saved, projectDirs[[omicType]], omicType)
             output$session_summary <- shiny::renderText({
                 paste(
                     "Study parameters created for:", label,
                     "\nDescription:", description,
-                    "\nTimestamp:", Sys.time(),
+                    "\nTime:", omicSummaryTime(Sys.time()),
                     "\nFile:", saved$studyParamsFile,
                     "\nSource: the settings of your final analysis",
                     "\nIntegration file:", saved$integrationFile,
-                    "\nStatus: Parameters saved [OK]"
+                    "\nStatus: Parameters saved"
                 )
             })
         },
-        failed = function(error) values$workflow_args_saved <- FALSE)
+        failed = function(error) {
+            values$workflow_args_saved <- FALSE
+            omicSummaryRecord(values, "save", workflowData, refused = paste("The analysis was not saved:",
+                cli::ansi_strip(conditionMessage(error))))
+        })
 }
 
 #' A press of Copy: the copy, what it was made under, and the offer to move older files aside when that stopped it.
@@ -389,6 +358,8 @@ omicSummaryCopyPress <- function(input, output, session, values, projectDirs, om
         workflowData, config)
     if (is.null(result$error)) copied$da <- omicSummaryDaReference(workflowData)
     copied$error <- result$error
+    omicSummaryRecord(values, "copy", workflowData, refused = if (!is.null(result$error))
+        paste("The results were not copied:", result$error))
     omicSummaryOfferSetAside(session, copied, result$unmade, "copy")
 }
 
@@ -468,7 +439,7 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
 #' summary.
 #' @noRd
 omicSummaryCopy <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
-    copied <- shiny::withProgress(message = "Copying files to publication directory...",
+    copied <- shiny::withProgress(message = "Collecting the results...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
     earlier <- values$report_path
@@ -483,7 +454,8 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
-    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
+    status <- paste(c(omicSummaryCopyStatusText(copied, projectDirs[[omicType]]$results_summary_dir),
+        workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
         retired), collapse = "\n")
     omicSummaryShowCopyStatus(output, values, status)
     saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
@@ -491,7 +463,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         paste(
             omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
-            "\nTimestamp:", Sys.time(),
+            "\nTime:", omicSummaryTime(Sys.time()),
             paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", omicSummaryCopyStatusWord(copied))
         )
     })
@@ -551,9 +523,9 @@ omicSummaryNotCopiedText <- function(optional) {
 #' @return A string.
 #' @noRd
 omicSummaryCopyStatusWord <- function(copied) {
-    if (length(copied$failed) > 0L) return("Files copied [FAIL: combined results workbook]")
-    if (length(copied$optional) > 0L) return(sprintf("Files copied [WARNING: %d not copied]", length(copied$optional)))
-    "Files copied [OK]"
+    if (length(copied$failed) > 0L) return("Files copied, but the combined results workbook failed")
+    if (length(copied$optional) > 0L) return(sprintf("Files copied, but %d not copied", length(copied$optional)))
+    "Files copied"
 }
 
 #' KIT-339 (T05): an output that wraps its text instead of cutting it off at the card's edge.
@@ -565,19 +537,22 @@ omicSummaryWrappedText <- function(output) {
 #' The copy status line: a failed combined results workbook (A108-04) first, then optional missing artifacts, else
 #' success.
 #' @param copied `copyWorkflowSummaryResults`'s value, without an `error`.
+#' @param folder The folder the results were collected in, to count its files.
 #' @return A string.
 #' @noRd
-omicSummaryCopyStatusText <- function(copied) {
+omicSummaryCopyStatusText <- function(copied, folder = NULL) {
     if (length(copied$failed) > 0L) {
         return(paste0("The copy is incomplete: the combined results workbook failed: ",
             workflowSummaryWorkbookFailureText(copied$failed),
-            if (length(copied$optional) > 0L) paste0(". ", omicSummaryNotCopiedText(copied$optional)), " [FAIL]"))
+            if (length(copied$optional) > 0L) paste0(". ", omicSummaryNotCopiedText(copied$optional))))
     }
     if (length(copied$optional) > 0L) {
         # KIT-339 (T05): the count and the names of the files that were not copied (DRAFT wording).
-        paste0(omicSummaryNotCopiedText(copied$optional), " The other files were copied. [WARNING]")
+        paste("Warning:", omicSummaryNotCopiedText(copied$optional), "The other files were copied.")
     } else {
-        "Files copied to publication directory successfully [OK]"
+        count <- if (!is.null(folder)) length(list.files(folder, recursive = TRUE)) else 0L
+        if (count > 0L) sprintf("Copied %d file%s to %s.", count, if (count == 1L) "" else "s", folder) else
+            "The results were collected."
     }
 }
 
@@ -600,12 +575,22 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' its download and the session summary.
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
-    report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
-        progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
+    keep <- omicSummaryKeeping(values, "report")
+    said <- NULL
+    report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label,
+        notify = function(message, type, duration) {
+            if (identical(type, "error")) said <<- message
+            keep(message, type, duration)
+        }, progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
-    if (is.null(report$path)) return(invisible(report))
+    if (is.null(report$path)) {
+        omicSummaryRecord(values, "report", workflowData, refused = paste(c("The report was not made.", said),
+            collapse = " "))
+        return(invisible(report))
+    }
     values$report_generated <- TRUE
     values$report_path <- report$path
+    omicSummaryRecord(values, "report", workflowData)
     if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
         shiny::showNotification(paste("The report was made without differential results: no differential analysis has",
             "been run."), type = "warning", duration = 10)
@@ -633,9 +618,9 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         paste(
             omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
-            "\nTimestamp:", Sys.time(),
-            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
-                ", Report generated [OK]"),
+            "\nTime:", omicSummaryTime(Sys.time()),
+            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied",
+                ", Report generated"),
             "\nReport location:", report$path
         )
     })
@@ -655,9 +640,9 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
             paste(
                 omicSummaryArgsHeading(saved), label,
                 "\nDescription:", description,
-                "\nTimestamp:", Sys.time(),
+                "\nTime:", omicSummaryTime(Sys.time()),
                 paste0("\nStatus: ", omicSummaryArgsWord(saved),
-                    ", Files copied [OK], Report generated [OK], GitHub pushed [OK]")
+                    ", Files copied, Report generated, GitHub pushed")
             )
         })
         invisible(TRUE)
@@ -692,7 +677,9 @@ registerOmicSummaryExportStep <- function(input, output, session, step, workflow
                 shiny::showNotification(message, type = step$error$type, duration = step$error$duration)
             })
     })
-    output[[step$status$output]] <- shiny::renderText(if (is.null(shown())) step$status$idle else shown()$text)
+    output[[step$status$output]] <- shiny::renderText(if (is.null(shown())) step$status$idle else
+        omicSummaryExportWords(shown()$text))
+    shiny::observe(shinyjs::toggle(paste0(step$figure$output, "_box"), condition = !is.null(shown())))
     output[[step$figure$output]] <- shiny::renderImage({
         shown()
         path <- file.path(experimentPaths[[step$figure$dir]] %||% "", step$figure$file)
@@ -701,4 +688,394 @@ registerOmicSummaryExportStep <- function(input, output, session, step, workflow
             list(src = "", alt = step$figure$alt_idle)
     }, deleteFile = FALSE)
     invisible(shown)
+}
+
+# ------------------------------------------------------------------------------------------------
+# The page's layout on the shared page parts (utils_page_frame.R): the action bar, the numbered parts and what each
+# says. ALL WORDING IS A PROPOSAL FOR THE OWNER.
+# ------------------------------------------------------------------------------------------------
+
+#' The bar with the three numbered buttons and, once a report is made, its download. Each button has its own slot,
+#' which is filled when it is the next thing to do (`registerOmicSummaryPage()`), so at most one button is filled.
+#' @noRd
+omicSummaryBarUi <- function(ns, tp) {
+    omicActionBarUi(ns, slots = TRUE, others = list(
+        testid(shiny::actionButton(ns("save_workflow_args"), "Save Workflow Arguments",
+            class = "btn-default", icon = shiny::icon("save")), paste0(tp, "-summary-save-args")),
+        testid(shiny::actionButton(ns("copy_to_publication"), "Copy to Publication Directory",
+            class = "btn-default", icon = shiny::icon("copy")), paste0(tp, "-summary-copy-publication")),
+        testid(shiny::actionButton(ns("generate_report"), "Generate Report",
+            class = "btn-default", icon = shiny::icon("file-word")), paste0(tp, "-summary-generate-report")),
+        shiny::tagAppendAttributes(shiny::conditionalPanel(
+            condition = paste0("output['", ns("report_ready"), "']"),
+            testid(shiny::downloadButton(ns("download_report"), "Download Report", class = "btn-default"),
+                paste0(tp, "-summary-download-report"))), `data-button` = ns("download_report"))))
+}
+
+#' One part of the page: its heading, what it writes and when it was done (`part_<key>`), then its own controls.
+#' @noRd
+omicSummaryPartUi <- function(ns, key, title, ...) {
+    shiny::wellPanel(shiny::h4(title), shiny::uiOutput(ns(paste0("part_", key))), ...)
+}
+
+#' An optional part, closed until the user opens it.
+#' @noRd
+omicSummaryOptionalUi <- function(title, ...) {
+    shiny::wellPanel(shiny::tags$details(shiny::tags$summary(shiny::strong(title)), ...))
+}
+
+#' The sentence beside a button outside the bar that says why it is off.
+#' @noRd
+omicSummaryWhyLine <- function(id) {
+    shiny::tags$p(class = "help-block", omicActionWhyUi(id))
+}
+
+#' The bracket words of an older status line, said in words.
+#' @noRd
+omicSummaryPlainWords <- function(text) {
+    if (is.null(text)) return(NULL)
+    text <- gsub("[[:space:]]*\\[OK\\]", "", text)
+    text <- sub("^[[:space:]]*", "", text)
+    text <- gsub("\\[WARNING\\]", "Warning:", text)
+    gsub("\\[(ERROR|FAIL)\\]", "Error:", text)
+}
+
+#' The template's status without a warning before the report: the template is added when the report is made.
+#' @noRd
+omicSummaryTemplateWords <- function(text) {
+    if (grepl("not in your project yet", text, fixed = TRUE)) {
+        return("The report template is added to your project when you make the report.")
+    }
+    if (grepl("will be downloaded", text, fixed = TRUE)) {
+        return("The report template is downloaded when you make the report.")
+    }
+    gsub("[missing]", "(missing)", omicSummaryPlainWords(text), fixed = TRUE)
+}
+
+#' The export step's result: the RUVIII figures in one sentence, other texts in plain words.
+#' @noRd
+omicSummaryExportWords <- function(text) {
+    found <- regmatches(text, regexec("M = ([^\n]*)\nk = ([0-9]+), ([0-9]+) inferred negative controls", text))[[1L]]
+    if (!length(found)) return(omicSummaryPlainWords(text))
+    sprintf(paste("Export written: %s unwanted-variation factor%s removed, estimated from %s control genes. Replicates used:",
+        "%s. Your differential expression results are unchanged."), found[[3L]],
+        if (found[[3L]] == "1") "" else "s", found[[4L]],
+        switch(found[[2L]], group = "groups of the design", technical_replicate = "technical replicates", found[[2L]]))
+}
+
+#' Records that a part was done, or why it was not. A part done takes the earlier refusal away.
+#' @param part `save`, `copy`, `report`, `export` or `github`.
+#' @param refused The sentence, or NULL when it was done.
+#' @noRd
+omicSummaryRecord <- function(values, part, workflowData, refused = NULL) {
+    marks <- attr(values, "marks")
+    if (is.null(marks)) return(invisible(NULL))
+    if (is.null(refused)) {
+        marks$refused <- NULL
+        marks[[paste0(part, "_at")]] <- Sys.time()
+        marks[[paste0(part, "_of")]] <- list(shiny::isolate(marks$generation), omicSummaryDaReference(workflowData))
+    } else {
+        marks$refused <- list(part = part, text = cli::ansi_strip(as.character(refused)[[1L]]))
+    }
+    invisible(NULL)
+}
+
+#' A notify callback that also keeps a part's warnings on the page, since a notification vanishes.
+#' @noRd
+omicSummaryKeeping <- function(values, part) {
+    marks <- attr(values, "marks")
+    name <- paste0(part, "_notes")
+    if (!is.null(marks)) marks[[name]] <- NULL
+    function(message, type, duration) {
+        if (!is.null(marks) && identical(type, "warning")) {
+            marks[[name]] <- unique(c(shiny::isolate(marks[[name]]), cli::ansi_strip(as.character(message))))
+        }
+        omicSummaryNotify(message, type, duration)
+    }
+}
+
+#' What a Save that worked leaves on the page: the record's file and whether the integration input was written.
+#' @param saved `saveWorkflowSummaryParameters`' `done` value.
+#' @noRd
+omicSummarySaved <- function(values, workflowData, saved, paths, omicType) {
+    omicSummaryRecord(values, "save", workflowData)
+    marks <- attr(values, "marks")
+    if (is.null(marks)) return(invisible(NULL))
+    record <- file.path(paths$source_dir %||% "", "analysis_record.json")
+    marks$record_file <- if (file.exists(record)) record else saved$studyParamsFile
+    integration <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
+    marks$integration_written <- !is.null(integration) &&
+        file.exists(file.path(integration, omicType, INTEGRATION_INPUT_MANIFEST))
+    invisible(NULL)
+}
+
+#' A time as the page writes it.
+#' @noRd
+omicSummaryTime <- function(at) trimws(format(at, "%e %b %Y, %H:%M"))
+
+#' The three numbered parts, each "done", "outdated" (done before, not for the current analysis) or "open".
+#' @noRd
+omicSummaryParts <- function(saved, saved_before, copied, copied_before, reported, reported_before) {
+    part <- function(current, before) if (isTRUE(current)) "done" else if (isTRUE(before)) "outdated" else "open"
+    c(save = part(saved, saved_before), copy = part(copied, copied_before), report = part(reported, reported_before))
+}
+
+#' The next part to do: the first that is not done for the current analysis, else "done".
+#' @noRd
+omicSummaryStep <- function(parts) c(names(parts)[parts != "done"], "done")[[1L]]
+
+#' The page's state for the next line. Without differential results and with nothing saved yet, the line sends the user
+#' to the analysis; after a save the user has gone on without it.
+#' @noRd
+omicSummaryPageState <- function(step, da_done, saved_before) {
+    if (!da_done && step == "save" && !saved_before) return("not_ready")
+    c(save = "ready", copy = "collect", report = "report", done = "done")[[step]]
+}
+
+#' The buttons of the numbered parts, by step.
+#' @noRd
+omicSummaryStepButtons <- function() {
+    c(save = "Save Workflow Arguments", copy = "Copy to Publication Directory", report = "Generate Report",
+        done = "Download Report")
+}
+
+#' Whether the RNA integration file still needs the RUVIII export of this analysis.
+#' @noRd
+omicSummaryRuviiiNeeded <- function(workflowData, omicType) {
+    if (!identical(omicType, "transcriptomics")) return(FALSE)
+    manager <- workflowData$state_manager
+    if (is.null(manager)) return(FALSE)
+    isTRUE(tryCatch({
+        requires <- trxSummaryIntegrationRequires(workflowData)
+        export <- if (!is.null(requires) && usesWorkflowReferenceStates(manager)) manager$.context$snapshot$exports[[requires]]
+        !is.null(requires) && (is.null(export) || !workflowRecordExportIsCurrent(manager$.context$snapshot, export))
+    }, error = function(error) FALSE))
+}
+
+#' Why a press would be turned away because a step is running, or NULL.
+#' @noRd
+omicSummaryBusyReason <- function(session) {
+    running <- workflowSessionRunningStep(session)
+    if (is.null(running) || workflowManagedQuietStale(running$operation %||% "")) return(NULL)
+    "Another step is still running. You can press it when that step has finished."
+}
+
+#' What a part writes and where.
+#' @noRd
+omicSummaryWrites <- function(part, paths, omicType) {
+    where <- function(folder) folder %||% "the project folder"
+    integration <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
+    switch(part,
+        save = sprintf(paste("Writes the study parameters and the analysis record (methods and every setting) to %s,",
+            "and the file for combining omics to %s. Press again after any change to the analysis."),
+            where(paths$source_dir), where(if (!is.null(integration)) file.path(integration, omicType))),
+        copy = sprintf(paste("Collects the final tables, figures and results workbooks in one folder, for your paper or",
+            "collaborators: %s. Files already there are moved to a backup folder first."),
+            where(paths$results_summary_dir)),
+        report = paste(c(sprintf("Builds a Word (.docx) draft report with methods, figures and results in %s.",
+            where(paths$results_summary_dir)), if (!identical(omicType, "transcriptomics"))
+            "Places marked [to be completed by the analyst] are for you to fill in."), collapse = " "),
+        export = sprintf("Writes session_state_<date>.RDS to %s, for your own records or for support.",
+            where(paths$source_dir)))
+}
+
+#' The words of one part: the state tag, when it was done, whether it is out of date, and what was refused or warned.
+#' @param state `done`, `outdated` or `open`.
+#' @param at The time, or NULL when it was done in an earlier session.
+#' @param note Further sentences, or NULL.
+#' @noRd
+omicSummaryPartNodes <- function(state, at, writes, note = NULL, refused = NULL, warnings = NULL) {
+    when <- if (!is.null(at)) omicSummaryTime(at)
+    words <- switch(state,
+        done = c("done", "Done", if (is.null(when)) "Done in an earlier session." else paste0("Done ", when, ".")),
+        outdated = c("attention", "Out of date", paste0(if (is.null(when)) "Done in an earlier session" else
+            paste("Done", when), ", before the analysis changed. Do it again.")),
+        open = c("not_ready", "Not done", NA))
+    shiny::tagList(
+        shiny::tags$p(shiny::tags$span(class = paste("omic-tag", paste0("omic-tag-", words[[1L]])), words[[2L]]),
+            if (!is.na(words[[3L]])) paste0(" ", words[[3L]])),
+        lapply(note, shiny::tags$p),
+        if (!is.null(refused)) shiny::tags$div(class = "omic-card omic-card-refused", shiny::tags$p(refused)),
+        if (!is.null(warnings)) shiny::tags$div(class = "omic-card omic-card-attention", lapply(warnings, shiny::tags$p)),
+        shiny::tags$p(class = "help-block", writes))
+}
+
+#' The page's bar, button owners, parts and filled button, and what the shell's next line reads
+#' (`setOmicPageState()`, key `session_summary`).
+#' @noRd
+registerOmicSummaryPage <- function(input, output, session, values, projectDirs, omicType, workflowData, config,
+                                    toggle = shinyjs::toggleState) {
+    marks <- attr(values, "marks")
+    copied <- attr(values, "copied")
+    exports <- attr(values, "exports")
+    paths <- projectDirs[[omicType]]
+    steps <- omicSummaryStepButtons()
+
+    parts <- shiny::reactive({
+        workflowData$state_update_trigger
+        status <- workflowData$tab_status
+        marks$copy_at
+        marks$refused
+        current_da <- omicSummaryDaReference(workflowData)
+        saved <- isTRUE(tryCatch(omicSummaryArgsSaved(values, workflowData, paths), error = function(error) FALSE))
+        record <- if (!is.null(paths$source_dir)) file.path(paths$source_dir, "analysis_record.json")
+        earlier_record <- !saved && !is.null(record) && file.exists(record)
+        files <- isTRUE(values$files_copied) && identical(copied$da, current_da)
+        made <- files && isTRUE(values$report_generated) && !is.null(values$report_path)
+        states <- omicSummaryParts(saved, !is.null(marks$save_at) || earlier_record, files, !is.null(marks$copy_at),
+            made, !is.null(marks$report_at))
+        list(states = states, record = record,
+            da_done = any(vapply(c("differential_expression", "differential_analysis"),
+                function(key) identical(status[[key]], "complete"), logical(1))),
+            since_copy = isTRUE(values$files_copied) && !files)
+    })
+    page <- shiny::reactive({
+        value <- parts()
+        step <- omicSummaryStep(value$states)
+        lapply(exports, function(shown) shown())
+        ruviii <- omicSummaryRuviiiNeeded(workflowData, omicType)
+        state <- omicSummaryPageState(step, value$da_done, value$states[["save"]] != "open")
+        list(step = step, state = if (is.null(omicSummaryBusyReason(session))) state else "running", shown = state,
+            ruviii = ruviii, without_da = !value$da_done && value$states[["save"]] != "open")
+    })
+    shiny::observe({
+        value <- page()
+        setOmicPageState(workflowData, "session_summary", c(list(state = value$state,
+            button = unname(steps[[value$step]]), without_da = value$without_da,
+            folder = paths$results_summary_dir %||% "the project folder"),
+            if (identical(omicType, "transcriptomics")) list(ruviii_needed = value$ruviii)))
+    })
+
+    # One filled button: the next line's when it holds the button (not ready), else the next thing to do.
+    shiny::observe({
+        value <- page()
+        first <- value$ruviii && !value$shown %in% c("not_ready", "done")
+        target <- if (value$shown == "not_ready") "" else if (first) "ruviii" else value$step
+        slots <- c(save = "save_workflow_args-slot", copy = "copy_to_publication-slot",
+            report = "generate_report-slot", done = "download_report-slot")
+        shiny::withReactiveDomain(session, {
+            for (name in names(slots)) {
+                shinyjs::toggleClass(id = slots[[name]], class = "omic-main", condition = target == name)
+            }
+            for (step in config$export_steps) {
+                shinyjs::toggleClass(id = step$button$input, class = "btn-primary", condition = target == "ruviii")
+            }
+        })
+    })
+
+    # RNA without RUV: the export would refuse, so its panel gives way to the sentence
+    shiny::observe({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        if (!length(config$export_steps)) return()
+        unneeded <- !is.null(workflowData$state_manager) &&
+            isTRUE(tryCatch(is.null(trxSummaryIntegrationRequires(workflowData)), error = function(error) FALSE))
+        shiny::withReactiveDomain(session, {
+            shinyjs::toggle("export_steps_box", condition = !unneeded)
+            shinyjs::toggle("export_not_needed", condition = unneeded)
+        })
+    })
+
+    busy <- function() omicSummaryBusyReason(session)
+    label <- function() if (!shiny::isTruthy(input$experiment_label)) "Enter an experiment label in part 1 first."
+    registerOmicAction(session, "save_workflow_args", function() busy() %||% label(), steps[["save"]], output, toggle)
+    registerOmicAction(session, "copy_to_publication", function() busy() %||% label(), steps[["copy"]], output, toggle)
+    registerOmicAction(session, "generate_report", function() {
+        value <- parts()
+        # After a copy that stopped, the press stays on: it gives the reason and reopens the older-files question.
+        busy() %||% label() %||% if (value$since_copy) {
+            "The differential analysis has changed since the copy. Do part 2 again."
+        } else if (!isTRUE(values$files_copied) && is.null(copied$error)) {
+            "Do part 2 first: copy to the publication directory."
+        }
+    }, steps[["report"]], output, toggle)
+    registerOmicAction(session, "export_session_state", function() busy() %||% label(),
+        "Export Session State (.RDS)", output, toggle)
+    if (!nzchar(Sys.getenv("MSR_BUNDLE"))) {
+        registerOmicAction(session, "push_to_github", function() {
+            busy() %||% if (!isTRUE(values$report_generated)) {
+                "Make the report first (part 3)."
+            } else if (!all(vapply(c("github_org", "github_email", "github_username", "project_id"),
+                function(field) shiny::isTruthy(input[[field]]), logical(1)))) {
+                "Fill in the four GitHub boxes."
+            }
+        }, "Push to GitHub", output, toggle)
+    }
+    for (step in config$export_steps) {
+        registerOmicAction(session, step$button$input, busy, step$button$label, output, toggle)
+    }
+
+    output$bar_status <- shiny::renderUI({
+        value <- page()
+        refused <- marks$refused
+        if (identical(value$state, "running")) {
+            return(omicBarStatusUi("running", "Other buttons are paused until it has finished."))
+        }
+        if (!is.null(refused)) return(omicBarStatusUi("refused", refused$text))
+        if (value$shown == "done") {
+            at <- marks$report_at
+            return(omicBarStatusUi("done", if (!is.null(at)) paste0("Report made ", omicSummaryTime(at), ".")))
+        }
+        if (value$shown == "not_ready") {
+            return(omicBarStatusUi("not_ready", "There are no differential results yet. You can go on without them."))
+        }
+        if (parts()$states[[value$step]] == "outdated") {
+            return(omicBarStatusUi("attention", if (parts()$since_copy) {
+                "The differential analysis was run again after the copy. Collect the results again."
+            } else {
+                "The analysis changed after this was done. Do it again."
+            }, "Out of date"))
+        }
+        omicBarStatusUi("ready", switch(value$step, save = "Nothing is saved for the report yet.",
+            copy = "The analysis is saved.", report = "The results are copied."))
+    })
+
+    refusedOf <- function(part) if (identical(marks$refused$part, part)) marks$refused$text
+    output$part_save <- shiny::renderUI({
+        value <- parts()
+        at <- marks$save_at
+        if (is.null(at) && value$states[["save"]] != "open" && !is.null(value$record) && file.exists(value$record)) {
+            at <- file.mtime(value$record)
+        }
+        done <- value$states[["save"]] == "done" && !is.null(marks$record_file)
+        omicSummaryPartNodes(value$states[["save"]], at, omicSummaryWrites("save", paths, omicType),
+            note = if (done) c(paste0("Settings saved. Analysis record: ", marks$record_file, "."),
+                if (isTRUE(marks$integration_written)) paste("Saved for integration. To combine this omic with others,",
+                    "save at least one more omic, then open Integration in the menu on the left.")),
+            refused = refusedOf("save"), warnings = marks$save_notes)
+    })
+    output$part_copy <- shiny::renderUI({
+        state <- parts()$states[["copy"]]
+        word <- values$files_copied_status
+        omicSummaryPartNodes(state, marks$copy_at, omicSummaryWrites("copy", paths, omicType),
+            note = if (state == "done" && !is.null(word) && word != "Files copied") paste0(word, ". See below."),
+            refused = refusedOf("copy"))
+    })
+    output$part_report <- shiny::renderUI({
+        state <- parts()$states[["report"]]
+        done <- state == "done" && !is.null(values$report_path)
+        omicSummaryPartNodes(state, marks$report_at, omicSummaryWrites("report", paths, omicType),
+            note = if (done) c(paste("Report created:", values$report_path),
+                if (!workflowSummaryHasDaResults(paths, omicType)) "Report made without differential results."),
+            refused = refusedOf("report"), warnings = marks$report_notes)
+    })
+    output$part_export <- shiny::renderUI({
+        parts()
+        at <- marks$export_at
+        of <- marks$export_of
+        state <- if (is.null(at)) "open" else
+            if (identical(of, list(marks$generation, omicSummaryDaReference(workflowData)))) "done" else "outdated"
+        omicSummaryPartNodes(state, at, omicSummaryWrites("export", paths, omicType), refused = refusedOf("export"))
+    })
+    output$part_github <- shiny::renderUI({
+        at <- marks$github_at
+        shiny::tagList(if (!is.null(at)) shiny::tags$p(paste0("Pushed ", omicSummaryTime(at), ".")),
+            if (!is.null(refusedOf("github"))) shiny::tags$p(refusedOf("github")))
+    })
+    # read where "Details" and the optional parts are closed too
+    output$export_state_status <- shiny::renderText(NULL)
+    for (name in c("session_summary", "export_state_status")) {
+        tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(error) NULL)
+    }
+    invisible(NULL)
 }

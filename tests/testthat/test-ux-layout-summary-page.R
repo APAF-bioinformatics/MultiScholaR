@@ -1,0 +1,170 @@
+# The Summary and report page on the shared page parts: the numbered parts, the bar, and what the next line says.
+library(testthat)
+
+summaryOmics <- c("proteomics", "lipidomics", "metabolomics", "transcriptomics")
+summaryDaKey <- function(omic) if (omic == "proteomics") "differential_expression" else "differential_analysis"
+summaryRoute <- function(omic) if (omic == "proteomics") "DIA" else toupper(omic)
+
+summaryStatus <- function(omic, da = TRUE) {
+    keys <- vapply(omicPageTabs(omic), `[[`, character(1), "status_key")
+    status <- stats::setNames(as.list(rep("complete", length(keys))), keys)
+    status[["session_summary"]] <- "pending"
+    if (!da) status[[summaryDaKey(omic)]] <- "pending"
+    if ("enrichment_analysis" %in% keys) status[["enrichment_analysis"]] <- "pending"
+    status
+}
+
+# What the shell says on the Summary page, from the state the page handed over.
+summaryLine <- function(omic, workflow) {
+    shiny::isolate({
+        facts <- omicSavedFacts(workflow)
+        page <- workflow$page_states$session_summary
+        omicWorkflowNextLine(omic, summaryRoute(omic), "session_summary", facts, omicFactStates(omic, facts), page)
+    })
+}
+
+summaryServer <- function(omic, config) {
+    function(input, output, session, ...) {
+        mod_omic_summary_server("s", session$userData$dirs, omic, "demo", session$userData$workflow, config)
+    }
+}
+
+runSummary <- function(omic, da, code) {
+    root <- withr::local_tempdir()
+    paths <- list(base_dir = root, source_dir = file.path(root, "scripts"), results_summary_dir = file.path(root, "sum"),
+        integration_dir = file.path(root, "integration"), da_output_dir = file.path(root, "da"))
+    for (folder in paths[-1L]) dir.create(folder, showWarnings = FALSE)
+    workflow <- shiny::reactiveValues(tab_status = summaryStatus(omic, da), state_update_trigger = 0,
+        contrasts_tbl = data.frame(contrasts = "b-a"))
+    config <- omicGuiConfig(omic)$summary
+    config$export_steps <- list()
+    reference <- new.env()
+    reference$da <- "first"
+    testthat::local_mocked_bindings(
+        omicSummaryDaReference = function(workflowData) reference$da,
+        saveWorkflowSummaryParameters = function(config, workflowData, projectDirs, omicType, label, description, notify,
+                                                 done, failed, ...) {
+            done(list(studyParamsFile = file.path(paths$source_dir, "study_parameters.txt"), integrationFile = "x.rds"))
+        },
+        copyWorkflowSummaryResults = function(...) {
+            writeLines("a", file.path(paths$results_summary_dir, "table.tsv"))
+            list(required = list(), optional = list(), failed = list(), error = NULL)
+        },
+        renderWorkflowSummaryReport = function(...) {
+            path <- file.path(paths$results_summary_dir, "report.docx")
+            writeLines("r", path)
+            list(path = path)
+        },
+        workflowSummaryTemplateStatus = function(...) {
+            "[WARNING] The report template is not in your project yet; it will be added when you create the report."
+        })
+    shiny::testServer(function(input, output, session) {
+        runOmicSummaryServer(input, output, session,
+            stats::setNames(list(paths), omic), omic, "demo", workflow, config)
+    }, {
+        session$setInputs(experiment_label = "demo", description = "")
+        session$flushReact()
+        code(session, output, workflow, reference, paths)
+    })
+}
+
+test_that("each button has one sentence, and at most the numbered ones stand in the bar", {
+    for (omic in summaryOmics) {
+        html <- as.character(mod_omic_summary_ui("s", omicGuiConfig(omic)$summary))
+        count <- function(pattern) lengths(regmatches(html, gregexpr(pattern, html, fixed = TRUE)))
+        for (id in c("save_workflow_args", "copy_to_publication", "generate_report", "export_session_state")) {
+            expect_identical(count(sprintf("id=\"s-%s\"", id)), 1L, info = paste(omic, id))
+            expect_identical(count(sprintf("data-omic-why=\"s-%s\"", id)), 1L, info = paste(omic, id))
+        }
+        expect_identical(count("class=\"omic-bar\""), 1L, info = omic)
+        expect_identical(count("id=\"s-download_report\""), 1L, info = omic)
+        expect_false(grepl("btn-primary|btn-success|btn-info|btn-warning", html), info = omic)
+    }
+})
+
+test_that("in each state the next line and the step list name the same step, for every omic", {
+    for (omic in summaryOmics) {
+        runSummary(omic, da = TRUE, function(session, output, workflow, reference, paths) {
+            page <- function() shiny::isolate(workflow$page_states$session_summary)
+            expect_identical(page()$state, "ready", info = omic)
+            expect_identical(summaryLine(omic, workflow)$text, "Next, step 1 of 3: press Save Workflow Arguments.")
+            expect_identical(output$template_status, "The report template is added to your project when you make the report.")
+            expect_match(output$generate_report_why, "Do part 2 first", fixed = TRUE)
+            expect_identical(output$save_workflow_args_why, "")
+
+            session$setInputs(save_workflow_args = 1)
+            expect_identical(page()$state, "collect", info = omic)
+            expect_identical(summaryLine(omic, workflow)$text, "Next, step 2 of 3: press Copy to Publication Directory.")
+            expect_match(as.character(output$part_save$html), "Settings saved. Analysis record:", fixed = TRUE)
+
+            session$setInputs(copy_to_publication = 1)
+            expect_identical(page()$state, "report", info = omic)
+            expect_identical(summaryLine(omic, workflow)$text, "Next, step 3 of 3: press Generate Report.")
+            expect_match(output$copy_status, "Copied 1 file to ", fixed = TRUE)
+            expect_identical(output$generate_report_why, "")
+
+            session$setInputs(generate_report = 1)
+            expect_identical(page()$state, "done", info = omic)
+            expect_match(summaryLine(omic, workflow)$text, paths$results_summary_dir, fixed = TRUE)
+            expect_match(as.character(output$part_report$html), "Report created: ", fixed = TRUE)
+            expect_identical(output$template_status, "")
+
+            # a differential analysis run again: what was copied is out of date
+            reference$da <- "second"
+            workflow$state_update_trigger <- 1
+            session$flushReact()
+            expect_match(as.character(output$part_copy$html), "Out of date", fixed = TRUE)
+            expect_match(as.character(output$part_report$html), "Out of date", fixed = TRUE)
+            expect_identical(page()$state, "collect", info = omic)
+            expect_match(as.character(output$bar_status$html), "Collect the results again", fixed = TRUE)
+            expect_match(output$generate_report_why, "changed since the copy", fixed = TRUE)
+        })
+    }
+})
+
+test_that("without a differential analysis the line sends there first, and a save goes on without it", {
+    for (omic in summaryOmics) {
+        runSummary(omic, da = FALSE, function(session, output, workflow, reference, paths) {
+            page <- function() shiny::isolate(workflow$page_states$session_summary)
+            expect_identical(page()$state, "not_ready", info = omic)
+            expect_identical(page()$button, "Save Workflow Arguments", info = omic)
+            expect_match(summaryLine(omic, workflow)$text, "and run it. Without it the report", fixed = TRUE)
+            session$setInputs(save_workflow_args = 1)
+            expect_identical(summaryLine(omic, workflow)$text, "Next, step 2 of 3: press Copy to Publication Directory.")
+            session$setInputs(copy_to_publication = 1, generate_report = 1)
+            expect_match(as.character(output$part_report$html), "Report made without differential results.", fixed = TRUE)
+        })
+    }
+})
+
+test_that("an empty label turns the buttons off with the reason, and a refusal stays in the bar", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(experiment_label = "")
+        expect_match(output$save_workflow_args_why, "Save Workflow Arguments is off. Enter an experiment label", fixed = TRUE)
+        expect_match(output$export_session_state_why, "Enter an experiment label", fixed = TRUE)
+        session$setInputs(experiment_label = "demo", enable_github = TRUE)
+        expect_match(output$push_to_github_why, "Make the report first", fixed = TRUE)
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "the disk is full"))
+        session$setInputs(copy_to_publication = 1)
+        expect_match(as.character(output$bar_status$html), "The results were not copied: the disk is full", fixed = TRUE)
+    })
+})
+
+test_that("C3: an outdated optional enrichment does not hold the report back", {
+    facts <- list(tab_status = summaryStatus("proteomics"), ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE,
+        filter_open = FALSE, normalised = TRUE, no_samples = FALSE, comparisons = 1L,
+        outdated = "enrichment_analysis")
+    line <- omicNextStep("proteomics", "DIA", c(facts, list(page = "session_summary", state = "ready",
+        button = "Save Workflow Arguments")))
+    expect_identical(line$text, "Next, step 1 of 3: press Save Workflow Arguments.")
+    expect_true("outdated" %in% omicRequiredFacts("proteomics", "session_summary", list(state = "ready")))
+})
+
+test_that("older status words and the RUVIII result are said in words", {
+    expect_identical(omicSummaryPlainWords("Template: Lipidomics Report [OK]"), "Template: Lipidomics Report")
+    expect_identical(omicSummaryTemplateWords("Templates: DIA [OK], LFQ [missing]"), "Templates: DIA, LFQ (missing)")
+    expect_identical(omicSummaryExportWords(paste0("RUVIII export complete.\nM = group\n",
+        "k = 2, 18 inferred negative controls")), paste("Export written: 2 unwanted-variation factors removed,",
+        "estimated from 18 control genes. Replicates used: groups of the design. Your differential expression results are unchanged."))
+    expect_identical(omicSummaryStep(omicSummaryParts(TRUE, TRUE, FALSE, TRUE, FALSE, FALSE)), "copy")
+})
