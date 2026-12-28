@@ -1,0 +1,27 @@
+{
+  "requested_by": "test corrections: session-refresh import wait and session-prot with the RUV section",
+  "label": "testcorr-import-e69",
+  "package_commit": "e2faf5ad9e289965097b82034ae24837e2ac0b89",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-ux-fix2-session-prot-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
