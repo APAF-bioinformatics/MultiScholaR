@@ -1,0 +1,28 @@
+{
+  "requested_by": "Audit: the three files without a result on the head of 52261926319 (its shard could not install a package), and kit220",
+  "label": "audit-later-da-missing-shard",
+  "package_commit": "69702c6cb1ea20d925fff5e77a8256784f5b7754",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit204-prot-da-not-tested.R",
+    "test-module-ci-trx-da.R",
+    "test-ux-fix-model.R",
+    "test-kit220-da-threshold-consumers.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
