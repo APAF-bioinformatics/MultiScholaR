@@ -482,6 +482,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         workflow_data$session_norm_tab <- if (!owned) omicsRdsNormTab(session_data,
             if (isS4(object)) object@args else session_data$state_metadata$args)
         tickOmicsSessionSteps(workflow_data)
+        dropOmicsOtherFolderNotice()
         manager <- workflow_data$state_manager
         if (inherits(manager, "DIAStateAdapter")) manager$.context$trx_saved_generation <- manager$.context$head$entity_id
         out$message <- paste(c(omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp),
