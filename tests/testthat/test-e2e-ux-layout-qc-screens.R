@@ -100,6 +100,8 @@ qcScreensJourney <- function(omic, short, prepare, finish_anyway = FALSE) {
     titles <- MultiScholaR:::omicQcPageSteps(MultiScholaR:::omicGuiConfig(omic))
     number <- 0L
     look <- function(state) {
+        # the "Finish anyway" journey takes no pictures of its own: the other journeys have them
+        if (finish_anyway) return(invisible(NULL))
         number <<- number + 1L
         qcScreensPage(driver, sprintf("%s-%d-%s", short, number, state))
     }
