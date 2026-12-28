@@ -84,6 +84,7 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
     # Summary: the RUVIII export, save, copy, the report with the lane's template, the session export.
     e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
     e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
+    Sys.sleep(10); cat("PROBE page:", as.character(driver$get_js("(function(){var o=''; document.querySelectorAll('[id*=export_not_needed],[id*=export_steps_box],[id*=ruviii_status]').forEach(function(e){o+=' | '+e.id+' shown='+(e.offsetParent!==null)+' text='+(e.textContent||'').replace(/\\s+/g,' ').slice(0,400)}); return o;})()")), "\n")
     e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
     e2e_wait_for_output_text(driver, .e2e_trx_screen("summary", "ruviii_status"), "Replicates used: groups of the design", timeout = timeout)
     e2e_set_input_and_idle(driver, .e2e_trx_screen("summary", "experiment_label"), case_id, timeout = timeout)
