@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Loading a session no longer says that unsaved Design page entries will be lost when the only difference from the saved design is a pooled, QC, blank or ungrouped sample that the save had recorded or left out.
 * Lipidomics, metabolomics and transcriptomics: importing data into a project with a saved design no longer replaces the data tables of that design; they are replaced when you save the design again.
 * Lipidomics, metabolomics and transcriptomics: importing a saved design folder that fails part-way now leaves the session as it was before the import.
 * Proteomics: after a session is loaded, study_parameters.txt no longer names the accession clean-up, RUV, FASTA or mixed-species settings of the analysis that was open before, where the session holds none.
