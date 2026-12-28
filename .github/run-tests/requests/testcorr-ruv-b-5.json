@@ -1,0 +1,25 @@
+{
+ "requested_by": "test corrections lane: shell-second-project and fix-model skipped with chromote not starting in b-4",
+ "label": "testcorr B: two files whose browser did not start",
+ "package_commit": "f58e0b3d4860c9bd4625f3946425f4116d1346f7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-shell-second-project.R",
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
