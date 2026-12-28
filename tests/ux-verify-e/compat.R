@@ -1,7 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
-compat_versions <- list(old = Sys.getenv("UXVE_OLD", "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"), new = "92a46fceaa9b774e06612f5275d3f49cccec78d3")
+compat_versions <- list(old = Sys.getenv("UXVE_OLD", "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"), new = Sys.getenv("UXVE_NEW", "92a46fceaa9b774e06612f5275d3f49cccec78d3"))
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
 compat_name <- function(x, tabset, value) {
