@@ -616,7 +616,7 @@ omicsDesignSavedMessage <- function(design, contrasts) {
         length(groups), length(counts), if (length(counts) == 1L) "" else "s",
         paste(names(counts), as.integer(counts), collapse = ", "), length(comparisons),
         if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),
-        "Next: open the Quality control tab.")
+        "Next: open the Quality Control tab.")
 }
 
 #' Comparisons naming a group no sample is in any more (G3-23), as the text to show, named by `contrast_name`. Only for

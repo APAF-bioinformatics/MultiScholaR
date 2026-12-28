@@ -376,7 +376,7 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
             unwritable <- workflowPathPendingReason()
             if (!identical(journal$status, "complete")) cli::cli_abort(
                 if (!is.null(unwritable)) unwritable else if (identical(request$label, "correlation")) paste("the correlation filter did not finish. Apply or skip",
-                    "the correlation filter again on the Normalisation tab.") else
+                    "the correlation filter again on the Normalization tab.") else
                     paste0(request$label, " outputs are pending; retry that action"),
                 class = "saved_entity_outputs_pending")
         }

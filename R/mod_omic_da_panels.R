@@ -97,7 +97,7 @@ omicDaText <- function(da, name, default) {
 #' for transcriptomics, "differential expression"; capitalised for the start of a sentence.
 #' @noRd
 omicDaTerm <- function(da, capital = FALSE) {
-    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential abundance"))
+    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential Abundance"))
     if (capital) paste0(toupper(substring(term, 1L, 1L)), tolower(substring(term, 2L))) else tolower(term)
 }
 
@@ -138,7 +138,7 @@ omicDaFeatureLayout <- function(da) {
             node("helpText", paste("Load Filtered Session:",
                 da$session_load$help %||% "Only needed to continue an analysis you saved earlier.")))
     }
-    sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential abundance analysis"))), model_nodes, list(node("hr"),
+    sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),

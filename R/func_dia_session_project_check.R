@@ -82,7 +82,7 @@ diaProjectInputFingerprint <- function(sourceDir) {
 diaNativeRefusalAdvice <- function() {
     paste("To work in this project: if the Design page is empty, import the project's design folder there (Import",
         "Existing Design). Then run Quality Control and the normalisation again, and export the session again from the",
-        "Normalisation tab.")
+        "Normalization tab.")
 }
 
 #' What to do after a session was refused only for its list of comparisons.
@@ -96,7 +96,7 @@ diaComparisonsRefusalAdvice <- function(openHere, none) {
         "choose this session file and press 'Load Filtered Session'. It opens there with the comparisons it was saved",
         "with, so choose any later ones again on that project's Design page. The session files are in this project's",
         "folder scripts/proteomics; their names begin with 'filtered_session'. After changing comparisons, export the",
-        "session again on the Normalisation tab before closing.")
+        "session again on the Normalization tab before closing.")
 }
 
 #' A project's text table with every value as written, its text in UTF-8.
@@ -434,7 +434,7 @@ diaSessionResultsNotShownText <- function(earlier = FALSE) {
         "session (it was run after the session was saved, or its formula, comparisons or thresholds differ).",
         if (isTRUE(earlier)) paste("This session was saved by an earlier version, so running the analysis alone does",
             "not update it. To end this: run Quality Control and the normalisation again, export a new session from the",
-            "Normalisation tab, run the differential analysis, then press 'Save Workflow Arguments'.") else
+            "Normalization tab, run the differential analysis, then press 'Save Workflow Arguments'.") else
             paste("Run the differential analysis",
                 "again, then press 'Save Workflow Arguments', before copying the results or generating the report."))
 }

@@ -42,7 +42,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
 
         if (!file.exists(latest_session_file)) {
-          stop("No exported session data found. Please export session data from the Normalisation tab first.")
+          stop("No exported session data found. Please export session data from the Normalization tab first.")
         }
 
         shiny::withProgress(message = "Loading filtered session data...", value = 0, {

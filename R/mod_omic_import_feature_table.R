@@ -238,7 +238,7 @@ omicImportColumnRow <- function(input, status) {
 omicImportAuxInputs <- function(ns, import) {
     inputs <- list(
         exclude_norm = shiny::tagList(
-            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalised Columns", value = TRUE),
+            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalized Columns", value = TRUE),
             shiny::helpText("Excludes columns ending in _Norm, _Normalized, etc.")
         ),
         sanitize_names = shiny::tagList(

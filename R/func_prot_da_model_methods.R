@@ -603,7 +603,7 @@ setMethod(
 
     # Check if the expected structure exists
     if (is.null(contrasts_results) || is.null(contrasts_results$results) || length(contrasts_results$results) == 0) {
-      stop("Error: differential abundance analysis function did not return results in the expected format.")
+      stop("Error: DE analysis function did not return results in the expected format.")
     }
 
     # Ensure every table is a data frame before proceeding

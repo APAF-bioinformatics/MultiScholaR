@@ -20,7 +20,7 @@
 disconnectNoticeText <- function() {
   paste("The connection to the analysis engine was lost. Result files already written are in your project folder,",
     "but the open analysis cannot be continued. Close MultiScholaR and start it again. If you exported a session on the",
-    "Normalisation tab, you can load it on the differential analysis tab.")
+    "Normalization tab, you can load it on the differential analysis tab.")
 }
 
 #' Plain JavaScript: while a file chosen in an import form is still uploading, or after one failed to arrive, that

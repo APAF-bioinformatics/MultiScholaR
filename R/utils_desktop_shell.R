@@ -195,7 +195,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     if (!omic %in% c("proteomics", "lipidomics", "metabolomics")) {
       return(paste0(name, ": this analysis has no session export; result files in the project folder are all that stays."))
     }
-    export <- "Export Normalised Data"
+    export <- "Export Normalized Data"
   }
   normalised <- identical(shiny::isolate(workflow_data$tab_status)$normalization, "complete")
   # G1-36: on the DIA peptide states the checkpoint is what keeps the work; its button shows once the design is saved.
@@ -204,7 +204,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     isTRUE(tryCatch(shiny::isolate(isDIAPeptideCheckpoint(workflow_data$state_manager)), error = function(e) FALSE))) {
     return(paste0(name, ": press \"Save peptide checkpoint\" to keep the peptide data."))
   }
-  paste0(name, ": press \"", export, "\" on the Normalisation tab",
+  paste0(name, ": press \"", export, "\" on the Normalization tab",
     if (normalised) "." else " after normalisation; before that it cannot be exported.")
 }
 

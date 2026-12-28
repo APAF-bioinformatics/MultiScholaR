@@ -45,12 +45,12 @@ omicNormOptionSections <- function(ns, norm) {
         aesthetics = list(shiny::hr(), shiny::h5("Plot Aesthetics"), omicNormDesignSelect(ns, "color_variable", "Colour by:"),
             shiny::helpText("Variable to use for plot colouring"), omicNormDesignSelect(ns, "shape_variable", "Shape by:"),
             shiny::helpText("Variable to use for plot shapes")),
-        itsd = list(shiny::hr(), shiny::h4("ITSD Normalisation"),
-            shiny::checkboxInput(ns("apply_itsd"), "Apply ITSD normalisation", value = TRUE, width = "100%"),
+        itsd = list(shiny::hr(), shiny::h4("ITSD Normalization"),
+            shiny::checkboxInput(ns("apply_itsd"), "Apply ITSD normalization", value = TRUE, width = "100%"),
             # DRAFT WORDING (VAL-1203): NRM-2 of WORDING-PASS-20261125.md.
             shiny::helpText(paste("Recommended where your samples contain internal standards. Standards that do not change",
                 "between your groups correct each sample without the assumption that most features are unchanged (see",
-                "Between-Sample Normalisation). Choose standards that are measured in every sample and are not affected by",
+                "Between-Sample Normalization). Choose standards that are measured in every sample and are not affected by",
                 "your groups.")),
             shiny::conditionalPanel(condition = "input.apply_itsd == true", ns = ns,
                 shiny::selectInput(ns("itsd_aggregation"), "ITSD Aggregation:", choices = panels$itsd$aggregation,
@@ -62,11 +62,11 @@ omicNormOptionSections <- function(ns, norm) {
         log2 = list(shiny::hr(), shiny::h4("Log2 Transform"),
             shiny::helpText(omicGuiLog2Texts()[["help"]]),
             shiny::uiOutput(ns("log2_recorded_offset")),
-            shiny::helpText("Applied after ITSD normalisation")),
-        between_sample = list(shiny::hr(), shiny::h4("Between-Sample Normalisation"),
-            testid(shiny::selectInput(ns("norm_method"), "Normalisation Method:", choices = panels$between_sample$methods,
+            shiny::helpText("Applied after ITSD normalization")),
+        between_sample = list(shiny::hr(), shiny::h4("Between-Sample Normalization"),
+            testid(shiny::selectInput(ns("norm_method"), "Normalization Method:", choices = panels$between_sample$methods,
                 selected = panels$between_sample$default, width = "100%"), norm$testids[["method"]]),
-            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
+            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalization"),
             # G3-10: what a route says about the method (proteomics' server; empty for the other omics).
             shiny::uiOutput(ns("norm_method_note"))),
         tmm_logcpm = list(shiny::hr(), shiny::h4("TMM and logCPM"),
@@ -75,7 +75,7 @@ omicNormOptionSections <- function(ns, norm) {
         # (`omicNormRuvDesignSection`), where they are shown under today's design; else today's.
         ruv_iii = , ruv_grid = if (!isTRUE(norm$ruv_design$enabled)) omicNormRuvToday(ns, norm),
         actions = list(shiny::hr(),
-            testid(shiny::actionButton(ns("run_normalization"), panels$actions$run_label %||% "Run Normalisation Pipeline",
+            testid(shiny::actionButton(ns("run_normalization"), panels$actions$run_label %||% "Run Normalization Pipeline",
                 class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")), norm$testids[["run"]]),
             shiny::br(), shiny::br(),
@@ -83,9 +83,9 @@ omicNormOptionSections <- function(ns, norm) {
             # G3-21: where the user is, in a line that stays.
             shiny::uiOutput(ns("norm_next_step"))),
         export = list(shiny::br(), shiny::br(),
-            testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalised Data",
+            testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalized Data",
                 class = "btn-success", width = "100%", icon = shiny::icon("download")), norm$testids[["export"]]),
-            shiny::helpText(panels$export$help %||% "Save normalised data for later analysis"),
+            shiny::helpText(panels$export$help %||% "Save normalized data for later analysis"),
             shiny::helpText(paste("To continue on another day, use the export button above when normalisation is finished.",
                 "Without it, you start again from the import."))),
         # KIT-120: a download button; its handler is the omic's server's (proteomics' S4 compatibility file).
@@ -97,7 +97,7 @@ omicNormOptionSections <- function(ns, norm) {
 #' The reset button, with its test id when the omic has one (KIT-110: trx's; lipid and metab have none).
 #' @noRd
 omicNormResetButton <- function(ns, testId = NULL) {
-    button <- shiny::actionButton(ns("reset_normalization"), "Reset to Pre-Normalisation", class = "btn-warning", width = "100%",
+    button <- shiny::actionButton(ns("reset_normalization"), "Reset to Pre-Normalization", class = "btn-warning", width = "100%",
         icon = shiny::icon("undo"))
     if (is.null(testId)) button else testid(button, testId)
 }
@@ -107,7 +107,7 @@ omicNormResetButton <- function(ns, testId = NULL) {
 #' @noRd
 omicNormRuvGridSection <- function(ns, grid, testId) {
     automatic <- shiny::conditionalPanel(condition = "input.ruv_mode == 'automatic'", ns = ns,
-        shiny::h5("Automatic Optimisation Parameters"),
+        shiny::h5("Automatic Optimization Parameters"),
         shiny::fluidRow(shiny::column(4, shiny::numericInput(ns("auto_percentage_min"), "Min %:", value = grid$percentage_min, min = 1, max = 50, width = "100%")),
             shiny::column(4, shiny::numericInput(ns("auto_percentage_max"), "Max %:", value = grid$percentage_max, min = 1, max = 50, width = "100%")),
             shiny::column(4, shiny::numericInput(ns("auto_percentage_step"), "Step %:", value = grid$percentage_step, min = 1, max = 25, width = "100%"))),
@@ -149,8 +149,8 @@ omicNormRuvSection <- function(ns, ruv, testId) {
         omicNormDesignSelect(ns, "ruv_grouping_variable", "RUV Grouping Variable:"),
         help("grouping", "Experimental factor to preserve during batch correction (shared across assays)"),
         shiny::conditionalPanel(condition = "input.ruv_mode == 'automatic'", ns = ns,
-            shiny::h5("Automatic Optimisation Parameters"),
-            help("automatic", "Auto-optimisation runs independently for each assay (pos/neg)"),
+            shiny::h5("Automatic Optimization Parameters"),
+            help("automatic", "Auto-optimization runs independently for each assay (pos/neg)"),
             shiny::fluidRow(
                 shiny::column(6, shiny::numericInput(ns("auto_percentage_min"), "Min %:", value = 1, min = 1, max = 50, width = "100%")),
                 shiny::column(6, shiny::numericInput(ns("auto_percentage_max"), "Max %:", value = 20, min = 1, max = 50, width = "100%"))),
@@ -370,7 +370,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
     if (!isTRUE(design$enabled)) return(NULL)
     presets <- omicNormRuvPresets(design)
     legacy <- names(Filter(\(preset) identical(preset$tier, "legacy"), presets))
-    run_label <- norm$panels$actions$run_label %||% "Run Normalisation Pipeline"
+    run_label <- norm$panels$actions$run_label %||% "Run Normalization Pipeline"
     shiny::tags$section(class = "well ruv-design", `aria-label` = "Unwanted variation (RUV)", shiny::tags$details(
         class = "ruv-design-fold",
         # G4-13: closed to one line that names the approach selected now.
@@ -608,7 +608,7 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 #' @noRd
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L,
     runLabel = NULL) {
-    run_label <- runLabel %||% "Run Normalisation Pipeline"
+    run_label <- runLabel %||% "Run Normalization Pipeline"
     if (!isTRUE(design$enabled)) return(invisible(NULL))
     if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
     if (!is.null(output) && !is.null(normData)) {
@@ -1441,7 +1441,7 @@ omicNormRuvRunTable <- function(omic, route = NULL) {
 #' @noRd
 omicNormOptionsColumn <- function(ns, norm) {
     sections <- omicNormOptionSections(ns, norm)
-    shiny::column(3, do.call(shiny::wellPanel, c(list(shiny::h4("Normalisation Options")), do.call(c, unname(sections)))))
+    shiny::column(3, do.call(shiny::wellPanel, c(list(shiny::h4("Normalization Options")), do.call(c, unname(sections)))))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1504,7 +1504,7 @@ omicNormQcTabset <- function(ns, view) {
                 shiny::verbatimTextOutput(ns("filtering_summary_text"))))),
         correlation_filter = omicNormCorrelationFilterTab(ns, view$correlation_slot),
         log = shiny::tabPanel("Log", icon = shiny::icon("list-alt"), shiny::br(), shiny::fluidRow(shiny::column(12,
-            shiny::h5("Normalisation Pipeline Log", style = "text-align: center;"), shiny::verbatimTextOutput(ns("norm_log"))))))
+            shiny::h5("Normalization Pipeline Log", style = "text-align: center;"), shiny::verbatimTextOutput(ns("norm_log"))))))
     shiny::column(9, do.call(shiny::tabsetPanel, c(list(id = ns("norm_qc_tabs")), unname(tabs[view$plot_tabs]))))
 }
 
@@ -1517,9 +1517,9 @@ omicNormRuvSingleResult <- function(ns) {
     shiny::fluidRow(
         shiny::column(8, shinyjqui::jqui_resizable(shiny::plotOutput(ns("ruv_canonical_correlation_plot"), height = "500px"))),
         shiny::column(4, shiny::wellPanel(
-            shiny::h5(if (panel) "What RUV used in this run" else "Optimisation Summary"),
+            shiny::h5(if (panel) "What RUV used in this run" else "Optimization Summary"),
             shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
-            shiny::h5(if (panel) "The control search of earlier versions" else "Optimisation Results"),
+            shiny::h5(if (panel) "The control search of earlier versions" else "Optimization Results"),
             shiny::helpText(if (panel) "Results for all tested percentages. This search chose the controls or k only with the earlier-versions option, or with the Separation rule without your own control list; otherwise it is reference only."
                 else "Detailed results for all tested percentages:"),
             DT::dataTableOutput(ns("ruv_optimization_table")))))
@@ -1529,10 +1529,10 @@ omicNormRuvSingleResult <- function(ns) {
 #' @noRd
 omicNormCorrelationHelp <- function(route) {
     filter <- "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
-    skip <- "Keeps every sample. Then go to Differential abundance."
+    skip <- "Keeps every sample. Then go to Differential Expression."
     if (identical(route, "DIA_LIMPA")) {
         filter <- paste(filter, "On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it.")
-        skip <- "Keeps every sample. Then go to Differential abundance (if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."
+        skip <- "Keeps every sample. Then go to Differential Expression (if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."
     }
     list(filter = filter, skip = skip)
 }
@@ -1541,7 +1541,7 @@ omicNormCorrelationHelp <- function(route) {
 #' @noRd
 protNormMethodRouteNote <- function(route, method) {
     if (identical(route, "DIA_LIMPA")) {
-        return("This is the method you chose in Quality control > Between-Sample Normalisation. To change it, use that step.")
+        return("This is the method you chose in Quality Control > Between-Sample Normalisation. To change it, use that step.")
     }
     if (identical(route, "TMT") && identical(method, "none")) {
         return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",
@@ -1746,7 +1746,7 @@ registerOmicNormAssayLabelOutputs <- function(output, renderAssayLabel, assaySlo
 omicNormLogRenderer <- function(normData) {
     function() {
         shiny::renderText({
-            if (length(normData$normalization_log) == 0) return("Normalisation log will appear here as you apply steps...")
+            if (length(normData$normalization_log) == 0) return("Normalization log will appear here as you apply steps...")
             paste(normData$normalization_log, collapse = "\n")
         })
     }
@@ -1780,7 +1780,7 @@ omicNormRuvQcUiRenderer <- function(normData, ns) {
                         style = "border-bottom: 1px solid #ddd; padding-bottom: 5px;"))),
                     shiny::fluidRow(
                         shiny::column(8, shinyjqui::jqui_resizable(shiny::plotOutput(ns(paste0("cancor_plot_", safe_name)), height = "400px"))),
-                        shiny::column(4, shiny::wellPanel(shiny::h6("Optimisation Summary"),
+                        shiny::column(4, shiny::wellPanel(shiny::h6("Optimization Summary"),
                             shiny::verbatimTextOutput(ns(paste0("ruv_summary_", safe_name))), shiny::br(),
                             shiny::h6("Results Table"), DT::dataTableOutput(ns(paste0("ruv_table_", safe_name)))))),
                     shiny::hr())
@@ -1871,7 +1871,7 @@ omicNormItsdSelectionUi <- function(normData, ns) {
 #' @noRd
 omicNormItsdEffectText <- function() {
     paste("Where standards are found, each sample is corrected by them and they are then removed from the data. Where none",
-        "is found, this step changes nothing, and only the Between-Sample Normalisation method makes samples comparable.")
+        "is found, this step changes nothing, and only the Between-Sample Normalization method makes samples comparable.")
 }
 
 #' The last run's internal-standard counts per assay, kept on the page (G1-16); nothing before a run.
@@ -1887,7 +1887,7 @@ omicNormItsdOutcomeUi <- function(normData) {
 #' The ITSD selection tab's sentence when the list cannot be read (G1-16; DRAFT wording).
 #' @noRd
 omicNormItsdUnreadableText <- function() {
-    paste("The list of possible internal standards could not be read. With 'Apply ITSD normalisation' ticked, the run",
+    paste("The list of possible internal standards could not be read. With 'Apply ITSD normalization' ticked, the run",
         "searches the annotation column, or the ID column when there is no annotation column, with the pattern from the",
         "import.")
 }

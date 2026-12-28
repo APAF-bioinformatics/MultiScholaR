@@ -924,7 +924,7 @@ diaDaPublicationIdentity <- function(manifest, annotations = NULL) digest::diges
 #' The DA tab's status text once a manifest is accepted (the render and the managed step's expected text).
 #' @noRd
 diaDaStatusText <- function(contrasts) paste("[OK] Analysis Complete\n",
-    sprintf("Contrasts analysed: %d\n", contrasts), "Results available in all tabs")
+    sprintf("Contrasts analyzed: %d\n", contrasts), "Results available in all tabs")
 
 #' Hand an accepted DA manifest to the module's holders and the tab status (after its publication).
 #' @noRd

@@ -1066,7 +1066,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     contrasts_tbl <- dependencies$contrastsTbl
     if (is.null(contrasts_tbl) || is.null(dependencies$designMatrix)) {
         rlang::abort(paste("Missing contrasts_tbl or design_matrix required for enrichment analysis.",
-            "Please ensure differential abundance analysis was completed successfully."), class = "workflow_enrichment_input")
+            "Please ensure DE analysis was completed successfully."), class = "workflow_enrichment_input")
     }
     directories <- resolveProtEnrichOutputDirectories(paths)
     da_results <- config$da_source$read(contrasts_tbl = contrasts_tbl, design_matrix = dependencies$designMatrix,

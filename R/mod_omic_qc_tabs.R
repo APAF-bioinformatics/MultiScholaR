@@ -850,7 +850,7 @@ mod_omic_qc_itsd_ui <- function(id, config) {
         shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Internal Standard QC"),
-            shiny::p(paste("Visualise internal standard (IS) performance across samples. Good IS should have low CV",
+            shiny::p(paste("Visualize internal standard (IS) performance across samples. Good IS should have low CV",
                 "and consistent intensities.")),
             shiny::hr(),
             shiny::textInput(ns("is_pattern"), "Names of your internal standards", value = "",
@@ -879,7 +879,7 @@ mod_omic_qc_itsd_server <- function(id, workflow_data, omic_type, experiment_lab
 #' @noRd
 omicQcItsdSummaryUi <- function(metrics) {
     if (is.null(metrics)) {
-        return(shiny::p(shiny::icon("info-circle"), " Click 'Analyse' to detect internal standards.",
+        return(shiny::p(shiny::icon("info-circle"), " Click 'Analyze' to detect internal standards.",
             style = "color: #666;"))
     }
     by_assay <- split(metrics, metrics$assay)
@@ -935,7 +935,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
     shiny::observeEvent(input$analyze_is, {
         if (!analyze_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
-        shiny::showNotification("Analysing internal standards...", id = working, duration = NULL)
+        shiny::showNotification("Analyzing internal standards...", id = working, duration = NULL)
         tryCatch({
             # KIT-082: only the rows the kernel can use are read; the tab keeps the metrics and the long table.
             found <- analyzeWorkflowOmicsItsd(binding, workflow_data$state_manager, input$is_pattern, config$qc$itsd)
@@ -960,7 +960,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
             metrics(NULL)
             long(NULL)
             output$is_results <- shiny::renderText("")
-            message <- paste("Error analysing internal standards:", e$message)
+            message <- paste("Error analyzing internal standards:", e$message)
             logger::log_error(message)
             shiny::showNotification(message, type = "error", duration = 10)
             shiny::removeNotification(working)
@@ -1217,7 +1217,7 @@ omicQcFinalizeText <- function(total, n_assays, history, config, omic_type = NUL
         "Step saved: quality control finished.", "",
         if (length(titles)) c(paste0("Filters applied: ", if (length(applied)) paste(applied, collapse = ", ") else "none", "."),
             qcNotAppliedSentence(history, omic_type), ""),
-        "You can now proceed to the Normalisation tab."), collapse = "\n")
+        "You can now proceed to the Normalization tab."), collapse = "\n")
 }
 
 #' The QC tab completed: `quality_control` complete, and with `finalize_opens_norm` a disabled or locked normalisation
@@ -1248,7 +1248,7 @@ omicQcTrackingFigure <- function(state, omic_type, plot, config, metrics = NULL)
 reportOmicQcFinalizeSuccess <- function(text, output, config) {
     output$finalize_results <- shiny::renderText(text)
     logger::log_info(paste(config$shell$label, "QC finalized successfully"))
-    shiny::showNotification("QC complete! Proceed to Normalisation.", type = "message", duration = 5)
+    shiny::showNotification("QC complete! Proceed to Normalization.", type = "message", duration = 5)
     invisible(text)
 }
 
@@ -1299,7 +1299,7 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config, co
         n_assays <- if (isTRUE(qc$finalize_per_assay)) length(assays)
         rm(shell, assays)
         commitWorkflowOmicsStoreStep(manager, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"),
-            workflow_data$config_list, "QC processing complete - ready for normalisation")
+            workflow_data$config_list, "QC processing complete - ready for normalization")
         # The count is read when the summary is written, so that it is of the table the tab then holds.
         finish <- function() {
             total <- count(validateWorkflowOmicsQcFinalize(read_shell(binding, manager), qc, binding))

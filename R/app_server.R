@@ -86,7 +86,7 @@ projectOpenModal <- function(label, folder, integration = FALSE, earlier = FALSE
       "opened again; every later step is then run again. A saved design can be reused."
     )),
     shiny::p(paste0(
-      "To keep your normalised data, first press the export button on the Normalisation tab of each analysis that has one.",
+      "To keep your normalised data, first press the export button on the Normalization tab of each analysis that has one.",
       if (integration) paste(" For Integration, save the results on the Results tab and the record on the Record tab.",
         "The record contains the model file.") else ""
     )),

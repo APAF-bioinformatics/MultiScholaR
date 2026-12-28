@@ -1988,8 +1988,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 if (skipped) config$ruv_applied <- FALSE
                 final$products$normalization_science <- run$reference
                 commitWorkflowReferenceState(manager, if (skipped) "normalized" else "ruv_corrected", final, config,
-                    if (skipped) "Post-normalisation complete: RUV-III skipped by user" else
-                        "Post-normalisation complete: RUV-III correction and missing value cleanup completed")
+                    if (skipped) "Post-normalization complete: RUV-III skipped by user" else
+                        "Post-normalization complete: RUV-III correction and missing value cleanup completed")
                 normalization_final <<- saved$final
             } else if (identical(operation, "pearson-selection")) {
                 # As `runDIAReferenceCorrelation` commits: pairs, then selection, on the normalisation's final checkpoint

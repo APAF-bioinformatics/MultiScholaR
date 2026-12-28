@@ -203,7 +203,7 @@ formatProtEnrichContrastsText <- function(contrastsAvailable) {
     return(paste(contrastsAvailable, collapse = "\n"))
   }
 
-  "No contrasts available.\nComplete differential abundance\nanalysis first."
+  "No contrasts available.\nComplete differential expression\nanalysis first."
 }
 
 #' The reason a list was not tested (KIT-215, VAL-170): each route has one.
@@ -371,7 +371,7 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
     "* Protein-protein interaction networks",
     "* Functional cluster identification",
     "* Network topology analysis",
-    "* Interactive network visualisation",
+    "* Interactive network visualization",
     sep = "\n"
   )
 }

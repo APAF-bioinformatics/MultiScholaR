@@ -171,7 +171,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
       # Available contrasts display
       shiny::h5("Available Contrasts"),
       shiny::verbatimTextOutput(ns("contrasts_display")),
-      shiny::helpText("Contrasts from differential abundance analysis"),
+      shiny::helpText("Contrasts from DE analysis"),
 
       shiny::br(),
 
@@ -810,7 +810,7 @@ selectOmicEnrichTab <- function(session, selected, tab, workflowData, config) {
     cat("*** workflow_data$state_manager is NULL - cannot check state ***\n")
   } else if (is.null(workflowData$da_analysis_results_list)) {
     cat("*** No DE analysis results found. User needs to complete differential expression analysis first. ***\n")
-    shiny::showNotification("Please complete the differential abundance analysis before accessing enrichment analysis.",
+    shiny::showNotification("Please complete the differential expression analysis before accessing enrichment analysis.",
       type = "warning", duration = 5)
   }
   invisible(FALSE)
@@ -1118,10 +1118,10 @@ omicEnrichNoDaText <- function(source_dir = NULL, held_way = NULL) {
   way <- if (!is.null(held_way)) {
     held_way
   } else if (saved) {
-    paste("On the Differential abundance tab, press 'Load Filtered Session', and if no results appear there,",
+    paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
       "'Run differential abundance'. Loading brings the data back as saved at the last export from the Normalisation tab,",
       "without changes made since. If loading stops with an error, run the analysis again from the import.")
-  } else "Run the analysis up to the differential analysis (Differential abundance tab)."
+  } else "Run the analysis up to the differential analysis (Differential Expression tab)."
   paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
 }
@@ -1149,7 +1149,7 @@ omicEnrichHeldWay <- function(workflowData) {
       paste0("press 'Compute RUV-III Covariates' again (with other settings if needed), or choose ",
         protNormNoRuvPhrase(), " and press 'Compute RUV-III Covariates' to confirm that you go on without the correction")
     } else if (ruv) paste0("press 'Compute RUV-III Covariates', or choose ", protNormNoRuvPhrase()))
-  paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalisation tab, ",
+  paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalization tab, ",
     paste(steps, collapse = "; then "), ". After that, ", run)
 }
 
