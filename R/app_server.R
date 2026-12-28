@@ -1177,7 +1177,7 @@ app_server <- function(input, output, session) {
         " ", overwriteChoiceText(values$selected_omics),
         footer = tagList(
           actionButton("cancel_reuse", "Cancel", class = "msr-cancel"),
-          testid(actionButton("reuse_project", "Use Existing Project"), "btn-reuse-project"),
+          testid(actionButton("reuse_project", "Use Existing Project", class = "btn-primary"), "btn-reuse-project"),
           testid(actionButton("overwrite_project", "Overwrite Project", class = "btn-danger"), "btn-overwrite-project")
         )
       ))
