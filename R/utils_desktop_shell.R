@@ -87,9 +87,28 @@ writeDesktopProjectFolder <- function(folder) {
 #' @param running TRUE at the start, FALSE at the end.
 #' @noRd
 sendDesktopStep <- function(session, id, running) {
+  writeDesktopRunningSteps(id, running)
   if (is.null(session) || !is.function(session$sendCustomMessage)) return(invisible(NULL))
   tryCatch(session$sendCustomMessage("msr-step", list(id = id, running = running)),
     error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
+  invisible(NULL)
+}
+
+# The steps running beside this R process, by their keys.
+desktopRunningSteps <- new.env(parent = emptyenv())
+
+#' Tell the window how many steps run beside this process: `running-steps.json` in this start's run folder. While one
+#' does, the window does not report a silent page as hung. Nothing is written outside the installed application.
+#' @param id The step's key.
+#' @param running TRUE at the start, FALSE at the end.
+#' @return NULL invisibly.
+#' @noRd
+writeDesktopRunningSteps <- function(id, running) {
+  run_folder <- Sys.getenv("MSR_RUN_FOLDER")
+  if (!nzchar(Sys.getenv("MSR_BUNDLE")) || !dir.exists(run_folder)) return(invisible(NULL))
+  if (running) desktopRunningSteps[[id]] <- TRUE else suppressWarnings(rm(list = id, envir = desktopRunningSteps))
+  writeLines(jsonlite::toJSON(list(running = length(desktopRunningSteps)), auto_unbox = TRUE),
+    file.path(run_folder, "running-steps.json"))
   invisible(NULL)
 }
 

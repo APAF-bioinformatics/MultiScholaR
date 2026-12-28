@@ -54,6 +54,23 @@ test_that("the session records the folder of the present project, and none befor
     expect_identical(recordedProjectFolder(run_folder), normalizePath(project, winslash = "/"))
 })
 
+test_that("steps running beside the engine are recorded for the window, and taken off when they end", {
+    run_folder <- withr::local_tempdir()
+    withr::local_envvar(MSR_BUNDLE = "/opt/msr", MSR_RUN_FOLDER = run_folder)
+    running <- function() jsonlite::fromJSON(file.path(run_folder, "running-steps.json"))$running
+    sendDesktopStep(NULL, "/tmp/task one", TRUE)
+    sendDesktopStep(NULL, "request-2", TRUE)
+    expect_identical(running(), 2L)
+    sendDesktopStep(NULL, "/tmp/task one", FALSE)
+    sendDesktopStep(NULL, "request-2", FALSE)
+    expect_identical(running(), 0L)
+
+    unlink(file.path(run_folder, "running-steps.json"))
+    withr::local_envvar(MSR_BUNDLE = "")
+    sendDesktopStep(NULL, "request-3", TRUE)
+    expect_false(file.exists(file.path(run_folder, "running-steps.json")))
+})
+
 test_that("the page's button asks the window to open the folder and hands it nothing", {
     skip_if_not_installed("chromote")
     withr::local_envvar(MSR_BUNDLE = "/opt/msr")

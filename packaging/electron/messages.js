@@ -41,11 +41,23 @@ const PAGE_STOPPED = {
   detail: STOPPED,
 };
 
-const NOT_ANSWERING = {
-  title: 'MultiScholaR is not answering',
-  message: 'MultiScholaR is not answering. Drawing a large figure or table can take a while.',
-  detail: 'If you close or restart it, the open analysis is lost. Files already written to your project folder stay there.',
-};
+// `state`: what the page last gave (PAGE_STATE in main.js), or null when it never answered.
+function notAnswering(state) {
+  const kept = 'Files already written to your project folder stay there.';
+  const unsaved = state && Array.isArray(state.unsaved) ? state.unsaved.filter((line) => typeof line === 'string') : null;
+  let lost = `If you close or restart MultiScholaR, an analysis that is open is lost. ${kept}`;
+  if (unsaved && unsaved.length > 0) {
+    lost = `Not exported:\n${unsaved.join('\n')}\n\nIf you close or restart MultiScholaR, this work is lost. ${kept}`;
+  } else if (unsaved) {
+    lost = 'When MultiScholaR last answered, no finished step was waiting to be exported. If you close or restart it, '
+      + `anything typed and not saved is lost. ${kept}`;
+  }
+  return {
+    title: 'MultiScholaR is not answering',
+    message: 'MultiScholaR is not answering. Drawing a large figure or table can take a while.',
+    detail: lost,
+  };
+}
 
 // desktop-09: the launcher's reason when free memory was short (R/run_app.R, runPackagedTrialUnit), else null.
 function lowMemory(reason) {
@@ -168,5 +180,5 @@ const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separat
   + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
   + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
 
-module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING,
+module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, notAnswering,
   IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
