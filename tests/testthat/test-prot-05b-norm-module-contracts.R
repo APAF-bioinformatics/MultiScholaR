@@ -476,7 +476,7 @@ test_that("notifyProtNormNormalizationPrereqWarning logs and notifies consistent
   expect_true(any(grepl("intensity_filtered", messages, fixed = TRUE)))
   expect_equal(
     notification$message,
-    "Please complete the Quality Control filtering steps before accessing normalisation."
+    "Please complete the Quality control filtering steps before accessing normalisation."
   )
   expect_equal(notification$type, "warning")
   expect_equal(notification$duration, 5)

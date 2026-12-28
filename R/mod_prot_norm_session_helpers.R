@@ -495,7 +495,7 @@ buildProtNormResetNotificationMessage <- function(
 ) {
   if (is.null(previousState)) {
     return(paste(
-      "Normalisation reset: no normalisation result was current, so the Quality Control steps were left",
+      "Normalisation reset: no normalisation result was current, so the Quality control steps were left",
       "as they are."
     ))
   }
