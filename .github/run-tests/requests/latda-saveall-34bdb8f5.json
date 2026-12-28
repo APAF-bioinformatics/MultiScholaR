@@ -1,0 +1,38 @@
+{
+ "requested_by": "UX later-da lane: latda-saveall-34bdb8f5",
+ "label": "latda-saveall-34bdb8f5",
+ "package_commit": "34bdb8f54e779dba33d52234d2cf635f8ba551e6",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-kit220-da-threshold-consumers.R",
+  "test-lipid-02ab-da-module-characterization.R",
+  "test-lipid-02b-da-module-contracts.R",
+  "test-metab-02aa-da-display-filter-characterization.R",
+  "test-metab-02ab-da-module-characterization.R",
+  "test-metab-02e-da-volcano-glimma-characterization.R",
+  "test-module-ci-prot-da.R",
+  "test-module-ci-trx-app.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-later-da-save-all.R",
+  "test-ux-save-all.R",
+  "test-workflow-dia-products.R",
+  "test-workflow-omics-application-reads.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
