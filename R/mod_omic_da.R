@@ -233,7 +233,8 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
 #' configuration holds (a design folder's own) is put in the box instead: the reset answers last and would replace it.
 #' @noRd
 registerOmicDaSessionReset <- function(input, session, workflowData, tab) {
-    shiny::observeEvent(workflowData$new_data_at, {
+    trackSessionFilled(input, tab)
+    onBrowserCaughtUp(input, session, function() workflowData$new_data_at, "new_data_caught_up", function() {
         filled <- tab$session_filled
         configured <- shiny::isolate(workflowData$config_list)[["deAnalysisParameters"]][["formula_string"]]
         if (!is.null(filled$formula_string) && omicsDesignScalarString(configured)) {
@@ -307,7 +308,7 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
         shiny::updateSelectInput(session, "da_test", selected = recommended$test)
     })
     # A test a loaded session put back goes with its data: the default again, and the recommendation follows.
-    shiny::observeEvent(workflowData$new_data_at, {
+    onBrowserCaughtUp(input, session, function() workflowData$new_data_at, "new_data_test_caught_up", function() {
         if (isTRUE(state$user) || !identical(input$da_test, state$loaded_test)) return(invisible(NULL))
         state$loaded_test <- NULL
         state$chosen <- FALSE
@@ -370,10 +371,10 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
-            if (isTRUE(tab$analysis_complete)) omicDaCompleteStatus(
+            if (isTRUE(tab$analysis_complete)) omicDaUnsavedStatus(omicDaCompleteStatus(
                 omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), omicDaComparisonsChanged(tab, workflowData),
                 omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))),
-                !NROW(workflowData$contrasts_tbl)) else
+                !NROW(workflowData$contrasts_tbl)), daRunState(tab)$unsaved) else
                 omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -505,6 +506,7 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             display <- omicDaMethodDisplay(da, results, binding$long_table)
             nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$heatmap_contrast, input$heatmap_assay,
                 "significant", input$da_q_val_thresh, 0, display$columns, display$summary$significance_label, display$summary$noun)
+            if (!is.null(nothing)) omicDaForgetHeatmap(tab)
             shiny::validate(shiny::need(is.null(nothing), nothing))
         }
         state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
@@ -517,11 +519,22 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
     invisible(output)
 }
 
+#' Forget the last drawn heatmap and its clusters: the tab no longer shows it, so Save Heatmap must not save it under the
+#' comparison now chosen.
+#' @noRd
+omicDaForgetHeatmap <- function(tab) {
+    tab$current_heatmap_plot <- NULL
+    tab$current_row_clusters <- tab$current_col_clusters <- NULL
+}
+
 #' Keep a heatmap's clusters and drawing on the tab (mod_lipid_da_display_helpers.R:202-212 at 2269a45f).
 #' @return The plot to show, or NULL.
 #' @noRd
 omicDaStoreHeatmap <- function(state, tab) {
-    if (is.null(state)) return(NULL)
+    if (is.null(state)) {
+        omicDaForgetHeatmap(tab)
+        return(NULL)
+    }
     tab$current_row_clusters <- state$rowClusters
     tab$current_col_clusters <- state$colClusters
     tab$current_heatmap_plot <- state$currentHeatmapPlot
@@ -1046,6 +1059,13 @@ noteDaRunRefusal <- function(tab, workflowData, reason) {
     setDaRunState(tab, "refusal", list(reason = reason, signature = daRunSignature(workflowData)))
 }
 
+#' The status of a tab whose results are not on disk: the reason first, and no "Analysis Complete".
+#' @noRd
+omicDaUnsavedStatus <- function(status, unsaved) {
+    if (is.null(unsaved)) return(status)
+    paste(unsaved, sub("(\\[OK\\] )?Analysis [Cc]omplete\\.?", "Results on this page only", status), sep = "\n\n")
+}
+
 #' Forget a refused run once the data it was about has changed.
 #' @noRd
 registerDaRunRefusalReset <- function(tab, workflowData) {
@@ -1069,13 +1089,17 @@ daRunRefusalView <- function(status, tab, workflowData, shown) {
         if (!identical(daRunSignature(workflowData), refusal$signature)) return(status)
     }
     line <- paste0("The last run was refused: ", sub("[. ]+$", "", refusal$reason), ".")
-    if (!is.null(tab$da_results_list)) {
-        parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
-            if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
-        line <- paste0(line, " The results shown are from the earlier analysis",
-            if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
-    }
+    if (!is.null(tab$da_results_list)) line <- paste(line, daEarlierResultsSentence(shown))
     paste(status, line, sep = "\n\n")
+}
+
+#' Which analysis the results on a tab are from, when the last run gave none.
+#' @param shown `list(formula, q)` of the results on the tab, or NULL.
+#' @noRd
+daEarlierResultsSentence <- function(shown) {
+    parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
+        if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
+    paste0("The results shown are from the earlier analysis", if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
 }
 
 #' The completion (mod_lipid_da_analysis_helpers.R:216-360 at 2269a45f): the results on the tab, the status, the notices,
@@ -1098,7 +1122,6 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -1152,9 +1175,26 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             tableAssayChoices = c("All", unique(long$assay)))
     }
     logger::log_info("   Writing DA results to disk...")
-    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
+    # The export's notices are held until "complete" has been said or withheld, so that they follow it as they did.
+    held <- list()
+    hold <- function(...) held[[length(held) + 1L]] <<- list(...)
+    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da, hold) else
+        exportOmicDaInProcess(workflowData, experimentPaths, da, binding, hold)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
+    # Results that are not on disk are said, lastingly, and the step is not marked done; the page keeps its tables.
+    unsaved <- if (identical(export$status, "error")) {
+        noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$detail %||% export$message)
+    }
+    if (is.null(unsaved)) clearDaUnsaved(tab) else setDaRunState(tab, "unsaved", unsaved)
+    # "Complete" is said only when no result file failed to be written.
+    if (!identical(export$status, "error")) shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
+    for (note in held) do.call(shiny::showNotification, note)
+    if (identical(export$status, "error")) {
+        status <- workflowData$tab_status
+        status[[da$status_key]] <- "pending"
+        workflowData$tab_status <- status
+    }
     invisible(c(choices, list(export = export)))
 }
 
@@ -1174,7 +1214,7 @@ omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs)
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.
 #' Unset output directories skip it (mod_lipid_da_analysis_helpers.R:347-349 at 2269a45f).
 #' @noRd
-exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
+exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding, notify = shiny::showNotification) {
     if (is.null(experimentPaths$da_output_dir) || is.null(experimentPaths$publication_graphs_dir)) {
         logger::log_warn("   Output directories not configured, skipping file output")
         return(list(status = "skipped", success = FALSE))
@@ -1186,17 +1226,18 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
             list(), experimentPaths)
     }, error = function(e) list(success = FALSE, message = conditionMessage(e)))
     if (is.function(da$run$export_report)) display <- da$run$export_report(display)
-    omicDaReportExport(display, experimentPaths, da)
+    omicDaReportExport(display, experimentPaths, da, notify)
 }
 
 #' The export's notice, naming heat maps only when their files were written (G2-09); a heat map that was expected and is
 #' not on disk is said.
 #' @noRd
-omicDaReportExport <- function(export, experimentPaths, da) {
+omicDaReportExport <- function(export, experimentPaths, da, notify = shiny::showNotification) {
     expected <- omicDaSavesHeatmaps(da)
     graphs <- experimentPaths$publication_graphs_dir
     written <- expected && (is.null(graphs) || length(list.files(file.path(graphs, "Heatmaps"))) > 0L)
-    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written)
+    reportWorkflowOmicsDaExport(export, notify, heatmaps = written, heatmaps_missing = expected && !written,
+        analysis = if (omicDaTerm(da) == "differential expression") omicDaTerm(da, capital = TRUE) else "DA")
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1334,6 +1375,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     }
     if (identical(res$status, "success")) {
         setDaRunState(tab, "refusal", NULL)
+        clearDaUnsaved(tab)
         omicDaForgetNotTested(session)
     }
     if (!is.null(res$contrast_choices)) {
@@ -1382,8 +1424,18 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
 saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
     plot <- tab$current_heatmap_plot
     clusters <- tab$current_row_clusters
-    shiny::req(plot, experimentPaths$publication_graphs_dir)
     logger::log_info("Save Heatmap button clicked")
+    say <- function(text, type, duration) shiny::showNotification(text, type = type, duration = duration)
+    if (is.null(plot)) {
+        say(paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
+            "tab, then press 'Save Heatmap'."), "warning", 10)
+        return(invisible(NULL))
+    }
+    if (is.null(experimentPaths$publication_graphs_dir)) {
+        say("The heat map was not saved: this project has no folder for figures. Set up the project again, then save it.",
+            "error", NULL)
+        return(invisible(NULL))
+    }
     params <- list(contrast = input$heatmap_contrast, top_n = input$heatmap_top_n, clustering_method = input$heatmap_cluster_method,
         distance_method = input$heatmap_distance_method, cluster_rows = input$heatmap_clustering %in% c("both", "row"),
         cluster_cols = input$heatmap_clustering %in% c("both", "column"), scaling = input$heatmap_scaling,
@@ -1391,10 +1443,32 @@ saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
         n_clusters = input$heatmap_n_clusters, cut_height = input$heatmap_cut_height,
         min_cluster_size = input$heatmap_min_cluster_size)
     prefix <- omicDaHeatmapSavePrefix(da$views$heatmap$save_prefix, input$heatmap_contrast)
-    save_heatmap_products(heatmap_obj = plot, row_clusters = clusters, params_list = params,
-        output_dir = experimentPaths$publication_graphs_dir, file_prefix = prefix)
-    shiny::showNotification("Heatmap and cluster info saved to publication_graphs/Heatmap", type = "message", duration = 5)
+    saved <- tryCatch(save_heatmap_products(heatmap_obj = plot, row_clusters = clusters, params_list = params,
+        output_dir = experimentPaths$publication_graphs_dir, file_prefix = prefix), error = function(e) {
+        logger::log_error(logger::skip_formatter(paste("Save Heatmap failed:", conditionMessage(e))))
+        NULL
+    })
+    said <- omicDaHeatmapSavedText(saved, file.path(experimentPaths$publication_graphs_dir, "Heatmap"))
+    say(said$text, said$type, if (said$type == "message") 10 else NULL)
     invisible(list(params = params, prefix = prefix))
+}
+
+#' What Save Heatmap says, from the files it wrote: the full folder, or what was not written and what to do.
+#' @param saved The value of `save_heatmap_products()`, or NULL when it stopped.
+#' @param folder The folder the files go to.
+#' @return A list: `text` and the notification `type`.
+#' @noRd
+omicDaHeatmapSavedText <- function(saved, folder) {
+    if (length(saved$written) && !length(saved$failed)) {
+        clusters <- any(endsWith(saved$written, "_clusters.csv"))
+        return(list(type = "message", text = sprintf("Saved the heat map (PNG and PDF)%s to %s",
+            if (clusters) ", its settings and its clusters" else " and its settings", folder)))
+    }
+    missing <- if (length(saved$failed)) paste("Not written:", paste(basename(saved$failed), collapse = ", ")) else
+        "No file was written"
+    list(type = "error", text = sprintf(paste("The heat map was not saved completely. %s. Folder: %s. Check that this",
+        "folder can be written to and that the disk has free space, close these files if another program has them open,",
+        "then press 'Save Heatmap' again."), missing, folder))
 }
 
 #' The file prefix of a heatmap saved with Save Heatmap (KIT-212: made callable so the Summary can tell a saved heatmap's
@@ -1426,6 +1500,7 @@ restartOmicDaState <- function(tab, session = NULL) {
     tab$analysis_complete <- FALSE
     # The line about a refused run is of the analysis that was started again, or undone.
     setDaRunState(tab, "refusal", NULL)
+    clearDaUnsaved(tab)
     setDaRunState(tab, "shown", NULL)
     if (!is.null(session)) omicDaForgetNotTested(session)
     invisible(tab)
@@ -1564,7 +1639,12 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), "Run DA Analysis",
                 !NROW(workflowData$contrasts_tbl))
         }
-        daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
+        view <- daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
+        # A run of the proteomics plugin that could not be saved puts nothing on the page: what is there is the earlier one's.
+        unsaved <- daRunState(tab)$unsaved
+        if (is.null(unsaved)) return(view)
+        paste(unsaved, if (is.null(tab$da_results_list)) "There are no results on this page." else
+            daEarlierResultsSentence(daRunShownSettings(tab$da_results_list)), sep = "\n\n")
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)

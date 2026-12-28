@@ -28,10 +28,21 @@ mod_integration_record_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["record_heading"]]),
         shiny::p(texts[["record_intro"]]),
-        testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary", icon = shiny::icon("save")),
-            "integration-record-save"),
+        testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary", icon = shiny::icon("save"),
+            onclick = integrationImportOffScript(ns("save"))), "integration-record-save"),
         testid(shiny::uiOutput(ns("record_status"), role = "status"), "integration-record-status"),
-        testid(shiny::uiOutput(ns("methods")), "integration-record-methods")))
+        testid(shiny::uiOutput(ns("methods")), "integration-record-methods"),
+        testid(shiny::uiOutput(ns("report_area")), "integration-record-report-area")))
+}
+
+#' The script that copies `text` with the browser's clipboard and tells the server whether it was taken.
+#' @param text The text to copy.
+#' @param id The input that receives "ok" or "failed".
+#' @noRd
+integrationCopyTextScript <- function(text, id) {
+    sprintf(paste("var say = function(v) { Shiny.setInputValue(%s, v, {priority: 'event'}); };",
+        "try { navigator.clipboard.writeText(%s).then(function() { say('ok'); }, function() { say('failed'); }); }",
+        "catch (e) { say('failed'); }"), jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(text, auto_unbox = TRUE))
 }
 
 #' The Record tab's server (KIT-142).
@@ -48,15 +59,39 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
     renderFn = renderIntegrationReport, format = "docx", withProgressFn = shiny::withProgress) {
     shiny::moduleServer(id, function(input, output, session) {
         record_texts <- integrationRecordTexts()
-        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE)
+        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE,
+            outdated = FALSE)
         # A new model is a new analysis: its record is not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
             saved$bundle <- NULL
             saved$error <- NULL
             saved$unsaved <- FALSE
+            saved$outdated <- FALSE
             workflow_data$integration_record <- NULL
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
-        shiny::observeEvent(workflow_data$integration_results, saved$unsaved <- FALSE, ignoreInit = TRUE)
+        # Results saved again, or factors enriched after the record: the record, the report and the text no longer describe
+        # them.
+        clear_record <- function() {
+            if (!is.null(shiny::isolate(saved$bundle))) saved$outdated <- TRUE
+            saved$bundle <- NULL
+            workflow_data$integration_record <- NULL
+            status <- shiny::isolate(workflow_data$tab_status)
+            if (identical(status$integration_record, "complete")) {
+                status$integration_record <- "pending"
+                workflow_data$tab_status <- status
+            }
+            # Nor may the status remembered while another sample table is confirmed (`integrationMarkStaleModel`) return it.
+            before <- shiny::isolate(workflow_data$integration_steps_before_stale)
+            if (identical(before$integration_record, "complete")) {
+                before$integration_record <- "pending"
+                workflow_data$integration_steps_before_stale <- before
+            }
+        }
+        shiny::observeEvent(workflow_data$integration_results, {
+            saved$unsaved <- FALSE
+            clear_record()
+        }, ignoreInit = TRUE)
+        shiny::observeEvent(workflow_data$integration_enrichment, clear_record(), ignoreInit = TRUE)
 
         shiny::observeEvent(input$save, {
             if (workflowPressRefused(session)) return(invisible(NULL))
@@ -83,6 +118,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 })
             if (is.null(bundle)) return()
             saved$bundle <- bundle
+            saved$outdated <- FALSE
             saved$saved_at <- Sys.time()
             workflow_data$integration_record <- list(directory = bundle$directory, files = bundle$files,
                 methods = bundle$methods, saved_at = saved$saved_at)
@@ -103,7 +139,10 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", record_texts[["record_not_ready"]]))
             bundle <- saved$bundle
             if (is.null(bundle)) {
-                if (!isTRUE(saved$unsaved) && !is.null(workflow_data$integration_results)) return(NULL)
+                if (!isTRUE(saved$unsaved) && !is.null(workflow_data$integration_results)) {
+                    if (!isTRUE(saved$outdated)) return(NULL)
+                    return(shiny::div(class = "alert alert-warning", role = "status", record_texts[["record_outdated"]]))
+                }
                 return(shiny::div(class = "alert alert-warning", role = "alert", sprintf(record_texts[["record_unsaved"]],
                     texts[["save_button"]], record_texts[["record_button"]])))
             }
@@ -116,8 +155,36 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             bundle <- saved$bundle
             if (is.null(bundle) || is.na(bundle$methods)) return(NULL)
             shiny::tagList(shiny::h4(record_texts[["record_methods_heading"]]), shiny::p(shiny::em(record_texts[["methods_draft_note"]])),
-                shiny::p(bundle$methods))
+                shiny::p(bundle$methods),
+                testid(shiny::actionButton(session$ns("copy_methods"), record_texts[["copy_button"]], icon = shiny::icon("copy"),
+                    onclick = integrationCopyTextScript(bundle$methods, session$ns("copied"))), "integration-record-copy"),
+                shiny::uiOutput(session$ns("copy_status"), role = "status"))
         })
+        # What the browser said of the last copy; a new save starts again.
+        copied <- shiny::reactiveVal(NULL)
+        shiny::observeEvent(input$copied, copied(input$copied))
+        shiny::observeEvent(saved$bundle, copied(NULL), ignoreNULL = FALSE)
+        output$copy_status <- shiny::renderUI({
+            if (is.null(copied())) return(NULL)
+            shiny::p(record_texts[[if (identical(copied(), "ok")) "copy_done" else "copy_failed"]])
+        })
+        report_file <- function() {
+            files <- saved$bundle$files %||% character()
+            found <- files[startsWith(basename(files), "integration_report.")]
+            if (length(found) && file.exists(found[[1L]])) found[[1L]] else NULL
+        }
+        output$report_area <- shiny::renderUI({
+            if (is.null(report_file())) return(NULL)
+            testid(shiny::downloadButton(session$ns("download_report"), record_texts[["report_button"]]),
+                "integration-record-report")
+        })
+        output$download_report <- shiny::downloadHandler(
+            filename = function() basename(report_file() %||% "integration_report.docx"),
+            content = function(file) {
+                found <- report_file()
+                shiny::req(found)
+                file.copy(found, file, overwrite = TRUE)
+            })
         shiny::reactive(saved$bundle)
     })
 }

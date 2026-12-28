@@ -485,7 +485,43 @@ endSessionFilledOptions <- function(workflowData) {
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
+    # The notice that an imported folder's data were taken is no longer about the data held.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_folder_data")
     invisible(workflowData)
+}
+
+#' Run `then` for each new value of `at()`, once every change the browser had made by then has reached the server: a
+#' choice made while an import was running arrives after the import's own code has run. The browser is asked to answer,
+#' and it answers after what it sent before.
+#' @param input,session The module's.
+#' @param at A function giving the trigger, read reactively.
+#' @param id An input id of its own.
+#' @noRd
+onBrowserCaughtUp <- function(input, session, at, id, then) {
+    shiny::observeEvent(at(), shinyjs::runjs(sprintf("Shiny.setInputValue('%s', Math.random(), {priority: 'event'});",
+        session$ns(id))))
+    shiny::observeEvent(input[[id]], then())
+}
+
+#' Forget that a session load filled an input once it shows another value, so that one changed away and back to the
+#' loaded value counts as the user's.
+#' @param input The module's.
+#' @param store The tab's reactive values, holding `session_filled`.
+#' @noRd
+trackSessionFilled <- function(input, store) {
+    shown <- new.env(parent = emptyenv())
+    shiny::observe({
+        filled <- store$session_filled
+        if (!length(filled)) return(rm(list = ls(shown), envir = shown))
+        changed <- Filter(function(id) {
+            same <- identical(as.character(input[[id]]), as.character(filled[[id]]))
+            if (same) assign(id, filled[[id]], envir = shown)
+            !same && identical(shown[[id]], filled[[id]])
+        }, names(filled))
+        if (!length(changed)) return(invisible(NULL))
+        rm(list = changed, envir = shown)
+        store$session_filled <- filled[setdiff(names(filled), changed)]
+    })
 }
 
 #' Put each input a session load filled back to the page's default, unless it has since been changed by hand.
@@ -633,17 +669,26 @@ isOmicsSessionWriteFailure <- function(error) {
     inherits(error, "saved_entity_write") || grepl(OMICS_SESSION_WRITE_FAILURE, conditionMessage(error), ignore.case = TRUE)
 }
 
+#' Whether the folder has too little room left to unpack a file of this size.
+#' @noRd
+isOmicsSessionDiskShort <- function(directory, bytes) {
+    free <- tryCatch(ps::ps_disk_usage(directory)$available[[1L]], error = function(e) NA_real_)
+    isTRUE(free < bytes + 1e6)
+}
+
 #' Open an archive into a private folder of the project, or refuse it in a plain sentence. Nothing of a refused file stays
 #' in the project.
+#' @param texts The refusals: `write`, `newer` and `damaged`.
+#' @param other `function(workflow)`: the refusal of an archive of another kind, or NULL to take it.
 #' @noRd
-openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+openRefusableSessionArchive <- function(archive, source_dir, texts, other = function(workflow) NULL) {
     staged <- function() list.files(source_dir, pattern = "^[.]dia-native-import-", all.files = TRUE, full.names = TRUE)
     before <- staged()
     refuse <- function(text) {
         unlink(path.expand(as.character(setdiff(staged(), before))), recursive = TRUE, expand = FALSE)
         rlang::abort(text, class = "trx_session_refused")
     }
-    if (file.access(source_dir, mode = 2L) != 0L) refuse(trxSessionRefusalTexts()$write)
+    if (file.access(source_dir, mode = 2L) != 0L) refuse(texts$write)
     imported <- tryCatch(openDIANativeSession(archive, source_dir), error = function(error) {
         reason <- conditionMessage(error)
         logger::log_error(logger::skip_formatter(paste("The session file was refused:", reason)))
@@ -654,15 +699,24 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
         # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
         logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
         full <- any(grepl(OMICS_SESSION_WRITE_FAILURE, c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
-        refuse(trxSessionRefusalTexts(omic_type)[[if (newer) "newer" else if (full) "write" else "damaged"]])
+        # On a full disk the unpacking's own report can be lost too, so the room left is looked at before the clean-up.
+        full <- full || isOmicsSessionDiskShort(source_dir, max(0, file.size(archive), na.rm = TRUE))
+        refuse(texts[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
-    workflow <- imported$manager$.context$store$identity$workflow_id
-    if (!identical(workflow, toupper(omic_type))) {
+    text <- other(imported$manager$.context$store$identity$workflow_id)
+    if (!is.null(text)) {
         closeDIAStateAdapter(imported$manager)
-        refuse(sprintf(trxSessionRefusalTexts(omic_type)$other,
-            if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
+        refuse(text)
     }
     imported
+}
+
+#' @rdname openRefusableSessionArchive
+#' @noRd
+openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+    texts <- trxSessionRefusalTexts(omic_type)
+    openRefusableSessionArchive(archive, source_dir, texts, function(workflow) if (!identical(workflow, toupper(omic_type)))
+        sprintf(texts$other, if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
 }
 
 #' The session's files by the place they go to in this project. Files that could run as code are left out, also when an

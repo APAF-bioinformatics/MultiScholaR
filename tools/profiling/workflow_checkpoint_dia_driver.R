@@ -1950,7 +1950,7 @@ runCheckpointHeatmapActions <- function(driver) {
         "[name,document.getElementById(%s+name).value]))"), jsonlite::toJSON(fields),
         jsonlite::toJSON(prefix, auto_unbox = TRUE)))
     checkpointClickAndWaitText(driver, paste0(prefix, "save_heatmap"),
-        ".shiny-notification", "Heatmap and cluster info saved to publication_graphs/Heatmap")
+        ".shiny-notification", "Saved the heat map")
     settings
 }
 

@@ -10,6 +10,7 @@
 #' @noRd
 runWorkflowOwnedSessionExport <- function(manager, workflowData, normData, input, sourceDir,
     collectFn, saveFn, serializeFn = saveRDS, prefix = "") {
+    clearWorkflowPathFailure()
     context <- manager$.context
     root <- normalizePath(sourceDir, winslash = "/", mustWork = TRUE)
     request <- context$export_pending
@@ -368,8 +369,9 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
             journal <- if (file.exists(file.path(paths$request_dir, "journal.json")))
                 jsonlite::read_json(file.path(paths$request_dir, "journal.json")) else NULL
             # The correlation filter's step and its two buttons are named (DRAFT wording).
+            unwritable <- workflowPathPendingReason()
             if (!identical(journal$status, "complete")) cli::cli_abort(
-                if (identical(request$label, "correlation")) paste("the correlation filter did not finish. Apply or skip",
+                if (!is.null(unwritable)) unwritable else if (identical(request$label, "correlation")) paste("the correlation filter did not finish. Apply or skip",
                     "the correlation filter again on the Normalization tab.") else
                     paste0(request$label, " outputs are pending; retry that action"),
                 class = "saved_entity_outputs_pending")
@@ -380,12 +382,12 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
         "replicate_filtered", "imputed", "protein_s4_created", "protein_accession_cleaned",
         "protein_intensity_filtered", "duplicates_removed", "protein_replicate_filtered") &&
         !is.null(resumeDIAQvalueOutput(manager, readDIAStateMetadata(manager), hydrate = FALSE))) {
-        cli::cli_abort("QC outputs are pending; retry Apply to publish them",
+        cli::cli_abort(workflowPathPendingReason() %||% "QC outputs are pending; retry Apply to publish them",
             class = "saved_entity_outputs_pending")
     }
     if (inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$export_pending) &&
         !identical(allow_action, "session-export")) {
-        cli::cli_abort("session outputs are pending; retry export before dependent actions",
+        cli::cli_abort(workflowPathPendingReason() %||% "session outputs are pending; retry export before dependent actions",
             class = "saved_entity_outputs_pending")
     }
     invisible(NULL)
@@ -405,6 +407,7 @@ assertDIAExportReady <- assertWorkflowExportReady
 #' @return Bounded display handoff after all files have been acknowledged.
 #' @noRd
 publishWorkflowActionOutputs <- function(manager, reference, label, destinations, produce, identity = NULL) {
+    clearWorkflowPathFailure()
     context <- manager$.context
     destinations <- destinations[!vapply(destinations, is.null, logical(1))]
     root <- context$experiment_paths$source_dir %||% destinations[[1L]]
@@ -731,7 +734,7 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
     size <- file.size(files)
     unwritten <- files[if (is.null(copied)) is.na(size) | size <= 0 else !copied | is.na(size)]
     if (!length(unwritten)) return(invisible(files))
-    lengths <- nchar(enc2utf8(unwritten), type = "bytes")
+    lengths <- nchar(enc2utf8(unwritten), type = "chars")
     # KIT-052 (KIT-134 run 44241609555): ggsave's PNG device (ragg) writes no file from 260 characters even with Windows
     # long paths enabled; a copy and every other writer fail from 260 only with them disabled, Windows' default.
     hint <- if (is.null(copied)) paste("the longest of these paths is {max(lengths)} characters; Windows cannot write a",
@@ -739,10 +742,15 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
         paste("the longest of these paths is {max(lengths)} characters: the project folder's path is too long for Windows",
             "with long paths disabled, where a path may have at most 259 characters. Move the project to a folder with a",
             "shorter path, or enable Windows long paths.")
+    if (windows && any(lengths > (if (is.null(copied)) 259L else workflowPathLimit()))) {
+        workflowPathFailureSeen$longest <- max(lengths)
+    }
+    # The reason comes first: a worker's error is cut at 1024 characters.
     cli::cli_abort(c(message,
+        # ggsave's PNG device stops at 259 whatever the system's setting; a copy only where a limit is found by writing.
+        if (windows && any(lengths > (if (is.null(copied)) 259L else workflowPathLimit()))) c("x" = hint),
         "x" = "missing or empty: {.file {basename(unwritten)}}",
-        "i" = "in {.path {unique(dirname(unwritten))}}",
-        if (windows && any(lengths > 259L)) c("x" = hint)),
+        "i" = "in {.path {unique(dirname(unwritten))}}"),
         class = c("workflow_figure_unwritten", class))
 }
 
@@ -842,6 +850,46 @@ withWorkflowShortStaging <- function(staged, produce, message) {
     }, message)
 }
 
+#' The request ids a controller accepts: 12 hexadecimal characters, or the 32 of earlier releases (a project may still
+#' hold one pending).
+#' @noRd
+WORKFLOW_REQUEST_ID_PATTERN <- "^wfx-[a-f0-9]{12}([a-f0-9]{20})?$"
+
+#' A new request id. Short: it is a folder name in the store's working paths (Windows stops at 259 characters), and
+#' the unit names already read these 12 characters.
+#' @param generation The controller's generation.
+#' @param directory The store's folder: an id it already holds a request under is drawn again.
+#' @param draw The draw, for tests.
+#' @noRd
+workflowNewRequestId <- function(generation, directory = NULL,
+    draw = function() paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), generation), algo = "sha256"), 1L, 12L))) {
+    repeat {
+        id <- draw()
+        if (is.null(directory) || !file.exists(file.path(directory, ".workflow-export", id))) return(id)
+    }
+}
+
+#' Delete the short publication folders (`workflowShortPublicationFolder`) whose request's journal says complete: the
+#' results are in the project, and nothing reads the copies again. A folder of a pending request, or of a request that
+#' is not found, is kept.
+#' @param request_dir The request just published.
+#' @noRd
+removePublishedWorkflowCopies <- function(request_dir) {
+    current <- workflowShortPublicationFolder(request_dir)
+    if (is.null(current)) return(invisible(NULL))
+    exports <- dirname(current)
+    stores <- list.files(dirname(exports), pattern = "^[.]dia-(native|gui-adoption)", all.files = TRUE, full.names = TRUE)
+    for (folder in list.files(exports, pattern = "^p-[a-f0-9]{12}$", full.names = TRUE)) {
+        requests <- file.path(stores, ".workflow-entities", ".workflow-export", sub("^p-", "wfx-", basename(folder)))
+        requests <- requests[dir.exists(requests)]
+        complete <- length(requests) > 0L && all(vapply(requests, function(request) identical(tryCatch(
+            readWorkflowExecutionJournal(list(request_dir = request))$status, error = function(error) NULL), "complete"),
+            logical(1)))
+        if (complete) unlink(path.expand(folder), recursive = TRUE, expand = FALSE)
+    }
+    invisible(NULL)
+}
+
 #' The folder a worker's publication is copied into inside its request folder, and the folder of each role there (KIT-052,
 #' decision of 2026-11-19, option A). The request folder lies deep in the project
 #' (`<root>/scripts/<omic>/.dia-native-<14>/.workflow-entities/.workflow-export/wfx-<32>`, names the profiling harness
@@ -854,8 +902,25 @@ withWorkflowShortStaging <- function(staged, produce, message) {
 #' @noRd
 workflowRequestPublication <- function(request_dir, earlier) {
     if (dir.exists(file.path(request_dir, earlier))) return(list(path = file.path(request_dir, earlier), roles = character()))
-    list(path = file.path(request_dir, "p"), roles = c(da_output_dir = "d", publication_graphs_dir = "g",
+    path <- file.path(request_dir, "p")
+    if (!dir.exists(path)) path <- workflowShortPublicationFolder(request_dir) %||% path
+    list(path = path, roles = c(da_output_dir = "d", publication_graphs_dir = "g",
         gene_qc_dir = "t", lipid_qc_dir = "l", metabolite_qc_dir = "m"))
+}
+
+#' The short publication folder of a request made in a session's own store: `<source_dir>/.workflow-export/p-<12>`, two
+#' levels up from the request folder's store (`<source_dir>/.dia-native-*/.workflow-entities/.workflow-export/<id>`), which
+#' takes about 70 characters off every file the worker writes there. Still inside the project's scripts folder. A request
+#' folder of any other shape keeps its own `p`.
+#' @param request_dir The request folder.
+#' @return The folder, or NULL.
+#' @noRd
+workflowShortPublicationFolder <- function(request_dir) {
+    entities <- dirname(dirname(request_dir))
+    state_root <- dirname(entities)
+    if (!identical(basename(entities), ".workflow-entities") || !grepl("^[.]dia-(native|gui-adoption)", basename(state_root)))
+        return(NULL)
+    file.path(dirname(state_root), ".workflow-export", paste0("p-", substr(sub("^wfx-", "", basename(request_dir)), 1L, 12L)))
 }
 
 #' The folders of roles in a request's publication folder (`workflowRequestPublication`), or with `role = FALSE` the
@@ -1255,6 +1320,7 @@ resumeDIAQvalueOutput <- function(manager, record, hydrate = TRUE) {
 #' @return Bounded plot grid after publication acknowledgement.
 #' @noRd
 publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
+    clearWorkflowPathFailure()
     reference <- result$stateReference
     context <- manager$.context
     check_owner <- function() {
@@ -1348,7 +1414,10 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
             }
             backup <- file.path(previous_dir, name)
             if (file.exists(destination) && !file.exists(backup)) {
-                if (!file.copy(destination, backup)) cli::cli_abort("cannot retain prior Q-value figure", class = "saved_entity_write")
+                # A copy too long for Windows is recorded as the cause, as for the action outputs.
+                copied <- file.copy(destination, backup)
+                checkWorkflowFigureFiles(backup, "cannot retain prior Q-value figure", class = "saved_entity_write",
+                    copied = copied)
                 syncWorkflowExportPaths(c(backup, previous_dir), paths$root)
             }
             if (!file.rename(source, destination)) cli::cli_abort("cannot publish Q-value figure", class = "saved_entity_write")

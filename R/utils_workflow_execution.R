@@ -1145,6 +1145,9 @@ workflowManagedFailureText <- function(result, minutes) {
         if (identical(result$worker$Result, "timeout")) return(sprintf(texts[["time_limit"]], format(minutes)))
         return(texts[["stopped"]])
     }
+    if (identical(status, "publication_pending") && !is.null(unwritable <- workflowPathFailureSentence(error))) {
+        return(paste("the result was saved, but its tables and figures could not be written to the project folder:", unwritable))
+    }
     known <- is.character(status) && length(status) == 1L && !is.na(status) && status %in% names(families)
     texts[[if (known) families[[status]] else "internal"]]
 }
@@ -1308,7 +1311,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
                 parameters, owner, reservation = action$reservation,
                 completion_context = context %||% workflowManagedCompletionContext(operation_name, workflow_data))
             managed_action(action)
-        }, error = function(error) fail(action, error))
+        }, error = function(error) {
+            if (!is.null(shiny::isolate(pending_publication()))) error <- workflowRetryFailureError(error)
+            fail(action, error)
+        })
         invisible(NULL)
     }
     shiny::observe({
@@ -1337,6 +1343,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             text <- workflowManagedFailureText(result, minutes)
             text <- workflowManagedFiguresFailureText(action$operation, text)
             error <- simpleError(text)
+            error$detail <- result$error # the worker's own account: the files and the longest path
             if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
             fail(action, error, result$status, quiet = quiet)
             return()
@@ -2023,7 +2030,7 @@ workflowMonitorMain <- function(arguments) {
             if (!is.null(active)) {
                 valid_active <- is.list(active) && identical(active$schema, 1L) &&
                     is.character(active$request_id) && length(active$request_id) == 1L &&
-                    grepl("^wfx-[a-f0-9]{32}$", active$request_id) &&
+                    grepl(WORKFLOW_REQUEST_ID_PATTERN, active$request_id) &&
                     is.character(active$worker_unit) && length(active$worker_unit) == 1L &&
                     is.numeric(active$reservation) && length(active$reservation) == 1L &&
                     is.finite(active$reservation) && active$reservation >= 0
@@ -2042,7 +2049,7 @@ workflowMonitorMain <- function(arguments) {
                 snapshot <- readRDS(snapshot_path)
                 if (is.list(snapshot) && identical(snapshot$schema, 1L) &&
                     is.character(snapshot$request_id) && length(snapshot$request_id) == 1L &&
-                    grepl("^wfx-[a-f0-9]{32}$", snapshot$request_id)) {
+                    grepl(WORKFLOW_REQUEST_ID_PATTERN, snapshot$request_id)) {
                     writeWorkflowExecutionMessage(file.path(request$directory, paste0(
                         "application-monitor-snapshot-", snapshot$request_id, ".rds")),
                     list(schema = 1L, scope = "application", max_anon = max_anon,
@@ -2268,7 +2275,7 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     wire <- stashWorkflowSuppliedLists(owner$manager, parameters)
     job$existing_entities <- list.files(file.path(store$directory, "entities"))
     job$existing_pending <- list.files(file.path(store$directory, ".pending"), all.files = TRUE, no.. = TRUE)
-    id <- paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), owner$control$generation), algo = "sha256"), 1, 32))
+    id <- workflowNewRequestId(owner$control$generation, store$directory)
     paths <- workflowExportPaths(store$directory, id)
     token <- list(request_id = id, incarnation = store$identity$incarnation,
         input_ids = vapply(input_references, `[[`, character(1), "entity_id"),
@@ -2464,7 +2471,7 @@ acceptWorkflowActionResult <- function(owner, message) {
         cli::cli_abort("invalid completion token", class = "workflow_execution_invalid")
     if (is.null(job) || !identical(message$token$request_id, job$request$token$request_id)) {
         id <- message$token$request_id
-        if (!is.character(id) || length(id) != 1L || !grepl("^wfx-[a-f0-9]{32}$", id))
+        if (!is.character(id) || length(id) != 1L || !grepl(WORKFLOW_REQUEST_ID_PATTERN, id))
             cli::cli_abort("unknown completion", class = "workflow_execution_stale")
         if (!dir.exists(file.path(owner$manager$.context$store$directory, ".workflow-export", id)))
             cli::cli_abort("unknown completion", class = "workflow_execution_stale")
@@ -2533,6 +2540,7 @@ publishWorkflowFixtureResult <- function(owner, paths) {
         journal$status <- "complete"
         journal$delivery_generation <- owner$control$generation
         writeWorkflowExportJournal(paths, journal)
+        removePublishedWorkflowCopies(paths$request_dir)
         return(result)
     }
     output <- file.path(paths$request_dir, "required-output")
@@ -3417,14 +3425,16 @@ computeWorkflowDaPublicationAction <- function(manager, request, variant) {
     if (!is.null(paths)) manager$.context$experiment_paths <- paths
     head <- getWorkflowStateReference(manager)
     if (!identical(head$entity_id, request$input_references$state$entity_id))
-        cli::cli_abort("DA publication input is not the head state", class = "workflow_execution_stale")
+        cli::cli_abort(paste("The data changed while the differential results were being written, so they were not written.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     manifest_reference <- manager$.context$snapshot$da_results
     if (is.null(manifest_reference)) cli::cli_abort("no accepted DA manifest", class = "workflow_execution_invalid")
     manifest <- resolveWorkflowStateValue(manager$.context, manifest_reference)
     # KIT-022: the manifest's source is the head (the DA step commits its arguments before the contrasts).
     head_record <- readWorkflowStateMetadata(manager, head)$data
     if (!isDIAResultManifest(manifest) || !identical(manifest$source$entity_id, head$entity_id))
-        cli::cli_abort("DA manifest does not belong to the head state", class = "workflow_execution_stale")
+        cli::cli_abort(paste("These differential results are of an earlier version of the data, so they were not written.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     # As the in-process path: no annotation table means an empty one.
     annotations <- if (!is.null(request$parameters$annotations))
         materializeWorkflowTable(manager$.context, request$parameters$annotations) else data.frame()
@@ -3464,7 +3474,8 @@ completeDIADaPublication <- function(workflow, value) {
     clearWorkflowStepProvenance(manager)
     head <- getWorkflowStateReference(manager)
     if (!identical(head$entity_id, value$reference$entity_id))
-        cli::cli_abort("DA publication result belongs to a superseded head", class = "workflow_execution_stale")
+        cli::cli_abort(paste("The data changed while the differential results were being written, so they were not kept.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     context <- manager$.context
     publishWorkflowStateHead(context, context$snapshot)
     list(stateReference = head, manifest_reference = value$manifest_reference)
