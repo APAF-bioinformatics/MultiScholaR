@@ -270,7 +270,7 @@ daAnalysisWrapperFunction <- function(
     p <- ggplot(da_tbl, aes(x = raw_pvalue)) +
       geom_histogram(aes(y = after_stat(density)), bins = 30, boundary = 0, color = "black", fill = "lightblue") +
       labs(
-        title = paste("Raw P-value Distribution for:", contrast_name),
+        title = paste("Raw P-value Distribution for:", daComparisonTitle(contrast_name)),
         subtitle = "A uniform distribution (red line) is expected under the null hypothesis.",
         x = "Raw P-value",
         y = "Density"

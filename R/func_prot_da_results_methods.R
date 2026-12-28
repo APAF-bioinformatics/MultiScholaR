@@ -393,7 +393,8 @@ setMethod(
             # Add faceting if we have comparison column
             if ("comparison" %in% names(sig_only)) {
               num_sig_de_barplot <- num_sig_de_barplot +
-                ggplot2::facet_wrap(~comparison, scales = "free_x")
+                ggplot2::facet_wrap(~comparison, scales = "free_x",
+                  labeller = ggplot2::as_labeller(daComparisonLabels))
             }
 
             # Calculate appropriate width based on number of comparisons

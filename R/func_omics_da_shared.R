@@ -261,3 +261,7 @@ daComparisonTitle <- function(name, expression = NULL) {
     if (length(groups) != 2L || !all(nzchar(groups))) return(name)
     paste(groups[[1L]], "compared with", groups[[2L]])
 }
+
+#' `daComparisonTitle` over a vector: the label function of a comparison axis or facet strip.
+#' @noRd
+daComparisonLabels <- function(values) unname(vapply(as.character(values), daComparisonTitle, character(1)))

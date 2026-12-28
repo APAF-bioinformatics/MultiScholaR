@@ -43,3 +43,11 @@ test_that("the proteomics and transcriptomics volcano titles name the comparison
         PValue = c(0.001, 0.002, 0.5), FDR = c(0.01, 0.02, 0.6))
     expect_identical(trxVolcano(genes, "KO_vs_WT")$plot$labels$title, "Volcano Plot: KO compared with WT")
 })
+
+test_that("enrichment plot titles and comparison axes name the comparison", {
+    expect_identical(daComparisonLabels(factor(c("KO_vs_WT", "Dose"))), c("KO compared with WT", "Dose"))
+    terms <- list(result = data.frame(source = "GO:BP", p_value = 0.01, term_size = 10L, intersection_size = 3L,
+        term_name = "a term", term_id = "GO:1"), meta = list(query_metadata = list(user_threshold = 0.05)))
+    built <- buildEnrichmentGgplot(terms, "KO_vs_WT", "up")
+    expect_identical(built$labels$title, "Enrichment for KO compared with WT (up-regulated)")
+})

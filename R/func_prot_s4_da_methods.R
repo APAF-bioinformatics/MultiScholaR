@@ -436,7 +436,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabels))
 
       return_list$num_sig_da_genes_barplot_only_significant <- num_sig_da_genes_barplot_only_significant
 
@@ -445,7 +445,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabels))
 
       return_list$num_sig_da_genes_barplot_with_not_significant <- num_sig_da_genes_barplot_with_not_significant
     }

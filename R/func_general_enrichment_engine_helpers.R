@@ -257,7 +257,7 @@ buildEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
       legend.position = "right"
     ) +
     ggplot2::labs(
-      title = paste0("Enrichment for ", contrast, " (", direction, "-regulated)"),
+      title = paste0("Enrichment for ", daComparisonTitle(contrast), " (", direction, "-regulated)"),
       x = "Annotation Source", y = "-log10(adjusted p-value)"
     ) +
     ggplot2::guides(color = "none")
@@ -383,7 +383,7 @@ buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, di
       legend.text = ggplot2::element_text(size = 8)
     ) +
     ggplot2::labs(
-      title = paste0(contrast, " ", tools::toTitleCase(direction), "-regulated"),
+      title = paste0(daComparisonTitle(contrast), " ", tools::toTitleCase(direction), "-regulated"),
       x = "GO Category",
       y = value_axis
     )

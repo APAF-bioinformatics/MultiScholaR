@@ -493,7 +493,7 @@ resolveEnrichmentDirectionPlot <- function(results, contrast, directions) {
   titles <- c(up = "Up list", down = "Down list")[names(plots)]
   # DRAFT WORDING FOR THE OWNER (F4): one overall title; the list labels sit just under it, in the plot's top margin.
   plotly::layout(plotly::subplot(plots, nrows = 1L, margin = 0.06, titleX = TRUE, titleY = TRUE),
-    title = list(text = paste0("Enrichment for ", contrast, " (up and down lists)"), y = 0.98, yanchor = "top"),
+    title = list(text = paste0("Enrichment for ", daComparisonTitle(contrast), " (up and down lists)"), y = 0.98, yanchor = "top"),
     margin = list(t = 80),
     annotations = lapply(seq_along(plots), function(i) list(text = titles[[i]], x = c(0.25, 0.75)[[i]], y = 1.02, xref = "paper",
       yref = "paper", xanchor = "center", yanchor = "bottom", showarrow = FALSE)))

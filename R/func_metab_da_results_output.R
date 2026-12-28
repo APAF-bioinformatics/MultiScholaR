@@ -417,6 +417,7 @@ outputMetabDaResultsAllContrasts <- function(
                         ggplot2::aes(x = contrast, y = significant, fill = mode)
                     ) +
                         ggplot2::geom_bar(stat = "identity", position = "dodge") +
+                        ggplot2::scale_x_discrete(labels = daComparisonLabels) +
                         ggplot2::labs(
                             title = "Number of Significant DE Metabolites",
                             x = "Contrast",
