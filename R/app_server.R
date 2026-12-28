@@ -948,6 +948,13 @@ app_server <- function(input, output, session) {
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
     exists <- !is.null(earlierProjectParts(folder))
     if (!exists && !is.null(experimentLabelProblem(trimws(input$experiment_label)))) return("")
+    # Not for a folder that Continue refuses; the default one is made by Continue where it is not there yet.
+    base <- setupCleanPath(input$project_dir)
+    path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    if (!exists && !dir.exists(base) &&
+          !identical(path_key(base), path_key(setupDefaultProjectDir(windows = setupOnWindows())))) {
+      return("")
+    }
     paste(if (exists) "A project is already at:" else "The project will be created at:", folder)
   })
   # Not under "A project is already at:".
