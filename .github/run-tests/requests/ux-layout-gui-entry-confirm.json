@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout: gui entry confirms the load question; stage captions; synthetic data",
+  "label": "ux-layout-gui-entry-confirm",
+  "package_commit": "6c05af625fea2c89023fdc2a4f9530e1d9e35725",
+  "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-gui-config.R",
+    "test-workflow-ui-shared.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
