@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and unit files on the final head; synthetic data",
+  "label": "uxlnm-fix-4",
+  "package_commit": "4a2df3ae8cc475d2f1228101063df1788787fa30",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g321-next-step.R",
+    "test-trx-norm-module.R",
+    "test-trx-norm-core.R",
+    "test-ux-layout-norm-page.R",
+    "test-workflow-operation-registry.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
