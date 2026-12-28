@@ -1,0 +1,35 @@
+{
+  "requested_by": "later-figures agent: reproduce a hand-named contrast_strings.tab line (app journeys, synthetic data)",
+  "label": "later-named-old-e0df2aff",
+  "package_commit": "e0df2afff0dea965ca99a376b17ba2a3ec729a25",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "prot_dia-named",
+        "trx_screen-named",
+        "lipid_canonical-named",
+        "metab_gc-named"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
