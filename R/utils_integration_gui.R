@@ -2533,8 +2533,8 @@ integrationModelRunningText <- function(settings) {
 #' @param id The Train button's id.
 #' @param words The line.
 #' @noRd
-integrationTrainingScript <- function(id, words) {
-    sprintf(paste("var id = %s, words = %s; setTimeout(function() {",
+integrationTrainingScript <- function(id, words, bar_words) {
+    sprintf(paste("var id = %s, words = %s, barWords = %s; setTimeout(function() {",
         "var b = document.getElementById(id), page = b && b.closest('.integration-page');",
         "if (!page || page.querySelector('.integration-training-line')) return;",
         "var next = page.querySelector('.omic-next'), frame = page.querySelector('.omic-frame');",
@@ -2542,12 +2542,20 @@ integrationTrainingScript <- function(id, words) {
         "line.setAttribute('role', 'status'); var p = document.createElement('p'), strong = document.createElement('strong');",
         "strong.textContent = words; p.appendChild(strong); line.appendChild(p);",
         "if (next) { next.parentNode.insertBefore(line, next); next.style.display = 'none'; }",
+        "var bar = b.closest('.omic-bar'), status = bar && bar.querySelector('[id$=bar_status]'), shown = null;",
+        "if (status) { shown = document.createElement('span'); shown.className = 'integration-training-status';",
+        "var tag = document.createElement('span'), said = document.createElement('span');",
+        "tag.className = 'omic-tag omic-tag-running'; tag.textContent = 'Running'; said.textContent = barWords;",
+        "shown.appendChild(tag); shown.appendChild(document.createTextNode(' ')); shown.appendChild(said);",
+        "status.parentNode.insertBefore(shown, status); status.style.display = 'none'; }",
         "var changed = []; ['results', 'enrichment', 'record'].forEach(function(value) {",
         "var word = page.querySelector('a[data-value=\\'' + value + '\\'] .omic-step-word');",
         "if (word && word.textContent === 'Done') { changed.push(word); word.textContent = 'Out of date'; } });",
         "$(document).one('shiny:idle', function() { line.remove(); if (next) next.style.display = '';",
+        "if (shown) { shown.remove(); status.style.display = ''; }",
         "if (frame && frame.isConnected) changed.forEach(function(word) { word.textContent = 'Done'; }); }); }, 0);"),
-        jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(words, auto_unbox = TRUE))
+        jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(words, auto_unbox = TRUE),
+        jsonlite::toJSON(bar_words, auto_unbox = TRUE))
 }
 
 #' The settings the confirmed sample table fixed, in words.
@@ -2729,7 +2737,8 @@ integrationLayoutTexts <- function() {
         import_head_refused = "Not imported",
         import_bar_ready = "Nothing is imported yet.",
         import_bar_done = "The import is below.",
-        model_training_line = "Training the model. Please wait: the result appears on this page.",
+        model_training_line = "Training the model... Please wait: the result appears on this page.",
+        model_bar_training = "Training the model...",
         import_bar_saved_again = "An omic was saved again after this import: import again.",
         import_bar_changed = "The selection differs from the current import.",
         import_changed = paste("You changed the selection. The current import still holds %d data sets. Press '%s' to use",

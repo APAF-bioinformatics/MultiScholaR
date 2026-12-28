@@ -106,4 +106,5 @@ test_that("while a model trains, the finished later steps are not done, and the 
         c("integration_model", "integration_results", "integration_enrichment", "integration_record"))
     html <- paste(as.character(htmltools::renderTags(mod_integration_model_ui("m"))$html), collapse = "")
     expect_match(html, "Please wait", fixed = TRUE)
+    expect_match(html, integrationLayoutTexts()[["model_bar_training"]], fixed = TRUE)
 })

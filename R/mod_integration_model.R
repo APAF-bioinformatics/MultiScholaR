@@ -44,7 +44,8 @@ mod_integration_model_ui <- function(id) {
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
         omicActionBarUi(ns, main = testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary",
-            icon = shiny::icon("play"), onclick = integrationTrainingScript(ns("run"), layout[["model_training_line"]])),
+            icon = shiny::icon("play"), onclick = integrationTrainingScript(ns("run"), layout[["model_training_line"]],
+                layout[["model_bar_training"]])),
             "integration-model-run"),
             others = list(shiny::tagAppendAttributes(testid(shiny::uiOutput(ns("cancel_area"), inline = TRUE),
                 "integration-model-cancel-area"), `data-button` = ns("cancel")))),
@@ -330,7 +331,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 return(list(state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
             }
             list(state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
-                running = texts[["run_working"]]))
+                running = layout[["model_bar_training"]]))
         })
         head <- shiny::reactive({
             result <- model$result

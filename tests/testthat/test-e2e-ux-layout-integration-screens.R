@@ -73,6 +73,13 @@ test_that("Integration pages: each state", {
         driver$run_js(sprintf("document.querySelector('[data-testid=\"%s\"]').click()", testid))
         idle()
     }
+    # The Model page after training: the training line is gone and the bar says how it ended.
+    trained <- function() {
+        driver$wait_for_js(paste0("(function() { var p = document.querySelector('.integration-page .tab-pane.active'); ",
+            "var s = p && p.querySelector('.omic-status'); return !!s && !document.querySelector('.integration-training-line') && ",
+            "!document.documentElement.classList.contains('shiny-busy') && /Done|Look at this/.test(s.innerText); })()"),
+            timeout = 900000L)
+    }
     # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
     widths <- function(name) {
         for (size in list(c(1280L, 720L), c(1024L, 768L), c(640L, 360L))) {
@@ -147,6 +154,7 @@ test_that("Integration pages: each state", {
     shoot("int-07-model-ready")
     widths("int-07-model-ready")
     press("integration-model-run")
+    trained()
     shoot("int-08-model-done")
     tab("results")
     Sys.sleep(20)
@@ -184,6 +192,7 @@ test_that("Integration pages: each state", {
     idle()
     shoot("int-15-model-settings-changed")
     press("integration-model-run")
+    trained()
     shoot("int-16-model-trained-again")
     out_of_date <- function(value, name) {
         tab(value)
