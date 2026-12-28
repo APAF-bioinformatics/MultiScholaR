@@ -787,6 +787,16 @@ omicImportReading <- function(on) {
     })
 }
 
+#' Fills a text box from the file only while the box is as the page left it: what was typed by hand stays. Decided in
+#' the browser, which also has what is typed while the file is read.
+#' @noRd
+omicImportFillText <- function(id, value) {
+    shinyjs::runjs(sprintf(paste0(
+        "(function(e, v){if(!e || e.value !== (e.dataset.filled || '')) return; e.value = v; e.dataset.filled = v;",
+        " $(e).trigger('change');})(document.getElementById(%s), %s);"),
+        jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE)))
+}
+
 #' Locks column lists while a file is read: a column chosen then would be put back without a word when the read's
 #' names and choices arrive. Each list opens again with that update.
 #' @noRd
@@ -814,7 +824,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     local_data <- shiny::reactiveValues(assay1_file = NULL, assay1_data = NULL, assay1_import_result = NULL,
         assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL,
         assay1_shown = NULL, assay2_shown = NULL, assay1_error = NULL, assay2_error = NULL, unticked = character(),
-        autofilled_name = "", imported_files = NULL, ticked_extra = character(), reads = 0L, choice = 0L,
+        imported_files = NULL, ticked_extra = character(), reads = 0L, choice = 0L,
         imported_choice = NULL, assay1_signature = NULL, assay2_signature = NULL, refused = NULL, read_facts = NULL,
         imported_settings = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
@@ -825,7 +835,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             "all_headers")) local_data[[name]] <- NULL
         shiny::updateSelectInput(session, ids[["id_col"]], choices = character(), selected = character())
         shiny::updateSelectInput(session, "annotation_col", choices = character(), selected = character())
-        shiny::updateTextInput(session, "is_pattern", value = "")
+        omicImportFillText(session$ns("is_pattern"), "")
         custom_choices(character())
     }
     # The custom format's two column lists hold the file's column names; a column already chosen stays chosen.
@@ -902,7 +912,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 selected = list_choice("annotation_col", import$annotation_label, names_choice$choices,
                     names_choice$selected))
             if (!is.null(preview$updates$is_pattern)) {
-                shiny::updateTextInput(session, "is_pattern", value = preview$updates$is_pattern)
+                omicImportFillText(session$ns("is_pattern"), preview$updates$is_pattern)
             }
             logger::log_info(sprintf("Imported assay 1: %d rows, %d columns, format: %s",
                 nrow(preview$assay_data), ncol(preview$assay_data), preview$detected_format))
@@ -928,11 +938,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
     # G1-11: a second file without a name is named after the file.
     name_second <- function() {
-        typed <- shiny::isolate(input$assay2_name)
-        if (!is.null(typed) && nzchar(typed) && !identical(typed, local_data$autofilled_name)) return()
         name <- gsub("[^A-Za-z0-9_-]+", "_", tools::file_path_sans_ext(local_data$assay2_shown))
-        local_data$autofilled_name <- name
-        shiny::updateTextInput(session, "assay2_name", value = name)
+        omicImportFillText(session$ns("assay2_name"), name)
     }
     select_file <- function(slot, path, shown = basename(path)) {
         # KIT-342 (T33): the file list's root "/" gave "//home/..."; a Windows path is left as it is.
@@ -979,10 +986,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         for (name in c("assay2_file", "assay2_shown", "assay2_data", "assay2_import_result", "assay2_error")) {
             local_data[[name]] <- NULL
         }
-        local_data$autofilled_name <- ""
         local_data$choice <- shiny::isolate(local_data$choice) + 1L
         forget_choice("assay2")
         output$assay2_path <- shiny::renderText("No file chosen yet")
+        # The next second file names the box again.
+        shinyjs::runjs(sprintf("var e=document.getElementById('%s'); if(e) delete e.dataset.filled;",
+            session$ns("assay2_name")))
         shiny::updateTextInput(session, "assay2_name", value = "")
         if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, "assay2_typed", value = "") else shinyjs::reset("assay2_file_std")
     }

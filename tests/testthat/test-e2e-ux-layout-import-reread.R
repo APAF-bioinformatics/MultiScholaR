@@ -108,3 +108,52 @@ test_that("metabolomics: a custom table imports once its ID column is chosen fro
     e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 300000L)
   })
 })
+
+# The boxes a read fills: what is typed by hand, also while the file is being read, stays.
+test_that("lipidomics: a typed standard pattern and second assay name stay; untouched boxes are filled", {
+  skip_if_no_e2e_browser()
+  seed <- e2e_lane_seed_path(read_e2e_manifest()[["lipid_canonical"]])
+  root <- withr::local_tempdir()
+  driver <- e2e_new_app_driver(case_id = "UXR-boxes", launch_surface = "run_app", timeout = 90000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver))
+  e2e_with_failure_artifacts(driver, "UXR-boxes", {
+    e2e_wait_for_selector(driver, "tile-lipidomics", timeout = 60000L)
+    e2e_select_omics(driver, "lipidomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, "uxb", root, timeout = 60000L)
+    input <- function(id) e2e_input_id("lipidomics", "import", id)
+    quoted <- function(id) jsonlite::toJSON(input(id), auto_unbox = TRUE)
+    value <- function(id) driver$get_js(sprintf("document.getElementById(%s).value", quoted(id)))
+    upload <- function(id, path) {
+      e2e_upload_file(driver, input(id), path)
+      e2e_wait_for_idle(driver, timeout = 300000L)
+    }
+    # Typed at the moment the page says it is reading the next file.
+    type_during_read <- function(id, text) driver$run_js(sprintf(paste0(
+      "var o=new MutationObserver(function(){if(!document.querySelector('.omics-reading')) return; o.disconnect();",
+      " var e=document.getElementById(%s); e.value=%s; $(e).trigger('change');});",
+      " o.observe(document.body, {childList:true});"), quoted(id), jsonlite::toJSON(text, auto_unbox = TRUE)))
+    copy <- function(name) {
+      path <- file.path(root, name)
+      file.copy(seed, path)
+      path
+    }
+    upload("assay1_file_std", seed)
+    expect_true(nzchar(value("is_pattern")))
+    type_during_read("is_pattern", "^MINE")
+    upload("assay1_file_std", seed)
+    expect_identical(value("is_pattern"), "^MINE")
+    bad <- file.path(root, "unreadable.tsv")
+    set.seed(1224)
+    writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
+    upload("assay1_file_std", bad)
+    expect_identical(value("is_pattern"), "^MINE")
+    upload("assay2_file_std", copy("first.tsv"))
+    expect_identical(value("assay2_name"), "first")
+    upload("assay2_file_std", copy("second.tsv"))
+    expect_identical(value("assay2_name"), "second")
+    type_during_read("assay2_name", "MyName")
+    upload("assay2_file_std", copy("third.tsv"))
+    expect_identical(value("assay2_name"), "MyName")
+  })
+})
