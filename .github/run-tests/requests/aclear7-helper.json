@@ -1,0 +1,28 @@
+{
+  "requested_by": "Design page assign clear repair",
+  "label": "aclear7-helper",
+  "package_commit": "43a87008e869c133c3ada01529c9a590ea3a35fc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-browser-harness.R",
+    "test-e2e-transcriptomics-screen.R",
+    "test-e2e-trx-journey.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
