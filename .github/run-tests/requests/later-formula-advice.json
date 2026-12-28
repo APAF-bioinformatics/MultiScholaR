@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-formula-advice, synthetic data",
+ "label": "later-formula-advice",
+ "package_commit": "ae60bf5d5ac617d76b77417be9c8b34d3732f8c2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-formula-spelling.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
