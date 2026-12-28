@@ -957,11 +957,11 @@ app_server <- function(input, output, session) {
       "The project will be created at:"
     }, folder)
   })
-  # Not under "A project is already at:".
+  # Not where the folder is already there.
   observe({
     shiny::req(input$experiment_label, input$project_dir)
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
-    shinyjs::toggle(id = "new_folder_help", condition = is.null(earlierProjectParts(folder)))
+    shinyjs::toggle(id = "new_folder_help", condition = !dir.exists(folder))
   })
 
   # G3-31: a message about the folder stands under the folder box, and goes when the box changes or Continue is accepted.
