@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: projects made by the build before, opened and replayed by this one (made-up data)",
+ "label": "audit-designio-1225-re6",
+ "package_commit": "9c1c3cb56d251621da8ae33eaea4eb774ea74340",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/re-two.R",
+   "timeout_minutes": 90
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

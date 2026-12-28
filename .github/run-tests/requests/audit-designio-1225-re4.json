@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: whole analyses in other sample orders (made-up data); rerun after a script error in the comparison",
+ "label": "audit-designio-1225-re4",
+ "package_commit": "9c1c3cb56d251621da8ae33eaea4eb774ea74340",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 170,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "RE_SET": "order"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/re-routes.R",
+   "timeout_minutes": 170
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

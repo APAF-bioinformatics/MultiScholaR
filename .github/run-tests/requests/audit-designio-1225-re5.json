@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: remaining differences between sample orders with missing values (made-up data)",
+ "label": "audit-designio-1225-re5",
+ "package_commit": "9c1c3cb56d251621da8ae33eaea4eb774ea74340",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/re-moder.R",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
