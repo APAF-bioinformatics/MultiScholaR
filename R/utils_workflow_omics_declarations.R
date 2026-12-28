@@ -3917,6 +3917,51 @@ writeOmicsIntegrationInput <- function(binding, manager, dir) {
     invisible(TRUE)
 }
 
+#' Whether the final state was loaded from a file, with no step before it: no normalisation or RUV state in the
+#' lineage, or the one there is its first.
+#' @noRd
+omicsIntegrationInputLoaded <- function(lineage, decider) {
+    !length(decider) || identical(unname(decider), utils::tail(names(lineage), 1L))
+}
+
+#' Why a loaded analysis's integration input cannot be written, or NULL: RUV is recorded on its values and the values
+#' before correction are not there. A correction by the approach of earlier versions never stored them. v0.9.0 wrote no
+#' `ruv_correction_applied`, only the settings RUV ran with (`ruv_number_k`), so for its files nothing says for certain.
+#' @param args The object's `args`.
+#' @param loaded `omicsIntegrationInputLoaded()`.
+#' @noRd
+omicsIntegrationInputUnrecorded <- function(args, loaded) {
+    if (!loaded || !is.null(args$ruv_uncorrected_assays)) return(NULL)
+    applied <- function(k) any(suppressWarnings(as.integer(unlist(k))) > 0L, na.rm = TRUE)
+    record <- args$ruv_correction_applied
+    if (!applied(if (is.null(record)) args$ruv_number_k else record$k)) return(NULL)
+    paste0(if (is.null(record) && is.null(args$ruv_design)) paste("the loaded file does not record whether unwanted",
+        "variation (RUV) was removed from these values, and it does not hold the values before correction.") else
+        paste("unwanted variation (RUV) was removed from these values, and the loaded session does not hold the values",
+            "before correction."), " To make the files for combining, import the data again in a new project and run",
+        " the steps again.")
+}
+
+#' The Summary's question before a Save removes or writes anything: why this loaded lipidomics or metabolomics
+#' analysis cannot have integration files, or NULL. The object is read only for a loaded analysis.
+#' @noRd
+omicsSummaryInputRefusal <- function(workflowData, omicType) {
+    binding <- if (omicType %in% c("lipidomics", "metabolomics")) omicsDeclarationBindings()[[omicType]]
+    manager <- workflowData$state_manager
+    if (is.null(binding) || !inherits(manager, "DIAStateAdapter")) return(NULL)
+    # What cannot be read here is the writer's to report.
+    tryCatch(withWorkflowStateScope(manager, function() {
+        prefix <- binding$prefix
+        lineage <- protIntegrationInputLineage(manager, until = paste0(prefix, c("_itsd_norm", "_qc_complete")))
+        final <- utils::head(intersect(names(lineage), paste0(prefix, c("_correlation_filtered", "_norm_complete",
+            "_ruv_corrected", "_normalized"))), 1L)
+        decider <- utils::head(intersect(names(lineage), paste0(prefix, c("_ruv_corrected", "_normalized"))), 1L)
+        if (!length(final) || !omicsIntegrationInputLoaded(lineage, decider)) return(NULL)
+        object <- readWorkflowOmicsState(binding, manager, getWorkflowStateReference(manager, final))
+        omicsIntegrationInputUnrecorded(object@args, TRUE)
+    }), error = function(error) NULL)
+}
+
 #' The lipidomics or metabolomics integration input (KIT-135; KIT-060 audit 4.3, row C4): the final state nearest the
 #' head in the head's own lineage (K061-1), the first of `<prefix>_correlation_filtered`, `<prefix>_norm_complete`,
 #' `<prefix>_ruv_corrected` and `<prefix>_normalized`, never a name kept in the history from an earlier run. Its assays
@@ -3985,13 +4030,8 @@ omicsIntegrationInputSource <- function(binding, manager) {
     } else if (!is.null(adopted)) {
         omicsIntegrationInputCorrection(binding, manager, final, NULL, views, samples, outcomes = adopted$outcomes)
     }
-    # A correction by the approach of earlier versions declares no design, and its `.rds` holds no values before it.
-    undeclared <- !length(decider) && is.null(adopted) &&
-        any(suppressWarnings(as.integer(unlist(args$ruv_correction_applied$k))) > 0L, na.rm = TRUE)
-    if (undeclared || !is.null(adopted) && !is.null(correction) && is.null(args$ruv_uncorrected_assays)) {
-        abortIntegrationInput(paste("the loaded session does not hold the values before correction for unwanted variation;",
-            "run the normalisation again, then save"))
-    }
+    unrecorded <- omicsIntegrationInputUnrecorded(args, omicsIntegrationInputLoaded(lineage, decider))
+    if (!is.null(unrecorded)) abortIntegrationInput(unrecorded)
     # KIT-153 (INT-23): after RUV the final state's assays are the corrected matrices (of the views RUV was applied to);
     # each data set's own matrix is the normalised one the RUV step read, on the corrected matrix's features and samples.
     corrected <- list()

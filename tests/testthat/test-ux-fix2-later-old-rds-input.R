@@ -13,17 +13,21 @@ laterRdsInput <- function(omic, workflow, root) {
         base_dir = root)
     dir.create(paths$source_dir, recursive = TRUE, showWarnings = FALSE)
     failure <- NULL
+    notices <- character()
     laterRdsQuiet(saveWorkflowSummaryParameters(omicGuiConfig(omic)$summary, workflow,
         projectDirs = stats::setNames(list(paths), omic), omicType = omic, label = "later", description = "d",
-        notify = function(...) NULL, done = function(value) NULL, failed = function(error) failure <<- error,
+        notify = function(message, ...) notices <<- c(notices, message), done = function(value) NULL, failed = function(error) failure <<- error,
         createWorkflowArgsFn = function(...) "study_parameters.txt", writeAnalysisRecordFn = function(...) NULL,
         catFn = function(...) NULL))
     if (!is.null(failure)) stop(failure)
+    # A Save that succeeds and says the files were not written.
+    refused <- grep("were not written", notices, value = TRUE)
+    if (length(refused)) stop(paste(refused, collapse = " "))
     readIntegrationInputWithMatrices(file.path(paths$integration_dir, omic))
 }
 
 #' The analysis up to the correlation filter with `ruv`, its input, then the same analysis loaded from an `.rds` alone.
-laterRdsRun <- function(omic, ruv, env = parent.frame(), strip = identity) {
+laterRdsRun <- function(omic, ruv, env = parent.frame(), strip = identity, state = NULL) {
     root <- withr::local_tempdir(.local_envir = env)
     lipid <- identical(omic, "lipidomics")
     prefix <- if (lipid) "lipid" else "metab"
@@ -49,7 +53,7 @@ laterRdsRun <- function(omic, ruv, env = parent.frame(), strip = identity) {
     session_dir <- file.path(root, "session")
     dir.create(session_dir)
     load <- omicGuiConfig(omic)$da$session_load
-    saveRDS(list(omic_type = omic, current_s4_object = object, r6_current_state_name = owner$current_state,
+    saveRDS(list(omic_type = omic, current_s4_object = object, r6_current_state_name = state %||% owner$current_state,
         contrasts_tbl = fixture$workflow$contrasts_tbl, design_matrix = as.data.frame(object@design_matrix),
         config_list = config, assay_names = names(methods::slot(object, binding$data_slot)),
         normalization_complete = TRUE, correlation_filtering_complete = TRUE), file.path(session_dir, load$file))
@@ -63,7 +67,13 @@ laterRdsRun <- function(omic, ruv, env = parent.frame(), strip = identity) {
             publication_graphs_dir = file.path(root, "pub-loaded")), load, replace = TRUE)))
     stopifnot(identical(loaded$status, "success"))
     withr::defer(closeDIAStateAdapter(bus$state_manager), envir = env)
-    list(made = made, owner = bus$state_manager, save = function() laterRdsInput(omic, bus, file.path(root, "loaded")))
+    list(made = made, owner = bus$state_manager, save = function() laterRdsInput(omic, bus, file.path(root, "loaded")),
+        # A Save of the loaded analysis in the project that already holds the analysis's own files.
+        save_over_made = function() laterRdsInput(omic, bus, file.path(root, "made")),
+        made_files = function() {
+            files <- list.files(file.path(root, "made", "integration"), recursive = TRUE, full.names = TRUE)
+            stats::setNames(unname(tools::md5sum(files)), files)
+        })
 }
 
 laterRdsDesign <- function(design) list(ruv_design = design, ruv_grouping_variable = "group",
@@ -104,9 +114,51 @@ for (omic in c("lipidomics", "metabolomics")) local({
         })
         expect_error(run$save(), "does not hold the values before correction")
     })
-    test_that(paste("a session corrected by the approach of earlier versions is refused:", omic), {
-        parameters <- get(paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "DeclarationsRuvParameters"))
+    parameters <- function() get(paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "DeclarationsRuvParameters"))()
+    # What v0.9.0 left on the object: the settings RUV ran with, and no record of the correction.
+    as090 <- function(object) {
+        object@args$ruv_correction_applied <- NULL
+        object@args$ruv_uncorrected_assays <- NULL
+        object
+    }
+    test_that(paste("a session corrected by the approach of earlier versions is refused, and earlier files stay:", omic), {
         run <- laterRdsRun(omic, parameters())
-        expect_error(run$save(), "does not hold the values before correction")
+        before <- run$made_files()
+        expect_true(length(before) > 1L)
+        expect_error(run$save(), "^The files for combining.*: unwanted variation .RUV. was removed")
+        expect_error(run$save_over_made(), "does not hold the values before correction")
+        expect_identical(run$made_files(), before)
+    })
+    test_that(paste("a v0.9.0 session that ran RUV is refused as not recorded:", omic), {
+        seen <- NULL
+        run <- laterRdsRun(omic, parameters(), strip = function(object) {
+            object <- as090(object)
+            seen <<- object@args
+            object
+        })
+        expect_true(all(c("ruv_number_k", "ruv_grouping_variable", "ctrl") %in% names(seen)))
+        expect_null(seen$ruv_correction_applied)
+        expect_gt(length(run$made$views), 1L)
+        expect_error(run$save(), "does not record whether unwanted variation .RUV. was removed")
+        expect_error(run$save_over_made(), "does not hold the values before correction")
+    })
+    test_that(paste("the same session saved before the correlation filter is refused:", omic), {
+        prefix <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+        run <- laterRdsRun(omic, parameters(), strip = as090, state = paste0(prefix, "_ruv_corrected"))
+        expect_error(run$save(), "does not record whether unwanted variation")
+    })
+    test_that(paste("a v0.9.0 session that skipped RUV, or records k 0, is still written:", omic), {
+        for (k in list(NULL, 0L)) {
+            run <- laterRdsRun(omic, laterRdsDesign("none"), strip = function(object) {
+                object <- as090(object)
+                object@args$ruv_number_k <- k
+                object
+            })
+            after <- run$save()
+            expect_null(after$manifest$correction)
+            for (view in names(run$made$views)) {
+                expect_equal(after$views[[view]]$matrix, run$made$views[[view]]$matrix, tolerance = 0, info = view)
+            }
+        }
     })
 })
