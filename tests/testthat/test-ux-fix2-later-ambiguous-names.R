@@ -10,7 +10,7 @@ test_that("groups 0ctl, A, B, groupA, groupB: 'groupB-groupA' is refused under e
   stored <- c("groupB_vs_groupA=groupB-groupA", "ok=groupgroupB-groupgroupA")
   for (formula in c("~ group", "~ 0 + group", "~ -1 + group")) {
     split <- daSplitEstimableDesign(design, formula, stored, names = c("groupB_vs_groupA", "ok"))
-    expect_identical(split$contrasts, if (identical(formula, "~ group")) stored[0L] else stored[2L], info = formula) # nolint
+    expect_identical(split$contrasts, stored[2L], info = formula)
     expect_match(split$not_estimable[[1L]]$reason, "'groupB' is both a group name and the model's name for group B",
       fixed = TRUE, info = formula)
   }
@@ -64,6 +64,6 @@ test_that("transcriptomics: the refused comparison is named before fitting", {
 test_that("the Design page refuses to save such a comparison", {
   design <- .uxan_design(rep(c("A", "B", "groupA"), each = 2))
   table <- function(x) data.frame(contrasts = x, friendly_names = "c", stringsAsFactors = FALSE)
-  expect_match(omicsDesignAmbiguousRefusal(design, "~ group", table("groupB-groupA")), "not saved", fixed = TRUE)
+  expect_match(omicsDesignAmbiguousRefusal(design, "~ 0 + group", table("groupB-groupA")), "not saved", fixed = TRUE)
   expect_null(omicsDesignAmbiguousRefusal(design, "~ 0 + group", table("groupgroupA-groupB")))
 })
