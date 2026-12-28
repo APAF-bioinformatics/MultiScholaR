@@ -178,7 +178,7 @@ module_ci_prot_norm_s4_methods <- function() {
     checkParamsObjectFunctionSimplify = module_ci_prot_norm_param_reader,
     updateParamInObject = module_ci_prot_norm_param_updater,
     cleanDesignMatrix = function(theObject) theObject,
-    resolveProtLimmaNormaliser = function(functionName, envir = parent.frame()) normalizers[[functionName]],
+    resolveProtLimmaNormalizer = function(functionName, envir = parent.frame()) normalizers[[functionName]],
     imputeNipalsMatrix = function(x, ncomp) {
       x[is.na(x)] <- -99
       x

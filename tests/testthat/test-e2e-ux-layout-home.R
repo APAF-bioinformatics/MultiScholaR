@@ -1,0 +1,114 @@
+# Screenshots at 1366 x 768, both themes, of every state of Home, the setup window and the log box, for the owner to
+# look at, with checks in the browser. Runs only when MULTISCHOLAR_SCREENS_DIR names a folder.
+library(testthat)
+
+homeShotDir <- function() Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
+
+test_that("Home: every state, the buttons' reasons, keyboard use and the setup window", {
+    skip_if(!nzchar(homeShotDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
+    skip_if_no_e2e_browser()
+    dir.create(homeShotDir(), showWarnings = FALSE, recursive = TRUE)
+    case_id <- "ux-layout-home"
+    root <- tempfile("home-")
+    dir.create(file.path(root, "earlier", "results"), recursive = TRUE)
+    dir.create(file.path(root, "earlier", "scripts", "proteomics"), recursive = TRUE)
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L,
+        width = 1366L, height = 768L)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+
+    js <- function(code) driver$get_js(code)
+    shoot <- function(name) {
+        # the theme the app starts with is left as it was
+        for (theme in c("light", "dark")) {
+            driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
+            Sys.sleep(1)
+            driver$get_screenshot(file.path(homeShotDir(), paste0(name, "-", theme, ".png")), selector = "viewport")
+        }
+    }
+    off <- function(id) isTRUE(js(sprintf("document.getElementById('%s').disabled", id)))
+    text <- function(selector) as.character(js(sprintf(
+        "(function(){var e=document.querySelector('%s');return e?e.textContent:'';})()", selector)))
+    inView <- function(id) isTRUE(js(sprintf(paste0("(function(){var r=document.getElementById('%s').",
+        "getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=window.innerHeight;})()"), id)))
+    wait <- function(code) e2e_wait_for_js(driver, code, timeout = 60000L)
+
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    wait("document.getElementById('start_analysis').disabled")
+    expect_true(off("use_earlier_project"))
+    expect_match(text("#start_analysis_why"), "Start Analysis is off. Choose at least one omic first.", fixed = TRUE)
+    expect_true(inView("start_analysis"))
+    expect_match(text(".omic-next"), "choose what you want to analyse", fixed = TRUE)
+    shoot("home-1-nothing-chosen")
+
+    # keyboard alone: Enter on a focused tile chooses it
+    driver$run_js(paste0("document.getElementById('proteomics_box').focus();document.getElementById('proteomics_box')",
+        ".dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"))
+    wait("!document.getElementById('start_analysis').disabled")
+    driver$run_js("document.getElementById('lipidomics_box').click();")
+    wait("document.querySelector('.omic-next').textContent.indexOf('press Start Analysis') > -1")
+    wait("document.querySelector('.omic-status').textContent.indexOf('Lipidomics') > -1")
+    expect_false(off("use_earlier_project"))
+    expect_true(inView("start_analysis"))
+    shoot("home-2-ready")
+
+    # the overview shows that it opens and closes, closes, and stays closed
+    expect_identical(js("getComputedStyle(document.querySelector('#home-overview summary')).display"), "list-item")
+    driver$run_js("document.querySelector('#home-overview summary').click();")
+    wait("!document.getElementById('home-overview').open")
+    wait("document.cookie.indexOf('msrOverviewClosed=true') > -1")
+
+    driver$run_js("document.getElementById('start_analysis').click();")
+    wait("!!document.getElementById('experiment_label') && !!document.getElementById('project_dir')")
+    Sys.sleep(1)
+    expect_false(isTRUE(js("!!document.getElementById('browse_earlier_typed')")))
+    shoot("home-3-setup-window")
+    driver$set_inputs(project_dir = file.path(root, "nowhere"), wait_ = FALSE)
+    Sys.sleep(1)
+    driver$run_js("document.getElementById('confirm_setup').click();")
+    wait("document.getElementById('project_dir_problem').textContent.indexOf('does not exist') > -1")
+    shoot("home-4-setup-folder-refused")
+    driver$run_js("document.querySelector('.modal-footer [data-dismiss], .modal-footer [data-bs-dismiss]').click();")
+    wait("!document.getElementById('experiment_label')")
+
+    driver$run_js("document.getElementById('use_earlier_project').click();")
+    wait("!!document.getElementById('browse_earlier_typed')")
+    Sys.sleep(1)
+    expect_false(isTRUE(js("document.getElementById('experiment_label').offsetParent !== null")))
+    expect_false(isTRUE(js("document.getElementById('project_dir').offsetParent !== null")))
+    shoot("home-5-earlier-window")
+    driver$run_js("document.getElementById('confirm_setup').click();")
+    wait("document.getElementById('earlier_project_problem').textContent.indexOf('type or choose') > -1")
+    expect_false(off("confirm_setup"))
+    shoot("home-5b-earlier-empty-refused")
+    driver$set_inputs(browse_earlier_typed = file.path(root, "earlier"), wait_ = FALSE)
+    wait("document.getElementById('experiment_label').value === 'earlier'")
+    wait("document.getElementById('earlier_project_note').textContent.indexOf('found') > -1")
+    shoot("home-6-earlier-found")
+    driver$run_js("document.getElementById('confirm_setup').click();")
+    wait("!!document.getElementById('reuse_project')")
+    Sys.sleep(1)
+    shoot("home-7-project-exists")
+    # Cancel goes back to the window it came from
+    driver$run_js("document.getElementById('cancel_reuse').click();")
+    wait("!!document.getElementById('browse_earlier_typed')")
+    Sys.sleep(1)
+    driver$run_js("document.getElementById('confirm_setup').click();")
+    wait("!!document.getElementById('reuse_project')")
+    Sys.sleep(1)
+    driver$run_js("document.getElementById('reuse_project').click();")
+    wait("!!document.querySelector('#dynamic_menu a[data-value=proteomics_tab]')")
+    Sys.sleep(5)
+    driver$run_js("document.querySelector('.sidebar-menu a[data-value=home]').click(); window.scrollTo(0, 0);")
+    wait("document.querySelector('.omic-status').textContent.indexOf('Project open') > -1")
+    expect_match(text(".omic-where"), "Project earlier", fixed = TRUE)
+    expect_match(text(".omic-next"), "open Proteomics, Lipidomics or Integration in the menu on the left", fixed = TRUE)
+    expect_false(off("start_analysis"))
+    expect_false(isTRUE(js("document.getElementById('start_analysis-slot').classList.contains('omic-main')")))
+    shoot("home-8-project-open")
+
+    driver$run_js("document.getElementById('log-terminal-header').click();")
+    wait("document.getElementById('log_terminal_content').offsetParent !== null")
+    Sys.sleep(1)
+    shoot("home-9-log-open")
+    e2e_assert_no_console_errors(driver)
+})

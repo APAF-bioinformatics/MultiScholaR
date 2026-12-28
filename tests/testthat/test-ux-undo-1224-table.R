@@ -107,7 +107,7 @@ test_that("G1-06: with every step undone, normalisation refuses instead of takin
     norm$normalization_input_reference <- undo1224Head(fixture)
     fixture$manager$state_history <- list("initial")
     fixture$manager$current_state <- "initial"
-    expect_error(withDIAStateScope(fixture$manager, function() diaNormalisationSource(fixture$manager, norm)),
+    expect_error(withDIAStateScope(fixture$manager, function() diaNormalizationSource(fixture$manager, norm)),
         "There is no table to normalise yet")
 })
 

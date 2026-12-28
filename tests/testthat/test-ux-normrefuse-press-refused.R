@@ -408,7 +408,7 @@ test_that("double press: proteomics Run Normalisation and session export, and th
     register <- function(event, code, ...) handlers[[deparse(substitute(event))]] <<- function() code
     registerProtNormServerObservers(input = list(), output = list(), session = NULL, selectedTab = NULL,
         workflowData = bus(), normData = flags(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
-        observeEventFn = register, observeFn = function(...) NULL, runNormalisationWorkflowFn = touch,
+        observeEventFn = register, observeFn = function(...) NULL, runNormalizationWorkflowFn = touch,
         runExportObserverFn = touch, renderUIFn = function(...) NULL)
     second(pressed(handlers[["input$run_normalization"]](), "normalization-ruv"))
     refused(pressed(handlers[["input$export_filtered_session"]]()))

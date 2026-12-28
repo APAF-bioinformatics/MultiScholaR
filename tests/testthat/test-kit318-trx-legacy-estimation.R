@@ -35,12 +35,12 @@ kit318Inputs <- function(owner) trxAssayInputs(readTrxWorkflowState(owner, getWo
 
 kit318W <- function(x, k) as.matrix(x$design[, paste0("W_", seq_len(k)), drop = FALSE])
 
-# The RUVSeq vignette's route, written here and not through the package's own helper (F11): betweenLaneNormalisation with
+# The RUVSeq vignette's route, written here and not through the package's own helper (F11): betweenLaneNormalization with
 # the vignette's defaults (round = TRUE, offset = FALSE), then RUVs with the groups as replicate sets.
 kit318Vignette <- function(counts, design, controls, k) {
     design <- design[, !startsWith(names(design), "W_"), drop = FALSE]
     set <- EDASeq::newSeqExpressionSet(counts = as.matrix(round(counts)), phenoData = data.frame(design, row.names = design$Run))
-    set <- EDASeq::betweenLaneNormalisation(set, which = "upper")
+    set <- EDASeq::betweenLaneNormalization(set, which = "upper")
     set <- withr::with_package("BiocGenerics", RUVSeq::RUVs(set, cIdx = controls, k = k, scIdx = RUVSeq::makeGroups(design$group)))
     as.matrix(Biobase::pData(set)[, paste0("W_", seq_len(k)), drop = FALSE])
 }

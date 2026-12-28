@@ -93,7 +93,7 @@ loadSelectedFunctions(
     "generateMetabNormPreNormalisationQc",
     "runMetabNormCompositeQcFigureStep",
     "runMetabNormCompositeQcRefreshShell",
-    "runMetabNormNormalisationPipelineShell",
+    "runMetabNormNormalizationPipelineShell",
     "runMetabNormNormalisationObserverShell",
     "runMetabNormExportSessionObserverShell",
     "runMetabNormResetNormalisationObserverShell",
@@ -1153,7 +1153,7 @@ test_that("metabolomics normalization module auto pre-normalisation QC observer 
         )
         expr
       },
-      generatePreNormalisationQcFn = function(
+      generatePreNormalizationQcFn = function(
         workflowData,
         experimentPaths,
         normData,
@@ -1249,7 +1249,7 @@ test_that("metabolomics normalization module auto pre-normalisation QC observer 
         capture$with_progress <- TRUE
         invisible(NULL)
       },
-      generatePreNormalisationQcFn = function(...) {
+      generatePreNormalizationQcFn = function(...) {
         capture$generate <- TRUE
         invisible(NULL)
       },
@@ -4649,7 +4649,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
   composite_qc_state <- list(qcDir = "/tmp/metab-qc", compositeSaved = TRUE)
 
   visible <- withVisible(
-    runMetabNormNormalisationPipelineShell(
+    runMetabNormNormalizationPipelineShell(
       workflowData = workflow_data,
       inputValues = input_values,
       experimentPaths = experiment_paths,
@@ -4867,7 +4867,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
   capture$pre_called <- FALSE
 
   expect_error(
-    runMetabNormNormalisationPipelineShell(
+    runMetabNormNormalizationPipelineShell(
       workflowData = list(
         state_manager = list(
           getState = function() NULL

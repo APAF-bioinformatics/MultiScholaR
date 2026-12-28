@@ -417,8 +417,8 @@ test_that("T5.1 classic proteomics, groups_all_features: D6 holds the design's c
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
         ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL)
     run <- k327Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, start, parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run
     }))
@@ -984,8 +984,8 @@ k327ClassicRun <- function(parameters, technical = TRUE, env = parent.frame()) {
     manager$saveState("protein_replicate_filtered", object, list(), "source")
     start <- getWorkflowStateReference(manager)
     run <- k327Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, start, parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run
     }))

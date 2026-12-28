@@ -43,6 +43,7 @@ keepStartedOmics <- function(requested, started) {
 overwriteChoiceText <- function(omics = character()) {
   paste(
     "Use Existing Project keeps the files that are there. Your earlier steps do not open by themselves.",
+    "A new import and the later steps replace files of the same name; you are asked before the import.",
     "Overwrite Project deletes the", overwriteOmicsPhrase(omics), "folders inside results, results_summary and scripts",
     "(the scripts folder holds saved sessions and designs) and starts again. Other files are kept."
   )
@@ -108,6 +109,95 @@ projectOpenHomeText <- function(label, folder) {
     "Open project: ", label, ", in ", folder, ". Tick another omic to add it to this project. To work on another ",
     "project, press Start Analysis."
   )
+}
+
+#' The steps of each omic's analysis as the overview writes them, read from the tab configuration that draws the pages.
+#' Omics with the same steps share a line.
+#' @noRd
+homeOverviewSteps <- function(omics = c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+  steps <- vapply(omics, function(omic) {
+    keys <- vapply(omicPageTabs(omic), `[[`, character(1), "status_key")
+    words <- keys
+    words[keys %in% c("differential_expression", "differential_analysis")] <- "differential"
+    paste0(omicPageNames(omic)[words], ifelse(keys %in% omicPageOptional(omic), " (optional)", ""), collapse = ", ")
+  }, character(1))
+  named <- split(tools::toTitleCase(omics), factor(steps, levels = unique(steps)))
+  paste0(vapply(named, paste, character(1), collapse = " and "), ": ", names(named), ".")
+}
+
+#' The first-visit overview on Home: what the app does, what to have ready and which steps follow. It can be closed, and
+#' stays closed (a cookie, because the desktop app's address changes at each start). DRAFT wording.
+#' @noRd
+homeOverviewUi <- function() {
+  shiny::tagList(
+    # Bootstrap takes the triangle off a summary, so that nothing shows it opens and closes.
+    shiny::tags$style("#home-overview > summary { display: list-item; cursor: pointer; font-weight: 700; }"),
+    shiny::tags$details(id = "home-overview", open = NA,
+      shiny::tags$summary("How an analysis goes"),
+      shiny::tags$ul(
+        shiny::tags$li(paste("MultiScholaR takes your results table through quality control and normalisation,",
+          "compares your groups and makes a report.")),
+        shiny::tags$li(paste("Have ready: your results file (each tile below says which; for proteomics also the FASTA",
+          "file) and a list of which sample belongs to which group.")),
+        shiny::tags$li("The steps:", shiny::tags$ul(lapply(homeOverviewSteps(), shiny::tags$li)))
+      )
+    ),
+    shiny::tags$script(shiny::HTML("
+      (function() {
+        var overview = document.getElementById('home-overview');
+        if (/(?:^|; )msrOverviewClosed=true/.test(document.cookie)) overview.removeAttribute('open');
+        overview.addEventListener('toggle', function() {
+          document.cookie = 'msrOverviewClosed=' + !overview.open + '; max-age=31536000; path=/; SameSite=Strict';
+        });
+      })();
+    "))
+  )
+}
+
+#' The top of Home: heading, where line and next line, the action bar with both ways to start, and the overview.
+#' @noRd
+homeTopUi <- function() {
+  shiny::fluidRow(shiny::column(12,
+    shiny::h2("Welcome to MultiScholaR Interactive Workflow"),
+    shiny::p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
+    shiny::uiOutput("home_next"),
+    omicActionBarUi(identity,
+      main = testid(shiny::actionButton("start_analysis", "Start Analysis", class = "btn-primary",
+        icon = shiny::icon("play")), "btn-start-analysis"),
+      others = list(testid(shiny::actionButton("use_earlier_project", "Use the folder of an earlier project",
+        icon = shiny::icon("folder-open")), "btn-use-earlier-project")),
+      bar = "home", slots = TRUE),
+    shiny::uiOutput("home_project"),
+    homeOverviewUi()
+  ))
+}
+
+#' What Home's where line, next line and action bar say. DRAFT wording.
+#' @param selected The omics ticked on the tiles.
+#' @param initialized The omics whose pages are open.
+#' @param reopened Whether the project was opened from an earlier folder.
+#' @param problem NULL, or `list(status, next_step)` of something that was not done.
+#' @return `list(state, word, status, next_step)`; `state` is one of `omicBarStatusUi()`.
+#' @noRd
+homePageState <- function(selected, initialized, reopened = FALSE, problem = NULL) {
+  if (!is.null(problem)) {
+    return(list(state = "refused", word = NULL, status = problem$status, next_step = problem$next_step))
+  }
+  named <- function(omics) tools::toTitleCase(as.character(omics))
+  if (length(initialized) > 0L) {
+    omics <- named(initialized)
+    several <- length(omics) > 1L
+    listed <- if (several) paste(paste(utils::head(omics, -1L), collapse = ", "), "or", utils::tail(omics, 1L)) else omics
+    return(list(state = "done", word = "Project open", status = NULL, next_step = paste0(
+      "Next: open ", listed, " in the menu on the left.",
+      if (isTRUE(reopened)) " Your earlier steps do not open by themselves; each page says how to go on." else "")))
+  }
+  if (length(selected) == 0L) {
+    return(list(state = "not_ready", word = NULL, status = NULL,
+      next_step = "Next: choose what you want to analyse. You can choose more than one."))
+  }
+  list(state = "ready", word = NULL, status = paste0("Chosen: ", paste(named(selected), collapse = ", "), "."),
+    next_step = "Next: press Start Analysis. You will then name the analysis and choose a folder.")
 }
 
 #' G3-31. `setupDirectories()` reports a folder it could not make only as a warning, so each results folder is looked
@@ -222,7 +312,9 @@ reopenedProjectText <- function(omic, paths) {
   paste0(
     first, " No exported session was found in this project. Import your data to start again; a saved design can be ",
     "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
-    "the formula on the analysis tab. Earlier result files are kept in ", paths$results_dir, "."
+    "the formula on the ", if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
+    " tab. Earlier result files are in ", paths$results_dir,
+    ". A new import and the later steps replace files of the same name; you are asked before the import."
   )
 }
 
@@ -230,103 +322,118 @@ reopenedProjectText <- function(omic, paths) {
 #' @noRd
 setupCleanPath <- function(path) sub("^([\"'])(.*)\\1$", "\\2", trimws(as.character(path)))
 
-#' The Experiment Setup window.
+#' The setup window. For a new analysis it asks for the label and the folder; for an earlier project only for that
+#' project's folder, from which the (hidden) label and folder boxes are filled.
 #' @param label,project_dir The values the two boxes start with.
+#' @param earlier Whether the window opens an earlier project.
+#' @param earlier_path The value the earlier project's box starts with.
 #' @noRd
-setupModalUi <- function(label, project_dir) {
-  shiny::modalDialog(
-    title = "Experiment Setup",
-    size = "m",
-    shiny::fluidRow(
-      shiny::column(
-        12,
-        testid(
-          shiny::textInput("experiment_label",
-            "Experiment Label:",
-            value = label,
-            placeholder = "e.g., workshop_data",
-            width = "100%"
-          ),
-          "input-experiment-label"
+setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "") {
+  system_chooser <- requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()
+  label_box <- testid(
+    shiny::textInput("experiment_label",
+      "Experiment Label:",
+      value = label,
+      placeholder = "e.g., workshop_data",
+      width = "100%"
+    ),
+    "input-experiment-label"
+  )
+  folder_row <- shiny::fluidRow(
+    shiny::column(
+      9,
+      testid(
+        shiny::textInput("project_dir",
+          "Save the project in this folder:",
+          value = project_dir,
+          placeholder = "Enter directory path",
+          width = "100%"
         ),
-        shiny::uiOutput("experiment_label_problem"),
-        shiny::br(),
-        shiny::h4("Project Output Directory"),
-        shiny::p("Select where to create the project directories:"),
-        shiny::fluidRow(
-          shiny::column(
-            9,
-            testid(
-              shiny::textInput("project_dir",
-                "Save the project in this folder:",
-                value = project_dir,
-                placeholder = "Enter directory path",
-                width = "100%"
-              ),
-              "input-project-dir"
-            )
-          ),
-          shiny::column(
-            3,
-            if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-              # KIT-339 (T11): `shinyDirButton` returns a tag list, so the id went on as visible text; it goes on a wrapper.
-              testid(
-                shiny::tags$div(
-                  shinyFiles::shinyDirButton("browse_dir",
-                    "Browse...",
-                    "Select Project Output Directory",
-                    icon = shiny::icon("folder-open"),
-                    style = "width: 100%; margin-top: 25px;"
-                  )
-                ),
-                "btn-browse-dir"
-              )
-            } else {
-              testid(
-                shiny::actionButton("browse_dir_fallback",
-                  "Browse...",
-                  icon = shiny::icon("folder-open"),
-                  width = "100%",
-                  style = "margin-top: 25px;"
-                ),
-                "btn-browse-dir"
-              )
-            }
-          )
-        ),
-        shiny::uiOutput("project_dir_problem"),
-        shiny::textOutput("project_path_preview"),
-        # KIT-381 (DRAFT)
-        shiny::p(
-          id = "new_folder_help",
-          "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
-        ),
-        # G6-11 (DRAFT)
-        shiny::p(
-          "Choose a folder on this computer's own disk. USB drives, network folders and synchronised folders (OneDrive, Dropbox) can make steps fail."
-        ),
-        shiny::h4("Use the folder of an earlier project"),
-        shiny::fluidRow(
-          shiny::column(
-            9,
-            testid(
-              shiny::textInput("browse_earlier_typed", "Folder of the earlier project:",
-                placeholder = "Leave empty for a new project", width = "100%"),
-              "input-earlier-project"
-            )
-          ),
-          shiny::column(
-            3,
-            if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-              shiny::tags$div(shinyFiles::shinyDirButton("browse_earlier", "Browse...",
-                "Choose the folder of the earlier project", icon = shiny::icon("folder-open"),
-                style = "width: 100%; margin-top: 25px;"))
-            }
-          )
-        ),
-        shiny::uiOutput("earlier_project_note")
+        "input-project-dir"
       )
     ),
+    shiny::column(
+      3,
+      if (system_chooser) {
+        # KIT-339 (T11): `shinyDirButton` returns a tag list, so the id went on as visible text; it goes on a wrapper.
+        testid(
+          shiny::tags$div(
+            shinyFiles::shinyDirButton("browse_dir",
+              "Browse...",
+              "Choose the folder for the project",
+              icon = shiny::icon("folder-open"),
+              style = "width: 100%; margin-top: 25px;"
+            )
+          ),
+          "btn-browse-dir"
+        )
+      } else {
+        testid(
+          shiny::actionButton("browse_dir_fallback",
+            "Browse...",
+            icon = shiny::icon("folder-open"),
+            width = "100%",
+            style = "margin-top: 25px;"
+          ),
+          "btn-browse-dir"
+        )
+      }
+    )
+  )
+  # G6-11 (DRAFT)
+  disk_advice <- shiny::p(
+    "Choose a folder on this computer's own disk. USB drives, network folders and synchronised folders (OneDrive, Dropbox) can make steps fail."
+  )
+  body <- if (earlier) {
+    shiny::tagList(
+      shiny::fluidRow(
+        shiny::column(
+          9,
+          testid(
+            shiny::textInput("browse_earlier_typed", "Folder of the earlier project:", value = earlier_path,
+              width = "100%"),
+            "input-earlier-project"
+          )
+        ),
+        shiny::column(
+          3,
+          if (system_chooser) {
+            shiny::tags$div(shinyFiles::shinyDirButton("browse_earlier", "Browse...",
+              "Choose the folder of the earlier project", icon = shiny::icon("folder-open"),
+              style = "width: 100%; margin-top: 25px;"))
+          }
+        )
+      ),
+      shiny::uiOutput("earlier_project_note"),
+      shiny::uiOutput("earlier_project_problem"),
+      # Filled from the folder above; the label and folder are not asked a second time.
+      shinyjs::hidden(shiny::div(label_box, folder_row)),
+      shiny::uiOutput("project_dir_problem"),
+      shiny::textOutput("project_path_preview"),
+      disk_advice
+    )
+  } else {
+    shiny::tagList(
+      label_box,
+      shiny::uiOutput("experiment_label_problem"),
+      # DRAFT
+      shiny::p("Used as the name of the project folder and in file names. Letters, numbers, - and _ are safest."),
+      shiny::h4("Choose the folder for the project"),
+      folder_row,
+      shiny::uiOutput("project_dir_problem"),
+      shiny::textOutput("project_path_preview"),
+      # KIT-381 (DRAFT)
+      shiny::p(
+        id = "new_folder_help",
+        "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
+      ),
+      disk_advice
+    )
+  }
+  shiny::modalDialog(
+    title = if (earlier) "Use the folder of an earlier project" else "Experiment Setup",
+    size = "m",
+    shiny::fluidRow(shiny::column(12, body)),
     footer = shiny::tagList(
       shiny::modalButton("Cancel"),
       # KIT-373: the browser disables the button at the click, so a second click cannot be queued behind the first
@@ -672,7 +779,8 @@ app_server <- function(input, output, session) {
   # Render log content
   output$log_terminal_content <- shiny::renderText({
     if (exists("log_messages")) {
-      log_messages()
+      messages <- log_messages()
+      if (any(nzchar(messages))) messages else "No activity yet."
     } else {
       "Log messages not available"
     }
@@ -742,11 +850,33 @@ app_server <- function(input, output, session) {
 
   # Start Analysis, and "Use the folder of an earlier project": both open the setup window, or, with a project open,
   # the question about starting another one.
+  # What Home could not do; it stands in Home's bar until the next try.
+  home_problem <- reactiveVal(NULL)
+  # Whether the setup window that is up asks for an earlier project, and what its Continue found missing.
+  setup_earlier <- FALSE
+  earlier_problem <- reactiveVal(NULL)
+  output$earlier_project_problem <- shiny::renderUI({
+    shiny::req(earlier_problem())
+    shiny::div(class = "alert alert-danger", role = "alert", earlier_problem())
+  })
+  # The label and folder boxes are not shown there, so the press says here what is missing. DRAFT wording.
+  observeEvent(input$confirm_setup, {
+    typed <- input$browse_earlier_typed %||% ""
+    if (setup_earlier && is.null(earlierProjectParts(typed))) {
+      earlier_problem(if (nzchar(setupCleanPath(typed))) {
+        "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
+      } else {
+        "Continue did nothing: type or choose the folder of the earlier project."
+      })
+      enableSetupContinue()
+    }
+  })
   openProjectSetup <- function(label, earlier = FALSE) {
     open <- length(values$initialized_omics) > 0L
+    # The buttons are off in this state; the press is still checked.
     if (!open && length(values$selected_omics) == 0) {
       showNotification(
-        "Please select at least one omics type to analyse",
+        "Choose at least one omic first.",
         type = "warning"
       )
       return()
@@ -758,8 +888,11 @@ app_server <- function(input, output, session) {
     }
     # The notice of a folder that could not be made has said to start again: it goes when that is done.
     removeNotification("setup_folders_failed")
+    home_problem(NULL)
     clearFolderProblem()
-    showModal(setupModalUi(label, setupDefaultProjectDir()))
+    setup_earlier <<- earlier
+    earlier_problem(NULL)
+    showModal(setupModalUi(label, setupDefaultProjectDir(), earlier = earlier))
   }
   observeEvent(input$start_analysis, openProjectSetup(paste0("analysis_", format(Sys.Date(), "%Y%m%d"))))
   observeEvent(input$use_earlier_project, openProjectSetup("", earlier = TRUE))
@@ -779,6 +912,30 @@ app_server <- function(input, output, session) {
     removeModal()
     if (closed) reloadForNewProject(session)
   })
+
+  # Home: the two buttons say why they are off, and the where line, next line and bar follow the state.
+  registerOmicAction(session, "start_analysis", function() {
+    if (length(values$initialized_omics) == 0L && length(values$selected_omics) == 0L) "Choose at least one omic first."
+  }, "Start Analysis", output)
+  registerOmicAction(session, "use_earlier_project", function() {
+    if (length(values$initialized_omics) == 0L && length(values$selected_omics) == 0L) {
+      "Choose the omics of that project first."
+    }
+  }, "Use the folder of an earlier project", output)
+  home_state <- reactive(homePageState(values$selected_omics, values$initialized_omics, values$reopened, home_problem()))
+  output$home_next <- shiny::renderUI({
+    next_step <- list(text = home_state()$next_step)
+    if (length(values$initialized_omics) == 0L) return(omicNextLineUi(identity, next_step))
+    omicPageFrameUi(identity, list(omic = paste("Project", values$experiment_label), experiment = "",
+      folder = values$project_base_dir), next_step)
+  })
+  output$home_status <- shiny::renderUI({
+    state <- home_state()
+    omicBarStatusUi(state$state, state$status, state$word)
+  })
+  # With a project open the next thing to do is in the menu, so no button of the bar is filled.
+  observe(shinyjs::toggleClass("start_analysis-slot", "omic-main", condition = length(values$initialized_omics) == 0L))
+  observeEvent(input$selected_omics, home_problem(NULL), ignoreNULL = FALSE, priority = 10)
 
   # G4-05: with a project open, Home names it.
   output$home_project <- shiny::renderUI({
@@ -822,20 +979,27 @@ app_server <- function(input, output, session) {
 
   # G4-05: the folder of an earlier project fills in its label and the folder that holds it.
   output$earlier_project_note <- shiny::renderUI({
-    shiny::req(nzchar(input$browse_earlier_typed %||% ""))
+    # DRAFT
+    if (!nzchar(input$browse_earlier_typed %||% "")) {
+      return(shiny::p("Type or choose the project's own folder, the one that holds results and scripts."))
+    }
     parts <- earlierProjectParts(input$browse_earlier_typed)
     shiny::p(if (is.null(parts)) {
       "No MultiScholaR project was found in this folder. Choose the folder that holds results and scripts."
     } else {
-      paste0("Project ", parts$label, " found. Its label and folder are filled in above. Press Continue, then ",
-        "Use Existing Project.")
+      paste0("Project ", parts$label, " found. Press Continue, then Use Existing Project. Your earlier steps do not ",
+        "open by themselves.")
     })
   })
   observeEvent(input$browse_earlier_typed, {
+    earlier_problem(NULL)
     parts <- earlierProjectParts(input$browse_earlier_typed)
     if (!is.null(parts)) {
       updateTextInput(session, "experiment_label", value = parts$label)
       updateTextInput(session, "project_dir", value = parts$dir)
+    } else {
+      # The boxes are not shown here: Continue must not open the project of an earlier entry.
+      updateTextInput(session, "experiment_label", value = "")
     }
   })
 
@@ -1033,7 +1197,8 @@ app_server <- function(input, output, session) {
 
   # G4-06: Cancel in "Project Already Exists" goes back to the setup window with what was typed.
   observeEvent(input$cancel_reuse, {
-    showModal(setupModalUi(values$experiment_label, dirname(values$project_base_dir)))
+    showModal(setupModalUi(values$experiment_label, dirname(values$project_base_dir), earlier = setup_earlier,
+      earlier_path = if (setup_earlier) values$project_base_dir else ""))
   })
 
   # Observer for "Use Existing"
@@ -1130,6 +1295,7 @@ app_server <- function(input, output, session) {
         # G1-35: only a project opened with nothing running is "reopened"; a running analysis has its steps.
         if (length(values$initialized_omics) == 0L) values$reopened <- identical(action, "reuse_existing")
 
+        home_problem(NULL)
         logSetupTiming("setupDirectories finished")
         logger::log_info(paste("Project setup complete. Action:", action))
 
@@ -1140,6 +1306,9 @@ app_server <- function(input, output, session) {
         logger::log_error(paste("Failed to set up project directories:", e$message))
         removeSetupInProgressNotice()
         # The setup window is closed by now, so this one is a notice.
+        home_problem(list(status = paste0("The project folders could not be created in ", experiment_dir, "."),
+          next_step = paste("Next: check that you may write there and that the disk is not full, then press Start",
+            "Analysis again.")))
         showNotification(paste0("The project folders could not be created in ", experiment_dir,
           ". Check that you may write there and that the disk is not full, then press Start Analysis again."),
           type = "error", duration = NULL, id = "setup_folders_failed")
@@ -1345,6 +1514,10 @@ app_server <- function(input, output, session) {
           error = function(e) {
             logger::log_error(paste("Failed to set up project directories for new omics:", conditionMessage(e)))
             removeSetupInProgressNotice()
+            home_problem(list(
+              status = paste0("The project folders could not be set up for ", paste(new_omics, collapse = ", "), "."),
+              next_step = paste("Next: check that the project folder exists and can be written to, then untick and tick",
+                "the analysis again.")))
             # KIT-414 (DRAFT): the owner sets the final wording.
             showNotification(
               sprintf(
