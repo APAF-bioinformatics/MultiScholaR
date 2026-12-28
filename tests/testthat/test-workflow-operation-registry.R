@@ -8,8 +8,8 @@ test_that("the registry carries the built-in operations with every fact the exec
         "lipid_qc_figures", "lipid_qc_finalize", "lipid_reset", "lipid_ruv", "lipid_ruv_diagnostics", "lipid_sample_removal", "lipid_session_export", "lipid_volcano_page", "metab_between_sample_normalisation", "metab_composite_figure", "metab_da_contrast", "metab_da_output", "metab_da_publication", "metab_da_tab_results", "metab_duplicate_resolution", "metab_filter_preview", "metab_filtering_metrics", "metab_final_pca", "metab_integration_export", "metab_intensity_filter",
         "metab_itsd_normalisation", "metab_log2", "metab_norm_complete", "metab_pearson_pairs", "metab_pearson_selection",
         "metab_qc_figures", "metab_qc_finalize", "metab_reset", "metab_ruv", "metab_ruv_diagnostics", "metab_sample_removal", "metab_session_export", "metab_volcano_page", "minimum_peptides_per_sample",
-        "normalization-qc-figures", "normalization_filter_preview", # KIT-122: the proteomics normalisation tab's QC figures as a worker product
-        "normalization-ruv", "normalization-ruv-diagnostics", "pearson-pairs", "pearson-selection",
+        "normalization-qc-figures", # KIT-122: the proteomics normalisation tab's QC figures as a worker product
+        "normalization-ruv", "normalization-ruv-diagnostics", "normalization_filter_preview", "pearson-pairs", "pearson-selection",
         "pearson-skip", # KIT-248 (VAL-238 (ii), by file): the correlation Skip's in-process step
         "peptide_accession_cleanup", "peptide_imputation",
         "peptide_intensity_filter", "peptide_log2_matrix", "peptide_protein_evidence_filter", "peptide_qvalue_filter",
