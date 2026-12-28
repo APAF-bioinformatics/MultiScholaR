@@ -256,6 +256,12 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
                 "(Copy to Publication Directory)."), type = "warning")
         }
+        # A copy stopped by older files: its reason names a dialog, so the dialog is opened again (its button copies).
+        if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
+            refused <- tryCatch(assertWorkflowSummaryDaCurrent(workflowData, omicType, projectDirs[[omicType]],
+                files = TRUE), error = function(e) e)
+            if (inherits(refused, "error")) omicSummaryOfferSetAside(session, copied, refused$unmade, "copy")
+        }
         shiny::req(input$experiment_label)
         shiny::req(values$files_copied)
         omicSummaryReportPress(input, output, session, values, projectDirs, omicType, workflowData, config)

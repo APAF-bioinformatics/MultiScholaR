@@ -175,6 +175,11 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
         if (length(unmade)) {
             offered <- identical(workflowDaResultStatus(manager), "current")
+            # without a current analysis there is nothing to offer yet: the advice leads to the dialog
+            if (!offered && usesWorkflowReferenceStates(manager)) {
+                texts$summary_da_files_unmade <- texts$summary_da_files_rerun
+                texts$summary_da_file_unmade <- texts$summary_da_file_rerun
+            }
             # where the dialog offers the move, the notice does not ask for the files to be removed by hand
             if (offered) {
                 texts$summary_da_files_unmade <- texts$summary_da_files_offered
@@ -723,7 +728,7 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
 #' @noRd
 WORKFLOW_ALL_PAIRS_MARK <- "every pair of groups (the design was saved without comparisons)"
 
-#' The comparisons of the current proteomics differential analysis, as it was run; marked when the run generated every
+#' The comparisons of the current differential analysis (every omic), as it was run; marked when the run generated every
 #' pair because the design held none. An analysis that does not record that is written without the mark.
 #' @return A data frame (`contrasts`, `friendly_names`, `chosen_by` when generated), or NULL without an analysis.
 #' @noRd
@@ -805,9 +810,10 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         # After an analysis the table is what it compared, whatever the design holds now; before one, a design saved
         # without comparisons has no table.
-        proteomics <- identical(omicType, "proteomics") && usesWorkflowReferenceStates(workflowData$state_manager)
-        if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
-        noComparisons <- proteomics && !NROW(contrastsTbl)
+        owned <- usesWorkflowReferenceStates(workflowData$state_manager)
+        proteomics <- identical(omicType, "proteomics") && owned
+        if (owned) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
+        noComparisons <- owned && !NROW(contrastsTbl)
         if (identical(omicType, "proteomics")) {
             behind <- protSummaryEnsureSessionFile(workflowData, paths$source_dir)
             if (!is.null(behind)) notify(behind, "warning", NULL)
