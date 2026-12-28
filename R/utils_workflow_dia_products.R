@@ -2869,6 +2869,8 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
 computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
+    # What an Apply that failed left pending is not part of this one, or the record lists its sample pairs again.
+    clearDIAStepProvenance(manager)
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
     diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
     before_selection()

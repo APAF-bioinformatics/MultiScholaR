@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics: after a correlation filter that failed, the next successful one is recorded with its own sample pairs only (they were listed twice).
 * Proteomics DIA with limpa: a normalisation run without RUV left the RUV covariates files of the earlier run (design, adjusted matrix, factor-number table and its figure) in the protein_qc folder. A new normalisation now removes them.
 * DRAFT WORDING FOR THE OWNER. Normalization page: "Apply Correlation Filter" and "Skip" pressed before the normalisation did nothing and said nothing (lipidomics, metabolomics, RNA-seq), or answered in internal words (proteomics). Each now says to run the normalisation first and that nothing was changed.
 * Proteomics DIA: a peptide checkpoint that could not be opened because the load could not be recorded no longer empties the summaries of the analysis that stays open.
