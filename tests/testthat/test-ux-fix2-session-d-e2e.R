@@ -263,7 +263,7 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
       e2e_click_da_load_session(second, omic)
       until <- Sys.time() + 600
       said <- ""
-      while (!grepl("Next: press 'Run differential abundance'", said, fixed = TRUE) && Sys.time() < until) {
+      while (!grepl("Next: (press 'Run differential abundance'|open 'Summary and report')", said) && Sys.time() < until) {
         Sys.sleep(1)
         for (confirm in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
           "var b=document.getElementById(%s); if (b) b.click(); true",

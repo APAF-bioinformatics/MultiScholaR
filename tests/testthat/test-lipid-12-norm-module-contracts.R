@@ -1679,7 +1679,7 @@ test_that("buildLipidNormRuvQcUiRenderer keeps the RUV QC UI render contract sta
                                                 list(type = "h6", label = "Optimisation Summary"),
                                                 list(type = "verbatimTextOutput", id = "norm-ruv_summary_positive_mode"),
                                                 list(type = "br"),
-                                                list(type = "h6", label = "abundance results"),
+                                                list(type = "h6", label = "Results Table"),
                                                 list(type = "dataTableOutput", id = "norm-ruv_table_positive_mode")
                                             )
                                         )
@@ -1736,7 +1736,7 @@ test_that("buildLipidNormRuvQcUiRenderer keeps the RUV QC UI render contract sta
                                                 list(type = "h6", label = "Optimisation Summary"),
                                                 list(type = "verbatimTextOutput", id = "norm-ruv_summary_negative_mode"),
                                                 list(type = "br"),
-                                                list(type = "h6", label = "abundance results"),
+                                                list(type = "h6", label = "Results Table"),
                                                 list(type = "dataTableOutput", id = "norm-ruv_table_negative_mode")
                                             )
                                         )
@@ -2380,7 +2380,7 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
     expect_identical(log_messages, c(
         "Starting normalisation pipeline...",
         "Post-filtering state captured",
-        "Pre-normalisation QC plots generated",
+        "Pre-normalization QC plots generated",
         "ITSD normalisation skipped",
         "Applying log2 transformation (offset: 1 )",
         "Log2 transformation complete",
@@ -2542,8 +2542,8 @@ test_that("handleLipidNormSelectedTabPreNormalisationTrigger keeps the auto-trig
         value = 0.5
     )))
     expect_identical(info_messages, c(
-        "Normalisation tab selected - checking if pre-QC needed",
-        "Auto-triggering pre-normalisation QC plots"
+        "Normalization tab selected - checking if pre-QC needed",
+        "Auto-triggering pre-normalization QC plots"
     ))
     expect_setequal(
         names(helper_call),
