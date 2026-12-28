@@ -639,6 +639,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         # This run replaces what a loaded `.rds` recorded of its own.
         if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
+        # the filter's summary and list look again at the table in use
+        normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         addLog("Normalization pipeline complete!")
@@ -831,7 +833,10 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     run$handler(run, config$binding$binding, workflowData$state_manager, settings, normData, workflowData$config_list,
         experimentPaths, addLog, notify = function(...) shiny::showNotification(...), setStatus = function(tab, value) {
             omicNormStatusSetter(workflowData)(tab, value)
-            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, at_press$status)
+            if (identical(value, "complete")) {
+                normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
+                settleNormReplacedSteps(workflowData, at_press$status)
+            }
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
@@ -932,12 +937,25 @@ omicNormCorrelationRemoval <- function(binding, manager, before, after) {
         new <- readWorkflowOmicsMetadata(binding, manager, after)
         if (is.null(old) || is.null(new)) return(NULL)
         sample <- old$slots$sample_id %||% "Run"
-        was <- old$slots$args$correlation_exclusions$not_tested
-        now <- new$slots$args$correlation_exclusions$not_tested
-        blanked <- Filter(length, stats::setNames(lapply(names(now), function(assay) setdiff(now[[assay]], was[[assay]])),
-            names(now)))
-        omicsCorrelationRemoval(old$design_matrix, sample, old$slots$group_id %||% "group",
-            setdiff(as.character(old$design_matrix[[sample]]), as.character(new$design_matrix[[sample]])), blanked)
+        group <- old$slots$group_id %||% "group"
+        removed <- setdiff(as.character(old$design_matrix[[sample]]), as.character(new$design_matrix[[sample]]))
+        removal <- omicsCorrelationRemoval(old$design_matrix, sample, group, removed)
+        # Per assay, the groups that had a value there before and have none now, while the design keeps samples of them:
+        # by samples set missing, or by samples removed when the others had no value there already. Read from the values.
+        if (group %in% names(old$design_matrix)) {
+            valued <- function(reference) {
+                assays <- methods::slot(readWorkflowOmicsState(binding, manager, reference), binding$data_slot)
+                groups <- as.character(old$design_matrix[[group]])
+                ids <- as.character(old$design_matrix[[sample]])
+                lapply(assays, function(assay) unique(groups[ids %in% Filter(function(id) any(is.finite(assay[[id]])),
+                    intersect(ids, names(assay))) & !is.na(groups)]))
+            }
+            had <- valued(before)
+            has <- valued(after)
+            removal$blanked <- Filter(length, stats::setNames(lapply(names(had), function(assay)
+                setdiff(had[[assay]], c(has[[assay]], removal$lost))), names(had)))
+        }
+        removal
     }, error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The removed samples could not be listed:", conditionMessage(error))))
         NULL
@@ -953,6 +971,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     threshold <- input$min_pearson_correlation_threshold
+    threshold_before <- shiny::isolate(normData$ruv_run_inputs$min_pearson_correlation_threshold)
     normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
     shiny::showNotification("Applying correlation filter...", id = "corr_working", duration = NULL)
@@ -967,9 +986,11 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         pressed$snapshot <- manager$.context$snapshot
     }
     undo <- function(error) {
+        normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
         if (!isTRUE(pressed$cut)) return(invisible(NULL))
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
+            normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold_before
         } else clearOmicNormCorrelation(normData)
         settleNormFailedSteps(workflowData, at_press, "correlation")
     }

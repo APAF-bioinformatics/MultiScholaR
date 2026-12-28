@@ -971,6 +971,8 @@ finishProtNormNormalization <- function(completed, settings, workflowData, normD
       messageFn = messageFn
     )
   }
+  # the filter's summary may now be of a table that is no longer in use (`protNormFrameServer` looks)
+  if (isTRUE(completed)) normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
   showNotificationFn(buildCompletionNotificationFn(settings$ruv_mode), type = "message", duration = 10)
   # KIT-242 Part C (VAL-373 Q-C): a sample with no value was removed from the design; the tab names it.
   removed <- shiny::isolate(normData$samples_removed)
@@ -1120,6 +1122,7 @@ runProtNormApplyCorrelationObserver <- function(
     if (inherits(e, "omics_correlation_group_loss")) {
       return(shiny::showModal(omicsCorrelationGroupModal(e$removal, e$threshold, page$ns), session = page))
     }
+    normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
     handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     settleNormFailedSteps(workflowData, at_press, "correlation")
@@ -1253,7 +1256,7 @@ settleProtNormStoppedFilter <- function(workflowData, normData, output, before) 
   status$normalization <- "pending"
   workflowData$tab_status <- status
   output$correlation_filter_summary <- shiny::renderText("The correlation filter did not finish. Apply or skip it again.")
-  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
+  normData$correlation_listed <- NULL
   if (identical(shiny::isolate(workflowData$state_manager)$workflow_type, "DIA_LIMPA"))
     output$ruv_covariates_summary <- shiny::renderText("")
   invisible(NULL)

@@ -2185,7 +2185,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -2331,7 +2332,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)

@@ -19,6 +19,15 @@ omicsCorrelationRemoval <- function(design, sample_column, group_column, removed
         blanked = blanked)
 }
 
+#' Whether the sample-correlation filter is among the steps that made the table in use (the table's own line of steps).
+#' After another normalisation it is not, so what the filter removed is no longer shown; on DIA with limpa the filtered
+#' table stays in use. TRUE where the line cannot be read.
+#' @noRd
+omicsCorrelationInUse <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(TRUE)
+    tryCatch(any(grepl("correlation_filtered$", workflowLineHistory(manager))), error = function(error) TRUE)
+}
+
 #' The lines of the filter's summary that name what it removed (DRAFT wording).
 #' @noRd
 omicsCorrelationRemovalText <- function(removal) {
@@ -30,11 +39,15 @@ omicsCorrelationRemovalText <- function(removal) {
             paste(names(removal$left), removal$left, collapse = ", "))), collapse = "\n")
 }
 
-#' The one output that lists the removed samples (`correlation_removed_samples`); empty without a removal to show.
+#' The one output that lists the removed samples (`correlation_removed_samples`), for the tab that keeps the list in
+#' `normData$correlation_listed`; empty without one. Whatever makes the list outdated sets that field to NULL.
 #' @noRd
-omicsCorrelationRemovedOutput <- function(removal) {
-    shiny::renderUI(if (!is.null(removal)) shiny::tags$div(style = "white-space: pre-wrap; overflow-wrap: anywhere;",
-        omicsCorrelationRemovalText(removal)))
+omicsCorrelationRemovedOutput <- function(normData) {
+    shiny::renderUI({
+        removal <- normData$correlation_listed
+        if (!is.null(removal)) shiny::tags$div(style = "white-space: pre-wrap; overflow-wrap: anywhere;",
+            omicsCorrelationRemovalText(removal))
+    })
 }
 
 #' The question before a whole group is lost (DRAFT wording).

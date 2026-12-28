@@ -429,8 +429,8 @@ completeProtNormCorrelationWorkflow <- function(
     successNotification <- sub("Ready for differential expression analysis.", nextStep, successNotification, fixed = TRUE)
   }
   output$correlation_filter_summary <- renderTextFn(correlation_summary)
-  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(
-    if (!skipped) shiny::isolate(normData$correlation_removal))
+  normData$correlation_listed <- if (!skipped) shiny::isolate(normData$correlation_removal)
+  normData$correlation_shown <- TRUE
   # Kept for the RUV-III step, which ends what the summary says is still to be done.
   if (!identical(correlation_summary, ready_summary)) normData$correlation_summary_ready <- ready_summary else
     if (!is.null(normData$correlation_summary_ready)) normData$correlation_summary_ready <- NULL

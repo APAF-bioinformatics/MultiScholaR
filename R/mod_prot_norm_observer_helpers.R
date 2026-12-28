@@ -251,14 +251,25 @@ protNormFrameServer <- function(input, output, session, context) {
     # The summaries on the page are of the analysis before the load; a reopened project shows the boxes empty.
     normData$correlation_summary_ready <- NULL
     output$correlation_filter_summary <- shiny::renderText("")
-    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
-    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
+    normData$correlation_listed <- NULL
     output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
   workflowData$export_session_for_copy <- function() {
     protNormExportSessionForCopy(input, workflowData, normData, experimentPaths)
   }
+  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(normData)
+  # The filter's summary and list go once the table in use no longer comes through the filter.
+  shiny::observe({
+    normData$normalisation_runs
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    shiny::isolate(if (isTRUE(normData$correlation_shown) && !omicsCorrelationInUse(workflowData$state_manager)) {
+      normData$correlation_shown <- FALSE
+      normData$correlation_listed <- NULL
+      output$correlation_filter_summary <- shiny::renderText("")
+    })
+  })
   getPlotAesthetics <- context$plot_aesthetics
   getRuvGroupingVariable <- \() getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
   generators <- protNormQcGenerators(workflowData, normData, experimentPaths, getPlotAesthetics)
@@ -345,7 +356,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtering_complete <- "correlation_filtered" %in% active_history &&
       !is.null(normData$correlation_filtered_obj)
     if (!normalized_active) normData$normalized_protein_obj <- normData$ruv_normalized_obj <- NULL
-    if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- NULL
+    if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- normData$correlation_listed <- NULL
     ruv <- metadata$ruv_optimization_result
     if (!is.null(ruv$best_cancor_plot) && !inherits(ruv$best_cancor_plot, "grob"))
       ruv$best_cancor_plot <- ggplot2::ggplotGrob(stripProtNormQcPlotOwners(ruv$best_cancor_plot))

@@ -705,26 +705,42 @@ omicDaTestedStateName <- function(tab, workflowData, data) {
 #' @param errors The contrast validation's messages.
 #' @noRd
 omicsDaPlainGroupErrors <- function(errors, design, group_col, contrasts) {
-    model <- grepl("model matrix", errors, fixed = TRUE)
-    if (!any(model) || length(group_col) != 1L || !group_col %in% names(design)) return(errors)
+    if (length(group_col) != 1L || !group_col %in% names(design)) return(errors)
     groups <- sort(unique(as.character(design[[group_col]][!is.na(design[[group_col]])])))
     groups <- groups[nzchar(groups)]
+    # with one group left, proteomics refuses the group column and lipidomics and metabolomics the formula, both before
+    # they look at the model matrix
+    model <- grepl("model matrix", errors, fixed = TRUE) |
+        grepl(sprintf("DA formula variable '%s' has a single level", group_col), errors, fixed = TRUE) |
+        (length(groups) == 1L & grepl("2 or more levels", errors, fixed = TRUE))
+    if (!any(model)) return(errors)
     listed <- function(x) {
         x <- paste0("'", x, "'")
         if (length(x) < 2L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[[length(x)]])
     }
-    if (length(groups) == 1L) {
-        return(c(errors[!model], sprintf(paste("Only one group has samples (%s), and a comparison needs two. Keep samples of",
-            "another group in the earlier steps, or give samples to another group on the Design tab."), listed(groups))))
-    }
     contrast_column <- intersect(c("contrasts", "contrast_string"), names(contrasts))
+    compared <- if (length(contrast_column)) as.character(contrasts[[contrast_column[[1L]]]]) else character()
+    without <- function(expression) {
+        terms <- omicsDesignContrastTerms(expression)
+        setdiff(substring(terms[startsWith(terms, group_col)], nchar(group_col) + 1L), groups)
+    }
+    if (length(groups) == 1L) {
+        gone <- unlist(lapply(compared, function(contrast) {
+            expression <- omicsDesignContrastExpression(contrast)
+            missing <- without(expression)
+            if (length(missing)) sprintf(" Group %s has no samples left, so the comparison '%s' cannot be made.",
+                listed(missing), expression)
+        }))
+        return(c(errors[!model], sprintf(paste("Only one group has samples (%s), and a comparison needs two.%s Keep samples",
+            "of another group in the earlier steps, or give samples to another group on the Design tab."), listed(groups),
+            paste(gone, collapse = ""))))
+    }
     model <- grepl("absent from the model matrix", errors, fixed = TRUE)
     if (!any(model) || !length(contrast_column)) return(errors)
     plain <- character()
-    for (contrast in as.character(contrasts[[contrast_column[[1L]]]])) {
+    for (contrast in compared) {
         expression <- omicsDesignContrastExpression(contrast)
-        terms <- omicsDesignContrastTerms(expression)
-        missing <- setdiff(substring(terms[startsWith(terms, group_col)], nchar(group_col) + 1L), groups)
+        missing <- without(expression)
         if (length(missing)) {
             plain <- c(plain, sprintf(paste("The comparison '%s' needs group %s, which has no sample. Groups with samples: %s.",
                 "Change the comparison on the Design tab, or keep samples of that group in the earlier steps."),
@@ -880,13 +896,17 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
 #' @noRd
 omicDaPreflight <- function(workflowData, current, contrasts, settings, da, binding, running) {
     if (!is.function(da$preflight) || !is.null(workflowOmicsManagedActions(binding$omic_type))) return(NULL)
-    preflight <- tryCatch(da$preflight(currentS4 = readWorkflowOmicsState(binding, workflowData$state_manager, current$reference),
-        contrastsTbl = contrasts, formulaString = settings$formula_string), error = function(error) {
+    object <- NULL
+    preflight <- tryCatch(da$preflight(currentS4 = (object <- readWorkflowOmicsState(binding, workflowData$state_manager,
+        current$reference)), contrastsTbl = contrasts, formulaString = settings$formula_string), error = function(error) {
         logger::log_error(paste("The data could not be read before the differential analysis:", conditionMessage(error)))
         list(valid = FALSE, errors = paste("The data could not be read, so nothing was run:", conditionMessage(error)))
     })
     if (isTRUE(preflight$valid)) return(NULL)
-    message <- joinDaReasons(preflight$errors)
+    errors <- preflight$errors
+    if (!is.null(object)) errors <- omicsDaPlainGroupErrors(errors, methods::slot(object, "design_matrix"),
+        methods::slot(object, "group_id"), contrasts)
+    message <- joinDaReasons(errors)
     if (running) shiny::removeNotification("da_running")
     shiny::showNotification(message, type = "error", duration = 5)
     list(status = "error", stage = "preflight", errorMessage = message)

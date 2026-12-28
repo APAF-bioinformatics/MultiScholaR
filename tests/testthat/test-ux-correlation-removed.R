@@ -92,6 +92,8 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
           withDIAStateScope(manager, function() buildWorkflowAnalysisRecord(manager))$steps)
         # none removed
         do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
+        # the list is of the table the normalisation replaced
+        seen$renormalised <- seen$removed_text()
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
         seen$none <- seen$removed_text()
       })
@@ -108,16 +110,25 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
     expect_identical(as.data.frame(result$table@protein_quant_table), as.data.frame(result$expected@protein_quant_table))
     removed <- unlist(result$record[[length(result$record)]]$outcomes$correlation_removed_from_design)
     expect_true(length(removed) > 0L)
+    expect_no_match(result$renormalised, "Removed|Samples left")
     expect_match(result$none, "No sample was removed.", fixed = TRUE)
     # the differential analysis of the filtered table says why a comparison with that group cannot be tested
     groups <- unique(as.character(result$table@design_matrix$group))
+    table <- result$table
     testthat::local_mocked_bindings(assertDIAExportReady = function(...) invisible(NULL),
       isSavedWorkflowReference = function(...) TRUE, readDIAStateMetadata = function(...) list(data = list()),
-      readDIAExecutionComponents = function(...) result$table, .package = "MultiScholaR")
+      readDIAExecutionComponents = function(...) table, .package = "MultiScholaR")
     comparison <- paste0("group", result$group, "-group", setdiff(groups, result$group)[[1L]])
-    expect_error(diaDaRequest(NULL, list(formula_string = "~ 0 + group"), list(current_s4_object = "filtered"), list(),
-      data.frame(contrasts = comparison), data.frame()), paste("needs group", paste0("'", result$group, "'")),
-      fixed = TRUE)
+    request <- function() diaDaRequest(NULL, list(formula_string = "~ 0 + group"), list(current_s4_object = "filtered"),
+      list(), data.frame(contrasts = comparison), data.frame())
+    # a factor keeps the removed group as a level, text does not: both say which group has no sample
+    for (as_column in list(factor, as.character)) {
+      table@design_matrix$group <- if (identical(as_column, factor))
+        factor(as.character(result$table@design_matrix$group), levels = c(groups, result$group)) else
+          as.character(result$table@design_matrix$group)
+      expect_error(request(), if (length(groups) == 1L && identical(as_column, as.character))
+        "Only one group has samples" else paste0("group '?", result$group, "'?(, which)? has no sample"))
+    }
   })
 })
 
@@ -160,6 +171,8 @@ for (omic in c("lipid", "metab")) local({
       session$setInputs(cancel_correlation_loss = 1L)
       session$setInputs(confirm_correlation_loss = 1L)
       expect_identical(manager$current_state, before)
+      # nor is the threshold of the cancelled press kept for a session or an export summary
+      expect_null(norm_data$ruv_run_inputs$min_pearson_correlation_threshold)
       session$setInputs(apply_correlation_filter = 2L)
       session$setInputs(confirm_correlation_loss = 2L)
       expect_true(isTRUE(norm_data$correlation_filtering_complete))
@@ -173,4 +186,30 @@ for (omic in c("lipid", "metab")) local({
     selection <- steps[[length(steps)]]$outcomes
     expect_true(length(unlist(selection$correlation_removed_from_design)) > 0L)
   })
+})
+
+test_that("a group column with one group left is said as that", {
+  design <- data.frame(Run = c("a1", "a2"), group = c("A", "A"))
+  text <- omicsDaPlainGroupErrors(paste("DA formula variable 'group' has a single level in the design; a model term needs",
+    "at least two. Remove it from the formula."), design, "group", data.frame(contrasts = "B_vs_A=groupB-groupA"))
+  expect_match(text, "^Only one group has samples \\('A'\\)")
+  expect_no_match(text, "Remove it from the formula")
+})
+
+methods::setClass("UcrAssays", representation(lipid_data = "list"), where = environment())
+
+test_that("a group that loses its last values in one assay is found when its other samples had none there", {
+  design <- data.frame(Run = c("a1", "a2", "b1", "b2"), group = c("A", "A", "B", "B"))
+  # b1 fails everywhere and is removed; b2 had no value in the second assay already, so B has none there afterwards
+  states <- list(before = list(first = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = 1),
+    second = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = NA_real_)),
+    after = list(first = data.frame(a1 = 1, a2 = 1, b2 = 1), second = data.frame(a1 = 1, a2 = 1, b2 = NA_real_)))
+  testthat::local_mocked_bindings(
+    readWorkflowOmicsMetadata = function(binding, manager, reference) list(slots = list(sample_id = "Run",
+      group_id = "group"), design_matrix = design[design$Run %in% names(states[[reference]]$first), ]),
+    readWorkflowOmicsState = function(binding, manager, reference) methods::new("UcrAssays",
+      lipid_data = states[[reference]]), .package = "MultiScholaR")
+  removal <- omicNormCorrelationRemoval(list(data_slot = "lipid_data"), NULL, "before", "after")
+  expect_identical(removal$blanked, list(second = "B"))
+  expect_identical(removal$lost, character())
 })

@@ -1891,7 +1891,9 @@ registerOmicNormItsdSelectionTracking <- function(input, normData) {
 #' @noRd
 omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
     shiny::renderText({
-        if (!normData$correlation_filtering_complete) return("Apply correlation filter to see results...")
+        normData$normalisation_runs
+        if (!normData$correlation_filtering_complete || !omicsCorrelationInUse(workflowData$state_manager))
+            return("Apply correlation filter to see results...")
         corr_results <- normData$correlation_results
         filtered_obj <- normData$correlation_filtered_obj
         original_obj <- if (!is.null(normData$ruv_corrected_obj)) normData$ruv_corrected_obj else normData$post_norm_obj
@@ -1928,6 +1930,8 @@ omicNormCorrelationRemovedSamples <- function(normData, workflowData, readMetada
         original_obj <- if (!is.null(normData$ruv_corrected_obj)) normData$ruv_corrected_obj else normData$post_norm_obj
         filtered_obj <- normData$correlation_filtered_obj
         if (!isTRUE(normData$correlation_filtering_complete) || is.null(original_obj) || is.null(filtered_obj)) return(NULL)
+        normData$normalisation_runs
+        if (!omicsCorrelationInUse(workflowData$state_manager)) return(NULL)
         # a skipped filter has no correlations and removed nothing
         if (!length(normData$correlation_results)) return(NULL)
         before <- readMetadata(workflowData$state_manager, original_obj)
