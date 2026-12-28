@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-oldrds-failfirst-2, synthetic data",
+ "label": "later-sessions-oldrds-failfirst-2",
+ "package_commit": "85dfe03061a2ad2df04c5ca01315617c2b6d31fe",
+ "base_commit": "efcff971532951e5cdabf1afc67aa43b2603b3d0",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-old-rds-input.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
