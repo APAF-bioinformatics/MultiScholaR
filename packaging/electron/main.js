@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -864,19 +864,19 @@ function launcherEnforcesMemory() {
   return launcher.launcher === 'systemd' || (launcher.launcher === 'process' && launcher.ceiling === 'windows_job');
 }
 
+// G6-10: a box whose text can be copied; About also opens the log folder.
+async function showText(box, extra = []) {
+  const choice = await askBox(box, ['OK', 'Copy', ...extra], { type: 'info', cancelId: 0 });
+  if (choice === 'Copy') clipboard.writeText(`${box.message}\n\n${box.detail}`);
+}
+
 function showAbout() {
-  const lines = [
-    ...stampLines(),
-    '',
-    `How steps run: ${launcher.launcher}`,
-    `Why: ${launcher.reason}`,
-    // DRAFT wording (KIT-431), for the owner's wording pass. The state decides, not the operating system.
-    `Memory limit: ${launcherEnforcesMemory() ? 'enforced by the system' : 'applied when steps are planned, not enforced by the system'}`,
-    '',
-    `Logs: ${app.getPath('logs')}`,
-    `Licences: ${path.join(resources, 'THIRD-PARTY-NOTICES.txt')}`,
-  ];
-  dialog.showMessageBox(mainWindow, { type: 'info', title: 'About MultiScholaR', message: `MultiScholaR ${stamp.release}`, detail: lines.join('\n') });
+  return showText(texts.aboutBox({
+    release: stamp.release, built: stamp.build_date, project: readProjectFolder(runFolder), newProjects: about.newProjects,
+    logs: app.getPath('logs'), launcher: launcher.launcher, memoryEnforced: launcherEnforcesMemory(), citation: about.citation,
+    technical: [...stampLines(), `How steps run: ${launcher.launcher}`, `Why: ${launcher.reason}`,
+      `Licences: ${path.join(resources, 'THIRD-PARTY-NOTICES.txt')}`],
+  }), [OPEN_LOGS]);
 }
 
 function buildMenu() {
@@ -888,6 +888,7 @@ function buildMenu() {
       label: 'Help',
       submenu: [
         { label: 'About MultiScholaR', click: showAbout },
+        { label: 'How to cite', click: () => showText(texts.citeBox(about.citation)) },
         { label: 'Open the logs folder', click: () => shell.openPath(app.getPath('logs')) },
         { label: 'Third-party notices', click: () => shell.openPath(path.join(resources, 'THIRD-PARTY-NOTICES.txt')) },
       ],

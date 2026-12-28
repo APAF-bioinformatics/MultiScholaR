@@ -38,6 +38,22 @@ test('nothing is opened without a project, and a folder that is gone is named', 
   assert.strictEqual(readProjectFolder(run).folder, null);
 });
 
+test('About gives version, licence, folders and the citation, and asks nobody to send anything', () => {
+  const facts = { release: '0.9.2', built: '2026-12-20T01:02:03Z', project: { folder: null, missing: null },
+    newProjects: '/home/u/MultiScholaR', logs: '/home/u/logs', launcher: 'in-process', memoryEnforced: false,
+    citation: 'Pang I (2026). MultiScholaR.', technical: ['Commit: abc'] };
+  const box = texts.aboutBox(facts);
+  assert.strictEqual(box.message, 'MultiScholaR 0.9.2');
+  assert.match(box.detail, /Built: 2026-12-20\n/);
+  assert.match(box.detail, /Licence: GNU Lesser General Public License, version 3 or later/);
+  assert.match(box.detail, /No project is open\. New projects are suggested in \/home\/u\/MultiScholaR\n/);
+  assert.match(box.detail, /Log folder: \/home\/u\/logs\nAnalysis steps: run inside the application\n/);
+  assert.match(box.detail, /How to cite:\nPang I \(2026\)\. MultiScholaR\.\n\nTechnical details\nCommit: abc$/);
+  assert.doesNotMatch(box.detail, /TODO|doi|send|report a problem|undefined|null/i);
+  assert.match(texts.aboutBox({ ...facts, project: { folder: '/p/x' } }).detail, /This project is in \/p\/x\n/);
+  assert.match(texts.citeBox(undefined).detail, /not known yet/);
+});
+
 test('the folder boxes use no internal words', () => {
   const boxes = [texts.noResultsFolder({ missing: null }).message, texts.noResultsFolder({ missing: '/p' }).detail,
     texts.resultsFolderNotOpened('/p', 'no file manager').message];

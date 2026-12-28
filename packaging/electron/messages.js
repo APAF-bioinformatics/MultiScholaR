@@ -126,5 +126,42 @@ function resultsFolderNotOpened(folder, reason) {
   };
 }
 
+// G6-10: Help > How to cite. The citation is the package's own (inst/CITATION), as R reports it.
+function citeBox(citation) {
+  return {
+    title: 'How to cite MultiScholaR',
+    message: 'How to cite MultiScholaR',
+    detail: citation || 'The citation is not known yet. Try again when MultiScholaR has finished starting.',
+  };
+}
+
+// G6-10: Help > About. `facts`: release, built (ISO date or none), project ({ folder, missing }), newProjects (the folder
+// a new project is suggested in, or none), logs, launcher, memoryEnforced, citation, technical (lines).
+function aboutBox(facts) {
+  let project = `No project is open.${facts.newProjects ? ` New projects are suggested in ${facts.newProjects}` : ''}`;
+  if (facts.project.folder) project = `This project is in ${facts.project.folder}`;
+  else if (facts.project.missing) project = `This project's folder is not there any more: ${facts.project.missing}`;
+  const steps = { systemd: 'run separately from the application', process: 'run separately from the application',
+    'in-process': 'run inside the application' }[facts.launcher] || 'not known yet';
+  const detail = [
+    ...(facts.built ? [`Built: ${String(facts.built).slice(0, 10)}`] : []),
+    'Licence: GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later)',
+    '',
+    `Project folder: ${project}`,
+    `Log folder: ${facts.logs}`,
+    `Analysis steps: ${steps}`,
+    // DRAFT wording (KIT-431). The state decides, not the operating system.
+    `Memory limit: ${facts.memoryEnforced ? 'enforced by the system'
+      : 'applied when steps are planned, not enforced by the system'}`,
+    '',
+    'How to cite:',
+    citeBox(facts.citation).detail,
+    '',
+    'Technical details',
+    ...facts.technical,
+  ];
+  return { title: 'About MultiScholaR', message: `MultiScholaR ${facts.release}`, detail: detail.join('\n') };
+}
+
 module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING,
-  noResultsFolder, resultsFolderNotOpened };
+  noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
