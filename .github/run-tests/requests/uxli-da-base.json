@@ -1,0 +1,20 @@
+{
+  "requested_by": "later-import: comparison with merge base",
+  "label": "uxli-da-base",
+  "package_commit": "b10220f98b074669f8c1ff46aaba03fd4cd8edd6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
