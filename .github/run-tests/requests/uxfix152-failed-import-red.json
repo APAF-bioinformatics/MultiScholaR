@@ -1,0 +1,29 @@
+{
+  "requested_by": "Reports: a failed or cancelled import after a session load",
+  "label": "uxfix152-failed-import-red",
+  "package_commit": "25295fd6415a50512b710ed9c3eeca7ea7fbb121",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-failed-import-options.R",
+    "test-ux-fix2-failed-import-options.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
