@@ -3,6 +3,7 @@
 library(testthat)
 
 # The browser's part is played here: after a read it reports the chosen name back; an emptied list reports nothing.
+# (testServer also sees the server's own variables: the names here must differ from them.)
 hand_case <- function(body) {
   directory <- withr::local_tempdir()
   write <- function(name, columns) {
@@ -21,11 +22,11 @@ hand_case <- function(body) {
     unknown2 = write("unknown2.tsv", c("Code", "Note")), bad = bad)
   config <- omicGuiConfig("metabolomics")
   id <- config$import$inputs[["id_col"]]
-  sent <- NULL
+  asked <- NULL
   notes <- character()
   testthat::local_mocked_bindings(
     updateSelectInput = function(session, inputId, ..., choices = NULL, selected = NULL) {
-      if (identical(inputId, id)) sent <<- list(choices = unlist(choices), selected = selected)
+      if (identical(inputId, id)) asked <<- list(choices = unlist(choices), selected = selected)
       invisible(NULL)
     },
     showNotification = function(ui, ...) {
@@ -41,10 +42,10 @@ hand_case <- function(body) {
     session$flushReact()
     choose <- function(value) do.call(session$setInputs, stats::setNames(list(value), id))
     read <- function(name) {
-      sent <<- NULL
+      asked <<- NULL
       session$setInputs(assay1_file_std = data.frame(name = paste0(name, ".tsv"), size = file.size(files[[name]]),
         type = "", datapath = files[[name]], stringsAsFactors = FALSE))
-      shown <- if (is.null(sent$selected)) unname(sent$choices[1L]) else unname(as.character(unlist(sent$selected))[1L])
+      shown <- if (is.null(asked$selected)) unname(asked$choices[1L]) else unname(as.character(unlist(asked$selected))[1L])
       if (length(shown) && !is.na(shown) && nzchar(shown)) choose(shown)
       shown
     }
