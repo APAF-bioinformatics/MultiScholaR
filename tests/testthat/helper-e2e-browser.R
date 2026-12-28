@@ -592,7 +592,27 @@ e2e_upload_file <- function(
   names(args) <- input_id
   args$wait_ <- wait
   args$timeout_ <- timeout
+  # The driver waits for any two output messages, not for this file. This input's own progress bar says when the upload
+  # is over: complete, or an error (a refused file goes on, as before). An earlier file's text is cleared first.
+  bar <- sprintf("var p=document.getElementById(%s), b=p && p.querySelector('.progress-bar');",
+    jsonlite::toJSON(paste0(input_id, "_progress"), auto_unbox = TRUE))
+  on_bar <- function(code) paste0("(function(){", bar, code, "})()")
+  has_bar <- isTRUE(wait) && isTRUE(e2e_call_driver_method(driver, "get_js", required = FALSE, script = on_bar(paste0(
+    "if (!b) return false; b.textContent=''; b.style.width='0%'; b.classList.remove('progress-bar-danger');",
+    " b.dataset.e2eUpload='1'; return true;"))))
   do.call(driver$upload_file, args)
+  if (has_bar) {
+    limit <- max(timeout, 120000L)
+    # A bar drawn anew since then has no mark: nothing more can be told from it.
+    tryCatch(e2e_wait_for_js(driver, script = on_bar(paste0("return !b || !b.dataset.e2eUpload ||",
+      " b.textContent==='Upload complete' || b.classList.contains('progress-bar-danger');")), timeout = limit),
+      error = function(e) {
+        shown <- tryCatch(e2e_call_driver_method(driver, "get_js", script = on_bar("return b ? b.style.width : 'no bar';")),
+          error = function(e) "unknown")
+        stop(sprintf("Timed out after %.0f s: the upload of '%s' to %s has not ended; it stands at %s.\n%s", limit / 1000,
+          basename(path), input_id, paste(as.character(shown), collapse = " "), e2e_app_state(driver)), call. = FALSE)
+      })
+  }
   invisible(driver)
 }
 
