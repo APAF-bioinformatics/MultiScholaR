@@ -57,7 +57,7 @@
 * Transcriptomics: in a count table whose first column is X, No or n and only numbers the rows, the gene-ID column that follows (for example Geneid or ensembl_gene_id) is proposed as the gene ID; before, the row numbers were proposed.
 * Proteomics: after a saved DIA with limpa session is loaded, the workflow choice on Setup & Import shows that workflow and new data can be imported; before, it still showed the iq workflow and the new data were refused.
 * Integration, Record: after the results are saved again, or the factors are enriched again, the earlier report and methods text are no longer offered; save the record again.
-* Proteomics enrichment: it runs on the comparisons the differential analysis tested, and names each comparison saved on Design that it leaves out, with the reason. Before, one comparison that the model could not test, or one saved after the analysis, stopped the run for all of them, and after other comparisons were saved the page and the downloads could say that a comparison with terms had none.
+* Proteomics enrichment: it runs on the comparisons the differential analysis tested, and names each comparison saved on Design that it leaves out, with the reason. Comparisons the model cannot test are left out and named; a comparison saved after the analysis no longer stops the run.
 * Enrichment and co-regulation: the interactive figures have a name for screen readers, which says that the values are in the table below.
 * Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
 * Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
