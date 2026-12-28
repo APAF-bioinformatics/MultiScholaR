@@ -156,7 +156,7 @@ test_that("C3: an outdated optional enrichment does not hold the report back", {
         outdated = "enrichment_analysis")
     line <- omicNextStep("proteomics", "DIA", c(facts, list(page = "session_summary", state = "ready",
         button = "Save Workflow Arguments")))
-    expect_identical(line$text, "Next, step 1 of 3: press Save Workflow Arguments.")
+    expect_identical(line$text, "Next, step 1 of 3: press Save Workflow Arguments. Enrichment is out of date; it is optional.")
     expect_true("outdated" %in% omicRequiredFacts("proteomics", "session_summary", list(state = "ready")))
 })
 
