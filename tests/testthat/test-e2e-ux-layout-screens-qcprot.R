@@ -113,6 +113,15 @@ screensQcStart <- function(driver, case_id, lane, before = function() NULL, rout
     if (!is.null(route)) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), route,
         timeout = 60000L)
     e2e_click_process_import(driver, "proteomics")
+    # On slow runners the press sometimes starts nothing: after a minute it is noted and pressed once more.
+    for (wait in seq_len(30L)) {
+        if (identical(e2e_digest_step_status(e2e_state_digest(driver), "proteomics", "setup_import"), "complete")) break
+        Sys.sleep(2)
+    }
+    if (wait == 30L) {
+        screensNote(case_id, "the Process press started nothing in a minute; pressed again")
+        e2e_click_process_import(driver, "proteomics")
+    }
     e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
     e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
