@@ -257,7 +257,12 @@ daComparisonTitle <- function(name, expression = NULL) {
     groups <- regmatches(expression, regexec("^group([^-+*/()=]+)-group([^-+*/()=]+)$", expression))[[1L]][-1L]
     automatic <- length(groups) == 2L && (identical(gsub("\\s+", "", name), expression) ||
         identical(name, gsub(".", "_", paste0(groups[[1L]], "_vs_", groups[[2L]]), fixed = TRUE)))
-    if (!automatic) groups <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+    if (!automatic) {
+        named <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+        # A name whose order is the reverse of its expression's would state the wrong direction: shown as it is.
+        if (length(groups) == 2L && identical(named, gsub(".", "_", rev(groups), fixed = TRUE))) return(name)
+        groups <- named
+    }
     if (length(groups) != 2L || !all(nzchar(groups))) return(name)
     paste(groups[[1L]], "compared with", groups[[2L]])
 }

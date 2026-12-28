@@ -63,7 +63,7 @@ protStepDisplayLabels <- function(steps) {
     "11_protein_intensity_filtered" = "Protein Intensity Filter", "11_peptide_count_filtered" = "Peptide Count Filter",
     "11_RUV_filtered" = "Filter after RUV-III", "12_duplicates_removed" = "Duplicate Removal",
     "12_correlation_filtered" = "Correlation Filtering", "12_samplecorr_filtered" = "Correlation Filtering",
-    "13_protein_replicate_filtered" = "Protein Replicate Filter", "14_da_published" = "Differential Expression"
+    "13_protein_replicate_filtered" = "Protein Replicate Filter", "14_da_published" = "Differential abundance"
   )
   out <- as.character(steps)
   hit <- out %in% names(known)
