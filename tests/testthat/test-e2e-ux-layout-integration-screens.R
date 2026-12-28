@@ -45,11 +45,7 @@ test_that("Integration pages: each state", {
     note <- function(name, text) cat("SCREENS ", name, ": ", paste(text, collapse = " "), "\n", sep = "",
         file = file.path(out, "checks.txt"), append = TRUE)
     js <- function(code) driver$get_js(code)
-    idle <- function() {
-        Sys.sleep(3)
-        if (inherits(try(driver$wait_for_idle(duration = 1000, timeout = 30000), silent = TRUE), "try-error"))
-            note("not idle", "30 s")
-    }
+    idle <- function() Sys.sleep(10)
     shoot <- function(name) {
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
@@ -95,7 +91,8 @@ test_that("Integration pages: each state", {
     folders <- list.dirs(root)
     integration <- folders[basename(folders) == "integration" & !grepl("/(results|scripts)/", folders)]
     note("folder", integration)
-    target <- integration[[1L]]
+    # the folder the Import page searches: <experiment>/integration
+    target <- integration[basename(dirname(integration)) == case_id][[1L]]
     for (omic in list.dirs(corpus, recursive = FALSE)) {
         dir.create(file.path(target, basename(omic)), showWarnings = FALSE, recursive = TRUE)
         file.copy(list.files(omic, full.names = TRUE), file.path(target, basename(omic)), overwrite = TRUE)
