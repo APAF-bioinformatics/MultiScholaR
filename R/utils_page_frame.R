@@ -28,7 +28,8 @@
 #' @noRd
 omicStepWords <- function() {
     c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
-        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish")
+        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
+        not_recorded = "Not recorded")
 }
 
 #' The state of each step, from the saved tab statuses only, so that it goes back when they do (undo, new import).

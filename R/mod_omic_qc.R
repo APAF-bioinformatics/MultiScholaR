@@ -267,7 +267,8 @@ omicQcPageSteps <- function(config) {
 }
 
 #' Each quality-control step's state from the history: `done`, `now`, `optional`, `not_done` (passed over),
-#' `skipped` (left out of a finished quality control) or `needed` (the finalise). Exactly one step is `now` until the
+#' `skipped` (left out of a finished quality control), `not_recorded` (finished by a session whose history does not say)
+#' or `needed` (the finalise). Exactly one step is `now` until the
 #' quality control is finished.
 #' @param steps `omicQcPageSteps()`. @param history State names. @param finished Whether quality control is finished.
 #' @param nothing Components whose search found nothing to do.
@@ -277,6 +278,8 @@ omicQcPageSteps <- function(config) {
 omicQcStepList <- function(steps, history, finished = FALSE, nothing = character(), first = NULL) {
     done <- !is.na(steps$state) & steps$state %in% history
     last <- nrow(steps)
+    # a session marked finished without the finish in its history does not tell which steps were left out
+    recorded <- done[[last]]
     finished <- finished || done[[last]]
     done[[last]] <- finished
     wanted <- steps$filter & !steps$component %in% nothing
@@ -284,7 +287,7 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
     now <- NA_integer_
     applied <- max(0L, which(done & steps$filter))
     if (finished) {
-        status[wanted & !done] <- "skipped"
+        status[wanted & !done] <- if (recorded) "skipped" else "not_recorded"
     } else {
         open <- which(wanted & !done & seq_len(last) > applied)
         now <- if (length(open)) open[[1L]] else last
