@@ -929,8 +929,8 @@ listOmicsDesignAssignedGroups <- function(designMatrix) {
 applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor1Selection, factor2Selection = NULL,
                                                factor3Selection = NULL, replicateStart = NULL, replicateFromNames = FALSE) {
     selected <- which(designMatrix$Run %in% selectedRuns)
-    designMatrix$factor1[selected] <- factor1Selection
-    designMatrix$factor2[selected] <- factor2Selection
+    designMatrix$factor1[selected] <- factor1Selection %||% NA_character_
+    designMatrix$factor2[selected] <- factor2Selection %||% NA_character_
     designMatrix$factor3[selected] <- if (!is.null(factor3Selection) && factor3Selection != "") {
         factor3Selection
     } else {
@@ -1075,11 +1075,14 @@ applyOmicsDesignTechRepAssignment <- function(designMatrix, techRepSamples, assi
         # DRAFT wording for the owner.
         return(refuse("Replicate number must be a whole number of 1 or more, so nothing was changed.", "bad_number"))
     }
+    if (!isTRUE(assignmentMode %in% c("lowest", "first", "manual"))) {
+        return(refuse("The way of numbering technical replicates was not recognised, so nothing was changed.",
+            "bad_mode"))
+    }
     baseReplicateNumber <- switch(assignmentMode,
         lowest = min(designMatrix$replicates[selected], na.rm = TRUE),
         first = designMatrix$replicates[designMatrix$Run == techRepSamples[1]],
-        manual = manualReplicateNumber,
-        stop("Unsupported technical replicate assignment mode."))
+        manual = manualReplicateNumber)
     marks <- if ("tech_reps" %in% names(designMatrix)) designMatrix$tech_reps else rep(NA, nrow(designMatrix))
     inGroup <- which(designMatrix$group == selectedGroups[1] & !is.na(designMatrix$group))
     markedOthers <- setdiff(inGroup, selected)
