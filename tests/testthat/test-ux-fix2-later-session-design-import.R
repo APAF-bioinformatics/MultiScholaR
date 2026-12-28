@@ -43,3 +43,10 @@ test_that("a data import leaves the tables of a saved design as they are", {
   expect_true(file.exists(file.path(dir, "import_sources", "assay1_new.csv")))
   expect_true(file.exists(file.path(dir, "import_summary.tab")))
 })
+
+test_that("a file of the project's own design folder that cannot be written is said, not thrown", {
+  dir <- withr::local_tempdir()
+  testthat::local_mocked_bindings(writeOmicsDaFormulaIni = function(...) stop("the disk is full"))
+  expect_false(writeOmicsImportedDesignFiles(dir, file.path(dir, "design_matrix.tab"), data.frame(Run = "s1"),
+    data.frame(contrasts = "a-b"), configList = list()))
+})

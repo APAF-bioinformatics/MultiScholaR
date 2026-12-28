@@ -523,9 +523,16 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
     if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
-        if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
-        if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
-        return(invisible(TRUE))
+        # The session holds the design by now: a file that cannot be written is said, not thrown.
+        return(invisible(tryCatch({
+            if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
+            if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
+            TRUE
+        }, error = function(error) {
+            notifyOmicsDesignNotWritten(error, "The design was imported into this session.",
+                "Import the folder again to update them.")
+            FALSE
+        })))
     }
     manifest <- file.path(from, "assay_manifest.txt")
     data <- if (file.exists(manifest)) {
