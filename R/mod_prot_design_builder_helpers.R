@@ -20,7 +20,7 @@ writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir) {
     persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir)
     noteProtDesignFilesBehind(workflowData, FALSE)
   }, error = function(e) {
-    noteProtDesignFilesBehind(workflowData, TRUE, omicsDesignNotWrittenText(e))
+    NULL
     notifyOmicsDesignNotWritten(e)
   })
 }

@@ -278,7 +278,7 @@ omicsDesignUnsavedEntries <- function(state, saved) {
   plain <- function(x) gsub("[[:space:]]", "", x)
   # both sides as Save writes them: every sample's type filled in, blank and empty samples gone
   written <- function(table) {
-    table <- settleOmicsSampleRoles(table)$design
+    table <- table
     table[!table$Run %in% removed, , drop = FALSE]
   }
   typed_roles <- function(table) sort(paste(table$Run, omicsDesignSampleRoles(table)))
