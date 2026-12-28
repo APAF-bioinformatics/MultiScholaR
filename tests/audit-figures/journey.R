@@ -1,11 +1,11 @@
 # Audit only, never merged. One app journey per lane; synthetic data, first group higher in more features. Usage: journey.R <lane>
-full_id <- lane_id <- commandArgs(TRUE)[[1L]]; bare <- grepl("-(bare|hyphenbare)$", lane_id); late <- grepl("-late$", lane_id); hyphen <- grepl("-hyphen", lane_id); named <- grepl("-[a-z]+$", lane_id); lane_id <- sub("-[a-z]+$", "", lane_id)
+full_id <- lane_id <- commandArgs(TRUE)[[1L]]; bare <- grepl("-(bare|hyphenbare)$", lane_id); late <- grepl("-late$", lane_id); pages <- grepl("-pages$", lane_id); hyphen <- grepl("-hyphen", lane_id); named <- grepl("-[a-z]+$", lane_id); lane_id <- sub("-[a-z]+$", "", lane_id)
 root_pkg <- getwd(); out <- file.path(root_pkg, "audit-out", full_id); dir.create(out, showWarnings = FALSE, recursive = TRUE)
 Sys.setenv(NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1", TESTTHAT = "true", MULTISCHOLAR_E2E_ARTIFACT_DIR = file.path(out, "fail"))
 library(testthat); setwd("tests/testthat"); suppressMessages(library(MultiScholaR))
 env <- new.env(parent = asNamespace("MultiScholaR"))
 for (f in list.files(".", "^helper.*[.]R$")) tryCatch(sys.source(f, env), error = function(e) message("helper ", f, ": ", conditionMessage(e)))
-assign("lane_id", lane_id, env); assign("named", named, env); assign("bare", bare, env); assign("late", late, env); assign("hyphen", hyphen, env); assign("out", out, env)
+assign("lane_id", lane_id, env); assign("named", named, env); assign("bare", bare, env); assign("late", late, env); assign("pages", pages, env); assign("hyphen", hyphen, env); assign("out", out, env)
 eval(quote({
 say <- function(...) { l <- sprintf(...); cat(l, "\n", sep = "", file = file.path(out, "said.txt"), append = TRUE); message(l) }
 T <- 300000L
@@ -83,7 +83,27 @@ named_import <- function() step("named", { src <- dirname(list.files(root, "^des
   e2e_set_input_and_idle(d, dir_input, folder, timeout = 60000L); e2e_click_input_id(d, id("design", "confirm_import"), timeout = T); e2e_answer_start_again(d); idle(8)
   say("notes after import: %s", notes()); say("listed after import: %s", gsub("\\s+", " ", js(sprintf("(document.getElementById(%s)||{innerText:'none'}).innerText", q(B("defined_contrasts_display")))))); shot("named-import")
   say("file: %s", paste(readLines(file.path(src, "contrast_strings.tab")), collapse = " ; ")) })
-if (named && !late) named_import()
+if (named && !late && !pages) named_import()
+if (pages) {
+  src <- dirname(list.files(root, "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)[[1L]])
+  sums <- function() { f <- list.files(root, recursive = TRUE, full.names = TRUE); f <- f[!grepl("handmade|designonly", f)]; stats::setNames(tools::md5sum(f), sub(root, "", f, fixed = TRUE)) }
+  try_import <- function(tag, folder, lines, only = FALSE) step(tag, {
+    if (folder != src) { dir.create(folder, showWarnings = FALSE); file.copy(list.files(src, if (only) "^design_matrix[.]tab$" else "^(design_matrix[.]tab|data_cln.*[.]tab|assay_manifest[.]txt|column_mapping[.]json|config[.]ini|manifest[.]json|group_order.*)$", full.names = TRUE), folder, overwrite = TRUE) }
+    writeLines(lines, file.path(folder, "contrast_strings.tab")); js("document.querySelectorAll('.shiny-notification').forEach(e=>e.remove())"); before <- sums()
+    e2e_click_input_id(d, id("design", "show_import_modal"), timeout = T); dir_input <- id("design", if (prot) "import_dir_text" else "import_dir"); e2e_wait_for_input_id(d, dir_input, timeout = T)
+    e2e_set_input_and_idle(d, dir_input, folder, timeout = 60000L); e2e_click_input_id(d, id("design", "confirm_import"), timeout = T)
+    Sys.sleep(2); say("%s | said at 2 s: %s", tag, notes()); e2e_answer_start_again(d); idle(8); say("%s | said after: %s", tag, notes()); shot(paste0("pages-", tag))
+    after <- sums(); all <- union(names(before), names(after)); say("%s | files changed: %s", tag, paste(all[!mapply(identical, unname(before[all]), unname(after[all]))], collapse = " ; "))
+    say("%s | listed: %s", tag, gsub("\\s+", " ", js(sprintf("(document.getElementById(%s)||{innerText:'none'}).innerText", q(B("defined_contrasts_display"))))))
+    say("%s | project file: %s", tag, paste(readLines(file.path(src, "contrast_strings.tab")), collapse = " ; "))
+    js("document.querySelectorAll('.shiny-notification').forEach(e=>e.remove())") })
+  try_import("refuse-other", file.path(root, "handmade"), c("contrasts", "KO_vs_WT=groupKO-groupMISSING"))
+  try_import("only-named", file.path(root, "designonly"), c("contrasts", "WT_vs_KO=groupKO-groupWT"), TRUE)
+  try_import("only-refuse", file.path(root, "designonly"), c("contrasts", "KO_vs_WT=groupKO-groupMISSING"), TRUE)
+  try_import("refuse-own", src, c("contrasts", "KO_vs_WT=groupKO-groupMISSING"))
+  try_import("named-own", src, c("contrasts", "WT_vs_KO=groupKO-groupWT"))
+  try(e2e_stop_driver(d)); quit("no", 0)
+}
 step("qc", { switch(lane_id, prot_dia = e2e_run_prot_dia_qc(d, timeout = T), prot_dia_limpa = e2e_run_prot_dia_limpa_qc(d, timeout = T), lipid_canonical = e2e_run_lipid_qc_finalize(d, timeout = T),
     metab_gc = e2e_run_metab_qc_finalize(d, timeout = T), trx_screen = { tab("qc"); e2e_click_testid(d, "trx-qc-apply-filter", timeout = T); e2e_wait_for_r6_state(d, omic, "trx_expression_filtered", timeout = T); set("qc", "trx_qc_tabs", "Finalize QC"); e2e_click_input_id(d, id("qc", "s4_finalize-finalize_qc"), timeout = T) },
     e2e_run_prot_protein_qc(d, timeout = T)); idle(8); alts("qc last step"); shot("qc-last")
