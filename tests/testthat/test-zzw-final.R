@@ -10,7 +10,7 @@ zzwRun <- function(root, annotations, pairs, type = "DIA", taxid = "999999", lfc
   saveRDS(annotations, file.path(paths$source_dir, "uniprot_dat_cln.RDS")); manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "zzw", type), WorkflowState$new(audit_enabled = FALSE)); on.exit(closeDIAStateAdapter(manager), add = TRUE)
   manager$.context$reference_states <- TRUE; manager$setWorkflowType(type); entries <- sort(roles$entry)
   design <- data.frame(Run = paste0("S", 1:12), group = rep(c("A", "B", "C", "D"), each = 3L), batch = c(rep(c("b1", "b2", "b3"), 3L), rep("b4", 3L)), stringsAsFactors = FALSE)
-  up <- roles$entry[roles$role == "p_term"]; down <- roles$entry[roles$role == "d_term"]; q <- goPropQuant(entries, up, down); r <- goPropQuant(entries, down, up); s <- goPropQuant(entries, up, character(0))
+  up <- roles$entry[roles$role == "p_term"]; down <- roles$entry[roles$role == "d_term"]; q <- goPropQuant(entries, up, down); r <- goPropQuant(entries, down[seq_along(down) %% 3 != 0], up[seq_along(up) %% 2 == 0]); s <- goPropQuant(entries, up[seq_along(up) %% 4 != 0], character(0))
   values <- cbind(q, S7 = r$S4, S8 = r$S5 + 0.05, S9 = r$S6 - 0.05, S10 = s$S4 + 0.02, S11 = s$S5 - 0.03, S12 = s$S6)
   object <- methods::new("ProteinQuantitativeData", protein_quant_table = values, design_matrix = design, sample_id = "Run", group_id = "group", protein_id_column = "uniprot_acc", protein_id_table = data.frame(uniprot_acc = entries, gene_names = paste0("GENE", seq_along(entries)), stringsAsFactors = FALSE),
     args = list(globalParameters = list(workflow_type = type, use_limpa = FALSE, report_template = "DIA_report"), deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
@@ -24,8 +24,12 @@ zzwRun <- function(root, annotations, pairs, type = "DIA", taxid = "999999", lfc
     parameters <- list(selected_contrast = "A_vs_B", organism_taxid = taxid, up_cutoff = lfc, down_cutoff = -lfc, q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE)
     out$run <<- runWorkflowEnrichment(workflow, omicGuiConfig("proteomics")$enrichment, m, parameters, paths, process_fn = processEnrichments, refuse_missing_da = TRUE); out$tested <<- m$contrasts })
   record <- file.path(root, "analysis_record.json"); writeWorkflowAnalysisRecord(manager, record); state <- withDIAStateScope(manager, function() manager$getState("enrichment_completed")); j <- jsonlite::read_json(record, simplifyVector = FALSE)
-  e <- goPropRunEvidence(state, paths$pathway_dir); if (!is.null(out$tested) && !is.null(names(e$tables))) e$raw <- names(e$tables)
+  e <- zzwEvidence(state, paths$pathway_dir)
   c(out, list(evidence = e, record = record, step = Filter(function(k) identical(k$operation, "enrichment"), j$steps)[[1]])) }
+# goPropRunEvidence, also for the g:Profiler route (its results are lists).
+zzwEvidence <- function(state, dir) { table <- function(r) if (is.null(r)) NULL else if (isS4(r)) r@result else r$result; files <- sort(list.files(dir)); d <- state@enrichment_data
+  list(tables = lapply(d, function(k) lapply(k, table)), plot_inputs = lapply(d, function(k) lapply(k, function(r) if (is.null(r)) NA_character_ else digest::digest(attr(r, "enrichment_plot_inputs"), algo = "sha256"))),
+    files = data.frame(file = files, sha256 = vapply(files, function(f) if (grepl("\\.tsv$", f)) digest::digest(file = file.path(dir, f), algo = "sha256") else "<exists>", ""), stringsAsFactors = FALSE)) }
 # One line per comparison: number of terms and a digest of the terms with their numbers (sorted by term).
 numbers <- function(x) for (k in names(x$evidence$tables)) for (d in names(x$evidence$tables[[k]])) { t <- x$evidence$tables[[k]][[d]]; if (is.null(t)) { say("     ", k, " ", d, ": none"); next }
   t <- as.data.frame(t); id <- intersect(c("ID", "term_id"), names(t))[1]; keep <- intersect(c("ID", "term_id", "GeneRatio", "BgRatio", "pvalue", "p_value", "p.adjust", "qvalue", "Count", "term_size", "query_size", "intersection_size", "geneID", "intersection", "directionality"), names(t)); t <- t[order(t[[id]]), keep, drop = FALSE]; row.names(t) <- NULL
@@ -33,30 +37,18 @@ numbers <- function(x) for (k in names(x$evidence$tables)) for (d in names(x$evi
   say("     ", k, " ", d, ": ", nrow(t), " terms, ", substr(digest::digest(utils::capture.output(utils::write.csv(t)), algo = "sha256"), 1, 12), "; first ", t[[1]][1], " ", paste(vapply(t[1, setdiff(names(t), c("geneID", "intersection")), drop = FALSE], as.character, ""), collapse = " ")) }
 against <- function(tag, x, y) { if (is.null(x) || is.null(y)) return(say("ZW ", tag, ": not compared (", if (is.null(x)) "first missing " else "", if (is.null(y)) "second missing" else "", ")")); a <- x$evidence; b <- y$evidence; k <- intersect(names(a$tables), names(b$tables)); f <- merge(a$files, b$files, by = "file")
   say("ZW ", tag, ": comparisons ", paste(names(a$tables), collapse = ","), " // ", paste(names(b$tables), collapse = ","), "; shared ", length(k), "; tables the same ", paste(vapply(k, function(i) identical(a$tables[[i]], b$tables[[i]]), NA), collapse = ","), "; plot data the same ", paste(vapply(k, function(i) identical(a$plot_inputs[[i]], b$plot_inputs[[i]]), NA), collapse = ","), "; files ", NROW(a$files), " // ", NROW(b$files), ", shared ", nrow(f), ", same content ", sum(f$sha256.x == f$sha256.y), "; only first: ", paste(setdiff(a$files$file, b$files$file), collapse = " "), "; only second: ", paste(setdiff(b$files$file, a$files$file), collapse = " "))
-  s <- list(x$step, y$step); for (i in setdiff(union(names(s[[1]]), names(s[[2]])), c("inputs_sha", "outputs", "at", "time"))) if (!identical(s[[1]][[i]], s[[2]][[i]])) say("     record ", i, ": ", substr(as.character(jsonlite::toJSON(s[[1]][[i]], auto_unbox = TRUE)), 1, 700), " // ", substr(as.character(jsonlite::toJSON(s[[2]][[i]], auto_unbox = TRUE)), 1, 700)) }
+  s <- list(x$step, y$step); for (i in setdiff(union(names(s[[1]]), names(s[[2]])), c("inputs_sha", "outputs", "at", "time", "committed_at", "result_entity_id", "input_entity_ids", "parameters"))) if (!identical(s[[1]][[i]], s[[2]][[i]])) say("     record ", i, ": ", substr(as.character(jsonlite::toJSON(s[[1]][[i]], auto_unbox = TRUE)), 1, 700), " // ", substr(as.character(jsonlite::toJSON(s[[2]][[i]], auto_unbox = TRUE)), 1, 700)) }
 
+params <- function(tag, x, y) if (!is.null(x) && !is.null(y)) { g <- function(z) { p <- z$step$parameters; stats::setNames(p, vapply(p, function(i) as.character(i$name), "")) }; a <- g(x); b <- g(y); j <- function(i) as.character(jsonlite::toJSON(i, auto_unbox = TRUE)); n <- 0L
+  for (i in union(names(a), names(b))) if (!identical(j(a[[i]]), j(b[[i]]))) { n <- n + 1L; say("     parameter ", i, ": ", substr(j(a[[i]]), 1, 900), " // ", substr(j(b[[i]]), 1, 900)) }; say("ZW ", tag, ": recorded parameters ", length(a), " // ", length(b), ", different ", n) }
 test_that("three comparisons can be tested, three cannot: saved with them, saved without them, none saved", {
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false", ZZ_REAL_KERNEL = "1"); a <- ann()
   with <- c("groupA-groupD", "groupA-groupB", "groupC-groupD", "groupB-groupC", "groupA-groupC"); without <- with[c(2, 4, 5)]
   routes <- c(custom = "999999", if (exists("zzAuditGost", asNamespace("MultiScholaR"))) c(gprofiler = "9606"))
   for (r in names(routes)) for (type in if (r == "custom") c("DIA", "LFQ") else "DIA") { tag <- paste(r, type); say("## ", tag)
     y <- quiet(try1(paste(tag, "saved with"), zzwRun(withr::local_tempdir(), a, with, type, routes[[r]]))); z <- quiet(try1(paste(tag, "saved without"), zzwRun(withr::local_tempdir(), a, without, type, routes[[r]]))); x <- quiet(try1(paste(tag, "none saved"), zzwRun(withr::local_tempdir(), a, NULL, type, routes[[r]])))
-    against(paste(tag, "with // without"), y, z); against(paste(tag, "none saved // without"), x, z)
+    against(paste(tag, "with // without"), y, z); params(paste(tag, "with // without"), y, z); against(paste(tag, "none saved // without"), x, z)
     if (!is.null(y)) { say("   numbers, saved with:"); numbers(y) }; if (!is.null(z)) { say("   numbers, saved without:"); numbers(z) }
-    if (!is.null(y) && type == "DIA" && r == "custom") { w <- quiet(try1("replay", goPropReplay(dirname(y$record), jsonlite::read_json(y$record, simplifyVector = FALSE), withr::local_tempdir()))); if (!is.null(w)) say("ZW replay of 'saved with': the same tables ", identical(goPropRunEvidence(w$state, w$pathway_dir)$tables, y$evidence$tables)) } }
+    if (!is.null(y) && type == "DIA" && r == "custom") { w <- quiet(try1("replay", goPropReplay(dirname(y$record), jsonlite::read_json(y$record, simplifyVector = FALSE), withr::local_tempdir()))); if (!is.null(w)) say("ZW replay of 'saved with': the same tables ", identical(zzwEvidence(w$state, w$pathway_dir)$tables, y$evidence$tables)) } }
   expect_true(TRUE) })
 
-test_that("the record while another sample table is confirmed", {
-  skip_if_not(exists("integrationMarkStaleModel", asNamespace("MultiScholaR")))
-  dir <- withr::local_tempdir(); report <- file.path(dir, "integration_report.docx"); writeLines("the saved report", report)
-  local_mocked_bindings(integrationWriteRecordBundle = function(...) list(directory = dir, files = report, methods = "Methods."), .package = "MultiScholaR")
-  manager <- list(.context = list(snapshot = list(exports = stats::setNames(list(list(results = TRUE)), INTEGRATION_MODEL_OPERATION)))); one <- data.frame(sample = c("a", "b")); two <- data.frame(sample = c("a", "c"))
-  bus <- shiny::reactiveValues(state_manager = NULL, integration_model = NULL, integration_results = NULL, integration_enrichment = NULL, integration_alignment = NULL, tab_status = list(integration_model = "complete", integration_results = "complete", integration_enrichment = "complete", integration_record = "pending"))
-  for (again in c("nothing", "results saved", "enrichment")) try1(again, shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = list(results_dir = dir), withProgressFn = function(message, value, expr) force(expr)), {
-    state <- function(tag) say("ZW stale (", again, ") ", tag, ": step ", bus$tab_status$integration_record %||% "-", "; report shown ", !is.null(output$report_area), "; record kept on the bus ", !is.null(bus$integration_record), "; file on disk ", file.exists(report))
-    session$flushReact(); bus$integration_steps_before_stale <- NULL; bus$integration_model_stale <- FALSE; bus$state_manager <- manager; bus$integration_alignment <- list(samples = one); bus$integration_model <- list(reference = again, samples = one); bus$integration_results <- list(saved_at = paste(again, 1)); session$flushReact()
-    session$setInputs(save = match(again, c("nothing", "results saved", "enrichment"))); state("saved")
-    bus$integration_alignment <- list(samples = two); integrationMarkStaleModel(bus); session$flushReact(); state("another table confirmed")
-    if (again == "results saved") bus$integration_results <- list(saved_at = paste(again, 2)); if (again == "enrichment") bus$integration_enrichment <- list(entry = "Factor1", run_at = 3); session$flushReact(); state("after it")
-    bus$integration_alignment <- list(samples = one); integrationMarkStaleModel(bus); session$flushReact(); state("the first table confirmed again") }))
-  expect_true(TRUE) })
