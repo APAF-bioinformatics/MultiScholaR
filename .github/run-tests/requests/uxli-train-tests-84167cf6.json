@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-layout-integration lane: repair round",
+  "label": "integration: the training browser test",
+  "package_commit": "84167cf600dfbee405ee76e93a68cdde01b2faa2",
+  "base_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-integration-training-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
