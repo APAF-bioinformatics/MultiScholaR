@@ -1,0 +1,34 @@
+{
+  "requested_by": "D13: the paper truth rule for the public p15 set, one row per accession",
+  "label": "d13-truth-6d8eaf24",
+  "package_commit": "6d8eaf245948321734e8798eaa7a3ae8598b4262",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/replicate-filter-grouping/p15-truth.R",
+      "args": [
+        "d13-truth"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "d13-truth",
+      "out_pattern": "\\.(tsv|gz|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
