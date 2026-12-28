@@ -602,7 +602,7 @@ test_that("KIT-191 U10: the tab: four tests, camera pre-selected, the kind's not
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     bus$state_manager <- manager
     bus$integration_model <- list(reference = fixture$run$reference, status = fixture$run$status)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
         download = intEoKeggDownload(sets), withProgressFn = no_progress), {
         session$flushReact()

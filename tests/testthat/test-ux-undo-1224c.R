@@ -259,6 +259,7 @@ test_that("an unreadable file leaves nothing of the earlier file to be imported 
                 invisible(NULL)
             })
         suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
+            session$flushReact() # the app has flushed before any file can be chosen; the upload watcher skips that one
             session$setInputs(assay1_file_std = upload(good), process_import = 1)
             expect_identical(length(imported), 1L, info = omic)
             session$setInputs(assay1_file_std = upload(bad), process_import = 2)

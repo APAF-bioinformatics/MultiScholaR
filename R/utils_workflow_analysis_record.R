@@ -132,15 +132,29 @@ workflowRecordProvenanceAliases <- c(no_default = "no_shipped_default")
 workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record, records, context) {
     selection <- vapply(omicsDeclarationBindings(), function(binding) identical(operation, paste0(binding$prefix, "_pearson_selection")),
         logical(1))
-    if (!any(selection)) return(outcomes)
+    proteomics <- identical(operation, "pearson-selection")
+    if (!any(selection) && !proteomics) return(outcomes)
     runs <- function(entry) {
         reference <- entry$data$components$design_matrix
         if (is.null(reference)) return(NULL)
         as.character(as.data.frame(materializeWorkflowTable(context, reference))[[entry$data$slots$sample_id %||% "Run"]])
     }
     previous <- record$previous_state
+    # A proteomics filter applied over an earlier one reads the normalisation's table again and replaces that filter, but
+    # the state's record names what was in use at the press: itself, or a RUV step run after the earlier filter and no
+    # longer in the history. The removed samples are then counted against the step before the filter in the history.
+    if (proteomics) {
+        history <- as.character(unlist(context$snapshot$state_history))
+        earlier <- history[seq_len(match("correlation_filtered", history, nomatch = 1L) - 1L)]
+        if (length(earlier) && !isTRUE(previous %in% earlier)) previous <- earlier[[length(earlier)]]
+    }
     before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
     removed <- if (is.null(before)) character() else setdiff(before, runs(record))
+    # Proteomics removes whole samples only: their names, and nothing for a step that removed none.
+    if (proteomics) {
+        if (length(removed)) outcomes$correlation_removed_from_design <- as.list(removed)
+        return(outcomes)
+    }
     excluded <- args$correlation_exclusions
     if (is.null(excluded) && !length(removed)) return(outcomes)
     outcomes$correlation_excluded_per_assay <- stats::setNames(lapply(names(excluded$excluded), function(assay) {
@@ -2640,6 +2654,27 @@ workflowRecordUnrunSteps <- function(params, record, complete) {
     params
 }
 
+#' The enrichment settings a report states, from the record's enrichment step (the last of the analysed table's line). It
+#' wins over study_parameters.txt, whose block a loaded session does not restore and which can be of an earlier run. A
+#' method or cutoff the step does not carry stays as the file gave it, or unknown.
+#' @param params The report's parameters. @param record The analysis record.
+#' @noRd
+workflowRecordEnrichmentSettings <- function(params, record) {
+    steps <- Filter(function(step) identical(step$operation, "enrichment"), record$steps)
+    if (!length(steps)) return(params)
+    step <- steps[[length(steps)]]
+    described <- regmatches(as.character(step$description %||% ""),
+        regexec("^Enrichment analysis completed using ([A-Za-z0-9_.]+) for contrast:", as.character(step$description %||% "")))[[1L]]
+    if (length(described) == 2L) params$ui_enrichment_database_source <- described[[2L]]
+    for (name in list(c("up_cutoff", "ui_enrichment_up_lfc"), c("down_cutoff", "ui_enrichment_down_lfc"),
+        c("q_cutoff", "ui_enrichment_q_value_cutoff"), c("taxon_id", "ui_enrichment_organism_selected"))) {
+        hit <- Filter(function(parameter) identical(parameter$name, name[[1L]]), step$parameters)
+        value <- if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+        if (is.atomic(value) && length(value) == 1L && !is.na(value)) params[[name[[2L]]]] <- as.numeric(value)
+    }
+    params
+}
+
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the
 #' variables neither the record nor `study_parameters.txt` carries are named in `record_defaults_note`: the
@@ -2705,6 +2740,7 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }
+    params <- workflowRecordEnrichmentSettings(params, record)
     # KIT-341: the methods sentence for the samples the analyst removed (none for a record without a removal).
     removal <- workflowSampleRemovalSummary(record)
     if (!is.null(removal)) params$sample_removal_methods <- removal$methods

@@ -92,6 +92,9 @@ test_that("a loaded session of another analysis ends the failed RUV-III request;
             # asked first where the load replaces what the window holds
             if (!length(grep("^Session of ", said))) session$setInputs(confirm_load_session = 1)
             session$flushReact()
+            # and asked a second time where this project holds files or work that the session does not
+            if (!length(grep("^Session of ", said))) session$setInputs(confirm_replace_session = 1)
+            session$flushReact()
         })
         message <- grep("^Session of ", said, value = TRUE)
         expect_identical(length(message), 1L, info = paste(case, paste(said, collapse = " | ")))

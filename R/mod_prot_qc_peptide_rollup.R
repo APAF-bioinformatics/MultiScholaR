@@ -27,35 +27,18 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_rollup_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Precursor Rollup",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Precursor to Peptide Rollup"),
-          shiny::p("Sum linear precursor intensities across charge states and modified/unmodified forms to stripped-peptide level."),
-          shiny::hr(),
-          shiny::p("This step has no configurable parameters. Duplicate precursor identities and logged or invalid quantities are rejected before aggregation; all-missing outputs remain missing."),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_rollup"), "Apply Rollup", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_rollup"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("rollup_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("rollup_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Precursor Rollup",
+    apply = shiny::actionButton(ns("apply_rollup"), "Apply Rollup", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_rollup"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Precursor Rollup"),
+      shiny::p(paste("Combines the measurements of each peptide (its different charge states and modified forms) into one",
+        "value per peptide sequence, by adding them up. Nothing to set.")),
+      protQcFold(summary = "About this step",
+        shiny::helpText("Duplicate precursor identities and logged or invalid quantities are rejected before aggregation; all-missing outputs remain missing."))
+    ),
+    results = "rollup_results", plot = "rollup_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_rollup

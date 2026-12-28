@@ -126,6 +126,8 @@ integrationCoregulationTexts <- function() {
         cor_refusal_views = paste("The co- and anti-regulation view needs both a proteomics and a transcriptomics data set in the",
             "import. Save both Summary tabs for integration, then import again."),
         # %s: the omic, the status the input records, the reason it records.
+        # %s: the omic, twice.
+        cor_refusal_omic = "The import holds no %s data set, which this view needs. Save the %s Summary tab for integration, then import again.",
         cor_refusal_no_da = paste("The %s input holds no current differential analysis (recorded status: %s; %s). Run the",
             "differential analysis in that omic, save its Summary again, then import again. A model trained before the new import",
             "must be trained again before the Results and Record tabs and the factor filter work."),
@@ -248,7 +250,6 @@ integrationCoregulationLayers <- function(manager) {
         components <- readWorkflowStateMetadata(manager, source)$data$components
         layer <- function(omic) {
             entry <- object@inputs[[omic]]
-            if (is.null(entry) || !length(entry$views)) integrationGuiRefuse(texts[["cor_refusal_views"]], "integration_coregulation_views")
             view <- if (omic %in% entry$views) omic else entry$views[[1L]]
             files <- entry$differential_analysis$files[[view]]
             list(omic = omic, view = view,
@@ -258,6 +259,9 @@ integrationCoregulationLayers <- function(manager) {
                 block = entry$manifest$differential_analysis,
                 manifest_sha256 = entry$manifest_sha256, name_column = entry$manifest$source_state$annotation_id_column)
         }
+        missing <- Filter(function(omic) !length(object@inputs[[omic]]$views), c("transcriptomics", "proteomics"))
+        if (length(missing)) integrationGuiRefuse(paste(sprintf(texts[["cor_refusal_omic"]], missing, missing), collapse = " "),
+            "integration_coregulation_views")
         list(rna = layer("transcriptomics"), protein = layer("proteomics"))
     })
 }
@@ -587,16 +591,18 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
     texts <- integrationCoregulationTexts()
     refuse <- function(text, class) integrationGuiRefuse(text, paste0("integration_coregulation_", class))
     if (is.null(layers$rna) || is.null(layers$protein)) refuse(texts[["cor_refusal_views"]], "views")
+    no_da <- character()
     for (key in c("rna", "protein")) {
         layer <- layers[[key]]
         if (is.null(layer$da) || is.null(layer$block) || !identical(layer$block$status, "current")) {
             omic <- if (identical(key, "rna")) "transcriptomics" else "proteomics"
             status <- layer$block$status %||% "not recorded"
             reason <- layer$block$reason %||% "the input records no reason"
-            refuse(if (identical(status, "unavailable")) sprintf(texts[["cor_refusal_no_da_unavailable"]], omic, reason) else
-                sprintf(texts[["cor_refusal_no_da"]], omic, status, reason), "no_da")
+            no_da <- c(no_da, if (identical(status, "unavailable")) sprintf(texts[["cor_refusal_no_da_unavailable"]], omic, reason) else
+                sprintf(texts[["cor_refusal_no_da"]], omic, status, reason))
         }
     }
+    if (length(no_da)) refuse(paste(no_da, collapse = " "), "no_da")
     if (!is.null(alpha) && !(is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha) && alpha > 0 && alpha < 1)) {
         refuse(texts[["cor_refusal_settings"]], "settings")
     }
