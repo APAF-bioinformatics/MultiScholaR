@@ -252,6 +252,7 @@ protNormFrameServer <- function(input, output, session, context) {
     normData$correlation_summary_ready <- NULL
     output$correlation_filter_summary <- shiny::renderText("")
     output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
+    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
     output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
