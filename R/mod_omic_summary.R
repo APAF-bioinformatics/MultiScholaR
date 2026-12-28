@@ -240,6 +240,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$copy_to_publication, {
+        message("DIAGCOPY press ", input$copy_to_publication, " report_path=", !is.null(values$report_path), " ", format(Sys.time(), "%H:%M:%OS2"))
         if (workflowPressRefused(session)) return(invisible(NULL))
         if (omicSummaryLabelMissing(output, input$experiment_label, "copied")) return(invisible(NULL))
         if (omicSummaryAsksWithoutDa("copy", workflowData, omicType, projectDirs[[omicType]], config$copy$required)) {
@@ -559,6 +560,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
     earlier <- values$report_path
     retired <- omicSummaryRetireReport(output, values)
+    message("DIAGCOPY copied earlier=", !is.null(earlier), " retired=", !is.null(retired), " ", format(Sys.time(), "%H:%M:%OS2"))
     if (!is.null(copied$error)) {
         if (!is.null(retired) && file.exists(earlier)) retired <- paste(retired, "The earlier report is still in the results folder.")
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
