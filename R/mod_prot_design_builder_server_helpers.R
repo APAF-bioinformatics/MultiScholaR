@@ -32,8 +32,6 @@ registerProtDesignInitialStateSyncObserver <- function(
     onRebuild = function() invisible(NULL)
 ) {
     shown <- NULL
-    resets <- function() shiny::isolate(resetAllTick())
-    seen <- resets()
     # The import module's organism window, when open (`registerProtImportObservers`).
     windowOpen <- function() {
         open <- if (is.list(session) || is.environment(session)) session$userData$prot_organism_window
@@ -115,8 +113,6 @@ registerProtDesignInitialStateSyncObserver <- function(
         onRebuild()
 
         sortedRuns <- state$design_matrix$Run
-        if (!identical(resets(), seen)) omicsDesignPressUsed(session, omicsDesignSampleBoxValues(input))
-        seen <<- resets()
         updateSelectizeInputFn(
             session,
             "sample_to_rename",

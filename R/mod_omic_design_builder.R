@@ -147,11 +147,12 @@ omicsDesignKeepChoices <- function(...) {
                     (message.value === undefined || used.indexOf(value) < 0); });
             message.value = this.multiple ? kept : (kept[0] || '');
         });
-        var typed = {}, number = '.msr-keep-choices input[id$=replicate_start]';
-        $(document).on('input', number, function() { typed[this.id] = this.value; });
-        $(document).on('click', '.msr-keep-choices [id$=assign_metadata]', function() { typed = {}; });
-        $(document).on('shiny:bound', number, function() {
-            if (typed[this.id] !== undefined && this.value !== typed[this.id]) $(this).val(typed[this.id]).trigger('change');
+        var typed = null;
+        $(document).on('input', '.msr-keep-choices input[id$=replicate_start]', function() { typed = this.value; });
+        $(document).on('click', '.msr-keep-choices [id$=assign_metadata]', function() { typed = null; });
+        $(document).on('shiny:value', '.msr-keep-choices [id$=replicate_inputs]', function(event) {
+            if (typed !== null && event.value && event.value.html)
+                event.value.html = event.value.html.replace(/value=\"[^\"]*\"/, 'value=\"' + typed + '\"');
         });
         Shiny.addCustomMessageHandler('msr-press-used', function(message) {
             var box = document.getElementById(message.id);
@@ -167,13 +168,6 @@ omicsDesignPressUsed <- function(session, used) {
     for (inputId in names(used)) {
         session$sendCustomMessage("msr-press-used", list(id = session$ns(inputId), used = as.list(as.character(used[[inputId]]))))
     }
-}
-
-#' What the builder's five sample boxes hold, by box.
-#' @noRd
-omicsDesignSampleBoxValues <- function(input) {
-    boxes <- c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples", "samples_to_remove")
-    shiny::isolate(lapply(stats::setNames(boxes, boxes), function(inputId) input[[inputId]]))
 }
 
 #' The builder's tabset (`main_tabs`).
@@ -865,8 +859,6 @@ registerOmicsDesignFormulaSync <- function(session, configList) {
 #' The initial state: the reactive values and the sample inputs, on the data and on each reset.
 #' @noRd
 registerOmicsDesignInitialState <- function(input, session, dataTbl, initialState, state) {
-    resets <- function() if (is.function(state$reset_all_tick)) shiny::isolate(state$reset_all_tick())
-    seen <- resets()
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
@@ -889,8 +881,6 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
                 type = "warning", duration = NULL)
         }
         sortedRuns <- initial$design_matrix$Run
-        if (!identical(resets(), seen)) omicsDesignPressUsed(session, omicsDesignSampleBoxValues(input))
-        seen <<- resets()
         for (inputId in c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples",
             "samples_to_remove")) {
             shiny::updateSelectizeInput(session, inputId, choices = sortedRuns, selected = "")
