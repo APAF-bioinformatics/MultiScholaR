@@ -221,3 +221,21 @@ test_that("the note on several files names the assays the app holds by reference
     expect_match(note(list(pos = assay, neg = assay)), "all your files: pos and neg.", fixed = TRUE)
     expect_identical(note(list(pos = assay)), "")
 })
+
+test_that("what is compared with the saved design is what Save writes: types filled in, blank samples gone", {
+    design <- data.frame(Run = c(design_page_runs, "blank_1", "QC_1"), group = c("KO", "KO", "WT", "WT", NA, "WT"))
+    unsaved <- function(now, saved) omicsDesignUnsavedEntries(list(design_matrix = function() now,
+        removed_samples = function() character(), factors = function() c("WT", "KO"), contrasts = function() NULL,
+        renames = function() list(), formula = function() "~ 0 + group"), list(design_matrix = saved))
+    for (answer in list(c(NA, NA, NA, NA, "blank", "qc"), c(NA, NA, NA, NA, "blank", "sample"))) {
+        now <- transform(design, sample_role = answer)
+        saved <- settleOmicsSampleRoles(now)$design
+        expect_false(unsaved(now, saved))
+    }
+    now <- transform(design, sample_role = c(NA, NA, NA, NA, "blank", "qc"))
+    saved <- settleOmicsSampleRoles(now)$design
+    # a type changed after the save, either way, is a change
+    expect_true(unsaved(transform(now, sample_role = c(NA, NA, NA, NA, "blank", "sample")), saved))
+    expect_true(unsaved(transform(now, sample_role = c("qc", NA, NA, NA, "blank", "qc")), saved))
+    expect_true(unsaved(design[design$Run != "blank_1", ], saved))
+})

@@ -267,7 +267,15 @@ omicsDesignUnsavedEntries <- function(state, saved) {
   typed <- if (is.function(state$formula)) state$formula()
   formula <- saved$config_list[["deAnalysisParameters"]][["formula_string"]]
   plain <- function(x) gsub("[[:space:]]", "", x)
-  !omicsDesignSameTable(design[!design$Run %in% removed, , drop = FALSE], saved$design_matrix) ||
+  # both sides as Save writes them: every sample's type filled in, blank and empty samples gone
+  written <- function(table) {
+    table <- settleOmicsSampleRoles(table)$design
+    table[!table$Run %in% removed, , drop = FALSE]
+  }
+  typed_roles <- function(table) sort(paste(table$Run, omicsDesignSampleRoles(table)))
+  mine <- written(design)
+  theirs <- written(saved$design_matrix)
+  !omicsDesignSameTable(mine, theirs) || !identical(typed_roles(mine), typed_roles(theirs)) ||
     !identical(pairs(contrasts), pairs(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))) ||
     length(typed) == 1L && nzchar(typed) && length(formula) == 1L && !identical(plain(typed), plain(formula))
 }
