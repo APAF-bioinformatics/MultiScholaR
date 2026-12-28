@@ -29,7 +29,10 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     shoot <- function(name) {
         # the theme the app starts with is left as it was
         for (width in c(1366L, 1024L)) {
-            driver$set_window_size(width, 768L)
+            # 1366 is the window as started; 1024 is emulated (set_window_size() waits for an idle that never comes)
+            if (width == 1024L) driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = width,
+                height = 768L, deviceScaleFactor = 1, mobile = FALSE)
+            Sys.sleep(1)
             for (theme in c("light", "dark")) {
                 driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
                 Sys.sleep(1)
@@ -39,7 +42,8 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
                     paste0(name, "-", theme, if (width == 1024L) "-1024", ".png")), selector = "viewport")
             }
         }
-        driver$set_window_size(1366L, 768L)
+        driver$get_chromote_session()$Emulation$clearDeviceMetricsOverride()
+        Sys.sleep(1)
     }
     off <- function(id) isTRUE(js(sprintf("document.getElementById('%s').disabled", id)))
     text <- function(selector) as.character(js(sprintf(
