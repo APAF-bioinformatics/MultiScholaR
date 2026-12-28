@@ -126,6 +126,8 @@ test('the box says that work is lost only as far as that is known', () => {
   assert.doesNotMatch(none, /differential analysis/);
   for (const lines of [[], ['Proteomics: press "X".']]) {
     const analysed = texts.notAnswering({ unsaved: lines, analysed: true }).detail;
-    assert.match(analysed, /differential analysis has been run[^]*run it again; the result files it wrote stay/);
+    assert.match(analysed, /Files already written to your project folder stay there\./);
+    assert.match(analysed, /Work done since your last session export is lost, including a differential analysis run after it\.$/);
+    assert.doesNotMatch(analysed, /load your session/); // there may be none to load
   }
 });

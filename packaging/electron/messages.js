@@ -52,10 +52,11 @@ function notAnswering(state) {
     lost = 'When MultiScholaR last answered, no finished step was waiting to be exported. If you close or restart it, '
       + `anything typed and not saved is lost. ${kept}`;
   }
-  // An export does not keep a differential analysis run after it.
+  // An export does not keep a differential analysis run after it; one run before it comes back with the session. The
+  // sentence holds for both, and where nothing was exported: the shell cannot tell them apart.
   if (unsaved && state.analysed) {
-    lost += '\n\nA differential analysis has been run. After closing or restarting you have to load your session and run '
-      + 'it again; the result files it wrote stay in your project folder.';
+    lost += '\n\nA differential analysis has been run. Work done since your last session export is lost, including a '
+      + 'differential analysis run after it.';
   }
   return {
     title: 'MultiScholaR is not answering',
