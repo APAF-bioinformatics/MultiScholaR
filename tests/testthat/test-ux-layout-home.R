@@ -1,0 +1,130 @@
+# The new layout of Home, the setup window and the log box.
+
+homeHarness <- function(envir = parent.frame()) {
+  testthat::local_mocked_bindings(
+    setup_shiny_logger = function() invisible(NULL),
+    setupDirectories = function(base_dir, omic_types, ...) {
+      lapply(stats::setNames(nm = omic_types), function(omic) {
+        dir.create(file.path(base_dir, "results", omic), recursive = TRUE, showWarnings = FALSE)
+        list(source_dir = file.path(base_dir, "scripts", omic), results_dir = file.path(base_dir, "results", omic))
+      })
+    },
+    mod_proteomics_server = function(...) shiny::reactiveValues(),
+    mod_lipidomics_server = function(...) shiny::reactiveValues(),
+    showNotification = function(...) invisible(NULL),
+    showModal = function(...) invisible(NULL),
+    removeModal = function(...) invisible(NULL),
+    removeNotification = function(...) invisible(NULL),
+    .env = envir
+  )
+  testthat::local_mocked_bindings(removeNotification = function(...) invisible(NULL),
+    insertUI = function(...) invisible(NULL), .package = "shiny", .env = envir)
+  testthat::local_mocked_bindings(updateTabItems = function(...) invisible(NULL), .package = "shinydashboard", .env = envir)
+  testthat::local_mocked_bindings(getVolumes = function(...) function() c(Root = "/"), .package = "shinyFiles", .env = envir)
+}
+
+homeText <- function(rendered) paste(as.character(rendered$html), collapse = "")
+
+test_that("Home: the state names the same next step in the line and the bar", {
+  none <- homePageState(character(), character())
+  expect_identical(none$state, "not_ready")
+  expect_match(none$next_step, "choose what you want to analyse", fixed = TRUE)
+  ready <- homePageState(c("proteomics", "lipidomics"), character())
+  expect_identical(ready$state, "ready")
+  expect_identical(ready$status, "Chosen: Proteomics, Lipidomics.")
+  expect_match(ready$next_step, "press Start Analysis", fixed = TRUE)
+  open <- homePageState("proteomics", c("proteomics", "lipidomics", "integration"))
+  expect_identical(c(open$state, open$word), c("done", "Project open"))
+  expect_identical(open$next_step, "Next: open Proteomics, Lipidomics or Integration in the menu on the left.")
+  expect_match(homePageState("proteomics", "proteomics", reopened = TRUE)$next_step,
+    "Your earlier steps do not open by themselves", fixed = TRUE)
+  refused <- homePageState("proteomics", character(), problem = list(status = "Not made.", next_step = "Next: x."))
+  expect_identical(c(refused$state, refused$status, refused$next_step), c("refused", "Not made.", "Next: x."))
+})
+
+test_that("Home: one of each button, each with its reason beside it, the overview closable", {
+  page <- as.character(htmltools::renderTags(app_ui(NULL))$html)
+  for (id in c("start_analysis", "use_earlier_project")) {
+    expect_length(regmatches(page, gregexpr(sprintf('id="%s"', id), page, fixed = TRUE))[[1L]], 1L)
+    expect_match(page, sprintf('data-omic-why="%s"', id), fixed = TRUE)
+  }
+  expect_match(page, "btn-start-analysis", fixed = TRUE)
+  expect_match(page, "btn-use-earlier-project", fixed = TRUE)
+  expect_match(page, '<details id="home-overview" open>', fixed = TRUE)
+})
+
+test_that("Home: both buttons say why they are off until a tile is chosen; a project changes the state", {
+  homeHarness()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$flushReact()
+    expect_identical(output$start_analysis_why, "Start Analysis is off. Choose at least one omic first.")
+    expect_identical(output$use_earlier_project_why,
+      "Use the folder of an earlier project is off. Choose the omics of that project first.")
+    expect_match(homeText(output$home_status), "Not ready", fixed = TRUE)
+    session$setInputs(selected_omics = "lipidomics")
+    expect_identical(output$start_analysis_why, "")
+    expect_identical(output$use_earlier_project_why, "")
+    expect_match(homeText(output$home_status), "Chosen: Lipidomics.", fixed = TRUE)
+    expect_no_match(homeText(output$home_next), "Experiment:", fixed = TRUE)
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "first", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    session$flushReact()
+    expect_match(homeText(output$home_status), "Project open", fixed = TRUE)
+    frame <- homeText(output$home_next)
+    expect_match(frame, "Project first", fixed = TRUE)
+    expect_match(frame, file.path(base, "first"), fixed = TRUE)
+    expect_match(frame, "Next: open Lipidomics in the menu on the left.", fixed = TRUE)
+  }))
+})
+
+test_that("Home: folders that were not made stay in the bar until the next try", {
+  homeHarness()
+  testthat::local_mocked_bindings(setupDirectories = function(base_dir, omic_types, ...) {
+    lapply(stats::setNames(nm = omic_types), function(omic) list(results_dir = file.path(base_dir, "none", omic)))
+  })
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "first", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    session$flushReact()
+    expect_match(homeText(output$home_status), "Not done", fixed = TRUE)
+    expect_match(homeText(output$home_status), "could not be created", fixed = TRUE)
+    session$setInputs(start_analysis = 2)
+    expect_match(homeText(output$home_status), "Ready", fixed = TRUE)
+  }))
+})
+
+test_that("The setup window asks each thing once", {
+  withr::local_options(list(multischolar.test_mode = TRUE))
+  new <- as.character(setupModalUi("lab", "/tmp"))
+  expect_no_match(new, "browse_earlier_typed", fixed = TRUE)
+  expect_match(new, "Choose the folder for the project", fixed = TRUE)
+  expect_no_match(new, "Project Output Directory", fixed = TRUE)
+  expect_no_match(new, "shinyjs-hide", fixed = TRUE)
+  earlier <- as.character(setupModalUi("", "/tmp", earlier = TRUE, earlier_path = "/a/b"))
+  expect_match(earlier, "browse_earlier_typed", fixed = TRUE)
+  expect_match(earlier, 'value="/a/b"', fixed = TRUE)
+  # The boxes that are filled from the earlier folder are there, not shown.
+  expect_match(earlier, "shinyjs-hide", fixed = TRUE)
+  expect_match(earlier, 'id="experiment_label"', fixed = TRUE)
+  expect_match(earlier, 'id="project_dir"', fixed = TRUE)
+  expect_no_match(earlier, "new_folder_help", fixed = TRUE)
+})
+
+test_that("An empty log says so", {
+  homeHarness()
+  testthat::local_mocked_bindings(log_messages = function(value) if (missing(value)) "" else invisible(NULL))
+  testServer(app_server, {
+    expect_identical(output$log_terminal_content, "No activity yet.")
+  })
+})
+
+test_that("The proteomics progress figure names steps as the tabs do", {
+  expect_identical(
+    qcStepDisplayLabels(c("1_Raw_Data", "5_intensity_filtered", "10_protein_accession_cleaned")),
+    c("Imported", "Intensity Filter", "Accession Cleanup"))
+})
