@@ -431,10 +431,17 @@ setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "")
       disk_advice
     )
   }
+  # The body has one height whatever it says, so that a note or message that comes or goes above the buttons does not
+  # move them between the press and the release of the mouse: the browser would send no click.
+  body_style <- shiny::tags$style(shiny::HTML(paste(
+    ".msr-setup-body { height: 500px; max-height: calc(100vh - 200px); overflow-y: auto; overflow-x: hidden; }",
+    ".msr-setup-body.msr-setup-earlier { height: 300px; }")))
   shiny::modalDialog(
     title = if (earlier) "Use the folder of an earlier project" else "Experiment Setup",
     size = "m",
-    shiny::fluidRow(shiny::column(12, body)),
+    body_style,
+    shiny::div(class = paste("msr-setup-body", if (earlier) "msr-setup-earlier"),
+      shiny::fluidRow(shiny::column(12, body))),
     footer = shiny::tagList(
       shiny::modalButton("Cancel"),
       # KIT-373: the browser disables the button at the click, so a second click cannot be queued behind the first
