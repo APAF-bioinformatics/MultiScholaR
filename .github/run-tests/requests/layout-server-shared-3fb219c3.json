@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux layout, step frame assertion; synthetic data",
+ "label": "layout-server-shared-3fb219c3",
+ "package_commit": "3fb219c3bcf0b117df4290407d4bf26fecd0bfda",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-workflow-server-shared.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
