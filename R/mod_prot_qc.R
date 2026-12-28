@@ -708,13 +708,18 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         if (!is.null(small)) shiny::tags$p(shiny::tags$strong(small)))
     })
 
-    # The columns of the design, to choose from instead of typing.
+    # The columns of the design, to choose from instead of typing. The lists are filled when they are drawn and again
+    # for a new design, never because of a choice: a list sent back on a choice can answer itself without end.
+    lists <- c("peptide_qc-replicate_filter-replicate_group_column",
+      "protein_qc-replicate_filter-protein_grouping_variable", "peptide_qc-imputation-exclusion_column")
+    # a reactiveVal set to the value it has wakes nobody, so a choice stops here
+    drawn <- shiny::reactiveVal(character())
+    shiny::observe(drawn(Filter(\(key) !is.null(input[[key]]), lists)))
     shiny::observe({
       table <- design()
-      for (key in c("peptide_qc-replicate_filter-replicate_group_column",
-        "protein_qc-replicate_filter-protein_grouping_variable", "peptide_qc-imputation-exclusion_column")) {
+      if (is.null(table)) return(invisible(NULL))
+      for (key in drawn()) {
         current <- shiny::isolate(input[[key]])
-        if (is.null(table) || is.null(current)) next
         optional <- grepl("exclusion_column$", key)
         choices <- unique(c(if (optional) c("None" = "") else current, names(table)))
         shiny::updateSelectInput(session, key, choices = choices, selected = current)
