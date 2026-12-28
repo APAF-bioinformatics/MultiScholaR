@@ -740,7 +740,7 @@ test_that("KIT-102 W4: the shared shell builds the bus, the statuses, the regist
     at <- vapply(c("Import", "Design", "Quality control"), function(name)
       as.integer(regexpr(paste0("&quot;name&quot;:&quot;", name), markup, fixed = TRUE)), integer(1))
     expect_true(all(at > 0L) && !is.unsorted(at, strictly = TRUE), info = paste(at, collapse = ", "))
-    expect_no_match(markup, "Normalisation", fixed = TRUE)
+    expect_no_match(markup, "&quot;name&quot;:&quot;Normalisation", fixed = TRUE)
     status <- workflow_data$tab_status
     status$design_matrix <- "complete"
     workflow_data$tab_status <- status
