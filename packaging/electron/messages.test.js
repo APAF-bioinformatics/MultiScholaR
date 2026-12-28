@@ -34,7 +34,7 @@ test('closing is asked only when something would be lost', () => {
 test('the stopped boxes say what the page banner says about saved files and sessions', () => {
   for (const detail of [texts.engineStopped(FILES).detail, texts.PAGE_STOPPED.detail]) {
     assert.ok(detail.startsWith('Result files already written are in your project folder, but the open analysis cannot be continued'));
-    assert.ok(detail.includes('load it with "Load Filtered Session" on the Differential Expression tab'));
+    assert.ok(detail.includes('load it with "Load Filtered Session" on the Differential expression tab'));
     assert.ok(detail.includes('open it on the Proteomics page with "Open peptide checkpoint"'));
   }
 });

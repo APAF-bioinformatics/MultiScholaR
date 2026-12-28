@@ -743,7 +743,7 @@ test_that("KIT-276 T16: the classic route's history (RUV skipped, correlation, n
     settings <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1,
         color_variable = "group", shape_variable = NULL)
-    normalise <- function() protNormCoreQuiet(runDIAReferenceNormalisation(settings, fixture$workflow, norm, fixture$paths,
+    normalise <- function() protNormCoreQuiet(runDIAReferenceNormalization(settings, fixture$workflow, norm, fixture$paths,
         "proteomics", "core", k276Noop, k276Noop, function() "group"))
     normalise()
     protNormCoreQuiet(runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, 0.5, FALSE, "proteomics", "core",

@@ -26,7 +26,7 @@ test_that("no import pattern normalises nothing and says why", {
             slot <- if (omic == "lipid") "lipid_data" else "metabolite_data"
             expect_identical(methods::slot(result, slot)$A$S1, c(10, 5, 50), info = omic)
             expect_identical(unlist(warnings), "no_import_pattern", info = omic)
-            expect_false(result@args$ITSDNormalisation$applied_per_assay$A, info = omic)
+            expect_false(result@args$ITSDNormalization$applied_per_assay$A, info = omic)
         }
     }
 })

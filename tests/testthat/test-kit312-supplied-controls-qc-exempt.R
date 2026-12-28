@@ -191,7 +191,7 @@ kit312ProtRun <- function(listed, env = parent.frame(), protected = listed) {
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
         ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = listed)
     kit312Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, source, parameters)
+        run <- computeDIAReferenceNormalization(manager, source, parameters)
         list(value = run$value, final = readDIAExecutionComponents(manager, run$value$final),
             ids = as.character(object@protein_quant_table[[object@protein_id_column]]))
     }))
@@ -237,7 +237,7 @@ test_that("(KIT-312 T7) classic proteomics: the supplied list is the list the fi
         parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
             separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1,
             grouping = "group", ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = NULL)
-        kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)))
+        kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)))
     }
     expect_error(manual(listed), class = "workflow_execution_invalid")
     # the earlier rule (a 0.9.1 record): no check

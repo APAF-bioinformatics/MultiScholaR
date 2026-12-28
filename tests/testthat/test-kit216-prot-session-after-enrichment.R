@@ -47,7 +47,7 @@ k216Owner <- function(envir = parent.frame()) {
 
 #' :42-47, with the normalisation method as an argument.
 k216Click <- function(fixture, norm, mode = "skip", norm_method = "quantile") {
-    protNormCoreQuiet(k216Call(runDIAReferenceNormalisation, list(settings = k216Settings(mode, norm_method),
+    protNormCoreQuiet(k216Call(runDIAReferenceNormalization, list(settings = k216Settings(mode, norm_method),
         workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group", pre_qc = NULL)))
