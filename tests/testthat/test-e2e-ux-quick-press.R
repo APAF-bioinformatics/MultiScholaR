@@ -3,6 +3,14 @@ library(testthat)
 # Run, Skip and Export on the Normalisation tab pressed at once, without waiting for anything between them. The presses
 # are carried out in turn: the export file is written after the run and the page says so. Made-up data only.
 
+# The first Chrome start on a runner can take longer than chromote's 10 s, and the first journey is then skipped.
+if (e2e_browser_dependencies_available()) {
+  for (attempt in 1:3) {
+    started <- try(chromote::default_chromote_object()$new_session()$close(), silent = TRUE)
+    if (!inherits(started, "try-error")) break
+  }
+}
+
 .quick_press_journey <- function(omic, lane_id, design, ruv_k = NULL) {
   skip_if_no_e2e_browser()
   withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
@@ -47,6 +55,10 @@ library(testthat)
     # One limit for the whole run and the two steps queued behind it.
     e2e_wait_for_noted(driver, "exported successfully", timeout = 900000L)
     expect_gt(length(written()), 0L, label = "export files after the presses")
+    # Proteomics has no step line. For lipids the line says that Skip was carried out, and the summary that RUV ran.
+    if (!prot) e2e_wait_for_norm_step(driver, omic, 2L)
+    if (!is.null(ruv_k)) expect_match(driver$get_js(sprintf("document.getElementById('%s').textContent",
+      id("ruv_design_summary"))), "your own number", fixed = TRUE)
   })
 }
 

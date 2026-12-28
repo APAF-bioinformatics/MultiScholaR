@@ -1606,7 +1606,8 @@ e2e_wait_for_norm_step <- function(driver, omic, step, timeout = .E2E_BROWSER_DE
 # Proteomics has no such line: its tab says it in a notice, which is gone after 10 s. The notices are written down from
 # before the press: `e2e_note_notices()`, the press, `e2e_wait_for_noted()`.
 e2e_note_notices <- function(driver) {
-  driver$run_js(paste0("window.__noted = []; clearInterval(window.__noting); window.__noting = setInterval(function() {",
+  e2e_call_driver_method(driver, "get_js", script = paste0(
+    "window.__noted = []; clearInterval(window.__noting); window.__noting = setInterval(function() {",
     "document.querySelectorAll('.shiny-notification-content-text').forEach(function(c) {",
     "if (c.textContent && window.__noted.indexOf(c.textContent) < 0) window.__noted.push(c.textContent); }); }, 50); true"))
 }
