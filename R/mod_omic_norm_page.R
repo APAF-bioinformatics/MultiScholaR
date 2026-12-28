@@ -341,7 +341,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     shiny::observeEvent(normData$normalization_complete, if (isTRUE(normData$normalization_complete)) undone(FALSE))
 
-    skipped <- shiny::reactive(filtered() &&
+    # Proteomics holds each table as its own saved copy, so only the threshold tells: Skip clears it, Apply sets it.
+    skipped <- shiny::reactive(filtered() && if (proteomics) is.null(normData$correlation_threshold) else
         identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj))
     steps <- shiny::reactive(if (limpa() && (owed() || isTRUE(workflowData$ruv_correction_selected))) 3L else 2L)
 
