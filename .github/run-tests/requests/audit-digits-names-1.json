@@ -1,0 +1,23 @@
+{
+  "requested_by": "audit: group names starting with a digit, head and base",
+  "label": "audit-digits-names-1",
+  "package_commit": "c867d134a9b17552a0e85bceba7953bbadd71e23",
+  "base_commit": "571c292b3af425c6f98544d4c85097f489d8c199",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-digit-names.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
