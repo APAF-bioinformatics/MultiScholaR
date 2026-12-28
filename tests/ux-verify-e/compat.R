@@ -118,7 +118,7 @@ compat_make <- function() {
   }) else {
     step("qc", compat_qc(x)); step("choose", compat_choose(x)); step("normalise", compat_normalise(x, "old"))
     if (omic != "transcriptomics") step("export", export(x, "old"))
-    step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
+    step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), Sys.getenv("UXVE_FORMULA", "~ 0 + group + batch")) })
     compat_analyse(x, "old"); compat_snap(x, "old")
     if (omic %in% c("lipidomics", "metabolomics")) step("export with the analysis settings", { Sys.sleep(2); export(x, "old-late") })
   }
