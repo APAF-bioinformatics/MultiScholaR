@@ -195,6 +195,9 @@ RenderReport <- function(omic_type,
             logger::log_error(sprintf("Failed to render R Markdown report: %s", e$message))
             logger::log_error(sprintf("Input path: %s", rmd_input_path))
             logger::log_error(sprintf("Output path: %s", output_file_path))
+            # a caller that listens learns the reason; without one nothing changes
+            signalCondition(structure(class = c("multischolar_report_render_failed", "condition"),
+                list(message = conditionMessage(e), call = NULL, output_file = output_file_path)))
             NULL # Return NULL on failure
         }
     )

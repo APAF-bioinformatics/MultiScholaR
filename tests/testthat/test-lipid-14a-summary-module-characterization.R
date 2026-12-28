@@ -711,7 +711,7 @@ test_that("lipid summary report helper preserves template retrieval and render f
     captured$notifications,
     list(
       list(message = "A copy of the lipidomics_report.rmd report template was added to your project.", type = "message", duration = NULL),
-      list(message = "Report generation failed - no output file created", type = "error", duration = 10)
+      list(message = "Report generation failed: no report file was written.", type = "error", duration = NULL)
     )
   )
 

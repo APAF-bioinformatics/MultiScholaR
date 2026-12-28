@@ -1266,7 +1266,8 @@ buildProtNormExportSummaryContent <- function(
     sessionData$normalization_method,
     sessionData$ruv_mode,
     ifelse(is.null(sessionData$ruv_k), "NA", sessionData$ruv_k),
-    ifelse(is.null(sessionData$correlation_threshold), "NA", sessionData$correlation_threshold),
+    if (isTRUE(sessionData$correlation_skipped)) "not applied (the filter was skipped)" else
+      ifelse(is.null(sessionData$correlation_threshold), "NA", sessionData$correlation_threshold),
     ifelse(is.null(sessionData$workflow_type), "NA", sessionData$workflow_type),
     ifelse(is.null(sessionData$report_template), "NA", sessionData$report_template),
     ifelse(isTRUE(sessionData$limpa_applied), "yes", "no"),
@@ -1381,6 +1382,27 @@ noteProtCorrelationFigure <- function(manager) {
     logger::log_warn(logger::skip_formatter(paste("Correlation figure not noted:", conditionMessage(e))))
     FALSE
   }))
+}
+
+#' For a filter figure the Copy could not find: whether the project has no note of which table a figure belongs to (an
+#' earlier version wrote none), and the runs' folders that hold a file of the figure's name.
+#' @param manager The session's owner.
+#' @param paths The omic's project paths.
+#' @return NULL where the project has the note, the filter was skipped or this cannot be read; otherwise the folders
+#'   (possibly none).
+#' @noRd
+protCorrelationFigureUnrecorded <- function(manager, paths) {
+  if (!length(paths$time_dir) || !length(paths$protein_qc_dir) ||
+      file.exists(file.path(paths$protein_qc_dir, ".correlation_figure.json"))) return(NULL)
+  tryCatch(withDIAStateScope(manager, function() {
+    record <- readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))
+    if (isTRUE(record$config$skipped)) return(NULL)
+    runs <- list.dirs(dirname(paths$time_dir), recursive = FALSE)
+    runs[file.exists(file.path(runs, protCorrelationFigureName(manager$workflow_type)))]
+  }), error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("Correlation figure's folders not looked for:", conditionMessage(e))))
+    NULL
+  })
 }
 
 #' Which correlation filter figure the Copy takes: the one of the table in use, from the folder of the run that drew

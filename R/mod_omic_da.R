@@ -373,8 +373,8 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
             if (isTRUE(tab$analysis_complete)) omicDaUnsavedStatus(omicDaCompleteStatus(
                 omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), omicDaComparisonsChanged(tab, workflowData),
-                omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance")))),
-                daRunState(tab)$unsaved) else
+                omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))),
+                !NROW(workflowData$contrasts_tbl)), daRunState(tab)$unsaved) else
                 omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -1302,16 +1302,12 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
         directory <- omicsDaSessionDir(experimentPaths)
-        if (omicsSessionFileIsOpen(workflowData, choice$path, directory, da$session_load$file)) {
+        if (omicsSessionFileIsOpen(workflowData, choice$path, experimentPaths, da$session_load$file)) {
             shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message",
                 duration = 8)
             return(invisible(NULL))
         }
         replaces <- daSessionWindowHoldsWork(session, workflowData, tab$da_results_list, binding$omic_type)
-        # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
-        if (is.function(da$session_load$handler)) {
-            return(load(choice$path, ask = if (replaces) question(choice$path, NULL, TRUE)))
-        }
         # The file the load would read: the chosen one, else the project's latest export.
         path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
         origin <- sessionOriginQuestion(path, experiment_label, directory)
@@ -1409,6 +1405,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         setDaRunState(tab, "refusal", NULL)
         clearDaUnsaved(tab)
         omicDaForgetNotTested(session)
+        dropOmicsPendingImport(workflowData)
     }
     if (!is.null(res$contrast_choices)) {
         for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {
@@ -1419,6 +1416,14 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::updateSelectInput(session, "volcano_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "heatmap_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "table_assay", choices = res$table_assay_choices)
+    }
+    if (identical(res$status, "success") && isTRUE(res$check_limits)) {
+        input <- tryCatch(session$input, error = function(error) NULL)
+        tab$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(tab$session_filled),
+            res$limits, res$record_limits, defaults = list(da_q_val_thresh = da$threshold$value %||% 0.05,
+            treat_lfc_cutoff = da$lfc$value %||% 0),
+            formula = if (isTRUE(res$formula_unrecorded)) list(shown = res[["formula"]]),
+            method_box = isTRUE(da$significance_choice))
     }
     if (!is.null(res[["formula"]])) {
         shiny::updateTextAreaInput(session, "formula_string", value = res[["formula"]])
@@ -1668,7 +1673,8 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
         if (isTRUE(tab$analysis_complete)) {
-            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), "Run DA Analysis")
+            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), "Run DA Analysis",
+                !NROW(workflowData$contrasts_tbl))
         }
         view <- daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
         # A run of the proteomics plugin that could not be saved puts nothing on the page: what is there is the earlier one's.
@@ -1704,14 +1710,16 @@ daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results
 #' every pair, because the design had none, differs once the design has some.
 #' @param tab The tab's values.
 #' @param workflowData The workflow bus, or NULL.
-#' @return TRUE or FALSE; FALSE without results, without a design list or when the run's list cannot be read.
+#' @return TRUE or FALSE; FALSE without results or when the run's list cannot be read.
 #' @noRd
 omicDaComparisonsChanged <- function(tab, workflowData) {
     if (is.null(workflowData) || !isTRUE(tab$analysis_complete)) return(FALSE)
     design <- workflowData$contrasts_tbl
-    if (!NROW(design)) return(FALSE)
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
+        # no comparisons now: proteomics says "removed" only of a run seen here to have had them
+        if (!NROW(design) && isTRUE(attr(analysed, "proteomics")) &&
+            !(!is.null(tab$listed_run) && identical(tab$listed_run, tab$da_results_list))) return(FALSE)
         !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))
@@ -1725,8 +1733,12 @@ omicDaNextRunContrasts <- function(text, changed) if (changed) paste("For the ne
 
 #' The status of a finished analysis, with a line when the comparisons have changed since (DRAFT wording).
 #' @noRd
-omicDaCompleteStatus <- function(text, changed, button) {
+omicDaCompleteStatus <- function(text, changed, button, removed = FALSE) {
     if (!changed) return(text)
+    if (removed) {
+        return(paste(text, "The comparisons were removed after this run: these results are for the earlier list.",
+            sep = "\n\n"))
+    }
     paste(text, sprintf(paste("The comparisons were changed after this run: these results are for the earlier list.",
         "Press '%s' to analyse the new one."), button), sep = "\n\n")
 }

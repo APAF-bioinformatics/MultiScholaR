@@ -745,6 +745,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
+    # What a session file records: the method also when it is the default. The head's arguments above stay as they were.
+    workflow$da_ui_params$significance_method <- daSignificanceMethod(settings$da_significance_method)
     recorded <- checkpoint$slots$args$daAnalysisUI
     if (identical(recorded[setdiff(names(recorded), "timestamp")],
         da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))])) return(NULL)
@@ -924,6 +926,9 @@ diaDaStatusText <- function(contrasts) paste("[OK] Analysis Complete\n",
 completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
+    # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
+    # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
+    da_data$listed_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl)) manifest
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"
