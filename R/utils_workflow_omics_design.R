@@ -860,6 +860,14 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     if (prot) rules$label <- "Proteomics"
     assays <- if (prot) list(data = stats::setNames(as.data.frame(as.list(rep(0, length(session$runs)))), session$runs)) else session$data
     mapping <- if (prot) list(sample_columns = session$runs) else session$column_mapping
+    # The columns chosen at import are the samples; a numeric annotation column (m.z, retention time) is not one.
+    if (!prot && length(mapping$sample_columns)) {
+        unchosen <- replace(mapping, "sample_columns", list(NULL))
+        assays <- lapply(assays, function(table) {
+            others <- setdiff(omicsDesignSampleColumnsForAssay(table, unchosen, rules), mapping$sample_columns)
+            as.data.frame(table)[!names(table) %in% others]
+        })
+    }
     checked <- validateOmicsDesignAlignment(designMatrix, assays, rules, columnMapping = mapping)
     if (!isTRUE(checked$valid)) {
         omicsDesignRefuse(paste("The design file cannot be used:", paste(checked$errors, collapse = "; ")))
