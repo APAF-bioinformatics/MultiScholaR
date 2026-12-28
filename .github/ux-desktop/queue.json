@@ -248,7 +248,8 @@
     "h-lfq"
    ],
    [
-    "m-trx"
+    "m-trx-child",
+    "m-trx-starter"
    ]
   ],
   "tmt": [
