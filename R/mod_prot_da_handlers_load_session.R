@@ -165,6 +165,31 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 "ruv_control_list", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
               workflow_data[[field]] <- session_data[[field]]
             }
+            # The project's own files fill what an `.rds` does not hold, only where the session is this project's.
+            belongs <- adopted_legacy || isTRUE(tryCatch(assertDIASessionDesignCurrent(list(
+              design_matrix = session_data$design_matrix, project_inputs = session_data$project_inputs), source_dir),
+              error = function(e) FALSE))
+            fasta_table <- file.path(source_dir, "aa_seq_tbl_final.RDS")
+            if (belongs && is.null(session_data$aa_seq_tbl_final) && file.exists(fasta_table)) {
+              workflow_data$aa_seq_tbl_final <- tryCatch(readRDS(fasta_table), error = function(e) {
+                logger::log_warn(paste("Could not read aa_seq_tbl_final.RDS:", conditionMessage(e)))
+                NULL
+              })
+            }
+            if (belongs && !length(session_data$ruv_control_list)) {
+              workflow_data$ruv_control_list <- tryCatch(readOmicsDesignControlList(source_dir), error = function(e) {
+                shiny::showNotification(paste("The RUV control list in the project folder (ruv_control_list.txt) could",
+                  "not be read, so it was not loaded."), type = "warning", duration = NULL)
+                NULL
+              })
+            }
+            unrecorded <- c("the organism", "the column mapping", "a RUV control list")[c(
+              !length(session_data$organism_name), !length(session_data$column_mapping),
+              !length(shiny::isolate(workflow_data$ruv_control_list)))]
+            if (length(unrecorded)) {
+              shiny::showNotification(sprintf("Not recorded in this session: %s. Set them again where a step needs them.",
+                paste(unrecorded, collapse = ", ")), type = "message", duration = 15)
+            }
           }
           # What study_parameters.txt states of the analysis: assigned also when the session holds none, so that the
           # replaced analysis's clean-up, RUV, QC, FASTA and species settings do not stay.
@@ -254,7 +279,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
                 # Show notification to user
                 shiny::showNotification(
-                  sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprot_dat_cln)),
+                  sprintf(if (is.data.frame(shiny::isolate(workflow_data$aa_seq_tbl_final)))
+                    "Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none)." else
+                    "Protein annotations loaded for %d proteins (UniProt).", nrow(uniprot_dat_cln)),
                   type = "message",
                   duration = 5
                 )
@@ -262,7 +289,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 cat(sprintf("*** LOAD: No uniprot_dat_cln.RDS found at %s ***\n", scripts_uniprot_path))
                 logger::log_info("No UniProt annotations file found - enrichment analysis may have limited functionality")
 
+                fasta_names <- !is.null(protDaDisplayAnnotations(NULL,
+                  list(aa_seq_tbl_final = shiny::isolate(workflow_data$aa_seq_tbl_final))))
                 shiny::showNotification(
+                  if (is.null(shiny::isolate(workflow_data$uniprot_dat_cln)) && fasta_names)
+                    paste("This session holds no UniProt annotation and the project folder has none: gene names come from",
+                      "the FASTA file, and enrichment analysis is limited.") else
                   if (is.null(shiny::isolate(workflow_data$uniprot_dat_cln)))
                     paste("This session holds no protein annotation and the project folder has none, so gene names are not",
                       "shown and enrichment analysis is limited.") else
@@ -371,6 +403,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           manager <- workflow_data$state_manager
           # KIT-177 outcome 4: a label-free or TMT design state saved by an earlier version (log2(x + 1)), told once.
           notifyProtDesignEarlierTransform(manager)
+          limits_set <- FALSE
           if (!is.null(manager$.context$snapshot$da_results)) {
             results <- resolveDIAStateValue(manager$.context, manager$.context$snapshot$da_results)
             if (!isDIAResultManifest(results)) stop("Native DA result metadata is invalid")
@@ -394,6 +427,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             shiny::updateNumericInput(session, "da_q_val_thresh", value = results$parameters$qvalue)
             shiny::updateSelectInput(session, "da_significance_method", selected = daResultsSignificanceMethod(results))
             shiny::updateNumericInput(session, "treat_lfc_cutoff", value = results$parameters$lfc)
+            limits_set <- TRUE
             da_data$session_filled <- list(formula_string = results$parameters$formula,
               da_q_val_thresh = results$parameters$qvalue,
               da_significance_method = daResultsSignificanceMethod(results), treat_lfc_cutoff = results$parameters$lfc)
@@ -415,6 +449,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
                 type = "warning", duration = NULL)
             }
+          }
+          # The results' own limits are on the page; else those the file records, else the page's defaults and one line.
+          if (!limits_set && !own_export) {
+            da_data$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(da_data$session_filled),
+              omicsDaSessionLimits(session_data, loaded_args), omicsDaRecordLimits(source_dir))
           }
           # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
           if (is.null(manager$.context$snapshot$da_results)) {

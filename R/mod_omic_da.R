@@ -1335,6 +1335,12 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::updateSelectInput(session, "heatmap_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "table_assay", choices = res$table_assay_choices)
     }
+    if (identical(res$status, "success") && isTRUE(res$check_limits)) {
+        input <- tryCatch(session$input, error = function(error) NULL)
+        tab$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(tab$session_filled),
+            res$limits, res$record_limits, defaults = list(da_q_val_thresh = da$threshold$value %||% 0.05,
+            treat_lfc_cutoff = da$lfc$value %||% 0))
+    }
     if (!is.null(res[["formula"]])) {
         shiny::updateTextAreaInput(session, "formula_string", value = res[["formula"]])
         tab$session_filled$formula_string <- res[["formula"]]

@@ -953,8 +953,6 @@ trxSessionRestoredText <- function(settings, ruv_inputs, omic_type = "transcript
     } else if (length(settings$da_q_val_thresh)) {
         text <- c(text, sprintf("The thresholds are set as in the saved analysis: significance threshold %s%s.",
             format(settings$da_q_val_thresh), cutoff))
-    } else {
-        text <- c(text, "The session was saved before a differential analysis, so the thresholds on this page are kept.")
     }
     design <- ruv_inputs$ruv_design
     if (length(design)) {
@@ -1099,6 +1097,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         }
         # The tab's own question, where nothing is moved (`registerOmicDaSessionLoad`).
         if (!replace && !is.null(ask) && isTRUE(ask())) return(list(status = "asked"))
+        record_limits <- omicsDaRecordLimits(source_dir) # read before a file moves
         keep <- TRUE # `adoptTrxSession` owns it from here
         loaded <- adoptTrxSession(imported, workflowData, session, experimentPaths, replace = identical(rule, "confirm"),
             omic_type = omic_type)
@@ -1110,7 +1109,16 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         # Lipidomics and metabolomics have a formula box: what it takes is decided below, not by the run that was saved.
         if (!identical(omic_type, "transcriptomics")) loaded$settings$formula_string <- NULL
         for (id in names(loaded$settings)) session$sendInputMessage(id, list(value = loaded$settings[[id]]))
-        tab$session_filled <- loaded$settings[setdiff(names(loaded$settings), "da_test")]
+        earlier <- shiny::isolate(tab$session_filled)
+        filled <- loaded$settings[setdiff(names(loaded$settings), "da_test")]
+        # A session saved without a differential analysis: the limits it records, else the defaults and one line.
+        if (is.null(filled$da_q_val_thresh)) {
+            filled <- c(filled, omicsDaApplyLoadedLimits(tryCatch(session$input, error = function(error) NULL),
+                session, earlier,
+                omicsDaSessionLimits(loaded$metadata$bus), record_limits,
+                lfcName = if (identical(omic_type, "transcriptomics")) "fold-change line" else "fold-change cutoff"))
+        }
+        tab$session_filled <- filled
         message <- paste(c(omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,
                 identical(omic_type, "transcriptomics") || !identical(loaded$metadata$tab_status$normalization, "pending"),
                 if (loaded$other_project) loaded$metadata$project_name %||% ""),

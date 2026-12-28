@@ -103,7 +103,9 @@ test_that("in a read-only folder config.ini is left as it was", {
 test_that("a config.ini that can be written takes the formula, and only its line changes", {
   root <- previousConfig()
   expect_true(writeOmicsDaFormulaIni(root, previousFormula))
-  expect_identical(readLines(file.path(root, "config.ini")),
+  written <- readLines(file.path(root, "config.ini"))
+  expect_match(written[[3L]], "^; formula saved: ")
+  expect_identical(written[-3L],
     c("[deAnalysisParameters]", "formula_string = ~ 0 + group + batch", "", "[other]", "kept = yes"))
   expect_identical(list.files(root), "config.ini")
 })

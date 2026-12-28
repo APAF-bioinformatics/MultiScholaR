@@ -332,6 +332,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         }
         if (isTRUE(session_load$assay_check_first)) check_assays()
         owned <- isTRUE(session_data$owned_generation)
+        record_limits <- if (!owned) omicsDaRecordLimits(source_dir) # read before a file moves
         files <- character()
         staged <- character()
         comparisons <- omicsSessionComparisonsText(omicsProjectComparisons(source_dir),
@@ -450,6 +451,11 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             out$assay_choices <- c("Combined", assay_names)
             out$table_assay_choices <- c("All", assay_names)
         }
+        if (!owned) {
+            out$check_limits <- TRUE
+            out$limits <- omicsDaSessionLimits(session_data, if (isS4(object)) object@args else session_data$state_metadata$args)
+            out$record_limits <- record_limits
+        }
         tryCatch({
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
             # file from an older build carries the object.
@@ -499,4 +505,104 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         out$unchanged <- identical(workflow_data$state_manager, replaced)
         out
     })
+}
+
+#' The limits a session file records for the differential analysis (FDR threshold, fold-change cutoff and, where it names
+#' one, the significance method): the run's own UI block, in the session or in its table. NULL when it records none.
+#' @noRd
+omicsDaSessionLimits <- function(session_data, args = NULL) {
+    for (record in list(session_data$da_ui_params, args$daAnalysisUI)) {
+        limits <- list(da_q_val_thresh = record$q_value_threshold, treat_lfc_cutoff = record$log_fold_change_cutoff)
+        if (all(lengths(limits) == 1L)) {
+            if (length(record$significance_method) == 1L) limits$da_significance_method <- record$significance_method
+            return(limits)
+        }
+    }
+    NULL
+}
+
+#' The limits the project's own analysis record names, or NULL. They are named to the user, never set.
+#' @noRd
+omicsDaRecordLimits <- function(sourceDir) {
+    path <- if (length(sourceDir) == 1L) file.path(sourceDir, "analysis_record.json") else ""
+    if (!file.exists(path)) return(NULL)
+    tryCatch({
+        parameters <- jsonlite::read_json(path, simplifyVector = FALSE)$analyses$differential_abundance$parameters
+        value <- function(name) {
+            hit <- Filter(function(parameter) identical(parameter$name, name), parameters)
+            if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+        }
+        limits <- list(da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"))
+        if (all(lengths(limits) == 1L)) limits
+    }, error = function(error) NULL)
+}
+
+#' Puts a loaded session's limits on the differential analysis page. Where the session records none, what an earlier load
+#' filled goes back to the page's default (a value changed by hand stays) and one line says so.
+#' @param filled What the earlier load filled, by input id.
+#' @param limits `omicsDaSessionLimits`. @param recorded `omicsDaRecordLimits`.
+#' @return What this load filled.
+#' @noRd
+omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = NULL, lfcName = "fold-change cutoff",
+    defaults = list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)) {
+    ids <- c("da_q_val_thresh", "treat_lfc_cutoff", "da_significance_method")
+    earlier <- filled[intersect(ids, names(filled))]
+    filled <- filled[setdiff(names(filled), ids)]
+    if (length(limits)) {
+        for (id in setdiff(names(limits), "da_significance_method")) shiny::updateNumericInput(session, id, value = limits[[id]])
+        if (length(limits$da_significance_method)) shiny::updateSelectInput(session, "da_significance_method",
+            selected = limits$da_significance_method)
+        return(c(filled, limits))
+    }
+    shown <- lapply(stats::setNames(nm = names(defaults)), function(id) {
+        value <- shiny::isolate(input[[id]])
+        if (!length(value) || identical(as.character(value), as.character(earlier[[id]]))) defaults[[id]] else value
+    })
+    resetSessionFilledInputs(input, earlier)
+    # without a window (a load called from a script) there is nobody to tell
+    tryCatch(shiny::showNotification(omicsDaLimitsNotRecordedText(shown, recorded, lfcName), type = "warning",
+        duration = NULL), error = function(error) logger::log_info(omicsDaLimitsNotRecordedText(shown, recorded, lfcName)))
+    filled
+}
+
+#' The line for a session that records no limits (draft wording).
+#' @noRd
+omicsDaLimitsNotRecordedText <- function(shown, recorded = NULL, lfcName = "fold-change cutoff") {
+    paste0(sprintf(paste("This session does not record the FDR threshold or the %s of a differential analysis.",
+        "The page shows FDR threshold %s and %s %s; check them before you press Run."), lfcName,
+        format(shown$da_q_val_thresh), lfcName, format(shown$treat_lfc_cutoff)),
+        if (length(recorded)) sprintf(" This project's earlier analysis record names FDR threshold %s and %s %s.",
+            format(recorded$da_q_val_thresh), lfcName, format(recorded$treat_lfc_cutoff)))
+}
+
+#' What an archive's own steps record of the differential analysis and the enrichment, for a session file saved without
+#' the tabs' settings: study_parameters.txt then states the steps that were run, and nothing else.
+#' @noRd
+protSessionRecordedStepSettings <- function(manager) {
+    out <- list()
+    snapshot <- manager$.context$snapshot
+    tryCatch({
+        if (!is.null(snapshot$da_results)) {
+            parameters <- resolveDIAStateValue(manager$.context, snapshot$da_results)$parameters
+            out$da_ui_params <- Filter(length, list(q_value_threshold = parameters$qvalue,
+                log_fold_change_cutoff = parameters$lfc, formula_string = parameters$formula,
+                treat_enabled = if (length(parameters$lfc)) parameters$lfc > 0,
+                significance_method = if (identical(parameters$significance_method, "storey")) "storey"))
+        }
+        steps <- Filter(function(step) identical(step$operation, "enrichment"), buildWorkflowAnalysisRecord(manager)$steps)
+        if (length(steps)) {
+            parameters <- steps[[length(steps)]]$parameters
+            value <- function(name) {
+                hit <- Filter(function(parameter) identical(parameter$name, name), parameters)
+                if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+            }
+            out$enrichment_ui_params <- Filter(length, list(up_log2fc_cutoff = value("up_cutoff"),
+                down_log2fc_cutoff = value("down_cutoff"), q_value_cutoff = value("q_cutoff"),
+                organism_selected = value("taxon_id")))
+            if (length(value("organism_filter_enabled"))) out$enrichment_organism_filter <-
+                Filter(length, list(enabled = value("organism_filter_enabled"), target_taxon_id = value("organism_filter_taxon")))
+        }
+    }, error = function(error) logger::log_warn(logger::skip_formatter(paste("The session's recorded step settings could not be read:",
+        conditionMessage(error)))))
+    out
 }
