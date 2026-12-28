@@ -1,0 +1,41 @@
+{
+  "requested_by": "lane G desktop (subagent)",
+  "label": "P-7 report a problem + D5 theme at first start",
+  "package_commit": "e3aac92c4c0c1256ef02aab6226b323c247d7026",
+  "base_commit": "6e9ce4ca2e5f9d189862feab65b5d8c2846addc1",
+  "tools_ref": "",
+  "tests": [
+    "tests/testthat/test-ux-report-problem-theme.R",
+    "tests/testthat/test-integration-enrichment.R",
+    "tests/testthat/test-integration-gui.R",
+    "tests/testthat/test-kit240-integration-default.R",
+    "tests/testthat/test-kit342-app-shell.R",
+    "tests/testthat/test-kit344-plot-display.R",
+    "tests/testthat/test-kit351-save-design-session.R",
+    "tests/testthat/test-kit352-kegg-release.R",
+    "tests/testthat/test-kit373-setup-busy.R",
+    "tests/testthat/test-kit381-chooser-newdir.R",
+    "tests/testthat/test-page-frame-browser.R",
+    "tests/testthat/test-perf-107.R",
+    "tests/testthat/test-ux-da-enrich-wording-1222.R",
+    "tests/testthat/test-ux-fix2-shell-colours.R",
+    "tests/testthat/test-ux-fix2-shell.R",
+    "tests/testthat/test-ux-fix-export-audit2.R",
+    "tests/testthat/test-ux-layout-home.R",
+    "tests/testthat/test-ux-layout-tables.R",
+    "tests/testthat/test-workflow-ui-shared.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
