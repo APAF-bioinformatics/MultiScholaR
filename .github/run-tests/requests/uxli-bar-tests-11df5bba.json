@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux-layout-integration lane: repair round",
+  "label": "integration: training state in the Model bar, affected files",
+  "package_commit": "11df5bbabb20ff90cec621f431b84c187c2df7f4",
+  "base_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-page-states.R",
+    "test-ux-layout-integration-training-browser.R",
+    "test-ux-layout-integration.R",
+    "test-integration-gui.R",
+    "test-integration-model.R",
+    "test-ux-fix2-integration-cancel.R",
+    "test-ux-fix2-integration-buttons.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
