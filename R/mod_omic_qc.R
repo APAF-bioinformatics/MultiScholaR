@@ -511,6 +511,37 @@ omicQcDoneMarks <- function(history, omic_type, scope, route = NULL, skipped = c
     shiny::tags$style(shiny::HTML(paste0(selectors, ' { content: " (done)"; font-size: 85%; opacity: 0.8; }')))
 }
 
+# While R computes in the application's own process the page cannot redraw, so "Running" is set from the browser, as
+# Differential abundance sets it: the press guard marks an accepted press (.msr-pressed) and takes the mark off when the
+# server has answered. "Finish anyway" stands in a question that closes at once, so its press marks the Finalise tab.
+#' The style and script that say "Running" on a sub-tab of the quality-control page from the accepted press on.
+#' @noRd
+omicQcRunningUi <- function() {
+    pressed <- paste(sprintf("[id$=-%s].msr-pressed", c("apply_filter", "resolve_duplicates", "remove_samples",
+        "finalize_qc")), collapse = ", ")
+    pane <- sprintf(".omic-substeps .tab-pane:is(:has(%s), .omic-qc-pressed)", pressed)
+    shiny::tagList(
+        shiny::tags$style(shiny::HTML(paste(c(
+            sprintf(".tab-pane:has(.omic-substeps :is(%s, .omic-qc-pressed)) .omic-next { visibility: hidden; }", pressed),
+            sprintf("%1$s [id$=-card] > *, %1$s [id$=-bar_status] > * { display: none; }", pane),
+            sprintf(paste("%s [id$=-card]::before { content: 'Running. The results appear here when it has finished.';",
+                "display: block; font-size: 20px; }"), pane),
+            sprintf(paste("%s [id$=-bar_status]::before { content: 'Running. Other buttons are paused until it has",
+                "finished.'; font-weight: 700; }"), pane),
+            sprintf(".omic-substeps > .tabbable:is(:has(%s), :has(.omic-qc-pressed)) .nav .active .omic-step-word { font-size: 0; }",
+                pressed),
+            sprintf(paste(".omic-substeps > .tabbable:is(:has(%s), :has(.omic-qc-pressed)) .nav .active .omic-step-word::after",
+                "{ content: 'Running'; font-size: 12px; }"), pressed)), collapse = "\n"))),
+        shiny::tags$script(shiny::HTML(paste(
+            "$(document).on('click', '[id$=-finalize_without_filter]', function() {",
+            "  var button = document.getElementById(this.id.replace(/finalize_without_filter$/, 'finalize_qc'));",
+            "  var pane = button && button.closest('.tab-pane');",
+            "  if (!pane) return;",
+            "  pane.classList.add('omic-qc-pressed');",
+            "  $(document).one('shiny:idle', function() { pane.classList.remove('omic-qc-pressed'); });",
+            "});", sep = "\n"))))
+}
+
 #' The QC tabset on `route`: the flat tabs of an unnamed group (lipid, metab, trx; mod_lipid_qc.R:119-125), or one
 #' `tabPanel(<group title>, <group plugin UI>)` per named group (proteomics, mod_prot_qc.R:121-142).
 #' @param ns The shell's namespace function.
@@ -535,7 +566,9 @@ omicQcTabsetUi <- function(ns, config, route) {
     })
     tabset <- do.call(shiny::tabsetPanel, c(list(id = ns(tabset_id)), unlist(panels, recursive = FALSE)))
     # the flat steps stand as one numbered row of equal widths; a group plugin (proteomics) lays out its own
-    if (is.null(qc$groups[[1L]]$id)) shiny::div(class = "omic-substeps", shiny::uiOutput(ns("qc_steps")), tabset) else tabset
+    if (is.null(qc$groups[[1L]]$id)) {
+        shiny::div(class = "omic-substeps", omicQcRunningUi(), shiny::uiOutput(ns("qc_steps")), tabset)
+    } else tabset
 }
 
 #' The step list of the sub-tabs, what the shell's next line reads about this page, and the next line's "Open step"

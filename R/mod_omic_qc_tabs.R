@@ -592,8 +592,20 @@ mod_omic_qc_duplicates_server <- function(id, workflow_data, omic_type, experime
 #' Whether this omic's Finalize QC is still drawing its figure.
 #' @noRd
 omicQcFinalising <- function(session, prefix) {
-    !is.null(session) && isTRUE(session$userData[[paste0(prefix, "_finalising")]]) &&
-        !is.null(shiny::isolate(workflowSessionRunningStep(session)))
+    if (is.null(session)) return(FALSE)
+    # read so that a bar or card that asks is drawn again when the flag or the running step changes
+    tryCatch(omicQcShared(session, prefix, "finalising_tick")(), error = function(e) NULL)
+    isTRUE(session$userData[[paste0(prefix, "_finalising")]]) &&
+        !is.null(tryCatch(workflowSessionRunningStep(session),
+            error = function(e) shiny::isolate(workflowSessionRunningStep(session))))
+}
+
+#' Sets the flag `omicQcFinalising()` reads, and tells what reads it.
+#' @noRd
+omicQcSetFinalising <- function(session, prefix, value) {
+    session$userData[[paste0(prefix, "_finalising")]] <- value
+    tick <- omicQcShared(session, prefix, "finalising_tick")
+    tick((shiny::isolate(tick()) %||% 0L) + 1L)
 }
 
 #' A managed QC action's failure (the step has reported it): the working notice removed; a refusal of KIT-194's QC guard
@@ -1262,7 +1274,6 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config, co
     qc <- config$qc
     manager <- workflow_data$state_manager
     session <- shiny::getDefaultReactiveDomain()
-    finalising <- paste0(binding$prefix, "_finalising")
     if (omicQcFinalising(session, binding$prefix)) return(invisible(workflowShowRefusal(workflowBusyTexts()$same)))
     if (workflowPressRefused(session)) return(invisible(NULL))
     record(NULL)
@@ -1299,10 +1310,10 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config, co
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             done <- function() {
-                if (!is.null(session)) session$userData[[finalising]] <- FALSE
+                if (!is.null(session)) omicQcSetFinalising(session, binding$prefix, FALSE)
                 tryCatch(finish(), error = failed)
             }
-            if (!is.null(session)) session$userData[[finalising]] <- TRUE
+            if (!is.null(session)) omicQcSetFinalising(session, binding$prefix, TRUE)
             runner$run(list(omicsManagedProduct(paste0(binding$prefix, "_filtering_metrics"), list(), function(result) {
                 omicQcTrackingFigure(NULL, omic_type, plot, config,
                     metrics = readWorkflowOmicsFilteringMetrics(manager, result))
@@ -1375,6 +1386,7 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
         "This is the last step of quality control.", !is.null(workflow_data$state_manager), !is.null(failure())))
     output$card <- shiny::renderUI({
         applied <- history()
+        if (omicQcFinalising(session, binding$prefix)) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
         missing <- qcNotAppliedSentence(applied, binding$omic_type)
         if (done()) {
