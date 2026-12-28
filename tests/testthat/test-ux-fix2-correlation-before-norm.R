@@ -22,6 +22,35 @@ test_that("before the normalisation, Apply and Skip say to run it first and chan
     }
 })
 
+test_that("on a loaded normalised table the refusal names a way that works, not a run that is refused", {
+    for (omic in c("lipidomics", "metabolomics")) {
+        config <- omicGuiConfig(omic)
+        said <- new.env()
+        said$text <- character()
+        testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+            said$text <- c(said$text, as.character(ui))
+        }, .package = "shiny")
+        step <- new.env()
+        testthat::local_mocked_bindings(omicNormHeadNormalised = function(binding, manager) TRUE,
+            omicNormPreNormalisationStep = function(binding, manager) step$name)
+        data <- list(state_manager = structure(list(), class = "DIAStateAdapter"))
+        normData <- list(ruv_complete = FALSE, normalization_complete = FALSE)
+        press <- function() {
+            said$text <- character()
+            expect_false(shiny::isolate(applyOmicNormCorrelation(list(), data, normData, function(...) stop("logged"), config)))
+            expect_false(shiny::isolate(skipOmicNormCorrelation(data, normData, function(...) stop("logged"), config)))
+            expect_length(said$text, 2L)
+            expect_false(any(grepl("Run the normalisation first", said$text, fixed = TRUE)), info = omic)
+            said$text
+        }
+        # No quality-control result before normalisation is left: the data are imported again.
+        for (text in press()) expect_match(text, "import the data again", fixed = TRUE, info = omic)
+        # A result before normalisation is in the history: Undo goes back to it, then the run is allowed.
+        step$name <- "protein_intensity_filtered"
+        for (text in press()) expect_match(text, "press 'Undo last step'", fixed = TRUE, info = omic)
+    }
+})
+
 test_that("after the normalisation nothing is said", {
     said <- new.env()
     said$text <- character()

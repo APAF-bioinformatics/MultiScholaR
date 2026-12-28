@@ -54,10 +54,28 @@ test_that("with the Q-value filter applied no step asks", {
 })
 
 test_that("a new import or a loaded session makes the question come again", {
-    for (change in c("analysis_restart", "native_session_restored")) {
+    for (change in c("analysis_restart", "native_session_restored", "new_data_at")) {
         counts <- qvaluePress(qvalueAskSteps[[1L]], "raw_data_s4", again = function(data) data[[change]] <- 1L)
         expect_identical(counts, c(0L, 1L, 2L, 2L), info = change)
     }
+})
+
+test_that("a design save without new data does not ask again", {
+    counts <- qvaluePress(qvalueAskSteps[[1L]], "raw_data_s4", again = function(data) data$design_matrix <- data.frame(a = 1))
+    expect_identical(counts, c(0L, 1L, 2L, 3L))
+})
+
+test_that("an Undo of the Q-value filter makes the question come again", {
+    held <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(installQcUndoGuard = function(input, id, workflow_data, target, undo) held$undo <- undo,
+        runPeptideQvalueRevertObserver = function(...) NULL)
+    data <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA", getHistory = function() "raw_data_s4"))
+    shiny::testServer(mod_prot_qc_peptide_qvalue_server, args = list(workflow_data = data, omic_type = "proteomics",
+        experiment_label = "x"), {
+        session$userData$qc_qvalue_declined <- qcQvalueAnswerKey(data)
+        held$undo()
+        expect_null(session$userData$qc_qvalue_declined)
+    })
 })
 
 test_that("the answer given at one step holds for the next one", {

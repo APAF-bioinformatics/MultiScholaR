@@ -71,6 +71,18 @@ test_that("the replicate filter requires the groups of the intensity filter's Mi
     }
 })
 
+test_that("the removed count counts proteins, not rows of a duplicated protein", {
+    object <- g129Object()
+    table <- object@protein_quant_table
+    object@protein_quant_table <- rbind(table, table[table$Protein.Ids == "P_one", ])
+    for (variant in c("rows", "whole")) {
+        manager <- g129Owner(object)
+        g129Intensity(manager, 3L)
+        said <- paste(g129Replicate(manager, variant)$value$text, collapse = "")
+        expect_match(said, "Removed: 2 proteins, 1 of them measured in one group only.", fixed = TRUE, info = variant)
+    }
+})
+
 test_that("the start value 2 records nothing new; only another value is written to the object", {
     manager <- g129Owner(g129Object())
     filtered <- g129Intensity(manager, 2L)
@@ -155,6 +167,6 @@ test_that("the result says how many proteins were removed and how many were meas
         # after the intensity filter has asked for three groups there is nothing left to remove
         manager <- g129Owner(g129Object())
         g129Intensity(manager, 3L)
-        expect_match(said(manager), "Removed: 0 proteins, 0 of them measured in one group only.", fixed = TRUE, info = variant)
+        expect_match(said(manager), "Removed: no proteins.", fixed = TRUE, info = variant)
     }
 })
