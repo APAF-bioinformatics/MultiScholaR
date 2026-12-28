@@ -66,12 +66,17 @@ appAccessibilityCss <- function() {
   body.dark-mode .shiny-notification label { color: inherit !important; }
 
   /* G5-16: the small marks beside a setting, the steps not reached yet, a table's Copy, CSV and Excel buttons and its
-     page number (the last two have a light ground of their own). */
+     page numbers. */
   body.dark-mode .text-muted { color: #a9b4c4; }
   body.dark-mode div[style*='background-color: white'] .text-muted { color: #5c5c5c; }
   body.dark-mode .stepper-step.step-pending .stepper-label { color: #9aa8ba; }
-  body.dark-mode div.dt-buttons button.dt-button,
-  body.dark-mode .dataTables_wrapper .dataTables_paginate a.paginate_button.current { color: #212529 !important; }
+  /* The ground of a table's buttons and page numbers is see-through, so their text is light in the dark theme. */
+  body.dark-mode div.dt-buttons button.dt-button, body.dark-mode div.dt-buttons button.dt-button:hover,
+  body.dark-mode div.dt-buttons button.dt-button:focus, body.dark-mode .dataTables_wrapper a.paginate_button,
+  body.dark-mode .dataTables_wrapper a.paginate_button:hover, body.dark-mode .dataTables_wrapper a.paginate_button:focus,
+  body.dark-mode .dataTables_wrapper a.paginate_button.current { color: #e4e4e4 !important; }
+  body.dark-mode .dataTables_wrapper a.paginate_button.disabled,
+  body.dark-mode .dataTables_wrapper a.paginate_button.disabled:hover { color: #a9b4c4 !important; }
 
   /* G5-05: text typed into a drop-down, and its arrow. */
   body.dark-mode .selectize-input input { color: #e4e4e4 !important; }
@@ -127,6 +132,12 @@ appAccessibilityCss <- function() {
   body:not(.dark-mode) .stepper-step.step-current .stepper-label { color: #1f6fa8; }
   body:not(.dark-mode) .stepper-step.step-pending .stepper-label { color: #5f6b76; }
   .shiny-notification-close { min-width: 24px; min-height: 24px; text-align: center; }
+  /* Messages: solid in both themes, errors above warnings above the rest; the page script places the panel
+     (placeMessages). */
+  .shiny-notification { overflow-wrap: anywhere; opacity: 1; flex: 0 0 auto; }
+  #shiny-notification-panel { display: flex; flex-direction: column; overflow-y: auto; }
+  .shiny-notification-warning { order: -1; }
+  .shiny-notification-error { order: -2; }
   @media (prefers-reduced-motion: reduce) { .stepper-circle.current { animation: none !important; } }
   .msr-visually-hidden {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -152,6 +163,19 @@ appAccessibilityScript <- function() {
   "
   (function() {
     function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
+
+    function markTables() {
+      // G5-20: an area a table scrolls in sideways is reached with Tab and has a name.
+      document.querySelectorAll('.dataTables_scrollBody, .dt-scroll-body, .table-responsive, .datatables, ' +
+          '.shiny-html-output').forEach(function(box) {
+        if (!box.matches('.dataTables_scrollBody, .dt-scroll-body') &&
+            !(box.querySelector('table') && box.scrollWidth > box.clientWidth + 1 &&
+              /auto|scroll/.test(getComputedStyle(box).overflowX))) return;
+        set(box, 'tabindex', '0');
+        set(box, 'role', 'region');
+        if (!box.getAttribute('aria-label')) set(box, 'aria-label', 'Table: scrolls sideways with the arrow keys');
+      });
+    }
 
     function markPage() {
       // G5-02: the tiles are buttons with a pressed state (a disabled tile is left out).
@@ -232,6 +256,26 @@ appAccessibilityScript <- function() {
       });
     }
 
+    // Where the messages stand: below the header and never over a page's action bar; a tall stack scrolls. No message
+    // is ever hidden or delayed.
+    function placeMessages() {
+      var panel = document.getElementById('shiny-notification-panel');
+      if (!panel) return;
+      var header = document.querySelector('.main-header');
+      var top = Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 4;
+      var height = window.innerHeight, bottom = 0, room = height - top;
+      var bar = Array.from(document.querySelectorAll('.omic-bar')).filter(function(x) { return x.getClientRects().length > 0; })[0];
+      if (bar) {
+        var box = bar.getBoundingClientRect();
+        if (box.bottom > top && box.top < height) {
+          var under = height - box.bottom - 4, over = box.top - top - 4;
+          if (under >= over) { room = under; } else { bottom = height - box.top + 4; room = over; }
+        }
+      }
+      var place = { bottom: Math.round(bottom) + 'px', maxHeight: Math.round(Math.max(room, 90)) + 'px' };
+      Object.keys(place).forEach(function(key) { if (panel.style[key] !== place[key]) panel.style[key] = place[key]; });
+    }
+
     // G5-09: the folder window is not a window of the page library. It gets the focus and keeps it (the setup window
     // behind it would take it back), with a role and a name; the focus returns to the button that opened it.
     var folderOpener = null;
@@ -291,7 +335,7 @@ appAccessibilityScript <- function() {
     function schedule() {
       if (pending) return;
       pending = true;
-      window.setTimeout(function() { pending = false; markPage(); announce(); folderWindow(); }, 50);
+      window.setTimeout(function() { pending = false; markPage(); markTables(); announce(); folderWindow(); placeMessages(); }, 50);
     }
 
     function start() {
@@ -305,6 +349,8 @@ appAccessibilityScript <- function() {
       new MutationObserver(schedule).observe(document.body,
         { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
       schedule();
+      window.addEventListener('scroll', schedule, true);
+      window.addEventListener('resize', schedule);
 
       var outside = null;
       document.addEventListener('focusin', function(e) {

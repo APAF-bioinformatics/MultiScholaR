@@ -67,7 +67,7 @@ test_that("an older proteomics state with numbers as identifiers is normalised w
   parameters <- list(norm_method = "cyclicloess", ruv_mode = "skip", auto_percentage_min = 1, auto_percentage_max = 20,
     separation_metric = "max_difference", k_penalty_weight = 0.5, adaptive_k_penalty = TRUE, ruv_percentage = 10,
     ruv_k = 1L, grouping = "group")
-  value <- suppressWarnings(suppressMessages(diaNormalisationOperation()$kernel(object, parameters,
+  value <- suppressWarnings(suppressMessages(diaNormalizationOperation()$kernel(object, parameters,
     list(checkpoint = function(x, name, from = NULL) x))))
   ids <- value$normalized@protein_quant_table$Protein.Ids
   expect_true(is.character(ids))

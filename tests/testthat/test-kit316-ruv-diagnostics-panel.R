@@ -923,8 +923,8 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
         ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL)
     kit316Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, start, parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     }))
     corrected <- getWorkflowStateReference(manager)
@@ -968,8 +968,8 @@ test_that("T13 the proteomics action after a design without factors: `none` give
         manager <- kit316ProtStore(technical = FALSE)
         start <- getWorkflowStateReference(manager)
         kit316Quiet(withDIAStateScope(manager, function() {
-            run <- computeDIAReferenceNormalisation(manager, start, designs[[name]])
-            commit <- diaNormalisationCommit(manager, designs[[name]], run)
+            run <- computeDIAReferenceNormalization(manager, start, designs[[name]])
+            commit <- diaNormalizationCommit(manager, designs[[name]], run)
             commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         }))
         declared <- getWorkflowStateReference(manager)
@@ -1023,8 +1023,8 @@ test_that("I-02 the proteomics action after a supplied-controls run computes D8 
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
         ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = listed)
     kit316Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, start, parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     }))
     corrected <- getWorkflowStateReference(manager)
@@ -1688,7 +1688,7 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     # D7 by hand: the saved TMM log-CPM of the genes the state keeps, and the factors by direct calls of RUVSeq on the
     # upper-quartile counts (its rows are the counts' samples in order), matched to the log-CPM's samples by name
     log_cpm <- withWorkflowStateScope(owner, function() trxSavedMatrix(owner, run$logcpm$value$log_cpm))
-    arm <- RUVSeq::RUVs(EDASeq::betweenLaneNormalisation(filtered$counts, which = "upper", round = TRUE), rownames(filtered$counts), 2L,
+    arm <- RUVSeq::RUVs(EDASeq::betweenLaneNormalization(filtered$counts, which = "upper", round = TRUE), rownames(filtered$counts), 2L,
         RUVSeq::makeGroups(filtered$design$group))
     W <- unname(arm$W)
     dimnames(W) <- list(colnames(filtered$counts), c("W_1", "W_2"))

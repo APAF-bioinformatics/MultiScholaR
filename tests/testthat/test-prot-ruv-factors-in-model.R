@@ -185,7 +185,7 @@ ruvModelThroughOperations <- function(fixture, k) {
     source <- getDIAStateReference(manager)
     contrasts <- normaliseProtDaContrastsTable(data.frame(contrasts = "grouptreated-groupcontrol"))
     ruvModelQuietly(withDIAStateScope(manager, function() {
-        chosen <- runSavedOperation(manager, diaNormalisationOperation("declared"), source,
+        chosen <- runSavedOperation(manager, diaNormalizationOperation("declared"), source,
             ruvModelDeclared(ruvModelParameters(ruv_k = k)))
         spec <- readDIAStateMetadata(manager, chosen$value$final)$data
         contrast <- runSavedOperation(manager, diaContrastOperation(), chosen$value$final, list(formula = "~ 0 + group",
@@ -429,17 +429,17 @@ test_that("an inconsistent factors-in-the-model object is refused, not tested", 
 test_that("the normalisation declaration is today's by default and declares the design only when it is chosen", {
     today <- c("norm_method", "ruv_mode", "auto_percentage_min", "auto_percentage_max", "separation_metric",
         "k_penalty_weight", "adaptive_k_penalty", "ruv_percentage", "ruv_k", "grouping")
-    default <- diaNormalisationOperation()
+    default <- diaNormalizationOperation()
     expect_identical(default$parameters, today)
     expect_identical(default[c("name", "input_class", "fields", "unit", "output_class", "product_type", "factors")],
         list(name = "normalization-ruv", input_class = "ProteinQuantitativeData",
             fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
             output_class = "ProteinQuantitativeData", product_type = "dia-normalization-ruv", factors = list()))
-    expect_identical(diaNormalisationOperation("legacy")$parameters, today)
-    chosen <- diaNormalisationOperation("declared")
+    expect_identical(diaNormalizationOperation("legacy")$parameters, today)
+    chosen <- diaNormalizationOperation("declared")
     expect_identical(chosen$parameters, c(today, "ruv_design", "ruv_k_rule", "ruv_k_seed"))
     expect_identical(chosen$name, "normalization-ruv")
-    expect_error(diaNormalisationOperation("subtract"))
+    expect_error(diaNormalizationOperation("subtract"))
     expect_identical(workflowClassDeclaration("ProteinQuantitativeData")$args_as_owned,
         c("limpa_dpc_quant_results", "ruv_uncorrected_quant"))
 })
@@ -465,11 +465,11 @@ test_that("through the operations: the RUV state carries the factors and the DA 
                 name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]],
                 significance_method = "bh")) # KIT-325 (VAL-714)
         }
-        legacy <- runSavedOperation(manager, diaNormalisationOperation(), source, parameters)
-        expect_error(runSavedOperation(manager, diaNormalisationOperation("declared"), source, parameters),
+        legacy <- runSavedOperation(manager, diaNormalizationOperation(), source, parameters)
+        expect_error(runSavedOperation(manager, diaNormalizationOperation("declared"), source, parameters),
             class = "workflow_operation_parameters")
-        chosen <- runSavedOperation(manager, diaNormalisationOperation("declared"), source, ruvModelDeclared(parameters))
-        again <- runSavedOperation(manager, diaNormalisationOperation(), source, parameters)
+        chosen <- runSavedOperation(manager, diaNormalizationOperation("declared"), source, ruvModelDeclared(parameters))
+        again <- runSavedOperation(manager, diaNormalizationOperation(), source, parameters)
         list(legacy = legacy, chosen = chosen, again = again,
             legacy_state = readDIAExecutionComponents(manager, legacy$value$final),
             chosen_state = readDIAExecutionComponents(manager, chosen$value$final),
@@ -643,9 +643,9 @@ test_that("through the operations: automatic and skip under the new design, a re
     manager <- ruvModelStore(object)
     source <- getDIAStateReference(manager)
     outcome <- ruvModelQuietly(withDIAStateScope(manager, function() {
-        chosen <- function(parameters, ...) runSavedOperation(manager, diaNormalisationOperation("declared"), source, design(parameters, ...))
+        chosen <- function(parameters, ...) runSavedOperation(manager, diaNormalizationOperation("declared"), source, design(parameters, ...))
         # today's declaration handed the design, with nothing of today's design in the store yet (audit F-06)
-        handed <- caught(runSavedOperation(manager, diaNormalisationOperation(), source, design(ruvModelParameters())))
+        handed <- caught(runSavedOperation(manager, diaNormalizationOperation(), source, design(ruvModelParameters())))
         fractional <- caught(chosen(ruvModelParameters(ruv_k = 1.5)))
         absent <- caught(chosen(ruvModelParameters(ruv_k = NA)))
         automatic <- chosen(ruvModelParameters("automatic"))
@@ -653,7 +653,7 @@ test_that("through the operations: automatic and skip under the new design, a re
         separation <- caught(chosen(ruvModelParameters("automatic"), "sweep_bounded"))
         mismatched <- caught(chosen(ruvModelParameters("manual"), "num_sv_be"))
         skip <- chosen(ruvModelParameters("skip"))
-        today_skip <- runSavedOperation(manager, diaNormalisationOperation(), source, ruvModelParameters("skip"))
+        today_skip <- runSavedOperation(manager, diaNormalizationOperation(), source, ruvModelParameters("skip"))
         list(handed = handed, fractional = fractional, absent = absent, automatic = automatic, skip = skip, today_skip = today_skip,
             separation = separation, mismatched = mismatched, normalised_state = readDIAExecutionComponents(manager, automatic$value$normalized),
             automatic_state = readDIAExecutionComponents(manager, automatic$value$final),
@@ -722,7 +722,7 @@ test_that("through the operations: automatic and skip under the new design, a re
     named_manager <- ruvModelStore(named)
     named_source <- getDIAStateReference(named_manager)
     named_outcome <- ruvModelQuietly(withDIAStateScope(named_manager, function() {
-        chosen <- function(parameters) runSavedOperation(named_manager, diaNormalisationOperation("declared"), named_source, design(parameters))
+        chosen <- function(parameters) runSavedOperation(named_manager, diaNormalizationOperation("declared"), named_source, design(parameters))
         skip <- chosen(ruvModelParameters("skip"))
         list(automatic = caught(chosen(ruvModelParameters("automatic"))), manual = caught(chosen(ruvModelParameters())),
             skip_state = readDIAExecutionComponents(named_manager, skip$value$final))
@@ -747,11 +747,11 @@ test_that("the shared runner refuses today's declaration a request that names th
     mixed <- c(todays, list(ruv_design = "groups_all_features"))
     outcome <- NULL
     utils::capture.output(outcome <- suppressWarnings(suppressMessages(withDIAStateScope(manager, function() {
-        saved <- runSavedOperation(manager, diaNormalisationOperation(), source, todays)
+        saved <- runSavedOperation(manager, diaNormalizationOperation(), source, todays)
         # the auditor's case: today's product is saved; the mixed request would be a hit on it before any kernel runs
-        mixed_run <- tryCatch(runSavedOperation(manager, diaNormalisationOperation(), source, mixed), error = function(e) e)
-        again <- runSavedOperation(manager, diaNormalisationOperation(), source, todays)
-        declared <- runSavedOperation(manager, diaNormalisationOperation("declared"), source, ruvModelDeclared(todays))
+        mixed_run <- tryCatch(runSavedOperation(manager, diaNormalizationOperation(), source, mixed), error = function(e) e)
+        again <- runSavedOperation(manager, diaNormalizationOperation(), source, todays)
+        declared <- runSavedOperation(manager, diaNormalizationOperation("declared"), source, ruvModelDeclared(todays))
         list(saved = saved, mixed = mixed_run, again = again, declared = declared)
     }))))
     expect_identical(outcome$saved$status, "computed")
@@ -765,9 +765,9 @@ test_that("the shared runner refuses today's declaration a request that names th
     expect_false(identical(outcome$declared$reference, outcome$saved$reference))
     expect_identical(outcome$declared$value$parameters$ruv_design, "groups_all_features")
     # the lookup leaves the declarations as they were and gives the new design no refusal
-    expect_null(workflowLegacyDesignRefusal(diaNormalisationOperation("declared")))
-    expect_identical(workflowLegacyDesignRefusal(diaNormalisationOperation()), assertProtNormLegacyRuvParameters)
-    expect_null(diaNormalisationOperation()$validate)
+    expect_null(workflowLegacyDesignRefusal(diaNormalizationOperation("declared")))
+    expect_identical(workflowLegacyDesignRefusal(diaNormalizationOperation()), assertProtNormLegacyRuvParameters)
+    expect_null(diaNormalizationOperation()$validate)
 })
 
 # KIT-129 B1 (the rehearsal's probe b): 2 groups of 4 biological units, each injected twice, the units declared as
