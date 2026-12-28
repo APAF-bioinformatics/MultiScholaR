@@ -1,0 +1,26 @@
+{
+ "requested_by": "independent audit of the RUV rule repair; synthetic data",
+ "label": "audruvrule-lfq-d68",
+ "package_commit": "d68df97ac6c546713a836c094935eefcf8dc5950",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-ruv-rule.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
