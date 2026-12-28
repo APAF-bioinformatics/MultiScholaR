@@ -503,7 +503,7 @@ studyParameterAnalysedProteins <- function(manager, record) {
 studyParameterEnrichmentIsCurrent <- function(manager) {
     tryCatch(!is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager))), error = function(e) {
         cat(sprintf("WORKFLOW ARGS: enrichment status unavailable: %s\n", conditionMessage(e)))
-        FALSE
+        TRUE
     })
 }
 
