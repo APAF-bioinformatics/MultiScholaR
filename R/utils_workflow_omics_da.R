@@ -70,7 +70,7 @@ sessionProjectName <- function(source_dir) {
 #' What a saved session file records about where it came from: the project's name and when it was saved, each NULL when
 #' the file does not record it. A native archive is read for its manifest only (an older archive records no project; its
 #' manifest's file time is when it was written); the latest-export pointer is followed to its archive.
-#' @return `list(project, saved)`, or NULL when the file cannot be read (the loader then says why).
+#' @return `list(project, saved)`, or NULL when the file cannot be read.
 #' @noRd
 readSessionFileOrigin <- function(path) {
     tryCatch({
@@ -78,7 +78,8 @@ readSessionFileOrigin <- function(path) {
         if (grepl("[.]tar$", path)) {
             directory <- tempfile("session-origin-")
             on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE))
-            utils::untar(path, files = "manifest.json", exdir = directory)
+            # R's own tar: Windows' tar.exe cannot open a path with letters outside its code page.
+            utils::untar(path, files = "manifest.json", exdir = directory, tar = "internal")
             manifest <- file.path(directory, "manifest.json")
             origin <- jsonlite::read_json(manifest)$origin
             list(project = origin$project, saved = origin$saved %||% format(file.mtime(manifest), "%Y-%m-%d %H:%M"))
@@ -91,8 +92,8 @@ readSessionFileOrigin <- function(path) {
 }
 
 #' What to tell the user before loading a session file that another project may have written; NULL when the file records
-#' the open project, or records none and is in the open project's session folder. Every "Load Filtered Session" asks with
-#' this text (`daSessionReplaceModal`).
+#' the open project, or records none and is in the open project's session folder; a file that cannot be read for the check
+#' is asked about too. Every "Load Filtered Session" asks with this text (`daSessionReplaceModal`).
 #' @param path The session file about to be loaded.
 #' @param open_project The open project's name.
 #' @param source_dir The open project's session folder.
@@ -100,17 +101,20 @@ readSessionFileOrigin <- function(path) {
 sessionOriginQuestion <- function(path, open_project, source_dir) {
     if (is.null(path) || !length(source_dir) || !file.exists(path)) return(NULL)
     origin <- readSessionFileOrigin(path)
-    if (is.null(origin)) return(NULL)
     name <- function(value) if (length(value) == 1L && !is.na(value) && nzchar(value)) as.character(value)
-    origin$project <- name(origin$project)
     open_project <- name(open_project)
+    brings <- sprintf("Loading it brings its data into the open project%s.",
+        if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
+    if (is.null(origin)) return(paste("It could not be checked whether this saved data belongs to this project: its",
+        "project record could not be read.", brings))
+    origin$project <- name(origin$project)
     if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
     inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
     saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
     from <- if (!is.null(origin$project)) sprintf("This saved data records the project name '%s' (%s).", origin$project, saved) else
         if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
     if (is.null(from)) return(NULL)
-    sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
+    paste(from, brings)
 }
 
 #' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was
