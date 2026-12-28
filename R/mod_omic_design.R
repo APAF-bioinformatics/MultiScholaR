@@ -498,7 +498,8 @@ omicsDesignStepsUi <- function(steps, saved) {
 
 #' The line under the list: whether the entries are saved, and when the saved file was written.
 #' @noRd
-omicsDesignSavedLine <- function(isSaved, changed, file = NULL) {
+omicsDesignSavedLine <- function(isSaved, changed, file = NULL, laterFailed = FALSE) {
+    if (laterFailed) return("The design is saved; a step after saving failed.")
     if (!isSaved) return("Not saved yet.")
     if (changed) return("Changes are not saved yet.")
     written <- if (length(file) == 1L && file.exists(file)) file.mtime(file)
@@ -526,15 +527,15 @@ omicsDesignCardText <- function(design, contrasts) {
 #' @param prefix The builder's ids in `session`.
 #' @param hasData,saved,rdsLoaded Reactive readers: imported data are in the session; the saved design (a list of
 #'   `design_matrix`, `contrasts_tbl` and `file`), or NULL; the session was opened from a saved `.rds`.
+#' @param controlsChanged A reactive reader: the RUV control list in its box is not the saved one.
 #' @return A reactive `list(state, ...)`: `state` is `not_ready`, `incomplete`, `ready`, `done` or `refused`.
 #' @noRd
 registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, saved = function() NULL,
-                                        rdsLoaded = function() FALSE, toggle = shinyjs::toggleState) {
+                                        rdsLoaded = function() FALSE, toggle = shinyjs::toggleState,
+                                        controlsChanged = function() FALSE) {
     id <- function(name) paste0(prefix, name)
     refusal <- shiny::reactiveVal(NULL)
-    # showOmicsDesignRefusal() leaves its text here: a notification is not the only place it stands
-    user <- session$userData
-    user$omics_design_refusals[[paste0("page:", session$ns(""))]] <- refusal
+    behind <- shiny::reactiveVal(NULL)
     facts <- shiny::reactive({
         reader <- session$userData[[paste0("omics_design_progress_", omic)]]
         shiny::req(is.function(reader))
@@ -543,6 +544,14 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
         held
     })
     progress <- shiny::reactive(omicsDesignProgress(facts()))
+    # showOmicsDesignRefusal() leaves its text here: a notification is not the only place it stands. With it the
+    # entries as they then were: the save that failed may itself have changed them.
+    entries <- function() tryCatch(shiny::isolate(facts()), error = function(e) NULL)
+    user <- session$userData
+    page_key <- paste0("page:", session$ns(""))
+    user$omics_design_refusals[[page_key]] <- function(text) refusal(if (!is.null(text))
+        list(text = as.character(text), stored = isTRUE(attr(text, "stored")), at = entries()))
+    user$omics_design_behind[[page_key]] <- behind
     reason <- function() {
         running <- workflowSessionRunningStep(session)
         if (!is.null(running) && !workflowManagedQuietStale(running$operation %||% "")) {
@@ -556,20 +565,27 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     }
     sentence <- registerOmicAction(session, id("save_results"), reason, "Save Design", output, toggle)
     # a changed entry answers the refusal that stood
-    shiny::observeEvent(facts(), refusal(NULL), ignoreInit = TRUE, priority = 10)
+    shiny::observeEvent(facts(), {
+        stood <- refusal()
+        if (!is.null(stood) && !identical(stood$at, facts())) refusal(NULL)
+    }, ignoreInit = TRUE, priority = 10)
     page <- shiny::reactive({
         if (!hasData()) return(list(state = "not_ready"))
         held <- progress()
         stored <- saved()
         unsaved <- session$userData[[paste0("omics_design_unsaved_", omic)]]
-        changed <- is.function(unsaved) && isTRUE(unsaved())
-        state <- if (!is.null(refusal())) "refused" else if (length(held$missing) || !length(held$groups))
+        changed <- is.function(unsaved) && isTRUE(unsaved()) || !is.null(behind()) ||
+            !is.null(stored) && isTRUE(controlsChanged())
+        state <- if (!is.null(behind()) || !is.null(refusal())) "refused" else if (length(held$missing) || !length(held$groups))
             "incomplete" else if (!is.null(stored) && !changed) "done" else "ready"
         list(state = state, progress = held, stored = stored, changed = changed)
     })
     output[[id("bar_status")]] <- shiny::renderUI({
         value <- page()
-        if (identical(value$state, "refused")) return(omicBarStatusUi("refused", refusal()))
+        if (!is.null(behind())) return(omicBarStatusUi("refused", behind()))
+        if (identical(value$state, "refused")) {
+            return(omicBarStatusUi(if (refusal()$stored) "attention" else "refused", refusal()$text))
+        }
         if (!is.null(sentence())) return(omicBarStatusUi("not_ready"))
         if (identical(value$state, "done")) return(omicBarStatusUi("done", "The design is saved."))
         omicBarStatusUi("ready", if (!is.null(value$stored)) "Changes since the last save are not saved." else
@@ -579,12 +595,19 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
         value <- page()
         if (identical(value$state, "not_ready")) return(NULL)
         omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
-            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file))
+            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
+                laterFailed = is.null(behind()) && isTRUE(refusal()$stored)))
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
-        if (identical(value$state, "refused")) return(omicResultCard("refused", headline = "The design was not saved",
-            body = shiny::p(refusal())))
+        if (!is.null(behind())) return(omicResultCard("refused", headline = "The design files were not updated",
+            body = shiny::p(behind())))
+        if (identical(value$state, "refused")) {
+            later <- refusal()$stored
+            return(omicResultCard(if (later) "attention" else "refused", headline = if (later)
+                "The design was saved; a step after saving failed" else "The design was not saved",
+                body = shiny::p(refusal()$text)))
+        }
         if (identical(value$state, "done")) omicResultCard("done",
             headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
     })
@@ -607,7 +630,13 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
                     "design_matrix.tab"))
         },
         rdsLoaded = function() isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
-            isTRUE(workflow_data$rds_session_loaded))
+            isTRUE(workflow_data$rds_session_loaded),
+        # Save writes the box's list to the design folder (`OMICS_DESIGN_CONTROL_LIST_FILE`)
+        controlsChanged = function() {
+            typed <- session$input$ruv_control_list
+            !is.null(typed) && !identical(omicsDesignCanonicalControlList(omicNormParseControlList(typed)),
+                omicsDesignCanonicalControlList(workflow_data$ruv_control_list))
+        })
     shiny::observe({
         value <- page()
         missing <- value$progress$missing
@@ -653,7 +682,8 @@ omicsDesignSaveFailed <- function(message, cond = NULL, stored = FALSE) {
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
     showOmicsDesignRefusal(if (!is.null(cond$files_not_restored)) omicsDesignFilesMismatchText(cond$files_not_restored)
-        else if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(cond))
+        else if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(cond),
+        stored = stored && is.null(cond$files_not_restored))
     invisible(NULL)
 }
 
@@ -702,8 +732,14 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
             written$omic_type <- config$shell$omic_type
-            tryCatch(writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
-                results$config_list), error = notifyOmicsDesignNotWritten)
+            tryCatch({
+                writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
+                    results$config_list)
+                omicsDesignKeepBehind(NULL)
+            }, error = function(e) {
+                omicsDesignKeepBehind(omicsDesignNotWrittenText(e))
+                notifyOmicsDesignNotWritten(e)
+            })
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
                 config_list = results$config_list), config, formula)
         }, limited = if (asks) list(formula = formula) else character())
@@ -1079,7 +1115,10 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
                 carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
                 # Other comparisons with the same design and data are still this folder's design.
-                if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
+                if (isTRUE(carried)) withCallingHandlers({
+                    writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
+                    omicsDesignKeepBehind(NULL)
+                }, error = function(e) omicsDesignKeepBehind(omicsDesignNotWrittenText(e)))
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {
         msg <- paste("Error during import:", e$message)

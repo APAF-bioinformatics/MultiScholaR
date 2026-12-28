@@ -192,6 +192,116 @@ test_that("a press that lacks something is answered beside the button, and the b
     expect_false(grepl("data-omic-why=\"d-assign_metadata\"", html, fixed = TRUE))
 })
 
+# A page with every entry made, for the states after a save. `run` gets the look and the parts to change.
+design_page_saved <- function(run, omic = "lipidomics", unsaved = function() FALSE) {
+    held <- shiny::reactiveVal(design_page_facts(omic = omic))
+    stored <- shiny::reactiveVal(list(design_matrix = design_page_facts()$design, contrasts_tbl = NULL, file = NULL))
+    seen <- new.env(parent = emptyenv())
+    shiny::testServer(function(input, output, session) {
+        user <- session$userData
+        user[[paste0("omics_design_progress_", omic)]] <- function() held()
+        user[[paste0("omics_design_unsaved_", omic)]] <- unsaved
+        seen$page <- registerOmicsDesignProgress(session, output, omic, prefix = "builder-",
+            hasData = function() TRUE, saved = function() stored(), toggle = function(...) NULL)
+    }, {
+        look <- function() {
+            session$flushReact()
+            html <- function(id) paste(as.character(output[[id]]$html), collapse = "")
+            list(state = seen$page()$state, bar = html("builder-bar_status"), card = html("builder-design_card"),
+                steps = html("builder-design_steps"))
+        }
+        look()
+        run(look, held, stored)
+    })
+}
+
+test_that("entries changed after a save are not said to be saved", {
+    design_page_saved(function(look, held, stored) {
+        now <- look()
+        expect_identical(now$state, "ready")
+        expect_match(now$bar, "Changes since the last save are not saved.", fixed = TRUE)
+        expect_match(now$steps, "Changes are not saved yet.", fixed = TRUE)
+    }, unsaved = function() TRUE)
+})
+
+test_that("a changed entry answers the refusal that stood; the same entry read again does not", {
+    design_page_saved(function(look, held, stored) {
+        omicsDesignKeepRefusal("The design was not saved. The disk is full.")
+        held(design_page_facts())
+        expect_identical(look()$state, "refused")
+        held(design_page_facts(c("KO", "KO", "WT", "KO")))
+        expect_identical(look()$state, "done")
+    })
+})
+
+test_that("a step that failed after the save is not headed as a design that was not saved", {
+    design_page_saved(function(look, held, stored) {
+        stored(NULL)
+        suppressWarnings(omicsDesignSaveFailed("boom", stored = TRUE))
+        now <- look()
+        expect_match(now$card, "The design was saved; a step after saving failed", fixed = TRUE)
+        expect_false(grepl("The design was not saved|Not done", paste(now$card, now$bar)))
+        expect_false(grepl("Not saved yet.", now$steps, fixed = TRUE))
+        omicsDesignKeepRefusal(NULL)
+        omicsDesignSaveFailed("boom")
+        expect_match(look()$card, "The design was not saved", fixed = TRUE)
+    })
+})
+
+test_that("files left behind are never said to be saved, until a write succeeds", {
+    design_page_saved(function(look, held, stored) {
+        workflow <- new.env(parent = emptyenv())
+        noteProtDesignFilesBehind(workflow, TRUE)
+        now <- look()
+        expect_identical(now$state, "refused")
+        expect_match(now$bar, "could not be updated", fixed = TRUE)
+        expect_match(now$card, "The design files were not updated", fixed = TRUE)
+        expect_match(now$steps, "Changes are not saved yet.", fixed = TRUE)
+        # an edit does not answer it: the file still holds the old comparisons
+        held(design_page_facts(c("KO", "KO", "WT", "KO")))
+        expect_identical(look()$state, "refused")
+        noteProtDesignFilesBehind(workflow, FALSE)
+        expect_identical(look()$state, "done")
+    }, omic = "proteomics")
+})
+
+test_that("a save whose files cannot be written says so, in the shared commit and in proteomics'", {
+    testthat::local_mocked_bindings(
+        compareOmicsDesignResult = function(...) "unchanged", omicsDesignCompared = function(...) NULL,
+        omicsDesignLaterStates = function(...) "later", omicsDesignFormulaChange = function(...) NULL,
+        resolveWorkflowOwnedValue = function(value, ...) value, runOmicsDesignUnchangedSave = function(...) TRUE,
+        runOmicsDesignResaveGate = function(session, verdict, later, commit, unchanged, ...) unchanged(),
+        writeOmicsDesignArtifacts = function(...) stop("the file is open in another program"),
+        persistProtDesignBuilderArtifacts = function(...) stop("the file is open in another program"))
+    design_page_saved(function(look, held, stored) {
+        suppressWarnings(runOmicsDesignCommit(list(data_cln = NULL), list(state_manager = NULL, column_mapping = NULL),
+            list(source_dir = tempdir()), NULL, omicGuiConfig("lipidomics")))
+        expect_identical(look()$state, "refused")
+        omicsDesignKeepBehind(NULL)
+        expect_identical(look()$state, "done")
+        writeProtDesignFilesOrNote(list(), new.env(parent = emptyenv()), tempdir())
+        expect_match(look()$card, "The design files were not updated", fixed = TRUE)
+    })
+})
+
+test_that("what is compared with the saved design is what Save writes: types filled in, blank samples gone", {
+    design <- data.frame(Run = c(design_page_runs, "blank_1", "QC_1"), group = c("KO", "KO", "WT", "WT", NA, "WT"))
+    unsaved <- function(now, saved) omicsDesignUnsavedEntries(list(design_matrix = function() now,
+        removed_samples = function() character(), factors = function() c("WT", "KO"), contrasts = function() NULL,
+        renames = function() list(), formula = function() "~ 0 + group"), list(design_matrix = saved))
+    for (answer in list(c(NA, NA, NA, NA, "blank", "qc"), c(NA, NA, NA, NA, "blank", "sample"))) {
+        now <- transform(design, sample_role = answer)
+        saved <- settleOmicsSampleRoles(now)$design
+        expect_false(unsaved(now, saved))
+    }
+    now <- transform(design, sample_role = c(NA, NA, NA, NA, "blank", "qc"))
+    saved <- settleOmicsSampleRoles(now)$design
+    # a type changed after the save, either way, is a change
+    expect_true(unsaved(transform(now, sample_role = c(NA, NA, NA, NA, "blank", "sample")), saved))
+    expect_true(unsaved(transform(now, sample_role = c("qc", NA, NA, NA, "blank", "qc")), saved))
+    expect_true(unsaved(design[design$Run != "blank_1", ], saved))
+})
+
 # The frame's page over a bus of its own, as the app registers it.
 design_page_frame <- function(workflow, omic, run, facts = design_page_facts(omic = omic)) {
     shiny::testServer(function(input, output, session) {
@@ -203,6 +313,25 @@ design_page_frame <- function(workflow, omic, run, facts = design_page_facts(omi
         run(session, output)
     })
 }
+
+test_that("an imported table is not a saved design, and a control list edited after a save is not saved", {
+    workflow <- new.env(parent = emptyenv())
+    workflow$data_tbl <- data.frame(x = 1)
+    workflow$design_matrix <- design_page_facts()$design
+    workflow$ruv_control_list <- c("L1", "L2")
+    bar <- function(typed) {
+        seen <- new.env(parent = emptyenv())
+        design_page_frame(workflow, "lipidomics", function(session, output) {
+            session$setInputs(ruv_control_list = typed)
+            seen$bar <- paste(as.character(output[["builder-bar_status"]]$html), collapse = "")
+        })
+        seen$bar
+    }
+    expect_match(bar("L1\nL2"), "Not saved yet.", fixed = TRUE)
+    workflow$tab_status <- list(design_matrix = "complete")
+    expect_match(bar("L1\nL2"), "The design is saved.", fixed = TRUE)
+    expect_match(bar("L1\nL3"), "Changes since the last save are not saved.", fixed = TRUE)
+})
 
 test_that("the note on several files names the assays the app holds by reference, and is absent with one", {
     note <- function(tables) {
@@ -222,20 +351,26 @@ test_that("the note on several files names the assays the app holds by reference
     expect_identical(note(list(pos = assay)), "")
 })
 
-test_that("what is compared with the saved design is what Save writes: types filled in, blank samples gone", {
-    design <- data.frame(Run = c(design_page_runs, "blank_1", "QC_1"), group = c("KO", "KO", "WT", "WT", NA, "WT"))
-    unsaved <- function(now, saved) omicsDesignUnsavedEntries(list(design_matrix = function() now,
-        removed_samples = function() character(), factors = function() c("WT", "KO"), contrasts = function() NULL,
-        renames = function() list(), formula = function() "~ 0 + group"), list(design_matrix = saved))
-    for (answer in list(c(NA, NA, NA, NA, "blank", "qc"), c(NA, NA, NA, NA, "blank", "sample"))) {
-        now <- transform(design, sample_role = answer)
-        saved <- settleOmicsSampleRoles(now)$design
-        expect_false(unsaved(now, saved))
-    }
-    now <- transform(design, sample_role = c(NA, NA, NA, NA, "blank", "qc"))
-    saved <- settleOmicsSampleRoles(now)$design
-    # a type changed after the save, either way, is a change
-    expect_true(unsaved(transform(now, sample_role = c(NA, NA, NA, NA, "blank", "sample")), saved))
-    expect_true(unsaved(transform(now, sample_role = c("qc", NA, NA, NA, "blank", "qc")), saved))
-    expect_true(unsaved(design[design$Run != "blank_1", ], saved))
+test_that("the design window asks before it replaces a file, and writes only after the answer", {
+    folder <- withr::local_tempdir()
+    file.create(file.path(folder, "design_matrix.tab"))
+    wrote <- new.env(parent = emptyenv())
+    wrote$count <- 0L
+    saved <- shiny::reactiveVal(NULL)
+    testthat::local_mocked_bindings(
+        createDIASessionOwner = function(...) NULL, initializeDIANativeImport = function(...) NULL,
+        withDIAStateScope = function(owner, fn) fn(), applyProtImportResultToWorkflow = function(...) NULL,
+        registerProtDesignBuilderModule = function(...) saved, getDIAReactiveReference = function(value) value(),
+        registerOmicsDesignProgress = function(...) shiny::reactive(list(state = "ready")),
+        writeDesignAppletResult = function(...) wrote$count <- wrote$count + 1L,
+        registerDesignAppletWindow = function(...) function(value) NULL)
+    server <- designAppletServer(list(config_list = list()), folder, file.path(folder, "result.rds"), folder,
+        new.env(parent = emptyenv()))
+    shiny::testServer(server, {
+        saved(list(contrasts_tbl = NULL))
+        session$flushReact()
+        expect_identical(wrote$count, 0L)
+        session$setInputs(confirm_replace = 1L)
+        expect_identical(wrote$count, 1L)
+    })
 })

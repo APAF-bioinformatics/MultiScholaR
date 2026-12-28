@@ -112,9 +112,9 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
 
 #' Why a design was not saved. It stays on screen until Save Design is pressed again or a design is saved.
 #' @noRd
-showOmicsDesignRefusal <- function(text, type = "error") {
+showOmicsDesignRefusal <- function(text, type = "error", stored = FALSE) {
   markOmicsDesignNote("design_save_refused", TRUE)
-  omicsDesignKeepRefusal(text)
+  omicsDesignKeepRefusal(structure(text, stored = stored))
   shiny::showNotification(text, id = "design_save_refused", type = type, duration = NULL)
 }
 
@@ -125,12 +125,21 @@ clearOmicsDesignRefusal <- function() {
 }
 
 #' The refusal as the Design page's bar and card show it (`registerOmicsDesignProgress()`), or NULL. Each page keeps
-#' its own, under its namespace.
+#' its own, under its namespace. The attribute `stored` TRUE: the design was saved and a later step failed.
 #' @noRd
-omicsDesignKeepRefusal <- function(text) {
+omicsDesignKeepRefusal <- function(text) omicsDesignTellPage("omics_design_refusals", text)
+
+#' That the project's design files hold less than the window (the sentence to show), or NULL once a write succeeded.
+#' An edited entry does not answer it.
+#' @noRd
+omicsDesignKeepBehind <- function(text) omicsDesignTellPage("omics_design_behind", text)
+
+#' Hands `text` to what each Design page in this part of the session keeps under `slot`.
+#' @noRd
+omicsDesignTellPage <- function(slot, text) {
   domain <- shiny::getDefaultReactiveDomain()
   if (is.null(domain) || !is.environment(domain$userData)) return(invisible(NULL))
-  stores <- domain$userData$omics_design_refusals
+  stores <- domain$userData[[slot]]
   # A domain with no page registered, or with no namespace of its own, has no page to tell.
   if (!length(stores) || !is.function(domain$ns)) return(invisible(NULL))
   here <- domain$ns("")

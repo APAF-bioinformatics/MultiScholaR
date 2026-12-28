@@ -737,6 +737,7 @@ runOmicsDesignGuardedSave <- function(operation) {
             logOmicsDesignSaveError(e, frames)
             shiny::removeModal()
             shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+            omicsDesignKeepRefusal(omicsDesignSaveFailureText())
             invisible(NULL)
         })
 }

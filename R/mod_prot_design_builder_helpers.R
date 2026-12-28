@@ -20,16 +20,17 @@ writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir) {
     persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir)
     noteProtDesignFilesBehind(workflowData, FALSE)
   }, error = function(e) {
-    noteProtDesignFilesBehind(workflowData, TRUE)
+    noteProtDesignFilesBehind(workflowData, TRUE, omicsDesignNotWrittenText(e))
     notifyOmicsDesignNotWritten(e)
   })
 }
 
 #' Whether the project's design files lag behind the window, kept on the session's owner.
 #' @noRd
-noteProtDesignFilesBehind <- function(workflowData, behind) {
+noteProtDesignFilesBehind <- function(workflowData, behind, why = NULL) {
   manager <- shiny::isolate(workflowData$state_manager)
   if (inherits(manager, "DIAStateAdapter")) manager$.context$design_files_behind <- behind
+  omicsDesignKeepBehind(if (isTRUE(behind)) why %||% omicsDesignNotWrittenText(simpleError("behind")))
   invisible(NULL)
 }
 
@@ -190,8 +191,9 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e),
-      id = "design_save_failed", type = "error", duration = 15)
+    text <- if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e)
+    shiny::showNotification(text, id = "design_save_failed", type = "error", duration = 15)
+    omicsDesignKeepRefusal(structure(text, stored = stored))
     if (stored) FALSE else structure(FALSE, not_stored = TRUE)
   })
 }
