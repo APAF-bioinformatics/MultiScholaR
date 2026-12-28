@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit of the repaired Enrichment page layout (throwaway branch); synthetic data",
+  "label": "audit-enrich-1229-mutate-3",
+  "package_commit": "14be2200cbb134407cf7a74678c2d8c91c205036",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-omic-enrich-module.R","test-audit-enrich-states.R"],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-enrich-mutate.R",
+      "args": [],
+      "env": {},
+      "out": "audit-mutate",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
