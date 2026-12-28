@@ -193,7 +193,9 @@ setMethod(
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+            original_contrasts <- daContrastStrings(contrasts_tbl)
+            contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+            safe_contrasts <- daContrastStrings(contrasts_tbl)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
@@ -583,6 +585,14 @@ setMethod(
     }
     }
 
+    # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
+    if (exists("group_mapping")) {
+      contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+      not_estimable <- daRestoreNotEstimable(not_estimable, safe_contrasts, original_contrasts, group_mapping)
+      theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+      return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
+    }
+
     if (length(not_estimable)) {
         da_model$not_estimable <- lapply(not_estimable, `[`, c("comparison", "reason"))
         da_model$estimability <- workflowReplayRuleMarkers$estimability$current
@@ -608,16 +618,6 @@ setMethod(
       table <- table |>
         tibble::rownames_to_column(var = args_row_id) |>
         dplyr::mutate(comparison = contrast_name)
-      if (exists("group_mapping")) {
-        table <- table |>
-          dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-            result <- x
-            for (safe_name in names(group_mapping)) {
-              result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-            }
-            result
-          }))
-      }
       table
     })
     # One comparison: the table itself, as before; several: their row-bind.

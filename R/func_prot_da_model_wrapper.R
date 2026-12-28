@@ -53,7 +53,9 @@ daAnalysisWrapperFunction <- function(
 
     # Update contrasts table if it exists
     if (!is.null(contrasts_tbl)) {
-      contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+      original_contrasts <- daContrastStrings(contrasts_tbl)
+      contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+      safe_contrasts <- daContrastStrings(contrasts_tbl)
     }
 
     theObject@design_matrix <- design_matrix
@@ -233,19 +235,13 @@ daAnalysisWrapperFunction <- function(
     contrasts_results <- if (ruv_adjustment$k_apply > 0L) run_da(ruv_removed_k = ruv_adjustment$k_apply) else run_da()
   }
 
-  # Map back to original group names in results if needed
+  # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
   if (exists("group_mapping")) {
-    contrasts_results_table <- contrasts_results$results |>
-      dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-        result <- x
-        for (safe_name in names(group_mapping)) {
-          result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-        }
-        result
-      }))
-  } else {
-    contrasts_results_table <- contrasts_results$results
+    contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+    theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+    return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
   }
+  contrasts_results_table <- contrasts_results$results
 
   return_list$contrasts_results <- contrasts_results
   return_list$contrasts_results_table <- contrasts_results_table

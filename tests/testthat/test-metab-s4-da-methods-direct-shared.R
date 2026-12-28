@@ -143,5 +143,5 @@ test_that("metabolite S4 DA helper preserves numeric-group remapping and namespa
   expect_false(helper_calls$eBayes_trend)
   expect_true(helper_calls$eBayes_robust)
   expect_identical(result_object@contrasts_results_table[[1]]$comparison, c("2B-1A", "2B-1A"))
-  expect_identical(result_object@theObject@design_matrix$group, c("grp_1A", "grp_1A", "grp_2B", "grp_2B"))
+  expect_identical(result_object@theObject@design_matrix$group, c("1A", "1A", "2B", "2B")) # the user's own names
 })
