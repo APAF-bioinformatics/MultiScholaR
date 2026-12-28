@@ -272,7 +272,7 @@ startProtDesignUniprotBackground <- function(prepared, workflowData, session, qc
     }
   }, domain = session)
   started <- tryCatch({
-    launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
+    launcher <- getOption("multischolar.background_launcher", backgroundKeylessTaskStart)
     task <- launcher("asNamespace(\"MultiScholaR\")[[\"uniprotBackgroundBody\"]](args, progress)", prepared$args)
     state$task <- task
     tryCatch(shiny::withReactiveDomain(session, state$extended$invoke(list(task = task, serial = serial))),

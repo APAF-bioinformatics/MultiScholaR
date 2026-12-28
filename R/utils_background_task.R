@@ -2,39 +2,45 @@
 # `ExtendedTask` (conventions/R-shiny.md: long work leaves the app's process). Start, progress, cancel and collect, and
 # nothing more. KIT-361 (STRING) and KIT-418 (Enrichment) reuse it.
 #
-# Arguments reach the child as `serialize()` bytes on its standard input, never on the command line. On Windows,
-# arguments that hold no key go instead through a file in the task's private folder, which the child removes once read:
-# R 4.6.1 can die at start when its standard input is a pipe (`R_is_redirection_tty`). A payload with a key is never
-# written to a file.
+# Arguments reach the child as `serialize()` bytes on its standard input, never on the command line. That is the
+# default. On Windows, a caller that declares its arguments to hold no key has them go through a file in the task's
+# private folder instead, which the child removes once read: R 4.6.1 can die at start when its standard input is a pipe
+# (`R_is_redirection_tty`). A task whose arguments hold a key must not declare that; its key then reaches no file.
 # The child's console output goes to a log file in a private per-task folder, which also holds a one-line progress file
 # and the result (an RDS written under a temporary name and renamed when complete). A killed child therefore leaves no
 # file the main process reads. The child does not see `STRING_API_KEY`.
 
-#' Whether the arguments of a background task hold a key or another secret, or may hold one: by the names at any depth,
-#' by a key in an address, by the value of `STRING_API_KEY`, and `TRUE` for anything that cannot be looked through.
+#' A second guard behind the caller's declaration: whether the arguments visibly hold a key or another secret. It sees
+#' names at any depth that end in `key` or name a token, password or the like, `api_key=` in a string, the value of
+#' `STRING_API_KEY`, and objects it cannot look through. It does not see a key under another name, in an unnamed value,
+#' an attribute or raw bytes, so it cannot stand in for the declaration.
 #' @noRd
 backgroundHoldsKey <- function(x) {
     if (is.null(x)) return(FALSE)
-    if (any(grepl("api[_.-]?key|token|secret|passw|authori[sz]ation|credential|bearer|^key$", names(x),
+    if (any(grepl("key$|api[_.-]?key|token|secret|passw|authori[sz]ation|credential|bearer", names(x),
         ignore.case = TRUE))) return(TRUE)
     if (is.list(x)) return(any(vapply(unclass(x), backgroundHoldsKey, logical(1))))
     if (is.factor(x)) x <- levels(x)
     if (is.character(x)) {
         key <- Sys.getenv("STRING_API_KEY")
-        return(any(grepl("api_key=", x, fixed = TRUE, useBytes = TRUE)) ||
+        return(any(grepl("api_key=", x, ignore.case = TRUE, useBytes = TRUE)) ||
             (nzchar(key) && any(grepl(key, x, fixed = TRUE, useBytes = TRUE))))
     }
     !(is.atomic(x) && !isS4(x))
 }
 
-#' How a background child gets its payload: `"file"` on Windows when the arguments hold no key, otherwise `"pipe"`
-#' (its standard input). Any doubt, a failed check included, gives `"pipe"`.
+#' How a background child gets its payload: `"file"` only on Windows, for arguments the caller declares to hold no key
+#' and in which `backgroundHoldsKey` sees none; otherwise `"pipe"` (its standard input), a failed check included.
 #' @noRd
-backgroundPayloadRoute <- function(args, os = .Platform$OS.type) {
-    if (!identical(os, "windows")) return("pipe")
+backgroundPayloadRoute <- function(args, no_key = FALSE, os = .Platform$OS.type) {
+    if (!isTRUE(no_key) || !identical(os, "windows")) return("pipe")
     holds <- tryCatch(backgroundHoldsKey(args), error = function(e) TRUE)
     if (isFALSE(holds)) "file" else "pipe"
 }
+
+#' `backgroundTaskStart` for a caller whose arguments hold no key. Use it only where every value in them is known.
+#' @noRd
+backgroundKeylessTaskStart <- function(code, args = list()) backgroundTaskStart(code, args, no_key = TRUE)
 
 #' The R code the child runs (written to the task's private folder). It reads its payload, from the file named after the
 #' script or else from standard input, before it loads anything, evaluates the payload's `code` with `args` and `progress` in scope, and writes the outcome.
@@ -74,20 +80,21 @@ backgroundTaskEnvironment <- function() {
 
 #' Start a background task: a plain child R process that evaluates `code` with `args` and `progress` in scope.
 #' @param code R code as text (package code, never user input); its value is the task's result.
-#' @param args Plain values (no S4 object, environment or reactive); sent to the child by `route`.
-#' @param route `"pipe"` (the child's standard input) or `"file"` (never for arguments with a key).
+#' @param args Plain values (no S4 object, environment or reactive); sent on the child's standard input, or see `no_key`.
+#' @param no_key `TRUE` only when the caller knows that `args` holds no key or other secret.
+#' @param os The operating system family (tests set it).
 #' @return A task: a list with the private folder `dir` and the functions `is_alive()`, `progress()` (`list(current, total)` or NULL), `collect()`
 #'   (`list(status = "ok", value)`, `"error"`, `"crashed"` or `"cancelled"`), `cancel()` and `cleanup()` (removes
 #'   the task's private folder).
 #' @noRd
-backgroundTaskStart <- function(code, args = list(), route = backgroundPayloadRoute(args)) {
+backgroundTaskStart <- function(code, args = list(), no_key = FALSE, os = .Platform$OS.type) {
     dir <- tempfile("msr-task-")
     dir.create(dir, recursive = TRUE, mode = "0700")
     script <- file.path(dir, "child.R")
     writeLines(backgroundTaskChildScript(), script)
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
     payload <- serialize(list(code = code, args = args, dir = dir), NULL)
-    payloadFile <- if (identical(route, "file")) file.path(dir, "payload.rds")
+    payloadFile <- if (identical(backgroundPayloadRoute(args, no_key, os), "file")) file.path(dir, "payload.rds")
     removePayload <- function() if (!is.null(payloadFile)) unlink(path.expand(payloadFile), force = TRUE, expand = FALSE)
     process <- tryCatch({
         if (!is.null(payloadFile)) writeBin(payload, payloadFile)
