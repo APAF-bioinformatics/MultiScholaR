@@ -42,7 +42,7 @@ k264None <- "No RUVIII integration export was recorded for this analysis."
 k264Missing <- "Figure not available: ruviii_before_and_after.png "
 k264Applied <- function(k, m = "group") paste0("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the RUVs inferred ",
     "negative controls and k = ", k, ", for the integration export only, with the replicate structure M taken from the ", m,
-    ". The differential abundance results do not use it.")
+    ". The differential expression results do not use it.")
 k264Legacy2 <- list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10)
 k264Legacy1 <- list(ruv_mode = "manual", ruv_k = 1L, ruv_percentage = 10)
 k264Design <- list(ruv_mode = "automatic", ruv_design = "none")

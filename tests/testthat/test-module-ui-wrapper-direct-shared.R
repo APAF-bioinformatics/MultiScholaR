@@ -30,7 +30,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_enrich_ui("prot-enrich-direct"),
     c(
-      "Enrichment abundance settings",
+      "Enrichment Analysis Settings",
       "prot-enrich-direct-selected_contrast",
       "prot-enrich-direct-run_enrichment_analysis",
       "prot-enrich-direct-gprofiler_results_table"

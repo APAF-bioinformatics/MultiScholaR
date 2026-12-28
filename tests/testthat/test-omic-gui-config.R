@@ -369,7 +369,7 @@ test_that("the design group holds today's values per omic", {
         paste0("<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ",
             " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
             " sample assignments, factors, and contrasts apply uniformly across all assays."))
-    expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Setup & Import'",
+    expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Import'",
         "step first. The builder will appear here once data is available."))
     expect_identical(design$lipidomics$no_data_text,
         " Please complete the 'Import' step first. The builder will appear once data is available.")
@@ -1306,7 +1306,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_null(trx$nouns)
     # The tabs, the assay and table-filter rules.
     expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"))
-    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "abundance results"))
+    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "Results Table"))
     expect_identical(vapply(configs, `[[`, "", "assays"),
         c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
     expect_identical(vapply(configs, `[[`, "", "table_filter"),
@@ -1335,7 +1335,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(lipid$run$in_process, metab$run$in_process, trx$run$in_process),
         c(runLipidReferenceDaAnalysis, runMetabReferenceDaAnalysis, runTrxReferenceDaAnalysis))
     expect_identical(lipid$source, list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
-        no_data = "No lipidomics data loaded. Please load a filtered session first."))
+        no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier."))
     expect_identical(metab$source$read_metadata, readMetabWorkflowMetadata)
     # KIT-106 W2 merge: trx's source read, model text, static volcano, contrast entries and export report are wired to
     # the core (utils_workflow_trx_da.R), and lipid's preflight (func_omics_design_shared.R).
@@ -1381,7 +1381,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
             status_waiting = "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter).",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential abundance'",
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential expression'",
         "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
         status_waiting = "Not ready: run the normalisation first."))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
@@ -1686,7 +1686,7 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
         c(proteomics = "Full protein analysis workflow with config parameters",
             lipidomics = "Full lipidomics analysis workflow with normalisation and differential abundance",
             metabolomics = "Full metabolomics analysis workflow with normalisation and differential abundance",
-            transcriptomics = "Full transcriptomics analysis workflow with normalisation, differential abundance and the RUVIII integration export"))
+            transcriptomics = "Full transcriptomics analysis workflow with normalisation, differential expression and the RUVIII integration export"))
     # The final state: lipid and metab name their data states, head first, with the id reader; proteomics' and trx's
     # context is wired at the W4 and W3 merges.
     expect_identical(summaries$lipidomics$final_state, list(states = c("lipid_correlation_filtered",
@@ -1761,7 +1761,7 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step[c("id", "title", "help", "choice", "button", "status", "figure", "operation")], list(
         id = "ruviii_export", title = "RUVIII Integration Export",
         help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
-            "it; it is also used for plots and other tools. The differential abundance results are not changed by it. The",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
             "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
         choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",
