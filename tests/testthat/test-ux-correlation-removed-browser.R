@@ -47,7 +47,12 @@ test_that("UCR: proteomics with RUV, the question, the list and Reset in a brows
   facts <- function() {
     asked <<- asked + 1L
     click("ask")
-    app$wait_for_js(sprintf("document.getElementById('facts').innerText.endsWith('|%d')", asked), timeout = 600000L)
+    tryCatch(app$wait_for_js(sprintf("document.getElementById('facts').innerText.endsWith('|%d')", asked),
+      timeout = 240000L), error = function(e) {
+      message("UCR page: ", text("document.body.innerText"))
+      message("UCR logs: ", paste(utils::tail(format(app$get_logs()), 80L), collapse = "\n"))
+      stop(e)
+    })
     strsplit(text("document.getElementById('facts').innerText"), "|", fixed = TRUE)[[1L]]
   }
   settle <- function() {
