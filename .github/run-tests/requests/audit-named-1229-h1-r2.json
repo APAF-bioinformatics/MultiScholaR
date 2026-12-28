@@ -1,0 +1,36 @@
+{
+  "requested_by": "audit of named comparisons (synthetic data)",
+  "label": "audit-named-1229-h1-r2",
+  "package_commit": "8a917bae4c08ff3f78bce16449212945bde0ef81",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "lipid_canonical-late",
+        "prot_dia-late",
+        "lipid_canonical-hyphen",
+        "metab_gc-named",
+        "trx_screen-named"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
