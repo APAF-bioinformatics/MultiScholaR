@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: retaken enrichment captures; the one browser journey that timed out on d41299c7",
+  "label": "later-enrich r3, captures and button-state journey",
+  "package_commit": "c0df868258f8bb3a1cf51b86494e3e10fc985118",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-button-state.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
