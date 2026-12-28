@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX later round, Summary/report lane: captures of the summary module on the head, to re-freeze",
+  "label": "uxlr-dump-4b7f8f09",
+  "package_commit": "4b7f8f0970b4fceab45414dee5c232652f5e8ea2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-summary-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_KIT108_W1_DUMP": "/home/runner/work/_temp/out/logs/w1dump.R"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
