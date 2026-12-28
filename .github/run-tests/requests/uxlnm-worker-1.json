@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout, Normalisation page: journeys with the background worker; synthetic data",
+  "label": "uxlnm-worker-1",
+  "package_commit": "a9bda9aeb433c7d391720f938fbed190e75a6346",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-worker.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
