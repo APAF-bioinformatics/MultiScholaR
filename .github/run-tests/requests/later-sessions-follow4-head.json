@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-follow4-head, synthetic data",
+ "label": "later-sessions-follow4-head",
+ "package_commit": "e5ed73f3b320bbdf63a0d1afcddcd82128869f54",
+ "base_commit": "6f7998fde90b2cbe71126a122ee4d064d483d46a",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-wholeness.R",
+  "test-module-ci-lipid-da.R",
+  "test-module-ci-metab-da.R",
+  "test-module-ci-prot-da.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-omics-session.R",
+  "test-workflow-native-session.R",
+  "test-ux-fix2-session-prot.R",
+  "test-ux-fix2-session-rds.R",
+  "test-ux-fix2-later-session-leftovers.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
