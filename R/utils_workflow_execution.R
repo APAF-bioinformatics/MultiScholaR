@@ -1084,6 +1084,7 @@ readManagedPeptideResult <- function(manager, result, workflow_data) {
     if (is.null(qc_params$peptide_qc)) qc_params$peptide_qc <- list()
     for (name in names(value$qcParams$peptide_qc)) qc_params$peptide_qc[[name]] <- value$qcParams$peptide_qc[[name]]
     workflow_data$qc_params <- qc_params
+    if (!is.null(value$accessionCleanupResults)) workflow_data$accession_cleanup_results <- value$accessionCleanupResults
     value
 }
 
@@ -3890,7 +3891,8 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     finishDIAReferencePeptideStep(workflow, value$checkpoint, value$state_name,
         value$description, value$config, value$section, value$counts,
         observed_inclusion_absence = if (isTRUE(entry$inclusion_absence))
-            value$summary$inclusion_entries_absent_from_data else NULL)
+            value$summary$inclusion_entries_absent_from_data else NULL,
+        accession_cleanup_results = value$accession_cleanup_results)
 }
 
 #' Complete an omics worker's action under the acceptance lease (KIT-078), in one head: what the worker saved is recorded

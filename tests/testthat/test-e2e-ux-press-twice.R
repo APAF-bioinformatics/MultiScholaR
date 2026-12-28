@@ -25,7 +25,7 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
-    e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
+    e2e_choose_ruv_design(driver, "proteomics", "none", timeout = 120000L)
     # What the page does: every notice as it appears, and every press that reaches the server.
     # A notice is read once its text is there; a rewritten notice (same id) counts again.
     driver$run_js(paste0("window.__said = []; window.__sent = [];",

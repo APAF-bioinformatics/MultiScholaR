@@ -664,6 +664,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     if (!isSavedWorkflowReference(source)) cli::cli_abort("load a reference-backed protein state before DA")
     if (is.null(contrasts)) contrasts <- workflow$contrasts_tbl
     generated <- is.null(contrasts) # the design holds no comparisons: the pairs the tab offers are tested
+    from_none <- generated
     if (is.null(contrasts)) contrasts <- data.frame(contrasts = da_data$contrasts_available)
     contrasts <- normaliseProtDaContrastsTable(contrasts)
     if (is.null(annotations)) annotations <- protDaDisplayAnnotations(workflow$uniprot_dat_cln, workflow)
@@ -687,6 +688,8 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
             significance_method = daSignificanceMethod(settings$da_significance_method)))
     # A fact of this run, so that the page, the copy and the report never infer it from a later design.
     if (generated) manifest$comparisons_generated <- TRUE
+    # not every pair could be tested: the design still held no comparisons
+    if (from_none && !generated) manifest$design_without_comparisons <- TRUE
     committed <- commitDIADaArguments(manager, settings, workflow, contrasts, manifest$protein_id_column)
     if (length(split$not_estimable)) manifest$not_estimable <- lapply(split$not_estimable, `[`, c("comparison", "reason"))
     if (!is.null(committed)) {

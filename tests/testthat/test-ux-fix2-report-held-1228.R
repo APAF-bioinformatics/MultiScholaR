@@ -87,3 +87,43 @@ test_that("after a failed press the summary names the earlier report as earlier,
         expect_match(output$session_summary, paste0("is still there: ", target), fixed = TRUE)
     })
 })
+
+# A reason that already names the button is not followed by the same instruction again.
+test_that("a report refused after a refused copy asks for Copy once", {
+    dirs <- uxhDirs()
+    reason <- workflowSummaryMissingText("Design Matrix")
+    notes <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+        notes <<- c(notes, paste(as.character(ui), collapse = " "))
+    }, showModal = function(...) NULL, .package = "shiny")
+    testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = reason, optional = list(),
+        failed = list()), .package = "MultiScholaR")
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = dirs, omic_type = "lipidomics", experiment_label = "uxh",
+            workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxh", description = "d")
+            session$setInputs(copy_to_publication = 1)
+            session$setInputs(generate_report = 1)
+        }))))
+    said <- grep("The report was not made", notes, value = TRUE)
+    expect_length(said, 1L)
+    expect_identical(lengths(regmatches(said, gregexpr("'Copy to Publication Directory'", said, fixed = TRUE))), 1L)
+    expect_match(said, "Do that before generating the report.", fixed = TRUE)
+})
+
+# All comparisons removed after a run: the page says so, unless the run itself was made without comparisons.
+test_that("removing every comparison after a run is reported", {
+    run <- data.frame(contrasts = "groupB-groupA", friendly_names = "B_vs_A")
+    none <- data.frame(contrasts = character(), friendly_names = character())
+    expect_true(workflowComparisonsDiffer(none, run))
+    testthat::local_mocked_bindings(workflowDaComparisons = function(...) run, .package = "MultiScholaR")
+    done <- list(analysis_complete = TRUE)
+    expect_true(omicDaComparisonsChanged(done, list(contrasts_tbl = NULL)))
+    expect_true(omicDaComparisonsChanged(done, list(contrasts_tbl = none)))
+    expect_false(omicDaComparisonsChanged(list(analysis_complete = FALSE), list(contrasts_tbl = none)))
+    expect_identical(omicDaCompleteStatus("Analysis Complete", TRUE, "Run DA Analysis", removed = TRUE), paste0(
+        "Analysis Complete\n\nThe comparisons were removed after this run: these results are for the earlier list."))
+    expect_false(workflowComparisonsDiffer(none, cbind(run, chosen_by = WORKFLOW_ALL_PAIRS_MARK)))
+    attr(run, "from_none") <- TRUE
+    expect_false(workflowComparisonsDiffer(NULL, run))
+})
