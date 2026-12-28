@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics: after a new differential analysis, study_parameters.txt no longer lists the enrichment settings of the run made on the earlier analysis.
 * Proteomics: enrichment now runs for a design saved without comparisons, on the comparisons the differential analysis tested; before, it stopped with an internal message naming missing tables.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.
 * DRAFT WORDING FOR THE OWNER. Load Filtered Session, lipidomics, metabolomics and transcriptomics: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched; proteomics loads its own latest export as before and keeps the entries. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.
