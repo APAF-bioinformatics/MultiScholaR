@@ -312,7 +312,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("enrichment", "done"), "Next: open Record.")
     expect_identical(line("enrichment", "refused", remedy = "download them again"), "Next: download them again.")
     expect_identical(line("record", "not_ready"), "Next: go to Results and save the tables.")
-    expect_identical(line("record", "ready"), "Next: press Save the record and the report.")
+    expect_identical(line("record", "ready"), "Next: press Save the results and write the report.")
     expect_identical(line("import", "not_ready", variant = "one", omic_name = "Lipidomics", button = "Search again"),
         "Next: go to Lipidomics and press Save Workflow Arguments on its Summary page. Then press Search again here.")
     expect_identical(line("alignment", "ready", variant = "mismatch"),

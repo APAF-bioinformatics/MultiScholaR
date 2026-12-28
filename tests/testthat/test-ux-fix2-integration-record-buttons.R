@@ -43,7 +43,8 @@ test_that("results saved again, or a later enrichment of the factors, take the e
         INTEGRATION_MODEL_OPERATION))))
     bus <- shiny::reactiveValues(state_manager = NULL, integration_model = NULL, integration_results = NULL,
         integration_enrichment = NULL, tab_status = list())
-    outdated <- "The analysis changed after the record was saved. Save the record again."
+    outdated <- paste("The analysis changed after the report was written. Press 'Save the results and write the report'",
+        "again.")
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = list(results_dir = dir),
         withProgressFn = function(message, value, expr) force(expr)), {
         session$flushReact()
@@ -58,20 +59,20 @@ test_that("results saved again, or a later enrichment of the factors, take the e
             session$setInputs(save = presses)
             expect_match(output$report_area$html, "Download the report", fixed = TRUE)
             expect_identical(bus$tab_status$integration_record, "complete")
-            expect_false(grepl(outdated, output$record_status$html, fixed = TRUE))
+            expect_false(grepl(outdated, gsub("&#39;", "'", output$record_status$html), fixed = TRUE))
             later()
             session$flushReact()
             expect_null(output$report_area)
             expect_null(output$methods)
             expect_null(bus$integration_record)
             expect_identical(bus$tab_status$integration_record, "pending")
-            expect_match(output$record_status$html, outdated, fixed = TRUE)
+            expect_match(gsub("&#39;", "'", output$record_status$html), outdated, fixed = TRUE)
         }
         # A new model is a new analysis: nothing is said about the earlier record.
         bus$integration_model <- list(reference = 2)
         bus$integration_results <- NULL
         session$flushReact()
-        expect_false(grepl(outdated, output$record_status$html, fixed = TRUE))
+        expect_false(grepl(outdated, gsub("&#39;", "'", output$record_status$html), fixed = TRUE))
     })
 })
 

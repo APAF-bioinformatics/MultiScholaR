@@ -398,7 +398,7 @@ omicNextStepTexts <- function() {
         integration_enrichment.refused = say("Next: {remedy}."),
 
         integration_record.not_ready = say("Next: go to Results and save the tables.", "integration_results"),
-        integration_record.ready = say("Next: press Save the record and the report."),
+        integration_record.ready = say("Next: press Save the results and write the report."),
         integration_record.done = say("The integration is finished. The report is in {folder}."),
         integration_record.refused = say("Next: free {file}, then save again."),
 
@@ -646,7 +646,10 @@ omicNextStep <- function(omic, route = NULL, facts) {
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
         if (held && work != page) {
             later <- at > match(work, status_keys)
-            own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
+            own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da)) ||
+                # the Record tab's button saves the results itself; results that are out of date are looked at first
+                (page == "integration_record" && work == "integration_results" && state == "ready" &&
+                    !work %in% facts$outdated)
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||

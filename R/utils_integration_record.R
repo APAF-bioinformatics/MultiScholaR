@@ -48,7 +48,8 @@ integrationRecordTexts <- function() {
         copy_button = "Copy the methods text",
         copy_done = "The methods text is copied.",
         copy_failed = "The text could not be copied. Select it above and copy it.",
-        record_outdated = "The analysis changed after the record was saved. Save the record again.",
+        record_outdated = paste("The analysis changed after the report was written. Press 'Save the results and write the",
+            "report' again."),
         methods_draft_note = paste("A draft for the methods section, written from the record: check the wording before",
             "using it."),
         section_inputs = "Data sets combined",
@@ -373,16 +374,19 @@ integrationRecordTexts <- function() {
         scale_unknown = "the scale the omic saved",
         # The Record tab (its title and step are `integrationGuiTexts()`'s `tab_record`, `step_record`).
         record_heading = "Record and report",
-        record_intro = paste("Save the integration's analysis record (what was combined, how samples were matched, every",
-            "setting, the software versions and the model's checksum), its study parameters and a report with a draft",
-            "methods paragraph."),
-        record_not_ready = "Train a model at the Model tab and save its results at the Results tab first.",
-        record_button = "Save the record and the report",
+        record_intro = paste("Saves the result tables and figures as the Results tab shows them, then writes the analysis",
+            "record (what was combined, how samples were matched, every setting, the software versions and the model's",
+            "checksum), its study parameters and a report with a draft methods paragraph."),
+        record_not_ready = "Train a model at the Model tab first.",
+        record_button = "Save the results and write the report",
+        # %s: the reason. Which of the button's two parts failed.
+        record_results_failed = "The results could not be saved, so no report was written. %s",
+        record_report_failed = "The results are saved. The report could not be written. %s",
         # UX review G1-25. %s: the Results tab's save button, then this tab's.
         record_unsaved = paste("The results of this model are not saved yet. The report would leave them out. Press '%s' on the",
             "Results tab, then '%s' here."),
         # %s: the time of the save for an earlier model; %s: this tab's button.
-        record_earlier = "The record and the report saved on %s belong to an earlier model.",
+        record_earlier = "The record and the report saved on %s were made before the latest training.",
         record_earlier_save = "Press '%s' to make them for the present model.",
         record_working = "Writing the record and the report.",
         # %s: the time; %d: files; %s: the folder.
