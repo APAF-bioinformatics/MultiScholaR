@@ -176,21 +176,29 @@ test_that("the g:Profiler lists without terms and without proteins are recorded 
     expect_match(reportGprofilerListsText(list()), "cannot be told apart", fixed = TRUE)
 })
 
-# Audit of e95b2e2c: a run's own comparisons are not a change, in the forms real runs keep them.
-uxlNotChanged <- function(manager, contrasts) {
-    bus <- list(state_manager = manager, contrasts_tbl = contrasts)
-    expect_false(omicDaComparisonsChanged(list(analysis_complete = TRUE), bus))
-    analysed <- workflowDaComparisons(bus)
-    expect_false(is.null(analysed))
-    expect_false(any(grepl("=", analysed$contrasts, fixed = TRUE)))
-    other <- contrasts
+# Audit of e95b2e2c and cd663d15, on results made by the analysis itself: a run's own comparisons are no change, in the
+# forms real runs keep them; an added, removed or edited one is; Copy keeps the design table's columns.
+uxlRunComparisons <- function(manager, contrasts) {
+    bus <- function(table) list(state_manager = manager, contrasts_tbl = table)
+    changed <- function(table) omicDaComparisonsChanged(list(analysis_complete = TRUE), bus(table))
+    expect_false(is.null(workflowDaComparisons(bus(contrasts))))
+    expect_false(changed(contrasts))
+    expect_identical(workflowAnalysedContrasts(contrasts, bus(contrasts)), contrasts)
+    other <- contrasts[1L, , drop = FALSE]
     other$contrasts <- "groupZ-groupY"
-    other$full_format <- NULL
-    expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
-        list(state_manager = manager, contrasts_tbl = other)))
+    other$friendly_names <- "Z_vs_Y"
+    if ("full_format" %in% names(contrasts)) other$full_format <- "Z_vs_Y=groupZ-groupY"
+    added <- rbind(contrasts, other)
+    for (table in list(added = added, edited = rbind(contrasts[-1L, , drop = FALSE], other))) {
+        expect_true(changed(table))
+        written <- workflowAnalysedContrasts(table, bus(table))
+        expect_true(all(names(table) %in% names(written)))
+        expect_false("Z_vs_Y" %in% written$friendly_names)
+        expect_false(anyNA(written[, names(table)]))
+    }
 }
 
-test_that("an RNA run's comparisons are the design's, so the page and Copy do not call them changed", {
+test_that("RNA: a run's comparisons are the design's; a changed list is reported and Copy keeps the columns", {
     skipWithoutTrxDeclReference()
     reference <- trxDeclReference("trx_edge_12")
     fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
@@ -208,18 +216,31 @@ test_that("an RNA run's comparisons are the design's, so the page and Copy do no
         runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
             list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), fixture$workflow$contrasts_tbl)
     }))
-    contrasts <- fixture$workflow$contrasts_tbl
-    uxlNotChanged(owner, contrasts)
-    expect_identical(workflowAnalysedContrasts(contrasts, list(state_manager = owner)), contrasts)
+    uxlRunComparisons(owner, fixture$workflow$contrasts_tbl)
 })
 
-test_that("a proteomics run that left a comparison out as not estimable is not called changed", {
-    root <- withr::local_tempdir()
+test_that("lipidomics: a run's comparisons are the design's; a changed list is reported and Copy keeps the columns", {
+    fixture <- lipidDeclarationsOwner(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    utils::capture.output(suppressWarnings(suppressMessages(lipidDeclarationsJourney(fixture))))
+    uxlRunComparisons(fixture$owner, fixture$workflow$contrasts_tbl)
+})
+
+test_that("metabolomics: a run's comparisons are the design's; a changed list is reported and Copy keeps the columns", {
+    fixture <- metabDeclarationsOwner(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    utils::capture.output(suppressWarnings(suppressMessages(metabDeclarationsJourney(fixture))))
+    uxlRunComparisons(fixture$owner, fixture$workflow$contrasts_tbl)
+})
+
+# A proteomics DA of groups A, B and C, run by the analysis itself.
+uxlProteomicsRun <- function(formula, env = parent.frame()) {
+    root <- withr::local_tempdir(.local_envir = env)
     paths <- lapply(stats::setNames(nm = c("source_dir", "da_output_dir", "publication_graphs_dir")),
         function(name) file.path(root, name))
     for (folder in paths) dir.create(folder)
     manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "uxl-project", "DIA"), WorkflowState$new(audit_enabled = FALSE))
-    withr::defer(closeDIAStateAdapter(manager))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
     manager$.context$reference_states <- TRUE
     manager$setWorkflowType("DIA")
     manager$.context$experiment_paths <- paths
@@ -233,22 +254,34 @@ test_that("a proteomics run that left a comparison out as not estimable is not c
         sample_id = "Run", group_id = "group", protein_id_column = "Protein.Ids",
         protein_id_table = data.frame(Protein.Ids = ids, gene_names = paste0("GENE", seq_along(ids))),
         args = list(globalParameters = list(workflow_type = "DIA", use_limpa = FALSE),
-            deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
+            deAnalysisParameters = list(formula_string = formula)))
     setDIAStepProvenance(manager, "design_builder")
     manager$saveState("correlation_filtered", object, list(), "fixture")
-    contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"),
-        full_format = c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"),
-        stringsAsFactors = FALSE)
+    contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"),
+        full_format = c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"), stringsAsFactors = FALSE)
     workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
         config_list = list()))
     withDIAStateScope(manager, function() {
         data <- new.env(parent = emptyenv())
         data$current_s4_object <- getDIAStateReference(manager)
         data$contrasts_available <- contrasts$contrasts
-        suppressWarnings(suppressMessages(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group + batch",
+        suppressWarnings(suppressMessages(runDIAReferenceDaAnalysis(list(formula_string = formula,
             da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), data, workflow, paths, contrasts = contrasts,
             publish = FALSE)))
     })
-    expect_identical(workflowDaComparisons(list(state_manager = manager))$friendly_names, "B_vs_A")
-    uxlNotChanged(manager, contrasts)
+    list(manager = manager, contrasts = contrasts)
+}
+
+test_that("proteomics: a run's comparisons are the design's; a changed list is reported and Copy keeps the columns", {
+    run <- uxlProteomicsRun("~ 0 + group")
+    uxlRunComparisons(run$manager, run$contrasts)
+})
+
+test_that("proteomics: a comparison the run could not estimate is no change; removing it from the design is one", {
+    run <- uxlProteomicsRun("~ 0 + group + batch")
+    expect_identical(workflowDaComparisons(list(state_manager = run$manager))$friendly_names, "B_vs_A")
+    uxlRunComparisons(run$manager, run$contrasts)
+    removed <- run$contrasts[1L, ]
+    expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
+        list(state_manager = run$manager, contrasts_tbl = removed)))
 })
