@@ -1202,9 +1202,9 @@ function wide() {
 function pdfLetters() {
   const tool = WIN ? 'C:\\Program Files\\Git\\mingw64\\bin\\pdftotext.exe' : 'pdftotext';
   const pdfs = [...files(PROJECTS).keys()].filter((p) => /\.pdf$/i.test(p) && !/set_aside|workflow-export/.test(p));
-  const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
+  const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), chars: text.length, greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
   const named = rows.filter((r) => r.names);
-  check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { pdfs: rows.length, withNames: named.slice(0, 12) });
+  check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { tool: !WIN || fs.existsSync(tool), pdfs: rows.length, withText: rows.filter((r) => r.chars > 5).length, withNames: named.slice(0, 12), some: rows.filter((r) => /olcano|eatmap/.test(r.file)).slice(0, 4) });
 }
 
 // ------------------------------------------------------------------ the system's file and folder windows
@@ -1438,6 +1438,27 @@ S.y = async () => {
   const was = what(dir).join('\n'); f = filler(); r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); f.kill();
   check('install.sh over an earlier copy while the disk fills up: the earlier copy is as it was', r.status !== 0 && what(dir).join('\n') === was, { status: r.status, err: r.err, left: top(dir) });
   run('sudo', ['umount', dir]); fs.rmSync(from, { recursive: true, force: true });
+};
+
+// w: the saved session of another project, chosen from its folder: the question about the other project (both kinds of folder name).
+S.w = async () => {
+  const src = [];
+  for (const n of ['space', 'odd']) {
+    project(path.join('w', NAMES[n]), `first ${n}`); await upTo('norm'); await exportSession(n);
+    const f = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /filtered_session.*\.(tar|rds)$/.test(p)).sort().pop();
+    src.push([n, f]); log('session file', String(f)); await closeApp(`w-${n}`);
+  }
+  for (const [n, f] of src) {
+    project(path.join('w', 'second'), `second ${n}`); cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design);
+    await step('tab', async () => { await goTab('da'); });
+    const box = `${W}${STEP.da}-session_archive_typed`;
+    if (!(await page.has(box))) { log('no box for another file'); check(`session of another project (folder "${NAMES[n]}")`, null, 'no box for a session file on this page'); await closeApp('w'); continue; }
+    await page.set(box, f.replace(/\\/g, '/')); await settle(60000, 2500);
+    const r = await press(`other-${n}`, 'load-session', T(`${short}-da-load-session`), 300000);
+    const asked = (r.screen && r.screen.modal) || [];
+    check(`session of another project, folder "${NAMES[n]}": asks and names the project`, asked.some((m) => m.includes(`first ${n}`)), { asked, said: r.shown, log: r.log });
+    rErrors(`session of another project ${n}`); await closeApp(`w-second-${n}`);
+  }
 };
 
 L.scenario(ROUTE, async () => {

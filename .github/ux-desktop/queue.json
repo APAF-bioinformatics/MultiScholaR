@@ -54,6 +54,9 @@
    ],
    [
     "d-tmt"
+   ],
+   [
+    "w-tmt"
    ]
   ],
   "lipid": [
@@ -69,6 +72,10 @@
    ],
    [
     "c-lipid"
+   ],
+   [
+    "w-lipid",
+    "j-lipid"
    ]
   ],
   "metab": [
@@ -191,6 +198,9 @@
    ],
    [
     "d-tmt"
+   ],
+   [
+    "w-tmt"
    ]
   ],
   "lipid": [
@@ -206,6 +216,10 @@
    ],
    [
     "c-lipid"
+   ],
+   [
+    "w-lipid",
+    "j-lipid"
    ]
   ],
   "metab": [
