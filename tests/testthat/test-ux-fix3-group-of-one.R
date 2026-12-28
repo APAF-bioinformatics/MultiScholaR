@@ -1,0 +1,59 @@
+# Owner decision, 29 Dec 2026 (S-19): a group left with one sample is warned about and named where the sample is removed;
+# the analysis refuses only the comparisons that use it and runs the others. All omics.
+
+one_group_design <- function(groups = c("A", "A", "B", "B", "C"), units = NULL) {
+    design <- data.frame(Run = paste0("s", seq_along(groups)), group = groups)
+    if (!is.null(units)) design$tech_rep_group <- units
+    design
+}
+
+test_that("only the comparisons that use a group of one sample are left out, with the reason", {
+    contrasts <- c("AvsB=groupA-groupB", "AvsC=groupA-groupC", "BvsC=groupB-groupC")
+    split <- daSplitEstimableDesign(one_group_design(), "~ 0 + group", contrasts)
+    expect_identical(split$contrasts, contrasts[1L])
+    expect_identical(vapply(split$not_estimable, `[[`, "", "comparison"), c("AvsC", "BvsC"))
+    for (item in split$not_estimable) expect_match(item$reason, "group C has one sample", fixed = TRUE)
+})
+
+test_that("two technical runs of one biological sample are one sample", {
+    design <- one_group_design(c("A", "A", "B", "B", "C", "C"), c("a1", "a2", "b1", "b2", "c1", "c1"))
+    split <- daSplitEstimableDesign(design, "~ 0 + group", c("AvsB=groupA-groupB", "AvsC=groupA-groupC"))
+    expect_identical(split$contrasts, "AvsB=groupA-groupB")
+    expect_identical(vapply(split$not_estimable, `[[`, "", "comparison"), "AvsC")
+})
+
+test_that("RNA: a design with one group of one sample can be saved while another group has two", {
+    design <- data.frame(Run = paste0("s", 1:5), group = c("A", "A", "B", "B", "C"), replicates = c(1, 2, 1, 2, 1))
+    check <- trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B", "C")),
+        list(sample_columns = design$Run))
+    expect_true(check$valid)
+    # with no group of two there is nothing to estimate the variation from: still refused
+    each <- design[c(1L, 3L, 5L), ]
+    expect_false(trxDesignCheck(list(design_matrix = each, group_levels = c("A", "B", "C")),
+        list(sample_columns = each$Run))$valid)
+})
+
+test_that("RNA: the sample quality check may leave a group with one sample", {
+    skip_if_not(workflowOwnerCapable())
+    object <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())$object
+    design <- object@design_matrix
+    members <- design$Run[design$group == names(which.max(table(design$group)))]
+    removed <- omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[-1L])
+    expect_false(any(members[-1L] %in% removed@design_matrix$Run))
+})
+
+test_that("removing samples on the Design page names the group that is left with one sample", {
+    state <- list(design_matrix = shiny::reactiveVal(one_group_design(c("A", "A", "B", "B"))),
+        removed_samples = shiny::reactiveVal(character()))
+    said <- new.env(parent = emptyenv())
+    said$text <- character()
+    shiny::testServer(function(input, output, session) {
+        session$sendNotification <- function(type, message) if (identical(type, "show")) {
+            said$text <- c(said$text, paste(as.character(message$html), collapse = ""))
+        }
+        registerOmicsDesignEdits(input, session, state, list())
+    }, {
+        session$setInputs(samples_to_remove = "s4", remove_samples = 1L)
+    })
+    expect_match(paste(said$text, collapse = " "), "Group B now has one sample", fixed = TRUE)
+})
