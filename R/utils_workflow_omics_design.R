@@ -1134,8 +1134,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$design_renames <- imported$design_renames %||% omicsDesignRenameRecord(imported$column_mapping)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
-    # What a loaded session filled in goes before the folder's own values are set.
-    endSessionFilledOptions(workflowData)
+    # A loaded session's control list goes before the folder's own is set.
+    dropSessionControlList(workflowData)
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
     if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.

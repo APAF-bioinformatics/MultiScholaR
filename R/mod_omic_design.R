@@ -733,7 +733,13 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         shiny::removeNotification("importing_design")
     }
     commit <- function(cut) tryCatch({
-        committed <- commitOmicsDesignImport(workflowData, imported, experimentPaths$source_dir, config)
+        # A commit that fails puts back the control list it dropped for the loaded session.
+        lists <- shiny::isolate(list(bus = workflowData$ruv_control_list, loaded = workflowData$session_control_list))
+        committed <- withCallingHandlers(commitOmicsDesignImport(workflowData, imported, experimentPaths$source_dir, config),
+            error = function(e) {
+                workflowData$ruv_control_list <- lists$bus
+                workflowData$session_control_list <- lists$loaded
+            })
         rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
             workflowData$config_list, workflowData$ruv_control_list)
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
@@ -741,6 +747,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         status <- workflowData$tab_status
         status$design_matrix <- "complete"
         workflowData$tab_status <- status
+        endSessionFilledOptions(workflowData) # only a completed import: a failed one leaves the loaded options
         # KIT-368: the builder adopts the imported design, in the group order the import used (K359-5).
         signalOmicsDesignImported(designImported, workflowData, omicsDesignGroupOrder(imported$design_matrix,
             imported$group_order, used = is.function(config$design$group_levels))$levels)
