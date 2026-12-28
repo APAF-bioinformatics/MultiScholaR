@@ -1,0 +1,32 @@
+{
+  "requested_by": "lane F",
+  "label": "lane F screenshot journey",
+  "package_commit": "00bdfcc7179a7c383bd605868a716eb8a49cf641",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens-integration",
+      "out_pattern": "[.](png|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
