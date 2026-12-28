@@ -227,7 +227,7 @@ test_that("before a differential analysis no omic's copy lists its figures as fa
         listed <- uxfCopy(omic, uxfPaths())
         cat("UXA not copied,", omic, ":", paste(listed, collapse = "; "), "\n")
         expect_identical(intersect(listed, c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots",
-            "Num Sig Differentially Abundant Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
+            "Num Sig DE Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
     }
 })
 
@@ -658,7 +658,7 @@ test_that("a session file brings back the protein counts that study_parameters.t
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
     withr::defer(closeDIAStateAdapter(workflow$state_manager))
     expect_identical(workflow$protein_counts, fixture$workflow$protein_counts)
-    expect_true("* Final proteins for DA analysis: 38" %in%
+    expect_true("* Final proteins for DE analysis: 38" %in%
         studyParameterProteinCountLines(workflow$protein_counts, list()))
 })
 

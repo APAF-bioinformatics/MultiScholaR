@@ -93,7 +93,7 @@ for (omic in c("lipidomics", "metabolomics")) {
   }
 }
 
-test_that("worker, same settings three times: transcriptomics normalisation, then Save and differential abundance", {
+test_that("worker, same settings three times: transcriptomics normalisation, then Save and differential expression", {
   fixture <- module_ci_trx_project(module_ci_trx_corpus())
   probe <- new.env()
   omicsManagedChainMocks(fixture, probe)

@@ -192,6 +192,10 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     values <- vapply(shell$tabs, `[[`, character(1), "value")
     open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
     page <- pages[[open]]
+    # On the Import page, a choice not yet imported: step list and next line both point here. Display only.
+    if (identical(open, "setup_import") && isTRUE(pages$setup_import_changed)) {
+        facts$outdated <- union(facts$outdated, "setup_import")
+    }
     states <- tryCatch(omicFactStates(omic, facts), error = function(error) NULL)
     next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
         error = function(error) omicNextLineFailed(conditionMessage(error)))

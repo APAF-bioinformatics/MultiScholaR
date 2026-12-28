@@ -28,7 +28,8 @@
 #' @noRd
 omicStepWords <- function() {
     c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
-        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish")
+        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
+        not_recorded = "Not recorded")
 }
 
 #' The state of each step, from the saved tab statuses only, so that it goes back when they do (undo, new import).
@@ -236,6 +237,7 @@ omicNextStepTexts <- function() {
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
+        setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
         setup_import.refused = say("Next: choose {file}, then press {button}."),
 
@@ -257,13 +259,17 @@ omicNextStepTexts <- function() {
         quality_control.ready.first_wide = say(paste("Next: check the settings, then press {button}. To go on without a",
             "filter, open {finish}.")),
         quality_control.ready.finish = say("Next: press {button}."),
+        quality_control.ready.detect = say("Next: press {button} to look for IDs that occur more than once."),
+        quality_control.ready.found = say("Next: {found} Press {button}."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
+        quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press Remove."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
             "the Expression Filter.")),
         quality_control.done = say("Next: open step {n}, {name}."),
         quality_control.done.trx = say("Next: open {finish}."),
         quality_control.done.last = say("Next: open Normalisation.", "normalization"),
         quality_control.refused = say("Next: correct '{box}', then press {button}."),
+        quality_control.refused.empty = say("Next: the filter left nothing. Press Revert, change the settings, then press {button}."),
         quality_control.refused.again = say("Next: open step {n}, {name}. To change this filter, press Undo first."),
 
         normalization.not_ready = say("Next: go to Quality control and finish its steps.", "quality_control"),
@@ -431,10 +437,15 @@ omicQcNextStep <- function(omic, route, state, facts) {
     key <- paste0("quality_control.", state)
     target <- at
     if (state == "ready" && wide && at == 1L) key <- "quality_control.ready.first_wide"
-    if (state == "ready" && omic == "transcriptomics" && at <= 2L) key <- "quality_control.ready.trx"
+    if (state == "ready" && omic == "transcriptomics" && at <= 2L && !isTRUE(facts$searched)) key <- "quality_control.ready.trx"
     # Finalise QC has no settings to check
     if (state == "ready" && omic != "proteomics" && at == length(titles)) key <- "quality_control.ready.finish"
+    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found"))) {
+        key <- paste0("quality_control.ready.", facts$variant)
+    }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
+    if (state == "refused" && identical(facts$variant, "removal")) key <- "quality_control.refused.removal"
+    if (state == "refused" && identical(facts$variant, "empty")) key <- "quality_control.refused.empty"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"
@@ -451,7 +462,9 @@ omicQcNextStep <- function(omic, route, state, facts) {
         target <- min(at + 1L, length(titles))
     }
     list(key = key, values = list(n = target, name = titles[[target]], finish = finish),
-        step = if (state %in% c("ready", "done", "refused")) titles[[target]], elsewhere = target != at)
+        step = if (state %in% c("ready", "done", "refused")) titles[[target]],
+        # `from`: the open tab, where the sentence speaks of another step
+        elsewhere = target != match(facts$from %||% titles[[at]], titles))
 }
 
 #' The entry of the text table for a page and state, before the step list has its say.
@@ -467,6 +480,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
+    if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
@@ -521,7 +535,7 @@ omicCheckFacts <- function(omic, facts) {
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
         "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "outdated",
-        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
+        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
     missed <- setdiff(omicRequiredFacts(omic, page, facts), names(facts))
@@ -584,7 +598,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
         qc <- omicQcNextStep(omic, route, state, facts)
         key <- qc$key
         step <- qc$step
-        elsewhere <- state %in% c("done", "refused") && qc$elsewhere
+        elsewhere <- (state %in% c("done", "refused") || !is.null(facts$from)) && qc$elsewhere
         values[names(qc$values)] <- qc$values
     } else {
         key <- omicNextStepKey(omic, route, key_page, state, facts)
@@ -1049,6 +1063,8 @@ pageFrameCss <- function() {
   .wrapper:has(.omic-bar) { height: auto; min-height: 100%; overflow-x: clip; overflow-y: visible; }
   .omic-card summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
   body.dark-mode .omic-card summary { color: #7fc4ff; }
+  /* A card's amber or red advisory has its own ground: its summary takes the advisory's ink. */
+  body div.omic-card div.alert summary { color: inherit; }
   /* Quality-control steps in rows of equal widths: up to 5 in one row, then 3, 4, 5 or 6 to a row. */
   .omic-substeps > .tabbable > .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .omic-substeps > .tabbable > .nav::before, .omic-substeps > .tabbable > .nav::after { display: none; }
@@ -1076,6 +1092,19 @@ pageFrameCss <- function() {
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
   .omic-status { flex: 1 1 100%; }
+  /* Running, while R computes in the application's own process and cannot redraw: the press guard marks an accepted
+     press of Run (.msr-pressed) and takes the mark off when the server has answered (done, refused, failed or a lost
+     connection), so these words go with it and the server's own page shows again. */
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .omic-next { visibility: hidden; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card] > *,
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status] > * { display: none; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card]::before {
+    content: 'Running. The results appear here when it has finished.'; display: block; font-size: 20px; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status]::before {
+    content: 'Running. Other buttons are paused until it has finished.'; font-weight: 700; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word { font-size: 0; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word::after {
+    content: 'Running'; font-size: 12px; }
   /* after a finished run the next line holds the filled button */
   .omic-bar:has(.omic-tag-done) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }

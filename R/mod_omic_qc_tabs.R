@@ -322,15 +322,23 @@ omicQcPlotBox <- function(ns, config) {
 #' @noRd
 omicQcShowPlot <- function(plot) shiny::observe(shinyjs::toggle(id = "plot_box", condition = !is.null(plot())))
 
+#' The group of each design sample as the intensity filter counts it (`omicsFilterGroupLabels()`): the sample type
+#' decides, not a group's name, once the design declares one. NULL without a design.
+#' @noRd
+omicQcFilterLabels <- function(workflow_data, config) {
+    tryCatch({
+        meta <- omicQcHeadMetadata(workflow_data, config)
+        omicsFilterGroupLabels(meta$design_matrix, meta$slots$group_id,
+            as.character(meta$design_matrix[[meta$slots$sample_id]]), meta$slots$sample_id)
+    }, error = function(e) NULL)
+}
+
 #' Why the filter would refuse the two number boxes (the check the press itself makes), and the box concerned.
 #' @return `list(problem, box)`, both NULL when the entries can be used or cannot be checked.
 #' @noRd
 omicQcIntensityBoxProblem <- function(workflow_data, config, min_values_per_group, min_groups) {
     workflow_data$state_update_trigger
-    labels <- tryCatch({
-        meta <- omicQcHeadMetadata(workflow_data, config)
-        meta$design_matrix[[meta$slots$group_id]]
-    }, error = function(e) NULL)
+    labels <- omicQcFilterLabels(workflow_data, config)
     if (is.null(labels) || is.null(min_values_per_group) || is.null(min_groups)) return(list())
     tryCatch({
         omicsIntensityFilterCountSettings(labels, min_values_per_group, min_groups)
@@ -365,6 +373,30 @@ omicQcUndoneLine <- function(workflow_data) {
     paste("The table is now at:", if (isTRUE(!is.na(title))) title else omicQcStepLabel(head))
 }
 
+#' What a sub-tab says after a Revert or Undo took its step away, from whichever tab it was pressed. Set from the
+#' undo's own announcement, after the tab has let go of its values, and shown only while the history stays as that undo
+#' left it (`omicQcUndone()`).
+#' @param tab The sub-tab as `omicQcStateTabs()` names it.
+#' @return A `reactiveVal`.
+#' @noRd
+registerOmicQcUndone <- function(workflow_data, tab) {
+    undone <- shiny::reactiveVal(NULL)
+    shiny::observeEvent(workflow_data$analysis_undone, {
+        if (tab %in% workflow_data$analysis_undone$qc) {
+            undone(list(line = omicQcUndoneLine(workflow_data),
+                history = tryCatch(as.character(unlist(workflow_data$state_manager$getHistory())), error = function(e) NULL)))
+        }
+    }, ignoreInit = TRUE, priority = -1)
+    shiny::observeEvent(workflow_data$analysis_restart, undone(NULL), ignoreInit = TRUE)
+    undone
+}
+
+#' The undone line, when it still holds, or NULL.
+#' @noRd
+omicQcUndone <- function(undone, history) {
+    if (identical(undone$history, history)) undone$line
+}
+
 #' The intensity filter sub-tab inside its module session: Apply (the declared filter through the core's QC action,
 #' its counts, text and figure) and Revert, then the outputs (mod_lipid_qc_intensity_server_helpers.R:126-271).
 #' @noRd
@@ -375,7 +407,8 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     working <- config$qc$notification_ids[["intensity"]]
     stats <- shiny::reactiveVal(NULL)
     plot <- shiny::reactiveVal(NULL)
-    used <- shiny::reactiveVal(NULL) # the settings of the run shown, or what was undone
+    used <- shiny::reactiveVal(NULL) # the settings of the run shown
+    undone <- registerOmicQcUndone(workflow_data, "intensity")
     title <- omicQcTabTitle(config, "omic_qc_intensity")
     state_name <- paste0(binding$prefix, "_intensity_filtered")
     history <- omicQcHistory(session, workflow_data, omic_type)
@@ -391,11 +424,21 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         if (!is.na(at)) return(omicQcAlreadyDoneText(length(history()) - at + 1L))
         omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group, input$min_groups)$problem
     }, "Apply Filter", output)
-    output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
-        "Check the settings, then press Apply Filter.", !is.null(workflow_data$state_manager), !is.null(failure())))
+    gone <- shiny::reactive(identical(omicQcEmptyOf(omicQcShared(session, omic_type, "empty")(), history()), title))
+    output$bar_status <- shiny::renderUI({
+        if (gone()) return(omicQcEmptyBar())
+        ready <- !running() && !done() && is.null(failure()) && !is.null(workflow_data$state_manager)
+        if (ready && !is.null(omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group,
+            input$min_groups)$problem)) {
+            return(omicBarStatusUi("not_ready", "Correct the number, then press Apply Filter."))
+        }
+        omicQcBarStatus(title, running(), done(), "Check the settings, then press Apply Filter.",
+            !is.null(workflow_data$state_manager), !is.null(failure()))
+    })
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
+        if (gone()) return(omicQcEmptyHead(title, binding$feature_noun))
         table <- stats()
         if (done() && !is.null(table)) {
             return(omicQcCardHead(omicQcKeptLine(title, table, binding$feature_noun, used()$samples),
@@ -405,7 +448,8 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
             return(omicQcCardHead(sprintf("%s done", title),
                 "The counts are shown after a run in this session. The report lists the settings."))
         }
-        if (!is.null(used()$undone)) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", used()$undone))
+        line <- omicQcUndone(undone(), history())
+        if (!is.null(line)) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", line))
         omicQcCardHead("No result yet", "Check the settings on the left, then press Apply Filter.")
     })
     omicQcShowPlot(plot)
@@ -427,11 +471,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
 
     output$intensity_rule_live <- shiny::renderText({
         workflow_data$state_update_trigger
-        labels <- tryCatch({
-            meta <- omicQcHeadMetadata(workflow_data, config)
-            meta$design_matrix[[meta$slots$group_id]]
-        }, error = function(e) NULL)
-        omicQcIntensityRuleText(labels, binding$feature_noun, input$min_values_per_group, input$min_groups)
+        omicQcIntensityRuleText(omicQcFilterLabels(workflow_data, config), binding$feature_noun, input$min_values_per_group, input$min_groups)
     })
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
@@ -463,6 +503,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
             deliver <- function(result, figure) {
                 table <- omicsQcCountsTable(result$value$counts)
                 stats(table)
+                if (sum(table$Filtered) == 0) omicQcRecordEmpty(session, workflow_data, omic_type, title)
                 plot(omicQcDrawn(figure))
                 pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
                 used(list(samples = n_samples, pooled = trimws(pooled), settings = omicQcIntensitySettingsLine(percentile,
@@ -496,7 +537,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "filter_results", function() {
         stats(NULL)
         plot(NULL)
-        used(list(undone = omicQcUndoneLine(workflow_data)))
+        used(NULL)
     }, paste("Reverted", binding$feature_noun, "intensity filter to"))
     dropOmicQcOnRestart(workflow_data, output, "intensity", list(stats, plot, used), "filter_results") # G3-01, G1-07
 
@@ -551,8 +592,20 @@ mod_omic_qc_duplicates_server <- function(id, workflow_data, omic_type, experime
 #' Whether this omic's Finalize QC is still drawing its figure.
 #' @noRd
 omicQcFinalising <- function(session, prefix) {
-    !is.null(session) && isTRUE(session$userData[[paste0(prefix, "_finalising")]]) &&
-        !is.null(shiny::isolate(workflowSessionRunningStep(session)))
+    if (is.null(session)) return(FALSE)
+    # read so that a bar or card that asks is drawn again when the flag or the running step changes
+    tryCatch(omicQcShared(session, prefix, "finalising_tick")(), error = function(e) NULL)
+    isTRUE(session$userData[[paste0(prefix, "_finalising")]]) &&
+        !is.null(tryCatch(workflowSessionRunningStep(session),
+            error = function(e) shiny::isolate(workflowSessionRunningStep(session))))
+}
+
+#' Sets the flag `omicQcFinalising()` reads, and tells what reads it.
+#' @noRd
+omicQcSetFinalising <- function(session, prefix, value) {
+    session$userData[[paste0(prefix, "_finalising")]] <- value
+    tick <- omicQcShared(session, prefix, "finalising_tick")
+    tick((shiny::isolate(tick()) %||% 0L) + 1L)
 }
 
 #' A managed QC action's failure (the step has reported it): the working notice removed; a refusal of KIT-194's QC guard
@@ -637,7 +690,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
     duplicates <- shiny::reactiveVal(NULL)
     resolved <- shiny::reactiveVal(NULL)
     plot <- shiny::reactiveVal(NULL)
-    undone <- shiny::reactiveVal(NULL)
+    undone <- registerOmicQcUndone(workflow_data, "duplicates")
     title <- omicQcTabTitle(config, "omic_qc_duplicates")
     history <- omicQcHistory(session, workflow_data, omic_type)
     done <- shiny::reactive(paste0(binding$prefix, "_duplicates_resolved") %in% history())
@@ -657,8 +710,10 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         shinyjs::toggleClass(id = "detect_duplicates-slot", class = "omic-main", condition = is.null(found) && !done())
         shinyjs::toggleClass(id = "resolve_duplicates-slot", class = "omic-main", condition = isTRUE(total > 0))
     })
+    found <- shiny::reactive(omicQcDuplicatesFound(searched(), history()))
     output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
-        "Press Detect Duplicates to look first. Resolve Duplicates changes nothing if no ID occurs twice.",
+        if (is.null(found())) "Press Detect Duplicates to look first. Resolve Duplicates changes nothing if no ID occurs twice."
+            else paste(found(), "Press Resolve Duplicates."),
         !is.null(workflow_data$state_manager), !is.null(failure())))
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
@@ -672,7 +727,9 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
                 paste0("Rule: ", omicQcDuplicateRule(binding$prefix), ".")))
         }
         if (done()) return(omicQcCardHead(sprintf("%s done", title), "The counts are shown after a run in this session."))
-        if (!is.null(undone())) return(omicQcCardHead("Undone. Press Resolve Duplicates to run this step again.", undone()))
+        line <- omicQcUndone(undone(), history())
+        if (!is.null(line)) return(omicQcCardHead("Undone. Press Resolve Duplicates to run this step again.", line))
+        if (!is.null(found())) return(omicQcCardHead(found(), "Press Resolve Duplicates."))
         found <- duplicates()
         if (!is.null(found) && !sum(vapply(found, function(x) if (is.null(x)) 0L else nrow(x), integer(1)))) {
             return(omicQcCardHead(sprintf("All %s IDs are unique. Nothing to resolve.", binding$feature_noun)))
@@ -691,6 +748,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
             found <- detectWorkflowOmicsDuplicates(binding, workflow_data$state_manager)
             logger::log_info(paste("Detected", found$total, "duplicate feature IDs across assays"))
             duplicates(found$duplicates)
+            undone(NULL)
             searched(list(total = as.integer(found$total),
                 history = tryCatch(as.character(unlist(workflow_data$state_manager$getHistory())), error = function(e) NULL)))
             shiny::showNotification(sprintf("Detection complete: %d duplicate IDs found", found$total),
@@ -766,9 +824,8 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         duplicates(NULL)
         plot(NULL)
         searched(NULL)
-        undone(omicQcUndoneLine(workflow_data))
     }, "Reverted duplicate resolution to")
-    dropOmicQcOnRestart(workflow_data, output, "duplicates", list(resolved, duplicates, plot, undone, searched),
+    dropOmicQcOnRestart(workflow_data, output, "duplicates", list(resolved, duplicates, plot, searched),
         "resolution_results") # G3-01, G1-07
 
     registerOmicQcPlotOutput(output, plot)
@@ -1217,7 +1274,6 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config, co
     qc <- config$qc
     manager <- workflow_data$state_manager
     session <- shiny::getDefaultReactiveDomain()
-    finalising <- paste0(binding$prefix, "_finalising")
     if (omicQcFinalising(session, binding$prefix)) return(invisible(workflowShowRefusal(workflowBusyTexts()$same)))
     if (workflowPressRefused(session)) return(invisible(NULL))
     record(NULL)
@@ -1254,10 +1310,10 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config, co
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             done <- function() {
-                if (!is.null(session)) session$userData[[finalising]] <- FALSE
+                if (!is.null(session)) omicQcSetFinalising(session, binding$prefix, FALSE)
                 tryCatch(finish(), error = failed)
             }
-            if (!is.null(session)) session$userData[[finalising]] <- TRUE
+            if (!is.null(session)) omicQcSetFinalising(session, binding$prefix, TRUE)
             runner$run(list(omicsManagedProduct(paste0(binding$prefix, "_filtering_metrics"), list(), function(result) {
                 omicQcTrackingFigure(NULL, omic_type, plot, config,
                     metrics = readWorkflowOmicsFilteringMetrics(manager, result))
@@ -1284,6 +1340,24 @@ omicQcNoFilterApplied <- function(manager, omic_type) {
     length(filters) > 0L && length(history) > 0L && !any(filters %in% history)
 }
 
+#' The counts of the table the tab now holds, for the finish's card: features, samples and assays, or NULL when they
+#' cannot be read.
+#' @noRd
+omicQcFinishCounts <- function(config, manager) {
+    binding <- config$binding$binding
+    qc <- config$qc
+    tryCatch({
+        read_shell <- qc$finalize_shell %||% function(binding, manager) {
+            readWorkflowOmicsShell(binding, manager, measures = "features")
+        }
+        shell <- validateWorkflowOmicsQcFinalize(read_shell(binding, manager), qc, binding)
+        total <- if (isTRUE(qc$finalize_per_assay)) omicQcFeatureTotal(shell, binding) else
+            sum(attr(shell, "assay_rows") %||% vapply(methods::slot(shell, binding$data_slot), nrow, integer(1)))
+        meta <- config$binding$read_metadata(manager)
+        list(total = total, samples = nrow(meta$design_matrix), assays = meta$assay_names)
+    }, error = function(e) NULL)
+}
+
 #' The finalise sub-tab inside its module session: the history, the data summary, Finalize QC and the figure.
 #' @noRd
 registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config,
@@ -1298,7 +1372,7 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     binding <- config$binding$binding
     title <- omicQcTabTitle(config, "omic_qc_finalize")
     history <- omicQcHistory(session, workflow_data, binding$omic_type)
-    done <- shiny::reactive(paste0(binding$prefix, "_qc_complete") %in% history())
+    done <- shiny::reactive(omicQcFinishHolds(workflow_data, history(), binding$prefix))
     record <- omicQcFailureRecorder(session, workflow_data, binding$omic_type, title)
     failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, binding$omic_type, "failed")(), title, history()))
     counted <- function(total) {
@@ -1312,12 +1386,16 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
         "This is the last step of quality control.", !is.null(workflow_data$state_manager), !is.null(failure())))
     output$card <- shiny::renderUI({
         applied <- history()
+        if (omicQcFinalising(session, binding$prefix)) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
         missing <- qcNotAppliedSentence(applied, binding$omic_type)
         if (done()) {
             steps <- omicQcPageSteps(config)
             steps <- steps$title[steps$state %in% applied & steps$component != "omic_qc_finalize"]
-            run <- finished()
+            # the counts of the finish only while it is the last step; after a later one, those of the table as it now is
+            last <- identical(applied[[length(applied)]], paste0(binding$prefix, "_qc_complete"))
+            run <- if (last) finished() else
+                omicQcFinishCounts(config, shiny::isolate(workflow_data$state_manager))
             headline <- if (is.null(run)) "Quality control finished" else paste0(sprintf(
                 "Quality control finished: %s %ss kept", format(run$total, big.mark = ","), binding$feature_noun),
                 if (length(run$samples)) sprintf(", %d samples", run$samples),
@@ -1325,8 +1403,9 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
             return(omicQcCardHead(headline, c(sprintf("Steps applied: %s.",
                 if (length(steps)) paste(steps, collapse = ", ") else "none"), missing %||% "Every filter was applied.")))
         }
-        omicQcCardHead("Quality control is not finished", if (is.null(missing)) "Every filter has been applied." else
-            sub("in this analysis", "yet", missing, fixed = TRUE))
+        owed <- paste0(binding$prefix, "_qc_complete") %in% applied
+        omicQcCardHead("Quality control is not finished", c(if (owed) "A later step was undone. Press Finalise QC again.",
+            if (is.null(missing)) "Every filter has been applied." else sub("in this analysis", "yet", missing, fixed = TRUE)))
     })
     omicQcShowPlot(plot)
     shiny::observeEvent(input$finalize_qc, {

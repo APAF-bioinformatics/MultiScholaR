@@ -102,7 +102,7 @@ test_that("KIT-136: with RUV applied the input is the accepted RUVIII export (IN
         return.info = TRUE)$newY
     expect_equal(unname(again), unname(export$value$newY), tolerance = 1e-10)
     # KIT-184 K4 (gate G1): the written factors are what RUV-III removed: they span RUV-III's own W, recomputed here from
-    # its `fullalpha` (the RUVSeq factors of the state's design are the differential expression model's, another method's).
+    # its `fullalpha` (the RUVSeq factors of the state's design are the DA model's, another method's).
     factors <- expectIntegrationRemovedFactors(run$dir, "transcriptomics", export$value$k, input = input)
     info <- ruv::RUVIII(Y = t(uncorrected), M = export$value$M, ctl = export$value$ctl_mask, k = export$value$k,
         return.info = TRUE)

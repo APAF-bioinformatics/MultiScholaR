@@ -33,12 +33,12 @@ mod_omic_qc_samples_ui <- function(id, config) {
                 "brings them back. This also brings back samples removed earlier."),
             shiny::uiOutput(ns("group_warning")))),
         shiny::column(8, omicQcCardUi(ns,
-            shiny::verbatimTextOutput(ns("sample_results")),
             shiny::uiOutput(ns("flag_notice")),
             DT::DTOutput(ns("sample_table")),
             shiny::br(),
             shiny::div(id = ns("heatmap_box"), style = "display: none;", shinyjqui::jqui_resizable(
-                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")))))))
+                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%"))),
+            details = shiny::verbatimTextOutput(ns("sample_results"))))))
 }
 
 #' The sample quality sub-tab's server.
@@ -102,10 +102,12 @@ omicQcSamplesResultText <- function(removed, remaining) {
 #' @noRd
 registerOmicQcSamples <- function(input, output, session, workflow_data, omic_type, config) {
     output$sample_results <- shiny::renderText("")
+    omicQcKeepHidden(output, "sample_results")
     binding <- config$binding$binding
     working <- "omic_samples_removing"
     shown <- shiny::reactiveVal(NULL)
     removed <- shiny::reactiveVal(NULL) # the removal made in this session
+    undone <- registerOmicQcUndone(workflow_data, "samples")
     title <- omicQcTabTitle(config, "omic_qc_samples")
     history <- omicQcHistory(session, workflow_data, omic_type)
     done <- shiny::reactive(paste0(binding$prefix, "_samples_removed") %in% history())
@@ -115,8 +117,12 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     reason <- function() omicQcBusyReason(session, "sample", binding$prefix) %||% omicQcHeadReason(workflow_data, config)
     registerOmicAction(session, "check_samples", reason, "Check Samples", output)
     registerOmicAction(session, "remove_samples", function()
-        reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove.",
-        "Remove Selected Samples", output)
+        reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove." else {
+            # a removal the step would always refuse is said before the press
+            meta <- tryCatch(omicQcHeadMetadata(workflow_data, config), error = function(e) NULL)
+            if (!is.null(meta)) omicsSampleRemovalRefusal(binding$omic_type, meta$design_matrix, meta$slots$sample_id,
+                meta$slots$group_id, input$samples_to_remove)
+        }, "Remove Selected Samples", output)
     shiny::observe({
         chosen <- length(input$samples_to_remove)
         shinyjs::toggleClass(id = "check_samples-slot", class = "omic-main", condition = is.null(shown()))
@@ -143,8 +149,11 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             return(omicQcCardHead(if (is.null(made)) "Samples removed" else sprintf("Samples removed: %d, %d kept",
                 length(made$removed), length(made$remaining)),
                 c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
-                    "Revert brings them back.")))
+                    if (is.null(made)) "Revert brings them back." else
+                        sprintf("One press of Revert brings back: %s.", paste(made$all, collapse = ", ")))))
         }
+        line <- omicQcUndone(undone(), history())
+        if (!is.null(line)) return(omicQcCardHead("Undone. The removed samples are back.", line))
         omicQcCardHead(if (is.null(shown())) "No result yet" else "Samples checked, none removed",
             if (is.null(shown())) "Press Check Samples above.")
     })
@@ -160,6 +169,8 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             rm(object)
             shown(summary)
             shiny::updateSelectizeInput(session, "samples_to_remove", choices = summary$table$Sample, selected = character())
+            # the check went through: a removal refused earlier is no longer what the page speaks of
+            if (identical(shiny::isolate(omicQcShared(session, omic_type, "failed")())$title, title)) record(NULL)
         }, error = function(e) {
             message <- paste("Error checking the samples:", e$message)
             logger::log_error(message)
@@ -192,7 +203,9 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             deliver <- function(result, figure) {
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
-                removed(list(removed = result$value$removed, remaining = result$value$remaining))
+                # one Revert takes back every removal of this quality control, so their names are kept together
+                removed(list(removed = result$value$removed, remaining = result$value$remaining,
+                    all = union(shiny::isolate(removed())$all, result$value$removed)))
                 logger::log_info(paste("Removed samples:", paste(result$value$removed, collapse = ", ")))
                 shiny::removeNotification(working)
                 shiny::showNotification(sprintf("%d sample(s) removed", length(result$value$removed)), type = "message")
