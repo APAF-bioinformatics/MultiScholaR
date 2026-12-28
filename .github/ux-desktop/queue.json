@@ -1,0 +1,34 @@
+{
+ "linux": {
+  "main": [
+   [
+    "fd-trx",
+    "e-lfq"
+   ],
+   [
+    "x-lfq",
+    "l-lfq"
+   ],
+   [
+    "j-trx"
+   ],
+   "end"
+  ]
+ },
+ "windows": {
+  "main": [
+   [
+    "fd-trx",
+    "e-lfq"
+   ],
+   [
+    "x-lfq",
+    "l-lfq"
+   ],
+   [
+    "j-trx"
+   ],
+   "end"
+  ]
+ }
+}
