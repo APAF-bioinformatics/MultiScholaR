@@ -11,7 +11,8 @@ test_that("Home: another project is started from one with finished proteomics re
   withr::defer(driver$stop())
   dia <- uxf2Journeys("test-e2e-proteomics-dia.R", driver, environment())
   folder <- dia("E2E-004", "one")
-  expect_gt(length(list.files(file.path(folder, "results"), pattern = "^de_.*[.]tsv$", recursive = TRUE)), 0L)
+  # finished: the last step's report is there
+  expect_gt(length(list.files(folder, pattern = "^DIANN_report_proteomics_.*[.](docx|html|pdf)$", recursive = TRUE)), 0L)
   before <- uxf2Hashes(folder)
   uxf2StartAnother(driver, basename(folder))
   driver$run_js("document.getElementById('proteomics_box').click();")

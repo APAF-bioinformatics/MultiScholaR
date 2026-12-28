@@ -303,12 +303,11 @@ test_that("G4-05, G3-31: the earlier project's folder fills label and folder; a 
   driver$set_inputs(browse_earlier_typed = "", wait_ = FALSE)
   expect_true(uxfWait(function() identical(uxfJs("document.getElementById('experiment_label').value", driver), "")),
     info = "no earlier project stays filled in")
-  driver$set_inputs(experiment_label = "first", wait_ = FALSE)
-  driver$set_inputs(project_dir = file.path(uxfBase, "nowhere"), wait_ = FALSE)
+  driver$set_inputs(browse_earlier_typed = file.path(uxfBase, "nowhere"), wait_ = FALSE)
   Sys.sleep(1)
   driver$run_js("document.getElementById('confirm_setup').click();")
-  expect_true(uxfWait(function() grepl("does not exist", uxfText("#project_dir_problem", driver), fixed = TRUE)),
-    info = "message under the box")
+  expect_true(uxfWait(function() grepl("holds no MultiScholaR project",
+    uxfText("#earlier_project_problem", driver), fixed = TRUE)), info = "message under the box")
 })
 
 test_that("G1-41: a lost connection is still reported; the reload that starts another project is not", {
