@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX lane B: comparisons-only design import leaves the Design page stale (red journey)",
+  "label": "design-stale-red-e3d97dc7e",
+  "package_commit": "e3d97dc7e2583376dd561e1acae94966c2d3fb71",
+  "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix3-design-stale.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
