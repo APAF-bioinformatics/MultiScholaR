@@ -100,7 +100,7 @@ runProtDesignUniprotStep <- function(workflowData, retrieve) {
     if (nrow(uniprotDatCln) > 0 && is.null(outcome)) {
       log_info(sprintf("UniProt annotations retrieved successfully. Found %d annotations", nrow(uniprotDatCln)))
       shiny::removeNotification("prot_uniprot_annotation")
-      shiny::showNotification("UniProt annotations retrieved successfully.", type = "message")
+      protDesignImportNote("UniProt annotations retrieved successfully.")
     } else {
       notice <- uniprotAnnotationNotice(outcome)
       log_warn(gsub("[{}]", "", notice))
@@ -134,8 +134,9 @@ finishProtDesignPostCheckpoint <- function(workflowData, qcTrigger, successMessa
     shiny::removeNotification(successNotificationId)
   }
   # A design saved without comparisons keeps its notice on screen longer; a normal save is unchanged.
-  shiny::showNotification(successMessage, type = "message",
-    duration = if (grepl("without comparisons", successMessage, fixed = TRUE)) 20 else 5)
+  notes <- takeProtDesignImportNotes()
+  shiny::showNotification(paste(c(successMessage, notes), collapse = " "), type = "message",
+    duration = if (length(notes) || grepl("without comparisons", successMessage, fixed = TRUE)) 20 else 5)
 }
 
 #' Run what a caller does after the post-checkpoint (KIT-412): at once when it ran in process, when the background
@@ -338,4 +339,39 @@ protDesignUniprotCancelNotice <- function() {
     "To fetch them, save the design again before you go on to the next step.",
     "Otherwise the enrichment step uses the annotations saved earlier in this project, if there are any,",
     "or fetches them, which can take several minutes.")
+}
+
+#' "Import Existing Design" says what it read and filled in in one message at its end: between start and end the plain
+#' messages are kept here. Warnings and refusals are not. Outside an import each message is shown as it comes.
+#' @noRd
+startProtDesignImportNotes <- function(domain = shiny::getDefaultReactiveDomain()) {
+  if (is.environment(domain$userData) && is.null(domain$userData$prot_design_import_notes)) {
+    domain$userData$prot_design_import_notes <- character()
+  }
+  invisible(NULL)
+}
+
+protDesignImportNote <- function(text, ..., notify = shiny::showNotification,
+                                 domain = shiny::getDefaultReactiveDomain()) {
+  notes <- if (is.environment(domain$userData)) domain$userData$prot_design_import_notes
+  if (is.null(notes)) return(invisible(notify(text, type = "message", ...)))
+  domain$userData$prot_design_import_notes <- c(notes, text)
+  invisible(NULL)
+}
+
+#' The kept messages, which are then no longer kept (character() when there are none).
+#' @noRd
+takeProtDesignImportNotes <- function(domain = shiny::getDefaultReactiveDomain()) {
+  if (!is.environment(domain$userData)) return(character())
+  notes <- domain$userData$prot_design_import_notes
+  domain$userData$prot_design_import_notes <- NULL
+  as.character(notes)
+}
+
+#' Show what an import that stopped or asks a question had read so far.
+#' @noRd
+sayProtDesignImportNotes <- function(notify = shiny::showNotification) {
+  notes <- takeProtDesignImportNotes()
+  if (length(notes)) notify(paste(notes, collapse = " "), type = "message", duration = 15)
+  invisible(NULL)
 }

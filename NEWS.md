@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics, "Import Existing Design": what was read and filled in is said in one message at the end; warnings and refusals stay separate.
 * Design page: a script that sends no factor or an unknown technical-replicate numbering mode no longer ends the session.
 * Refusals for runs without a replicate number name the runs and say what to enter; a word such as "Na" in that place is named.
 * TMT import: a table with the same "Abundance" heading twice is refused as such, not as unreadable.
