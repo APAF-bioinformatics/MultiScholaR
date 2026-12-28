@@ -14,13 +14,13 @@ tc_load <- function(driver, family, omic, archive, case) {
     said <- ""; tc_clear(driver); .uxn_watch(driver); tc_idle(driver, 4)
     e2e_click_da_load_session(driver, omic)
     until <- Sys.time() + 90
-    while (!grepl("Session of [0-9: -]+ loaded|Next: press 'Run D", said) && Sys.time() < until) {
+    while (!grepl("Session of [0-9: -]+ loaded|Session loaded successfully|Next: press 'Run D", said) && Sys.time() < until) {
       Sys.sleep(1)
       for (id in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true", tc_js(e2e_input_id(omic, "da", id))))
       said <- tc_seen(driver)
     }
     cat("\nTC | LOAD |", case, "| press", press, "|", said, "\n")
-    if (grepl("Session of [0-9: -]+ loaded|Next: press 'Run D", said)) { tc_idle(driver); return(invisible(TRUE)) }
+    if (grepl("Session of [0-9: -]+ loaded|Session loaded successfully|Next: press 'Run D", said)) { tc_idle(driver); return(invisible(TRUE)) }
   }
   stop("the load did not finish")
 }
@@ -273,6 +273,8 @@ tc_threshold_journey <- function(lane_id, old = FALSE) {
     if (!prot) { e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L); e2e_click_da_run(driver, omic, timeout = 240000L); tc_idle(driver, 20) }
     lines <- tc_save(driver, omic, here, paste("th", case))
     cat("TC | FILE |", case, "|", paste(grep("orrelation.*[Tt]hreshold|threshold.*orrelation|pearson-|pearson_selection|norm_complete", lines, value = TRUE), collapse = " ; "), "\n")
+    if (!prot) { cat("TC | PROTEIN LINES |", omic, "|", length(lines), "lines |", paste(grep("[Pp]roteins", lines, value = TRUE), collapse = " ; "), "\n")
+      tc_soft(!any(grepl("Final proteins|Protein Filtering Summary", lines)), "no protein count in another omic's file") }
     said <- grep("min_pearson_correlation_threshold|Min Pearson Correlation Threshold", lines, value = TRUE)
     if (identical(case, "skipped")) tc_soft(length(lines) > 0L && !any(grepl("0[.]5", said)), "the file states no 0.5 for a skipped filter") else
       tc_soft(any(grepl(paste0("[:=] *", want[[case]], "$"), said)), paste("the file states", want[[case]]))
