@@ -288,12 +288,14 @@ async function importData() {
   await settle(600000, 4000);
   shot('s02-import');
 }
+// Longer group names for the same samples (they become part of the file names); empty: the fixture's own.
+let GROUPS = {};
 async function design() {
   await goTab('design');
   const b = (x) => `${W}${STEP.design}-builder-${x}`;
   const rows = fs.readFileSync(path.join(E2E, lane.fixture_dir, 'design.tsv'), 'utf8').trim().split(/\r?\n/).map((l) => l.split('\t'));
   const [si, gi] = [rows[0].indexOf('sample'), rows[0].indexOf('group')];
-  const samples = rows.slice(1).map((r) => ({ s: r[si], g: r[gi] }));
+  const samples = rows.slice(1).map((r) => ({ s: r[si], g: GROUPS[r[gi]] || r[gi] }));
   const groups = [...new Set(samples.map((x) => x.g))];
   const match = (v, have) => have.find((h) => h === v) || have.find((h) => h.toLowerCase() === v.toLowerCase()) || have.find((h) => h.toLowerCase().endsWith(`_${v.toLowerCase()}`)) || v;
   await page.set(b('main_tabs'), 'Factors');
@@ -310,7 +312,7 @@ async function design() {
   await page.set(b('main_tabs'), 'Contrasts');
   await sleep(1000);
   const choices = await page.options(b('contrast_group1'));
-  const [a, c] = lane.expected_contrasts[0].split('_vs_');
+  const [a, c] = lane.expected_contrasts[0].split('_vs_').map((x) => GROUPS[x] || x);
   await page.select(b('contrast_group1'), [match(a, choices)], false);
   await page.select(b('contrast_group2'), [match(c, choices)], false);
   await page.clickId(b('add_contrast'));
@@ -770,7 +772,7 @@ S.j = async () => {
 
 // n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
 const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
-  mid: 'a longer folder name of an ordinary user',
+  mid: 'a longer folder name of an ordinary user', groups: 'groups',
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -795,6 +797,10 @@ S.n = async () => {
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
+  if (name === 'groups') { // no warning yet: folder and label together 58 characters
+    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents'.slice(0, 58 - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
+    GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control' };
+  }
   log('project folder', BASE, String(BASE.length));
   await upTo('da', { exportToo: true });
   await page.notes('after DA');
