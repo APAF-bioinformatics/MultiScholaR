@@ -424,7 +424,7 @@ enrichPageMockBackground <- function(background, env = parent.frame()) {
   testthat::local_mocked_bindings(omicEnrichBackgroundState = function(session) {
     shiny::withReactiveDomain(session, background$changed <- shiny::reactiveVal(0L))
     background
-  }, .env = asNamespace("MultiScholaR"), .local_envir = env)
+  }, .env = env)
 }
 
 enrichPageCounted <- function(tab) {
