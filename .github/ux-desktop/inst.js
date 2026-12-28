@@ -1935,6 +1935,24 @@ S.ks = async () => {
   }
   check('ks: crashes at the first start after a forced stop of the analysis', crashed.length === 0, { crashes: crashed.length, tries, startedAfter5s: soon, startedAfter60s: late, stoppedAtRest: rest, opened, dumpRead: read > 0, crashed });
 };
+// fd-<route>: what the input, output and error channels of the engine and of the step workers are. A pipe is the condition of the
+// crash of 28 December (R 4.6.1 on Windows reads past the end of a pipe's name).
+S.fd = async () => {
+  project(`fd-${KEY}`); await upTo('da', { exportToo: true });
+  const seen = new Map();
+  const note = () => {
+    const now = WIN ? L.ps('channels').split(/\r?\n/).filter(Boolean) : fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p)).flatMap((p) => { try { if (!/exec\/R$/.test(fs.readlinkSync(`/proc/${p}/exe`))) return []; const of = (n) => { const t = fs.readlinkSync(`/proc/${p}/fd/${n}`); return /^pipe:/.test(t) ? 'PIPE' : /^socket:/.test(t) ? 'socket' : /^\/dev\//.test(t) ? 'character device' : 'file'; }; return [`${p} stdin=${of(0)} stdout=${of(1)} stderr=${of(2)} ${fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ').replace(/^.*(--file=|--args)/, '$1')}`]; } catch (e) { return []; } });
+    for (const l of now) seen.set(l.split(' ')[0], l);
+    return now.map((l) => l.split(' ')[0]);
+  };
+  const engine = note(); log('CHANNELS at rest', JSON.stringify([...seen.values()]));
+  await goTab('da'); await clickOnly(T(`${short}-da-run`)); const end = Date.now() + 40000; while (Date.now() < end) { note(); await sleep(300); }
+  await settle(300000, 3000);
+  const e = engine.map((p) => seen.get(p)); const w = [...seen].filter(([p]) => !engine.includes(p)).map(([, l]) => l);
+  check('engine: no channel is a pipe', e.length === 1 && !/PIPE|not read|unknown/.test(e[0]), e);
+  check('step workers: seen, and no channel is a pipe', w.length > 0 && !/PIPE|not read|unknown/.test(w.join('\n')), w);
+  rErrors('channels');
+};
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
 $ErrorActionPreference = 'SilentlyContinue'
