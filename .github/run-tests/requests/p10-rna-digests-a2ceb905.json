@@ -1,0 +1,29 @@
+{
+  "requested_by": "P-10 RNA: result tables equal to the base; synthetic data",
+  "label": "p10-rna-digests-a2ceb905",
+  "package_commit": "a2ceb9058ae994bbc47874cc3543f037ca727769",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "callr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout3-rna-digests.R",
+      "args": [],
+      "env": {},
+      "out": "rna-digests",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
