@@ -231,6 +231,21 @@ test_that("two removals: the card names what one press of Revert brings back", {
     })
 })
 
+test_that("a removal, a filter and a second removal: the card promises only what one Revert brings back", {
+    qsServer(qsObject(), function(page) {
+        page$press("samples-check_samples")
+        page$set("samples-samples_to_remove", "S1")
+        page$press("samples-remove_samples")
+        page$press("intensity-apply_filter")
+        page$press("samples-check_samples")
+        page$set("samples-samples_to_remove", "S4")
+        page$press("samples-remove_samples")
+        expect_match(page$card("samples"), "One press of Revert brings back: S4.", fixed = TRUE)
+        page$undo("samples-revert_samples")
+        expect_match(page$card("samples"), "Undone. The table now has 5 samples.", fixed = TRUE)
+    })
+})
+
 test_that("a filter that leaves nothing is not an ordinary Done", {
     qsServer(qsObject(), function(page) {
         page$set("intensity-intensity_cutoff_percentile", 100)

@@ -30,7 +30,7 @@ mod_omic_qc_samples_ui <- function(id, config) {
             shiny::selectizeInput(ns("samples_to_remove"), "Samples to remove (optional)", choices = NULL, multiple = TRUE,
                 width = "100%"),
             shiny::helpText("The chosen samples are removed from the data and from the design for all later steps. Revert",
-                "brings them back. This also brings back samples removed earlier."),
+                "takes back your last step. Removals made one straight after another come back together."),
             shiny::uiOutput(ns("group_warning")))),
         shiny::column(8, omicQcCardUi(ns,
             shiny::uiOutput(ns("flag_notice")),
@@ -149,11 +149,15 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             return(omicQcCardHead(if (is.null(made)) "Samples removed" else sprintf("Samples removed: %d, %d kept",
                 length(made$removed), length(made$remaining)),
                 c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
-                    if (is.null(made)) "Revert brings them back." else
+                    if (is.null(made$all)) "Revert takes this removal back." else
                         sprintf("One press of Revert brings back: %s.", paste(made$all, collapse = ", ")))))
         }
         line <- omicQcUndone(undone(), history())
-        if (!is.null(line)) return(omicQcCardHead("Undone. The removed samples are back.", line))
+        if (!is.null(line)) {
+            samples <- tryCatch(nrow(omicQcHeadMetadata(workflow_data, config)$design_matrix), error = function(e) NULL)
+            return(omicQcCardHead(paste0("Undone.", if (length(samples)) sprintf(" The table now has %d samples.", samples)),
+                line))
+        }
         omicQcCardHead(if (is.null(shown())) "No result yet" else "Samples checked, none removed",
             if (is.null(shown())) "Press Check Samples above.")
     })
@@ -198,14 +202,18 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         }
         shiny::showNotification("Removing the chosen samples...", id = working, duration = NULL)
         record(NULL)
+        # one Revert takes this removal back together with the ones made straight before it, and with no other
+        head <- utils::tail(shiny::isolate(history()), 1L)
         tryCatch({
             omicQcHeadMetadata(workflow_data, config)
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             deliver <- function(result, figure) {
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
-                # one Revert takes back every removal of this quality control, so their names are kept together
+                after_removal <- identical(head, paste0(binding$prefix, "_samples_removed"))
+                earlier <- if (after_removal) shiny::isolate(removed())$all
+                # NULL: an earlier removal comes back too, but this session does not know its names
                 removed(list(removed = result$value$removed, remaining = result$value$remaining,
-                    all = union(shiny::isolate(removed())$all, result$value$removed)))
+                    all = if (!after_removal || !is.null(earlier)) union(earlier, result$value$removed)))
                 logger::log_info(paste("Removed samples:", paste(result$value$removed, collapse = ", ")))
                 shiny::removeNotification(working)
                 shiny::showNotification(sprintf("%d sample(s) removed", length(result$value$removed)), type = "message")
