@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux later-import lane: limpa route after a session load, repaired; synthetic data",
+  "label": "uxli-route-head",
+  "package_commit": "8f33953094d2077e305734438abe6c87278405e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-import-route.R",
+    "test-e2e-ux-fix2-later-import-route.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux later-import lane: fail-first on base, limpa route after a session load; synthetic data",
+  "label": "uxli-route-red",
+  "package_commit": "677658c5bd6bce9e989876f5ae2848a99d64d4f5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-import-route.R",
+    "test-e2e-ux-fix2-later-import-route.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
