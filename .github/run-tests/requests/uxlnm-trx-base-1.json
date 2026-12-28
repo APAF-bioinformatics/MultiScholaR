@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: does the transcriptomics journey fail without this lane; synthetic data",
+  "label": "uxlnm-trx-base-1",
+  "package_commit": "737d4dda611e1a18e4ffb8b0efdba5b069433493",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
