@@ -157,4 +157,5 @@ test_that("Integration pages: each state", {
         shoot("int-17-record-out-of-date")
     })
     expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
+    expect_next_line_made(driver)
 })

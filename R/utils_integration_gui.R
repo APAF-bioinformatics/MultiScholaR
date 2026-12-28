@@ -2809,10 +2809,10 @@ integrationFrameValues <- function(experiment_label, paths, workflow_data, selec
     open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
     page <- workflow_data$page_states[[open]]
     states <- tryCatch(omicFactStates("integration", facts), error = function(error) NULL)
-    next_step <- tryCatch(omicWorkflowNextLine("integration", NULL, open, facts, states, page), error = function(error) {
-        logger::log_warn(logger::skip_formatter(paste("The next line could not be made:", conditionMessage(error))))
-        NULL
-    })
+    next_step <- tryCatch(omicWorkflowNextLine("integration", NULL, open, facts, states, page),
+        error = function(error) omicNextLineFailed(conditionMessage(error)))
+    # a page that says its own state always has a line
+    if (!is.null(page) && !length(next_step$text)) next_step <- omicNextLineFailed("the line is empty")
     list(where = where, next_step = next_step, states = states)
 }
 
