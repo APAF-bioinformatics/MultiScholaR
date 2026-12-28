@@ -135,6 +135,9 @@ registerOmicWorkflowFrame <- function(input, output, session, config, context) {
     })
     output$next_line <- shiny::renderUI(omicNextLineUi(session$ns, frame()$next_step))
     shiny::observeEvent(input$next_go, {
+        step <- frame()$next_step$step
+        # a button that names a step inside the page: the page's module selects that tab
+        if (!is.null(step)) workflow_data$omic_page_go <- list(step = step, n = input$next_go)
         tab <- frame()$next_step$tab
         if (!is.null(tab)) shiny::updateTabsetPanel(session, shell$tabset_id, selected = tab)
     })
