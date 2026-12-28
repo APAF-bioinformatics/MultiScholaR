@@ -505,6 +505,14 @@ showOmicEnrichLoadedSession <- function(session, tab, workflowData, config, ran)
   brought <- held && inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$snapshot$enrichment_results)
   if (brought) restoreOmicEnrichRun(tab, workflowData, config, ran)
   if (!brought) return(invisible(markOmicStepNotDone(workflowData, "enrichment_analysis")))
+  # the results are shown from the session; without their files in the project Copy and the report cannot hold them
+  if (length(workflowEnrichmentMissingFiles(shiny::isolate(list(state_manager = workflowData$state_manager)), "proteomics",
+      manager$.context$experiment_paths$pathway_dir))) {
+    shiny::showNotification(paste("The enrichment results shown come from the loaded session, but their files are not in",
+      "this project's folder. Run the enrichment analysis again to include them in the copy and the report."),
+      type = "warning", duration = NULL)
+    return(invisible(markOmicStepNotDone(workflowData, "enrichment_analysis")))
+  }
   status <- shiny::isolate(workflowData$tab_status)
   status$enrichment_analysis <- "complete"
   workflowData$tab_status <- status

@@ -67,7 +67,8 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     state <- ifelse(done, "done", ifelse(keys %in% optional, "optional", "wait"))
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
-    state[keys %in% outdated & state != "now"] <- "outdated"
+    # a differential analysis whose results no longer match says so also where its step is the next to run
+    state[keys %in% outdated & (state != "now" | keys %in% c("differential_expression", "differential_analysis"))] <- "outdated"
     # C3: an outdated step is work to do, so no step after it is "Do this now".
     # (an optional one never holds a later step back)
     holds <- which(state == "outdated" & !keys %in% optional)
@@ -202,14 +203,16 @@ omicOutdated <- function(workflowData, paths = NULL) {
     out
 }
 
-#' The finished steps that are out of date (`omicOutdated()`), as status keys.
+#' The steps that are out of date (`omicOutdated()`), as status keys: the finished ones, and the differential analysis
+#' also where its step is pending again, because its stored results are then of earlier data.
 #' @noRd
 omicSavedOutdated <- function(workflowData, status) {
     out <- omicOutdated(workflowData)
     keys <- c(if ("differential" %in% out) c("differential_expression", "differential_analysis"),
         if ("enrichment" %in% out) "enrichment_analysis",
         if (any(c("report", "copy") %in% out)) "session_summary")
-    keys[vapply(keys, \(key) identical(status[[key]], "complete"), logical(1))]
+    keys[vapply(keys, \(key) identical(status[[key]], "complete") ||
+        startsWith(key, "differential") && identical(status[[key]], "pending"), logical(1))]
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -237,6 +240,7 @@ omicNextStepTexts <- function() {
         running = say("Please wait. The result appears on this page."),
         running.bar = say("Running {step}. Started {started}. Other buttons are paused until it has finished."),
         early = say("Next: go to {page}. This page opens after it."),
+        early.open = say("Next: go to {page}."),
         later = say("Next: open {page}."),
 
         home.not_ready = say("Next: choose what you want to analyse."),
@@ -312,6 +316,9 @@ omicNextStepTexts <- function() {
             "lower threshold, or skip it."), "normalization"),
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
+        differential.ready.outdated = say("Next: press {button} again: the results are out of date."),
+        differential.not_ready.outdated = say(
+            "Next: the results are out of date. Read beside {button} why it cannot be used yet."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
@@ -347,8 +354,8 @@ omicNextStepTexts <- function() {
         session_summary.done = say(paste("Finished. Your results are in {folder}. To combine this analysis with another",
             "omic, open Integration.")),
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
-        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
-            "the analysis settings.")),
+        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you press",
+            "Save Workflow Arguments.")),
         session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
         integration_import.not_ready = say(paste("Next: finish at least two omics and press Save Workflow Arguments on",
@@ -367,9 +374,13 @@ omicNextStepTexts <- function() {
             "Next: correct the names with 'Correct the match', then confirm the table."),
         integration_alignment.done = say("Next: open Model and press Train the model.", "integration_model"),
         integration_alignment.refused = say("Next: correct {sample}, then confirm again."),
+        integration_alignment.refused.input = say("Next: read the reason below, correct the input, then import again.",
+            "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
         integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready.own = say("Next: check the settings, then press Train the model."),
+        integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
         integration_model.refused = say("Next: {remedy}, then train again."),
 
@@ -381,7 +392,7 @@ omicNextStepTexts <- function() {
         integration_results.refused = say("Next: free {file}, then save again."),
 
         integration_enrichment.not_ready = say("Next: go to Model.", "integration_model"),
-        integration_enrichment.not_ready.pathways = say("Next: download the pathway tables."),
+        integration_enrichment.not_ready.pathways = say("Next: press Download the pathway tables. This step is optional."),
         integration_enrichment.ready = say("Next: press Run the enrichment."),
         integration_enrichment.done = say("Next: open Record.", "integration_record"),
         integration_enrichment.refused = say("Next: {remedy}."),
@@ -495,6 +506,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
+    if (key == "differential.not_ready" && identical(variant, "outdated") && isFALSE(facts$normalised)) variant <- "run"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
     paste(c(key, variant), collapse = ".")
@@ -593,8 +605,12 @@ omicNextStep <- function(omic, route = NULL, facts) {
     step <- NULL
     elsewhere <- FALSE
     # a finished page whose result is out of date is not finished
+    if (isDa(page) && state %in% c("done", "ready") && page %in% facts$outdated) {
+        state <- "ready"
+        facts$variant <- "outdated"
+        facts$state <- state
+    }
     if (state == "done" && page %in% facts$outdated) {
-        if (isDa(page)) state <- "ready"
         if (page == "enrichment_analysis") {
             state <- "ready"
             facts$variant <- "stale"
@@ -633,7 +649,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
             own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
-                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||
+                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||
                 (state == "refused" && !identical(facts$variant, "again"))
             if (later && !own) {
                 if (page == "session_summary" && isDa(work)) {
@@ -655,7 +671,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
             go <- "session_summary"
         }
         if (!is.null(to)) {
-            entry <- texts[[to]]
+            # the integration pages can all be opened, so none "opens after" another step
+            entry <- texts[[if (omic == "integration" && to == "early") "early.open" else to]]
             go <- work
             values$page <- pageName(work)
         }

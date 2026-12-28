@@ -1198,7 +1198,8 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
-            shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
+            shiny::showNotification(protQcSay(message, session = session), type = "error",
+                duration = if (omicsCorrelationRefused(error)) 30 else 15)
             # A tab with its own error notice does not repeat this one.
             class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
@@ -1274,6 +1275,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             }
             if (busy) workflowNoteRefusal(session)
             # One notice however often the button is pressed, taken away when no step runs.
+            if (!busy) protQcSay(conditionMessage(action$reservation), session = session)
             shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
                 id = if (busy) "workflow_press_refused")
             if (is.function(ui$failed)) ui$failed(action$reservation)

@@ -430,10 +430,42 @@ test_that("KIT-152: the Results tab's settings change the results; the outputs a
         session$setInputs(save = 1)
         expect_match(output$save_status$html, sprintf(texts[["map_refused_neighbors"]], 30L, 20L, 19L), fixed = TRUE)
         expect_null(bus$integration_results)
-        # A number box left empty: refused in words.
+        # A number box left empty: refused in words at the box, and the results stay.
         session$setInputs(param_umap = FALSE, param_tsne_perplexity = NA)
-        expect_match(output$results_status$html, sprintf(texts[["setting_not_number"]], texts[["param_tsne_perplexity"]]),
-            fixed = TRUE)
+        expect_match(output$problem_tsne_perplexity$html, "Enter a number above 0. You entered: nothing.", fixed = TRUE)
+        expect_match(output$variance_table, "Factor1", fixed = TRUE)
+    })
+})
+
+test_that("a number box of the results that cannot be used is refused at the box and the last results stay", {
+    paths <- intOutProject()
+    fixture <- intOutModel(paths)
+    texts <- integrationGuiTexts()
+    bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
+    shiny::isolate({
+        bus$state_manager <- fixture$manager
+        bus$integration_model <- fixture$model
+    })
+    shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = paths), {
+        session$flushReact()
+        session$setInputs(param_top_features = 5)
+        expect_identical(session$returned()$parameters$top_features, 5L)
+        for (bad in list(0, -1, 2.5, NA, 1e12)) {
+            session$setInputs(param_top_features = bad)
+            expect_identical(session$returned()$parameters$top_features, 5L)
+            expect_match(output$problem_top_features$html, "Enter a whole number", fixed = TRUE)
+            expect_match(output$problem_top_features$html, "The results still use 5.", fixed = TRUE)
+            expect_false(grepl("cannot be shown", output$results_status$html, fixed = TRUE))
+        }
+        session$setInputs(param_top_features = 7)
+        expect_identical(session$returned()$parameters$top_features, 7L)
+        expect_null(output$problem_top_features$html)
+        # The other number boxes, each with its default kept.
+        for (name in c("figure_width", "figure_height", "figure_dpi", "umap_n_neighbors", "tsne_perplexity", "map_seed")) {
+            do.call(session$setInputs, stats::setNames(list(0), paste0("param_", name)))
+            expect_equal(session$returned()$parameters[[name]], integrationResultsParameterSpec()[[name]]$default)
+            expect_match(output[[paste0("problem_", name)]]$html, "You entered: 0.", fixed = TRUE)
+        }
     })
 })
 
