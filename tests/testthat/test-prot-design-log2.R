@@ -109,8 +109,8 @@ k177Route <- function(manager, norm_method = "cyclicloess", intensity = TRUE,
         parameters <- list(norm_method = norm_method, ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
             separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = NULL, ruv_k = NULL,
             grouping = "group")
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         if (!is.null(commit)) commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         normalised <- manager$getState("normalized")
         correlated <- computeDIAReferenceCorrelation(manager, run$value$final, "group", 0.5)
@@ -530,15 +530,15 @@ k177ScaleCase <- function(table, ids, runs, design, settings, mock_warning = FAL
         manager$saveState("protein_replicate_filtered", object, list(), "source")
         norm <- shiny::reactiveValues()
     }, {
-        completed <- shiny::isolate(runProtNormNormalisationWorkflow(settings, workflow, norm, paths, "proteomics", "k177",
-            generatePostNormalisationQcFn = function(...) NULL, generateRuvCorrectedQcFn = function(...) NULL,
+        completed <- shiny::isolate(runProtNormNormalizationWorkflow(settings, workflow, norm, paths, "proteomics", "k177",
+            generatePostNormalizationQcFn = function(...) NULL, generateRuvCorrectedQcFn = function(...) NULL,
             getRuvGroupingVariableFn = function() "group",
             showNotificationFn = function(message, ..., type = "default") notes[[length(notes) + 1L]] <<- list(text = message, type = type),
             handleErrorFn = function(error, ...) stop(error), messageFn = function(...) logs <<- c(logs, paste0(...))))
         expect_true(completed)
         # The managed path finishes through the same function: called again on the delivered result.
         managed <- list()
-        finishProtNormNormalisation(TRUE, settings, workflow, norm, function(mode) "done",
+        finishProtNormNormalization(TRUE, settings, workflow, norm, function(mode) "done",
             function(message, ..., type = "default") managed[[length(managed) + 1L]] <<- list(text = message, type = type),
             function(...) NULL)
         normalised <<- list(table = withDIAStateScope(manager, function() manager$getState(manager$current_state))@protein_quant_table,

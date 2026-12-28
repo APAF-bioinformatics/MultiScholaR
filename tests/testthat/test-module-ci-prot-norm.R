@@ -297,7 +297,7 @@ test_that("MCI-008.4 QC plot generation covers pre, post, RUV, composite, and de
   aesthetics <- list(color_var = "group", shape_var = "batch")
   plot_stub <- function(...) module_ci_prot_norm_ggplot_stub("qc")
 
-  pre_paths <- generateProtNormPreNormalisationQcArtifacts(
+  pre_paths <- generateProtNormPreNormalizationQcArtifacts(
     stateManager = module_ci_prot_norm_state_manager(list(protein_replicate_filtered = object), "protein_replicate_filtered"),
     qcDir = qc_dir,
     aesthetics = aesthetics,
@@ -313,7 +313,7 @@ test_that("MCI-008.4 QC plot generation covers pre, post, RUV, composite, and de
   expect_setequal(names(pre_paths$post_filtering), c("pca", "rle", "density", "correlation"))
   expect_true(all(file.exists(unlist(pre_paths$post_filtering))))
 
-  post_paths <- generateProtNormPostNormalisationQcArtifacts(
+  post_paths <- generateProtNormPostNormalizationQcArtifacts(
     normalizedS4 = object,
     qcDir = qc_dir,
     aesthetics = aesthetics,

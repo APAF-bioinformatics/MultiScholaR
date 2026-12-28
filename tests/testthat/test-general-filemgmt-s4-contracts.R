@@ -43,7 +43,7 @@ makeMetabolomicsWorkflowObject <- function() {
     database_identifier_type = "HMDB",
     internal_standard_regex = "^ISTD",
     args = list(
-      ITSDNormalisation = list(
+      ITSDNormalization = list(
         applied = TRUE,
         method_type = "median",
         itsd_aggregation = "sum",
@@ -98,7 +98,7 @@ makeLipidomicsWorkflowObject <- function() {
     database_identifier_type = "LipidMaps",
     internal_standard_regex = "^LIPID_ISTD",
     args = list(
-      ITSDNormalisation = list(applied = FALSE),
+      ITSDNormalization = list(applied = FALSE),
       log_transformed = FALSE,
       normalisation_method = "median",
       ruv_grouping_variable = "group",

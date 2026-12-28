@@ -123,8 +123,26 @@ test_that("An empty log says so", {
   })
 })
 
-test_that("The proteomics progress figure names steps as the tabs do", {
-  expect_identical(
-    qcStepDisplayLabels(c("1_Raw_Data", "5_intensity_filtered", "10_protein_accession_cleaned")),
-    c("Imported", "Intensity Filter", "Accession Cleanup"))
+test_that("Home: the overview's steps are those of each omic's tabs", {
+  expect_identical(homeOverviewSteps(), c(
+    paste("Proteomics: Import, Design, Quality control, Normalisation, Differential abundance, Enrichment (optional),",
+      "Summary and report."),
+    "Lipidomics and Metabolomics: Import, Design, Quality control, Normalisation, Differential abundance, Summary and report.",
+    "Transcriptomics: Import, Design, Quality control, Normalisation, Differential expression, Summary and report."))
+})
+
+test_that("The earlier-project window says what is missing when Continue is pressed", {
+  homeHarness()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(use_earlier_project = 1)
+    session$setInputs(browse_earlier_typed = "", experiment_label = "", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    expect_match(homeText(output$earlier_project_problem), "type or choose the folder", fixed = TRUE)
+    session$setInputs(browse_earlier_typed = base)
+    session$setInputs(confirm_setup = 2)
+    expect_match(homeText(output$earlier_project_problem), "holds no MultiScholaR project", fixed = TRUE)
+    expect_null(values$project_base_dir)
+  }))
 })

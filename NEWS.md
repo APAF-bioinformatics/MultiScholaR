@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. A report made before the app was restarted or a session loaded is no longer shown as done; the page says it is from an earlier session.
+* Dark theme: the Copy, CSV and Excel buttons and page numbers of tables can be read again, and a wide table can be scrolled with the keyboard.
 * DRAFT WORDING FOR THE OWNER. Interactive volcano: the 'Save Data' and 'Save Plot' menus are no longer cut off at the edge of the plot in a small window.
 * DRAFT WORDING FOR THE OWNER. Keyboard: a link 'Skip the interactive plot' before the interactive volcano (seen when it has the focus) opens the results table.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: each number box (FDR threshold, fold change, Top N, Max Rows) says its usual range underneath. A value the analysis or its table cannot use (for example an empty fold-change box) is named there, and the run button is off with the same sentence, instead of an error after the press.
