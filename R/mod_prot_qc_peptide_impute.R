@@ -40,7 +40,7 @@ mod_prot_qc_peptide_impute_ui <- function(id) {
       shiny::numericInput(ns("proportion_missing_values"), "Max Proportion Missing",
         value = 0.5, min = 0.1, max = 1.0, step = 0.1, width = "100%"),
       shiny::selectInput(ns("exclusion_column"), "Design exclusion flag column (optional)",
-        choices = c("None" = ""), selected = "", width = "100%"),
+        choices = c("None" = ""), selected = "", width = "100%", selectize = FALSE),
       protQcFold(
         shiny::helpText("A peptide is eligible when its missing fraction is less than or equal to this value (default: 0.5)."),
         shiny::helpText("Optional design column containing explicit TRUE/FALSE flags. Sample names are never excluded by pattern by default."))

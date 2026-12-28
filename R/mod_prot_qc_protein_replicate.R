@@ -35,7 +35,7 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
       shiny::h4("Protein Replicate Filter"),
       shiny::p("Keeps a protein only if it has at least 2 values in each of at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)."),
       shiny::selectInput(ns("protein_grouping_variable"), "Grouping Variable",
-        choices = "group", selected = "group", width = "100%"),
+        choices = "group", selected = "group", width = "100%", selectize = FALSE),
       protQcFold(
         shiny::helpText("The number is also 2 if you did not apply that filter, used its Strict Mode, or ran it in an earlier version. Control proteins you supplied are kept if they have any value."),
         shiny::helpText("Column of the design that names the experimental group (default: 'group')")),
