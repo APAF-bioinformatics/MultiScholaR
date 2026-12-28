@@ -149,10 +149,8 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             return(omicQcCardHead(if (is.null(made)) "Samples removed" else sprintf("Samples removed: %d, %d kept",
                 length(made$removed), length(made$remaining)),
                 c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
-                    if (is.null(made)) "Revert brings them back." else paste0("One press of Revert brings back: ",
-                        paste(made$removed, collapse = ", "), ".",
-                        if (sum(history() == paste0(binding$prefix, "_samples_removed")) > 1L)
-                            " Samples removed before that stay out until you press Revert again."))))
+                    if (is.null(made)) "Revert brings them back." else
+                        sprintf("One press of Revert brings back: %s.", paste(made$all, collapse = ", ")))))
         }
         line <- omicQcUndone(undone(), history())
         if (!is.null(line)) return(omicQcCardHead("Undone. The removed samples are back.", line))
@@ -205,7 +203,9 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             deliver <- function(result, figure) {
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
-                removed(list(removed = result$value$removed, remaining = result$value$remaining))
+                # one Revert takes back every removal of this quality control, so their names are kept together
+                removed(list(removed = result$value$removed, remaining = result$value$remaining,
+                    all = union(shiny::isolate(removed())$all, result$value$removed)))
                 logger::log_info(paste("Removed samples:", paste(result$value$removed, collapse = ", ")))
                 shiny::removeNotification(working)
                 shiny::showNotification(sprintf("%d sample(s) removed", length(result$value$removed)), type = "message")

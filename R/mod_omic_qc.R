@@ -327,6 +327,7 @@ omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, f
     filtered <- any(list$component == "trx_qc_filter" & list$status == "done")
     duplicates <- match("omic_qc_duplicates", list$component)
     if (!is.na(duplicates) && list$status[[duplicates]] != "done" && (!filtered || !is.null(found)) && !none &&
+        list$component[[now]] != "omic_qc_finalize" &&
         (component == "omic_qc_duplicates" || (!is.null(found) && now == duplicates))) {
         button <- if (is.null(found)) "Detect Duplicates" else "Resolve Duplicates"
         return(c(base::list(state = "ready", button = button, step = list$title[[duplicates]],
@@ -591,6 +592,10 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         # RNA resolves duplicate genes before the Expression Filter, so duplicates found are the step to do
         first <- if (!is.null(omicQcDuplicatesFound(found, history())) && "trx_qc_filter" %in% steps$component &&
             !any(endsWith(history(), "_expression_filtered"))) "omic_qc_duplicates"
+        # a finish that stood and was set back by an undo of a later step is what is left to do
+        if (paste0(prefix, "_qc_complete") %in% history() && !paste0(prefix, "_qc_complete") %in% saved) {
+            first <- "omic_qc_finalize"
+        }
         # a filter that left nothing is still the step to do
         gone <- omicQcEmptyOf(empty(), history())
         if (!is.null(gone)) first <- steps$component[[match(gone, steps$title)]]
