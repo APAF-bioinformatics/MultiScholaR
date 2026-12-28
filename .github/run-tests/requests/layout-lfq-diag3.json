@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: LFQ second-copy stop, diagnosis; synthetic data",
+  "label": "layout-lfq-diag3",
+  "package_commit": "9760058fa21aedb8c8bc7897f7bb8a179838aaa1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-export-buttons.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
