@@ -1301,6 +1301,27 @@ runProtNormSkipCorrelationObserver <- function(
   value
 }
 
+#' Whether the session draws a real page (a test's mock session draws none).
+#' @noRd
+drawsPage <- function(session) !is.null(session) && inherits(session$rootScope(), "ShinySession")
+
+#' Say on the page, under an Export button, why nothing was exported: the line stays until `blocked()` turns FALSE.
+#' @param button The button's input id in the calling module.
+#' @param text The sentence.
+#' @param blocked A reactive condition: whether the export is still not possible.
+#' @param session The module's session.
+#' @return TRUE when the line was placed, FALSE where there is no page.
+#' @noRd
+showExportBlockedLine <- function(button, text, blocked, session = shiny::getDefaultReactiveDomain()) {
+  if (!drawsPage(session)) return(FALSE)
+  line <- paste0(button, "_blocked")
+  shiny::removeUI(selector = paste0("#", session$ns(line)), immediate = TRUE, session = session)
+  shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
+    ui = shiny::uiOutput(session$ns(line)), immediate = TRUE, session = session)
+  session$output[[line]] <- shiny::renderUI(if (blocked()) shiny::tags$p(class = "text-warning", role = "status", text))
+  TRUE
+}
+
 notifyProtNormExportSessionPrereqWarning <- function(
   showNotificationFn = shiny::showNotification,
   messageFn = message
@@ -1335,6 +1356,15 @@ runProtNormExportObserver <- function(
     correlationFilteringComplete = normData$correlation_filtering_complete,
     correlationFilteredObj = getDIAOwnedInput(normData, "correlation_filtered_obj")
   )) {
+    shown <- !isTRUE(normData$correlation_filtering_complete) && showExportBlockedLine("export_filtered_session",
+      paste("Nothing was exported, because the correlation filter has not been applied or skipped in this window (also after",
+        "a project is opened again). Run the normalisation if needed, then press 'Apply Correlation Filter' or 'Skip the",
+        "correlation filter (keep all samples)', then export."),
+      function() !isTRUE(normData$correlation_filtering_complete))
+    if (shown) {
+      messageFn("Export skipped because correlation filtering is not complete.")
+      return(invisible(FALSE))
+    }
     return(notifyExportPrereqFn())
   }
   # KIT-306 (VAL-498, AUDIT-KIT-306 F02): no session is written while a failed RUV request stands; restoring it would clear the marker.
