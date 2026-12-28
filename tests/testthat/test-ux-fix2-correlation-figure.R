@@ -162,6 +162,25 @@ test_that("a current table whose filter figure cannot be found is named as not c
   })
 })
 
+# A project of an earlier version has no note: the Copy says why and where the file is, and not to filter again.
+test_that("without the figure's note the Copy says why and names the folder that holds a figure", {
+  skip_if_not(workflowOwnerCapable())
+  uxcDrive(function(press, fixture, paths) {
+    unlink(file.path(paths$protein_qc_dir, ".correlation_figure.json"))
+    later <- uxcReopened(paths)
+    result <- uxcCopy(fixture$workflow, later)
+    expect_identical(result$md5, NA_character_)
+    expect_match(result$notes, paste0("The figure is in ", paths$time_dir, ". Check that it belongs to this analysis"),
+      fixed = TRUE)
+    expect_no_match(result$notes, "correlation filter again", fixed = TRUE)
+    unlink(file.path(paths$time_dir, uxcName))
+    result <- uxcCopy(fixture$workflow, later)
+    expect_match(result$notes, "no record of which table the filter figure belongs to", fixed = TRUE)
+    expect_no_match(result$notes, paths$time_dir, fixed = TRUE)
+    expect_no_match(result$notes, "correlation filter again", fixed = TRUE)
+  })
+})
+
 # DIA with limpa draws its filter figure under another name, which the Copy does not take: it is not named as missing.
 test_that("DIA with limpa: the Copy does not report the other routes' figure as not copied", {
   skip_if_not(workflowOwnerCapable())
