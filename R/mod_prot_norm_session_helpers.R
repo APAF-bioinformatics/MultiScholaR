@@ -442,6 +442,7 @@ resetProtNormReactiveState <- function(
   normData$normalization_complete <- FALSE
   normData$ruv_complete <- FALSE
   normData$correlation_filtering_complete <- FALSE
+  normData$correlation_listed <- NULL # the removed samples the page listed
   normData <- setDIAOwnedPayload(normData, "normalized_protein_obj", NULL)
   normData <- setDIAOwnedPayload(normData, "ruv_normalized_obj", NULL)
   normData <- setDIAOwnedPayload(normData, "correlation_filtered_obj", NULL)
@@ -480,7 +481,6 @@ resetProtNormOutputs <- function(
   output$correlation_filter_summary <- renderTextFn(
     getProtNormDefaultCorrelationFilterSummaryText()
   )
-  normData$correlation_listed <- NULL
 
   invisible(NULL)
 }

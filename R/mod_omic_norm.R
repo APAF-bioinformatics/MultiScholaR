@@ -80,6 +80,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         if (is.null(norm$assay_names)) normData$assay_names <- NULL
         if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
             resetProtNormOutputs(output)
+            normData$correlation_listed <- NULL
             output$ruv_covariates_summary <- shiny::renderText(NULL)
         }
     }, "normalization") # G1-07, G3-01
@@ -985,12 +986,14 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     keep <- function() {
         pressed$snapshot <- manager$.context$snapshot
     }
+    # A press that leaves the table as it was leaves the threshold kept for a session and an export summary as it was.
+    keep_threshold <- function() normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold_before
     undo <- function(error) {
         normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
+        if (!isTRUE(pressed$cut) || omicsCorrelationRefused(error)) keep_threshold()
         if (!isTRUE(pressed$cut)) return(invisible(NULL))
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
-            normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold_before
         } else clearOmicNormCorrelation(normData)
         settleNormFailedSteps(workflowData, at_press, "correlation")
     }
@@ -1011,6 +1014,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             # Asked after the step: the head goes back as for a refused threshold, so nothing has changed.
             if (!is.null(removal) && !omicsCorrelationGroupAllowed(normData, removal, threshold)) {
                 publishWorkflowStateHead(manager$.context, pressed$snapshot)
+                keep_threshold()
                 shiny::removeNotification("corr_working")
                 addLog("The correlation filter would remove a whole group: asked first, nothing changed")
                 return(shiny::showModal(omicsCorrelationGroupModal(removal, threshold, page$ns), session = page))
