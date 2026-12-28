@@ -43,13 +43,15 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     no_replication <- identical(replicate$reason, "spanned_by_design") # KIT-331 (VAL-814): no test, never a refusal
     correlation <- NA_real_
+    estimate <- NULL
     decision <- NULL
     averaged <- NULL
     # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
     # without the block and the DA reports the fold changes only.
     unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, replicate$block)
     if (isTRUE(replicate$technical) && !unit_no_df && nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L) {
-        correlation <- limma::duplicateCorrelation(data_subset, design = design_m, block = replicate$block)$consensus.correlation
+        estimate <- estimateReplicateCorrelation(data_subset, design_m, replicate$block)
+        correlation <- estimate$consensus.correlation
         if (length(correlation) != 1L || !is.finite(correlation)) {
             rlang::abort(sprintf(paste("the correlation between technical replicates of one biological unit could not be",
                 "estimated (limma's duplicateCorrelation gave %s), so the model with technical replicates cannot be fitted"),
@@ -77,7 +79,8 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     fit$uses_duplicate_correlation <- isTRUE(replicate$technical) && !is.na(correlation) && is.null(averaged)
     fit$consensus_correlation <- correlation
     if (!is.null(decision)) fit$replicate_averaging <- c(replicateAveragingRecord(decision, n_units = if (is.null(averaged)) replicate$blocks else averaged$n_units,
-        n_measurements = length(common_samples)), list(unit_of_sample = averaged$unit_of_sample))
+        n_measurements = length(common_samples)), replicateEstimateRecord(estimate),
+        list(unit_of_sample = averaged$unit_of_sample))
     adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
     if (length(adjusted$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(adjusted$ruv_not_tested)))
     adjusted
