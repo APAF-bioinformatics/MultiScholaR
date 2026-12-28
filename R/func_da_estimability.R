@@ -104,9 +104,10 @@ daAbortWhenNoneEstimable <- function(split) {
         not_estimable = split$not_estimable)
 }
 
-#' Why each comparison could mean two things, or NA. A name in it that is a group of the design and also a column of the
-#' model is such a case: group `g`'s own column is `group<g>`, so the column of that name is another thing (the prefixed
-#' name of another group, or a column such as `age`).
+#' Why each comparison could mean two things, or NA. It can only when the whole of it reads both ways: every name in it is
+#' a group of the design as written, and every name is also a column of the model. Group `g`'s own column is `group<g>`, so
+#' a column called like a group is another thing (the prefixed name of another group, or a column such as `age`). Where one
+#' reading fails for any name, the other one is the reading.
 #' @param columns The model matrix's column names. @param contrasts Comparison strings (`name=expression` or the
 #'   expression). @param groups The design's group of each sample.
 #' @return One reason per comparison. DRAFT wording.
@@ -116,7 +117,8 @@ daAmbiguousContrastReasons <- function(columns, contrasts, groups) {
     vapply(as.character(contrasts), function(contrast) {
         expression <- sub("^[^=]*=", "", contrast)
         words <- regmatches(expression, gregexpr("[A-Za-z0-9._]+", expression))[[1L]]
-        both <- intersect(intersect(words, groups), columns)
+        words <- words[!grepl("^[0-9.]+$", words) | words %in% groups]
+        both <- if (all(words %in% groups) && all(words %in% columns)) words
         if (!length(both)) return(NA_character_)
         name <- both[[1L]]
         other <- if (name %in% paste0("group", groups)) sprintf("the model's name for group %s", sub("^group", "", name)) else
