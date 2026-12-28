@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-screens-2",
+  "package_commit": "11c9d3e2084a60048a3a05cb5eaf492298ba1a30",
+  "base_commit": "none",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-import-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
