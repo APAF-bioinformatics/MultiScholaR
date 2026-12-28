@@ -1,0 +1,29 @@
+{
+  "requested_by": "later-figures agent: confirm updated title and alt expectations",
+  "label": "later-figures-6c252485 vs e69c8b7a",
+  "package_commit": "6c2524850a0aa636e14c1380c89977ff4ee5a6c2",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-omic-da-module.R",
+    "test-omic-enrich-module.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-ux-fix2-later-figures-steps.R",
+    "test-ux-fix2-later-figures-titles.R",
+    "test-omic-design-module.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
