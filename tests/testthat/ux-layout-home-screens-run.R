@@ -4,6 +4,6 @@ dir.create(out, showWarnings = FALSE)
 # the app process runs the installed package: the source tree of a scripts job has no built DuckDB manifest
 Sys.setenv(MULTISCHOLAR_SCREENS_DIR = out, NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1")
 library(testthat)
-result <- testthat::test_local(".", filter = "e2e-ux-layout-home", load_package = "installed", stop_on_failure = FALSE,
+result <- testthat::test_local(".", filter = "e2e-ux-layout-home$", load_package = "installed", stop_on_failure = FALSE,
     reporter = "summary")
 print(as.data.frame(result)[c("test", "nb", "failed", "skipped", "error")])

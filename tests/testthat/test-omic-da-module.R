@@ -3383,7 +3383,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
-            "[message 5 -] Protein annotations loaded for 6 proteins (UniProt, and FASTA gene names where UniProt gave none).",
+            "[message 5 -] Protein annotations loaded for 6 proteins (UniProt).",
             "[message 10 -] Session of <TIME> loaded.\n\nData Summary:\n- Proteins: 6\n- Samples: 4\n- Contrasts: 1\n- State: correlation_filtered\n- Export time: <TIME>\n\nNext: press 'Run differential abundance'."),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",

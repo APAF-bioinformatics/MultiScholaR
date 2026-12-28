@@ -174,7 +174,7 @@ test_that("MCI-023.2 publication copy preserves required outputs and reports opt
     )))
   })
   expect_null(required_result)
-  expect_match(as.character(required_output$copy_status), "Required publication artifacts missing")
+  expect_match(as.character(required_output$copy_status), "The copy is incomplete:")
   expect_false(isTRUE(required_values$files_copied))
 })
 
@@ -293,7 +293,7 @@ test_that("MCI-023.3b report rendering through the live handler produces determi
     catFn = function(...) invisible(NULL)
   )
   expect_null(missing_values$report_generated)
-  expect_true("Report generation failed - no output file created" %in% missing_notifications)
+  expect_true("Report generation failed: no report file was written." %in% missing_notifications)
 })
 
 test_that("MCI-023.4 study/session parameter payload preserves lipid metadata", {

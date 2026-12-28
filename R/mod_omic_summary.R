@@ -54,6 +54,7 @@ mod_omic_summary_ui <- function(id, config) {
             omicSummaryPartUi(ns, "save", "1. Save the analysis settings",
                 shiny::textInput(ns("experiment_label"), "Experiment Label:",
                     value = "", placeholder = config$placeholder),
+                shiny::uiOutput(ns("experiment_label_missing")),
                 shiny::textAreaInput(ns("description"), "Description:", value = "",
                     placeholder = "One or two sentences describing the study; saved with the study parameters.",
                     rows = 3, resize = "vertical")),
@@ -165,7 +166,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     onOmicAnalysisRestart(workflowData, function() {
         values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
         values$report_path <- NULL
-        copied$da <- copied$error <- copied$status <- copied$unmade <- NULL
+        copied$da <- copied$error <- copied$status <- copied$unmade <- copied$without_da <- NULL
         marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
         marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$retired <- marks$report_failed <- marks$integration_written <- marks$save_without_da <- NULL
@@ -200,17 +201,40 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
 
     shiny::observeEvent(input$save_workflow_args, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        shiny::req(input$experiment_label)
+        if (omicSummaryLabelMissing(output, input$experiment_label, "saved")) return(invisible(NULL))
         omicSummarySave(output, values, input$experiment_label, input$description, projectDirs, omicType, workflowData,
             config)
     })
 
+    shiny::observeEvent(input$experiment_label, {
+        if (nzchar(input$experiment_label)) output$experiment_label_missing <- shiny::renderUI(NULL)
+    })
+
     shiny::observeEvent(input$copy_to_publication, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        shiny::req(input$experiment_label)
+        if (omicSummaryLabelMissing(output, input$experiment_label, "copied")) return(invisible(NULL))
+        if (omicSummaryAsksWithoutDa("copy", workflowData, omicType, projectDirs[[omicType]], config$copy$required)) {
+            return(omicSummaryAskWithoutDa(session, copied, "copy", omicType))
+        }
         workflowData$summary_moved <- NULL # the note on moved files belongs to the copy that moved them
         omicSummaryCopyPress(input, output, session, values, projectDirs, omicType, workflowData, config)
     }, ignoreInit = TRUE)
+
+    shiny::observeEvent(input$without_da_cancel, {
+        copied$without_da <- NULL
+        shiny::removeModal()
+    })
+
+    # "Go on without it": the press as it is. The question is taken once, so a double click acts once.
+    shiny::observeEvent(input$without_da_go, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
+        action <- copied$without_da
+        shiny::req(action, input$experiment_label)
+        copied$without_da <- NULL
+        shiny::removeModal()
+        press <- if (identical(action, "report")) omicSummaryReportPress else omicSummaryCopyPress
+        press(input, output, session, values, projectDirs, omicType, workflowData, config)
+    })
 
     shiny::observeEvent(input$generate_report, {
         if (workflowPressRefused(session)) return(invisible(NULL))
@@ -222,14 +246,27 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         } else if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
             shiny::showNotification(paste("The report was not made: the last copy to the publication directory stopped.",
                 "Reason:", sub("([^.!?])$", "\\1.", trimws(copied$error)),
-                "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
+                # a reason that already names the button is not followed by the same instruction again
+                if (grepl("'Copy to Publication Directory'", copied$error, fixed = TRUE))
+                    "Do that before generating the report." else
+                    "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
                 duration = 10)
         } else if (!isTRUE(values$files_copied)) {
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
                 "(Copy to Publication Directory)."), type = "warning")
         }
+        # A copy stopped by older files: its reason names a dialog, so the dialog is opened again (its button copies).
+        # without a label the dialog's button could do nothing, so the dialog waits for one
+        if (!isTRUE(values$files_copied) && !is.null(copied$error) && shiny::isTruthy(input$experiment_label)) {
+            refused <- tryCatch(assertWorkflowSummaryDaCurrent(workflowData, omicType, projectDirs[[omicType]],
+                files = TRUE), error = function(e) e)
+            if (inherits(refused, "error")) omicSummaryOfferSetAside(session, copied, refused$unmade, "copy")
+        }
         shiny::req(input$experiment_label)
         shiny::req(values$files_copied)
+        if (omicSummaryAsksWithoutDa("report", workflowData, omicType, projectDirs[[omicType]])) {
+            return(omicSummaryAskWithoutDa(session, copied, "report", omicType))
+        }
         omicSummaryReportPress(input, output, session, values, projectDirs, omicType, workflowData, config)
     })
 
@@ -300,6 +337,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     output$session_summary <- shiny::renderText({
         "Ready to save workflow parameters and generate report"
     })
+    output$experiment_label_missing <- shiny::renderUI(NULL)
     output$report_ready <- shiny::reactive({ FALSE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
 
@@ -315,6 +353,15 @@ omicSummaryDaReference <- function(workflowData) {
     manager <- shiny::isolate(workflowData$state_manager)
     if (!usesWorkflowReferenceStates(manager)) return(NULL)
     manager$.context$snapshot$da_results$entity_id
+}
+
+#' Whether the experiment label is empty; if so it is said under the label's field (`done` is what was not done).
+#' @noRd
+omicSummaryLabelMissing <- function(output, label, done) {
+    missing <- !shiny::isTruthy(label)
+    if (missing) output$experiment_label_missing <- shiny::renderUI(shiny::p(class = "text-danger", role = "alert",
+        paste0("Enter an experiment label first. Nothing was ", done, ".")))
+    missing
 }
 
 #' The core's notifications, shown.
@@ -376,6 +423,47 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
         })
 }
 
+#' Whether a press of Copy or Generate Report asks first (G3-43): no differential analysis has been run and nothing
+#' else refuses the press (a refusal is then said by the press itself).
+#' @param action `"copy"` or `"report"`.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @param paths The omic's project paths.
+#' @param required `config$copy$required`: a copy that would lack its design matrix is refused, so nothing is asked.
+#' @return TRUE or FALSE.
+#' @noRd
+omicSummaryAsksWithoutDa <- function(action, workflowData, omicType, paths, required = NULL) {
+    manager <- workflowData$state_manager
+    if (!usesWorkflowReferenceStates(manager) || !identical(workflowDaResultStatus(manager), "none")) return(FALSE)
+    if (identical(action, "copy") && "Design Matrix" %in% required &&
+        !file.exists(file.path(paths$source_dir, "design_matrix.tab")) &&
+        length(workflowSummaryMissingRequired("Design Matrix", paths, NULL, workflowData$design_matrix, FALSE, FALSE))) {
+        return(FALSE)
+    }
+    !inherits(tryCatch({
+        if (identical(action, "report")) assertWorkflowSummaryHeadFinal(workflowData, omicType)
+        assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
+        assertWorkflowDaPublicationComplete(paths)
+        assertWorkflowSummarySaveCurrent(workflowData, paths)
+        if (identical(action, "report")) assertWorkflowSummaryEnrichmentCurrent(workflowData, omicType, paths)
+    }, error = function(e) e), "error")
+}
+
+#' The question itself (DRAFT wording), named as the omic's analysis page is.
+#' @noRd
+omicSummaryAskWithoutDa <- function(session, copied, action, omicType) {
+    copied$without_da <- action
+    analysis <- if (identical(omicType, "transcriptomics")) "differential expression analysis" else
+        "differential analysis"
+    shiny::showModal(shiny::modalDialog(
+        title = paste("No", analysis, "has been run"),
+        shiny::p(sprintf("The %s has not been run, so the %s will have no differential results. Run it first, or go on without it?",
+            analysis, if (identical(action, "report")) "report" else "copied results")),
+        footer = shiny::tagList(shiny::actionButton(session$ns("without_da_cancel"), "Cancel", class = "msr-cancel"),
+            shiny::actionButton(session$ns("without_da_go"), "Go on without it", class = "btn-primary"))))
+    invisible(NULL)
+}
+
 #' A press of Copy: the copy, what it was made under, and the offer to move older files aside when that stopped it.
 #' @noRd
 omicSummaryCopyPress <- function(input, output, session, values, projectDirs, omicType, workflowData, config) {
@@ -413,7 +501,8 @@ omicSummaryOfferSetAside <- function(session, copied, files, action) {
             if (identical(action, "report")) "makes the report" else "copies your results")),
         shiny::tags$pre(style = "max-height: 300px; overflow: auto; white-space: pre-wrap;",
             paste(files, collapse = "\n")),
-        footer = shiny::tagList(shiny::actionButton(session$ns("set_aside_cancel"), "Cancel", class = "msr-cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("set_aside_cancel"), "Cancel", class = "msr-cancel"),
+            shiny::actionButton(session$ns("set_aside_unmade"),
             paste("Move", if (length(files) == 1L) "this file" else "these files",
                 if (identical(action, "report")) "and make the report" else "and copy"),
             class = "btn-primary")),
@@ -487,7 +576,11 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     noteOmicMade(workflowData, "copy")
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
-    status <- paste(c(omicSummaryCopyStatusText(copied, projectDirs[[omicType]]$results_summary_dir),
+    # a repeated copy says "Copied again" with the count, so the first line is not said a second time
+    said <- omicSummaryCopyStatusText(copied, if (is.null(copied$earlier)) projectDirs[[omicType]]$results_summary_dir)
+    if (!is.null(copied$earlier) && !length(copied$failed) && !length(copied$optional)) said <- NULL
+    status <- paste(c(said,
+        omicSummaryCopiedAgainText(copied$earlier, projectDirs[[omicType]]$results_summary_dir),
         workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
         retired), collapse = "\n")
     omicSummaryShowCopyStatus(output, values, status)
@@ -501,6 +594,16 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         )
     })
     invisible(copied)
+}
+
+#' The line on a repeated copy (DRAFT wording): the files now in the copy and where the earlier one is.
+#' @param earlier The backup folder the earlier copy was moved into, or NULL.
+#' @return NULL without an earlier copy.
+#' @noRd
+omicSummaryCopiedAgainText <- function(earlier, folder) {
+    if (is.null(earlier)) return(NULL)
+    count <- length(list.files(folder, recursive = TRUE))
+    sprintf("Copied again: %d file%s. The earlier copy is kept in %s.", count, if (count == 1L) "" else "s", earlier)
 }
 
 #' Show the copy status and keep it, so that its request for a new report can be taken out once that report is made.
@@ -542,6 +645,20 @@ omicSummaryNotCopiedText <- function(optional) {
     }, character(1))
     text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
+    # no record of the figure's table (DRAFT): say why and where a file of its name is; filtering again is not advised,
+    # it draws a poorer figure and puts the enrichment out of date
+    unrecorded <- Filter(function(failure) !is.null(failure$unrecorded_in), optional)
+    if (length(unrecorded)) {
+        folders <- unrecorded[[1L]]$unrecorded_in
+        return(paste(text, if (!length(folders)) {
+            "This project has no record of which table the filter figure belongs to, so none is copied."
+        } else {
+            paste0("This project was made with an earlier version, which did not record which table the figure belongs to. ",
+                if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs") else
+                    paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
+                " to this analysis before using it.")
+        }))
+    }
     # a filter figure that cannot be found is drawn again only by the filter itself
     no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
         isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found")), logical(1)))
@@ -608,6 +725,8 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' its download and the session summary.
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
+    earlier <- values$report_path
+    made <- if (!is.null(earlier)) file.mtime(earlier)
     keep <- omicSummaryKeeping(values, "report")
     said <- new.env(parent = emptyenv()) # the error the report gave, if any
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label,
@@ -634,6 +753,8 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
             if (!isTRUE(grepl("^The report (was not made|is not complete)", as.character(said$error)[1L])))
                 "The report was not made.",
             said$error), collapse = " "))
+        if (!is.null(earlier)) omicSummaryReportNotMade(output, values, label, description, projectDirs[[omicType]],
+            workflowData, earlier, made)
         return(invisible(report))
     }
     values$report_generated <- TRUE
@@ -674,6 +795,23 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         )
     })
     invisible(report)
+}
+
+#' After a press that made no report, the session summary no longer calls the earlier one the result (DRAFT wording).
+#' @param earlier,made The earlier report and its time before the press.
+#' @noRd
+omicSummaryReportNotMade <- function(output, values, label, description, paths, workflowData, earlier, made) {
+    saved <- omicSummaryArgsSaved(values, workflowData, paths)
+    stands <- if (!file.exists(earlier)) {
+        "\nThe earlier report is no longer in the results folder."
+    } else if (identical(file.mtime(earlier), made)) {
+        paste0("\nThe earlier report of ", format(made, "%Y-%m-%d %H:%M"), " is still there: ", earlier)
+    } else paste0("\nThe earlier report was replaced by an incomplete file: ", earlier)
+    status <- paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied",
+        ", New report not made")
+    text <- paste(omicSummaryArgsHeading(saved), label, "\nDescription:", description, "\nTime:", omicSummaryTime(Sys.time()),
+        status, stands)
+    output$session_summary <- shiny::renderText(text)
 }
 
 #' The GitHub push (`pushProjectToGithubFromDirs`), then the session summary.

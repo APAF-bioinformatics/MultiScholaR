@@ -104,6 +104,115 @@ completeOmicImport <- function(workflow_data, config, design_status = "open_if_d
         status[[design_key]] <- "pending"
     }
     workflow_data$tab_status <- status
-    if (isTRUE(notify)) showNotification(config$import$success_text, type = "message")
+    if (isTRUE(notify)) {
+        log <- shiny::withReactiveDomain(NULL, shiny::isolate(workflow_data$processing_log))
+        if (length(log$setup_import$artifacts$pending)) {
+            showNotification(paste(config$import$success_text, OMIC_SAVED_DESIGN_KEPT_TEXT), type = "message",
+                duration = 15)
+        } else {
+            showNotification(config$import$success_text, type = "message")
+        }
+    }
     invisible(status)
 }
+
+# ------------------------------------------------------------------------------------------------
+# The Import page's action bar, result card and state (shared page parts, utils_page_frame.R), used
+# by both source panels. ALL WORDING IS A PROPOSAL.
+# ------------------------------------------------------------------------------------------------
+
+#' "Which file do I need?": open when the page is first shown.
+#' @param ... The sentences, one paragraph each.
+#' @noRd
+omicImportFileHelpUi <- function(..., id = NULL) {
+    # The page style takes the triangle off a `summary`; without it these two read as plain text.
+    shiny::tagList(shiny::tags$style(shiny::HTML(paste(".omic-import-help > summary, .omic-import-optional > summary",
+        "{ display: list-item; cursor: pointer; font-weight: 700; margin-bottom: 8px; }"))),
+        shiny::tags$details(open = NA, class = "omic-import-help", id = id,
+            shiny::tags$summary("Which file do I need?"), lapply(list(...), shiny::tags$p)))
+}
+
+#' Close "Which file do I need?" once a file is chosen; it stays on the page.
+#' @noRd
+omicImportCloseFileHelp <- function(session) {
+    shinyjs::runjs(sprintf("$('#%s').removeAttr('open');", session$ns("file_help")))
+}
+
+#' The bar's sentence for a finished import whose files or settings have been changed since.
+#' @noRd
+OMIC_IMPORT_CHANGED_TEXT <- paste("The files or settings chosen now are not imported yet. Changes take effect when you",
+    "press 'Process Imported Data' again.")
+
+#' The result card: its head, the panel's own status boxes and what was read from the imported file.
+#' @param ns The import module's namespace function.
+#' @param ... The panel's outputs that belong to the result.
+#' @noRd
+omicImportCardUi <- function(ns, ...) {
+    testid(shiny::div(class = "omic-card", shiny::uiOutput(ns("card_head")), ..., shiny::uiOutput(ns("card_facts"))),
+        "omic-result-card")
+}
+
+#' The card's head.
+#' @noRd
+omicImportCardHead <- function(headline, text = NULL) {
+    shiny::tagList(shiny::tags$h3(headline), if (length(text)) shiny::tags$p(text))
+}
+
+#' What was read, as a table of name and value; NULL values are left out.
+#' @param rows A named list of texts.
+#' @noRd
+omicImportFactsUi <- function(rows) {
+    rows <- Filter(function(value) length(value) && any(nzchar(value)), rows)
+    if (!length(rows)) return(NULL)
+    shiny::tagList(shiny::tags$h4("Read from the file"), shiny::tags$table(class = "table table-condensed",
+        shiny::tags$tbody(lapply(names(rows), function(name) {
+            shiny::tags$tr(shiny::tags$th(scope = "row", name),
+                shiny::tags$td(style = "overflow-wrap: anywhere;", paste(rows[[name]], collapse = "; ")))
+        }))))
+}
+
+#' Every imported sample name, all of them (G1-28), with their number; NULL without names.
+#' @noRd
+omicImportSamplesFact <- function(samples) {
+    if (!length(samples)) return(NULL)
+    sprintf("%d: %s", length(samples), omicsImportPrintable(paste(samples, collapse = ", "), 20000L))
+}
+
+#' The page's state: `running`, `refused` (the last press, with its reason), `done`, `not_ready` or `ready`.
+#' @noRd
+omicImportPageState <- function(running, refused, imported, reason) {
+    if (isTRUE(running)) return("running")
+    if (length(refused)) return("refused")
+    if (isTRUE(imported)) return("done")
+    if (length(reason)) "not_ready" else "ready"
+}
+
+#' The bar's word and sentence, and what the shell's next line reads.
+#' @param page Reactive: `list(state, done_text, button, changed, chosen)`; `changed` marks an import that is out of
+#'   date, `chosen` that the files are on the page.
+#' @noRd
+registerOmicImportPage <- function(output, workflow_data, page) {
+    output$bar_status <- shiny::renderUI({
+        value <- page()
+        if (isTRUE(value$changed) && value$state != "refused") {
+            return(omicBarStatusUi("attention", OMIC_IMPORT_CHANGED_TEXT, "Out of date"))
+        }
+        omicBarStatusUi(value$state, switch(value$state, running = "Other buttons are paused until it has finished.",
+            refused = "The reason is below.", done = value$done_text, ready = "Nothing is imported yet.", NULL))
+    })
+    shiny::observe({
+        value <- page()
+        # What is chosen differs from what was imported: the frame shows Import as out of date while this page is open.
+        setOmicPageState(workflow_data, "setup_import_changed", isTRUE(value$changed))
+        # While another step runs the next line keeps what it said: the button is off for that alone.
+        if (!is.null(workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain())))) return()
+        setOmicPageState(workflow_data, "setup_import", c(list(state = value$state, button = value$button),
+            # With the files there and the button off, the next line must not ask for them.
+            if (value$state == "not_ready" && isTRUE(value$chosen)) list(variant = "chosen")))
+    })
+    invisible(page)
+}
+
+#' Said after an import into a project that holds a saved design (DRAFT wording for the owner).
+#' @noRd
+OMIC_SAVED_DESIGN_KEPT_TEXT <- "The saved project keeps the earlier design and tables until you save the design again."

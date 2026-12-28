@@ -282,22 +282,27 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
     managed_action <- managed_step$active
 
     # Step 5: Sample Quality Filter (chunk 14)
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "sample_without_qvalue",
+      "^minimum_peptides_per_sample$")
     shiny::observeEvent(input$apply_sample_filter, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "sample quality filter", "sample_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list(peptides_per_sample_cutoff = input$min_peptides_per_sample))
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(
-        workflowData = workflow_data,
-        minPeptidesPerSample = input$min_peptides_per_sample,
-        output = output,
-        samplePlot = sample_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label
-      )
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideSampleApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "sample quality filter", "sample_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list(peptides_per_sample_cutoff = input$min_peptides_per_sample))
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(
+          workflowData = workflow_data,
+          minPeptidesPerSample = input$min_peptides_per_sample,
+          output = output,
+          samplePlot = sample_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label
+        )
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideSampleApplyObserver, apply_arguments)
+      })
     })
 
     # Revert Sample Filter

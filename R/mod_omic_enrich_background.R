@@ -180,7 +180,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     stage <- state$stage
     state$handler <- guarded(stage, step)
     started <- tryCatch({
-      launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
+      launcher <- getOption("multischolar.background_launcher", backgroundKeylessTaskStart)
       task <- launcher(sprintf("asNamespace(\"MultiScholaR\")[[\"%s\"]](args, progress)", body), args)
       state$task <- task
       tryCatch(shiny::withReactiveDomain(session, state$extended$invoke(list(task = task, serial = serial, stage = stage))),

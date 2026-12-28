@@ -60,6 +60,7 @@ invalidateDIAVisibleResults <- function(da_data, workflow) {
     if (changed) {
         da_data$da_results_list <- NULL
         da_data$analysis_complete <- FALSE
+        clearDaUnsaved(da_data)
         da_data$current_heatmap_plot <- NULL
         da_data$current_row_clusters <- da_data$current_col_clusters <- NULL
         workflow$da_analysis_results_list <- NULL
@@ -158,16 +159,17 @@ workflowDaCandidateFiles <- function(paths, omicType) {
         file.path(dir, sort(list.files(dir, pattern = pattern)))
     }
     graphs <- function(folder) if (is.null(paths$publication_graphs_dir)) NULL else file.path(paths$publication_graphs_dir, folder)
+    saved_heatmaps <- found(graphs("Heatmap"), "_(heatmap\\.(png|pdf)|heatmap_methods\\.md|clusters\\.csv)$")
     tables <- found(paths$da_output_dir, if (identical(omicType, "transcriptomics")) "^de_results_.+\\.csv$" else
         "(da|de)_.+_long_annot\\.xlsx$")
     figures <- switch(omicType,
         proteomics = c(found(graphs("Volcano_Plots"), "\\.(png|pdf)$"),
             found(graphs("Interactive_Volcano_Plots"), "(\\.html|\\.unavailable\\.txt)$"),
             found(graphs("NumSigDaMolecules"), "^da_proteins_num_sig_da_molecules\\.(tab|xlsx|png|pdf)$"),
-            found(graphs("Heatmap"), "_(heatmap\\.(png|pdf)|heatmap_methods\\.md|clusters\\.csv)$")),
-        lipidomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"),
+            saved_heatmaps),
+        lipidomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"), saved_heatmaps,
             found(graphs("NumSigDeMolecules"), "^lipids_num_sig_(de_molecules\\.(tab|xlsx)|barplot\\.png)$")),
-        metabolomics = found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"),
+        metabolomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"), saved_heatmaps),
         transcriptomics = c(found(graphs("Volcano_Plots"), "^volcano_plot_.+\\.(png|pdf)$"),
             found(graphs("NumSigDeMolecules"), "^summary_barplot_.+\\.(png|pdf)$")),
         character())
@@ -186,17 +188,22 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
     manifest <- resolveWorkflowStateValue(manager$.context, manager$.context$snapshot$da_results)
     da <- paths$da_output_dir %||% ""
     graphs <- function(folder) file.path(paths$publication_graphs_dir %||% "", folder)
+    # The Save Heatmap files of the run's comparisons, under every name the Heatmap tab may offer them by.
+    savedHeatmaps <- function(save_prefix) {
+        contrasts <- as.data.frame(manifest$contrasts, stringsAsFactors = FALSE)
+        saved <- unique(as.character(unlist(contrasts[intersect(c("contrasts", "friendly_names", "full_format"), names(contrasts))])))
+        prefixes <- vapply(saved, function(contrast) omicDaHeatmapSavePrefix(save_prefix, contrast), "")
+        file.path(graphs("Heatmap"), as.vector(outer(prefixes, c("_heatmap.png", "_heatmap.pdf", "_heatmap_methods.md",
+            "_clusters.csv"), paste0)))
+    }
     if (identical(omicType, "proteomics")) {
         contrasts <- as.data.frame(manifest$contrasts, stringsAsFactors = FALSE)
         friendly <- as.character(contrasts$friendly_names %||% character())
-        saved <- unique(as.character(unlist(contrasts[intersect(c("contrasts", "friendly_names", "full_format"), names(contrasts))])))
-        prefixes <- vapply(saved, function(contrast) omicDaHeatmapSavePrefix("prot_", contrast), "")
         return(c(diaDaPublicationFiles(manifest, list(da_output_dir = da, publication_graphs_dir = paths$publication_graphs_dir %||% "")),
             file.path(graphs("Interactive_Volcano_Plots"), vapply(friendly, diaInteractiveVolcanoFileName, "")),
             vapply(friendly, function(contrast) diaInteractiveVolcanoUnavailablePath(graphs("Interactive_Volcano_Plots"), contrast), ""),
             file.path(graphs("NumSigDaMolecules"), paste0("da_proteins_num_sig_da_molecules.", c("png", "pdf"))),
-            file.path(graphs("Heatmap"), as.vector(outer(prefixes, c("_heatmap.png", "_heatmap.pdf", "_heatmap_methods.md",
-                "_clusters.csv"), paste0)))))
+            savedHeatmaps("prot_")))
     }
     if (identical(omicType, "transcriptomics")) {
         names_of <- unlist(lapply(manifest$results, function(entry) if (!is.null(entry$products$da_contrast)) entry$comparison))
@@ -213,7 +220,8 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
             c(file.path(da, paste0(files$table, ".xlsx")), file.path(graphs("Heatmaps"), paste0(files$plot, c("_heatmap.png", "_heatmap.pdf"))))
         })
     }))
-    c(per_contrast, file.path(graphs("Heatmaps"), "all_heatmaps_combined.pdf"),
+    c(per_contrast, savedHeatmaps(c(lipidomics = "lipid_", metabolomics = "metab_")[[omicType]]),
+        file.path(graphs("Heatmaps"), "all_heatmaps_combined.pdf"),
         file.path(graphs("NumSigDeMolecules"), c("lipids_num_sig_de_molecules.tab", "lipids_num_sig_de_molecules.xlsx",
             "lipids_num_sig_barplot.png")))
 }
@@ -316,7 +324,9 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
     # base-fit identity of an existing store is unchanged).
     # KIT-434 (F434-08): the replicate-averaging rule is named in the identity, so a fit made under the earlier rule is never
     # served for the current one (and the other way round); a design without declared replicates keeps its identity.
-    if (isTRUE(replicate$technical)) ruv <- paste(ruv, workflowReplicateAveragingToken(), sep = ":")
+    # VAL-1262: and the rule of the features entering the estimate, only where it leaves some of these data out
+    if (isTRUE(replicate$technical)) ruv <- paste(c(ruv, workflowReplicateAveragingToken(),
+        workflowReplicateEstimateToken(data, design_m)), collapse = ":")
     identity <- newWorkflowDiaBaseFitIdentity(data, selected_design, formula, block, weights,
         "accepted-normalized-component", ruv, manager$.context$software)
     found <- findSavedWorkflowEntities(manager$.context$store, list(kind = "da_fit", identity = identity), max_matches = 2L)
@@ -337,11 +347,12 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
             # KIT-331 (audit R-1): the flag the stored fit recorded (a design with no unit df stores none, NA correlation)
             uses_duplicate_correlation = isTRUE(factors$uses_duplicate_correlation),
             consensus_correlation = factors$consensus_correlation,
-            replicate_averaging = if (!is.null(factors$replicate_variant)) list(replicates_averaged = averaged,
+            replicate_averaging = if (!is.null(factors$replicate_variant)) c(list(replicates_averaged = averaged,
                 variant = factors$replicate_variant, consensus_correlation = factors$consensus_correlation,
                 threshold = factors$replicate_threshold, rule = factors$replicate_rule,
                 n_units = factors$replicate_units, n_measurements = factors$replicate_measurements,
-                unit_of_sample = if (averaged) stats::setNames(replicateUnitIds(block), colnames(data)))))
+                unit_of_sample = if (averaged) stats::setNames(replicateUnitIds(block), colnames(data))),
+                if (!is.null(factors$replicate_left_out)) list(n_invariant_left_out = factors$replicate_left_out))))
     }
     fit <- fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
         technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k)
@@ -436,6 +447,7 @@ readDIAResultDisplay <- function(manifest, contrast, expression = FALSE) {
         "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment", "low_intensity_value", "gene_name", "gene_names", "Protein.Ids", "Entry",
         "description")), selected$columns)
     result <- readDIAContrastOutput(selected, "da_proteins_long", columns)
+    result$contrasts <- manifest$contrasts # names and expressions, for the titles
     if (expression) result$theObject <- readDIAExecutionComponents(manager, manifest$source,
         fields = c("protein_quant_table", "design_matrix"))
     result
@@ -453,8 +465,10 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     identity <- diaComponentScientificIdentity(manager, manifest$source, "DA-heatmap-clustering",
         c(parameters, list(result = selected$tables$da_proteins_long$entity_id)))
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "scientific_product", identity)
-    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(hit$value$value,
-        color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
+    # The title's direction is read from the manifest's contrasts, which the cached product does not hold.
+    expression <- daComparisonExpression(manifest$contrasts, contrast)
+    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(c(hit$value$value,
+        list(contrast_expression = expression)), color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
     result_scope <- newWorkflowTableReadScope(manager$.context$store, selected$tables$da_proteins_long)
     on.exit(releaseWorkflowTableReadScope(result_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(result_scope)
@@ -497,7 +511,8 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
         newSavedWorkflowScientificProduct(product, "dia-heatmap-clustering"),
         basename(tempfile("dia-heatmap-")), identity, "scientific_product")
     rootDIAProduct(manager, reference, list(manifest$source, selected$tables$da_proteins_long))
-    renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram, parameters$scale_data)
+    renderProtDAHeatmapProduct(c(product, list(contrast_expression = expression)), color_scheme, show_gene_names,
+        show_dendrogram, parameters$scale_data)
 }
 
 #' Resolve one contrast's saved tables or display products for an output consumer.
@@ -735,6 +750,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
+    # What a session file records: the method also when it is the default. The head's arguments above stay as they were.
+    workflow$da_ui_params$significance_method <- daSignificanceMethod(settings$da_significance_method)
     recorded <- checkpoint$slots$args$daAnalysisUI
     if (identical(recorded[setdiff(names(recorded), "timestamp")],
         da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))])) return(NULL)
@@ -833,6 +850,9 @@ acceptDIADaManifest <- function(manager, manifest, results) {
                 variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
                 threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
                 n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
+    if (!is.null(fit_factors$replicate_left_out) && is.null(kernel_model$replicate_averaging))
+        manifest$model$replicate_averaging$n_invariant_left_out <- fit_factors$replicate_left_out
+    manifest$model$replicate_estimate_rule <- workflowReplicateEstimateRule(manifest$model$replicate_averaging) # VAL-1262
     if (!is.null(manifest$not_estimable)) {
         manifest$model$not_estimable <- manifest$not_estimable
         manifest$model$estimability <- workflowReplayRuleMarkers$estimability$current
@@ -912,11 +932,22 @@ completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
     omicResultsChanged(workflow)
+    # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
+    # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
+    # Kept on the owner, not on the tab or the bus: a session load makes another owner.
+    manager <- workflow$state_manager
+    if (inherits(manager, "DIAStateAdapter")) {
+        manager$.context$listed_da_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl))
+            manager$.context$snapshot$da_results
+    }
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"
     status$enrichment_analysis <- "pending"
     workflow$tab_status <- status
+    # The enrichment of the earlier differential analysis no longer describes this one: study_parameters.txt leaves it out.
+    workflow$enrichment_ui_params <- NULL
+    workflow$enrichment_organism_filter <- NULL
     # G1-14: a session that holds no state from before normalisation writes its results without those columns
     if (inherits(workflow$state_manager, "DIAStateAdapter") && is.null(protDaStateBeforeNormalisation(workflow$state_manager)))
         noticeProtDaBeforeReason(PROT_DA_NO_BEFORE_REASON)
@@ -1597,9 +1628,10 @@ saveWorkflowDiaBaseFit <- function(store, base_fit_artifact, request_id, identit
 #' @noRd
 diaReplicateFactors <- function(record) {
     if (is.null(record)) return(list())
-    list(replicates_averaged = isTRUE(record$replicates_averaged), replicate_variant = record$variant,
+    c(list(replicates_averaged = isTRUE(record$replicates_averaged), replicate_variant = record$variant,
         replicate_threshold = record$threshold, replicate_rule = record$rule,
-        replicate_units = record$n_units, replicate_measurements = record$n_measurements)
+        replicate_units = record$n_units, replicate_measurements = record$n_measurements),
+        if (!is.null(record$n_invariant_left_out)) list(replicate_left_out = record$n_invariant_left_out))
 }
 
 #' Resolve one exact DIA base fit without fitting.

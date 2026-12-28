@@ -1996,7 +1996,7 @@ test_that("normalization diagnostic uses explicit production controls and comple
     environment$checkpointClickAndWaitText <- function(driver, input_id, selector, text) {
         actions[[length(actions) + 1L]] <<- list(id = input_id, selector = selector, text = text)
     }
-    result <- environment$runCheckpointNormalisationActions(NULL)
+    result <- environment$runCheckpointNormalizationActions(NULL)
     expect_identical(result$method, "cyclicloess")
     expect_identical(result$ruv, "skip")
     expect_identical(inputs[["proteomics_workflow-normalization-norm_method"]], "cyclicloess")

@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerMonitor, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -26,6 +26,8 @@ const path = require('path');
 const { checkChoosePathCall, checkPageSender, dialogOptions } = require('./choose-path');
 const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
 const { readProjectFolder } = require('./results-folder');
+const { watchHang } = require('./hang-watch');
+const { followLines, openForAppend } = require('./output-tail');
 const texts = require('./messages');
 
 const isWindows = process.platform === 'win32';
@@ -54,6 +56,8 @@ let shellLog = null;
 let rProcess = null;
 let rExited = false;
 let madeTempFolder = null; // a temporary folder made for R (temp-folder.js), removed on quit
+let rLogFile = null; // the engine's log, once startR has named it
+let rOutput = null; // Windows: the watch on that log (output-tail.js)
 // The Linux launcher (packaging/linux/Rscript) exits 69 when the host has no /usr/bin/which (decision M25).
 let rExitCode = null;
 const MISSING_WHICH = 'MultiScholaR needs the program "which" (/usr/bin/which), which this computer does not have. '
@@ -277,6 +281,35 @@ function freePort() {
   });
 }
 
+// A line of the engine's output: the ones the shell reads.
+function engineLine(line) {
+  if (line.startsWith('MSR-LAUNCHER ')) {
+    try { launcher = JSON.parse(line.slice('MSR-LAUNCHER '.length)); } catch (error) { launcher = { launcher: 'unreadable', reason: line }; }
+    record('launcher', launcher);
+    applyLauncher();
+  } else if (line.startsWith('MSR-ABOUT ')) {
+    try { about = JSON.parse(line.slice('MSR-ABOUT '.length)); } catch (error) { record('about-unreadable'); }
+  } else if (line.startsWith('MSR-TEST-FEATURES ')) {
+    try { testFeatures = JSON.parse(line.slice('MSR-TEST-FEATURES '.length)); } catch (error) { testFeatures = { unreadable: line }; }
+    record('test-features', testFeatures);
+    if (mainWindow) mainWindow.setTitle(title());
+  }
+}
+
+// Linux and macOS: the engine's output comes through two pipes, which the shell copies into the log.
+function followPipes(child) {
+  const rLog = fs.createWriteStream(rLogFile, { flags: 'a' });
+  let pending = '';
+  child.stdout.on('data', (chunk) => {
+    rLog.write(chunk);
+    pending += chunk.toString();
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop();
+    lines.forEach(engineLine);
+  });
+  child.stderr.on('data', (chunk) => rLog.write(chunk));
+}
+
 function startR(port, runFolder, probe) {
   const env = rEnvironment(probe, runFolder);
   // Before the log is opened: where no usable temporary folder can be had, the start stops with the reason.
@@ -287,14 +320,26 @@ function startR(port, runFolder, probe) {
     try { noteFolder(tempNote(), madeTempFolder); } catch (error) { record('temp-folder-note-failed', { message: String(error.message) }); }
   }
   const rscript = isWindows ? path.join(runtime, 'R', 'bin', 'Rscript.exe') : path.join(runtime, 'bin', 'Rscript');
-  const rLog = fs.createWriteStream(path.join(app.getPath('logs'), `r-${startedAt}.log`), { flags: 'a' });
+  rLogFile = path.join(app.getPath('logs'), `r-${startedAt}.log`);
+  // Windows: stdout and stderr go straight to the log file, never to a pipe (output-tail.js says why). Where the logs
+  // folder cannot be written, the run folder takes the log.
+  let logHandle = null;
+  if (isWindows) {
+    const opened = openForAppend([rLogFile, path.join(runFolder, `r-${startedAt}.log`)],
+      (file, error) => record('r-log-failed', { file, message: String(error.message) }));
+    if (!opened) throw new Error('the log file of the analysis engine cannot be written');
+    rLogFile = opened.file;
+    logHandle = opened.fd;
+    rOutput = followLines(rLogFile, engineLine);
+  }
   rProcess = spawn(rscript, ['--vanilla', entryScript, String(port), runFolder, String(process.pid)], {
     env,
     cwd: runFolder,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: isWindows ? ['ignore', logHandle, logHandle] : ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     detached: !isWindows, // its own process group, so the whole group can be signalled
   });
+  if (logHandle !== null) fs.closeSync(logHandle); // the engine holds its own
   rProcess.once('error', (error) => {
     rExited = true;
     record('r-spawn-error', { message: String(error) });
@@ -302,6 +347,7 @@ function startR(port, runFolder, probe) {
   rProcess.once('exit', (code, signal) => {
     rExited = true;
     rExitCode = code;
+    if (rOutput) rOutput.stop(); // its last lines, before anything is said about the exit
     record('r-exited', { code, signal });
     // KIT-376: an exit while the shell is not quitting is written synchronously, before the synchronous box.
     if (!quitting) {
@@ -310,27 +356,7 @@ function startR(port, runFolder, probe) {
     // G6-03: before the first answer the start-up code gives the one message.
     if (!quitting && mainWindow && answered) engineStoppedBox();
   });
-  let pending = '';
-  rProcess.stdout.on('data', (chunk) => {
-    rLog.write(chunk);
-    pending += chunk.toString();
-    const lines = pending.split(/\r?\n/);
-    pending = lines.pop();
-    for (const line of lines) {
-      if (line.startsWith('MSR-LAUNCHER ')) {
-        try { launcher = JSON.parse(line.slice('MSR-LAUNCHER '.length)); } catch (error) { launcher = { launcher: 'unreadable', reason: line }; }
-        record('launcher', launcher);
-        applyLauncher();
-      } else if (line.startsWith('MSR-ABOUT ')) {
-        try { about = JSON.parse(line.slice('MSR-ABOUT '.length)); } catch (error) { record('about-unreadable'); }
-      } else if (line.startsWith('MSR-TEST-FEATURES ')) {
-        try { testFeatures = JSON.parse(line.slice('MSR-TEST-FEATURES '.length)); } catch (error) { testFeatures = { unreadable: line }; }
-        record('test-features', testFeatures);
-        if (mainWindow) mainWindow.setTitle(title());
-      }
-    }
-  });
-  rProcess.stderr.on('data', (chunk) => rLog.write(chunk));
+  if (!isWindows) followPipes(rProcess);
   record('r-started', { pid: rProcess.pid, rscript, port, runFolder });
 }
 
@@ -406,7 +432,7 @@ const FAULT_PATHS = isWindows
 const HANG_SCRIPT = '(() => { const end = Date.now() + 45000; while (Date.now() < end) { /* busy */ } return true; })()';
 
 function runTestFault(word, contents) {
-  if (!['renderer', 'throw', 'reject', 'hang'].includes(word)) return;
+  if (!['renderer', 'throw', 'reject', 'hang', 'confirm'].includes(word)) return;
   record('test-fault', { fault: word });
   if (word === 'renderer') {
     contents.forcefullyCrashRenderer();
@@ -414,6 +440,8 @@ function runTestFault(word, contents) {
     setTimeout(() => { throw new Error(`KIT-376 fault: cannot read ${FAULT_PATHS}`); }, 0);
   } else if (word === 'reject') {
     setTimeout(() => { Promise.reject(new Error('KIT-376 fault: the request carried token=KIT376SENTINEL')); }, 0);
+  } else if (word === 'confirm') {
+    contents.executeJavaScript("setTimeout(() => window.confirm('KIT-376 fault'), 0)").catch(() => {});
   } else {
     // Not awaited; one input event during the loop, which Chromium must acknowledge for 'unresponsive' to be raised.
     contents.executeJavaScript(HANG_SCRIPT).catch(() => {});
@@ -535,7 +563,8 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
 const OPEN_LOGS = 'Open the logs folder';
 
 function logFiles() {
-  return [`shell-${startedAt}.log`, `r-${startedAt}.log`].map((name) => path.join(app.getPath('logs'), name));
+  const logs = app.getPath('logs');
+  return [path.join(logs, `shell-${startedAt}.log`), rLogFile || path.join(logs, `r-${startedAt}.log`)];
 }
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
@@ -618,40 +647,70 @@ async function pageStoppedBox() {
   if (choice !== null && choice !== DROPPED) endApplication(choice === RESTART);
 }
 
-// G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
-// needs input and was not raised in the runs. The box closes by itself when the page answers again.
-const HANG_AFTER_MS = 30000;
+// G6-01: the watch for a page that does not answer (hang-watch.js), and what tells it that silence is expected.
+let pageDialog = false; // the page's alert or confirm is open
+let printing = false; // the page's print window is open
+let hangWatch = null;
+
+// Chromium reports the page's own alert and confirm windows, those of its frames included, to a debugger only.
+function watchPageDialogs(contents) {
+  const set = (open) => {
+    pageDialog = open;
+    record('page-dialog', { open });
+    if (!open && hangWatch) hangWatch.rested();
+  };
+  try {
+    contents.debugger.attach();
+    contents.debugger.on('message', (event, method) => {
+      if (method === 'Page.javascriptDialogOpening') set(true);
+      if (method === 'Page.javascriptDialogClosed') set(false);
+    });
+    contents.debugger.sendCommand('Page.enable').catch((error) => record('page-dialog-watch-failed', { message: String(error) }));
+  } catch (error) { record('page-dialog-watch-failed', { message: String(error) }); }
+}
+
+ipcMain.on('msr-printing', (event, open) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  printing = open === true;
+  if (!printing && hangWatch) hangWatch.rested();
+});
+
+// Steps that run beside the engine, as R records them in the run folder (sendDesktopStep, R/utils_desktop_shell.R).
+function stepsRunning() {
+  const record = readJson(path.join(runFolder, 'running-steps.json'));
+  return Boolean(record) && record.running > 0;
+}
+
+// A step inside the engine leaves it no time to answer.
+function engineAnswers() {
+  return new Promise((resolve) => {
+    http.get(`${origin}/`, { timeout: 3000 }, (response) => {
+      response.resume();
+      resolve(true);
+    }).on('error', () => resolve(false)).on('timeout', function onTimeout() { this.destroy(); });
+  });
+}
+
+async function silenceExpected() {
+  if (pageDialog || printing || choosePathOpen || openBox || closeAsking) return 'window';
+  if (stepsRunning()) return 'step';
+  return (await engineAnswers()) ? null : 'engine';
+}
 
 function watchPage(contents) {
-  let waiting = null;
-  const beat = setInterval(() => {
-    if (contents.isDestroyed() || pageGone) {
-      clearInterval(beat);
-      return;
-    }
-    if (waiting) return;
-    const asked = { box: null, timer: null };
-    waiting = asked;
-    const arm = () => {
-      asked.timer = setTimeout(async () => {
-        if (waiting !== asked || pageGone) return;
-        if (closeAsking) { arm(); return; } // one question at a time
-        asked.box = new AbortController();
-        const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
-          kind: 'hang' });
-        if (waiting !== asked || asked.box.signal.aborted) return;
-        if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
-        else arm();
-      }, HANG_AFTER_MS);
-    };
-    arm();
-    const done = () => {
-      clearTimeout(asked.timer);
-      if (asked.box) asked.box.abort();
-      if (waiting === asked) waiting = null;
-    };
-    contents.executeJavaScript('true').then(done, done);
-  }, 5000);
+  hangWatch = watchHang({
+    ask: () => contents.executeJavaScript('(function(s) { return { unsaved: s.unsaved || [], analysed: !!s.analysed }; })(window.msrDesktop || {})'),
+    held: silenceExpected,
+    show: async (state, signal) => {
+      const choice = await askBox(texts.notAnswering(state), ['Wait', CLOSE, RESTART], { cancelId: 0, signal, kind: 'hang' });
+      if (signal.aborted || (choice !== CLOSE && choice !== RESTART)) return false;
+      endApplication(choice === RESTART);
+      return true;
+    },
+  });
+  const stop = () => hangWatch.stop();
+  contents.once('destroyed', stop);
+  contents.once('render-process-gone', stop);
 }
 
 // ------------------------------------------------------------------- closing (G1-36, owner decision P-2)
@@ -927,6 +986,7 @@ function createWindow() {
   mainWindow.on('close', (event) => { if (!event.defaultPrevented) saveWindow(); });
   const contents = mainWindow.webContents;
   contents.on('context-menu', (event, params) => contextMenu(contents, params));
+  watchPageDialogs(contents);
   contents.session.on('will-download', (event, item) => watchDownload(item));
   let watched = false;
   const external = (url) => {
@@ -1063,6 +1123,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     pruneLogs();
     buildMenu();
+    powerMonitor.on('resume', () => { record('resume'); if (hangWatch) hangWatch.rested(); });
     // Registered once Electron is ready: it replaces Chromium's handler, which would ask the closing question.
     if (!isWindows) process.on('SIGTERM', onTerminate);
     try {
@@ -1074,6 +1135,7 @@ if (!app.requestSingleInstanceLock()) {
       createWindow();
       startR(port, runFolder, probe);
       const waited = await waitForApplication(port);
+      if (rOutput) rOutput.drain(); // what R said before it answered
       record('application-answered', { port, ms: waited });
       answered = true;
       if (mainWindow) mainWindow.loadURL(`${origin}/`);

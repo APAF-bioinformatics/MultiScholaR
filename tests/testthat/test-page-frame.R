@@ -184,6 +184,14 @@ test_that("quality control of lipids, metabolites and RNA says the design table'
     }
     expect_identical(step("ready"),
         "Next: resolve duplicate genes (only if an ID occurs twice), then apply the Expression Filter.")
+    # the Expression Filter has no settings to check
+    expect_identical(step("ready", step = "Expression Filter", searched = TRUE), "Next: press Apply Filter.")
+    # its tab's bar says what the next line says
+    expect_identical(omicTrxFilterReadyText(NULL, "raw"),
+        "Recommended. Resolve duplicate genes (only if an ID occurs twice), then apply the Expression Filter.")
+    expect_identical(omicTrxFilterReadyText(list(total = 0L, history = "raw"), "raw"), "Recommended. Press Apply Filter.")
+    expect_identical(omicTrxFilterReadyText(list(total = 2L, history = "raw"), c("raw", "trx_duplicates_resolved")),
+        "Recommended. Press Apply Filter.")
     expect_identical(step("done", step = "Duplicate Genes"), "Next: open step 2, Expression Filter.")
     expect_identical(step("done", step = "Expression Filter"), "Next: open Finalise QC.")
     expect_identical(step("done", step = "Finalise QC"), "Next: open Normalisation.")

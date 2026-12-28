@@ -381,7 +381,9 @@ test_that("KIT-220 E-7 (proteomics, SD-6 (a)): the summary notes a fold-change b
     testthat::local_mocked_bindings(isDIAResultManifest = function(x) TRUE,
         readDIAResultPage = function(...) list(counts = list(total = 10L, significant = 3L, up = 2L, down = 1L)),
         .package = "MultiScholaR")
-    manifest <- list(parameters = list(qvalue = 0.05, lfc = 0))
+    manifest <- list(parameters = list(qvalue = 0.05, lfc = 0),
+        contrasts = data.frame(contrasts = "B_vs_A", friendly_names = "B_vs_A", full_format = "B_vs_A"),
+        results = list(B_vs_A = list()))
     differs <- diaDaSummaryStatsView(manifest, "B_vs_A", 0.05, 1)
     expect_match(differs, "differs from the cutoff the analysis ran at", fixed = TRUE)
     same <- diaDaSummaryStatsView(manifest, "B_vs_A", 0.05, 0)
