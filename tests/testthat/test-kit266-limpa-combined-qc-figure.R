@@ -696,7 +696,8 @@ test_that("KIT-266 E16: managed pass-through: the pre figures, the source's figu
     managed <- k266Lane("covariates", managed = TRUE)
     unmanaged <- k266Lane("covariates", managed = FALSE)
     step <- managed$steps$pass_through
-    expect_identical(step$actions, rep("normalization-qc-figures", 3L))
+    # The last one only reads the table, for the sentence beside the correlation filter's buttons.
+    expect_identical(step$actions, c(rep("normalization-qc-figures", 3L), "normalization_filter_preview"))
     workers <- Filter(function(build) identical(build$process, "worker"), step$builds)
     expect_length(workers, 1L)
     expect_length(Filter(function(build) identical(build$process, "application"), step$builds), 0L)
@@ -793,7 +794,7 @@ test_that("KIT-266 E20: GUI audit A111-01 on limpa: the final figure has the lay
         final$operations <- vapply(probe$actions, `[[`, "", "operation")
     })))
     expect_identical(final$size[[1L]], 1950L)
-    expect_length(final$operations, 16L)
+    expect_length(setdiff(seq_along(final$operations), grep("normalization_filter_preview", final$operations)), 16L)
 })
 
 test_that("KIT-266 E21: the labelled notes are in the project before the managed composite action starts; the figure carries them", {
