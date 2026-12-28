@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-oldrds4-head, synthetic data",
+ "label": "later-sessions-oldrds4-head",
+ "package_commit": "4c9f315960f816c5434a1234c33530df5bbd0588",
+ "base_commit": "efcff971532951e5cdabf1afc67aa43b2603b3d0",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-old-rds-input.R",
+  "test-workflow-integration-input.R",
+  "test-integration-input-lipid-metab.R",
+  "test-integration-input-matrix.R",
+  "test-kit436-integration-input-da.R",
+  "test-omics-summary-core.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
