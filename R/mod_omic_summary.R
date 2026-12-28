@@ -639,6 +639,11 @@ omicSummaryNotCopiedText <- function(optional) {
     }, character(1))
     text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
+    # DRAFT: the enrichment's tables are made again only by the enrichment
+    if (any(vapply(optional, function(failure) identical(failure$type, "enrichment_missing"), logical(1)))) {
+        text <- paste(text, "The enrichment result tables are not in this project's folder.",
+            "To include them, run the enrichment analysis again.")
+    }
     # no record of the figure's table (DRAFT): say why and where a file of its name is; filtering again is not advised,
     # it draws a poorer figure and puts the enrichment out of date
     unrecorded <- Filter(function(failure) !is.null(failure$unrecorded_in), optional)

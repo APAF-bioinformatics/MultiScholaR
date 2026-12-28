@@ -566,19 +566,17 @@ test_that("KIT-173 T11(d): a g:Profiler run prints the corrected g:Profiler para
     }
 })
 
-test_that("KIT-173 T11(e): N/A and an absent method print the base paragraph byte for byte (regression)", {
+# A method that is not recorded is never named (it was described as clusterProfiler with Benjamini-Hochberg).
+test_that("KIT-173 T11(e): N/A and an absent method say that the method is not recorded", {
     for (template in goPropTemplates) {
-        base <- goPropFormatter(goPropFixtureDir("report-base", sub("\\.rmd$", ".R", template)))
         head <- goPropHeadFormatter(template)
         for (numbers in list(goPropNumbers("N/A"), goPropNumbers(NULL), goPropNumbers("N/A", up = 1, down = 1))) {
-            # The base's "Key findings" block named terms it did not take from the analysis; the report now lists the
-            # saved results' terms there (none here: `findings` is empty), so that block is taken out of the base text.
-            text <- function(x) trimws(gsub("\n{2,}", "\n\n", paste(as.character(x), collapse = "\n")))
-            expected <- sub("Key findings from the GO enrichment analysis(.|\n)*?Publication_tables[ \n]*folder[.]", "",
-                paste(as.character(base(numbers)), collapse = "\n"), perl = TRUE)
-            # proteins are now called differentially abundant; the record of the base text is not rewritten
-            expected <- gsub("differentially expressed proteins", "differentially abundant proteins", expected, fixed = TRUE)
-            expect_identical(text(head(numbers)), text(expected), info = template)
+            text <- paste(as.character(head(numbers)), collapse = "\n")
+            expect_true(grepl("The enrichment method and the multiple testing correction are not recorded for this analysis.",
+                text, fixed = TRUE), info = template)
+            expect_true(grepl("• The background protein set is not recorded.", text, fixed = TRUE), info = template)
+            expect_false(grepl("clusterProfiler", text, fixed = TRUE), info = template)
+            expect_false(grepl("Benjamini-Hochberg method", text, fixed = TRUE), info = template)
         }
     }
 })
