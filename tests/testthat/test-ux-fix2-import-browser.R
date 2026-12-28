@@ -49,8 +49,8 @@ ux2Restart <- function(driver) {
   if (grepl("Import and start again", ux2Text(driver, "shiny-modal"), fixed = TRUE)) ux2Answer(driver, "reimport_confirm")
 }
 
-# The app as a user starts it. The shared e2e driver switches the RUV design panel off, and with it the pre-selection of
-# the batch in the model; the two TMT runs must see the page's real defaults.
+# The app as a user starts it. The TMT runs choose no RUV design: they must see the page's real default, the batch
+# pre-selected in the model where the design holds one.
 ux2DefaultDriver <- function(case_id) {
   project <- normalizePath(testthat::test_path("..", ".."))
   launch <- local({
@@ -145,8 +145,6 @@ ux2Analyse <- function(case_id, table, empty_batch, env = parent.frame()) {
     paste(driver$get_value(input = e2e_input_id("proteomics", "norm", "ruv_design")), collapse = ","))
   ux2Say("%s ruv default note: %s", case_id, paste(driver$get_js(sprintf("(document.getElementById('%s') || {}).textContent || ''",
     e2e_input_id("proteomics", "norm", "ruv_default_note"))), collapse = " "))
-  # The page's own default, stated: the plex batch in the model where the design holds one, else no removal.
-  e2e_choose_ruv_design(driver, "proteomics", if (empty_batch) "none" else "batch_in_model", timeout = 120000L)
   e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
   e2e_wait_for_idle(driver, timeout = 240000L)
   e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering",
