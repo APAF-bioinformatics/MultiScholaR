@@ -1,0 +1,30 @@
+{
+  "requested_by": "independent audit of the Normalisation page layout; synthetic data",
+  "label": "audit-normpage-limpa-1",
+  "package_commit": "824e8099bbbe61080e6d6b942255a90c8c300095",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-norm-run.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 75
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

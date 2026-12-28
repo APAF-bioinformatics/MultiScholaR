@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit of the Normalisation page layout; synthetic data",
+  "label": "audit-normpage-rna-1",
+  "package_commit": "824e8099bbbe61080e6d6b942255a90c8c300095",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
