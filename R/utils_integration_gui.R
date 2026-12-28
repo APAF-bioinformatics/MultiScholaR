@@ -2832,6 +2832,7 @@ integrationLayoutTexts <- function() {
         enrich_bar_ready = "Not run yet.",
         enrich_bar_done = "The result is below.",
         record_head_none = "No result yet",
+        record_head_earlier = "Out of date",
         record_head_done = "Report made: %s",
         record_bar_ready = "Not saved yet.",
         record_bar_done = "The record and the report are saved.",

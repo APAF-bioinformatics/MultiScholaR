@@ -218,3 +218,25 @@ test_that("model_names.tsv is written beside model.hdf5 only when the model file
         }
     }
 })
+
+test_that("after a new model the card says when the earlier record was saved and what to do", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    texts <- integrationRecordTexts()
+    shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = journey$paths,
+        renderFn = intRecRender, withProgressFn = function(message, value, expr, ...) force(expr)), {
+        said <- function() gsub("&#39;", "'", output$record_status$html)
+        session$flushReact()
+        session$setInputs(save = 1)
+        expect_match(said(), "alert-success", fixed = TRUE)
+        model <- bus$integration_model
+        model$retrained <- TRUE
+        bus$integration_model <- model
+        session$flushReact()
+        expect_match(output$card_head$html, "Out of date", fixed = TRUE)
+        expect_match(said(), "belong to an earlier model.", fixed = TRUE)
+        expect_match(said(), sprintf(texts[["record_earlier_save"]], texts[["record_button"]]), fixed = TRUE)
+    })
+})

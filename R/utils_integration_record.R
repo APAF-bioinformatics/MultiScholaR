@@ -381,6 +381,9 @@ integrationRecordTexts <- function() {
         # UX review G1-25. %s: the Results tab's save button, then this tab's.
         record_unsaved = paste("The results of this model are not saved yet. The report would leave them out. Press '%s' on the",
             "Results tab, then '%s' here."),
+        # %s: the time of the save for an earlier model; %s: this tab's button.
+        record_earlier = "The record and the report saved on %s belong to an earlier model.",
+        record_earlier_save = "Press '%s' to make them for the present model.",
         record_working = "Writing the record and the report.",
         # %s: the time; %d: files; %s: the folder.
         record_done = "Saved at %s: %d files in %s.",
