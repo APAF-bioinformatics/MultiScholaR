@@ -151,7 +151,15 @@ run_case <- function() {
     } else {
       step(L("open"), { start(x); reopen_project(x) }); compat_snap(x, L("reopened"))
       if (route == "session") {
-        step(L("load"), load_session(x, L("loaded"))); compat_answer(x, L("load")); compat_snap(x, L("loaded"))
+        step(L("load"), load_session(x, L("loaded"))); compat_answer(x, L("load"))
+        if (grepl("-corr", argument)) { # what the copy's advice says: only the filter again (or skipped), then the analysis, then the copy
+          how <- if (grepl("-corrskip", argument)) "skip" else "apply"
+          step(L("filter again"), { go(x, tabs$norm); correlation(x, how, L("filter"), 0.45); probe(x, L("filter")) }); compat_answer(x, L("filter")); step(L("analysis"), analyse(x, L("filter"))); step(L("copy"), summarise(x, L("filter"), TRUE)); compat_dump(x, L("filter"))
+          figures <- list.files(x$project_root, "^12_.*combined_plots[.]png$", recursive = TRUE, full.names = TRUE)
+          for (f in figures) file.copy(f, file.path(out, paste0(side, "-", gsub("[^A-Za-z0-9_]+", "_", substring(f, nchar(kept) + 2L)), "@1440.png")))
+          stop_app(x); compat_log(side); next
+        }
+        compat_snap(x, L("loaded"))
         compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
         step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
