@@ -37,7 +37,18 @@ aujJourney <- function(omic, name, steps, expected) {
       e2e_set_input_and_idle(d, input("da", "formula_string"), aujF[[if (step == "run1") "f1" else "f2"]], timeout = 240000L)
       e2e_click_da_run(d, omic, timeout = 240000L)
       if (prot) e2e_click_optional_input_id(d, input("da", "acknowledge_qvalue_warning"), timeout = 240000L)
-      e2e_wait_for_step_status(d, omic, da_step, "complete", timeout = 600000L)
+      if (isTRUE(getOption("auj.watch"))) for (i in 1:8) {
+        Sys.sleep(15)
+        tell("watch ", i * 15, " s | step: ", tryCatch(e2e_digest_step_status(e2e_state_digest(d), omic, da_step), error = conditionMessage),
+          " | status text: ", d$get_js(sprintf("(document.getElementById('%s')||{}).innerText||''", input("da", "da_status"))),
+          " | modal: ", d$get_js("Array.from(document.querySelectorAll('.modal-body')).map(function(e){return e.innerText}).join(' / ')"),
+          " | busy: ", d$get_js("String(document.documentElement.classList.contains('shiny-busy'))"),
+          " | box: ", d$get_value(input = input("da", "formula_string")), " | says: ", notes(d))
+        if (i == 4) { tell("pressing Run again"); e2e_click_da_run(d, omic, timeout = 240000L) }
+        if (i == 8) { l <- tryCatch(d$get_logs(), error = function(e) NULL)
+          if (!is.null(l)) message("AUJLOG ", paste(utils::tail(l$message[l$location == "shiny"], 60), collapse = "\nAUJLOG ")) }
+      }
+      e2e_wait_for_step_status(d, omic, da_step, "complete", timeout = 300000L)
       Sys.sleep(5); e2e_wait_for_idle(d, timeout = 600000L)
     } else if (step %in% c("save1", "save2")) {
       tab(d, "design")
