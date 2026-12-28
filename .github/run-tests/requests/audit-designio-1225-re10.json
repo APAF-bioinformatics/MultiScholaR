@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: RUV controls chosen by a first test, and the replay of an older record (made-up data)",
+ "label": "audit-designio-1225-re10",
+ "package_commit": "481686a36622797d8468e8a9df7445fd1ea6099a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/re-first.R",
+   "timeout_minutes": 90
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
