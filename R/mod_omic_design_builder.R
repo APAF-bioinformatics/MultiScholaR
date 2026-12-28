@@ -124,20 +124,56 @@ omicsDesignFormulaHelp <- function() {
 #' The browser's part of a refresh of the builder's dropdowns. A choice the user has just made can still be on its way
 #' to the server when a refresh is sent, so the server cannot say which value to keep: a refresh sends the choices and no
 #' value, and the browser keeps what the box holds now where that is still offered (and empties it where it is not). A
-#' message with a value (a deliberate clear) is applied as sent.
+#' message with a value (a deliberate clear) is applied as sent, except after a press: the clear leaves when the server has
+#' finished the press, so `omicsDesignPressUsed()` names first what the press used, and only that is taken out of the box.
+#' The starting replicate number is drawn again with every change of the samples: one typed since the last Assign stays.
 #' @param ... The builder's UI.
 #' @noRd
 omicsDesignKeepChoices <- function(...) {
     shiny::div(class = "msr-keep-choices", shiny::tags$script(shiny::HTML(
         "if (!window.msrKeepChoices) { window.msrKeepChoices = true;
-        $(document).on('shiny:updateinput', '.msr-keep-choices select', function(event) {
-            var message = event.message;
-            if (!message || message.options === undefined || message.value !== undefined) return;
-            var offered = $('<select>').append(message.options).find('option').map(function() { return this.value; }).get();
+        $(document).on('shiny:updateinput', '.msr-keep-choices select, .msr-keep-choices input[type=text]', function(event) {
+            var message = event.message, used = this.msrUsed;
+            if (!message || (message.value === undefined ? message.options === undefined : !used)) return;
+            if (message.value !== undefined) delete this.msrUsed;
+            if (this.tagName !== 'SELECT') {
+                if (used.indexOf(this.value) < 0) event.preventDefault();
+                return;
+            }
+            var offered = message.options === undefined ? null :
+                $('<select>').append(message.options).find('option').map(function() { return this.value; }).get();
             var kept = [].concat(event.binding.getValue(this) || []).filter(function(value) {
-                return value !== '' && offered.indexOf(value) >= 0; });
+                return value !== '' && (!offered || offered.indexOf(value) >= 0) &&
+                    (message.value === undefined || used.indexOf(value) < 0); });
             message.value = this.multiple ? kept : (kept[0] || '');
+        });
+        var typed = {}, number = '.msr-keep-choices input[id$=replicate_start]';
+        $(document).on('input', number, function() { typed[this.id] = this.value; });
+        $(document).on('click', '.msr-keep-choices [id$=assign_metadata]', function() { typed = {}; });
+        $(document).on('shiny:bound', number, function() {
+            if (typed[this.id] !== undefined && this.value !== typed[this.id]) $(this).val(typed[this.id]).trigger('change');
+        });
+        Shiny.addCustomMessageHandler('msr-press-used', function(message) {
+            var box = document.getElementById(message.id);
+            if (box) box.msrUsed = message.used;
         }); }")), ...)
+}
+
+#' Before a press empties boxes of the builder: what the press used. A choice made since the press then stays
+#' (`omicsDesignKeepChoices()`). Not called for an import, which empties the boxes whatever they hold.
+#' @param used The values by box, a named list (NULL for a box that held nothing).
+#' @noRd
+omicsDesignPressUsed <- function(session, used) {
+    for (inputId in names(used)) {
+        session$sendCustomMessage("msr-press-used", list(id = session$ns(inputId), used = as.list(as.character(used[[inputId]]))))
+    }
+}
+
+#' What the builder's five sample boxes hold, by box.
+#' @noRd
+omicsDesignSampleBoxValues <- function(input) {
+    boxes <- c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples", "samples_to_remove")
+    shiny::isolate(lapply(stats::setNames(boxes, boxes), function(inputId) input[[inputId]]))
 }
 
 #' The builder's tabset (`main_tabs`).
@@ -561,9 +597,6 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 removed_samples = removed_samples, result = result_rv, reset_all_tick = reset_all_tick,
                 renames = renames, snapshots = snapshots, saved_design = saved_design,
                 formula = formula_typed,
-                tech_rep_selection_clear = shiny::reactiveVal(FALSE),
-                selected_runs_clear = shiny::reactiveVal(FALSE),
-                factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
@@ -832,6 +865,8 @@ registerOmicsDesignFormulaSync <- function(session, configList) {
 #' The initial state: the reactive values and the sample inputs, on the data and on each reset.
 #' @noRd
 registerOmicsDesignInitialState <- function(input, session, dataTbl, initialState, state) {
+    resets <- function() if (is.function(state$reset_all_tick)) shiny::isolate(state$reset_all_tick())
+    seen <- resets()
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
@@ -854,6 +889,8 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
                 type = "warning", duration = NULL)
         }
         sortedRuns <- initial$design_matrix$Run
+        if (!identical(resets(), seen)) omicsDesignPressUsed(session, omicsDesignSampleBoxValues(input))
+        seen <<- resets()
         for (inputId in c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples",
             "samples_to_remove")) {
             shiny::updateSelectizeInput(session, inputId, choices = sortedRuns, selected = "")
@@ -1026,7 +1063,7 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
 
 #' The sample selections (the runs not removed, natural-sorted) and the factor and group dropdowns. A box is sent new
 #' choices only when they changed; the browser keeps its selection where it is still offered
-#' (`omicsDesignKeepChoices()`), and only an Assign or an import empties it from here.
+#' (`omicsDesignKeepChoices()`), and only an import empties it from here.
 #' @noRd
 registerOmicsDesignSelectionInputs <- function(input, session, state) {
     sent <- new.env(parent = emptyenv())
@@ -1035,7 +1072,7 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
         sent[[inputId]] <- choices
         update(session, inputId, choices = choices, selected = if (clear) empty)
     }
-    # TRUE once for a flag an Assign or an import raised.
+    # TRUE once for a flag an import raised.
     raised <- function(flag) {
         set <- isTRUE(shiny::isolate(flag()))
         if (set) flag(FALSE)
@@ -1046,28 +1083,24 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
         shiny::req(currentDesignMatrix)
         allRuns <- gtools::mixedsort(currentDesignMatrix$Run)
         availableRuns <- allRuns[!allRuns %in% state$removed_samples()]
-        # KIT-256, KIT-392: a box emptied by a successful Assign; KIT-368: every box, after an import.
-        cleared <- c(if (raised(state$tech_rep_selection_clear)) "tech_rep_samples",
-            if (raised(state$selected_runs_clear)) "selected_runs")
+        # KIT-368: every box, after an import.
         adopted <- raised(state$selections_reset)
         for (inputId in c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples",
             "samples_to_remove")) {
-            refresh(shiny::updateSelectizeInput, inputId, availableRuns, adopted || inputId %in% cleared,
+            refresh(shiny::updateSelectizeInput, inputId, availableRuns, adopted,
                 if (identical(inputId, "sample_to_rename")) "" else character(0))
         }
     })
     shiny::observe({
         currentFactors <- state$factors()
         currentGroups <- state$groups()
-        # KIT-445 item 7: after a successful Assign the three factor boxes show "Select Factor" again.
-        cleared <- raised(state$factor_selects_clear)
         for (inputId in c("factor1_select", "factor2_select", "factor3_select", "contrast_group1",
             "contrast_group2")) {
             factorBox <- startsWith(inputId, "factor")
             # VAL-1253: a group of pooled or QC samples only is not offered for a comparison.
             choices <- c("", if (factorBox) currentFactors else
                 omicsComparableGroups(currentGroups, state$design_matrix(), state$removed_samples()))
-            refresh(shiny::updateSelectInput, inputId, choices, factorBox && cleared, "")
+            refresh(shiny::updateSelectInput, inputId, choices, FALSE)
         }
     })
     invisible(NULL)
@@ -1195,6 +1228,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         adapter$scope(function() {
             shiny::req(input$sample_to_rename, input$new_sample_name)
             applyRename(stats::setNames(input$new_sample_name, input$sample_to_rename))
+            omicsDesignPressUsed(session, list(new_sample_name = input$new_sample_name))
             shiny::updateTextInput(session, "new_sample_name", value = "")
         })
     }))
@@ -1208,10 +1242,19 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
     shiny::observeEvent(input$add_factor, {
         shiny::req(input$new_factor)
         state$factors(appendOmicsDesignFactorName(state$factors(), input$new_factor))
+        omicsDesignPressUsed(session, list(new_factor = input$new_factor))
         shiny::updateTextInput(session, "new_factor", value = "")
     })
+    assignedAt <- -Inf
     shiny::observeEvent(input$assign_metadata, {
-        shiny::req(input$selected_runs, input$factor1_select)
+        if (!shiny::isTruthy(input$selected_runs) || !shiny::isTruthy(input$factor1_select)) {
+            # The second click of a double press finds the boxes the first one emptied: nothing is said then.
+            # DRAFT wording for the owner.
+            if (proc.time()[["elapsed"]] - assignedAt > 1) shiny::showNotification(paste("Nothing was assigned: choose one",
+                "or more samples and a label in Factor 1, then press \"Assign\"."), type = "warning",
+                id = session$ns("assign_nothing_chosen"))
+            return(invisible(NULL))
+        }
         fromNames <- isTRUE(input$replicate_from_names)
         # KIT-337: numbers taken from the names are never guessed; names without them are refused with the reason.
         if (fromNames && is.null(omicsDesignReplicateNumbersFromNames(input$selected_runs))) {
@@ -1228,17 +1271,16 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         }
         updatedDesignMatrix <- adapter$assign_metadata(state$design_matrix(), input$selected_runs,
             input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start, fromNames)
-        # KIT-392: the selection is emptied after a successful Assign (flag for a changed design, direct clear for an
-        # unchanged one, as in KIT-256); a refused Assign returned above and keeps it.
-        if (!identical(updatedDesignMatrix, state$design_matrix())) state$selected_runs_clear(TRUE)
+        # KIT-392, KIT-445 item 7: a successful Assign empties the sample box and the three factor boxes of what it used;
+        # a refused Assign returned above and keeps it.
+        factorBoxes <- c("factor1_select", "factor2_select", "factor3_select")
+        omicsDesignPressUsed(session, lapply(stats::setNames(nm = c("selected_runs", factorBoxes)),
+            function(inputId) input[[inputId]]))
         state$design_matrix(updatedDesignMatrix)
         shiny::updateSelectizeInput(session, "selected_runs", selected = character(0))
-        # KIT-445 item 7: the factor boxes are emptied as the run box is: a flag where the groups change (the observer
-        # that re-sends the boxes runs only then), and a direct clear for an Assign that leaves the groups as they were.
-        assignedGroups <- listOmicsDesignAssignedGroups(updatedDesignMatrix)
-        if (!identical(assignedGroups, state$groups())) state$factor_selects_clear(TRUE)
-        for (inputId in c("factor1_select", "factor2_select", "factor3_select")) shiny::updateSelectInput(session, inputId, selected = "")
-        state$groups(assignedGroups)
+        for (inputId in factorBoxes) shiny::updateSelectInput(session, inputId, selected = "")
+        state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
+        assignedAt <<- proc.time()[["elapsed"]]
         # KIT-337 (VAL-826): a warning only, never a refusal; no number changes.
         if (!fromNames) {
             gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[
@@ -1258,10 +1300,8 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         assignment <- adapter$tech_reps(state$design_matrix(), input$tech_rep_samples,
             input$tech_rep_assignment_mode, input$manual_replicate_number)
         if (isTRUE(assignment$ok)) {
-            # KIT-256 (VAL-249): the selection is emptied after a successful Assign; a refused one keeps it. The
-            # selection observer runs only when the design changed and reads the flag; the direct clear covers an
-            # Assign that left the design as it was.
-            if (!identical(assignment$designMatrix, state$design_matrix())) state$tech_rep_selection_clear(TRUE)
+            # KIT-256 (VAL-249): the selection is emptied after a successful Assign; a refused one keeps it.
+            omicsDesignPressUsed(session, list(tech_rep_samples = input$tech_rep_samples))
             state$design_matrix(assignment$designMatrix)
             shiny::updateSelectizeInput(session, "tech_rep_samples", selected = character(0))
         }
@@ -1283,6 +1323,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         shiny::req(input$samples_to_remove)
         samplesToRemove <- input$samples_to_remove
         state$removed_samples(appendOmicsDesignRemovedSamples(state$removed_samples(), samplesToRemove))
+        omicsDesignPressUsed(session, list(samples_to_remove = samplesToRemove))
         shiny::updateSelectizeInput(session, "samples_to_remove", selected = "")
         shiny::showNotification(paste("Removed", length(samplesToRemove), "sample(s) from analysis."), type = "message")
     })

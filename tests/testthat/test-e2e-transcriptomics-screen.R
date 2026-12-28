@@ -52,6 +52,8 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
       e2e_set_selectize_values(driver, builder("factor1_select"), group, timeout = timeout, multiple = FALSE)
       e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
     }
+    e2e_expect_assigned(driver, builder, lapply(stats::setNames(groups, groups), function(group)
+      e2e_match_available_values(design$sample[design$group == group], available)))
     e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
     e2e_set_selectize_values(driver, builder("contrast_group1"), contrast[[1L]], timeout = timeout, multiple = FALSE)
     e2e_set_selectize_values(driver, builder("contrast_group2"), contrast[[2L]], timeout = timeout, multiple = FALSE)
