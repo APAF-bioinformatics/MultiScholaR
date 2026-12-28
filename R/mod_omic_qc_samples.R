@@ -115,8 +115,12 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     reason <- function() omicQcBusyReason(session, "sample", binding$prefix) %||% omicQcHeadReason(workflow_data, config)
     registerOmicAction(session, "check_samples", reason, "Check Samples", output)
     registerOmicAction(session, "remove_samples", function()
-        reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove.",
-        "Remove Selected Samples", output)
+        reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove." else {
+            # a removal the step would always refuse is said before the press
+            meta <- tryCatch(omicQcHeadMetadata(workflow_data, config), error = function(e) NULL)
+            if (!is.null(meta)) omicsSampleRemovalRefusal(binding$omic_type, meta$design_matrix, meta$slots$sample_id,
+                meta$slots$group_id, input$samples_to_remove)
+        }, "Remove Selected Samples", output)
     shiny::observe({
         chosen <- length(input$samples_to_remove)
         shinyjs::toggleClass(id = "check_samples-slot", class = "omic-main", condition = is.null(shown()))
