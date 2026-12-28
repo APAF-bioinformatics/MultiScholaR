@@ -34,6 +34,8 @@ test_that("a differential run whose results are not saved is not done on its pag
 })
 
 test_that("the load message names the step that is marked: none done after a failed RUV-III computation", {
+    # as users have it: the RUV design panel is on
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     expect_identical(protDaLoadedNextText(TRUE, TRUE, FALSE),
         "Its differential abundance results are shown. Next: open 'Summary and report'.")
     expect_identical(protDaLoadedNextText(FALSE, FALSE, FALSE), "Next: press 'Run differential abundance'.")
@@ -63,6 +65,7 @@ test_that("the load message names the step that is marked: none done after a fai
         r6_state_history = "correlation_filtered", design_matrix = obj@design_matrix,
         config_list = list(globalParameters = list(workflow_type = "DIA_LIMPA")), current_s4_object = obj),
         file.path(source_dir, "filtered_session_data_latest.rds"))
+    # the failed request stays only with the window's own export (a session of another analysis ends it)
     # the third: results that do not match what is loaded are not shown, and the run is the next step
     for (case in c("failed", "matching", "not_matching")) {
         failed <- case == "failed"
@@ -74,6 +77,10 @@ test_that("the load message names the step that is marked: none done after a fai
             tab_status = list(normalization = if (failed) "pending" else "complete",
                 differential_expression = if (failed) "disabled" else "pending"))
         said <- character()
+        if (failed) testthat::local_mocked_bindings(resolveDIAOwnedExport = function(...)
+            readRDS(file.path(source_dir, "filtered_session_data_latest.rds")), .package = "MultiScholaR")
+        if (case == "matching") testthat::local_mocked_bindings(resolveDIAOwnedExport = function(...) NULL,
+            .package = "MultiScholaR")
         shiny::testServer(make_prot_da_load_session_module(shiny::reactiveValues(), workflow_data,
             list(source_dir = source_dir)), {
             session$setInputs(load_filtered_session = 1)

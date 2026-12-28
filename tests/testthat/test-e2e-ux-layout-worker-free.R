@@ -12,6 +12,8 @@ worker_free_driver <- function(case_id) {
       setwd(app_project_dir)
       options(multischolar.test_mode = TRUE, multischolar.workflow_launcher = "process")
       library(MultiScholaR)
+      # the same journeys without the worker, for comparison
+      if (identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1")) return(run_app(test_mode = TRUE))
       application <- MultiScholaR:::WorkflowExecutionApplication$new()
       directory <- tempfile("application-")
       dir.create(directory)
@@ -22,6 +24,65 @@ worker_free_driver <- function(case_id) {
   })
   shinytest2::AppDriver$new(app_dir = app, name = case_id, seed = 20260428L, timeout = 90000L, load_timeout = 180000L,
     width = 1366L, height = 768L, options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
+}
+
+# What the page says now, and a picture of it: printed for the run's log.
+worker_free_capture <- function(driver, label) {
+  said <- driver$get_js(paste0("JSON.stringify({notices: Array.from(document.querySelectorAll('.shiny-notification'))",
+    ".map(function(e){return e.innerText;}), off: Array.from(document.querySelectorAll('button.action-button'))",
+    ".filter(function(b){return b.offsetParent !== null && (b.disabled || b.classList.contains('disabled') ||",
+    " b.classList.contains('msr-pressed'));}).map(function(b){return b.id;}), why: Array.from(document.querySelectorAll(",
+    "'[id$=_why], .omic-status, .omic-next')).filter(function(e){return e.offsetParent !== null && e.innerText.trim();})",
+    ".map(function(e){return e.innerText.trim();})})"))
+  cat("\nUXW", label, as.character(said), "\n")
+  shots <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
+  if (nzchar(shots)) {
+    dir.create(shots, recursive = TRUE, showWarnings = FALSE)
+    driver$get_screenshot(file.path(shots, paste0(gsub("[^A-Za-z0-9]+", "-", label), ".png")))
+  }
+}
+
+# Press a button as a user can: only once it is on. With the worker the application is idle while a step still runs.
+worker_free_press <- function(driver, test_id, label) {
+  worker_free_capture(driver, paste(label, "before"))
+  ready <- sprintf(paste0("(function(){var b=document.querySelector('[data-testid=\"%s\"]') || document.getElementById('%s');",
+    "return !!b && !b.disabled && !b.classList.contains('disabled') && !b.classList.contains('msr-pressed');})()"),
+    test_id, test_id)
+  driver$wait_for_js(ready, timeout = 600000L)
+  driver$run_js(sprintf("(document.querySelector('[data-testid=\"%s\"]') || document.getElementById('%s')).click();",
+    test_id, test_id))
+  Sys.sleep(3)
+  e2e_wait_for_idle(driver, timeout = 600000L)
+}
+
+worker_free_normalise <- function(driver, omic) {
+  prefix <- c(lipidomics = "lipid", proteomics = "prot")[[omic]]
+  tab <- c(lipidomics = "norm", proteomics = "normalization")[[omic]]
+  norm <- function(input) e2e_input_id(omic, "norm", input)
+  e2e_switch_workflow_tab(driver, omic, tab, timeout = 600000L)
+  e2e_wait_for_selector(driver, paste0(prefix, "-tab-", c(lipidomics = "norm", proteomics = "normalization")[[omic]]),
+    timeout = 600000L)
+  if (omic == "lipidomics") {
+    e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 600000L)
+    e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = 600000L)
+  }
+  e2e_choose_ruv_design(driver, omic, "none", timeout = 600000L)
+  worker_free_press(driver, paste0(prefix, "-norm-run"), paste(omic, "normalise"))
+  e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 600000L)
+  worker_free_press(driver, norm("skip_correlation_filter"), paste(omic, "skip correlation"))
+  worker_free_press(driver, paste0(prefix, "-norm-export-session"), paste(omic, "export"))
+  worker_free_capture(driver, paste(omic, "after export"))
+}
+
+worker_free_da <- function(driver, omic) {
+  prefix <- c(lipidomics = "lipid", proteomics = "prot")[[omic]]
+  e2e_switch_workflow_tab(driver, omic, c(lipidomics = "de", proteomics = "differential_expression")[[omic]],
+    timeout = 600000L)
+  e2e_wait_for_selector(driver, paste0(prefix, c(lipidomics = "-tab-de", proteomics = "-tab-da")[[omic]]),
+    timeout = 600000L)
+  worker_free_press(driver, paste0(prefix, "-da-load-session"), paste(omic, "load"))
+  worker_free_press(driver, paste0(prefix, "-da-run"), paste(omic, "run"))
+  worker_free_capture(driver, paste(omic, "after run"))
 }
 
 # the run button is off and marked while its step holds the application
@@ -58,12 +119,14 @@ test_that("proteomics with the worker: the buttons are free after the steps and 
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
     e2e_run_prot_dia_qc(driver, timeout = 600000L)
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
-    e2e_run_prot_normalization_export(driver, timeout = 900000L)
+    worker_free_normalise(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
-    e2e_run_prot_da(driver, timeout = 600000L)
+    worker_free_da(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
     worker_free_expect(driver, "proteomics")
-    expect_true(isTRUE(driver$get_js("window.MultiScholaRPerf107AckState.sent === true")))
+    if (!identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1")) {
+      expect_true(isTRUE(driver$get_js("window.MultiScholaRPerf107AckState.sent === true")))
+    }
   })
 })
 
@@ -89,9 +152,9 @@ test_that("lipidomics with the worker: the buttons are free after the differenti
     e2e_wait_for_step_status(driver, "lipidomics", "design_matrix", "complete", timeout = 180000L)
     e2e_run_lipid_qc_finalize(driver, timeout = 600000L)
     e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 600000L)
-    e2e_run_lipid_normalization_export(driver, timeout = 600000L)
+    worker_free_normalise(driver, "lipidomics")
     e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 600000L)
-    e2e_run_lipid_da(driver, expected_assays = unlist(lane$assays), timeout = 600000L)
+    worker_free_da(driver, "lipidomics")
     e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 600000L)
     worker_free_expect(driver, "lipidomics")
   })
@@ -100,6 +163,7 @@ test_that("lipidomics with the worker: the buttons are free after the differenti
 # The step's figure is on a tab that is no longer open when the worker finishes: it is still confirmed. Without the
 # awaited outputs drawn while hidden, the browser never confirms and every button is held until the wait runs out.
 test_that("proteomics with the worker: a step confirmed although another tab is opened before it finishes", {
+  skip_if(identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1"), "about the worker's confirmation")
   skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["prot_dia"]]

@@ -52,6 +52,8 @@ test_that("an unsaved run is forgotten when a new normalisation removes its resu
 })
 
 test_that("a loaded session of another analysis ends the failed RUV-III request; the window's own export keeps it", {
+    # as users have it: the RUV design panel is on
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     k276Need()
     for (e in parse(testthat::test_path("test-prot-07b-da-handlers-compat.R"))) {
         if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
@@ -87,12 +89,12 @@ test_that("a loaded session of another analysis ends the failed RUV-III request;
                 datapath = archive))
             session$setInputs(load_filtered_session = 1)
             session$flushReact()
-            # asked first where files of the window would be set aside
-            if (!length(grep("^Session of ", said))) session$setInputs(confirm_replace_session = 1)
+            # asked first where the load replaces what the window holds
+            if (!length(grep("^Session of ", said))) session$setInputs(confirm_load_session = 1)
             session$flushReact()
         })
         message <- grep("^Session of ", said, value = TRUE)
-        expect_length(message, 1L)
+        expect_identical(length(message), 1L, info = paste(case, paste(said, collapse = " | ")))
         last <- sub("(?s).*\n\n", "", message[[1L]], perl = TRUE)
         status <- open$workflow$tab_status$differential_expression
         if (case == "own export") {
