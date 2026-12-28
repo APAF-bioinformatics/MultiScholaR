@@ -562,7 +562,9 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
-    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
+    status <- paste(c(omicSummaryCopyStatusText(copied),
+        omicSummaryCopiedAgainText(copied$earlier, projectDirs[[omicType]]$results_summary_dir),
+        workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
         retired), collapse = "\n")
     omicSummaryShowCopyStatus(output, values, status)
     saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
@@ -575,6 +577,16 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         )
     })
     invisible(copied)
+}
+
+#' The line on a repeated copy (DRAFT wording): the files now in the copy and where the earlier one is.
+#' @param earlier The backup folder the earlier copy was moved into, or NULL.
+#' @return NULL without an earlier copy.
+#' @noRd
+omicSummaryCopiedAgainText <- function(earlier, folder) {
+    if (is.null(earlier)) return(NULL)
+    count <- length(list.files(folder, recursive = TRUE))
+    sprintf("Copied again: %d file%s. The earlier copy is kept in %s.", count, if (count == 1L) "" else "s", earlier)
 }
 
 #' Show the copy status and keep it, so that its request for a new report can be taken out once that report is made.

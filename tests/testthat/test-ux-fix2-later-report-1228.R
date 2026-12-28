@@ -135,3 +135,18 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
         expect_identical(list.files(base, recursive = TRUE), character())
     })
 })
+
+# G3-15: a repeated copy says where the earlier one went, with the number of files now there.
+test_that("a repeated copy says that the earlier copy was kept", {
+    base <- withr::local_tempdir()
+    paths <- list(results_summary_dir = file.path(base, "results_summary", "lipidomics"))
+    dir.create(file.path(paths$results_summary_dir, "Study_report"), recursive = TRUE)
+    writeLines("x", file.path(paths$results_summary_dir, "Study_report", "a.tab"))
+    expect_identical(workflowSummaryEarlierCopies(paths, "lipidomics", "uxl"), character())
+    expect_null(omicSummaryCopiedAgainText(NULL, paths$results_summary_dir))
+    backup <- file.path(base, "results_summary", "lipidomics_uxl_backup_20261228_180000")
+    dir.create(backup)
+    expect_identical(workflowSummaryEarlierCopies(paths, "lipidomics", "uxl"), backup)
+    expect_identical(omicSummaryCopiedAgainText(backup, paths$results_summary_dir),
+        paste0("Copied again: 1 file. The earlier copy is kept in ", backup, "."))
+})

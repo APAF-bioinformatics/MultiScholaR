@@ -855,6 +855,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         notMade <- c(workflowSummaryNotDue(workflowData, omicType), if (noComparisons && is.null(contrastsTbl)) "Contrasts Table")
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
+        earlierCopies <- workflowSummaryEarlierCopies(paths, omicType, label)
         failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
             if (!is.null(correlationPlot)) list(correlation_plot = correlationPlot),
             if (length(notMade)) list(not_made = notMade))), finally = {
@@ -908,14 +909,25 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         } else {
             notify("Publication files copied", "message", 5)
         }
-        list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
-            contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL)
+        # G3-15: an earlier copy that this one moved to its backup folder
+        earlier <- setdiff(workflowSummaryEarlierCopies(paths, omicType, label), earlierCopies)
+        c(list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
+            contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL),
+            if (length(earlier)) list(earlier = earlier[[1L]]))
     }, error = function(e) {
         notify(paste("Copy error:", conditionMessage(e)), "error", 10)
         logger::log_error(logger::skip_formatter(paste("Failed to copy files:", conditionMessage(e))))
         list(fallbackWritten = fallbackWritten, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
             designMatrix = NULL, error = conditionMessage(e))
     })
+}
+
+#' The backup folders `copyToResultsSummary` has moved earlier copies of this omic and label into.
+#' @noRd
+workflowSummaryEarlierCopies <- function(paths, omicType, label) {
+    if (is.null(paths$results_summary_dir)) return(character())
+    folders <- list.dirs(dirname(paths$results_summary_dir), recursive = FALSE)
+    folders[startsWith(basename(folders), paste0(omicType, "_", label, "_backup_"))]
 }
 
 #' Which required artifacts `copyToResultsSummary` would find nowhere: not passed to it, not among the tables it reads
