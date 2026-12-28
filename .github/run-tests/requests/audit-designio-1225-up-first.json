@@ -1,5 +1,5 @@
 {
- "requested_by": "first imports of a new project, 20 per side, with the new upload wait. Head = merged 7e3b4ba5 + session repairs c3d5a467, base = merged alone. Fixed before the run: 0 of 20 on the head means the stops came from the test; any stop on the head must be explained from the app-state text. test-e2e-audit-early-press.R uses the former upload step and only notes how far the file was at the press; made-up data",
+ "requested_by": "audit designio: 20 first imports per side with the new upload wait; head = 7e3b4ba5 + c3d5a467, base = 7e3b4ba5. Rule fixed before the run: 0 of 20 on the head = the stops came from the test; any stop there is explained from the app-state text. Made-up data",
  "label": "audit-designio-1225-up-first",
  "package_commit": "579a68e69ee0a0f6a3c358f7410b436a984b4425",
  "base_commit": "84db8d5431cb3535d5d9485378e9a064da509a48",
