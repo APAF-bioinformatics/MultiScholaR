@@ -79,10 +79,10 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
 
 #' `omicStepStates()` from the same facts as the next line, so that both name the same step.
 #' @noRd
-omicFactStates <- function(omic, facts) {
+omicFactStates <- function(omic, facts, tabs = omicPageTabs(omic)) {
     wide <- omic %in% c("lipidomics", "metabolomics", "transcriptomics")
     owes <- isTRUE(facts$ruv_open) || isTRUE(facts$filter_open) || isTRUE(facts$no_samples)
-    omicStepStates(omicPageTabs(omic), facts$tab_status, omicPageOptional(omic), ruv_open = owes,
+    omicStepStates(tabs, facts$tab_status, omicPageOptional(omic), ruv_open = owes,
         no_comparisons = wide && isTRUE(facts$comparisons == 0), outdated = facts$outdated,
         normalised = facts$normalised %||% NA)
 }

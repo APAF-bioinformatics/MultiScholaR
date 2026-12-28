@@ -196,7 +196,7 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     if (identical(open, "setup_import") && isTRUE(pages$setup_import_changed)) {
         facts$outdated <- union(facts$outdated, "setup_import")
     }
-    states <- tryCatch(omicFactStates(omic, facts), error = function(error) NULL)
+    states <- tryCatch(omicFactStates(omic, facts, shell$tabs), error = function(error) NULL)
     next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
         error = function(error) omicNextLineFailed(conditionMessage(error)))
     # a page that says its own state always has a line
