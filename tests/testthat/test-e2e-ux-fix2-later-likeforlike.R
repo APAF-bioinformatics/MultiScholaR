@@ -71,6 +71,9 @@
     e2e_run_prot_da(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
     base <- dirname(dirname(paths$source_dir))
+    # the whole saved table, compressed, to compare column by column outside the test
+    for (f in list.files(paths$da_output_dir, "_long_annot[.]tsv$", full.names = TRUE)) message("UXGD FILE ", basename(f), " ",
+      jsonlite::base64_enc(memCompress(readBin(f, "raw", file.size(f)), "gzip")) |> gsub(pattern = "\n", replacement = ""))
     found <- list.files(base, recursive = TRUE, full.names = TRUE)
     for (f in sort(grep("[.](tsv|tab|csv)$", found, value = TRUE))) message("UXGD DIGEST ", sub(base, "", f, fixed = TRUE),
       " ", length(readLines(f, warn = FALSE)), " ", unname(tools::md5sum(f)))
