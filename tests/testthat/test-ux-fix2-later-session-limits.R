@@ -87,21 +87,29 @@ test_that("limits an .rds holds are put back", {
   }
 })
 
-test_that("an old-style lipidomics .rds names the formula and limits it does not record, and sets none of the record's", {
-  root <- withr::local_tempdir()
-  session_data <- module_ci_lipid_da_session_data()
-  session_data$config_list$deAnalysisParameters$formula_string <- "~ 0 + group"
-  limitsRecord(root, list(0.1, 0.2, "~ 0 + group + batch"))
-  saveRDS(session_data, file.path(root, "lipid_filtered_session_data_latest.rds"))
-  workflow <- module_ci_lipid_da_workflow(session_data$current_s4_object)
-  capture <- module_ci_lipid_da_capture_ui()
-  result <- module_ci_lipid_da_load(list(source_dir = root), workflow, module_ci_lipid_da_data_env(), capture)
-  expect_identical(result$status, "success")
-  line <- grep("does not record the model formula, the FDR threshold", unlist(capture$notifications), fixed = TRUE,
-    value = TRUE)
-  expect_match(line, "The page shows formula ~ 0 + group, FDR threshold 0.05", fixed = TRUE)
-  expect_match(line, "record names formula ~ 0 + group + batch, FDR threshold 0.1", fixed = TRUE)
-  expect_false(any(grepl("batch", unlist(capture$text_updates), fixed = TRUE)))
+for (held in c(FALSE, TRUE)) local({
+  held <- held
+  test_that(sprintf("an old-style lipidomics .rds names the limits it does not record%s, and sets none of the record's",
+      if (held) "" else " and the formula"), {
+    root <- withr::local_tempdir()
+    session_data <- module_ci_lipid_da_session_data()
+    if (!held) session_data$current_s4_object@args$daAnalysisParameters <- NULL
+    session_data$config_list$deAnalysisParameters$formula_string <- "~ 0 + group"
+    limitsRecord(root, list(0.1, 0.2, "~ 0 + group + batch"))
+    saveRDS(session_data, file.path(root, "lipid_filtered_session_data_latest.rds"))
+    workflow <- module_ci_lipid_da_workflow(session_data$current_s4_object)
+    capture <- module_ci_lipid_da_capture_ui()
+    result <- module_ci_lipid_da_load(list(source_dir = root), workflow, module_ci_lipid_da_data_env(), capture)
+    expect_identical(result$status, "success", info = result$message)
+    line <- grep("of a differential analysis", unlist(capture$notifications), fixed = TRUE, value = TRUE)
+    expect_match(line, paste0("does not record ", if (held) "" else "the model formula, ", "the FDR threshold"),
+      fixed = TRUE)
+    expect_match(line, paste0("The page shows ", if (held) "" else "formula ~ 0 + group, ", "FDR threshold 0.05"),
+      fixed = TRUE)
+    expect_match(line, paste0("record names ", if (held) "" else "formula ~ 0 + group + batch, ", "FDR threshold 0.1"),
+      fixed = TRUE)
+    expect_false(any(grepl("batch", unlist(capture$text_updates), fixed = TRUE)))
+  })
 })
 
 test_that("a session archive saved before a differential analysis says that it records no limits", {
@@ -203,9 +211,13 @@ for (kind in c("lipid", "metab")) local({
       file.path(root, "analysis_record.json"), auto_unbox = TRUE, digits = NA)
     workflow <- omics("workflow")(session_data$current_s4_object)
     capture <- omics("capture_ui")()
+    # the helper's session is a name only: the number boxes are recorded as the select boxes are
+    numbers <- new.env()
+    testthat::local_mocked_bindings(updateNumericInput = function(session, inputId, label = NULL, value = NULL, ...)
+      assign(inputId, value, envir = numbers), .package = "shiny")
     result <- omics("load")(list(source_dir = root), workflow, omics("data_env")(), capture)
-    expect_identical(result$status, "success")
-    list(method = methodSelected(capture), said = unlist(capture$notifications))
+    expect_identical(result$status, "success", info = result$message)
+    list(method = methodSelected(capture), said = unlist(capture$notifications), numbers = as.list(numbers))
   }
   held <- list(q_value_threshold = 0.1, log_fold_change_cutoff = 0.2)
 
@@ -224,6 +236,8 @@ for (kind in c("lipid", "metab")) local({
   test_that(sprintf("a %s .rds that records the method puts it back without a line", kind), {
     seen <- load(c(held, list(significance_method = "storey")))
     expect_identical(seen$method, "storey")
+    expect_identical(seen$numbers[c("da_q_val_thresh", "treat_lfc_cutoff")], list(da_q_val_thresh = 0.1,
+      treat_lfc_cutoff = 0.2))
     expect_false(any(grepl("significance is decided", seen$said, fixed = TRUE)))
   })
 })
