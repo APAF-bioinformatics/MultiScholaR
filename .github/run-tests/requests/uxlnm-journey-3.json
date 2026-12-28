@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and screens; synthetic data",
+  "label": "uxlnm-journey-3",
+  "package_commit": "8bfbbfe3dcdd73a3b31dbe955f9ae9f8b21f7542",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-hash.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
