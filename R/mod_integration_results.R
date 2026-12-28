@@ -31,6 +31,8 @@ mod_integration_results_ui <- function(id) {
         shiny::h3(texts[["results_heading"]]),
         shiny::p(texts[["results_intro"]]),
         testid(shiny::uiOutput(ns("results_status"), role = "status"), "integration-results-status"),
+        testid(shiny::uiOutput(ns("summary_intro")), "integration-results-summary-intro"),
+        testid(shiny::tableOutput(ns("summary_table")), "integration-results-summary-table"),
         # KIT-152: the Results settings, built from their parameter table.
         shiny::h4(texts[["results_settings_heading"]]),
         testid(shiny::div(integrationModelSettingsUi(ns, integrationResultsParameterSpec(), texts, exclude = character(),
@@ -187,6 +189,16 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
                 if (!is.null(value$settings_note)) shiny::div(class = "alert alert-info", value$settings_note))
         })
+        output$summary_intro <- shiny::renderUI({
+            value <- results()
+            shiny::req(usable(value))
+            shiny::tagList(shiny::h4(texts[["summary_heading"]]), shiny::p(texts[["summary_intro"]]))
+        })
+        output$summary_table <- shiny::renderTable({
+            value <- results()
+            shiny::req(usable(value))
+            integrationResultsSummaryTable(value, texts)
+        }, rownames = FALSE)
         output$advisories <- shiny::renderUI({
             value <- results()
             if (!usable(value) || (!length(value$advisories) && !length(value$notes))) return(NULL)

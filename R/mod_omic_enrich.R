@@ -315,12 +315,13 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shiny::div(role = "figure", `aria-labelledby` = ns("gprofiler_plot_about"),
+                shiny::div(
                   shiny::span(class = "sr-only", shiny::textOutput(ns("gprofiler_plot_about"), inline = TRUE)),
                 shinyjqui::jqui_resizable(
-                  plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%")
-                )
-                ),
+                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
+                    `aria-describedby` = ns("gprofiler_plot_about"),
+                    plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%"))
+                )),
                 shiny::helpText(paste("Each dot is a term; larger dots are larger terms. BP: biological process, MF: molecular",
                   "function, CC: cellular component, REAC: Reactome. Terms above the dashed line pass your cutoff. Hover over",
                   "a dot for its name.")),
@@ -389,12 +390,13 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shiny::div(role = "figure", `aria-labelledby` = ns("clusterprofiler_plot_about"),
+                shiny::div(
                   shiny::span(class = "sr-only", shiny::textOutput(ns("clusterprofiler_plot_about"), inline = TRUE)),
                 shinyjqui::jqui_resizable(
-                  plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%")
-                )
-                ),
+                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
+                    `aria-describedby` = ns("clusterprofiler_plot_about"),
+                    plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%"))
+                )),
                 shiny::helpText(paste("Each dot is a Gene Ontology term; larger dots hold more of your listed proteins; the colour",
                   "shows the same value as the height. Terms above the dashed line pass your cutoff. Hover over a dot for its",
                   "name.")),

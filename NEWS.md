@@ -14,6 +14,8 @@
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
 * DRAFT WORDING FOR THE OWNER. Installed application: Help > About gives the version, build date, licence, project folder, log folder, how the steps run and how to cite, then the technical details, with a Copy button; Help > How to cite gives the package's own citation.
 * DRAFT WORDING FOR THE OWNER. Installed application: a new "Open results folder" action (File menu; a button for the header and the Summary page) opens the present project's folder. It takes the path from the analysis engine, never from the page, and is not shown outside the installed application.
+* Enrichment and co-regulation: the interactive figures have a name for screen readers, which says that the values are in the table below.
+* Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
 * Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
 * Integration, Record: new buttons "Download the report" and "Copy the methods text".
 * Integration, Model: while a model trains on the worker, Train is off and there is a button "Cancel training".

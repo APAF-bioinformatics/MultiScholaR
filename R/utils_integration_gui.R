@@ -423,6 +423,11 @@ integrationGuiTexts <- function() {
         run_working = "Training the model. This can take several minutes.",
         # UX review G4-18 (DRAFT, the owner sets the final wording).
         cancel_button = "Cancel training",
+        # Summary of the factors on the Results tab (DRAFT, the owner sets the final wording). %s: the data set.
+        summary_heading = "Summary of the factors",
+        summary_intro = paste("For each factor: the percentage of its values' variation that lies between the groups, with the",
+            "adjusted p-value of that difference, and the percentage of each data set's variance that the factor explains."),
+        col_view_share = "Explained in %s (%%)",
         run_cancelled = "Training was cancelled. Nothing from that training was kept.",
         # %s: the reason.
         run_refused = "The model was not trained. %s",
