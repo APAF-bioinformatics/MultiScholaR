@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics enrichment: the line about a saved comparison that was not analysed yet now names the button and page as they are called ("Run differential abundance", "Differential abundance").
 * DRAFT WORDING FOR THE OWNER. A differential analysis whose results could not be saved on disk is no longer shown as done on its page: the page says the results are not saved and what to do next.
 * DRAFT WORDING FOR THE OWNER. Proteomics: the message after Load Filtered Session names the same next step as the step list, also when a RUV-III computation had failed.
 * In a narrow window, a warning about an unwanted factor beside the Run button no longer covers the settings: the button bar scrolls away with the page.
