@@ -692,6 +692,7 @@ const S = {};
 
 // j: one full journey, import to report; then closed, reopened, the exported session loaded, analysed again and reported.
 S.j = async () => {
+  for (const p of Object.values(DATA)) fs.copyFileSync(p, path.join(L.OUT, `input-${path.basename(p)}`));
   await upTo('norm');
   for (const t of ['qc', 'norm']) check(`tab ${t} open`, await stepDone(t));
   okPress('export session', await exportSession('route'));
