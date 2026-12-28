@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: held report, audit repair",
+  "label": "uxlr-mark-red-00e978f9",
+  "package_commit": "00e978f949345b2b6b1bd9aac257d6d1a5969044",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
