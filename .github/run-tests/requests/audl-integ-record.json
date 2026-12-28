@@ -1,0 +1,30 @@
+{
+  "requested_by": "Audit of the later enrichment and integration fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-integ-record",
+  "package_commit": "4c07e2909a77486baed81ec6f0b7b86d4c19cc97",
+  "tests": [],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 60,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/zz-integ/record.R",
+      "args": [
+        "inproc"
+      ],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+        "NOT_CRAN": "true"
+      },
+      "out": "zz-out",
+      "timeout_minutes": 110
+    }
+  ]
+}
