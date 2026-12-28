@@ -329,8 +329,8 @@ omicNextStepTexts <- function() {
         session_summary.done = say(paste("Finished. Your results are in {folder}. To combine this analysis with another",
             "omic, open Integration.")),
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
-        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
-            "the analysis settings.")),
+        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you press",
+            "Save Workflow Arguments.")),
         session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
         integration_import.not_ready = say(paste("Next: finish at least two omics and press Save Workflow Arguments on",

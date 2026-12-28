@@ -271,7 +271,7 @@ test_that("differential analysis, enrichment and summary say the design table's 
     expect_identical(line("done", variant = "nothing_tested"),
         "Next: lower the fold change cutoffs and press Run enrichment, or open Summary and report.")
     expect_identical(pfNext("transcriptomics", NULL, "session_summary", "ready", ruviii_needed = TRUE),
-        paste("Next: press Run RUVIII Export. The integration file needs it before you save the analysis settings."))
+        paste("Next: press Run RUVIII Export. The integration file needs it before you press Save Workflow Arguments."))
 })
 
 test_that("integration says the design table's sentences", {
