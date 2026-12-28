@@ -923,6 +923,18 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         path <- local_data[[paste0(slot, "_file")]]
         is.null(path) || identical(omicImportFileSignature(path), local_data[[paste0(slot, "_signature")]])
     }
+    # The page empties a file input whose upload failed: the file chosen before must not stay as this slot's file.
+    drop_file <- function(slot) {
+        if (is.null(local_data[[paste0(slot, "_file")]])) return()
+        if (identical(slot, "assay1")) {
+            clear_first()
+        } else {
+            for (name in c("assay2_file", "assay2_data", "assay2_import_result", "assay2_error")) local_data[[name]] <- NULL
+        }
+        local_data[[paste0(slot, "_shown")]] <- NULL
+        local_data$choice <- shiny::isolate(local_data$choice) + 1L
+        output[[paste0(slot, "_path")]] <- shiny::renderText("No file chosen yet")
+    }
     remove_second <- function() {
         for (name in c("assay2_file", "assay2_shown", "assay2_data", "assay2_import_result", "assay2_error")) {
             local_data[[name]] <- NULL
@@ -980,8 +992,9 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             shiny::observeEvent(input[[paste0(slot, "_file_std")]], {
                 chosen <- input[[paste0(slot, "_file_std")]]
                 path <- omicImportStandardFilePath(chosen)
-                if (!is.null(path)) select_file(slot, path, as.character(chosen$name[1] %||% basename(path)))
-            })
+                if (!is.null(path)) return(select_file(slot, path, as.character(chosen$name[1] %||% basename(path))))
+                drop_file(slot)
+            }, ignoreNULL = FALSE, ignoreInit = TRUE)
         })
     }
 
