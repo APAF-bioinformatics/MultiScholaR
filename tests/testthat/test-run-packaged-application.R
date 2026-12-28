@@ -183,7 +183,7 @@ test_that("without MSR_BUNDLE a systemd unit's arguments are exactly as before",
 test_that("inside the bundle a systemd unit also gets the bundle's environment, where set, before the command", {
     bundle <- c(MSR_BUNDLE = "/opt/msr", RHOME = "/opt/msr/R", LD_LIBRARY_PATH = "/opt/msr/syslib",
         R_LIBS_USER = "/opt/msr/R/no-user-library", R_LIBS_SITE = "/opt/msr/R/no-site-library",
-        RETICULATE_PYTHON = "/opt/msr/python/bin/python3", PYTHONNOUSERSITE = "1", RSTUDIO_PANDOC = "/opt/msr/pandoc",
+        RETICULATE_PYTHON = "/opt/msr/python/bin/python3", PYTHONNOUSERSITE = "1", RSTUDIO_PANDOC = "/opt/msr/pandoc", MSR_RUN_FOLDER = "/home/u/.local/state/multischolar/run/1",
         PATH = "/usr/bin:/bin", LANG = "C.UTF-8", LC_CTYPE = "C.UTF-8", LC_ALL = NA,
         FONTCONFIG_FILE = "/home/u/.cache/multischolar/fonts.conf")
     root <- withr::local_tempdir()
@@ -192,7 +192,8 @@ test_that("inside the bundle a systemd unit also gets the bundle's environment, 
     added <- c("--setenv=RHOME=/opt/msr/R", "--setenv=LD_LIBRARY_PATH=/opt/msr/syslib",
         "--setenv=R_LIBS_USER=/opt/msr/R/no-user-library", "--setenv=R_LIBS_SITE=/opt/msr/R/no-site-library",
         "--setenv=RETICULATE_PYTHON=/opt/msr/python/bin/python3", "--setenv=PYTHONNOUSERSITE=1",
-        "--setenv=RSTUDIO_PANDOC=/opt/msr/pandoc", "--setenv=MSR_BUNDLE=/opt/msr", "--setenv=PATH=/usr/bin:/bin",
+        "--setenv=RSTUDIO_PANDOC=/opt/msr/pandoc", "--setenv=MSR_BUNDLE=/opt/msr", "--setenv=MSR_RUN_FOLDER=/home/u/.local/state/multischolar/run/1",
+        "--setenv=PATH=/usr/bin:/bin",
         "--setenv=LANG=C.UTF-8", "--setenv=LC_CTYPE=C.UTF-8",
         "--setenv=FONTCONFIG_FILE=/home/u/.cache/multischolar/fonts.conf")
     # The same vector with the bundle's values inserted just before the command (the bundled R/bin/Rscript).
