@@ -911,6 +911,7 @@ diaDaStatusText <- function(contrasts) paste("[OK] Analysis Complete\n",
 completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
+    omicResultsChanged(workflow)
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"

@@ -135,7 +135,7 @@ buildProtImportTmtPlexUi <- function(plexes, batchAliased = FALSE) {
     if (isTRUE(batchAliased)) shiny::tags$p(shiny::tags$strong(paste("In your saved design the groups and the batches",
       "cannot be separated (for example, each group is in its own plex), so a difference between groups could be a",
       "plex difference and the batch cannot be part of the model."))),
-    paste("Check them in Design Matrix, Assign Metadata. The batch is part of the default model when it can be",
+    paste("Check them in Design, Assign Metadata. The batch is part of the default model when it can be",
       "separated from your groups. To leave it out, select all samples there, empty the box 'Batch, plate or plex' and",
       "press 'Assign batch'."))
 }
@@ -218,7 +218,7 @@ buildProtImportUnusedPlexUi <- function(unused) {
       x$file, length(x$f_numbers), paste(x$f_numbers, collapse = ", "), why))
   })
   shiny::tags$div(class = "alert alert-warning", lines, shiny::tags$p(paste("If your samples were measured in separate",
-    "TMT plexes, enter the plex as the batch in Design Matrix, Assign Metadata.")))
+    "TMT plexes, enter the plex as the batch in Design, Assign Metadata.")))
 }
 
 #' The format card: judged by what the format's reader needs from the column names, not by a score.

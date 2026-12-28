@@ -266,7 +266,8 @@ test_that("G3-31 and G4-06: the folder message stands under the box and goes whe
     session$flushReact()
     expect_match(seen$modals, "Experiment Setup", fixed = TRUE)
     expect_match(seen$modals, 'value="first"', fixed = TRUE)
-    expect_match(seen$modals, "Use the folder of an earlier project", fixed = TRUE)
+    # The window for a new project does not ask for an earlier one's folder a second time.
+    expect_no_match(seen$modals, "browse_earlier_typed", fixed = TRUE)
   }))
 })
 

@@ -640,7 +640,7 @@ test_that("lipid norm support helpers preserve output registration and composite
 test_that("lipid norm workflow helpers preserve normalization, export, reset, and correlation paths", {
   testthat::skip("quarantined: Q-96 (KIT-105 W4) it drives the lipid norm helper functions W4 deleted with mod_lipid_norm_{ui,runtime,observer,support,workflow}_helpers.R; the tab is the shared frame mod_omic_norm.R and panel library mod_omic_norm_panels.R over the W2 core, covered by test-omic-norm-module.R (a) to (c), MCI-021, test-omics-norm-core.R and the lipid_canonical norm steps; blocks 1-3 stay live")
   skipIfMissingMultiScholaRBindings(
-    "handleLipidNormRunNormalisation",
+    "handleLipidNormRunNormalization",
     "handleLipidNormExportSession",
     "handleLipidNormSkipCorrelationFilter",
     "handleLipidNormResetNormalisation",
@@ -648,7 +648,7 @@ test_that("lipid norm workflow helpers preserve normalization, export, reset, an
   )
   skip_if_not_installed("ggplot2")
 
-  run_normalization <- getMultiScholaRBinding("handleLipidNormRunNormalisation")
+  run_normalization <- getMultiScholaRBinding("handleLipidNormRunNormalization")
   export_session <- getMultiScholaRBinding("handleLipidNormExportSession")
   skip_correlation <- getMultiScholaRBinding("handleLipidNormSkipCorrelationFilter")
   reset_normalization <- getMultiScholaRBinding("handleLipidNormResetNormalisation")

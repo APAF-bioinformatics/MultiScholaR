@@ -1,0 +1,64 @@
+# "Out of date": what was made from a result is out of date when that result is no longer the present one.
+library(testthat)
+
+local({
+    for (file in c("helper-ux-fix2-record-line.R")) {
+        for (e in parse(testthat::test_path(file))) {
+            if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, parent.frame(2L))
+        }
+    }
+})
+
+test_that("an optional step that is out of date holds back nothing", {
+    facts <- list(tab_status = as.list(c(setup_import = "complete", design_matrix = "complete",
+        quality_control = "complete", normalization = "complete", differential_expression = "complete",
+        enrichment_analysis = "complete", session_summary = "pending")), ruv = FALSE, ruv_failed = FALSE,
+        ruv_open = FALSE, filter_open = FALSE, normalised = TRUE, no_samples = FALSE, comparisons = 1L,
+        outdated = "enrichment_analysis")
+    states <- omicFactStates("proteomics", facts)
+    expect_identical(states$state[states$key == "session_summary"], "now")
+    expect_identical(states$state[states$key == "enrichment_analysis"], "outdated")
+    line <- omicNextStep("proteomics", "DIA", c(facts, list(page = "session_summary", state = "ready",
+        button = "Save Workflow Arguments")))
+    expect_identical(line$text,
+        "Next, step 1 of 3: press Save Workflow Arguments. Enrichment is out of date; it is optional.")
+})
+
+test_that("a finished report on a replaced result is out of date, and its page does not say finished", {
+    facts <- list(tab_status = as.list(c(setup_import = "complete", design_matrix = "complete",
+        quality_control = "complete", normalization = "complete", differential_analysis = "complete",
+        session_summary = "complete")), ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE,
+        normalised = TRUE, no_samples = FALSE, comparisons = 1L, outdated = "session_summary")
+    states <- omicFactStates("lipidomics", facts)
+    expect_identical(states$word[states$key == "session_summary"], "Out of date")
+    line <- omicNextStep("lipidomics", NULL, c(facts, list(page = "session_summary", state = "done")))
+    expect_identical(line$text, "Next: the report holds earlier results. Save, collect and generate it again.")
+})
+
+test_that("each thing made is out of date after each later change to what it was made from", {
+    changes <- list(
+        "a new differential run" = function(project) {
+            project$workflow$config_list$deAnalysisParameters$da_q_val_thresh <- 0.1
+            lineRun(project, lineSettings(ruv = FALSE, correlation = TRUE))
+        },
+        "a new normalisation" = function(project) lineRun(project, lineSettings(ruv = TRUE, k = 1L)),
+        "no correlation filter" = function(project) lineRun(project, lineSettings(ruv = FALSE, correlation = FALSE)),
+        "a Reset" = function(project) lineReset(project),
+        "a changed design" = function(project) {
+            project$workflow$contrasts_tbl <- project$workflow$contrasts_tbl[0L, , drop = FALSE]
+        })
+    for (omic in c("lipidomics", "metabolomics")) {
+        for (change in names(changes)) {
+            project <- lineProject(omic)
+            lineRun(project, lineSettings(ruv = FALSE))
+            workflow <- project$workflow
+            workflow$state_manager <- project$owner
+            for (what in c("report", "copy", "session_export")) noteOmicMade(workflow, what)
+            expect_false(any(c("report", "copy", "session_export") %in% shiny::isolate(omicOutdated(workflow))),
+                info = paste(omic, change, "before"))
+            changes[[change]](project)
+            expect_true(all(c("report", "copy", "session_export") %in% shiny::isolate(omicOutdated(workflow))),
+                info = paste(omic, change))
+        }
+    }
+})
