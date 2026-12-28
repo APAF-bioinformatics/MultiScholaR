@@ -1,0 +1,26 @@
+{
+ "requested_by": "test corrections lane: designio-h dia, tmt, lfq after the sentence fix",
+ "label": "testcorr B: report sentence with factors in the model",
+ "package_commit": "e821f9ac7a7c23e8c592b155aa8ade0cad8965db",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-h-dia.R",
+  "test-e2e-ux-fix2-designio-h-tmt.R",
+  "test-e2e-ux-fix2-designio-h-lfq.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
