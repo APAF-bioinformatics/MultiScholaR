@@ -178,7 +178,7 @@ uxuSources <- function() {
 
 uxuUnlinks <- function(expression) {
   if (!is.call(expression) && !is.pairlist(expression)) return(list())
-  here <- if (is.call(expression) && identical(expression[[1L]], quote(unlink))) list(expression) else list()
+  here <- if (is.call(expression) && (identical(expression[[1L]], quote(unlink)) || identical(expression[[1L]], quote(unlinkFn)))) list(expression) else list()
   parts <- as.list(expression)
   # a missing argument (x[, 1]) cannot be passed on
   parts <- parts[!vapply(seq_along(parts), function(i) identical(parts[[i]], quote(expr = )), NA)]
