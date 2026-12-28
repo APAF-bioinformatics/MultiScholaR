@@ -172,3 +172,60 @@ test_that("AUW4 what a session archive records of the later steps", {
   reopen("after the Summary's Save or Copy")
   succeed()
 })
+
+test_that("AUW5 limits and the significance method after a load", {
+  cases <- list(
+    "limits held, no method named, page on Storey from an earlier load" = list(args = list(q_value_threshold = 0.1, log_fold_change_cutoff = 0.2), filled = TRUE),
+    "limits held, no method named, page on Storey by hand" = list(args = list(q_value_threshold = 0.1, log_fold_change_cutoff = 0.2), filled = FALSE),
+    "limits held, Storey named, page on BH" = list(args = list(q_value_threshold = 0.1, log_fold_change_cutoff = 0.2, significance_method = "storey"), filled = FALSE, page = "bh"),
+    "only the FDR threshold held" = list(args = list(q_value_threshold = 0.1), filled = TRUE),
+    "nothing held, page filled by an earlier load" = list(args = NULL, filled = TRUE),
+    "nothing held, page set by hand" = list(args = NULL, filled = FALSE))
+  for (label in names(cases)) {
+    case <- cases[[label]]
+    module_ci_prot_da_with_globals(code = {
+      paths <- module_ci_prot_da_paths()
+      payload <- module_ci_prot_da_session_payload()
+      if (length(case$args)) payload$current_s4_object@args$daAnalysisUI <- case$args
+      module_ci_prot_da_write_session(paths$source_dir, payload)
+      da_data <- shiny::reactiveValues(current_s4_object = NULL, contrasts_available = NULL, formula_from_s4 = NULL,
+        session_filled = if (case$filled) list(da_q_val_thresh = 0.01, treat_lfc_cutoff = 1, da_significance_method = "storey"))
+      workflow_data <- module_ci_prot_da_workflow(payload$current_s4_object)
+      captured <- module_ci_prot_da_shiny_mocks()
+      set <- list(); reset <- character()
+      testthat::local_mocked_bindings(updateNumericInput = function(session, inputId, label = NULL, value = NULL, ...) set[[inputId]] <<- value,
+        updateSelectInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) if (!is.null(selected)) set[[inputId]] <<- selected, .package = "shiny")
+      testthat::local_mocked_bindings(reset = function(id, ...) reset <<- c(reset, id), .package = "shinyjs")
+      shiny::testServer(module_ci_prot_da_load_module(da_data, workflow_data, paths), {
+        session$setInputs(da_q_val_thresh = 0.01, treat_lfc_cutoff = 1, da_significance_method = if (is.null(case$page)) "storey" else case$page)
+        session$setInputs(load_filtered_session = 1)
+        session$flushReact()
+        message("AUW5 ", label, " | set: ", paste(names(set), unlist(set), sep = "=", collapse = ", "), " | put back: ", paste(reset, collapse = ","),
+          " | said: ", paste(grep("FDR|method|Storey", vapply(captured$notifications, function(n) paste(c(n$message, n$ui), collapse = " "), ""), value = TRUE), collapse = " // "))
+      })
+    })
+  }
+  succeed()
+})
+
+test_that("AUW6 an .rds of the project beside a changed design", {
+  for (design in c("same design file", "changed design file")) module_ci_prot_da_with_globals(code = {
+    paths <- module_ci_prot_da_paths()
+    payload <- module_ci_prot_da_session_payload()
+    module_ci_prot_da_write_session(paths$source_dir, payload)
+    table <- as.data.frame(payload$design_matrix)
+    if (design == "changed design file") table$group <- rev(table$group)
+    utils::write.table(table, file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    saveRDS(auwFasta, file.path(paths$source_dir, "aa_seq_tbl_final.RDS"))
+    da_data <- shiny::reactiveValues(current_s4_object = NULL, contrasts_available = NULL, formula_from_s4 = NULL)
+    workflow_data <- module_ci_prot_da_workflow(payload$current_s4_object)
+    shiny::isolate(workflow_data$aa_seq_tbl_final <- auwFasta)
+    captured <- module_ci_prot_da_shiny_mocks()
+    shiny::testServer(module_ci_prot_da_load_module(da_data, workflow_data, paths), {
+      session$setInputs(load_filtered_session = 1); session$flushReact()
+      message("AUW6 ", design, " | loaded ", !is.null(da_data$current_s4_object), " | FASTA table ", auwShow(workflow_data$aa_seq_tbl_final), " | said: ",
+        paste(vapply(captured$notifications, function(n) paste(c(n$message, n$ui), collapse = " "), ""), collapse = " // "))
+    })
+  })
+  succeed()
+})
