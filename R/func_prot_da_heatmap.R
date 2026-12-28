@@ -330,7 +330,8 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
         show_row_names = show_gene_names,
         row_labels = row_labels,
         show_column_names = TRUE,
-        column_title = paste("Top", nrow(expr_matrix), "DA Proteins:", selected_contrast),
+        column_title = paste("Top", nrow(expr_matrix), "DA Proteins:", daComparisonTitle(selected_contrast, product$contrast_expression %||%
+          daComparisonExpression(top_proteins, sub("=.*$", "", selected_contrast)))),
         row_title = "Proteins",
         top_annotation = ComplexHeatmap::HeatmapAnnotation(
           Group = col_groups,

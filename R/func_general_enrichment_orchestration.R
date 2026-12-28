@@ -538,11 +538,13 @@ processEnrichments <- function(da_results,
     plot_results <- purrr::map(names(results), function(contrast) {
       list(
         up = if(!is.null(results[[contrast]]$up)) {
-          generate_enrichment_plots(results[[contrast]]$up, contrast, "up", pathway_dir)
+          generate_enrichment_plots(results[[contrast]]$up, contrast, "up", pathway_dir,
+            daComparisonExpression(enrichment_results@contrasts, contrast))
         } else NULL,
 
         down = if(!is.null(results[[contrast]]$down)) {
-          generate_enrichment_plots(results[[contrast]]$down, contrast, "down", pathway_dir)
+          generate_enrichment_plots(results[[contrast]]$down, contrast, "down", pathway_dir,
+            daComparisonExpression(enrichment_results@contrasts, contrast))
         } else NULL
       )
     }) |>

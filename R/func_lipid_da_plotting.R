@@ -275,7 +275,8 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 transform.counts = "none",
                 anno = clean_anno,
                 status.cols = c("#1052bd", "silver", "#cc212f"),
-                main = paste("Interactive Volcano Plot:", selected_contrast)
+                main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_data[["friendly_name"]][1L] %||% selected_contrast,
+                    contrast_data[["comparison"]][1L]))
             )
 
             # CRITICAL: Inject CSS fix to re-unify the split DataTables layout
@@ -601,7 +602,8 @@ generateLipidDAHeatmap <- function(
                 show_row_names = show_lipid_names,
                 row_labels = row_labels,
                 show_column_names = TRUE,
-                column_title = paste("Top", nrow(expr_matrix), "DE Lipids:", selected_contrast),
+                column_title = paste("Top", nrow(expr_matrix), "DE Lipids:", daComparisonTitle(selected_contrast,
+                    daComparisonExpression(contrast_data, selected_contrast))),
                 row_title = "Lipids",
                 top_annotation = ComplexHeatmap::HeatmapAnnotation(
                     Group = col_groups,
@@ -727,7 +729,8 @@ generateLipidDAVolcanoStatic <- function(
             name = "Significance"
         ) +
         ggplot2::labs(
-            title = paste("Volcano Plot:", selected_contrast),
+            title = paste("Volcano Plot:", daComparisonTitle(plot_data[["friendly_name"]][1L] %||% selected_contrast,
+                plot_data[["comparison"]][1L])),
             x = "Log2 Fold Change",
             y = if ("raw_pvalue" %in% names(plot_data)) "-log10(p-value)" else
                 paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")

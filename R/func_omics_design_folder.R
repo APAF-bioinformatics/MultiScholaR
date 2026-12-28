@@ -109,6 +109,20 @@ noteOmicsDesignOtherFolderData <- function(importPath, sourceDir, notify = shiny
     notify(sprintf(paste("The folder you imported holds a saved data table as well as a design, and it is not this",
         "project's own folder. The data in this project are now the data of that folder: %s"), importPath),
         type = "warning", duration = NULL, id = "design_folder_data")
+    held <- shiny::getDefaultReactiveDomain()$userData
+    if (is.environment(held)) held$design_folder_notice <- TRUE
+    invisible(NULL)
+}
+
+#' Take down the notice of `noteOmicsDesignOtherFolderData`, if this session raised it: a loaded session has replaced
+#' the data of that folder. Call it only once a load has succeeded.
+#' @noRd
+dropOmicsOtherFolderNotice <- function() {
+    held <- shiny::getDefaultReactiveDomain()$userData
+    if (is.environment(held) && isTRUE(held$design_folder_notice)) {
+        shiny::removeNotification("design_folder_data")
+        held$design_folder_notice <- FALSE
+    }
     invisible(NULL)
 }
 

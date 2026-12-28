@@ -32,7 +32,10 @@ generateProtDAVolcanoStatic <- function(
   fdr_column <- fdr_column %||% daSignificanceColumn(daResultsSignificanceMethod(da_results_list))
   prior_plot <- ggplot2::get_last_plot()
   on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
+  expression <- NULL
   if (isDIAResultManifest(da_results_list)) {
+    # The saved product has no group columns: the title's direction is read from the results' contrasts.
+    expression <- daComparisonExpression(da_results_list$contrasts, selected_contrast)
     # KIT-016: the display columns are a saved product of the contrast's result table, rebuilt here on demand.
     da_results_list <- list(da_proteins_long = generateDIAReferenceVolcanoProduct(da_results_list, selected_contrast)$data)
   }
@@ -105,7 +108,7 @@ generateProtDAVolcanoStatic <- function(
 
   renderProtDAVolcanoData(plot_data, comparison_to_search, da_q_val_thresh,
     lfc_threshold, show_labels, n_labels, fdr_column, threshold_height = threshold_height,
-    y_label = if (has_raw_p) "-Log10 p-value" else NULL)
+    y_label = if (has_raw_p) "-Log10 p-value" else NULL, expression = expression)
 }
 
 #' Render prepared volcano rows without retaining the source DA result.
@@ -113,11 +116,12 @@ generateProtDAVolcanoStatic <- function(
 #' @param comparison_to_search Contrast label.
 #' @param da_q_val_thresh,lfc_threshold Existing significance cutoffs.
 #' @param show_labels,n_labels Existing label settings.
+#' @param expression The contrast expression, when `plot_data` does not carry it.
 #' @return Native ggplot with data-only producer environments.
 #' @noRd
 renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_thresh,
   lfc_threshold, show_labels, n_labels, fdr_column = "fdr_qvalue", threshold_height = -log10(da_q_val_thresh),
-  y_label = NULL) {
+  y_label = NULL, expression = NULL) {
   # Force even unused label arguments so promises cannot retain the caller frame.
   force(plot_data)
   force(comparison_to_search)
@@ -128,6 +132,7 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
   force(fdr_column)
   force(threshold_height)
   force(y_label)
+  force(expression)
   # Define colors
   volcano_colors <- c("Up" = "#d9534f", "Down" = "#5bc0de", "NS" = "grey70")
 
@@ -138,7 +143,8 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
     ggplot2::geom_vline(xintercept = c(-lfc_threshold, lfc_threshold), linetype = "dashed", color = "grey50") +
     ggplot2::scale_color_manual(values = volcano_colors) +
     ggplot2::labs(
-      title = paste("Volcano Plot:", comparison_to_search),
+      title = paste("Volcano Plot:", daComparisonTitle(comparison_to_search,
+        expression %||% daComparisonExpression(plot_data, comparison_to_search))),
       x = "Log2 Fold Change",
       y = if (!is.null(y_label)) y_label else if (identical(fdr_column, "fdr_qvalue")) "-Log10 Q-value" else
         paste("-Log10", daSignificanceShortLabel(daSignificanceMethodOfColumn(fdr_column))),
