@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX later round, Summary/report lane: new copy and report tests on the code before them, expected to fail",
+  "label": "uxlr-red3-8c59a9c0",
+  "package_commit": "8c59a9c040084c5fc41672a6d67262e47d11f710",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-kit219-enrichment-files-current.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
