@@ -1,0 +1,32 @@
+{
+  "requested_by": "later-import: fail-first",
+  "label": "uxli-e2e3-red",
+  "package_commit": "451bce18cf4b050f0b009be35640b51e7f5bb4f8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-import-press.R",
+    "test-e2e-ux-fix2-later-import-folder.R",
+    "test-ux-fix2-later-import-press.R",
+    "test-ux-fix2-later-import-texts.R",
+    "test-ux-fix2-later-import-folder.R",
+    "test-ux-fix2-later-import-gene-id.R",
+    "test-ux-fix2-later-import-fasta.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
