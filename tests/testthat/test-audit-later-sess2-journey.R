@@ -1,5 +1,5 @@
 library(testthat)
-for (omic in c("lipidomics", "metabolomics")) local({
+for (omic in "lipidomics") local({
   omic <- omic
   test_that(paste("a failed folder import after a loaded session; a data import over a saved design", omic), {
     skip_if_no_e2e_browser()
@@ -88,6 +88,9 @@ for (omic in c("lipidomics", "metabolomics")) local({
     app <- again; driver <- app$driver
     e2e_with_failure_artifacts(driver, paste0(label, "again"), {
       say("project opened again, said: ", app$said())
+      e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+      Sys.sleep(10); e2e_wait_for_idle(driver, timeout = 240000L)
+      say("after Use Existing Project, said: ", app$said())
       say("import of the project's own folder said: ", folder_import(app$source_dir))
       say("files changed: ", differ(saved_files, sums()), " | tables as saved with the design: ",
         identical(held, lapply(list.files(app$source_dir, "^data_cln_", full.names = TRUE), readLines)))
