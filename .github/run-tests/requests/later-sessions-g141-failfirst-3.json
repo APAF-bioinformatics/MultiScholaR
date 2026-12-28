@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-g141-failfirst-3, synthetic data",
+ "label": "later-sessions-g141-failfirst-3",
+ "package_commit": "08f1324eeda26a7ac78e50bdbef9a0283a109ae1",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-new-import-prot.R",
+  "test-e2e-ux-fix2-later-new-import-lipid.R",
+  "test-e2e-ux-fix2-later-new-import-metab.R",
+  "test-e2e-ux-fix2-later-new-import-trx.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
