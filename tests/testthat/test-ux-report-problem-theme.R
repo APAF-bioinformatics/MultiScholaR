@@ -67,7 +67,7 @@ themeOfThePage <- function(scheme, stored = NULL, envir = parent.frame()) {
 }
 
 test_that("D5: at first start the page follows the computer, and nothing is stored as a choice", {
-    skip_if_not_installed("chromote")
+    skip_if_no_e2e_browser()
     light <- themeOfThePage("light")
     expect_false(light$dark)
     expect_null(light$stored)
@@ -78,7 +78,7 @@ test_that("D5: at first start the page follows the computer, and nothing is stor
 })
 
 test_that("D5: a choice the user made is kept over the computer's setting", {
-    skip_if_not_installed("chromote")
+    skip_if_no_e2e_browser()
     expect_true(themeOfThePage("light", "true")$dark)
     expect_false(themeOfThePage("dark", "false")$dark)
 })

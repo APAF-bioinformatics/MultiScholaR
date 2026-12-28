@@ -564,13 +564,17 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
 
 // ------------------------------------------------------------------- boxes
 const OPEN_LOGS = 'Open the logs folder';
+// P-7: the issue page opens only when this button is pressed; without the address there is no button.
+const OPEN_ISSUES = 'Open the issue page';
+const ISSUE_BUTTONS = report.issues ? [OPEN_ISSUES] : [];
 
 function logFiles() {
   const logs = app.getPath('logs');
   return [path.join(logs, `shell-${startedAt}.log`), rLogFile || path.join(logs, `r-${startedAt}.log`)];
 }
 
-// One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
+// One box; resolves with the pressed button's label. "Open the logs folder" and "Open the issue page" open and ask
+// again. With the
 // lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
 // one is answered. The open one is not taken away for a newer one: on Linux it stayed on screen under the newer one. Not
 // shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
@@ -596,8 +600,10 @@ async function askBox(box, buttons, options = {}) {
     for (;;) {
       const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest };
       const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
-      if (buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
-      await shell.openPath(app.getPath('logs'));
+      const pressed = buttons[result.response];
+      if (pressed === OPEN_LOGS) await shell.openPath(app.getPath('logs'));
+      else if (pressed === OPEN_ISSUES) await shell.openExternal(report.issues);
+      else return pressed;
       if (config.signal && config.signal.aborted) return null;
     }
   } finally {
@@ -640,7 +646,7 @@ const CLOSE = 'Close MultiScholaR';
 async function engineStoppedBox() {
   if (engineStoppedShown) return;
   engineStoppedShown = true;
-  const choice = await askBox(texts.engineStopped(logFiles(), report), [RESTART, CLOSE, OPEN_LOGS],
+  const choice = await askBox(texts.engineStopped(logFiles(), report), [RESTART, CLOSE, ...ISSUE_BUTTONS, OPEN_LOGS],
     { cancelId: 1, kind: 'stopped' });
   if (choice !== DROPPED) endApplication(choice === RESTART);
 }
@@ -928,15 +934,10 @@ function launcherEnforcesMemory() {
 async function showText(box, extra = []) {
   const choice = await askBox(box, ['OK', 'Copy', ...extra], { type: 'info', cancelId: 0 });
   if (choice === 'Copy') clipboard.writeText(`${box.message}\n\n${box.detail}`);
-  return choice;
 }
 
-// P-7: the issue page opens only when this button is pressed.
-const OPEN_ISSUES = 'Open the issue page';
-
-async function reportProblem() {
-  const choice = await showText(texts.reportBox(report, logFiles()), [OPEN_ISSUES, OPEN_LOGS]);
-  if (choice === OPEN_ISSUES) shell.openExternal(report.issues);
+function reportProblem() {
+  return showText(texts.reportBox(report, logFiles()), [...ISSUE_BUTTONS, OPEN_LOGS]);
 }
 
 function showAbout() {
@@ -1160,7 +1161,7 @@ if (!app.requestSingleInstanceLock()) {
       let kind = 'other';
       if (error.message === 'R exited before the application answered') kind = 'stopped';
       else if (error.message === 'the application did not answer in time') kind = 'timeout';
-      await askBox(texts.startFailure(kind, error.message, logFiles(), report), ['Close', OPEN_LOGS], { type: 'error', cancelId: 0 });
+      await askBox(texts.startFailure(kind, error.message, logFiles(), report), ['Close', ...ISSUE_BUTTONS, OPEN_LOGS], { type: 'error', cancelId: 0 });
       removeTempFolder();
       app.exit(1);
     }

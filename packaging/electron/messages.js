@@ -6,8 +6,11 @@
 const logLines = (files) => files.map((file) => file.split(/[\\/]/).pop()).join('\n');
 
 // P-7: where a problem is reported. `report` is inst/report-problem.json, the one place for the addresses; while its
-// e-mail address is empty nothing about e-mail is shown.
+// e-mail address is empty nothing about e-mail is shown. Without the file (no address) only the two logs are named.
 function reportText(report, files) {
+  if (!report.issues) {
+    return `The two log files:\n${logLines(files)}\nLogs can hold sample names and file paths.`;
+  }
   return `To report a problem, open an issue at ${report.issues} and attach these two files from the logs folder:\n${
     logLines(files)}\nLogs can hold sample names and file paths, and the issue page is public: anyone can read what you attach.${
     report.email ? ` You can also send them by e-mail to ${report.email}.` : ''}`;

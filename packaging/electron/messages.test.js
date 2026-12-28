@@ -81,3 +81,11 @@ test('the theme is the one chosen, else the computer\'s', () => {
   assert.deepStrictEqual([texts.darkTheme(null, false), texts.darkTheme(null, true), texts.darkTheme('true', false),
     texts.darkTheme('false', true)], [false, true, true, false]);
 });
+
+test('without the address file no box says "undefined", and the two logs are still named', () => {
+  const files = ['/logs/shell-1.log', '/logs/r-1.log'];
+  for (const box of [texts.reportBox({}, files), texts.startFailure('other', 'x', files, {}), texts.engineStopped(files, {})]) {
+    assert.doesNotMatch(box.detail, /undefined|issue page/);
+    assert.match(box.detail, /shell-1\.log[\s\S]*r-1\.log/);
+  }
+});
