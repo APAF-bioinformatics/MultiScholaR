@@ -45,6 +45,26 @@ test_that("proteomics: tables by hash", {
     })
 })
 
+# Protein-level proteomics: the normalisation runs here, and the lane imports without a question about its format.
+test_that("proteomics TMT: tables by hash", {
+    normHashJourney("proteomics", "prot_tmt", function(driver, lane, case_id, root) {
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+        guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "proteomics")
+        e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+        e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+        e2e_run_prot_protein_qc(driver, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 120000L)
+        e2e_run_prot_normalization_export(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
+        e2e_run_prot_da(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
+        Sys.sleep(15)
+    })
+})
+
 test_that("lipidomics: tables by hash", {
     normHashJourney("lipidomics", "lipid_canonical", function(driver, lane, case_id, root) {
         e2e_wait_for_selector(driver, "lipid-tab-import", timeout = 60000L)
