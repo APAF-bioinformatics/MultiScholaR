@@ -217,6 +217,14 @@ checkPdTmtAbundanceColumns <- function(columns, file) {
     }
     if (!is.null(message)) rlang::abort(message, class = "prot_import_tmt_unread_channels", call = NULL)
   }
+  # A heading the file holds more than once reaches here numbered "...2", "...3".
+  bare <- sub("[.][.][.][0-9]+$", "", columns)
+  repeated <- unique(bare[!read & bare %in% bare[duplicated(bare)]])
+  if (length(repeated)) {
+    rlang::abort(sprintf(paste0("%s has the same 'Abundance' heading more than once: %s. Each channel needs its own ",
+      "heading. Give every channel its own sample name in Proteome Discoverer and export the table again."), file,
+      quoted(repeated)), class = "prot_import_tmt_unread_channels", call = NULL)
+  }
   read_text <- if (any(read)) paste0(" Columns that could be read: ", quoted(columns[read]), ".") else ""
   message <- if (all(unnamed)) {
     sprintf(paste0("%d of %d abundance columns in %s have no sample name: %s.%s Enter the sample names in Proteome ",
