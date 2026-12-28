@@ -9,6 +9,7 @@ aud_open <- function(case_id, lane_id, root_name = NULL) {
   a$case_id <- case_id
   a$lane <- read_e2e_manifest()[[lane_id]]
   a$paths <- e2e_proteomics_project_paths(root, case_id)
+  a$paths$protein_qc_dir <- file.path(a$paths$results_dir, "protein_qc")
   a$driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
   d <- a$driver
   a$qc <- function(id) e2e_input_id("proteomics", "qc", id)
@@ -44,7 +45,9 @@ aud_open <- function(case_id, lane_id, root_name = NULL) {
   a$tab <- function(group, title) {
     tabs <- c("Peptide QC" = "peptide_qc-peptide_filter_tabs", "Protein QC" = "protein_qc-protein_filter_tabs")
     e2e_switch_workflow_tab(d, "proteomics", "quality_control")
-    e2e_set_input_and_idle(d, a$qc("qc_tabs_lfq"), group, timeout = 120000L)
+    if (isTRUE(d$get_js(sprintf("!!document.getElementById(%s)", aud_js(a$qc("qc_tabs_lfq")))))) {
+      e2e_set_input_and_idle(d, a$qc("qc_tabs_lfq"), group, timeout = 120000L)
+    }
     e2e_set_input_and_idle(d, a$qc(tabs[[group]]), title, timeout = 120000L)
   }
   # One part of the journey: a failure is written down and the next part goes on.
@@ -68,6 +71,7 @@ aud_open <- function(case_id, lane_id, root_name = NULL) {
   a$import <- function() {
     e2e_switch_workflow_tab(d, "proteomics", "setup_import")
     e2e_upload_lane_inputs(d, a$lane)
+    if (!is.null(a$route)) e2e_set_input_and_idle(d, e2e_input_id("proteomics", "import", "dia_route"), a$route, timeout = 60000L)
     e2e_click_process_import(d, "proteomics")
     e2e_answer_start_again(d)
     e2e_wait_for_step_status(d, "proteomics", "setup_import", "complete", timeout = 180000L)
