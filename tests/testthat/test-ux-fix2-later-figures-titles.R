@@ -96,7 +96,8 @@ test_that("in every volcano the first-named group is the one a positive fold cha
     expected <- list("groupKO-groupWT" = list(title = "KO compared with WT", up = 8L, down = 2L),
         "groupWT-groupKO" = list(title = "WT compared with KO", up = 2L, down = 8L))
     sides <- function(plot) {
-        x <- unlist(lapply(ggplot2::ggplot_build(plot)$data, function(layer) layer[["x"]]))
+        points <- vapply(plot$layers, function(layer) inherits(layer$geom, "GeomPoint"), logical(1)) # not the gene labels
+        x <- unlist(lapply(ggplot2::ggplot_build(plot)$data[points], function(layer) layer[["x"]]))
         c(sum(x > 2), sum(x < -2))
     }
     for (contrast in names(expected)) {
@@ -126,7 +127,7 @@ test_that("in every volcano the first-named group is the one a positive fold cha
         }
         # The significance bar counts the same two sides under the same name.
         bar <- trxSignificanceBar(genes, friendly)
-        expect_identical(bar$labels$title, paste("Significance Summary:", want$title))
+        expect_identical(bar$plot$labels$title, paste("Significance Summary:", want$title))
         counts <- stats::setNames(bar$data$n, as.character(bar$data$significance))
         expect_identical(unname(counts[c("Upregulated", "Downregulated")]), c(want$up, want$down))
     }
