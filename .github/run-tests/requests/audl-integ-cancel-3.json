@@ -1,0 +1,28 @@
+{
+  "requested_by": "Audit of the later enrichment and integration fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-integ-cancel-3",
+  "package_commit": "d66dcb05b66438ef3f7c163dd36524813ff78acf",
+  "tests": [],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 60,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/zz-integ/cancel2.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+        "NOT_CRAN": "true"
+      },
+      "out": "zz-out",
+      "timeout_minutes": 80
+    }
+  ]
+}
