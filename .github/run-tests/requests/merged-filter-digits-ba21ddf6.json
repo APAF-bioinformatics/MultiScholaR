@@ -1,0 +1,38 @@
+{
+  "requested_by": "Coordinator: merge branch with group names and filter warning joined, affected files only",
+  "label": "merged-filter-digits-ba21ddf6",
+  "package_commit": "ba21ddf6023c4718f4ba0425fdd20ba1c733f68e",
+  "base_commit": "ad7515b1ec8a5360d877767b2e46821dc036411a",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-correlation-removed.R",
+    "test-ux-correlation-removed-browser.R",
+    "test-ux-stopped-filter.R",
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R",
+    "test-ux-fix2-later-group-digits.R",
+    "test-e2e-ux-fix2-later-group-digits-dia.R",
+    "test-e2e-ux-fix2-later-group-digits-limpa.R",
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-metab-da.R",
+    "test-workflow-saved-da.R",
+    "test-workflow-saved-exports.R",
+    "test-prot-norm-core.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "file_timeouts": {}
+}
