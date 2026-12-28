@@ -169,6 +169,10 @@ async function answerSaved(known, nn, tag) {
 
 // A button that hands the user a file: real click, the system's Save window, then what arrived.
 const stash = path.join(L.WORK, 'stash');
+// Enter in the system's Save window, again while that window is still there (a key now and then does not arrive on the runner).
+async function enterIn(dialog) {
+  for (let i = 0; i < 4; i++) { key('enter'); await sleep(4000); if (!L.windows().some((w) => w.id === dialog.id)) return; log('Save window still there, Enter again'); }
+}
 async function download(tag, button, sel) {
   const r = { n: ++seq, phase: tag, button };
   const nn = String(seq).padStart(2, '0');
@@ -194,7 +198,7 @@ async function download(tag, button, sel) {
     r.saveWindow = dialog ? (dialog.title || '(no title)').slice(0, 160) : 'none seen in 90 s';
     if (dialog) {
       await sleep(1500); shot(`p${nn}-${tag}-${button}-window`);
-      if (WIN) key('enter'); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); }
+      if (WIN) await enterIn(dialog); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); }
     }
     let size = -1;
     const done = Date.now() + 180000;
@@ -712,7 +716,7 @@ async function saveAll(leave = 0) {
     }
   }
   shot('save-all-window');
-  if (dialog) { await sleep(1500); if (WIN) key('enter'); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
+  if (dialog) { await sleep(1500); if (WIN) await enterIn(dialog); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
   await sleep(6000);
   const said = await answerSaved(boxes, 'sa', 'save-all');
   const saved = changed(before).filter((p) => /\.csv$/i.test(p));
