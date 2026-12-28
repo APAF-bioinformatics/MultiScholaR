@@ -13,13 +13,22 @@ for (omic in c("lipidomics", "metabolomics", "proteomics", "transcriptomics")) t
   prefix <- .uxe_prefix[[omic]]
   shown <- function(at) {
     app$tab("norm")
-    driver$get_js(paste0("document.querySelectorAll('section.ruv-diagnostics details').forEach(function(x){x.open=true;",
+    driver$get_js(paste0("document.querySelectorAll('section.ruv-design details, section.ruv-diagnostics details').forEach(function(x){x.open=true;",
       "if(window.jQuery){jQuery(x).trigger('shown'); jQuery(window).trigger('resize');}}); true"))
     settle(12)
     text <- as.character(driver$get_js(paste0("Array.from(document.querySelectorAll('section.ruv-diagnostics details [id*=\"ruv_diag_assay\"]'))",
-      ".map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}).join(' ## ')")))
+      ".map(function(e){return e.textContent.replace(/\\s+/g,' ').trim();}).join(' ## ')")))
     log(at, "| history", hist(), "| length", nchar(text), "| after-run caption:", grepl("after", text, ignore.case = TRUE), "| text:", substr(text, 1L, 1500L))
     text
+  }
+  choose_ruv <- function() {
+    app$tab("norm")
+    driver$get_js("document.querySelectorAll('section.ruv-design details').forEach(function(x){x.open=true;}); true")
+    options <- as.character(unlist(driver$get_js(sprintf(paste0("Array.from(document.querySelectorAll('input[name=\"%s\"]')).filter(",
+      "function(e){return !e.disabled;}).map(function(e){return e.value;})"), app$input("norm", "ruv_design")))))
+    pick <- "groups_all_features"
+    log("RUV approaches offered:", paste(options, collapse = ","), "| chosen:", pick)
+    e2e_set_input_and_idle(driver, app$input("norm", "ruv_design"), pick, timeout = 120000L)
   }
   undo <- function() {
     if (identical(omic, "proteomics")) {
@@ -36,10 +45,24 @@ for (omic in c("lipidomics", "metabolomics", "proteomics", "transcriptomics")) t
     log("undo says:", gsub("\\s+", " ", app$said()))
     app$press(paste0(id, "_confirm")); settle(6)
   }
+  import_trx <- function(app) {
+    helpers <- new.env(parent = environment())
+    for (e in parse(testthat::test_path("test-e2e-trx-journey.R"))) if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
+    family$import(app)
+    design <- utils::read.delim(file.path(dirname(family$seed), "design_matrix.tab"), stringsAsFactors = FALSE)
+    helpers$.e2e_trx_design(driver, design, 300000L)
+    e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 300000L)
+    helpers$.e2e_trx_qc(driver, 300000L)
+    e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 300000L)
+    shown("before the run")
+    choose_ruv()
+    e2e_click_testid(driver, "trx-norm-run", timeout = 300000L)
+    settle(40)
+    log("the run says:", gsub("\\s+", " ", app$said()))
+  }
   tryCatch({
     if (identical(omic, "transcriptomics")) {
-      family$analyse(app)
-      settle(30)
+      import_trx(app)
     } else {
       lane <- read_e2e_manifest()[[c(proteomics = "prot_lfq", lipidomics = "lipid_canonical", metabolomics = "metab_gc")[[omic]]]]
       if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(app$root, case_id))
@@ -56,8 +79,10 @@ for (omic in c("lipidomics", "metabolomics", "proteomics", "transcriptomics")) t
       if (!identical(omic, "proteomics")) e2e_set_input_and_idle(driver, app$input("norm", "apply_itsd"), FALSE, timeout = 120000L)
       log("RUV choice on the page:", driver$get_js(sprintf(paste0("Array.from(document.querySelectorAll('input[type=radio]:checked')).filter(function(e){",
         "return e.name.indexOf('ruv')>=0;}).map(function(e){return e.name+'='+e.value;}).join(' ; ')"))))
+      choose_ruv()
       e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = 600000L)
-      settle(30)
+      settle(40)
+      log("the run says:", gsub("\\s+", " ", app$said()))
       shown("after the run")
       e2e_set_input_and_idle(driver, app$input("norm", "norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
       e2e_click_input_id(driver, app$input("norm", "skip_correlation_filter"), timeout = 240000L)
