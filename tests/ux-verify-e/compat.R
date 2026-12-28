@@ -25,7 +25,8 @@ compat_choose <- function(x) {
 compat_qc <- function(x) {
   if (omic == "proteomics") return(stages$qc(x))
   trx <- omic == "transcriptomics"
-  qc_tab(x, "", if (trx) "Expression Filter" else "Intensity Filter"); press(x, id("qc", if (trx) "filter-apply_filter" else "intensity-apply_filter"), "Apply Filter", 600)
+  # the fixture's own list of controls is refused with "all features" after the intensity filter, so that filter is for RNA only
+  if (trx) qc_tab(x, "", "Expression Filter"); if (trx) press(x, id("qc", "filter-apply_filter"), "Apply Filter", 600)
   qc_tab(x, "", if (trx) "Duplicate Genes" else "Duplicate Resolution"); press(x, id("qc", "duplicates-detect_duplicates"), "Detect Duplicates", 300); press(x, id("qc", "duplicates-resolve_duplicates"), "Resolve Duplicates", 300)
   qc_tab(x, "", "Finalize QC"); press(x, id("qc", "s4_finalize-finalize_qc"), "Finalize QC", 300)
   open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]; go_on <- grep("anyway", open, value = TRUE); if (length(go_on)) press(x, sub("~.*", "", go_on[[1L]]), "Finish anyway", 300)
@@ -98,14 +99,13 @@ compat_file <- function(file) {
   paste("<binary>", kind, unname(tools::md5sum(file)), file.size(file))
 }
 compat_dump <- function(x, label) step(paste("files", label), {
-  target <- file.path(tempdir(), "dump", label); unlink(target, recursive = TRUE); dir.create(target, recursive = TRUE); root <- normalizePath(x$project_root)
+  target <- file.path(out, "dump", label); unlink(target, recursive = TRUE); dir.create(target, recursive = TRUE); root <- normalizePath(x$project_root)
   all <- list.files(root, recursive = TRUE, full.names = TRUE, all.files = TRUE); rel <- substring(all, nchar(root) + 2L)
   writeLines(sprintf("%s\t%s\t%s\t%s", rel, file.size(all), unname(tools::md5sum(all)), format(file.mtime(all), "%H:%M:%S")), file.path(out, paste0("files-", label, ".tsv")))
   for (i in which(!grepl("(^|/)[.][^/]+/|cache|[.]duckdb", rel))) {
     text <- tryCatch(compat_file(all[[i]]), error = function(e) paste("<cannot be read>", conditionMessage(e)))
-    file <- file.path(target, paste0(rel[[i]], ".dump")); dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE); writeLines(as.character(text), file, useBytes = TRUE)
+    file <- file.path(target, paste0(gsub("[^A-Za-z0-9._/-]+", "_", rel[[i]]), ".dump.txt")); dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE); writeLines(as.character(text), file, useBytes = TRUE)
   }
-  old <- setwd(dirname(target)); on.exit(setwd(old)); system2("tar", c("-czf", shQuote(file.path(out, paste0("dump-", label, ".tgz"))), label))
 })
 compat_log <- function(name) if (file.exists(file.path(out, "app-log.txt"))) file.rename(file.path(out, "app-log.txt"), file.path(out, paste0("app-log-", name, ".txt")))
 
@@ -139,7 +139,6 @@ run_case <- function() {
   kept <- compat_from_old(); route <- sub("-.*", "", argument)
   backup <- file.path(tempdir(), "backup"); dir.create(backup); all_of <- function(d) list.files(d, full.names = TRUE, all.files = TRUE, no.. = TRUE)
   file.copy(all_of(kept), backup, recursive = TRUE, copy.date = TRUE)
-  system2("tar", c("-czf", shQuote(file.path(out, "made-by-old.tgz")), "-C", shQuote(dirname(kept)), "old-project"))
   archive <- if (route == "ckpt") { found <- list.files(backup, "msdia[.]tar$", recursive = TRUE, full.names = TRUE, all.files = TRUE); note("checkpoints", basename(found)); found[[1L]] }
   for (side in c("base", "new")) {
     unlink(all_of(kept), recursive = TRUE); if (route != "ckpt") file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
