@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audclr-staging",
+  "label": "audclr-staging",
+  "package_commit": "73b43d24c47c819291c19e902003d696963e67ff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-clear.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
