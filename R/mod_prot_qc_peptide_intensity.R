@@ -374,5 +374,9 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
     )
     if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
     do.call(setupPeptideIntensityServerBootstrap, apply_arguments)
+    # the counts are worked out while their box is hidden too: it showed two busy circles until the tab was opened again
+    for (name in c("calculated_groupwise_percent", "calculated_max_groups_percent")) {
+      tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) NULL)
+    }
   })
 }

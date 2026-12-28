@@ -115,7 +115,8 @@ protQcStepTab <- function(ns, title, apply, undo, settings, results, plot, look 
           if (!is.null(look)) shiny::tags$p(paste("What to look for:", look))),
         # Shiny looks again at what is hidden when it is told a fold has opened.
         shiny::tags$details(ontoggle = "$(this).trigger(this.open ? 'shown.bs.collapse' : 'hidden.bs.collapse')",
-          shiny::tags$summary("Details"), shiny::verbatimTextOutput(ns(results)))))
+          shiny::tags$summary("Details"), shiny::verbatimTextOutput(ns(results)),
+          shiny::helpText(class = "omic-report-wait", "The full report appears here after this step has run."))))
     )
   )
 }
@@ -147,6 +148,13 @@ protQcStepGroupUi <- function(ns, tabset) {
       ".omic-bar .omic-main .btn.btn.omic-quiet:not(:disabled) { background: transparent; color: inherit !important;",
       "border-color: #767e88; font-weight: 400; }",
       ".omic-fold > summary { display: list-item; cursor: pointer; text-decoration: underline; }",
+      # A box with no text yet shows neither an empty frame nor a busy circle while nothing runs (G3-12). It keeps
+      # its width: a box that is not drawn at all would be left unfilled by Shiny.
+      ".omic-substeps pre.shiny-text-output:empty { height: 0; min-height: 0 !important; padding: 0; margin: 0;",
+      "border: 0; }",
+      ".omic-substeps .shiny-text-output:empty::after { display: none !important; }",
+      ".omic-card .omic-report-wait { display: none; }",
+      ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only
       ".nav:has(> li:only-child > a[data-value='Protein QC']) { display: none; }",
       sep = "\n")))),

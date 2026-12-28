@@ -72,6 +72,32 @@ screensDriver <- function(case_id) {
         width = 1366L, height = 768L)
 }
 
+# The outputs on the open step that are drawn with a busy circle, with the step's folds open.
+screensCircles <- function(driver, name) {
+    driver$run_js("$('.omic-substeps .tab-pane.active details').prop('open', true).trigger('shown.bs.collapse')")
+    Sys.sleep(4)
+    found <- driver$get_js(paste0("Array.from(document.querySelectorAll('.omic-substeps .tab-pane.active .recalculating'))",
+        ".filter(function(e) { return e.offsetParent !== null && getComputedStyle(e, '::after').content !== 'none' && ",
+        "getComputedStyle(e, '::after').display !== 'none'; }).map(function(e) { return e.id; }).join(' ')"))
+    screensNote(name, c("busy circles:", found))
+    expect_identical(as.character(found), "", info = name)
+    driver$run_js("$('.omic-substeps .tab-pane.active details').prop('open', false)")
+}
+
+# The counts of an intensity filter are there on the first opening of its tab.
+screensCounts <- function(driver, key, name) {
+    driver$run_js("$('.omic-substeps .tab-pane.active details.omic-fold').prop('open', true).trigger('shown.bs.collapse')")
+    Sys.sleep(4)
+    for (output in c("calculated_groupwise_percent", "calculated_max_groups_percent")) {
+        text <- driver$get_js(sprintf("(document.getElementById('%s') || {}).textContent || ''",
+            e2e_input_id("proteomics", "qc", paste0(key, "-", output))))
+        screensNote(name, c(output, ":", text))
+        expect_true(nzchar(text), info = paste(name, output))
+    }
+    screensShoot(driver, paste0(name, "-counts"))
+    driver$run_js("$('.omic-substeps .tab-pane.active details.omic-fold').prop('open', false)")
+}
+
 # Project, import and design of one lane; `before` is called while nothing is imported.
 screensQcStart <- function(driver, case_id, lane, before = function() NULL) {
     root <- tempfile("screens-")
@@ -100,6 +126,10 @@ screensQcCase <- function(case_id, code) {
     e2e_with_failure_artifacts(driver, case_id, screensWithLog(driver, code(driver)))
 }
 
+protQcDiaTabs <- c(lapply(c("Q-Value Filter", "Intensity Filter", "Protein Evidence", "Precursor Rollup", "Sample Quality",
+    "Replicate Filter", "Imputation"), \(tab) c("peptide_qc", tab)), lapply(c("IQ Protein Rollup", "Accession Cleanup",
+    "Protein Intensity Filter", "Duplicate Removal", "Protein Replicate Filter"), \(tab) c("protein_qc", tab)))
+
 test_that("DIA: the states of the Quality control page", {
     screensQcCase("ux-layout-qc-dia", function(driver) {
         set <- function(input, value) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "qc", input), value,
@@ -110,6 +140,14 @@ test_that("DIA: the states of the Quality control page", {
         })
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-02-ready")
+        for (step in protQcDiaTabs) {
+            screensQcTab(driver, step[[1L]], step[[2L]])
+            if (step[[2L]] == "Intensity Filter") screensCounts(driver, "peptide_qc-intensity_filter", "dia-counts-peptide")
+            if (step[[2L]] == "Protein Intensity Filter") {
+                screensCounts(driver, "protein_qc-intensity_filter", "dia-counts-protein")
+            }
+            screensCircles(driver, paste("dia-circles", step[[2L]]))
+        }
         screensQcTab(driver, "protein_qc", "Duplicate Removal")
         screensQcPage(driver, "protein_qc-duplicate_removal-apply_duplicate_removal", "dia-03-needs-protein-table")
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
