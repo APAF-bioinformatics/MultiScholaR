@@ -78,6 +78,9 @@ test_that("saving a peptide checkpoint of protein data says why nothing was save
         error = identity)
     expect_match(conditionMessage(refused), "No checkpoint was saved, because the data are no longer peptides",
         fixed = TRUE)
+    # The button it names is the proteomics one.
+    expect_match(gsub("[[:space:]]+", " ", conditionMessage(refused)),
+        paste0("press '", omicGuiConfig("proteomics")$norm$panels$export$label, "'"), fixed = TRUE)
 })
 
 test_that("a good file that cannot be unpacked for lack of room is not called damaged or to be saved again", {

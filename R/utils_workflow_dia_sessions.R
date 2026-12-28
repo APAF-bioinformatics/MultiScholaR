@@ -2700,7 +2700,7 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
     manager <- workflow_data$state_manager
     if (!isDIAPeptideCheckpoint(manager)) {
         cli::cli_abort(paste("No checkpoint was saved, because the data are no longer peptides: they have been rolled up to",
-            "proteins. To keep your work, press 'Export Normalized Data' on the Normalisation step once it is done."),
+            "proteins. To keep your work, press 'Export Filtered Data Session' on the Normalisation step once it is done."),
             class = "saved_entity_unsupported")
     }
     design_reader <- session$userData$peptide_checkpoint_design
