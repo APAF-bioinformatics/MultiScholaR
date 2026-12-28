@@ -222,7 +222,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
 resolveProtEnrichProcessEnrichmentsFn <- function(processEnrichmentsFn = processEnrichments,
                                                   deterministicProcessFn = runProtEnrichDeterministicProcessEnrichments,
                                                   isTestModeFn = is_test_mode) {
-  if (isTRUE(isTestModeFn())) {
+  if (isTRUE(isTestModeFn()) && !nzchar(Sys.getenv("ZZ_REAL_KERNEL"))) {
     return(deterministicProcessFn)
   }
 
