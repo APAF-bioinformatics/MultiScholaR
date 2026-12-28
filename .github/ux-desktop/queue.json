@@ -188,7 +188,7 @@
    ],
    [
     "g-limpa-20",
-    "r-limpa-10"
+    "r-limpa-stop10"
    ],
    [
     "a-dia"
@@ -229,6 +229,9 @@
    ],
    [
     "d-tmt"
+   ],
+   [
+    "r-trx-done20"
    ],
    [
     "w-tmt"
@@ -286,7 +289,7 @@
     "d-trx"
    ],
    [
-    "r-trx-20",
+    "r-trx-stop20",
     "k-trx"
    ],
    [

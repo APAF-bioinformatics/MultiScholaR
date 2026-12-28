@@ -1227,6 +1227,7 @@ function pdfLetters() {
   const pdfs = [...files(PROJECTS).keys()].filter((p) => /\.pdf$/i.test(p) && !/set_aside|workflow-export/.test(p));
   const rows = pdfs.map((p) => { const copy = path.join(L.WORK, 'read.pdf'); fs.copyFileSync(p, copy); const text = L.sh(tool, ['-enc', 'UTF-8', copy, '-'], { quiet: true, timeout: 60000 }); return { file: rel(p), chars: text.length, greek: [...new Set(text.match(/[α-ωΔµ]/g) || [])].join(''), dotted: (text.match(/\.\.-(Tocopherol|Carotene)|\.-(Tocopherol|Carotene)/g) || []).length, names: (text.match(/Tocopherol|Carotene/g) || []).length }; });
   const named = rows.filter((r) => r.names);
+  if (WIN) pdfs.filter((p) => !/results_summary/.test(p) && /olcano|eatmap/.test(p) && fs.statSync(p).size < 400000).slice(0, 6).forEach((p, i) => fs.copyFileSync(p, path.join(L.OUT, `fig-${i}-${path.basename(p)}`))); // small synthetic figures, read elsewhere
   check('Greek letters in PDF figures', named.length ? named.every((r) => r.greek && !r.dotted) : null, { tool: !WIN || fs.existsSync(tool), pdfs: rows.length, withText: rows.filter((r) => r.chars > 5).length, withNames: named.slice(0, 12), some: rows.filter((r) => /olcano|eatmap/.test(r.file)).slice(0, 4) });
 }
 
@@ -1562,19 +1563,43 @@ function crashRecords(tag) {
     fs.writeFileSync(path.join(L.OUT, `crash-${tag}-${d}.txt`), text.slice(0, 400000)); fs.rmSync(path.join(DUMPS, d), { force: true });
   }
 }
-// r: a project opened again and again: after a differential analysis stopped by force, then after ordinary closing.
+// r: one project folder, put back to the same content before every try and opened again. r-<route>-stop<n>: as a differential
+// analysis left it that was stopped by force after 4 s; r-<route>-done<n>: as ordinary closing after a finished one left it.
 S.r = async () => {
-  project(`r-${KEY}`); const times = Number(VARIANT) || 20;
+  const [, arm, n] = /^(stop|done)(\d+)$/.exec(VARIANT); const times = Number(n);
+  project(`r-${KEY}`);
   await upTo('da', { exportToo: true });
-  await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(4000); L.killAll(); await sleep(3000); L.saveAppLogs('stopped');
-  const crashed = [];
-  for (let i = 1; i <= times; i++) {
-    if (i === Math.floor(times / 2)) log('from here on after ordinary closing with a finished analysis');
-    try { await startAgain(`again-${i}`); await sleep(4000); if (i >= times / 2 - 1) { await loadSession(`again-${i}`); } } catch (e) { log('round', String(i), e.message); }
-    const dead = events('r-exited-unexpectedly');
-    if (dead.length) { crashed.push([i, dead[0].code, dead[0].msSinceStart]); shot(`r-crash-${i}`); crashRecords(`r${i}`); L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${i}`); } else await closeApp(`again-${i}`);
+  const good = daTables('before'); check(`${arm}: tables before`, good.length > 0, good.length);
+  if (arm === 'stop') { await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(4000); log('state at the stop', await page.eval("Object.keys((window.msrDesktop||{}).running||{})").catch((e) => e.message)); L.killAll(); await sleep(4000); L.saveAppLogs('stopped'); } else await closeApp('done');
+  const onDiskNow = sameTables(good, daTables('at-the-start')); check(`${arm}: the tables on disk before the first try are those from before`, null, onDiskNow);
+  const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep);
+  log('kept folder', String(files(keep).size), 'files of', String(files(PROJECTS).size));
+  const crashed = []; let opened = 0;
+  for (let k = 1; k <= times; k++) {
+    fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
+    const dead = () => events('r-exited-unexpectedly');
+    try {
+      await start(); let ok = false;
+      const go = setup().then(() => { ok = true; }).catch((e) => log('setup', String(k), e.message));
+      await Promise.race([go, waitUntil(() => dead().length > 0, 130000)]);
+      if (ok) { opened += 1; await sleep(6000); }
+    } catch (e) { log('try', String(k), e.message); }
+    log('TRY', arm, String(k), dead().length ? `CRASH ${JSON.stringify(dead()[0])}` : 'alive');
+    if (dead().length) {
+      crashed.push({ try: k, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart }); shot(`r-crash-${k}`); await sleep(5000); crashRecords(`${arm}-${k}`);
+      check(`${arm}, crash at try ${k}: tables on disk are those from before`, null, sameTables(good, daTables(`after-crash-${k}`)));
+      // the user's way on: Restart in the box, the same project, its saved session, the analysis
+      const how = events('box').some((b) => /engine stopped/.test(b.message || '')); if (how) await answer(`r-restart-${k}`, 0); else { L.killAll(); await sleep(2000); }
+      try {
+        if (how) await again(); else await start();
+        await setup(); const l = await loadSession(`after-crash-${k}`); await runDa(`after-crash-${k}`, false);
+        const cmp = sameTables(good, daTables(`rerun-${k}`));
+        check(`${arm}, crash at try ${k}: after Restart the project opens, its session loads, the analysis gives the same tables`, cmp.same && !l.r.result && !bad(l.r).length, { restartFromTheBox: how, cmp, said: l.r.shown });
+      } catch (e) { check(`${arm}, crash at try ${k}: the project can be used again`, false, e.message); shot(`r-after-crash-${k}`); }
+      L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`);
+    } else await closeApp(`try-${k}`);
   }
-  check(`project opened ${times} times: the engine never stops`, crashed.length === 0, { crashed });
+  check(`${arm}: crashes out of tries`, crashed.length === 0, { crashes: crashed.length, tries: times, opened, crashed });
 };
 
 L.scenario(ROUTE, async () => {
