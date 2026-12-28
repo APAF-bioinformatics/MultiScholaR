@@ -1,6 +1,6 @@
-# KIT-374: Windows path limits at project setup. With long paths off, a project folder longer than 60 characters gets a
-# warning at the first Continue (the window stays open; a second Continue with the same folder goes on). On Windows the
-# default folder is <profile>/MultiScholaR and is created on Continue. The Windows check, the registry read and the folder
+# KIT-374: Windows path limits at project setup. Where a path stops at 259 characters (found by writing, mocked here), a
+# folder whose longest files may not fit gets a warning at the first Continue (the window stays open; a second Continue
+# with the same folder goes on) and a folder where nothing could be saved is refused. On Windows the default folder is <profile>/MultiScholaR and is created on Continue. The Windows check, the registry read and the folder
 # creation are mocked, so this runs on Linux. These tests fail on base (none of this exists there).
 library(testthat)
 
@@ -50,7 +50,7 @@ kit374Harness <- function(windows = TRUE, long_paths = FALSE, default_dir = NULL
   testthat::local_mocked_bindings(
     setup_shiny_logger = function() invisible(NULL),
     setupOnWindows = function() windows,
-    windowsLongPathsEnabled = function(...) long_paths,
+    workflowPathLimit = function(...) if (windows && !long_paths) 259L else Inf,
     setupDefaultProjectDir = function(...) if (is.null(default_dir)) normalizePath("~", winslash = "/") else default_dir,
     setupCreateFolder = function(path) {
       seen$created <- c(seen$created, path)
@@ -88,20 +88,20 @@ kit374Click <- function(session, count) {
 
 run374 <- function(code) withr::with_options(list(multischolar.test_mode = TRUE), code)
 
-test_that("T1 the first Continue warns at 61 characters and keeps the window open; the second goes on; an edited folder warns again", {
+test_that("T1 the first Continue warns at 125 characters and keeps the window open; the second goes on; an edited folder warns again", {
   seen <- kit374Harness()
   base <- withr::local_tempdir()
   base2 <- withr::local_tempdir()
-  skip_if(nchar(base) > 50L, "temporary folder too long for this test")
-  label <- kit374LabelFor(base, 61L)
+  skip_if(nchar(base) > 100L, "temporary folder too long for this test")
+  label <- kit374LabelFor(base, 125L)
   run374(testServer(app_server, {
     kit374Start(session, base, label)
     kit374Click(session, 1)
     expect_length(seen$notes, 1L)
     expect_identical(seen$notes[[1L]]$type, "warning")
     expect_identical(seen$notes[[1L]]$id, "setup_long_path_warning")
-    expect_match(seen$notes[[1L]]$text, "61 characters long", fixed = TRUE)
-    expect_match(seen$notes[[1L]]$text, "With the experiment label, this folder's path is 61", fixed = TRUE)
+    expect_match(seen$notes[[1L]]$text, "125 characters long", fixed = TRUE)
+    expect_match(seen$notes[[1L]]$text, "With the experiment label, this folder's path is 125", fixed = TRUE)
     expect_match(seen$notes[[1L]]$text, "may not be able to save", fixed = TRUE)
     expect_no_match(seen$notes[[1L]]$text, "lost", fixed = TRUE)
     expect_identical(seen$setup_calls, 0L)
@@ -118,10 +118,10 @@ test_that("T1 the first Continue warns at 61 characters and keeps the window ope
   run374(testServer(app_server, {
     kit374Start(session, base, label)
     kit374Click(session, 1)
-    session$setInputs(project_dir = base2, experiment_label = kit374LabelFor(base2, 62L))
+    session$setInputs(project_dir = base2, experiment_label = kit374LabelFor(base2, 126L))
     kit374Click(session, 2)
     expect_length(seen2$notes, 2L)
-    expect_match(seen2$notes[[2L]]$text, "62 characters long", fixed = TRUE)
+    expect_match(seen2$notes[[2L]]$text, "126 characters long", fixed = TRUE)
     expect_identical(seen2$setup_calls, 0L)
   }))
 })
@@ -142,16 +142,9 @@ kit374NoWarning <- function(n, windows, long) {
   invisible(NULL)
 }
 
-test_that("T2a the reader of the Windows setting counts any failure, missing or other value as off", {
-  expect_false(windowsLongPathsEnabled(readFn = function() stop("no registry")))
-  expect_false(windowsLongPathsEnabled(readFn = function() NULL))
-  expect_false(windowsLongPathsEnabled(readFn = function() 0L))
-  expect_true(windowsLongPathsEnabled(readFn = function() 1L))
-})
-
-test_that("T2b no warning at 40 characters, with long paths on (61 and 130), or off Windows", {
+test_that("T2b no warning at 40 or 97 characters, with long paths on (130), or off Windows", {
   kit374NoWarning(40L, windows = TRUE, long = FALSE)
-  kit374NoWarning(61L, windows = TRUE, long = TRUE)
+  kit374NoWarning(97L, windows = TRUE, long = FALSE)
   kit374NoWarning(130L, windows = TRUE, long = TRUE)
   kit374NoWarning(130L, windows = FALSE, long = FALSE)
 })
@@ -162,7 +155,7 @@ test_that("T3 the default folder is in the profile, is created on Continue, and 
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = ""), normalizePath("~", winslash = "/"))
 
   root <- withr::local_tempdir()
-  home <- file.path(root, strrep("u", 25L))
+  home <- file.path(root, strrep("u", 75L))
   default_dir <- file.path(home, "MultiScholaR")
   dir.create(home)
   seen <- kit374Harness(default_dir = default_dir)
@@ -214,4 +207,44 @@ test_that("T5 the Experiment Setup window starts with the default folder from se
     expect_length(seen$modals, 1L)
     expect_match(seen$modals[[1L]], paste0("value=\"", default_dir, "\""), fixed = TRUE)
   }))
+})
+
+test_that("T5 a folder where nothing could be saved is refused at Continue, under the folder box", {
+  base <- withr::local_tempdir()
+  skip_if(nchar(base) > 100L, "temporary folder too long for this test")
+  seen <- kit374Harness()
+  run374(testServer(app_server, {
+    kit374Start(session, base, kit374LabelFor(base, 189L))
+    kit374Click(session, 1)
+    kit374Click(session, 2)
+    expect_identical(seen$setup_calls, 0L)
+    expect_null(values$project_base_dir)
+    expect_match(as.character(output$project_dir_problem$html), "189 characters", fixed = TRUE)
+    expect_match(as.character(output$project_dir_problem$html), "too long for Windows", fixed = TRUE)
+  }))
+})
+
+test_that("T6 a page whose server cannot start says so on the page, with the reason and the log's place", {
+  base <- withr::local_tempdir()
+  seen <- kit374Harness(windows = FALSE)
+  inserted <- list()
+  testthat::local_mocked_bindings(
+    mod_proteomics_server = function(...) stop("saved-entity directory escapes project"), .package = "MultiScholaR"
+  )
+  testthat::local_mocked_bindings(
+    insertUI = function(selector, where = "beforeEnd", ui, ...) {
+      inserted[[length(inserted) + 1L]] <<- list(selector = selector, html = as.character(ui))
+      invisible(NULL)
+    }, .package = "shiny"
+  )
+  run374(testServer(app_server, {
+    kit374Start(session, base, "demo")
+    kit374Click(session, 1)
+    session$flushReact()
+  }))
+  notice <- Filter(function(item) identical(item$selector, "#shiny-tab-proteomics_tab"), inserted)
+  expect_length(notice, 1L)
+  expect_match(notice[[1L]]$html, "could not start", fixed = TRUE)
+  expect_match(notice[[1L]]$html, "saved-entity directory escapes project", fixed = TRUE)
+  expect_match(notice[[1L]]$html, "Open the logs folder", fixed = TRUE)
 })
