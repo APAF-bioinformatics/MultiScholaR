@@ -1100,7 +1100,7 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
     logger::log_info("=== EXPORT NORMALIZED SESSION BUTTON CLICKED ===")
     shiny::req(workflowData$state_manager)
     if (!normData$normalization_complete) {
-        shown <- showExportBlockedLine(config$norm$export$button, sprintf(paste("Nothing was exported, because there is no",
+        shown <- showExportBlockedLine(config$norm$panels$export$button, sprintf(paste("Nothing was exported, because there is no",
             "normalised data in this window (also after a project is opened again). Press '%s', then export."),
             config$norm$panels$actions$run_label %||% "Run Normalization Pipeline"),
             function() !isTRUE(normData$normalization_complete))

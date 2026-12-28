@@ -1313,12 +1313,21 @@ drawsPage <- function(session) !is.null(session) && inherits(session$rootScope()
 #' @return TRUE when the line was placed, FALSE where there is no page.
 #' @noRd
 showExportBlockedLine <- function(button, text, blocked, session = shiny::getDefaultReactiveDomain()) {
-  if (!drawsPage(session)) return(FALSE)
+  if (!length(button) || !nzchar(button) || !drawsPage(session)) return(FALSE) # no target: the caller's notice says it
   line <- paste0(button, "_blocked")
   shiny::removeUI(selector = paste0("#", session$ns(line)), immediate = TRUE, session = session)
   shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
     ui = shiny::uiOutput(session$ns(line)), immediate = TRUE, session = session)
-  session$output[[line]] <- shiny::renderUI(if (blocked()) shiny::tags$p(class = "text-warning", role = "status", text))
+  # Once the export is possible the line is gone for good: only a new press sets it again.
+  slot <- session$ns(line)
+  if (!is.null(session$userData[[slot]])) session$userData[[slot]]$destroy()
+  standing <- shiny::reactiveVal(TRUE)
+  session$userData[[slot]] <- shiny::observe(if (!blocked()) {
+    standing(FALSE)
+    session$userData[[slot]]$destroy()
+  }, domain = session)
+  session$output[[line]] <- shiny::renderUI(if (standing() && blocked())
+    shiny::tags$p(class = "text-warning", role = "status", text))
   TRUE
 }
 

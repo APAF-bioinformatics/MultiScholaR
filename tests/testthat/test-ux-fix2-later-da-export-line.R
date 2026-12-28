@@ -25,8 +25,22 @@ test_that("the line stands under the button while the export is not possible, an
         ready(TRUE)
         session$flushReact()
         expect_false(grepl("Nothing was exported", paste(output$export_session_blocked$html, collapse = ""), fixed = TRUE))
+        # The data stop being ready again (a new normalisation): the line does not come back without a press.
+        ready(FALSE)
+        session$flushReact()
+        expect_false(grepl("Nothing was exported", paste(output$export_session_blocked$html, collapse = ""), fixed = TRUE))
+        expect_true(showExportBlockedLine("export_session", "Nothing was exported.", function() !ready(), session))
+        session$flushReact()
+        expect_match(as.character(output$export_session_blocked$html), "Nothing was exported.", fixed = TRUE)
     })
     expect_match(seen$inserted, "export_session afterEnd", fixed = TRUE)
+})
+
+test_that("a line without a button to stand under is not counted as shown", {
+    lelPage()
+    shiny::testServer(function(input, output, session) {}, {
+        expect_false(showExportBlockedLine(NULL, "Nothing was exported.", function() TRUE, session))
+    })
 })
 
 test_that("Export before the normalisation, or in a reopened project, says so on the page, in every omic", {
@@ -38,10 +52,11 @@ test_that("Export before the normalisation, or in a reopened project, says so on
             exportOmicNormSession(input, shiny::reactiveValues(state_manager = list()), list(), omic, normData,
                 function(...) NULL, config)
             session$flushReact()
-            line <- as.character(output[[paste0(config$norm$export$button, "_blocked")]]$html)
+            line <- as.character(output$export_session_blocked$html)
             expect_match(line, "Nothing was exported", fixed = TRUE, info = omic)
         })
         expect_identical(seen$notes, character(), info = omic)
+        expect_match(seen$inserted, "export_session afterEnd", fixed = TRUE, info = omic)
     }
 })
 

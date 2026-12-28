@@ -32,6 +32,13 @@ library(testthat)
   status
 }
 
+# Whether the page still shows the line under an Export button.
+.uxf_line_stands <- function(driver, omic, button) {
+  id <- e2e_input_id(omic, "norm", paste0(button, "_blocked"))
+  grepl("Nothing was exported", paste(driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent",
+    jsonlite::toJSON(id, auto_unbox = TRUE))), collapse = ""), fixed = TRUE)
+}
+
 # The line under an Export button, as the page shows it.
 .uxf_line <- function(driver, omic, button) {
   id <- e2e_input_id(omic, "norm", paste0(button, "_blocked"))
@@ -260,16 +267,10 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = 120000L)
     export <- e2e_input_id("lipidomics", "norm", "export_session")
     e2e_click_input_id(driver, export, timeout = 120000L)
-    Sys.sleep(5)
-    cat("UXF lipid after the early press | notices:", paste(.uxf_notes(driver), collapse = " | "), "| button and after:",
-      paste(driver$get_js(sprintf(paste("(function(){var b=document.getElementById(%s); if (!b) return 'no button';",
-        "return b.outerHTML.slice(0,200) + ' >> ' + (b.nextElementSibling ? b.nextElementSibling.outerHTML : 'nothing after') +",
-        "' | shown ' + !!b.offsetParent;})()"), jsonlite::toJSON(export, auto_unbox = TRUE))), collapse = ""), "\n")
-    logs <- as.data.frame(driver$get_logs())
-    cat(utils::tail(grep("EXPORT|[Ee]xport|Warning|Error", logs$message, value = TRUE), 25L), sep = "\n")
     expect_match(.uxf_line(driver, "lipidomics", "export_session"), "no normalised data", fixed = TRUE)
     e2e_run_lipid_normalization_export(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 240000L)
+    expect_false(.uxf_line_stands(driver, "lipidomics", "export_session"), info = "the line is gone after the export")
     e2e_run_lipid_da(driver, expected_assays = expected_assays, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
 
@@ -296,5 +297,49 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     expect_false(grepl("Heatmaps", status, fixed = TRUE))
     expect_false(grepl("heat map", status, fixed = TRUE))
     expect_setequal(list.files(file.path(paths$results_summary_dir, "Publication_figures", "Heatmap")), heatmaps)
+  })
+})
+
+test_that("UXF metabolomics: an early Export press is answered under the button", {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["metab_lc"]]
+  case_id <- "UXF-metab"
+  app <- .uxf_start(case_id, "metabolomics")
+  driver <- app$driver
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "metab-tab-import", timeout = 60000L)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, "metabolomics")
+    e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_metab_design_from_manifest(driver, lane, timeout = 180000L)
+    e2e_wait_for_step_status(driver, "metabolomics", "design_matrix", "complete", timeout = 180000L)
+    e2e_run_metab_qc_finalize(driver, timeout = 240000L)
+    e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 240000L)
+    e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 120000L)
+    e2e_wait_for_selector(driver, "metab-tab-norm", timeout = 120000L)
+    e2e_click_input_id(driver, e2e_input_id("metabolomics", "norm", "export_session"), timeout = 120000L)
+    expect_match(.uxf_line(driver, "metabolomics", "export_session"), "no normalised data", fixed = TRUE)
+  })
+})
+
+test_that("UXF transcriptomics: an early Export press is answered under the button", {
+  skip_if_no_e2e_browser()
+  skipWithoutTrxDeclReference()
+  reference <- trxDeclReference("trx_edge_12")
+  case_id <- "UXF-trx"
+  app <- .uxf_start(case_id, "transcriptomics")
+  driver <- app$driver
+  timeout <- 300000L
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "trx-tab-import", timeout = timeout)
+    e2e_upload_file(driver, e2e_input_id("transcriptomics", "import", "assay1_file_std"),
+      file.path(reference$dir, "counts.tsv"))
+    e2e_wait_for_idle(driver, timeout = timeout)
+    e2e_click_testid(driver, "trx-import-process", timeout = timeout)
+    e2e_wait_for_step_status(driver, "transcriptomics", "setup_import", "complete", timeout = timeout)
+    e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
+    e2e_wait_for_selector(driver, "trx-tab-norm", timeout = timeout)
+    e2e_click_input_id(driver, e2e_input_id("transcriptomics", "norm", "export_session"), timeout = timeout)
+    expect_match(.uxf_line(driver, "transcriptomics", "export_session"), "no normalised data", fixed = TRUE)
   })
 })
