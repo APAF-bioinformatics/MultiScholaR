@@ -1,0 +1,36 @@
+{
+  "requested_by": "ux fix2: a session file chosen in an ordinary browser loads; synthetic data",
+  "label": "ux3upload-head",
+  "package_commit": "3d121e17e2fa722ee23bf6e8f50707b2bf11e8db",
+  "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-upload-name.R",
+    "test-ux-fix2-later-da-refusals.R",
+    "test-e2e-ux-fix2-session-upload-name.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix2-session-rds.R",
+    "test-workflow-omics-sessions.R",
+    "test-module-ci-prot-da.R",
+    "test-kit380-chooser-paths.R",
+    "test-ux-fix2-session-prot-e2e.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
