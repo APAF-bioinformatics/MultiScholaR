@@ -21,7 +21,11 @@ test_that("UXM DIA: one message says what the design import read and filled in",
     .uxp_first_design(app, lane)
     # Every message raised from here on is collected, also one that has closed again.
     app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
-    .uxn_watch(app$driver)
+    # Only the message itself: the panel around it, with its close button, would count the same message twice.
+    app$driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){",
+      "document.querySelectorAll('.shiny-notification-message').forEach(function(e){var t=e.innerText.trim(); ",
+      "if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+      "{childList:true,subtree:true,characterData:true}); true"))
     .uxp_design_tab(app)
     e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
     dir_input <- e2e_input_id("proteomics", "design", "import_dir_text")
