@@ -138,7 +138,7 @@ test_that("mod_prot_qc_protein_rollup_ui offers the IQ rollup only (KIT-046: lim
   expect_false(grepl("protein-qc-rollup-rollup_method", html, fixed = TRUE))
   expect_false(grepl("limpa DPC-Quant", html, fixed = TRUE))
   expect_match(html, "protein-qc-rollup-apply_iq_rollup", fixed = TRUE)
-  expect_match(html, "IQ algorithm (MaxLFQ)", fixed = TRUE)
+  expect_match(html, "from its peptides with MaxLFQ", fixed = TRUE)
 })
 
 test_that("mod_prot_qc_protein_ui keeps fallback labels when submodules are unavailable", {
