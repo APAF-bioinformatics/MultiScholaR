@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux layout: Home joined; synthetic data",
+  "label": "layout-home-join",
+  "package_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "base_commit": "ff44c5201c1f10ab6ea5e924a4aabe780ad3c0c5",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-home-press.R",
+    "test-e2e-ux-layout-home.R",
+    "test-kit342-app-shell.R",
+    "test-kit373-setup-busy.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-ux-fix2-shell-running.R",
+    "test-ux-fix2-shell.R",
+    "test-ux-layout-home-second-prot.R",
+    "test-ux-layout-home.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
