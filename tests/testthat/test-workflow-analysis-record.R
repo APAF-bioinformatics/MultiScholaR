@@ -1034,7 +1034,7 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     # DA table (the table's sha256, `diaAnnotationDigest`), beside the outcomes every step has.
     # VAL-1204: a g:Profiler run adds the count of gene names the FASTA gave (here none: it is zero, not absent).
     expect_identical(names(step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256",
-        "enrichment_fasta_gene_names"))
+        "enrichment_lists_without_terms", "enrichment_lists_no_proteins", "enrichment_fasta_gene_names"))
     expect_match(step$outcomes$enrichment_fasta_gene_names, "^B_vs_A: query 0 of [0-9]+, background 0 of [0-9]+$")
     expect_true(is.data.frame(workflow$uniprot_dat_cln) && nrow(workflow$uniprot_dat_cln) > 0L)
     expect_identical(step$outcomes$annotation_sha256, diaAnnotationDigest(workflow$uniprot_dat_cln))

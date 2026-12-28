@@ -3719,8 +3719,6 @@ omicEnrichW113DumpPath <- function() {
 
 # VAL-1204 re-freeze: the g:Profiler captures' `state$config$outcomes` gain `enrichment_fasta_gene_names` (digests changed; the
 #   `restore` and `gprofiler` digest 83c639e0603586f8 is now b0c897791d111f77); nothing else in these captures moved.
-# G3-39 re-freeze: the g:Profiler captures' outcomes gain `enrichment_lists_without_terms` and `enrichment_lists_no_proteins`
-#   (the `state$config$outcomes` digests changed; nothing else in these captures moved).
 # OMIC_ENRICH_W113_FROZEN_START
 omicEnrichW113Frozen <- list()
 omicEnrichW113Frozen[["gprofiler"]] <- list(
@@ -3730,7 +3728,7 @@ omicEnrichW113Frozen[["gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 5066105ea67da91b",
+        `config$outcomes` = "<digest> b0c897791d111f77",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3806,7 +3804,7 @@ omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 7a16d829469a1a3c",
+        `config$outcomes` = "<digest> 57b669f4d150e8ba",
         `config$small_list` = "<digest> 41ae304f26cbeec6",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
@@ -3883,7 +3881,7 @@ omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 65778a9accd5803c",
+        `config$outcomes` = "<digest> 4307fb47450a1ae8",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3922,7 +3920,7 @@ omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 0be7132d657145ae",
+        `config$outcomes` = "<digest> 01df0e61fbbe282c",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3985,7 +3983,7 @@ omicEnrichW113Frozen[["restore"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 5066105ea67da91b",
+        `config$outcomes` = "<digest> b0c897791d111f77",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
