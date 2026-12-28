@@ -27,69 +27,38 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr textInput helpText div icon strong textOutput verbatimTextOutput selectInput actionButton plotOutput
 mod_prot_qc_protein_cleanup_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Accession Cleanup",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Best Protein Accession Selection"),
-          shiny::p("Choose the best protein accession for ambiguous mappings using FASTA metadata."),
-          shiny::p("Rows that name only one protein stay as they are, except that isoforms of the same protein are merged."),
-          shiny::hr(),
-          
-          shiny::textInput(ns("delimiter"), 
-            "Protein ID Delimiter", 
-            value = ";",
-            width = "100%"
-          ),
-          shiny::helpText("Character separating multiple protein IDs (default: ';')"),
-          
-          # Detected delimiters info box
-          shiny::div(
-            class = "qc-info-box qc-info-box-blue",
-            shiny::icon("info-circle", style = "color: #2196F3;"),
-            shiny::strong(" Detected Delimiters in Your Data:"),
-            shiny::br(),
-            shiny::textOutput(ns("detected_delimiters"), inline = TRUE)
-          ),
-          
-          # Sample protein IDs display
-          shiny::div(
-            class = "qc-info-box qc-info-box-mono",
-            shiny::icon("list", style = "color: #9E9E9E;"),
-            shiny::strong(" Sample Protein IDs:"),
-            shiny::br(),
-            shiny::verbatimTextOutput(ns("sample_protein_ids"))
-          ),
-          
-          shiny::selectInput(ns("aggregation_method"), 
-            "Aggregation Method", 
-            choices = c("sum", "mean", "median"),
-            selected = "mean",
-            width = "100%"
-          ),
-          shiny::helpText("How rows of one protein are combined (default: mean). 'sum' adds the values on the original scale and takes log2 again."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_accession_cleanup"), "Apply Cleanup", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_accession_cleanup"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("accession_cleanup_results")),
+
+  protQcStepTab(ns, "Accession Cleanup",
+    apply = shiny::actionButton(ns("apply_accession_cleanup"), "Apply Cleanup", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_accession_cleanup"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Accession Cleanup"),
+      shiny::p("Choose the best protein accession for ambiguous mappings using FASTA metadata."),
+      shiny::textInput(ns("delimiter"), "Protein ID Delimiter", value = ";", width = "100%"),
+      # Detected delimiters info box
+      shiny::div(
+        class = "qc-info-box qc-info-box-blue",
+        shiny::icon("info-circle", style = "color: #2196F3;"),
+        shiny::strong(" Detected Delimiters in Your Data:"),
         shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("accession_cleanup_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+        shiny::textOutput(ns("detected_delimiters"), inline = TRUE)
+      ),
+      # Sample protein IDs display
+      shiny::div(
+        class = "qc-info-box qc-info-box-mono",
+        shiny::icon("list", style = "color: #9E9E9E;"),
+        shiny::strong(" Sample Protein IDs:"),
+        shiny::br(),
+        shiny::verbatimTextOutput(ns("sample_protein_ids"))
+      ),
+      shiny::selectInput(ns("aggregation_method"), "Aggregation Method",
+        choices = c("sum", "mean", "median"), selected = "mean", width = "100%"),
+      protQcFold(
+        shiny::p("Rows that name only one protein stay as they are, except that isoforms of the same protein are merged."),
+        protQcDelimiterHelp(),
+        shiny::helpText("How rows of one protein are combined (default: mean). 'sum' adds the values on the original scale and takes log2 again."))
+    ),
+    results = "accession_cleanup_results", plot = "accession_cleanup_plot", look = protQcLookForDrop())
 }
 
 runProteinAccessionCleanupStep <- function(workflowData,

@@ -27,50 +27,24 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr textInput helpText numericInput div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_protein_replicate_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Protein Replicate Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Keep proteins with at least 2 values in enough groups"),
-          shiny::p("Keeps a protein only if it has at least 2 values in each of at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)."),
-          shiny::p("The number is also 2 if you did not apply that filter, used its Strict Mode, or ran it in an earlier version. Control proteins you supplied are kept if they have any value."),
-          shiny::hr(),
-          
-          shiny::textInput(ns("protein_grouping_variable"), 
-            "Grouping Variable", 
-            value = "group",
-            width = "100%"
-          ),
-          shiny::helpText("Column name for experimental grouping (default: 'group')"),
-          
-          shiny::numericInput(ns("parallel_cores"), 
-            "Parallel Processing Cores (this step runs on one core)", 
-            value = 4, min = 1, max = 8, step = 1,
-            width = "100%"
-          ),
-          shiny::helpText("This step currently runs on one core, whatever number is set here. The number is only recorded with the results."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_protein_replicate_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_replicate_filter"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("protein_replicate_filter_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("protein_replicate_filter_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Protein Replicate Filter",
+    apply = shiny::actionButton(ns("apply_protein_replicate_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_protein_replicate_filter"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Protein Replicate Filter"),
+      shiny::p("Keeps a protein only if it has at least 2 values in each of at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)."),
+      shiny::selectInput(ns("protein_grouping_variable"), "Grouping Variable",
+        choices = "group", selected = "group", width = "100%"),
+      protQcFold(
+        shiny::helpText("The number is also 2 if you did not apply that filter, used its Strict Mode, or ran it in an earlier version. Control proteins you supplied are kept if they have any value."),
+        shiny::helpText("Column of the design that names the experimental group (default: 'group')")),
+      protQcFold(summary = "Details",
+        shiny::numericInput(ns("parallel_cores"), "Parallel Processing Cores (this step runs on one core)",
+          value = 4, min = 1, max = 8, step = 1, width = "100%"),
+        shiny::helpText("This step currently runs on one core, whatever number is set here. The number is only recorded with the results."))
+    ),
+    results = "protein_replicate_filter_results", plot = "protein_replicate_filter_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_protein_replicate

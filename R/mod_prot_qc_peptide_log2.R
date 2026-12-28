@@ -31,30 +31,17 @@ NULL
 mod_prot_qc_peptide_log2_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  shiny::tabPanel(
-    "Log2 Matrix",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Log2 Matrix"),
-          shiny::p("Pivot the rolled-up peptide quantities into a peptide-by-sample matrix and log2 transform it. Values at or below zero become missing; nothing is imputed."),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_log2_matrix"), "Apply Log2 Matrix", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_log2_matrix"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("log2_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("log2_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "Log2 Matrix",
+    apply = shiny::actionButton(ns("apply_log2_matrix"), "Apply Log2 Matrix", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_log2_matrix"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Log2 Matrix"),
+      shiny::p(paste("Required for limpa. Puts the peptide values in a table with one row per peptide and one column per",
+        "sample, on the log2 scale.")),
+      protQcFold(summary = "About this step",
+        shiny::helpText("Values at or below zero become missing; nothing is imputed."))
+    ),
+    results = "log2_results", plot = "log2_plot", look = protQcLookForDrop())
 }
 
 runPeptideLog2ApplyStep <- function(workflowData) {

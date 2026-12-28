@@ -27,44 +27,19 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr selectInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_protein_dedup_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Duplicate Removal",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Remove Duplicate Proteins"),
-          shiny::p("Rows that now share the same protein ID are combined into one, using the method below (default: mean)."),
-          shiny::p("If no protein ID occurs twice in your table, this step changes nothing."),
-          shiny::hr(),
-          
-          shiny::selectInput(ns("duplicate_aggregation_method"), 
-            "Aggregation Method", 
-            choices = c("mean", "median", "max"),
-            selected = "mean",
-            width = "100%"
-          ),
-          shiny::helpText("Method for combining duplicate protein measurements (default: mean)"),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_duplicate_removal"), "Remove Duplicates", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_duplicate_removal"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("duplicate_removal_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("duplicate_removal_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Duplicate Removal",
+    apply = shiny::actionButton(ns("apply_duplicate_removal"), "Remove Duplicates", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_duplicate_removal"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Duplicate Removal"),
+      shiny::p("If no protein ID occurs twice in your table, this step changes nothing."),
+      shiny::selectInput(ns("duplicate_aggregation_method"), "Aggregation Method",
+        choices = c("mean", "median", "max"), selected = "mean", width = "100%"),
+      protQcFold(
+        shiny::helpText("Rows that share the same protein ID are combined into one, using the method above (default: mean)."))
+    ),
+    results = "duplicate_removal_results", plot = "duplicate_removal_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_protein_dedup

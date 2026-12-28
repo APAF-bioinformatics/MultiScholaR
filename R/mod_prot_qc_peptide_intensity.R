@@ -27,89 +27,41 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_intensity_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Intensity Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Missing Value Parameters & Intensity Filter"),
-          shiny::p("Configure missing value thresholds and filter peptides on intensity and missing values."),
-          shiny::hr(),
-          
-          # Strict Mode Toggle
-          shiny::checkboxInput(ns("use_strict_mode"), 
-            "Strict Mode (No Missing Values Allowed)", 
-            value = FALSE,
-            width = "100%"
-          ),
-          shiny::helpText("When enabled, keeps only peptides measured at or above the intensity threshold set below in every run. Overrides the flexible threshold settings below."),
-          
-          shiny::hr(),
-          
-          # Flexible mode parameters
-          shiny::conditionalPanel(
-            condition = paste0("!input['", ns("use_strict_mode"), "']"),
-            
-            shiny::h5("Missing Value Parameters (Flexible Mode)"),
-            shiny::numericInput(ns("min_reps_per_group"), 
-              "Min Replicates per Group", 
-              value = 2, min = 1, max = 10, step = 1,
-              width = "100%"
-            ),
-            shiny::helpText("Minimum valid measurements required within each group (default: 2)"),
-            
-            shiny::numericInput(ns("min_groups"), 
-              "Min Groups Required", 
-              value = 2, min = 1, max = 10, step = 1,
-              width = "100%"
-            ),
-            shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
-            shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
-            
-            shiny::hr(),
-            
-            # Executed direct-count rules (read-only display)
-            shiny::h5("Executed Count Rules"),
-            shiny::p(class = "qc-info-box",
-              shiny::strong("The filter applies these counts directly to distinct design runs:"),
-              shiny::br(),
-              shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),
-              shiny::br(),
-              shiny::textOutput(ns("calculated_max_groups_percent"), inline = TRUE)
-            ),
-            
-            shiny::hr()
-          ),
-          
-          # Intensity cutoff
-          shiny::h5("Intensity Threshold"),
-          shiny::numericInput(ns("intensity_cutoff_percentile"), 
-            "Peptide Intensity Cutoff Percentile (%)", 
-            value = 1, min = 0.1, max = 10, step = 0.1,
-            width = "100%"
-          ),
-          shiny::helpText("Intensity threshold percentile (default: 1%)"),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_intensity_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_intensity"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
+
+  protQcStepTab(ns, "Intensity Filter",
+    apply = shiny::actionButton(ns("apply_intensity_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_intensity"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Intensity and missing-value filter"),
+      shiny::uiOutput(ns("floor")),
+      shiny::uiOutput(ns("design_rule")),
+      shiny::checkboxInput(ns("use_strict_mode"), "Strict Mode (No Missing Values Allowed)", value = FALSE, width = "100%"),
+      shiny::conditionalPanel(
+        condition = paste0("!input['", ns("use_strict_mode"), "']"),
+        shiny::numericInput(ns("min_reps_per_group"), "Min Replicates per Group",
+          value = 2, min = 1, max = 10, step = 1, width = "100%"),
+        shiny::numericInput(ns("min_groups"), "Min Groups Required",
+          value = 2, min = 1, max = 10, step = 1, width = "100%")
       ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("intensity_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("intensity_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+      shiny::numericInput(ns("intensity_cutoff_percentile"), "Peptide Intensity Cutoff Percentile (%)",
+        value = 1, min = 0.1, max = 10, step = 0.1, width = "100%"),
+      protQcFold(
+        shiny::helpText("Strict Mode keeps only peptides measured at or above the intensity threshold in every run. It overrides the flexible settings."),
+        shiny::helpText("Minimum valid measurements required within each group (default: 2)"),
+        shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+        shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
+        shiny::helpText("Intensity threshold percentile (default: 1%)"),
+        shiny::conditionalPanel(
+          condition = paste0("!input['", ns("use_strict_mode"), "']"),
+          shiny::p(class = "qc-info-box",
+            shiny::strong("The filter applies these counts directly to distinct design runs:"),
+            shiny::br(),
+            shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),
+            shiny::br(),
+            shiny::textOutput(ns("calculated_max_groups_percent"), inline = TRUE))
+        ))
+    ),
+    results = "intensity_results", plot = "intensity_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_intensity

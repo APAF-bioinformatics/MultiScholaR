@@ -31,34 +31,18 @@ NULL
 mod_prot_qc_protein_peptide_count_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  shiny::tabPanel(
-    "Peptide Count Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Minimum Peptide Evidence per Protein"),
-          shiny::p("Keep proteins quantified from at least the given numbers of unique peptides and peptidoforms (counts from the DPC quantification step)."),
-          shiny::hr(),
-          shiny::numericInput(ns("num_peptides_per_protein_thresh"), "Minimum unique peptides per protein", value = 1, min = 0, step = 1, width = "100%"),
-          shiny::numericInput(ns("num_peptidoforms_per_protein_thresh"), "Minimum peptidoforms per protein", value = 2, min = 0, step = 1, width = "100%"),
-          shiny::helpText("The limpa workflow's defaults: 1 peptide and 2 peptidoforms."),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_peptide_count"), "Apply Filter", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_peptide_count"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("peptide_count_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("peptide_count_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "Peptide Count Filter",
+    apply = shiny::actionButton(ns("apply_peptide_count"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_peptide_count"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Peptide Count Filter"),
+      shiny::p("Keeps proteins quantified from at least the given numbers of unique peptides and peptidoforms."),
+      shiny::numericInput(ns("num_peptides_per_protein_thresh"), "Minimum unique peptides per protein", value = 1, min = 0, step = 1, width = "100%"),
+      shiny::numericInput(ns("num_peptidoforms_per_protein_thresh"), "Minimum peptidoforms per protein", value = 2, min = 0, step = 1, width = "100%"),
+      protQcFold(
+        shiny::helpText("The limpa workflow's defaults: 1 peptide and 2 peptidoforms. The counts come from the DPC Quantification step."))
+    ),
+    results = "peptide_count_results", plot = "peptide_count_plot", look = protQcLookForDrop())
 }
 
 runProteinPeptideCountStep <- function(workflowData, minPeptides, minPeptidoforms,

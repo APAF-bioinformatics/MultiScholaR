@@ -31,47 +31,32 @@ NULL
 mod_prot_qc_protein_normalisation_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  shiny::tabPanel(
-    "Between-Sample Normalisation",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Between-Sample Normalisation"),
-          shiny::p("Optionally normalise the DPC-quantified log2 protein matrix between samples. The limpa workflow carries the quantified matrix unchanged (none)."),
-          shiny::hr(),
-          shiny::selectInput(ns("norm_method"), "Normalisation method",
-            # KIT-116 (P-02 interim): the values are unchanged; quantile says it is approximate here (F-23; scale withdrawn, VAL-1203).
-            choices = c("None (limpa default)" = "none", "Cyclic loess" = "cyclicloess",
-              "Quantile (approximate on limpa)" = "quantile"),
-            selected = "none", width = "100%"),
-          shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
-          shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
-            "so its differential abundance results are approximate.")),
-          # DRAFT WORDING (VAL-1203): what each choice estimates.
-          shiny::helpText(paste("Cyclic loess makes the typical protein of similar intensity the same in every sample, and quantile",
-            "makes the whole distribution the same, so the fold changes are changes relative to the typical protein. None",
-            "applies no further normalisation; values from DIA-NN, MaxQuant or other software may already be normalised by that",
-            "software. The fold changes are then changes in measured intensity. Reading them as changes",
-            "in the amount of the protein assumes that the amount loaded and the instrument's response did not differ",
-            "systematically between your groups; with equal total protein loaded, they are changes in the protein's share of",
-            "the total protein. Your data alone cannot tell you which of the two applies.")),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_normalisation"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("protein_normalisation_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("protein_normalisation_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "Between-Sample Normalisation",
+    apply = shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_protein_normalisation"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Between-Sample Normalisation"),
+      shiny::p(paste("None is limpa's default: keep it and press Apply to record the choice. The Normalisation page does not",
+        "normalise again on this route.")),
+      shiny::selectInput(ns("norm_method"), "Normalisation method",
+        # KIT-116 (P-02 interim): the values are unchanged; quantile says it is approximate here (F-23; scale withdrawn, VAL-1203).
+        choices = c("None (limpa default)" = "none", "Cyclic loess" = "cyclicloess",
+          "Quantile (approximate on limpa)" = "quantile"),
+        selected = "none", width = "100%"),
+      protQcFold(
+        shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
+        shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
+          "so its differential abundance results are approximate.")),
+        # DRAFT WORDING (VAL-1203): what each choice estimates.
+        shiny::helpText(paste("Cyclic loess makes the typical protein of similar intensity the same in every sample, and quantile",
+          "makes the whole distribution the same, so the fold changes are changes relative to the typical protein. None",
+          "applies no further normalisation; values from DIA-NN, MaxQuant or other software may already be normalised by that",
+          "software. The fold changes are then changes in measured intensity. Reading them as changes",
+          "in the amount of the protein assumes that the amount loaded and the instrument's response did not differ",
+          "systematically between your groups; with equal total protein loaded, they are changes in the protein's share of",
+          "the total protein. Your data alone cannot tell you which of the two applies.")))
+    ),
+    results = "protein_normalisation_results", plot = "protein_normalisation_plot")
 }
 
 runProteinNormalisationStep <- function(workflowData, normMethod,

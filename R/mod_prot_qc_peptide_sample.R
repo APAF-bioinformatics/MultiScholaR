@@ -34,42 +34,21 @@ workflowPeptideSampleAckScript <- function() {
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_sample_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Sample Quality",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-          shiny::wellPanel(
-          shiny::h4("Minimum Peptides per Sample"),
-          shiny::p("Remove samples with fewer than the required distinct protein-group/stripped-peptide identities."),
-          shiny::hr(),
-          
-          shiny::numericInput(ns("min_peptides_per_sample"), 
-            "Min Peptides per Sample", 
-            value = 500, min = 100, max = 5000, step = 100,
-            width = "100%"
-          ),
-          shiny::helpText("Repeated rows do not add evidence. Higher = stricter (packaged default: 500)."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_sample_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_sample"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("sample_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("sample_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Sample Quality",
+    apply = shiny::actionButton(ns("apply_sample_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_sample"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Sample Quality"),
+      shiny::p("Samples below this number are removed from the rest of the analysis. Undo restores them."),
+      shiny::numericInput(ns("min_peptides_per_sample"), "Min Peptides per Sample",
+        value = 500, min = 100, max = 5000, step = 100, width = "100%"),
+      shiny::uiOutput(ns("preview")),
+      protQcFold(
+        shiny::helpText("A sample needs this many distinct protein-group/stripped-peptide identities."),
+        shiny::helpText("Repeated rows do not add evidence. Higher = stricter (packaged default: 500)."))
+    ),
+    results = "sample_results", plot = "sample_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_sample

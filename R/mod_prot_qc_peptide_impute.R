@@ -27,51 +27,25 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput textInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_impute_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Imputation",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Imputation"),
-          shiny::p("Impute missing values using technical replicate averages."),
-          shiny::hr(),
-          
-          shiny::numericInput(ns("proportion_missing_values"), 
-            "Max Proportion Missing", 
-            value = 0.5, min = 0.1, max = 1.0, step = 0.1,
-            width = "100%"
-          ),
-          # KIT-049: the replicate-mean imputation is optional; skipping keeps missing values for IQ.
-          shiny::checkboxInput(ns("skip_imputation"), "Skip imputation (keep missing values for IQ)", value = FALSE),
-          shiny::helpText("A peptide is eligible when its missing fraction is less than or equal to this value (default: 0.5)."),
-          shiny::textInput(
-            ns("exclusion_column"),
-            "Design exclusion flag column (optional)",
-            value = "",
-            width = "100%"
-          ),
-          shiny::helpText("Optional design column containing explicit TRUE/FALSE flags. Sample names are never excluded by pattern by default."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_imputation"), "Apply Imputation", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_imputation"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("imputation_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("imputation_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Imputation",
+    apply = shiny::actionButton(ns("apply_imputation"), "Apply Imputation", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_imputation"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Imputation"),
+      shiny::p(paste("Fills a missing peptide value with the average of the same sample's other technical replicates. Without",
+        "technical replicates nothing is imputed; the missing values are kept, and MaxLFQ handles them.")),
+      # KIT-049: the replicate-mean imputation is optional; skipping keeps missing values for IQ.
+      shiny::checkboxInput(ns("skip_imputation"), "Skip imputation (keep missing values for IQ)", value = FALSE),
+      shiny::numericInput(ns("proportion_missing_values"), "Max Proportion Missing",
+        value = 0.5, min = 0.1, max = 1.0, step = 0.1, width = "100%"),
+      shiny::selectInput(ns("exclusion_column"), "Design exclusion flag column (optional)",
+        choices = c("None" = ""), selected = "", width = "100%"),
+      protQcFold(
+        shiny::helpText("A peptide is eligible when its missing fraction is less than or equal to this value (default: 0.5)."),
+        shiny::helpText("Optional design column containing explicit TRUE/FALSE flags. Sample names are never excluded by pattern by default."))
+    ),
+    results = "imputation_results", plot = "imputation_plot", look = protQcLookForDrop())
 }
 
 runPeptideImputationStep <- function(workflow_data,

@@ -27,42 +27,20 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr textInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_replicate_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Replicate Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-          shiny::wellPanel(
-          shiny::h4("Remove Single-Replicate Peptides"),
-          shiny::p("Retain a protein-group/stripped-peptide identity when any declared replicate group contains at least two distinct observed runs."),
-          shiny::hr(),
-          
-          shiny::textInput(ns("replicate_group_column"), 
-            "Replicate Group Column", 
-            value = "replicates",
-            width = "100%"
-          ),
-          shiny::helpText("Singleton observations in other groups remain when the feature is supported in at least one group (default column: 'replicates')."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_replicate_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_replicate"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("replicate_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("replicate_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Replicate Filter",
+    apply = shiny::actionButton(ns("apply_replicate_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_replicate"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Replicate Filter"),
+      shiny::p("Removes a peptide unless, in at least one replicate group, it was measured in two or more runs."),
+      shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
+        choices = "replicates", selected = "replicates", width = "100%"),
+      protQcFold(
+        shiny::helpText("The peptide is counted per protein group and stripped sequence."),
+        shiny::helpText("Singleton observations in other groups remain when the feature is supported in at least one group (default column: 'replicates')."))
+    ),
+    results = "replicate_results", plot = "replicate_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_replicate

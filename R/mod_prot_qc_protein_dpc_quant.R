@@ -41,36 +41,24 @@ mod_prot_qc_protein_dpc_quant_ui <- function(id) {
   ns <- shiny::NS(id)
   engines <- limpaDpcEngineChoices()
 
-  shiny::tabPanel(
-    "DPC Quantification",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Limpa DPC Imputation and Quantification"),
-          shiny::p("Fit the detection probability curve on the log2 peptide matrix and quantify proteins with DPC-Quant (Li et al. 2025). The protein object carries the quantified matrix, its standard errors and the peptide counts per protein."),
-          shiny::hr(),
-          if (length(engines)) shiny::radioButtons(ns("engine"), "Engine", choices = engines, selected = engines[[1L]]) else
-            shiny::p("Neither fastlimpadpc nor limpa is installed; the step cannot run."),
-          shiny::helpText("The engine and its version are recorded with the step."),
-          shiny::numericInput(ns("dpc_slope"), "DPC slope assumed when the fit fails", value = 0.8, min = 0.01, step = 0.1, width = "100%"),
-          shiny::numericInput(ns("chunk"), "Proteins per quantification chunk", value = 1000, min = 1, step = 100, width = "100%"),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_dpc_quant"), "Apply DPC Quantification", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_dpc_quant"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("dpc_quant_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("dpc_quant_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "DPC Quantification",
+    apply = shiny::actionButton(ns("apply_dpc_quant"), "Apply DPC Quantification", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_dpc_quant"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("DPC Quantification"),
+      shiny::p(paste("This is the step where limpa handles missing values: it models the chance that a peptide is missed at a",
+        "given intensity and uses it to estimate protein values and their standard errors.")),
+      if (length(engines)) shiny::radioButtons(ns("engine"), "Engine", choices = engines, selected = engines[[1L]]) else
+        shiny::p("Neither fastlimpadpc nor limpa is installed; the step cannot run."),
+      shiny::numericInput(ns("dpc_slope"), "DPC slope assumed when the fit fails", value = 0.8, min = 0.01, step = 0.1, width = "100%"),
+      protQcFold(
+        shiny::helpText("The slope is used only if the curve cannot be fitted to your data; 0.8 is limpa's value."),
+        shiny::helpText("The engine and its version are recorded with the step."),
+        shiny::helpText("The method is DPC-Quant (Li et al. 2025). The protein table holds the values, their standard errors and the peptide counts per protein.")),
+      protQcFold(summary = "Details",
+        shiny::numericInput(ns("chunk"), "Proteins per quantification chunk", value = 1000, min = 1, step = 100, width = "100%"))
+    ),
+    results = "dpc_quant_results", plot = "dpc_quant_plot")
 }
 
 runProteinDpcQuantStep <- function(workflowData, engine, dpcSlope, chunk,

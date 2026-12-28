@@ -27,35 +27,18 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_protein_rollup_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "IQ Protein Rollup",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Peptide-to-Protein Rollup"),
-          shiny::p("Aggregate peptide-level data to protein-level quantification using the IQ algorithm (MaxLFQ)."),
-          shiny::hr(),
-          shiny::p("This step uses the IQ tool to implement the MaxLFQ algorithm for protein quantification, then automatically creates a ProteinQuantitativeData S4 object."),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_iq_rollup"), "Run IQ Rollup & Create S4 Object", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_iq_rollup"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("iq_rollup_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("iq_rollup_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "IQ Protein Rollup",
+    apply = shiny::actionButton(ns("apply_iq_rollup"), "Run IQ Rollup & Create S4 Object", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_iq_rollup"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("IQ Protein Rollup"),
+      shiny::p(paste("Each protein's value per sample is estimated from its peptides with MaxLFQ. Samples with too few usable",
+        "peptides are dropped and named.")),
+      protQcFold(summary = "About this step",
+        shiny::helpText("The calculation is done by the iq package. It makes the protein table that the later steps use."))
+    ),
+    results = "iq_rollup_results", plot = "iq_rollup_plot", look = protQcLookForDrop())
 }
 
 # KIT-046: the in-memory DPC rollup (test-mode object and apply step) is gone; that route is the DIA_LIMPA workflow type.

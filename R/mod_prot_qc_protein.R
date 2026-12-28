@@ -90,7 +90,7 @@ mod_prot_qc_protein_ui <- function(id, workflow_type = NULL) {
     buildProtQcProteinTab,
     ns = ns
   )
-  do.call(shiny::tabsetPanel, c(list(id = ns("protein_filter_tabs")), tabList))
+  protQcStepGroupUi(ns, do.call(shiny::tabsetPanel, c(list(id = ns("protein_filter_tabs")), tabList)))
 }
 
 #' @rdname mod_prot_qc_protein

@@ -27,96 +27,48 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr checkboxInput helpText conditionalPanel h5 numericInput div actionButton verbatimTextOutput plotOutput strong
 mod_prot_qc_protein_intensity_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Protein Intensity Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Missing Value Parameters & Intensity Filter"),
-          shiny::p("Configure missing value thresholds and filter proteins on intensity and missing values."),
-          shiny::hr(),
-          
-          # Strict Mode Toggle
-          shiny::checkboxInput(ns("use_strict_mode"), 
-            "Strict Mode (No Missing Values Allowed)", 
-            value = FALSE,
-            width = "100%"
-          ),
-          shiny::helpText("When enabled, removes any protein with missing values in ANY sample across all groups. Overrides flexible threshold settings below."),
-          
-          shiny::hr(),
-          
-          # Flexible mode parameters (shown when strict mode is OFF)
-          shiny::conditionalPanel(
-            condition = paste0("!input['", ns("use_strict_mode"), "']"),
-            
-            # Missing value parameters (chunk 20)
-            shiny::h5("Missing Value Parameters (Flexible Mode)"),
-            shiny::numericInput(ns("min_reps_per_group"), 
-              "Min Replicates per Group", 
-              value = 2, min = 1, max = 10, step = 1,
-              width = "100%"
-            ),
-            shiny::helpText("At least this many values in the largest group (default: 2). Smaller groups are held to the same share of missing values, so they may keep proteins with fewer values. A group smaller than this number needs every value."),
-            
-            shiny::numericInput(ns("min_groups"), 
-              "Min Groups Required", 
-              value = 2, min = 1, max = 10, step = 1,
-              width = "100%"
-            ),
-            shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
-            shiny::helpText("The last QC step, Protein Replicate Filter, uses this number too: it keeps a protein only if it has at least 2 values in each of this many groups."),
-            shiny::helpText("Samples marked as pooled or QC on the Design page are not counted here and are not in the differential analysis. Blank and empty samples are removed when the design is saved. Reference samples count as ordinary samples."),
-            # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
-            shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
-            shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),
-            shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
-            
-            shiny::hr(),
-            
-            # Calculated percentages (read-only display)
-            shiny::h5("Calculated Thresholds"),
-            shiny::p(class = "qc-info-box",
-              shiny::strong("These values are automatically calculated from your replicate settings above:"),
-              shiny::br(),
-              shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),
-              shiny::br(),
-              shiny::textOutput(ns("calculated_max_groups_percent"), inline = TRUE)
-            ),
-            
-            shiny::hr()
-          ),
-          
-          # Intensity cutoff (always shown)
-          shiny::h5("Intensity Threshold"),
-          shiny::numericInput(ns("proteins_intensity_cutoff_percentile"), 
-            "Low-intensity marking percentile (%)", 
-            value = 1, min = 0.1, max = 10, step = 0.1,
-            width = "100%"
-          ),
-          shiny::helpText(paste("Values at or below this percentile of all values are marked in the results table;",
-            "marking does not remove proteins. Treat a significant result that rests on a marked value with caution.")),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_protein_intensity_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_intensity_filter"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
+
+  protQcStepTab(ns, "Protein Intensity Filter",
+    apply = shiny::actionButton(ns("apply_protein_intensity_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_protein_intensity_filter"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Protein Intensity Filter"),
+      shiny::p("Removes proteins that are missing in too many samples."),
+      shiny::uiOutput(ns("design_rule")),
+      # Strict Mode Toggle
+      shiny::checkboxInput(ns("use_strict_mode"), "Strict Mode (No Missing Values Allowed)", value = FALSE, width = "100%"),
+      shiny::conditionalPanel(
+        condition = paste0("!input['", ns("use_strict_mode"), "']"),
+        shiny::numericInput(ns("min_reps_per_group"), "Min Replicates per Group",
+          value = 2, min = 1, max = 10, step = 1, width = "100%"),
+        shiny::numericInput(ns("min_groups"), "Min Groups Required",
+          value = 2, min = 1, max = 10, step = 1, width = "100%"),
+        shiny::helpText("The last QC step, Protein Replicate Filter, uses this number too: it keeps a protein only if it has at least 2 values in each of this many groups.")
       ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("protein_intensity_filter_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("protein_intensity_filter_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+      shiny::numericInput(ns("proteins_intensity_cutoff_percentile"), "Low-intensity marking percentile (%)",
+        value = 1, min = 0.1, max = 10, step = 0.1, width = "100%"),
+      protQcFold(
+        shiny::helpText("Strict Mode removes any protein with missing values in any sample across all groups. It overrides the flexible settings."),
+        shiny::helpText("At least this many values in the largest group (default: 2). Smaller groups are held to the same share of missing values, so they may keep proteins with fewer values. A group smaller than this number needs every value."),
+        shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+        shiny::helpText("Samples marked as pooled or QC on the Design page are not counted here and are not in the differential analysis. Blank and empty samples are removed when the design is saved. Reference samples count as ordinary samples."),
+        # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
+        shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
+        shiny::helpText(paste("Values at or below this percentile of all values are marked in the results table;",
+          "marking does not remove proteins. Treat a significant result that rests on a marked value with caution.")),
+        # the sentences that belong to one route
+        shiny::uiOutput(ns("route_help")),
+        shiny::conditionalPanel(
+          condition = paste0("!input['", ns("use_strict_mode"), "']"),
+          shiny::p(class = "qc-info-box",
+            shiny::strong("These values are automatically calculated from your replicate settings above:"),
+            shiny::br(),
+            shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),
+            shiny::br(),
+            shiny::textOutput(ns("calculated_max_groups_percent"), inline = TRUE))
+        ))
+    ),
+    results = "protein_intensity_filter_results", plot = "protein_intensity_filter_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_protein_intensity

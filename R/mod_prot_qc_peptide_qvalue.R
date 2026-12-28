@@ -27,47 +27,28 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_qvalue_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Q-Value Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Q-Value & Proteotypic Peptide Filter"),
-          shiny::p("Filter peptides based on statistical confidence (q-value) and ensure only proteotypic peptides are retained."),
-          shiny::hr(),
-          
-          shiny::tags$dl(
-            shiny::tags$dt("Run-specific precursor Q.Value"),
-            shiny::tags$dd("\u2264 0.01 (fixed)"),
-            shiny::tags$dt("Global precursor Global.Q.Value"),
-            shiny::tags$dd("\u2264 0.01 (fixed)"),
-            shiny::tags$dt("Global protein-group Global.PG.Q.Value"),
-            shiny::tags$dd("\u2264 0.01 (fixed)"),
-            shiny::tags$dt("Proteotypic"),
-            shiny::tags$dd("= 1 (fixed)")
-          ),
-          shiny::helpText("These identification-confidence criteria are fixed for reproducible DIA-NN evidence filtering."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_qvalue_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_qvalue"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("qvalue_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("qvalue_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Q-Value Filter",
+    apply = shiny::actionButton(ns("apply_qvalue_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_qvalue"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Q-Value Filter"),
+      shiny::p(paste("Keeps peptides identified at 1 % false discovery rate (in each run, across all runs, and for their",
+        "protein group) that map to a single protein. These cut-offs are fixed so results are comparable between projects.")),
+      protQcFold(
+        shiny::tags$dl(
+          shiny::tags$dt("Run-specific precursor Q.Value"),
+          shiny::tags$dd("\u2264 0.01 (fixed)"),
+          shiny::tags$dt("Global precursor Global.Q.Value"),
+          shiny::tags$dd("\u2264 0.01 (fixed)"),
+          shiny::tags$dt("Global protein-group Global.PG.Q.Value"),
+          shiny::tags$dd("\u2264 0.01 (fixed)"),
+          shiny::tags$dt("Proteotypic"),
+          shiny::tags$dd("= 1 (fixed)")
+        ),
+        shiny::helpText("These identification-confidence criteria are fixed for reproducible DIA-NN evidence filtering."))
+    ),
+    results = "qvalue_results", plot = "qvalue_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_qvalue
