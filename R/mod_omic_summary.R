@@ -1077,6 +1077,19 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             variant = if (value$closed) "closed" else if (value$owed && step == "save") "integration" else
                 if (value$incomplete && step == "report") "incomplete")
     })
+    # The step list's Done follows the same parts as the cards and the next line: not while one of them is owed or the
+    # report is not in the folder. What the shared rule calls out of date stays for it to say.
+    shiny::observe({
+        value <- parts()
+        status <- workflowData$tab_status
+        if (!"session_summary" %in% names(status)) return()
+        done <- omicSummaryStep(value$states) == "done"
+        word <- if (done) "complete" else if (identical(status[["session_summary"]], "complete") &&
+            !is.null(marks$report_at) && !any(c("copy", "report") %in% value$out)) "pending"
+        if (is.null(word) || identical(status[["session_summary"]], word)) return()
+        status[["session_summary"]] <- word
+        workflowData$tab_status <- status
+    })
     shiny::observe({
         value <- page()
         setOmicPageState(workflowData, "session_summary", c(list(state = value$state,
