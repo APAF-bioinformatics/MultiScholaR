@@ -318,7 +318,47 @@ writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, e
         result <- runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
             dependencies = files, prepare_outputs = prepare_outputs)
         manager$.context$trx_saved_generation <- manager$.context$head$entity_id
+        # What "Load Filtered Session" compares with: while all of it stands, this file is what is open.
+        manager$.context$session_export_mark <- list(archive = basename(result$publication$archive_path),
+            sha256 = digest::digest(file = result$publication$archive_path, algo = "sha256"),
+            content = omicsSessionOpenContent(manager, bus))
         result
+    })
+}
+
+#' The table, design, formula and comparisons a session holds, as the load compares them.
+#' @param bus `design_matrix`, `contrasts_tbl` and `config_list`.
+#' @noRd
+omicsSessionOpenContent <- function(manager, bus) {
+    formula <- bus$config_list[["deAnalysisParameters"]][["formula_string"]]
+    list(table = getWorkflowStateReference(manager)$entity_id,
+        design = omicsDesignCanonicalTable(bus$design_matrix),
+        formula = gsub("[[:space:]]", "", paste(formula, collapse = "")),
+        comparisons = diaNativeComparisons(bus$contrasts_tbl$contrasts))
+}
+
+#' Whether the chosen file (none: the project's latest session) is this window's own latest export with nothing changed
+#' since: the table, the design, the formula and the comparisons.
+#' @param legacy_file The omic's latest `.rds`, or NULL.
+#' @noRd
+omicsSessionFileIsOpen <- function(workflowData, path, directory, legacy_file = NULL) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    mark <- if (inherits(manager, "DIAStateAdapter")) manager$.context$session_export_mark
+    if (is.null(mark) || is.null(directory)) return(FALSE)
+    tryCatch({
+        latest <- file.path(directory, "filtered_session_latest.json")
+        if (!file.exists(latest) || !identical(omicsSessionDefaultFile(directory, legacy_file), latest) ||
+            !identical(jsonlite::read_json(latest)$archive, mark$archive)) return(FALSE)
+        if (!is.null(path) && !identical(path, latest)) {
+            if (!digest::digest(file = path, algo = "sha256") %in% c(mark$sha256, mark$legacy_sha256)) return(FALSE)
+        }
+        bus <- shiny::isolate(list(design_matrix = workflowData$design_matrix,
+            contrasts_tbl = workflowData$contrasts_tbl, config_list = workflowData$config_list))
+        identical(withWorkflowStateScope(manager, function() omicsSessionOpenContent(manager, bus)), mark$content)
+    }, error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The open session could not be compared:",
+            cli::ansi_strip(conditionMessage(error)))))
+        FALSE
     })
 }
 
@@ -373,6 +413,7 @@ exportOmicsSessionArchive <- function(omic_type, workflowData, normData, experim
         jsonlite::write_json(list(archive = basename(result$publication$archive_path),
             rds_sha256 = digest::digest(file = legacy_file, algo = "sha256")),
             omicsSessionPairFile(source_dir, basename(legacy_file)), auto_unbox = TRUE)
+        context$session_export_mark$legacy_sha256 <- digest::digest(file = legacy_file, algo = "sha256")
         addLog(paste("Exported the complete session to:", result$publication$archive_path))
         invisible(TRUE)
     }, error = function(error) {
@@ -753,8 +794,12 @@ setAsideOmicsSessionFiles <- function(files, source_dir, prefix = "replaced_by_s
             cli::cli_abort("the folder {.file {source_dir}} cannot be written",
                 class = c("workflow_set_aside_folder", "saved_entity_write"))
         }
-        if (!suppressWarnings(file.rename(path, aside))) cli::cli_abort("cannot set aside {.file {path}}",
-            class = c("workflow_set_aside_file", "saved_entity_write"))
+        if (!suppressWarnings(file.rename(path, aside))) {
+            # a folder that cannot be written is not a file another program holds
+            if (file.access(dirname(path), 2L) != 0L) cli::cli_abort("the folder {.file {dirname(path)}} cannot be written",
+                class = c("workflow_set_aside_folder", "saved_entity_write"))
+            cli::cli_abort("cannot set aside {.file {path}}", class = c("workflow_set_aside_file", "saved_entity_write"))
+        }
         moved <- c(moved, path)
     }
     completed <- TRUE
