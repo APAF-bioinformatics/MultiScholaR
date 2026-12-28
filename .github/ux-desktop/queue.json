@@ -10,25 +10,10 @@
     "w-trx"
    ],
    [
-    "v-tmt",
-    "j-tmt-small"
-   ],
-   [
     "n-trx-odd",
     "n-lfq-odd"
-   ]
-  ],
-  "hang": [
-   [
-    "z-lipid"
    ],
-   [
-    "o-lipid",
-    "o-lipid-odd"
-   ],
-   [
-    "x-lipid"
-   ]
+   "end"
   ]
  },
  "windows": {
@@ -42,25 +27,20 @@
     "w-trx"
    ],
    [
-    "v-tmt",
-    "j-tmt-small"
-   ],
-   [
     "n-trx-odd",
     "n-lfq-odd"
-   ]
+   ],
+   "end"
   ],
-  "hang": [
+  "odd": [
    [
-    "z-lipid"
+    "n-limpa-odd",
+    "n-metab-odd.excel"
    ],
    [
-    "o-lipid",
-    "o-lipid-odd"
+    "a-lfq"
    ],
-   [
-    "x-lipid"
-   ]
+   "end"
   ]
  }
 }
