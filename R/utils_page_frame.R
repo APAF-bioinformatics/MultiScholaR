@@ -180,6 +180,8 @@ omicNextStepTexts <- function() {
         quality_control.ready = say("Next: check the settings of step {n}, {name}, then press {button}."),
         quality_control.ready.first_wide = say(paste("Next: check the settings, then press {button}. To go on without a",
             "filter, open {finish}.")),
+        quality_control.ready.finish = say("Next: press {button}."),
+        quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
             "the Expression Filter.")),
         quality_control.done = say("Next: open step {n}, {name}."),
@@ -253,9 +255,9 @@ omicNextStepTexts <- function() {
             "the analysis settings.")),
         session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
-        integration_import.not_ready = say(paste("Next: finish at least two omics and press Save analysis settings on",
+        integration_import.not_ready = say(paste("Next: finish at least two omics and press Save Workflow Arguments on",
             "their Summary pages.")),
-        integration_import.not_ready.one = say(paste("Next: go to {omic_name} and press Save analysis settings on its",
+        integration_import.not_ready.one = say(paste("Next: go to {omic_name} and press Save Workflow Arguments on its",
             "Summary page. Then press {button} here.")),
         integration_import.ready = say("Next: check the list, then press Import selected data."),
         integration_import.done = say("Next: open Sample matching and check the sample table.", "integration_alignment"),
@@ -352,6 +354,9 @@ omicQcNextStep <- function(omic, route, state, facts) {
     target <- at
     if (state == "ready" && wide && at == 1L) key <- "quality_control.ready.first_wide"
     if (state == "ready" && omic == "transcriptomics" && at <= 2L) key <- "quality_control.ready.trx"
+    # Finalise QC has no settings to check
+    if (state == "ready" && omic != "proteomics" && at == length(titles)) key <- "quality_control.ready.finish"
+    if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"
@@ -407,7 +412,7 @@ omicOwedKey <- function(omic, route, page, facts) {
     }
     if (after && isTRUE(facts$no_samples)) return("differential.not_ready.samples")
     if (page == "enrichment_analysis" && filter) {
-        limpa_ruv <- identical(route, "DIA_LIMPA") && (isTRUE(facts$ruv) || isTRUE(facts$ruv_failed))
+        limpa_ruv <- identical(route, "DIA_LIMPA") && ruv
         return(paste0("enrichment_analysis.not_ready.", if (limpa_ruv) "filter_ruv" else "filter"))
     }
     if (page == "differential" && filter) return("differential.not_ready")
@@ -499,11 +504,14 @@ omicNextStep <- function(omic, route = NULL, facts) {
         states <- omicFactStates(omic, facts)
         work <- utils::head(states$key[states$state %in% c("now", "outdated")], 1L)
         at <- match(page, status_keys)
-        if (length(work) && work != page) {
+        # an optional step that is out of date never holds the report back
+        held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
+        if (held && work != page) {
             later <- at > match(work, status_keys)
             own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
+                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||
                 (state == "refused" && !identical(facts$variant, "again"))
             if (later && !own) {
                 if (page == "session_summary" && isDa(work)) {
@@ -572,14 +580,20 @@ omicPageFrameUi <- function(ns, where, next_step, states = NULL) {
         pageFrameDependency(),
         shiny::div(class = "omic-where",
             shiny::tags$strong(where$omic),
-            if (length(where$experiment)) shiny::tags$span(paste("Experiment:", where$experiment)),
-            if (length(where$folder)) shiny::tags$span(class = "omic-saved",
+            if (any(nzchar(where$experiment))) shiny::tags$span(paste("Experiment:", where$experiment)),
+            if (any(nzchar(where$folder))) shiny::tags$span(class = "omic-saved",
                 shiny::tags$span("Saved in:"),
                 shiny::tags$span(class = "omic-path", where$folder),
                 shiny::tags$button(type = "button", class = "omic-copy", "Copy path"))),
-        if (!is.null(next_step)) testid(shiny::div(class = "omic-next",
-            shiny::tags$p(shiny::tags$strong(next_step$text)),
-            if (!is.null(next_step$button)) shiny::actionButton(ns("next_go"), next_step$button)), "omic-next"))
+        omicNextLineUi(ns, next_step))
+}
+
+#' The next line and its "go to" button (`<id>-next_go`), or NULL.
+#' @noRd
+omicNextLineUi <- function(ns, next_step) {
+    if (!is.null(next_step)) testid(shiny::div(class = "omic-next",
+        shiny::tags$p(shiny::tags$strong(next_step$text)),
+        if (!is.null(next_step$button)) shiny::actionButton(ns("next_go"), next_step$button)), "omic-next")
 }
 
 #' The sentence beside a button that says why it is off; the page script greys the button from it. An action bar holds
@@ -600,9 +614,12 @@ omicActionWhyUi <- function(id) {
 #' @param others A list of at most two further buttons.
 #' @param filled FALSE when the next line holds the filled button.
 #' @param bar The bar's name, different for each bar of one module.
+#' @param slots TRUE for a page whose buttons differ by step: any number of buttons, each in a span `<button id>-slot`.
+#'   The page shows the step's buttons (`shinyjs::toggle`, at most one filled and two outlined) and moves the filled
+#'   style (`shinyjs::toggleClass(slot, "omic-main", ...)`); the reason of a hidden button is NULL.
 #' @noRd
-omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar") {
-    if (length(others) > (if (is.null(main)) 3L else 2L)) {
+omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar", slots = FALSE) {
+    if (!slots && length(others) > (if (is.null(main)) 3L else 2L)) {
         cli::cli_abort("An action bar holds at most three buttons.", class = "omic_page_frame_input")
     }
     buttons <- c(if (!is.null(main)) list(main), others)
@@ -612,8 +629,12 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
     }, character(1))
     testid(shiny::div(class = "omic-bar", role = "group", `aria-label` = "Actions of this step",
         pageFrameDependency(),
-        if (!is.null(main)) shiny::tags$span(class = if (filled) "omic-main", main),
-        others,
+        if (slots) {
+            lapply(seq_along(buttons), \(i) shiny::tags$span(id = paste0(ids[[i]], "-slot"),
+                class = if (i == 1L && !is.null(main) && filled) "omic-main", buttons[[i]]))
+        } else {
+            shiny::tagList(if (!is.null(main)) shiny::tags$span(class = if (filled) "omic-main", main), others)
+        },
         shiny::div(class = "omic-status", role = "status",
             shiny::uiOutput(ns(paste0(bar, "_status")), inline = TRUE),
             lapply(ids, omicActionWhyUi))), "omic-action-bar")
@@ -938,7 +959,10 @@ pageFrameCss <- function() {
   .omic-bar .btn.btn:disabled, .omic-bar .btn.btn.disabled, .omic-bar .omic-main .btn.btn:disabled,
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
-  .omic-status { flex: 1 1 380px; }
+  .omic-status { flex: 1 1 100%; }
+  /* after a finished run the next line holds the filled button */
+  .omic-bar:has(.omic-tag-done) .omic-main .btn.btn { background: transparent; color: inherit !important;
+    border-color: #767e88; font-weight: 400; }
   /* The step list: one numbered row, each step with its word. */
   .nav.omic-steps { display: flex; flex-wrap: wrap; gap: 4px; }
   .nav.omic-steps > li { float: none; flex: 1 1 130px; margin: 0; }

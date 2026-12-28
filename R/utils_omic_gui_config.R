@@ -1100,12 +1100,12 @@ omicGuiFeatureTabs <- function(prefix, da_title) {
             paste0(prefix, "-tab-", value), step_name)
     }
     list(
-        tab("setup_import", "import", "import", " Setup & Import", "file-import", "Import"),
-        tab("design_matrix", "design", "design", " Design Matrix", "th", "Design"),
-        tab("quality_control", "qc", "qc", " Quality Control", "check-double", "QC"),
+        tab("setup_import", "import", "import", " Import", "file-import", "Import"),
+        tab("design_matrix", "design", "design", " Design", "th", "Design"),
+        tab("quality_control", "qc", "qc", " Quality control", "check-double", "QC"),
         tab("normalization", "norm", "norm", " Normalisation", "balance-scale", "Normalise"),
         tab("differential_analysis", "de", "da", da_title, "chart-line", "DE"),
-        tab("session_summary", "summary", "summary", " Summary & Export", "download", "Summary")
+        tab("session_summary", "summary", "summary", " Summary and report", "download", "Summary")
     )
 }
 
@@ -2972,19 +2972,19 @@ omicGuiProteomicsShell <- function() {
         label_lower = "proteomics", header_icon = NULL, tabset_id = "workflow_tabs",
         tab_style = "icon_argument", routes = c("DIA", "DIA_LIMPA", "TMT", "LFQ"),
         tabs = list(
-            tab("setup_import", "setup", "prot_import", "Setup & Import", "upload",
+            tab("setup_import", "setup", "prot_import", "Import", "upload",
                 "prot-tab-setup", "Import"),
-            tab("design_matrix", "design", "prot_design", "Design Matrix", "table",
+            tab("design_matrix", "design", "prot_design", "Design", "table",
                 "prot-tab-design", "Design"),
-            tab("quality_control", "qc", "prot_qc", "Quality Control", "chart-line",
+            tab("quality_control", "qc", "prot_qc", "Quality control", "chart-line",
                 "prot-tab-qc", "QC"),
             tab("normalization", "normalization", "prot_norm", "Normalisation", "balance-scale",
                 "prot-tab-normalization", "Normalise"),
             tab("differential_expression", "da", "prot_da", "Differential abundance", "chart-bar",
                 "prot-tab-da", "DE"),
-            tab("enrichment_analysis", "enrichment", "prot_enrich", "Enrichment Analysis",
+            tab("enrichment_analysis", "enrichment", "prot_enrich", "Enrichment",
                 "network-wired", "prot-tab-enrichment", "Enrich"),
-            tab("session_summary", "session_summary", "prot_summary", "Session Summary & Report",
+            tab("session_summary", "session_summary", "prot_summary", "Summary and report",
                 "file-export", "prot-tab-session-summary", "Summary")),
         bus = bus, bus_registration = "userData",
         chain_rules = list(optional = "enrichment_analysis"), # A33: a finished DA opens the Summary; Enrichment may be skipped

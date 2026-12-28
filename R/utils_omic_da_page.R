@@ -90,7 +90,7 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
         settings = if (nzchar(settings)) paste0("Settings: ", settings, "."))
 }
 
-#' The page's bar, button owners and card head, and what the shell's next line reads (`workflowData$da_page`).
+#' The page's bar, button owners and card head, and what the shell's next line reads (`setOmicPageState()`).
 #' @param binding The omic's binding, or NULL for proteomics.
 #' @noRd
 registerOmicDaPage <- function(session, output, input, tab, workflowData, da, binding,
@@ -114,10 +114,15 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
         # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
         list(state = state, button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name))
     })
+    key <- if (is.null(binding)) "differential_expression" else "differential_analysis"
+    shiny::observe(setOmicPageState(workflowData, key, page()))
+    # after a finished run the filled button is the next line's, and this one says that it repeats the run
     shiny::observe({
-        value <- page()
-        if (!identical(shiny::isolate(workflowData$da_page), value)) workflowData$da_page <- value
+        label <- paste0(omicDaRunLabel(da), if (identical(page()$state, "done")) " again")
+        shiny::updateActionButton(session, "run_da_analysis", label = label, icon = shiny::icon("play"))
     })
+    # no result, no empty plot controls
+    shiny::observe(shinyjs::toggle(id = "da_result_tabs", condition = !is.null(tab$da_results_list)))
     output$bar_status <- shiny::renderUI({
         state <- page()$state
         omicBarStatusUi(state, switch(state, done = "The results are below.",
