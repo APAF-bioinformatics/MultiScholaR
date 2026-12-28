@@ -1018,7 +1018,7 @@ S.e = async () => {
   project(`e-${KEY}-${VARIANT}`);
   await realGenes(taxon);
   const cache = F.uniprotCache; F.uniprotCache = () => {}; // the application asks UniProt itself
-  await start(); await step('setup', setup); 
+  const watched = channelWatch(); await start(); await step('setup', setup); 
   await step('import', async () => { TAXON = taxon; await importData(); });
   await step('design', design); await page.notes('after design');
   await step('qc', qc); await step('norm', normalise);
@@ -1055,6 +1055,8 @@ S.e = async () => {
   check(`enrichment by ${want}: terms shown`, shown.rows > 1 && /ribosom|translation|protein biosynthetic/i.test(JSON.stringify(shown)), { shown, said: r.shown });
   check(`enrichment by ${want}: plot`, shown.plot, '');
   okPress(`enrichment by ${want}: download`, await download('enrich', 'download-enrichment', I(en('download_enrichment_results'))));
+  const chan = await watched(); fs.writeFileSync(path.join(L.OUT, 'channels.txt'), chan.join('\n'));
+  check('every R program of this journey (engine, step workers, background tasks): no channel is a pipe', chan.length > 1 && !/PIPE|not read|unknown/.test(chan.join('\n')), { programs: chan.length, pipes: chan.filter((l) => /PIPE|not read|unknown/.test(l)).slice(0, 6), kinds: [...new Set(chan.map((l) => l.replace(/^\d+ /, '').replace(/[0-9a-f]{8,}/g, '#').slice(0, 170)))].slice(0, 12) });
   await toSummary('enrich');
   for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000]]) okPress(`enrichment project: ${b}`, await sp('enrich', b, ms));
   onDisk('enrich');
@@ -1935,19 +1937,30 @@ S.ks = async () => {
   }
   check('ks: crashes at the first start after a forced stop of the analysis', crashed.length === 0, { crashes: crashed.length, tries, startedAfter5s: soon, startedAfter60s: late, stoppedAtRest: rest, opened, dumpRead: read > 0, crashed });
 };
+const linuxChannels = (p) => { try {
+  if (!/exec\/R$/.test(fs.readlinkSync(`/proc/${p}/exe`))) return null;
+  const of = (n) => { const t = fs.readlinkSync(`/proc/${p}/fd/${n}`); return /^pipe:/.test(t) ? 'PIPE' : /^socket:/.test(t) ? 'socket' : /^\/dev\//.test(t) ? 'character device' : 'file'; };
+  return `${p} stdin=${of(0)} stdout=${of(1)} stderr=${of(2)} ${fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ').replace(/^.*(--file=|--args)/, '$1')}`; } catch (e) { return null; } };
+const channelsNow = () => (WIN ? L.ps('channels').split(/\r?\n/).filter(Boolean) : fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p)).map(linuxChannels).filter(Boolean));
+// from now until the returned function is called: a line for every R program that ran, also a short one
+function channelWatch() {
+  const f = path.join(L.WORK, `channels-${Date.now()}.txt`); fs.writeFileSync(f, '');
+  if (WIN) {
+    const c = require('child_process').spawn('pwsh', ['-NoProfile', '-File', path.join(L.HERE, 'win.ps1'), 'channelwatch', f], { stdio: 'ignore' });
+    return async () => { await sleep(500); const t = fs.readFileSync(f, 'utf8'); fs.rmSync(f, { force: true }); await sleep(1500); if (c.exitCode === null) c.kill(); return t.split(/\r?\n/).filter(Boolean); };
+  }
+  const got = new Map(); const t = setInterval(() => { for (const l of channelsNow()) got.set(l.split(' ')[0], l); }, 150);
+  return async () => { clearInterval(t); fs.rmSync(f, { force: true }); return [...got.values()]; };
+}
 // fd-<route>: what the input, output and error channels of the engine and of the step workers are. A pipe is the condition of the
 // crash of 28 December (R 4.6.1 on Windows reads past the end of a pipe's name).
 S.fd = async () => {
   project(`fd-${KEY}`); await upTo('da', { exportToo: true });
   const seen = new Map();
-  const note = () => {
-    const now = WIN ? L.ps('channels').split(/\r?\n/).filter(Boolean) : fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p)).flatMap((p) => { try { if (!/exec\/R$/.test(fs.readlinkSync(`/proc/${p}/exe`))) return []; const of = (n) => { const t = fs.readlinkSync(`/proc/${p}/fd/${n}`); return /^pipe:/.test(t) ? 'PIPE' : /^socket:/.test(t) ? 'socket' : /^\/dev\//.test(t) ? 'character device' : 'file'; }; return [`${p} stdin=${of(0)} stdout=${of(1)} stderr=${of(2)} ${fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ').replace(/^.*(--file=|--args)/, '$1')}`]; } catch (e) { return []; } });
-    for (const l of now) seen.set(l.split(' ')[0], l);
-    return now.map((l) => l.split(' ')[0]);
-  };
+  const note = () => { const now = channelsNow(); for (const l of now) seen.set(l.split(' ')[0], l); return now.map((l) => l.split(' ')[0]); };
   const engine = note(); log('CHANNELS at rest', JSON.stringify([...seen.values()]));
-  await goTab('da'); await clickOnly(T(`${short}-da-run`)); const end = Date.now() + 40000; while (Date.now() < end) { note(); await sleep(300); }
-  await settle(300000, 3000);
+  const w0 = channelWatch(); await sleep(4000); await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(20000); await settle(300000, 3000);
+  for (const l of await w0()) seen.set(l.split(' ')[0], l);
   const e = engine.map((p) => seen.get(p)); const w = [...seen].filter(([p]) => !engine.includes(p)).map(([, l]) => l);
   check('engine: no channel is a pipe', e.length === 1 && !/PIPE|not read|unknown/.test(e[0]), e);
   check('step workers: seen, and no channel is a pipe', w.length > 0 && !/PIPE|not read|unknown/.test(w.join('\n')), w);
