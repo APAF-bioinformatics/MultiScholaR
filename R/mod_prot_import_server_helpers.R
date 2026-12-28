@@ -854,7 +854,7 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
   importedSettings <- shiny::reactiveVal(NULL)
   # The column headings of the file the import read, taken when it finishes: a later choice is another file.
   importedColumns <- shiny::reactiveVal(NULL)
-  shiny::observeEvent(workflowData$import_stamp, {
+  recordImport <- function() {
     importedSettings(shiny::isolate(settings()))
     localData$restored <- FALSE
     importOwner(shiny::isolate(workflowData$state_manager))
@@ -862,6 +862,20 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
       if (is.null(localData$psm_info)) protImportFileColumns(readProtImportHeaders(path(searchResultsPathReactive)),
         workflowData$data_format, workflowData$processing_log$setup_import$import_options)
     }, error = function(error) NULL)))
+  }
+  # While the organism window is open the import is not finished: what it was made of is taken only when it is.
+  heldImport <- NULL
+  shiny::observeEvent(workflowData$import_stamp, {
+    heldImport <<- NULL
+    if (!isTRUE(localData$waiting_for_organism_selection)) return(recordImport())
+    heldImport <<- list(time = workflowData$processing_log$setup_import$timestamp)
+  })
+  shiny::observeEvent(localData$waiting_for_organism_selection, {
+    if (isTRUE(localData$waiting_for_organism_selection) || is.null(heldImport)) return()
+    # Confirm completes this import; every other way out puts the earlier one back or clears it.
+    if (identical(workflowData$tab_status$setup_import, "complete") &&
+        identical(workflowData$processing_log$setup_import$timestamp, heldImport$time)) recordImport()
+    heldImport <<- NULL
   })
   opened <- function() {
     if (!is.null(importOwner()) && identical(workflowData$state_manager, importOwner())) return()
