@@ -225,3 +225,95 @@ for (type in c("DIA", "LFQ")) local({
     expect_match(result$refusal, "Apply or skip the correlation filter again on the Normalization tab", fixed = TRUE)
   })
 })
+
+# The window's own project loaded over the tab, as "Load session" does; the bus signals the tab by an active binding.
+usfSignal <- function(make) function(envir) {
+  fixture <- make(envir)
+  signal <- shiny::reactiveVal(NULL)
+  makeActiveBinding("native_session_restored", function(value) if (missing(value)) signal() else signal(value),
+    fixture$workflow)
+  fixture
+}
+
+usfArchive <- function(fixture) {
+  protNormCoreQuiet(shiny::isolate(fixture$workflow$export_session_for_copy()))
+  source_dir <- fixture$manager$.context$experiment_paths$source_dir
+  file.path(source_dir, jsonlite::read_json(file.path(source_dir, "filtered_session_latest.json"))$archive)
+}
+
+usfLoad <- function(fixture, archive, replace = TRUE) {
+  paths <- fixture$workflow$state_manager$.context$experiment_paths
+  session <- shiny::getDefaultReactiveDomain()
+  imported <- protNormCoreQuiet(openDIANativeSession(archive, paths$source_dir))
+  protNormCoreQuiet(shiny::isolate(adoptDIANativeSession(imported, fixture$workflow, session, paths$source_dir, paths,
+    replace = replace)))
+  session$flushReact()
+  for (i in seq_len(40L)) session$elapse(100)
+}
+
+test_that("LFQ: a load after a stopped filter empties the summaries; a load that is not made leaves them", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormCoreOwner), type = "LFQ", managed = FALSE, steps = function(press, seen) {
+    do.call(press, list("run_normalization", ruv_mode = "skip"))
+    press("apply_correlation_filter")
+    archive <- usfArchive(seen$fixture)
+    threshold <- usfThreshold(list(manager = seen$fixture$manager))
+    seen$break_figures()
+    press("apply_correlation_filter", min_pearson_correlation_threshold = threshold)
+    seen$mend()
+    seen$stopped <- seen$correlation_text()
+    seen$not_made <- tryCatch({
+      usfLoad(seen$fixture, archive, replace = FALSE)
+      "loaded"
+    }, error = function(e) class(e)[[1L]])
+    seen$kept <- seen$correlation_text()
+    usfLoad(seen$fixture, archive)
+    seen$loaded <- seen$correlation_text()
+  })
+  expect_identical(result$stopped, usfStoppedText)
+  expect_identical(result$not_made, "prot_session_confirm")
+  expect_identical(result$kept, usfStoppedText)
+  expect_identical(result$loaded, "")
+})
+
+# The limpa fixture cannot write a session file, so only the tab's signal of a load is raised here.
+usfSignalLoad <- function(fixture) {
+  fixture$workflow$native_session_restored <- Sys.time()
+  session <- shiny::getDefaultReactiveDomain()
+  session$flushReact()
+  for (i in seq_len(40L)) session$elapse(100)
+}
+
+test_that("on DIA with limpa, a load empties both summaries after a stopped filter", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormW1LimpaOwner), managed = FALSE, steps = function(press, seen) {
+    press("run_normalization")
+    press("apply_correlation_filter")
+    press("apply_ruv_covariates")
+    seen$break_figures()
+    press("apply_correlation_filter", min_pearson_correlation_threshold =
+      usfThreshold(list(manager = seen$fixture$manager)))
+    seen$mend()
+    seen$stopped <- seen$correlation_text()
+    usfSignalLoad(seen$fixture)
+    seen$loaded <- c(seen$correlation_text(), seen$ruv_text())
+  })
+  expect_identical(result$stopped, usfStoppedText)
+  expect_identical(result$loaded, c("", ""))
+})
+
+test_that("on DIA with limpa, Compute after a load does not bring back the earlier filter's summary", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormW1LimpaOwner), managed = FALSE, steps = function(press, seen) {
+    press("run_normalization")
+    press("apply_correlation_filter")
+    usfSignalLoad(seen$fixture)
+    seen$loaded <- seen$correlation_text()
+    press("apply_ruv_covariates")
+    seen$computed <- seen$correlation_text()
+    seen$ruv <- seen$ruv_text()
+  })
+  expect_identical(result$loaded, "")
+  expect_identical(result$computed, "")
+  expect_match(result$ruv, "RUV-III covariates appended", fixed = TRUE)
+})
