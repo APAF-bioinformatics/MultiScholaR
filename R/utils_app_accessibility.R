@@ -86,6 +86,8 @@ appAccessibilityCss <- function() {
   a:focus-visible, button:focus-visible, .btn:focus-visible, .form-control:focus-visible, .btn-file:focus-within,
   .selectize-input.focus, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible,
   [tabindex]:focus-visible { outline: 2px solid #1f6fa8 !important; outline-offset: 2px; }
+  /* the page heading is given the focus so that it is read out; it is not a control, so it has no frame */
+  h2[tabindex='-1']:focus, h2[tabindex='-1']:focus-visible { outline: none !important; }
   body.dark-mode a:focus-visible, body.dark-mode button:focus-visible, body.dark-mode .btn:focus-visible,
   body.dark-mode .form-control:focus-visible, body.dark-mode .btn-file:focus-within,
   body.dark-mode .selectize-input.focus, body.dark-mode input:focus-visible, body.dark-mode select:focus-visible,
