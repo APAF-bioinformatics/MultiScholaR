@@ -197,3 +197,95 @@ test_that("a skipped step is called skipped in the line of steps, not not done",
     expect_false(grepl("Imputation", sub("^.*Not done: ", "", line), fixed = TRUE))
     expect_false(grepl("Skipped", omicQcStepStatus("raw_data_s4", "proteomics", "DIA"), fixed = TRUE))
 })
+
+qcprotAuditPage <- function(type, states, progress = NULL) {
+    box <- new.env()
+    box$states <- states
+    box$data <- shiny::reactiveValues(state_manager = list(workflow_type = type, getHistory = function() as.list(box$states)),
+        state_update_trigger = 0L, tab_status = list(design_matrix = "complete", quality_control = "pending"),
+        filtering_progress = progress)
+    box
+}
+qcprotText <- function(value) gsub("\\s+", " ", gsub("<[^>]+>", " ", paste(unlist(lapply(value, as.character)), collapse = " ")))
+qcprotProgress <- function(steps, proteins, per_run) {
+    methods::new("FilteringProgress", steps = steps, proteins = proteins, total_peptides = rep(1000, length(steps)),
+        proteins_per_run = lapply(steps, \(s) data.frame(Run = c("s1", "s2"), n_proteins = 1)),
+        peptides_per_protein = lapply(steps, \(s) data.frame(Protein.Ids = character(), n_peptides = integer())),
+        peptides_per_run = lapply(per_run, \(n) data.frame(Run = c("s1", "s2"), n_peptides = n)))
+}
+
+test_that("the reason a button is off names the running step", {
+    box <- qcprotAuditPage("DIA", "raw_data_s4")
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$userData$workflow_steps_changed <- shiny::reactiveVal(1L)
+        session$userData$workflow_steps <- list(list(label = "Q-value filter",
+            active = function() list(operation = "qvalue-filter")))
+        box$data$state_update_trigger <- 5L
+        session$flushReact()
+        why <- qcprotText(output[["peptide_qc-qvalue_filter-apply_qvalue_filter_why"]])
+        expect_match(why, "The Q-value filter is still running.", fixed = TRUE)
+        expect_false(grepl("differential", why, fixed = TRUE))
+    })
+})
+
+test_that("a card counts against the step applied before it, and the preview shows the table in use", {
+    progress <- qcprotProgress(c("11_protein_intensity_filtered", "10_protein_accession_cleaned"), c(900, 890),
+        list(c(1, 1), c(1, 1)))
+    box <- qcprotAuditPage("TMT", c("protein_s4_initial", "protein_intensity_filtered", "protein_accession_cleaned"), progress)
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$flushReact()
+        expect_match(qcprotText(output[["protein_qc-intensity_filter-card_head"]]), "900 proteins", fixed = TRUE)
+        expect_match(qcprotText(output[["protein_qc-cleanup-card_head"]]), "890 of 900", fixed = TRUE)
+    })
+    # the progress list keeps a step where it was first applied
+    steps <- c("1_Raw_Data", "2_qval_filtered", "4_precursor_rollup", "5_intensity_filtered", "3_protein_peptide_filtered")
+    box <- qcprotAuditPage("DIA", c("raw_data_s4", "qvalue_filtered", "protein_peptide_filtered", "precursor_rollup",
+        "intensity_filtered"), qcprotProgress(steps, rep(100, 5),
+        list(c(900, 900), c(800, 800), c(600, 600), c(450, 450), c(700, 700))))
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$setInputs(`peptide_qc-sample_filter-min_peptides_per_sample` = 500)
+        preview <- qcprotText(output[["peptide_qc-sample_filter-preview"]])
+        expect_match(preview, "450", fixed = TRUE)
+        expect_match(preview, "Below the limit", fixed = TRUE)
+    })
+})
+
+test_that("the same refusal twice stays on the bar", {
+    box <- qcprotAuditPage("DIA", c("raw_data_s4", "qvalue_filtered"))
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$setInputs(`peptide_qc-peptide_filter_tabs` = "Imputation")
+        step <- list(ns = function(x) session$ns("peptide_qc-imputation-"), userData = session$userData)
+        for (press in 1:2) {
+            session$setInputs(`peptide_qc-imputation-apply_imputation` = press)
+            protQcSay("Error applying imputation: the number is out of range", session = step)
+            session$flushReact()
+            expect_match(qcprotText(output[["peptide_qc-imputation-bar_status"]]), "Not done", fixed = TRUE)
+            expect_identical(box$data$page_states$quality_control$state, "refused")
+        }
+    })
+})
+
+test_that("a step the app would refuse is not called ready", {
+    bar <- function(states, key) {
+        box <- qcprotAuditPage("DIA", states)
+        out <- NULL
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+            session$flushReact()
+            out <<- qcprotText(output[[paste0(key, "-bar_status")]])
+        })
+        out
+    }
+    after_rollup <- bar(c("raw_data_s4", "imputed", "protein_s4_created"), "peptide_qc-intensity_filter")
+    expect_match(after_rollup, "Not ready", fixed = TRUE)
+    expect_match(after_rollup, "belongs before IQ Protein Rollup", fixed = TRUE)
+    lost <- bar(c("raw_data_s4", "imputed", "precursor_rollup"), "protein_qc-rollup")
+    expect_match(lost, "Not ready", fixed = TRUE)
+    expect_match(lost, "Precursor Rollup was applied after Imputation", fixed = TRUE)
+    expect_match(bar(c("raw_data_s4", "precursor_rollup", "imputed"), "protein_qc-rollup"), "Ready", fixed = TRUE)
+    expect_null(protQcImputationLost(c("raw_data_s4", "precursor_rollup", "imputed")))
+    testthat::local_mocked_bindings(assertProtQcHeadNotNormalised = function(...) {
+        rlang::abort("normalised", class = "prot_qc_input_normalised")
+    })
+    normalised <- bar(c("raw_data_s4", "qvalue_filtered"), "protein_qc-cleanup")
+    expect_match(normalised, "has been normalised", fixed = TRUE)
+})
