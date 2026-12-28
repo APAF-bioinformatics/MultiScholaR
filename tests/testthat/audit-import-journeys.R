@@ -1,6 +1,6 @@
 # Audit only: states of the Import page the page's own screenshots do not show. Synthetic data only.
 out <- file.path(getwd(), "audit-out"); dir.create(out, showWarnings = FALSE)
-Sys.setenv(NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1")
+Sys.setenv(NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1", TESTTHAT = "true")
 library(testthat)
 root_pkg <- getwd()
 setwd("tests/testthat")
