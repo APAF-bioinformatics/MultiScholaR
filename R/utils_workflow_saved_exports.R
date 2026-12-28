@@ -175,7 +175,7 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
     # A skipped correlation filter (added only then): the summary says so. `correlation_threshold` above keeps the
     # slider's value, which a load puts back on the tab.
-    if (workflowCorrelationWasSkipped(manager, paste0(binding$prefix, "_correlation_filtered"))) session$correlation_skipped <- TRUE
+    if (omicsCorrelationWasSkipped(manager, binding$prefix)) session$correlation_skipped <- TRUE
     # Which imported sample each name of the exported design is: only the session's own record is true for its design.
     if (!is.null(workflowData$design_renames)) session$design_renames <- workflowData$design_renames
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
