@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-norm lane: latnorm5-choices-app",
+ "label": "latnorm5-choices-app",
+ "package_commit": "375c3065d10f38ba5c301d17e1af35ed1c81fd4e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-norm-design-choices.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
