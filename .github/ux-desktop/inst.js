@@ -725,6 +725,8 @@ async function saveAll(leave = 0, stay = false) { // stay: the Save window is le
         if (late.length) { await answer('save-all-late', 0); shot('save-all-after-wait'); }
       }
       key('enter');
+    } else if (!dialog && asked && !leave && WIN) { // the question did not get the Enter: brought to the front first
+      const q = boxWindow(); if (q && !known.has(q.id)) { L.ps('front', String(q.id)); await sleep(400); key('enter'); log('Enter again for', q.title || 'the question'); }
     }
   }
   if (leave && !asked) check('Save All asked a question', null, 'no: the Save window came at once, so the question left open was NOT tested');
