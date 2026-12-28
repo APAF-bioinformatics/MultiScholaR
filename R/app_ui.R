@@ -437,7 +437,7 @@ app_ui <- function(request) {
           font-family: 'Courier New', Courier, monospace;
           font-size: 0.8em;
           white-space: pre-wrap;
-          word-break: break-all;
+          overflow-wrap: anywhere;
           display: block;
         }
 
