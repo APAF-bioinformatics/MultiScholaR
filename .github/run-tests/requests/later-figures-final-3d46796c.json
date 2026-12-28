@@ -1,0 +1,31 @@
+{
+  "requested_by": "later-figures agent: final check of two title repairs",
+  "label": "later-figures-final-3d46796c",
+  "package_commit": "3d46796c853f1c65a7b266b00a5bc71e7cf445a4",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-general-enrichment-shared.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-metab-02b-da-volcano-static-characterization.R",
+    "test-ux-fix2-later-figures-titles.R",
+    "test-ux-fix2-later-figures-steps.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-trx-publication.R",
+    "test-kit407-trx-da-test-choice.R",
+    "test-ux-fix2-da-trx-titles.R",
+    "test-kit333-pca-share-volcano-height.R",
+    "test-prot-08-volcano.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
