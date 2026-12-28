@@ -166,7 +166,7 @@ library(testthat)
     }
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     status <- .uxf_copy_status(driver, "proteomics", "Copied ", timeout = 240000L)
-    expect_match(status, "Copied [0-9]+ files? to ")
+    expect_match(status, "Copied (again: )?[0-9]+ files?") # "again" after the refused copies of the LFQ lane
     expect_true(file.exists(pointer))
     expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar")))
     expect_false(dir.exists(file.path(paths$publication_graphs_dir, "Heatmap")))
