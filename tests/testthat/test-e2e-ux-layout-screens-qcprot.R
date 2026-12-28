@@ -160,6 +160,11 @@ screensQcRefused <- function(driver, name) {
         if (grepl("Imputation step has not been applied", bar, fixed = TRUE)) break
     }
     screensNote(name, c("bar:", bar))
+    screensNote(name, c("notices:", as.character(driver$get_js(paste0("Array.from(document.querySelectorAll(",
+        "'.shiny-notification')).map(function(e) { return e.innerText; }).join(' | ')")))))
+    screensNote(name, c("log:", utils::tail(grep("ERROR|WARN|refus|rollup", utils::capture.output(print(driver$get_logs())),
+        value = TRUE), 25L)))
+    screensShoot(driver, paste0(name, "-as-found"))
     expect_match(bar, "Imputation step has not been applied", fixed = TRUE, info = name)
     screensQcPage(driver, "protein_qc-rollup-apply_iq_rollup", name)
 }
