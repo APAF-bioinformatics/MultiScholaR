@@ -66,14 +66,14 @@ test_that("a design save without new data does not ask again", {
 })
 
 test_that("an Undo of the Q-value filter makes the question come again", {
-    held <- new.env(parent = emptyenv())
-    testthat::local_mocked_bindings(installQcUndoGuard = function(input, id, workflow_data, target, undo) held$undo <- undo,
+    caught <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(installQcUndoGuard = function(input, id, workflow_data, target, undo) caught$undo <- undo,
         runPeptideQvalueRevertObserver = function(...) NULL)
     data <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA", getHistory = function() "raw_data_s4"))
     shiny::testServer(mod_prot_qc_peptide_qvalue_server, args = list(workflow_data = data, omic_type = "proteomics",
         experiment_label = "x"), {
         session$userData$qc_qvalue_declined <- qcQvalueAnswerKey(data)
-        held$undo()
+        caught$undo()
         expect_null(session$userData$qc_qvalue_declined)
     })
 })

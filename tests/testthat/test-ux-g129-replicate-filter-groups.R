@@ -77,9 +77,8 @@ test_that("the removed count counts proteins, not rows of a duplicated protein",
     object@protein_quant_table <- rbind(table, table[table$Protein.Ids == "P_one", ])
     for (variant in c("rows", "whole")) {
         manager <- g129Owner(object)
-        g129Intensity(manager, 3L)
         said <- paste(g129Replicate(manager, variant)$value$text, collapse = "")
-        expect_match(said, "Removed: 2 proteins, 1 of them measured in one group only.", fixed = TRUE, info = variant)
+        expect_match(said, "Removed: 1 protein, 1 of them measured in one group only.", fixed = TRUE, info = variant)
     }
 })
 
