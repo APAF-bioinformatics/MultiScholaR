@@ -61,7 +61,7 @@ test_that("digests of the fits, for the comparison with the build before", {
     for (name in names(cases)) {
         fits <- rcrFits(cases[[name]])
         for (omic in names(fits)) cat(sprintf("RCRDIGEST %s %s %s\n", name, omic, digest::digest(
-            fits[[omic]][c("coefficients", "stdev.unscaled", "sigma", "df.residual")])), file = stderr())
+            unclass(fits[[omic]])[c("coefficients", "stdev.unscaled", "sigma", "df.residual")])), file = stderr())
     }
     expect_length(cases, 5L)
 })
@@ -185,7 +185,7 @@ rcrLipid <- function(root, constant, options = list(), shuffle = FALSE) {
     da(options)
     store_root <- dirname(dirname(list.files(fixture$source_dir, "^store[.]json$", recursive = TRUE, all.files = TRUE,
         full.names = TRUE)[[1L]]))
-    list(manager = owner, workflow = fixture$workflow, da = da, long_table = "da_lipids_long", paths = fixture$paths,
+    list(manager = owner, workflow = fixture$workflow, design = object@design_matrix, da = da, long_table = "da_lipids_long", paths = fixture$paths,
         preconditions = c("initial", "lipid_raw_data_s4"), source_dir = fixture$source_dir, store_root = store_root,
         inputs = c(lipid_assay_1 = file.path(fixture$source_dir, "import_sources", "LCMS_Neg_export.txt"),
             lipid_assay_2 = file.path(fixture$source_dir, "import_sources", "LCMS_Pos_export.txt"),
@@ -219,7 +219,7 @@ rcrProt <- function(root, options = list()) {
             da_data, workflow, list(), contrasts = contrasts, publish = FALSE)
     })))
     da(options)
-    list(manager = manager, workflow = workflow, da = da, long_table = "da_proteins_long",
+    list(manager = manager, workflow = workflow, design = design, da = da, long_table = "da_proteins_long",
         preconditions = c("initial", "protein_s4_initial"), inputs = character())
 }
 
@@ -263,7 +263,9 @@ for (rcrOmic in c("lipidomics", "proteomics")) local({
         expect_null(replay_old$record$analyses$differential_abundance$model$replicate_estimate_rule)
         expect_identical(replay_old$replayed$tables, replay_old$origin$tables)
 
-        old$da() # the same session, this build: the saved fit of the earlier rule must not be served
+        # the project opened in this build: every saved identity carries the build, so nothing of the earlier one is served
+        old$manager$.context$software <- paste(old$manager$.context$software, "next build")
+        old$da()
         again <- kit$kit201DaTables(old$manager, old$long_table)
         expect_identical(as.character(unlist(again$model$replicate_estimate_rule)), "varying_features_only")
         expect_false(isTRUE(all.equal(kit$kit201PValues(again$tables), kit$kit201PValues(replay_old$origin$tables))))
@@ -284,17 +286,18 @@ for (rcrOmic in c("lipidomics", "proteomics")) local({
             source_dir_path = folder, workflow_data = new$workflow, omic_type = omic)))
         expect_match(paste(readLines(written), collapse = "\n"), "3 features did not vary at all around the fitted model")
 
-        record_path <- file.path(root_new, "analysis_record.json")
-        params <- rcrQuiet(MultiScholaR:::workflowRecordReportParameters(record_path, list()))
+        # the report's own functions on the record written above (`analysis_record.json` in `root_new`)
         template <- system.file("reports", if (identical(omic, "lipidomics")) "lipidomics/lipidomics_report.rmd" else
             "proteomics/LFQ_report.rmd", package = "MultiScholaR")
         lines <- readLines(template, warn = FALSE, encoding = "UTF-8")
-        start <- grep("^ReportBlockClause <- function", lines)
-        end <- start + which(grepl("^\\}", lines[-seq_len(start)]))[[1L]]
-        env <- new.env(parent = globalenv())
-        env$ReportKnown <- function(x) !is.null(x) && length(x) == 1L && !is.na(x) && nzchar(as.character(x))
-        eval(parse(text = lines[start:end]), env)
-        clause <- env$ReportBlockClause(params, per_assay = identical(omic, "lipidomics"))
+        env <- new.env(parent = asNamespace("MultiScholaR"))
+        for (start in grep("^Report[A-Za-z]* <- function", lines)) {
+            end <- start + which(grepl("^\\}", lines[-seq_len(start)]))[[1L]]
+            eval(parse(text = lines[start:end]), env)
+        }
+        env$report_source_dir <- root_new
+        facts <- env$ReportRecordFacts(new$design, list())
+        clause <- env$ReportBlockClause(list(report_facts = facts), per_assay = identical(omic, "lipidomics"))
         expect_match(clause, "3 features did not vary at all around the fitted model")
     })
 })
