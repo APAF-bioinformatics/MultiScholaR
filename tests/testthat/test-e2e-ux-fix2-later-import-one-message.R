@@ -23,7 +23,7 @@ test_that("UXM DIA: one message says what the design import read and filled in",
     app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
     # Only the message itself: the panel around it, with its close button, would count the same message twice.
     app$driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){",
-      "document.querySelectorAll('.shiny-notification-message').forEach(function(e){var t=e.innerText.trim(); ",
+      "document.querySelectorAll('.shiny-notification-content-text').forEach(function(e){var t=e.innerText.trim(); ",
       "if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
       "{childList:true,subtree:true,characterData:true}); true"))
     .uxp_design_tab(app)
