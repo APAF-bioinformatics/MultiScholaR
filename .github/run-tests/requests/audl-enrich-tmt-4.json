@@ -1,0 +1,21 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-enrich-tmt-4",
+  "package_commit": "0d9892dadb3236ffaa9877fe1459b5a09271907a",
+  "tests": [
+    "test-zzt-tmt.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 150,
+  "env": {
+    "ZZ_REAL_KERNEL": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "ZZ_PART": "two"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
