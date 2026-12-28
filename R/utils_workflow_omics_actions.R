@@ -112,6 +112,13 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         begin(resolve(actions), done, failed, dropped)
     }
     step$queued_saves <- function() any(!vapply(run$queued, is_picture, logical(1)))
+    #' Stop the running action at the user's request: its worker is stopped, nothing of it is kept, and what waited is dropped.
+    runner$cancel <- function() {
+        run$queued <- NULL
+        run$actions <- NULL
+        run$done <- NULL
+        step$cancel("cancelled")
+    }
     #' A failed publication waiting for its retry.
     runner$retrying <- function() !is.null(shiny::isolate(step$pending())) && length(run$actions) > 0L
     runner$progress <- function(message) {
