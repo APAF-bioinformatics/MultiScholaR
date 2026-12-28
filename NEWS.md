@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics Copy: in a project made with an earlier version, when the correlation filter figure is left out the page says why and where a file of that name is, instead of advising to filter again.
 * DRAFT WORDING FOR THE OWNER. Summary and differential abundance pages: a refused report no longer asks for 'Copy to Publication Directory' twice in one message, and the differential abundance page says when every comparison was removed after the run.
 * DRAFT WORDING FOR THE OWNER. Summary, all omics: when the report file is open in another program (for example Word) or cannot be written, Generate Report says so before it starts, names the file and leaves the earlier report as it was; other failures give the error. The message stays until closed, the session summary no longer shows the earlier report as the result of that press, and the template line is updated once the template has been added.
 * DRAFT WORDING FOR THE OWNER. Normalisation page: how the number of RUV factors is chosen no longer goes back to the default when it was picked while the app was still busy; when the chosen rule is not offered for another RUV approach, the page says so.

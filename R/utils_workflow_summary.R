@@ -931,6 +931,13 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             failed <- failures[workbook]
             failures <- failures[!workbook]
         }
+        # A project without the figure's note: the page says why the figure is left out, not to filter again.
+        if (!is.null(correlationPlot) && is.list(failures)) failures <- lapply(failures, function(failure) {
+            if (identical(failure$display_name, "Correlation Filtered Plots")) {
+                failure$unrecorded_in <- protCorrelationFigureUnrecorded(workflowData$state_manager, paths)
+            }
+            failure
+        })
         if (!is.null(config$copy$required) && length(failures) > 0L && !isTRUE(failures)) {
             isRequired <- vapply(failures, function(failure) {
                 !is.null(failure$display_name) && failure$display_name %in% config$copy$required

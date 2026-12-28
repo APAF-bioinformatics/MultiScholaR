@@ -1383,6 +1383,27 @@ noteProtCorrelationFigure <- function(manager) {
   }))
 }
 
+#' For a filter figure the Copy could not find: whether the project has no note of which table a figure belongs to (an
+#' earlier version wrote none), and the runs' folders that hold a file of the figure's name.
+#' @param manager The session's owner.
+#' @param paths The omic's project paths.
+#' @return NULL where the project has the note, the filter was skipped or this cannot be read; otherwise the folders
+#'   (possibly none).
+#' @noRd
+protCorrelationFigureUnrecorded <- function(manager, paths) {
+  if (!length(paths$time_dir) || !length(paths$protein_qc_dir) ||
+      file.exists(file.path(paths$protein_qc_dir, ".correlation_figure.json"))) return(NULL)
+  tryCatch(withDIAStateScope(manager, function() {
+    record <- readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))
+    if (isTRUE(record$config$skipped)) return(NULL)
+    runs <- list.dirs(dirname(paths$time_dir), recursive = FALSE)
+    runs[file.exists(file.path(runs, protCorrelationFigureName(manager$workflow_type)))]
+  }), error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("Correlation figure's folders not looked for:", conditionMessage(e))))
+    NULL
+  })
+}
+
 #' Which correlation filter figure the Copy takes: the one of the table in use, from the folder of the run that drew
 #' it. No file is moved or removed here: a figure that is not of this table stays in its folder and is left out of the
 #' copy (logged); only a filter step that draws the figure replaces it.
