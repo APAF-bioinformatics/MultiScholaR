@@ -1999,7 +1999,7 @@ test_that("prepareLipidDaRunAnalysisContext keeps the missing-data notification 
     expect_identical(info_messages, "=== RUN DA ANALYSIS BUTTON CLICKED ===")
     expect_length(notifications, 1)
     expect_identical(notifications[[1]], list(
-        message = "No lipidomics data loaded. Please load a filtered session first.",
+        message = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5,
         id = NULL

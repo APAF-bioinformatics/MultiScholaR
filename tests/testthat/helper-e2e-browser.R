@@ -2370,6 +2370,8 @@ e2e_with_failure_artifacts <- function(
 }
 
 e2e_stop_driver <- function(driver) {
+  # every journey fails if the app could not make a next line (helper-ux-layout-next-line.R)
+  if (exists("expect_next_line_made", mode = "function") && !is.null(driver)) expect_next_line_made(driver)
   e2e_call_driver_method(driver, "stop", required = FALSE)
   invisible(NULL)
 }

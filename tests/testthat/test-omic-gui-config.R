@@ -1335,7 +1335,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(lipid$run$in_process, metab$run$in_process, trx$run$in_process),
         c(runLipidReferenceDaAnalysis, runMetabReferenceDaAnalysis, runTrxReferenceDaAnalysis))
     expect_identical(lipid$source, list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
-        no_data = "No lipidomics data loaded. Please load a filtered session first."))
+        no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier."))
     expect_identical(metab$source$read_metadata, readMetabWorkflowMetadata)
     # KIT-106 W2 merge: trx's source read, model text, static volcano, contrast entries and export report are wired to
     # the core (utils_workflow_trx_da.R), and lipid's preflight (func_omics_design_shared.R).
