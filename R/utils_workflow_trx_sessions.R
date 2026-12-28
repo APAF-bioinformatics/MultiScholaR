@@ -1116,7 +1116,15 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             filled <- c(filled, omicsDaApplyLoadedLimits(tryCatch(session$input, error = function(error) NULL),
                 session, earlier,
                 omicsDaSessionLimits(loaded$metadata$bus), record_limits,
-                lfcName = if (identical(omic_type, "transcriptomics")) "fold-change line" else "fold-change cutoff"))
+                lfcName = if (identical(omic_type, "transcriptomics")) "fold-change line" else "fold-change cutoff",
+                formula = if (!identical(omic_type, "transcriptomics"))
+                    list(shown = loaded$metadata$bus$config_list$deAnalysisParameters$formula_string),
+                method_box = !identical(omic_type, "transcriptomics")))
+        } else if (!identical(omic_type, "transcriptomics") && isTRUE(tryCatch({
+            context <- shiny::isolate(workflowData$state_manager)$.context
+            is.null(resolveDIAStateValue(context, context$snapshot$da_results)$parameters$significance_method)
+        }, error = function(error) FALSE))) {
+            sayOmicsDaNotRecorded(omicsDaMethodNotRecordedText(record_limits))
         }
         tab$session_filled <- filled
         message <- paste(c(omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,

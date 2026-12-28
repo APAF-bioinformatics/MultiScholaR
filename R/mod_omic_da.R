@@ -1339,7 +1339,9 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         input <- tryCatch(session$input, error = function(error) NULL)
         tab$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(tab$session_filled),
             res$limits, res$record_limits, defaults = list(da_q_val_thresh = da$threshold$value %||% 0.05,
-            treat_lfc_cutoff = da$lfc$value %||% 0))
+            treat_lfc_cutoff = da$lfc$value %||% 0),
+            formula = if (isTRUE(res$formula_unrecorded)) list(shown = res[["formula"]]),
+            method_box = isTRUE(da$significance_choice))
     }
     if (!is.null(res[["formula"]])) {
         shiny::updateTextAreaInput(session, "formula_string", value = res[["formula"]])

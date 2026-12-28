@@ -738,6 +738,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
+    # What a session file records: the method also when it is the default. The head's arguments above stay as they were.
+    workflow$da_ui_params$significance_method <- daSignificanceMethod(settings$da_significance_method)
     recorded <- checkpoint$slots$args$daAnalysisUI
     if (identical(recorded[setdiff(names(recorded), "timestamp")],
         da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))])) return(NULL)

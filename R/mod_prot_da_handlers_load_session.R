@@ -453,7 +453,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # The results' own limits are on the page; else those the file records, else the page's defaults and one line.
           if (!limits_set && !own_export) {
             da_data$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(da_data$session_filled),
-              omicsDaSessionLimits(session_data, loaded_args), omicsDaRecordLimits(source_dir))
+              omicsDaSessionLimits(session_data, loaded_args), omicsDaRecordLimits(source_dir),
+              formula = if (is.null(loaded_args$daAnalysisUI$formula_string %||% session_data$da_ui_params$formula_string))
+                list(shown = if (is.null(reopened$choice)) reopened$formula))
           }
           # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
           if (is.null(manager$.context$snapshot$da_results)) {

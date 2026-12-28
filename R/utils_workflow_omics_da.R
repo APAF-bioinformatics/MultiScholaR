@@ -455,6 +455,9 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             out$check_limits <- TRUE
             out$limits <- omicsDaSessionLimits(session_data, if (isS4(object)) object@args else session_data$state_metadata$args)
             out$record_limits <- record_limits
+            args <- if (isS4(object)) object@args else session_data$state_metadata$args
+            out$formula_unrecorded <- is.null(args$daAnalysisUI$formula_string %||% args$daAnalysisParameters$formula_string %||%
+                session_data$da_ui_params$formula_string)
         }
         tryCatch({
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
@@ -514,14 +517,16 @@ omicsDaSessionLimits <- function(session_data, args = NULL) {
     for (record in list(session_data$da_ui_params, args$daAnalysisUI)) {
         limits <- list(da_q_val_thresh = record$q_value_threshold, treat_lfc_cutoff = record$log_fold_change_cutoff)
         if (all(lengths(limits) == 1L)) {
-            if (length(record$significance_method) == 1L) limits$da_significance_method <- record$significance_method
+            method <- record$significance_method %||% session_data$da_significance_method
+            if (length(method) == 1L) limits$da_significance_method <- method
             return(limits)
         }
     }
     NULL
 }
 
-#' The limits the project's own analysis record names, or NULL. They are named to the user, never set.
+#' The limits, and the model formula where it holds one, that the project's own analysis record names; NULL without the
+#' limits. They are named to the user, never set.
 #' @noRd
 omicsDaRecordLimits <- function(sourceDir) {
     path <- if (length(sourceDir) == 1L) file.path(sourceDir, "analysis_record.json") else ""
@@ -533,25 +538,34 @@ omicsDaRecordLimits <- function(sourceDir) {
             if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
         }
         limits <- list(da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"))
-        if (all(lengths(limits) == 1L)) limits
+        method <- value("significance_method")
+        if (all(lengths(limits) == 1L)) c(limits, list(formula = value("formula"),
+            da_significance_method = if (length(method) == 1L) daSignificanceMethod(method)))
     }, error = function(error) NULL)
 }
 
 #' Puts a loaded session's limits on the differential analysis page. Where the session records none, what an earlier load
-#' filled goes back to the page's default (a value changed by hand stays) and one line says so.
+#' filled goes back to the page's default (a value changed by hand stays) and one line says so. The method a session does
+#' not record is the app's default, whatever the box held, and the line says so.
+#' @param method_box Whether the omic's tab offers a choice of how significance is decided.
 #' @param filled What the earlier load filled, by input id.
 #' @param limits `omicsDaSessionLimits`. @param recorded `omicsDaRecordLimits`.
+#' @param formula NULL where the session records the run's model formula (or the omic has no formula box), else
+#'   `list(shown)`: the formula in the box, NULL while the user has still to choose. The line then names the formula too.
 #' @return What this load filled.
 #' @noRd
 omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = NULL, lfcName = "fold-change cutoff",
-    defaults = list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)) {
+    defaults = list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), formula = NULL, method_box = TRUE) {
     ids <- c("da_q_val_thresh", "treat_lfc_cutoff", "da_significance_method")
     earlier <- filled[intersect(ids, names(filled))]
     filled <- filled[setdiff(names(filled), ids)]
     if (length(limits)) {
         for (id in setdiff(names(limits), "da_significance_method")) shiny::updateNumericInput(session, id, value = limits[[id]])
-        if (length(limits$da_significance_method)) shiny::updateSelectInput(session, "da_significance_method",
-            selected = limits$da_significance_method)
+        if (method_box) {
+            method <- limits$da_significance_method
+            shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(method))
+            if (!length(method)) sayOmicsDaNotRecorded(omicsDaMethodNotRecordedText(recorded))
+        }
         return(c(filled, limits))
     }
     shown <- lapply(stats::setNames(nm = names(defaults)), function(id) {
@@ -559,20 +573,42 @@ omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = 
         if (!length(value) || identical(as.character(value), as.character(earlier[[id]]))) defaults[[id]] else value
     })
     resetSessionFilledInputs(input, earlier)
-    # without a window (a load called from a script) there is nobody to tell
-    tryCatch(shiny::showNotification(omicsDaLimitsNotRecordedText(shown, recorded, lfcName), type = "warning",
-        duration = NULL), error = function(error) logger::log_info(omicsDaLimitsNotRecordedText(shown, recorded, lfcName)))
+    if (method_box) shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(NULL))
+    sayOmicsDaNotRecorded(paste0(omicsDaLimitsNotRecordedText(shown, recorded, lfcName, formula), if (method_box) paste0(
+        " Nor does it record how significance is decided: the page shows ", daSignificanceLabel(NULL), ".",
+        if (length(recorded$da_significance_method)) sprintf(" The earlier analysis record names %s.",
+            daSignificanceLabel(recorded$da_significance_method)))))
     filled
+}
+
+#' Says one line about what a session does not record.
+#' @noRd
+sayOmicsDaNotRecorded <- function(text) {
+    # without a window (a load called from a script) there is nobody to tell
+    tryCatch(shiny::showNotification(text, type = "warning", duration = NULL),
+        error = function(error) logger::log_info(logger::skip_formatter(text)))
+}
+
+#' The line for a session whose limits are recorded and whose significance method is not (draft wording).
+#' @noRd
+omicsDaMethodNotRecordedText <- function(recorded = NULL) {
+    paste0("This session does not record how significance is decided in a differential analysis. The page shows ",
+        daSignificanceLabel(NULL), "; check it before you press Run.",
+        if (length(recorded$da_significance_method)) sprintf(" This project's earlier analysis record names %s.",
+            daSignificanceLabel(recorded$da_significance_method)))
 }
 
 #' The line for a session that records no limits (draft wording).
 #' @noRd
-omicsDaLimitsNotRecordedText <- function(shown, recorded = NULL, lfcName = "fold-change cutoff") {
-    paste0(sprintf(paste("This session does not record the FDR threshold or the %s of a differential analysis.",
-        "The page shows FDR threshold %s and %s %s; check them before you press Run."), lfcName,
-        format(shown$da_q_val_thresh), lfcName, format(shown$treat_lfc_cutoff)),
-        if (length(recorded)) sprintf(" This project's earlier analysis record names FDR threshold %s and %s %s.",
-            format(recorded$da_q_val_thresh), lfcName, format(recorded$treat_lfc_cutoff)))
+omicsDaLimitsNotRecordedText <- function(shown, recorded = NULL, lfcName = "fold-change cutoff", formula = NULL) {
+    box <- if (length(formula$shown) == 1L && nzchar(formula$shown)) sprintf("formula %s, ", formula$shown) else ""
+    named <- if (!is.null(formula) && length(recorded$formula) == 1L) sprintf("formula %s, ", recorded$formula) else ""
+    paste0(sprintf("This session does not record %sthe FDR threshold or the %s of a differential analysis.",
+        if (is.null(formula)) "" else "the model formula, ", lfcName),
+        sprintf(" The page shows %sFDR threshold %s and %s %s; check them before you press Run.", box,
+            format(shown$da_q_val_thresh), lfcName, format(shown$treat_lfc_cutoff)),
+        if (length(recorded)) sprintf(" This project's earlier analysis record names %sFDR threshold %s and %s %s.",
+            named, format(recorded$da_q_val_thresh), lfcName, format(recorded$treat_lfc_cutoff)))
 }
 
 #' What an archive's own steps record of the differential analysis and the enrichment, for a session file saved without
@@ -587,7 +623,7 @@ protSessionRecordedStepSettings <- function(manager) {
             out$da_ui_params <- Filter(length, list(q_value_threshold = parameters$qvalue,
                 log_fold_change_cutoff = parameters$lfc, formula_string = parameters$formula,
                 treat_enabled = if (length(parameters$lfc)) parameters$lfc > 0,
-                significance_method = if (identical(parameters$significance_method, "storey")) "storey"))
+                significance_method = parameters$significance_method))
         }
         steps <- Filter(function(step) identical(step$operation, "enrichment"), buildWorkflowAnalysisRecord(manager)$steps)
         if (length(steps)) {

@@ -2490,6 +2490,12 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         "data_format", "data_type", "column_mapping", "ruv_control_list",
         "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter"))
         metadata[field] <- list(workflow_data[[field]])
+    # `da_ui_params` also marks a file as written after its run (`reopenedProtDaFormula`): not recorded where the run's
+    # formula is no longer the one in the configuration. A load then takes the settings from the archive's own results.
+    squeeze <- function(x) gsub("\\s", "", x)
+    ran <- metadata$da_ui_params$formula_string
+    held <- config$deAnalysisParameters$formula_string
+    if (length(ran) && length(held) && !identical(squeeze(ran), squeeze(held))) metadata["da_ui_params"] <- list(NULL)
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
