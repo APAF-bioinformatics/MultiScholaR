@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout: gui entry confirms the load question; stage captions; synthetic data",
+  "label": "ux-layout-gui-entry-confirm2",
+  "package_commit": "ece273ba4f91884555a8347f0c53b8daa03acf82",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-gui-config.R",
+    "test-kit340-metab-ux.R",
+    "test-ux-fix2-enrich.R",
+    "test-page-frame.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
