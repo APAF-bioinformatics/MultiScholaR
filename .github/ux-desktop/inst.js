@@ -1060,6 +1060,11 @@ S.a = async () => {
   await toSummary('aside'); await sp('aside', 'copy', 600000);
   await otherContrast();
   if (!(await stepDone('norm')) || isProt()) log('steps after the design save', await screenNow());
+  // the DA page with the older results and the new comparison, before the analysis is run again
+  await goTab('da'); await sleep(12000);
+  const raw = await page.eval("Array.from(document.querySelectorAll('.shiny-output-error')).filter(e=>e.offsetParent&&e.innerText.trim()).map(e=>{e.scrollIntoView({block:'center'});return e.id+': '+e.innerText.trim()})");
+  await sleep(800); shot('da-before-the-second-run');
+  check('comparison changed, DA page before the next run: no raw error text', raw.length === 0, raw);
   await runDa('second', false);
   await toSummary('aside2');
   const r = await sp('aside2', 'copy', 600000);
