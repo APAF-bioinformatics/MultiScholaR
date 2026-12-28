@@ -467,27 +467,46 @@ studyParameterTableRuvResult <- function(manager) {
     })
 }
 
-#' The protein count of the table the differential analysis reads, read from that table (proteins, not samples). NULL
-#' while there is no such table (not normalised, or the correlation filter neither applied nor skipped) and for a
-#' session without a reference-state owner.
+#' The number of proteins the differential analysis tests. After an analysis of the current table: its own record
+#' (`tested_proteins`, else the rows of its result tables). Before one: the matrix that would be tested
+#' (`studyParameterTestedProteins`). NULL while there is no such table (not normalised, or the correlation filter neither
+#' applied nor skipped) and for a session without a reference-state owner.
 #' @param manager The session owner, or NULL.
+#' @param record The analysis record, or NULL.
 #' @return The count, or NULL.
 #' @noRd
-studyParameterAnalysedProteins <- function(manager) {
+studyParameterAnalysedProteins <- function(manager, record) {
     if (!usesDIAReferenceStates(manager)) return(NULL)
     tryCatch(withDIAStateScope(manager, function() {
+        if (identical(workflowDaResultStatus(manager), "current")) {
+            analysis <- record$analyses$differential_abundance
+            rows <- unique(unlist(lapply(analysis$results, `[[`, "rows")))
+            return(analysis$model$tested_proteins %||% if (length(rows) == 1L) rows)
+        }
         if (protDaNotNormalised(manager) || protDaCorrelationPending(manager)) return(NULL)
-        workflowDaTableState(manager)$record$data$metadata$proteins
+        studyParameterTestedProteins(readWorkflowExecutionComponents(manager, workflowDaTableState(manager)$reference))
     }), error = function(e) {
         cat(sprintf("WORKFLOW ARGS: analysed protein count unavailable: %s\n", conditionMessage(e)))
         NULL
     })
 }
 
+#' The proteins of the matrix `differentialAbundanceAnalysis` would test on a protein object, chosen as it chooses: the
+#' quantified EList (DIA with limpa), else the matrix `resolveProtRuvModelInput` names (RUV factors in the model), else
+#' the object's own table. The formula given to the resolver does not change which proteins the matrix holds.
+#' @param object A `ProteinQuantitativeData`.
+#' @return The count.
+#' @noRd
+studyParameterTestedProteins <- function(object) {
+    elist <- object@args$limpa_dpc_quant_results$quantified_elist
+    if (!is.null(elist)) return(nrow(elist$E))
+    nrow(resolveProtRuvModelInput(object, paste("~ 0 +", object@group_id))$matrix %||% object@protein_quant_table)
+}
+
 #' The "Protein Filtering Summary" lines: the proteins after the peptide-count filter and after RUV from the steps in the
-#' table's own analysis record, and the analysed table's count. The workflow's tracked `protein_counts` are not used (a
+#' table's own analysis record, and the number of proteins tested (or to be tested). The workflow's tracked `protein_counts` are not used (a
 #' Reset, an Undo or a skipped RUV leaves them behind). A count that is not known is left out (KIT-324: not N/A).
-#' @param final The analysed table's protein count, or NULL.
+#' @param final The number of proteins tested, or to be tested, or NULL.
 #' @param record The analysis record, or NULL.
 #' @return A character vector, none when no count is known.
 #' @noRd
