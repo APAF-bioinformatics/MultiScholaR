@@ -1,0 +1,32 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: the three browser files with import time-outs, again",
+  "package_commit": "798fbfa344bdcfbad56ac08a6edb3a1b1cbb40d5",
+  "base_commit": "6c05af625fea2c89023fdc2a4f9530e1d9e35725",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R",
+    "test-ux-fix2-shell-running.R",
+    "test-e2e-proteomics-tmt-lfq.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-e2e-proteomics-tmt-lfq.R": 90,
+    "test-e2e-proteomics-dia.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
