@@ -1,0 +1,39 @@
+{
+  "requested_by": "ux layout, Normalisation page: audit repair round, journeys with RUV on; synthetic data",
+  "label": "uxlnm-audit-journey-1",
+  "package_commit": "5d68f45a410c5e519b1918260f2e9acfdb2ea2e4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-hash.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R",
+    "test-e2e-ux-layout-norm-ruv.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-e2e-ux-fix2-session-nocontrasts.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 13,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
