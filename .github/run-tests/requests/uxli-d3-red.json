@@ -1,0 +1,20 @@
+{
+  "requested_by": "later import",
+  "label": "uxli-d3-red",
+  "package_commit": "4f1832bc01de8a65deae8a0b8b301331618a02bb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-import-design-only.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
