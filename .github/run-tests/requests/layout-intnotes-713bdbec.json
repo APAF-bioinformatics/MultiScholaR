@@ -1,0 +1,32 @@
+{
+ "requested_by": "ux layout: the two Integration points; synthetic data",
+ "label": "layout-intnotes-713bdbec",
+ "package_commit": "713bdbecebb32fcfa65d1aa0afafe0a756feaabc",
+ "base_commit": "ef53cb4494d2a5922e77b9b87e4ce4abeb8a1b2e",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-record-page.R",
+  "test-integration-results-mofa.R",
+  "test-integration-page-states.R",
+  "test-e2e-ux-layout-integration-screens.R",
+  "test-ux-layout-integration.R",
+  "test-integration-gui.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
