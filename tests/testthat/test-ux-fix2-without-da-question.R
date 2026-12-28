@@ -6,7 +6,7 @@ uxqCalls <- function(status = "none", refused = character(), env = parent.frame(
         workflowDaResultStatus = function(...) status, assertWorkflowSummaryHeadFinal = refusal("head"),
         assertWorkflowSummaryDaCurrent = refusal("da"), assertWorkflowDaPublicationComplete = refusal("publication"),
         assertWorkflowSummarySaveCurrent = refusal("save"), assertWorkflowSummaryEnrichmentCurrent = refusal("enrichment"),
-        .env = asNamespace("MultiScholaR"), .local_envir = env)
+        .package = "MultiScholaR", .env = env)
 }
 
 test_that("the question is asked only without a differential analysis and without a refusal", {

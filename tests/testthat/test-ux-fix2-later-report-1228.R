@@ -7,7 +7,7 @@ uxlCopy <- function(omic, design, run, failures = list(), env = parent.frame()) 
         assertWorkflowDaPublicationComplete = function(...) invisible(TRUE),
         assertWorkflowSummarySaveCurrent = function(...) invisible(TRUE),
         workflowEnrichmentCurrentFiles = function(...) NULL, workflowSummaryNotDue = function(...) character(),
-        workflowDaComparisons = function(...) run, .env = asNamespace("MultiScholaR"), .local_envir = env)
+        workflowDaComparisons = function(...) run, .package = "MultiScholaR", .env = env)
     root <- withr::local_tempdir(.local_envir = env)
     paths <- list(source_dir = root, results_summary_dir = file.path(root, "summary"))
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
@@ -46,6 +46,13 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
 })
 
 test_that("a worker's peptide accession cleanup leaves its record on the page", {
+    # the two fixtures the declaration tests build this stage with
+    for (call in parse(testthat::test_path("test-workflow-prot-declarations.R"))) {
+        if (is.call(call) && identical(call[[1L]], as.name("<-")) &&
+            as.character(call[[2L]])[[1L]] %in% c("proteinDeclarationFixtureManager", "rolledPeptideFixture")) {
+            eval(call, environment())
+        }
+    }
     rolled <- rolledPeptideFixture()
     manager <- proteinDeclarationFixtureManager(rolled, withr::local_tempdir(), "precursor_rollup")
     withr::defer(closeDIAStateAdapter(manager))
@@ -73,7 +80,7 @@ test_that("a worker's peptide accession cleanup leaves its record on the page", 
 uxlStudyParameters <- function(steps, env = parent.frame()) {
     testthat::local_mocked_bindings(usesDIAReferenceStates = function(...) TRUE,
         buildWorkflowAnalysisRecord = function(...) list(steps = steps, analyses = list()),
-        .env = asNamespace("MultiScholaR"), .local_envir = env)
+        .package = "MultiScholaR", .env = env)
     root <- withr::local_tempdir(.local_envir = env)
     workflow <- list(state_manager = structure(list(), class = "DIAStateAdapter"),
         enrichment_ui_params = list(q_value_cutoff = 0.0123),
