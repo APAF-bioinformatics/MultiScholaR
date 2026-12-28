@@ -50,7 +50,8 @@ omicDaTagFunctions <- function() {
         checkboxInput = shiny::checkboxInput, actionButton = shiny::actionButton, downloadButton = shiny::downloadButton,
         verbatimTextOutput = shiny::verbatimTextOutput, uiOutput = shiny::uiOutput, htmlOutput = shiny::htmlOutput,
         plotOutput = shiny::plotOutput, DTOutput = DT::DTOutput, tabsetPanel = shiny::tabsetPanel,
-        tabPanel = shiny::tabPanel, conditionalPanel = shiny::conditionalPanel)
+        tabPanel = shiny::tabPanel, conditionalPanel = shiny::conditionalPanel, details = shiny::tags$details,
+        summary = shiny::tags$summary)
 }
 
 #' Render one layout node under the namespace `ns`: an `icon` argument is a Shiny icon name; a conditional panel is
@@ -117,10 +118,8 @@ omicDaFeatureLayout <- function(da) {
     }
     load <- if ("load_session" %in% names(da$testids)) {
         list(if (!is.null(da$session_load$chooser)) list(plugin = da$session_load$chooser),
-            node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
-            id = "load_filtered_session", testid = da$testids[["load_session"]]),
-            node("helpText", da$session_load$help %||% "Only needed to continue an analysis you saved earlier."),
-            node("br"), node("br"))
+            node("helpText", paste("Load Filtered Session:",
+                da$session_load$help %||% "Only needed to continue an analysis you saved earlier.")))
     }
     sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential abundance analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
@@ -130,21 +129,45 @@ omicDaFeatureLayout <- function(da) {
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
-        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential abundance"))), class = "btn-primary", width = "100%",
-            icon = "play", id = "run_da_analysis", testid = da$testids[["run"]]),
-        node("br"), node("br"),
-        node("downloadButton", "Download All Results", class = "btn-success", style = "width: 100%;",
-            id = "download_da_results", testid = da$testids[["download"]]),
-        node("hr"),
-        node("h5", "Analysis Status"), node("verbatimTextOutput", id = "da_status")))
+        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")))
     tabs <- list(volcano = omicDaFeatureVolcanoTab(da), heatmap = if ("heatmap" %in% names(da$tabs)) omicDaFeatureHeatmapTab(da),
         table = omicDaFeatureTableTab(da))
     tabset <- node("tabsetPanel", ns_id = "da_results_tabs", testid = da$testids[["results_tabs"]],
         children = unname(tabs[names(da$tabs)]))
     note <- if (isTRUE(da$views$heatmap$save_note)) node("uiOutput", id = "heatmap_manual_save_warning")
     node("fluidRow", children = list(node("column", 3, children = list(node("wellPanel", children = sidebar))),
-        node("column", 9, children = list(note, tabset))))
+        node("column", 9, children = list(note, omicDaCardNode(tabset)))))
+}
+
+#' The result card of the tab: what was done (`da_card`), the figures and tables, and the status text under "Details".
+#' The card is layout, not drawn by the server, so that a new state never builds the figures again.
+#' @noRd
+omicDaCardNode <- function(tabset) {
+    node <- omicDaNode
+    node("div", class = "omic-card", `data-testid` = "omic-result-card", children = list(node("uiOutput", id = "da_card"),
+        tabset, node("details", children = list(node("summary", "Details"), node("verbatimTextOutput", id = "da_status")))))
+}
+
+#' The tab's action bar: Run filled, then Download All Results and, where the omic has it, Load Filtered Session, with the
+#' ids and test ids these buttons had in the settings column.
+#' @noRd
+omicDaActionBar <- function(ns, da) {
+    button <- function(tag, testid_value) if (is.null(testid_value)) tag else testid(tag, testid_value)
+    run <- button(shiny::actionButton(ns("run_da_analysis"), omicDaRunLabel(da), class = "btn-primary",
+        icon = shiny::icon("play")), da$testids[["run"]])
+    download <- button(shiny::downloadButton(ns("download_da_results"), "Download All Results", class = "btn-success"),
+        da$testids[["download"]])
+    load <- if (!is.null(da$plugins) || "load_session" %in% names(da$testids)) {
+        button(shiny::actionButton(ns("load_filtered_session"), "Load Filtered Session", class = "btn-info",
+            icon = shiny::icon("upload")), da$testids[["load_session"]])
+    }
+    omicActionBarUi(ns, main = run, others = Filter(Negate(is.null), list(download, load)))
+}
+
+#' The Run button's words for an omic.
+#' @noRd
+omicDaRunLabel <- function(da) {
+    omicDaText(da, "run_button", paste("Run", tolower(omicDaText(da, "title", "Differential abundance"))))
 }
 
 #' A select input's node.
@@ -615,23 +638,14 @@ omicDaPluginLayout <- function(da) {
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("br"),
         list(plugin = da$plugins[["archive"]]),
-        node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
-            id = "load_filtered_session", testid = da$testids[["load_session"]]),
-        node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
+        node("helpText", "Load Filtered Session: the latest session, a portable native DIA archive, or a historical RDS session.")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
-        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", "Run differential abundance", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
-            testid = da$testids[["run"]]),
-        node("br"), node("br"),
-        node("downloadButton", "Download All Results", class = "btn-success", width = "100%", id = "download_da_results",
-            testid = da$testids[["download"]]),
-        node("br"), node("br"),
-        node("h5", "Analysis Status"), node("verbatimTextOutput", id = "da_status"))))
+        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning"))))
     tabset <- node("tabsetPanel", ns_id = "da_results_tabs", testid = da$testids[["results_tabs"]],
         children = list(omicDaPluginVolcanoTab(da), omicDaPluginHeatmapTab(da), omicDaPluginTableTab(da)))
     node("wellPanel", children = list(node("fluidRow", children = list(node("column", 3, children = list(sidebar)),
-        node("column", 9, children = list(tabset))))))
+        node("column", 9, children = list(omicDaCardNode(tabset)))))))
 }
 
 #' Proteomics' volcano tab (mod_prot_da_ui.R:136-204 at fe97aac1).

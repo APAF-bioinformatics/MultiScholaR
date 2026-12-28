@@ -8,7 +8,7 @@ pfRoutes <- function() {
 
 # The saved facts of a page with nothing owed and no state yet; `pfCall()` fills in what a case leaves out.
 pfNone <- list(tab_status = NULL, ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE, normalised = NA,
-    no_samples = FALSE, comparisons = 1L, step = NULL, ruviii_needed = FALSE)
+    no_samples = FALSE, comparisons = 1L, outdated = character(), step = NULL, ruviii_needed = FALSE)
 
 pfCall <- function(omic, route, facts) {
     given <- pfNone[setdiff(names(pfNone), c(names(facts), "step", "ruviii_needed"))]

@@ -35,7 +35,7 @@
 #' @noRd
 mod_omic_da_ui <- function(id, config) {
     ns <- shiny::NS(id)
-    shiny::tagList(omicDaRenderNode(ns, omicDaLayout(config)))
+    shiny::tagList(omicDaActionBar(ns, config), omicDaRenderNode(ns, omicDaLayout(config)))
 }
 
 #' The DA tab's server.
@@ -193,7 +193,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
-    registerOmicDaBusyGate(session, binding$omic_type)
+    registerOmicDaPage(session, output, input, tab, workflowData, da, binding)
     if ("load_session" %in% names(da$testids)) {
         registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experimentLabel)
     }
@@ -1411,7 +1411,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
-    registerOmicDaPluginRunGate(session, tab, workflowData)
+    registerOmicDaPage(session, output, input, tab, workflowData, da, NULL)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
     registerOmicDaSessionReset(input, session, workflowData, tab)
     # the box holds the design's formula before there is anything to run, as it does for lipidomics and metabolomics
@@ -1558,33 +1558,6 @@ omicDaHoldingStep <- function(session, omic_type) {
         return(NULL)
     }
     running
-}
-
-#' Run is disabled while a step holds the application and enabled again when none does (the wide omics; proteomics' own
-#' gate reads the same). Sent only on a change.
-#' @noRd
-registerOmicDaBusyGate <- function(session, omic_type) {
-    shown <- new.env(parent = emptyenv())
-    shown$open <- TRUE
-    shiny::observe({
-        open <- is.null(omicDaHoldingStep(session, omic_type))
-        if (identical(open, shown$open)) return()
-        shown$open <- open
-        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = open), error = function(e) NULL)
-    })
-    invisible(NULL)
-}
-
-#' Run is disabled while the data is not loaded or the RUV step blocks it (A26); the status says why.
-#' @noRd
-registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
-    shiny::observe({
-        # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
-        session$input$run_da_analysis
-        ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
-        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
-    })
-    invisible(NULL)
 }
 
 #' The volcano (mod_prot_da_render_volcano.R at fe97aac1): the opt-in CP08 capture, the interactive volcano built when

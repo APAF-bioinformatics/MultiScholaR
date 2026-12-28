@@ -1,0 +1,136 @@
+# The Differential abundance / expression page's action bar and result card, on the shared page parts
+# (utils_page_frame.R). One owner per button: nothing else disables or enables these three. ALL WORDING IS A PROPOSAL.
+
+#' Why Run cannot be pressed, as sentences, or NULL. Proteomics (`binding` NULL): the loaded table and the steps that
+#' stop a run. The other omics: the running step (a quiet picture of the same omic does not count), then what the press
+#' itself would refuse.
+#' @noRd
+omicDaRunReason <- function(session, tab, workflowData, da, binding, input = NULL) {
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    if (is.null(binding)) {
+        blocker <- omicDaPluginRunBlocker(workflowData)
+        if (!is.null(blocker)) return(blocker)
+        return(if (is.null(tab$current_s4_object)) protDaNotNormalisedText())
+    }
+    busy <- workflowDaBusyText(omicDaHoldingStep(session, binding$omic_type))
+    if (!is.null(busy)) return(busy)
+    data <- tryCatch(omicDaRunData(tab, workflowData, da, binding), error = function(error) {
+        logger::log_warn(sprintf("   The DA tab could not read the head state: %s", conditionMessage(error)))
+        list(refusal = "no_data")
+    })
+    if (identical(data$refusal, "no_samples")) return(omicDaNoSamplesText(omicDaTestedStateName(tab, workflowData, data)))
+    if (identical(data$refusal, "not_normalised")) return(omicNormGuardTexts()$da)
+    if (!is.null(data$refusal)) {
+        if (identical(data$refusal, "filter_pending") || omicDaFilterPending(workflowData, binding)) {
+            return(da$texts[["status_waiting"]])
+        }
+        return(omicDaNoSourceText(workflowData, da$source))
+    }
+    contrasts <- workflowData$contrasts_tbl
+    if (is.null(contrasts) || nrow(contrasts) == 0) return(da$texts[["contrasts_none"]])
+    refusal <- omicDaRunCheck(workflowData, da, binding, data$current, contrasts, input)$refusal
+    if (!is.null(refusal)) paste0(sub("[. ]+$", "", refusal), ".")
+}
+
+#' A reason without the status panel's "[NOT READY]" label and line breaks.
+#' @noRd
+omicDaReasonWords <- function(text) {
+    if (!is.null(text)) trimws(gsub("[[:space:]]+", " ", sub("^\\s*\\[[A-Z ]+\\]", "", paste(text, collapse = " "))))
+}
+
+#' The page's state: `running` (this analysis), `refused` (the last run, on unchanged data), `done`, `not_ready` or
+#' `ready`.
+#' @noRd
+omicDaPageState <- function(tab, workflowData, reason) {
+    if (identical(reason, workflowBusyTexts()$da)) return("running")
+    refusal <- daRunState(tab)$refusal
+    if (!is.null(refusal)) {
+        workflowData$state_update_trigger
+        if (identical(daRunSignature(workflowData), refusal$signature)) return("refused")
+    }
+    if (isTRUE(tab$analysis_complete)) return("done")
+    if (!is.null(reason)) "not_ready" else "ready"
+}
+
+#' What was done, with the numbers, and the settings used. The counts of a proteomics run are those of the comparison
+#' chosen at the results table (the numbers under Summary Statistics); the other omics' are each assay's.
+#' @return `list(headline, settings)`.
+#' @noRd
+omicDaCardText <- function(state, tab, workflowData, da, input) {
+    term <- omicDaTerm(da, TRUE)
+    results <- tab$da_results_list
+    if (state == "running") return(list(headline = paste0("Running ", tolower(term), ". Please wait...")))
+    if (state == "refused") {
+        return(list(headline = "Not done", settings = paste0(
+            sub("[. ]+$", "", daRunState(tab)$refusal$reason), ".",
+            if (!is.null(results)) " The results below are from the earlier run.")))
+    }
+    if (is.null(results)) return(list(headline = "No result yet"))
+    q <- results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
+    lfc <- results$parameters$lfc %||% input$treat_lfc_cutoff
+    formula <- daRunState(tab)$shown$formula
+    settings <- paste(c(if (length(q) == 1L) paste("q-value threshold", format(q)),
+        if (length(lfc) == 1L) paste("fold-change cutoff", format(lfc)),
+        if (length(formula) == 1L) paste("formula", formula)), collapse = "; ")
+    counts <- results$significant_counts
+    lines <- if (!is.null(counts)) {
+        sprintf("%s: %d up, %d down", names(counts), vapply(counts, \(x) as.integer(x$up), 1L),
+            vapply(counts, \(x) as.integer(x$down), 1L))
+    } else {
+        contrast <- input$table_contrast
+        if (length(contrast) == 1L && nzchar(contrast) && length(q) == 1L) {
+            found <- tryCatch(strsplit(diaDaSummaryStatsView(results, contrast, q, lfc %||% 0), "\n")[[1L]],
+                error = function(error) NULL)
+            shown <- grep("^(Total|Significant|Up-regulated|Down-regulated)", found, value = TRUE)
+            if (length(shown)) paste0(contrast, ": ", paste(shown, collapse = "; "))
+        }
+    }
+    list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
+        settings = if (nzchar(settings)) paste0("Settings: ", settings, "."))
+}
+
+#' The page's bar, button owners and card head, and what the shell's next line reads (`workflowData$da_page`).
+#' @param binding The omic's binding, or NULL for proteomics.
+#' @noRd
+registerOmicDaPage <- function(session, output, input, tab, workflowData, da, binding,
+                               toggle = shinyjs::toggleState) {
+    term <- tolower(omicDaTerm(da, TRUE))
+    run <- registerOmicAction(session, "run_da_analysis",
+        function() omicDaReasonWords(omicDaRunReason(session, tab, workflowData, da, binding, input)),
+        omicDaRunLabel(da), output, toggle)
+    registerOmicAction(session, "download_da_results",
+        function() if (is.null(tab$da_results_list)) sprintf("Run the %s first.", term),
+        "Download All Results", output, toggle)
+    if (!is.null(da$plugins) || "load_session" %in% names(da$testids)) {
+        registerOmicAction(session, "load_filtered_session",
+            function() omicDaReasonWords(workflowDaBusyText(workflowSessionRunningStep(session))),
+            "Load Filtered Session", output, toggle)
+    }
+    page <- shiny::reactive({
+        reason <- tryCatch(omicDaReasonWords(omicDaRunReason(session, tab, workflowData, da, binding, input)),
+            shiny.silent.error = function(condition) NULL, error = function(condition) conditionMessage(condition))
+        state <- omicDaPageState(tab, workflowData, reason)
+        # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
+        list(state = state, button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name))
+    })
+    shiny::observe({
+        value <- page()
+        if (!identical(shiny::isolate(workflowData$da_page), value)) workflowData$da_page <- value
+    })
+    output$bar_status <- shiny::renderUI({
+        state <- page()$state
+        omicBarStatusUi(state, switch(state, done = "The results are below.",
+            running = "Other buttons are paused until it has finished.",
+            refused = "The reason is below.", ready = "Check the settings, then press Run.", NULL))
+    })
+    output$da_card <- shiny::renderUI({
+        state <- page()$state
+        words <- omicDaCardText(state, tab, workflowData, da, input)
+        shiny::tagList(shiny::tags$h3(words$headline),
+            if (length(words$settings)) shiny::tags$p(words$settings))
+    })
+    # the status text is read where "Details" is closed too
+    tryCatch(shiny::outputOptions(output, "da_status", suspendWhenHidden = FALSE), error = function(error) NULL)
+    invisible(run)
+}

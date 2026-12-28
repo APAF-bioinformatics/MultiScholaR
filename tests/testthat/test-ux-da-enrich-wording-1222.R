@@ -173,7 +173,8 @@ test_that("F2 the DA status and Run button hold back on limpa while the RUV-III 
     tab$current_s4_object <- structure(list(), class = "fake")
     wf <- shiny::reactiveValues(state_manager = manager, ruv_correction_selected = TRUE, ruv_run_failed = FALSE)
     manager$current_state <- "correlation_filtered"
-    shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) registerOmicDaPluginRunGate(session, tab, wf)), {
+    shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) registerOmicDaPage(session, output, input, tab, wf,
+        omicGuiConfig("proteomics")$da, NULL)), {
         session$flushReact()
         expect_false(states[["run_da_analysis"]])
         manager$current_state <- "ruv_covariates"

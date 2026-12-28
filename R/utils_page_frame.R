@@ -66,6 +66,10 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
     state[keys %in% outdated & state != "now"] <- "outdated"
+    # C3: an outdated step is work to do, so no step after it is "Do this now".
+    if (any(state == "outdated")) {
+        state[state == "now" & seq_along(state) > min(which(state == "outdated"))] <- "wait"
+    }
     data.frame(key = keys, value = vapply(tabs, `[[`, character(1), "value"),
         name = trimws(vapply(tabs, `[[`, character(1), "title")), state = state,
         word = unname(omicStepWords()[state]))
@@ -109,7 +113,17 @@ omicSavedFacts <- function(workflowData) {
         ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
         filter_open = filter_open, normalised = normalised,
         no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
-        comparisons = if (is.null(contrasts)) 0L else nrow(contrasts))
+        comparisons = if (is.null(contrasts)) 0L else nrow(contrasts),
+        outdated = omicSavedOutdated(workflowData, status))
+}
+
+#' The steps whose finished results no longer match the data: the enrichment, by its own currency rule.
+#' @noRd
+omicSavedOutdated <- function(workflowData, status) {
+    stale <- identical(status[["enrichment_analysis"]], "complete") && isTRUE(tryCatch(
+        omicEnrichResultsStale(list(analysis_complete = TRUE), workflowData, list(state_name = "enrichment_completed")),
+        error = function(error) FALSE))
+    if (stale) "enrichment_analysis" else character()
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -409,7 +423,7 @@ omicOwedKey <- function(omic, route, page, facts) {
 omicRequiredFacts <- function(omic, page, facts) {
     if (identical(omic, "integration") || page %in% c("home", "applet") || identical(facts$state, "running")) return(NULL)
     shown <- !identical(facts$state, "not_ready")
-    c("tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "normalised", "no_samples", "comparisons",
+    c("tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "normalised", "no_samples", "comparisons", "outdated",
         if (page == "quality_control" && shown) "step",
         if (page == "session_summary" && identical(omic, "transcriptomics") && shown) "ruviii_needed",
         if (page == "normalization" && identical(facts$variant, "empty")) "threshold")
@@ -483,7 +497,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
     # The step list and the next line name the same step.
     if (state != "running" && !is.null(facts$tab_status) && page %in% status_keys) {
         states <- omicFactStates(omic, facts)
-        work <- states$key[states$state == "now"]
+        work <- utils::head(states$key[states$state %in% c("now", "outdated")], 1L)
         at <- match(page, status_keys)
         if (length(work) && work != page) {
             later <- at > match(work, status_keys)
@@ -563,7 +577,7 @@ omicPageFrameUi <- function(ns, where, next_step, states = NULL) {
                 shiny::tags$span("Saved in:"),
                 shiny::tags$span(class = "omic-path", where$folder),
                 shiny::tags$button(type = "button", class = "omic-copy", "Copy path"))),
-        testid(shiny::div(class = "omic-next",
+        if (!is.null(next_step)) testid(shiny::div(class = "omic-next",
             shiny::tags$p(shiny::tags$strong(next_step$text)),
             if (!is.null(next_step$button)) shiny::actionButton(ns("next_go"), next_step$button)), "omic-next"))
 }
@@ -769,6 +783,33 @@ pageFrameScript <- function() {
     if (window.omicPageScript) return;
     window.omicPageScript = true;
     var held = null, going = null;
+    // The tabs under a page's frame are its step list: each gets its number and the word of its state.
+    function steps() {
+      document.querySelectorAll('.omic-frame[data-steps]').forEach(function(frame) {
+        var states = JSON.parse(frame.getAttribute('data-steps'));
+        var holder = frame.closest('.tab-pane') || document;
+        var list = Array.from(holder.querySelectorAll('ul.nav')).filter(function(ul) {
+          return states.every(function(s) { return ul.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']'); });
+        })[0];
+        if (!list) return;
+        list.classList.add('omic-steps');
+        states.forEach(function(s, i) {
+          var a = list.querySelector(':scope > li > a[data-value=' + JSON.stringify(s.value) + ']');
+          var word = a.querySelector('.omic-step-word'), number = a.querySelector('.omic-step-n');
+          if (!number) {
+            number = document.createElement('span'); number.className = 'omic-step-n';
+            a.insertBefore(number, a.firstChild);
+          }
+          if (!word) {
+            word = document.createElement('span'); word.className = 'omic-step-word';
+            a.appendChild(word);
+          }
+          if (number.textContent !== String(i + 1)) number.textContent = String(i + 1);
+          if (word.textContent !== s.word) word.textContent = s.word;
+          if (a.getAttribute('data-omic-state') !== s.state) a.setAttribute('data-omic-state', s.state);
+        });
+      });
+    }
     function shown(el) { return !!el && el.isConnected && el.offsetParent !== null && !el.disabled; }
     function focus(el) { if (el) { if (!el.matches('button')) el.setAttribute('tabindex', '-1'); el.focus(); } }
     function headings(pane) {
@@ -852,7 +893,7 @@ pageFrameScript <- function() {
         setTimeout(function() { land(true); going = null; }, 1500);
       });
     }
-    new MutationObserver(function() { grey(); land(false); keep(); }).observe(document.documentElement,
+    new MutationObserver(function() { steps(); grey(); land(false); keep(); }).observe(document.documentElement,
       {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'class', 'style']});
   })();
   "
@@ -898,6 +939,13 @@ pageFrameCss <- function() {
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
   .omic-status { flex: 1 1 380px; }
+  /* The step list: one numbered row, each step with its word. */
+  .nav.omic-steps { display: flex; flex-wrap: wrap; gap: 4px; }
+  .nav.omic-steps > li { float: none; flex: 1 1 130px; margin: 0; }
+  .nav.omic-steps > li > a { height: 100%; border: 1px solid #767e88; }
+  .omic-step-n { display: inline-block; min-width: 1.6em; font-weight: 700; }
+  .omic-step-word { display: block; font-size: 12px; margin-top: 2px; }
+  .nav.omic-steps a[data-omic-state=now] .omic-step-word { font-weight: 700; text-decoration: underline; }
   .omic-status > * { margin-right: 8px; }
   .omic-tag { display: inline-block; border-radius: 3px; padding: 1px 8px; font-weight: 700; color: #fff; }
   .omic-tag-not_ready { background: #8a5a00; }
