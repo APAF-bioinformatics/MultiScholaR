@@ -10,7 +10,7 @@ design_page_facts <- function(group = c("KO", "KO", "WT", "WT"), contrasts = NUL
         formula = "~ 0 + group", formula_box = formula_box, omic = omic)
 }
 
-test_that("every builder button that can be off has one place for its reason, in every omic", {
+test_that("every builder button that can lack something has one place for the answer, in every omic", {
     pages <- list(lipidomics = mod_omic_design_builder_ui("d", omicGuiConfig("lipidomics")),
         metabolomics = mod_omic_design_builder_ui("d", omicGuiConfig("metabolomics")),
         transcriptomics = mod_omic_design_builder_ui("d", omicGuiConfig("transcriptomics")),
@@ -184,4 +184,22 @@ test_that("Escape in a browser presses Cancel in the save-again question, and no
     expect_identical(as.integer(values$cancelled), 1L)
     expect_identical(as.integer(values$confirmed), 0L)
     expect_identical(driver$get_value(input = "entry"), "kept")
+})
+
+test_that("a press that lacks something is answered beside the button, and the button stays usable", {
+    held <- list(groups = shiny::reactiveVal(character()), design_matrix = shiny::reactiveVal(
+        data.frame(Run = design_page_runs, group = NA_character_, replicates = NA_integer_)),
+        removed_samples = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL))
+    shiny::testServer(function(input, output, session) {
+        registerOmicsDesignGuidance(input, output, session, held)
+    }, {
+        session$setInputs(assign_metadata = 1L)
+        expect_match(output$assign_metadata_why, "Nothing was assigned", fixed = TRUE)
+        session$setInputs(selected_runs = "KO_1", factor1_select = "KO")
+        expect_identical(output$assign_metadata_why, "")
+        session$setInputs(add_every_pair = 1L)
+        expect_match(output$add_every_pair_why, "at least two groups", fixed = TRUE)
+    })
+    html <- as.character(htmltools::renderTags(mod_prot_design_builder_ui("d"))$html)
+    expect_false(grepl("data-omic-why=\"d-assign_metadata\"", html, fixed = TRUE))
 })

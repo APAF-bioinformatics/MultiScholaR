@@ -84,8 +84,8 @@ omicsDesignIntroText <- function() {
 #' @noRd
 omicsDesignPageStyle <- function() {
     htmltools::singleton(shiny::tags$head(shiny::tags$style(shiny::HTML("
-  .omic-design-steps { padding-left: 0; list-style: none; margin-bottom: 6px; }
-  .omic-design-steps li { border: 1px solid #767e88; border-radius: 4px; padding: 4px 8px; margin-bottom: 4px;
+  .omic-design-steps { padding-left: 0; list-style: none; margin-bottom: 2px; }
+  .omic-design-steps li { border: 1px solid #767e88; border-radius: 4px; padding: 0 8px; margin-bottom: 2px;
     overflow-wrap: anywhere; }
   .omic-design-steps li[data-omic-state=now] { border-width: 3px; }
   .omic-design-steps button { background: transparent; border: 0; padding: 0; color: inherit; font-weight: 700;
@@ -260,17 +260,7 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
     plugins$previews(output, workflow_data, config)
-    registerOmicsDesignProgress(session, output, config$shell$omic_type, prefix = "builder-",
-        hasData = function() !is.null(workflow_data$data_tbl),
-        saved = function() {
-            # read for the reactive dependency: a save, an import or a load changes what is compared with
-            workflow_data$contrasts_tbl
-            workflow_data$config_list
-            workflow_data$tab_status
-            !is.null(workflow_data$design_matrix)
-        },
-        rdsLoaded = function() isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
-            isTRUE(workflow_data$rds_session_loaded))
+    registerOmicsDesignFrame(session, output, workflow_data, experiment_paths, config)
     invisible(builder_results)
 }
 
@@ -601,9 +591,10 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
         saved = function() {
             # read for the reactive dependency: a save, an import or a load changes what is compared with
             workflow_data$config_list
-            workflow_data$tab_status
             design <- workflow_data$design_matrix
-            if (!is.null(design)) list(design_matrix = design, contrasts_tbl = workflow_data$contrasts_tbl,
+            # an import already holds a table of samples: only a completed Design step is a saved design
+            status <- unlist(workflow_data$tab_status["design_matrix"], use.names = FALSE)
+            if (identical(status, "complete") && !is.null(design)) list(design_matrix = design, contrasts_tbl = workflow_data$contrasts_tbl,
                 file = if (length(experiment_paths$source_dir)) file.path(experiment_paths$source_dir,
                     "design_matrix.tab"))
         },

@@ -50,7 +50,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::actionButton(ns("add_factor"), "Add group label"),
                                 "prot-design-add-factor"
                             ),
-                            omicActionWhyUi(ns("add_factor"))
+                            omicsDesignAnswerUi(ns("add_factor"))
                         ),
 
                         # Metadata assignment tab
@@ -71,7 +71,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::actionButton(ns("assign_metadata"), "Assign"),
                                 "prot-design-assign-metadata"
                             ),
-                            omicActionWhyUi(ns("assign_metadata")),
+                            omicsDesignAnswerUi(ns("assign_metadata")),
                             omicsDesignBatchControls(ns)
                         ),
 
@@ -93,7 +93,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::column(6, shiny::textInput(ns("new_sample_name"), "New Name:"))
                             ),
                             shiny::actionButton(ns("rename_sample"), "Rename"),
-                            omicActionWhyUi(ns("rename_sample")),
+                            omicsDesignAnswerUi(ns("rename_sample")),
                             shiny::hr(),
                             shiny::h4("Bulk Rename"),
                             shiny::selectizeInput(ns("samples_to_transform"), "Select Samples:",
@@ -116,7 +116,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::verbatimTextOutput(ns("range_preview"))
                             ),
                             shiny::actionButton(ns("bulk_rename"), "Apply Transformation"),
-                            omicActionWhyUi(ns("bulk_rename"))
+                            omicsDesignAnswerUi(ns("bulk_rename"))
                         ),
 
                         # Remove samples tab
@@ -136,7 +136,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 class = "btn-danger",
                                 icon = shiny::icon("trash")
                             ),
-                            omicActionWhyUi(ns("remove_samples")),
+                            omicsDesignAnswerUi(ns("remove_samples")),
                             shiny::hr(),
                             shiny::h5("Currently Removed Samples"),
                             shiny::verbatimTextOutput(ns("removed_samples_display"))
@@ -170,7 +170,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                     value = 1, min = 1)
                             ),
                             shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates"),
-                            omicActionWhyUi(ns("assign_tech_reps")),
+                            omicsDesignAnswerUi(ns("assign_tech_reps")),
                             shiny::helpText(omicsDesignPairsText()),
                             shiny::hr(),
                             shiny::h5("Current Technical Replicate Assignments"),

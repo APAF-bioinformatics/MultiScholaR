@@ -85,7 +85,7 @@ omicsDesignBatchControls <- function(ns) {
         shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
             "Normalisation tab."),
         shiny::actionButton(ns("assign_batch"), "Assign batch"),
-        omicActionWhyUi(ns("assign_batch")))
+        omicsDesignAnswerUi(ns("assign_batch")))
 }
 
 #' G3-05: the texts both builder pages show (the shared builder and the proteomics builder).
@@ -142,6 +142,13 @@ omicsDesignKeepChoices <- function(...) {
         }); }")), ...)
 }
 
+#' Where a press that lacks something is answered.
+#' @noRd
+omicsDesignAnswerUi <- function(id) {
+    shiny::tags$div(class = "omic-design-answer", `aria-live` = "polite",
+        shiny::textOutput(paste0(id, "_why"), inline = TRUE))
+}
+
 #' The comparisons tab, shared with the proteomics builder. `tag` gives a control its test id.
 #' @noRd
 omicsDesignComparisonControls <- function(ns, tag = function(control, id) control) {
@@ -154,10 +161,10 @@ omicsDesignComparisonControls <- function(ns, tag = function(control, id) contro
         tag(shiny::actionButton(ns("add_contrast"), "Add Contrast"), "add-contrast"),
         shiny::hr(),
         shiny::actionButton(ns("add_every_pair"), "Add every pair"),
-        omicActionWhyUi(ns("add_every_pair")),
+        omicsDesignAnswerUi(ns("add_every_pair")),
         shiny::uiOutput(ns("reference_choice")),
         shiny::actionButton(ns("add_against_reference"), "Compare every group with this one"),
-        omicActionWhyUi(ns("add_against_reference")))
+        omicsDesignAnswerUi(ns("add_against_reference")))
 }
 
 #' What technical replicates are not (DRAFT).
@@ -200,32 +207,34 @@ omicsDesignReplicateNamesDiffer <- function(design) {
     }, logical(1)))
 }
 
-#' The buttons of the builder's tabs (each off with its reason until it has what it needs), the line on the direction of
+#' The buttons of the builder's tabs (a press that lacks something is answered beside the button), the line on the direction of
 #' a comparison, the two buttons that add several comparisons, and the note on replicate numbers.
 #' @noRd
 registerOmicsDesignGuidance <- function(input, output, session, state) {
     filled <- function(value) length(value) > 0L && any(nzchar(trimws(as.character(value))))
     comparable <- shiny::reactive(omicsComparableGroups(state$groups() %||% character(), state$design_matrix(),
         state$removed_samples()))
-    needs <- function(button, label, ready, why) {
-        registerOmicAction(session, button, function() if (!ready()) why, label, output)
+    needs <- function(button, ready, why) {
+        said <- shiny::reactiveVal("")
+        shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
+        shiny::observe(if (isTRUE(ready())) said(""))
+        output[[paste0(button, "_why")]] <- shiny::renderText(said())
     }
-    needs("rename_sample", "Rename", function() filled(input$sample_to_rename) && filled(input$new_sample_name),
-        "Choose a sample and enter its new name.")
-    needs("bulk_rename", "Apply Transformation", function() filled(input$samples_to_transform),
-        "Choose at least one sample.")
-    needs("add_factor", "Add group label", function() filled(input$new_factor), "Enter a label.")
-    needs("assign_metadata", "Assign", function() filled(input$selected_runs) && filled(input$factor1_select),
-        "Choose at least one sample and a group label.")
-    needs("assign_batch", "Assign batch", function() filled(input$selected_runs), "Choose at least one sample.")
-    needs("assign_tech_reps", "Assign Technical Replicates", function() filled(input$tech_rep_samples),
-        "Choose the samples.")
-    needs("remove_samples", "Remove Selected Samples", function() filled(input$samples_to_remove),
-        "Choose at least one sample.")
-    needs("add_every_pair", "Add every pair", function() length(comparable()) >= 2L,
-        "Give samples to at least two groups first.")
-    needs("add_against_reference", "Compare every group with this one", function() length(comparable()) >= 2L,
-        "Give samples to at least two groups first.")
+    needs("rename_sample", function() filled(input$sample_to_rename) && filled(input$new_sample_name),
+        "Nothing was renamed: choose a sample and enter its new name.")
+    needs("bulk_rename", function() filled(input$samples_to_transform), "Nothing was renamed: choose at least one sample.")
+    needs("add_factor", function() filled(input$new_factor), "No label was added: enter a label first.")
+    needs("assign_metadata", function() filled(input$selected_runs) && filled(input$factor1_select),
+        "Nothing was assigned: choose at least one sample and a group label, then press Assign.")
+    needs("assign_batch", function() filled(input$selected_runs), "No batch was assigned: choose at least one sample.")
+    needs("assign_tech_reps", function() filled(input$tech_rep_samples),
+        "Nothing was assigned: choose the samples first.")
+    needs("remove_samples", function() filled(input$samples_to_remove),
+        "Nothing was removed: choose at least one sample.")
+    needs("add_every_pair", function() length(comparable()) >= 2L,
+        "No comparison was added: give samples to at least two groups first.")
+    needs("add_against_reference", function() length(comparable()) >= 2L,
+        "No comparison was added: give samples to at least two groups first.")
     output$reference_choice <- shiny::renderUI(shiny::selectInput(session$ns("reference_group"),
         "Compare every group with:", choices = comparable()))
     shiny::observeEvent(input$add_every_pair, {
@@ -262,7 +271,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             shiny::h4("Add New Group Label"),
             shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
             shiny::actionButton(ns("add_factor"), "Add group label"),
-            omicActionWhyUi(ns("add_factor"))),
+            omicsDesignAnswerUi(ns("add_factor"))),
         shiny::tabPanel("2 Assign groups", value = "Assign Metadata",
             shiny::h4("Assign groups"),
             shiny::selectizeInput(ns("selected_runs"), "Select Samples:", choices = NULL, multiple = TRUE),
@@ -273,7 +282,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             omicsDesignReplicateNameControl(ns),
             shiny::uiOutput(ns("replicate_name_note")),
             shiny::actionButton(ns("assign_metadata"), "Assign"),
-            omicActionWhyUi(ns("assign_metadata")),
+            omicsDesignAnswerUi(ns("assign_metadata")),
             omicsDesignBatchControls(ns)),
         shiny::tabPanel("3 Comparisons", value = "Contrasts",
             omicsDesignComparisonControls(ns)),
@@ -283,7 +292,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 shiny::column(6, shiny::selectizeInput(ns("sample_to_rename"), "Select Sample:", choices = NULL)),
                 shiny::column(6, shiny::textInput(ns("new_sample_name"), "New Name:"))),
             shiny::actionButton(ns("rename_sample"), "Rename"),
-            omicActionWhyUi(ns("rename_sample")),
+            omicsDesignAnswerUi(ns("rename_sample")),
             shiny::hr(),
             shiny::h4("Bulk Rename"),
             shiny::selectizeInput(ns("samples_to_transform"), "Select Samples:", choices = NULL, multiple = TRUE),
@@ -298,7 +307,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 shiny::h5("Preview (First Selected Sample):"),
                 shiny::verbatimTextOutput(ns("range_preview"))),
             shiny::actionButton(ns("bulk_rename"), "Apply Transformation"),
-            omicActionWhyUi(ns("bulk_rename"))),
+            omicsDesignAnswerUi(ns("bulk_rename"))),
         shiny::tabPanel("Remove Samples",
             shiny::h4("Remove Samples from Analysis"),
             shiny::helpText(shiny::HTML("Select samples you want to exclude from the analysis. ",
@@ -309,7 +318,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 multiple = TRUE),
             shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger",
                 icon = shiny::icon("trash")),
-            omicActionWhyUi(ns("remove_samples")),
+            omicsDesignAnswerUi(ns("remove_samples")),
             shiny::hr(),
             shiny::h5("Currently Removed Samples"),
             shiny::verbatimTextOutput(ns("removed_samples_display"))),
@@ -328,7 +337,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             shiny::conditionalPanel(condition = paste0("input['", ns("tech_rep_assignment_mode"), "'] == 'manual'"),
                 shiny::numericInput(ns("manual_replicate_number"), "Replicate Number:", value = 1, min = 1)),
             shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates"),
-            omicActionWhyUi(ns("assign_tech_reps")),
+            omicsDesignAnswerUi(ns("assign_tech_reps")),
             shiny::helpText(omicsDesignPairsText()),
             shiny::hr(),
             shiny::h5("Current Technical Replicate Assignments"),
@@ -1300,8 +1309,9 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         omic <- state$omic_type %||% ""
         design <- state$design_matrix()
         # a value from the start: an output that never had one keeps Shiny's busy circle
-        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% ""))
-            return(NULL)
+        # nothing before a sample has a group: there is no model to count yet
+        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% "") ||
+            !any(!is.na(design$group) & design$group != "")) return(NULL)
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
             lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })
