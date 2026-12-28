@@ -21,7 +21,7 @@ omicNormActionBar <- function(ns, norm) {
         if (!is.null(norm$server)) button("apply_ruv_covariates", "Compute RUV-III Covariates", icon = shiny::icon("play")),
         if (filter) button("apply_correlation_filter", "Apply Correlation Filter", icon = shiny::icon("play")),
         if (filter) button("skip_correlation_filter", "Skip the correlation filter (keep all samples)",
-            icon = shiny::icon("forward")),
+            icon = shiny::icon("forward"), style = "white-space: normal;"),
         if ("actions" %in% names(norm$panels)) testId(button("run_normalization", omicNormRunLabel(norm),
             icon = shiny::icon("play")), "run"),
         if ("export" %in% names(norm$panels)) testId(button(norm$panels$export$button,
@@ -213,6 +213,10 @@ omicsFilterPreviewOperation <- function(omic) {
 # The server.
 # ------------------------------------------------------------------------------------------------
 
+#' The operation of a runner's active step; empty when the step does not name one.
+#' @noRd
+omicNormStepOperation <- function(action) if (is.list(action)) action$operation %||% "" else ""
+
 #' An output that never gets a value keeps a turning circle, so each starts empty; the handlers replace these at their
 #' press. Proteomics' own server registers after this, so what it shows from the start is kept.
 #' @noRd
@@ -250,7 +254,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     own_step <- shiny::reactive({
         runner <- workflowOmicsManagedActions(omic)
         action <- if (!is.null(runner) && is.function(runner$step$active)) runner$step$active()
-        if (is.null(action) || grepl("filter[-_]preview$", action$operation %||% "")) NULL else action$operation %||% ""
+        if (is.null(action)) return(NULL)
+        operation <- omicNormStepOperation(action)
+        if (!grepl("filter[-_]preview$", operation)) operation
     })
     busy <- shiny::reactive({
         running <- workflowSessionRunningStep(session)

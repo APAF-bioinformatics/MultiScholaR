@@ -1398,7 +1398,7 @@ omicNormRunStart <- function(binding, manager, normData) {
     runner <- workflowOmicsManagedActions(binding$omic_type)
     active <- if (!is.null(runner)) shiny::isolate(runner$step$active())
     # The filter preview saves nothing, so a run is queued behind it rather than refused.
-    if (!is.null(active) && !grepl("filter[-_]preview$", active$operation %||% "")) {
+    if (!is.null(active) && !grepl("filter[-_]preview$", omicNormStepOperation(active))) {
         rlang::abort(texts$busy, class = "omic_norm_runner_busy")
     }
     head <- manager$current_state
