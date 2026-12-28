@@ -51,7 +51,23 @@ omicDaTagFunctions <- function() {
         verbatimTextOutput = shiny::verbatimTextOutput, uiOutput = shiny::uiOutput, htmlOutput = shiny::htmlOutput,
         plotOutput = shiny::plotOutput, DTOutput = DT::DTOutput, tabsetPanel = shiny::tabsetPanel,
         tabPanel = shiny::tabPanel, conditionalPanel = shiny::conditionalPanel, details = shiny::tags$details,
-        summary = shiny::tags$summary)
+        summary = shiny::tags$summary, skipVolcano = omicDaSkipVolcanoLink)
+}
+
+#' The link before the interactive volcano, whose points are each a stop for the Tab key: unseen until it has the focus,
+#' it opens the results table's tab and puts the focus on the table.
+#' @param id The table's id.
+#' @noRd
+omicDaSkipVolcanoLink <- function(id) {
+    shiny::tagList(
+        htmltools::singleton(shiny::tags$style(shiny::HTML(paste(
+            ".omic-skip-volcano { position: absolute; left: -10000px; }",
+            ".omic-skip-volcano:focus { position: static; display: inline-block; margin-bottom: 4px; }")))),
+        shiny::tags$a(class = "omic-skip-volcano", href = "#", onclick = sprintf(paste0(
+            "var t = document.getElementById('%s'), p = t.closest('.tab-pane');",
+            " var a = document.querySelector('a[href=\"#' + p.id + '\"]'); if (a) a.click();",
+            " t.setAttribute('tabindex', '-1'); setTimeout(function() { t.focus(); }, 300); return false;"), id),
+            "Skip the interactive plot"))
 }
 
 #' Render one layout node under the namespace `ns`: an `icon` argument is a Shiny icon name; a conditional panel is
@@ -221,6 +237,7 @@ omicDaFeatureVolcanoTab <- function(da) {
             list(4, omicDaSelect("volcano_assay", "Select Assay:", c("Combined"), width = "100%")),
             list(4, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
+            node("skipVolcano", ns_id = "da_results_table"),
             node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
@@ -667,6 +684,7 @@ omicDaPluginVolcanoTab <- function(da) {
             list(6, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("hr"),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
+            node("skipVolcano", ns_id = "da_results_table"),
             node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
