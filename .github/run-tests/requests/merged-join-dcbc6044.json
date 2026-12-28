@@ -1,0 +1,32 @@
+{
+ "requested_by": "coordinator: join of long-folder, upload-wait and Assign repairs",
+ "label": "merged-join-dcbc6044",
+ "package_commit": "dcbc604436f9ae643d1156c4f37e1988c83693d8",
+ "base_commit": "a7c7ea64d8d69a4b86a86abca7569b1bd97b9e07",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-e2e-transcriptomics-screen.R",
+  "test-e2e-trx-journey.R",
+  "test-e2e-ux-fix2-assign-clear.R",
+  "test-e2e-ux-fix2-keep-choices.R",
+  "test-kit374-path-warning.R",
+  "test-long-project-paths.R",
+  "test-prot-07b-da-handlers-compat.R",
+  "test-ux-fix2-contrast-race.R",
+  "test-workflow-figure-paths.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
