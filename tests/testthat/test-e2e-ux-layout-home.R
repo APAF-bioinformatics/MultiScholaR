@@ -26,23 +26,33 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
         "if(d.scrollWidth>w)out.push('scrollWidth='+d.scrollWidth);",
         "return out.length?'window='+window.innerWidth+' client='+w+' body='+document.body.offsetWidth+': '",
         "+out.join(' | '):'';})()")
+    # clearing the emulation would give the headless browser's own small window, so each size is set
+    resize <- function(width) driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = width,
+        height = 768L, deviceScaleFactor = 1, mobile = FALSE)
+    measures <- paste0("[window.innerWidth,window.innerHeight,document.documentElement.clientWidth,",
+        "document.documentElement.scrollHeight,document.body.offsetWidth,",
+        "Math.round(document.getElementById('dark_mode_toggle').getBoundingClientRect().right)].join(' ')")
     shoot <- function(name) {
         # the theme the app starts with is left as it was
         for (width in c(1366L, 1024L)) {
-            # 1366 is the window as started; 1024 is emulated (set_window_size() waits for an idle that never comes)
-            if (width == 1024L) driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = width,
-                height = 768L, deviceScaleFactor = 1, mobile = FALSE)
+            # 1366 comes first, as the window stands; set_window_size() waits for an idle that never comes
+            if (width == 1024L) resize(width)
             Sys.sleep(1)
             for (theme in c("light", "dark")) {
                 driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
                 Sys.sleep(1)
                 expect_identical(as.character(driver$get_js(sticking)), "",
                     info = paste(name, theme, width))
+                cat("UXHOME", name, theme, width, "inner client scrollHeight body toggle:",
+                    as.character(driver$get_js(measures)), "\n")
+                # the whole window as drawn, scroll bar included, beside the picture cut to the page
+                if (theme == "light") writeBin(jsonlite::base64_dec(driver$get_chromote_session()$Page$captureScreenshot()$data),
+                    file.path(homeShotDir(), paste0(name, "-window-", width, ".png")))
                 driver$get_screenshot(file.path(homeShotDir(),
                     paste0(name, "-", theme, if (width == 1024L) "-1024", ".png")), selector = "viewport")
             }
         }
-        driver$get_chromote_session()$Emulation$clearDeviceMetricsOverride()
+        resize(1366L)
         Sys.sleep(1)
     }
     off <- function(id) isTRUE(js(sprintf("document.getElementById('%s').disabled", id)))
