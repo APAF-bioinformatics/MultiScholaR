@@ -1,0 +1,25 @@
+{
+  "requested_by": "Coordinator: record-undo file stopped by the 45 min limit in run 52359678339 without a result; same commit, longer limit",
+  "label": "named-late-undo-611c8afa",
+  "package_commit": "611c8afacd5e07bcde67ffcbcddd79547c76b789",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-record-undo.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "file_timeouts": {}
+}
