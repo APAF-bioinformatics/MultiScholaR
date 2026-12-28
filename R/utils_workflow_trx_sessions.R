@@ -321,7 +321,7 @@ writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, e
         # What "Load Filtered Session" compares with: while all of it stands, this file is what is open.
         manager$.context$session_export_mark <- list(archive = basename(result$publication$archive_path),
             sha256 = digest::digest(file = result$publication$archive_path, algo = "sha256"),
-            content = omicsSessionOpenContent(manager, bus))
+            content = omicsSessionOpenContent(manager, bus), da = trxSessionDaSettings(manager, omic_type))
         result
     })
 }
@@ -354,7 +354,10 @@ omicsSessionFileIsOpen <- function(workflowData, path, directory, legacy_file = 
         }
         bus <- shiny::isolate(list(design_matrix = workflowData$design_matrix,
             contrasts_tbl = workflowData$contrasts_tbl, config_list = workflowData$config_list))
-        identical(withWorkflowStateScope(manager, function() omicsSessionOpenContent(manager, bus)), mark$content)
+        # A differential analysis run again with other settings than the exported one is not what the file holds.
+        identical(withWorkflowStateScope(manager, function() omicsSessionOpenContent(manager, bus)), mark$content) &&
+            (!length(mark$da) || identical(withWorkflowStateScope(manager, function()
+                trxSessionDaSettings(manager, manager$.context$omic_type %||% "transcriptomics")), mark$da))
     }, error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The open session could not be compared:",
             cli::ansi_strip(conditionMessage(error)))))

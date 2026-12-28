@@ -124,6 +124,11 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
       basename(archive)), 120, "the chosen session file to arrive")
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
+    # Another project's saved data is asked about first.
+    question <- e2e_read_until(function() .trx_session_text(second, ".modal-body"),
+      function(x) any(grepl(labels[["first"]], x, fixed = TRUE)))
+    expect_match(question, sprintf("records the project name '%s'", labels[["first"]]), fixed = TRUE)
+    e2e_click_input_id(second, h$.e2e_trx("da", "confirm_load_session"), timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
     notes <- e2e_read_until(function() .trx_session_text(second, ".shiny-notification"),

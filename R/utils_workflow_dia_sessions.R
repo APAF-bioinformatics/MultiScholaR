@@ -62,18 +62,22 @@ runDIANativeTarR <- function(arguments, log_path, output_path = NULL) {
 }
 
 #' KIT-044: the archive's entries read from its headers in R (ustar and the GNU long-name and pax extensions): names
-#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it.
-#' @return Named numeric sizes.
+#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it. The other members are
+#' skipped with `seek`, so one member is read from a large archive at once.
+#' @param member NULL, or the name of the one member to read.
+#' @return Named numeric sizes; with `member`, `list(bytes, mtime)` of it, or NULL when the archive does not hold it.
 #' @noRd
-readDIANativeTarEntriesR <- function(path) {
+readDIANativeTarEntriesR <- function(path, member = NULL) {
     con <- file(path, "rb")
     on.exit(close(con), add = TRUE)
     text <- function(bytes) rawToChar(bytes[bytes != as.raw(0)])
     octal <- function(bytes) {
         if (length(bytes) && bytes[[1L]] >= as.raw(0x80)) cli::cli_abort("unsupported native archive size encoding", class = "saved_entity_path")
-        value <- strtoi(trimws(text(bytes)), base = 8L)
-        if (is.na(value)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
-        value
+        # As a double: `strtoi` gives NA from 2 GiB, and a header holds up to 8 GiB.
+        digits <- trimws(text(bytes))
+        if (!grepl("^[0-7]+$", digits)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
+        value <- utf8ToInt(digits) - utf8ToInt("0")
+        sum(value * 8^(rev(seq_along(value)) - 1))
     }
     entries <- list(); long_name <- NULL; pax <- list()
     repeat {
@@ -98,9 +102,12 @@ readDIANativeTarEntriesR <- function(path) {
         if (!is.null(pax$size)) { size <- as.numeric(pax$size); blocks <- ceiling(size / 512) }
         pax <- list()
         if (!identical(type, "0")) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
+        if (identical(name, member)) return(list(bytes = readBin(con, "raw", size),
+            mtime = .POSIXct(octal(header[137:148]))))
         entries[[length(entries) + 1L]] <- list(name = name, size = size)
         if (blocks > 0) seek(con, blocks * 512L, origin = "current")
     }
+    if (!is.null(member)) return(NULL)
     if (!length(entries)) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
     stats::setNames(vapply(entries, `[[`, numeric(1), "size"), vapply(entries, `[[`, character(1), "name"))
 }
