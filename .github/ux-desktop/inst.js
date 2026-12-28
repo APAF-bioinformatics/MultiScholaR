@@ -1334,6 +1334,80 @@ S.x = async () => {
   await closeApp('x-end');
 };
 
+// o: File > "Open results folder", Help > About and How to cite (branch ux-fix2-later-desktop-1228, b0cc86e2).
+const MENU_AT = WIN ? { file: 22, help: 125, y: 42 } : { file: 16, help: 137, y: 13 };
+async function menuItem(tag, menu, item) { // item: 1 for the first
+  L.focusApp(); await sleep(800);
+  const w = L.appWindow(); const x = w.x + MENU_AT[menu]; const y = w.y + MENU_AT.y;
+  if (WIN) L.ps('lclick', x, y); else { L.xdo('mousemove', String(x), String(y)); L.xdo('click', '1'); }
+  await sleep(900); shot(`o-${tag}-menu`);
+  for (let i = 0; i < item; i++) { key('down'); await sleep(250); }
+  key('enter');
+}
+const OPENED = path.join(L.WORK, 'opened-folders.txt');
+function folderHandler() { // Linux runners have no file manager: this one writes down what it is asked to open
+  if (WIN) return;
+  const dir = path.join(HOME, '.local/share/applications'); fs.mkdirSync(dir, { recursive: true });
+  const script = path.join(L.WORK, 'note-folder.sh');
+  fs.writeFileSync(script, `#!/bin/sh\nprintf '%s\\n' "$1" >> '${OPENED}'\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'ux-note-folder.desktop'), `[Desktop Entry]\nType=Application\nName=Note folder\nExec=${script} %f\nMimeType=inode/directory;\n`);
+  L.sh('xdg-mime', ['default', 'ux-note-folder.desktop', 'inode/directory']);
+  log('folder handler', L.sh('xdg-mime', ['query', 'default', 'inode/directory']));
+}
+const openedFolders = () => {
+  if (!WIN) return fs.existsSync(OPENED) ? fs.readFileSync(OPENED, 'utf8').split('\n').filter(Boolean) : [];
+  const out = L.sh('pwsh', ['-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8;(New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Document.Folder.Self.Path }"], { quiet: true });
+  return out.split(/\r?\n/).filter(Boolean);
+};
+const closeFolders = () => { if (WIN) L.sh('pwsh', ['-NoProfile', '-Command', '(New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }'], { quiet: true }); else fs.rmSync(OPENED, { force: true }); };
+async function openResults(name, want, how = 'menu') {
+  closeFolders(); await sleep(1000);
+  const b = events('box').length; const e = events('open-results-folder').length;
+  if (how === 'menu') await menuItem(name.replace(/\W+/g, '-'), 'file', 1); else await page.eval('window.msrShell.openResultsFolder().catch(()=>0)&&1');
+  await sleep(7000); shot(`o-${name.replace(/\W+/g, '-')}`);
+  const box = boxesNow(b); const said = events('open-results-folder').slice(e); const got = openedFolders();
+  const same = (a) => path.normalize(a).replace(/[\\/]+$/, '') === path.normalize(want.dir || '').replace(/[\\/]+$/, '');
+  check(`Open results folder: ${name}`, want.dir ? got.length === 1 && got.every(same) && !box.length && said.length === 1 && said[0].opened === true : box.length === 1 && want.box.test(box[0]) && !got.length, { event: said, opened: got, box, expected: want.dir || String(want.box) });
+  if (box.length) await answer(`o-${name.replace(/\W+/g, '-')}`, 0);
+  if (WIN) { closeFolders(); await sleep(1000); }
+}
+S.o = async () => {
+  const [name] = VARIANT.split('.');
+  folderHandler(); project(path.join('p', NAMES[name] || KEY)); cacheFor();
+  await start();
+  check('window.msrShell holds two functions', await page.eval("Object.keys(window.msrShell||{}).sort().join()") === 'choosePath,openResultsFolder', await page.eval('Object.keys(window.msrShell||{})'));
+  const none = /No project is open yet/;
+  await openResults('before a project', { box: none });
+  let n = events('box').length; await menuItem('about-early', 'help', 1); await sleep(2500); shot('o-about-early');
+  check('About before a project', boxesNow(n).length === 1, boxesNow(n)); await answer('o-about-early', 0);
+  await step('setup', setup);
+  await openResults('after Continue', { dir: BASE });
+  await openResults('after Continue, asked by the page', { dir: BASE }, 'page');
+  for (const [tag, item] of [['about', 1], ['cite', 2]]) {
+    n = events('box').length;
+    if (WIN) L.sh('pwsh', ['-NoProfile', '-Command', "Set-Clipboard -Value 'empty'"]);
+    await menuItem(tag, 'help', item); await sleep(2500);
+    const box = boxesNow(n); await answer(`o-${tag}`, 1); // Copy
+    const copied = WIN ? L.sh('pwsh', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;Get-Clipboard -Raw']) : null;
+    check(`Help: ${tag}`, box.length === 1 && (copied === null || /MultiScholaR/.test(copied)), { box, copied });
+  }
+  await page.eval('location.reload()').catch(() => {}); await sleep(8000); page = await L.ready();
+  log('after a reload', await screenNow()); shot('o-reloaded');
+  check('Open results folder after a reload: see the picture', null, '');
+  await openResults('after a reload', { box: none });
+  // the folder renamed away: a new project in the same window, then its folder moved
+  await step('setup again', setup);
+  await openResults('after a reload and Continue', { dir: BASE });
+  if (WIN) { closeFolders(); await sleep(2000); }
+  let moved = true; try { fs.renameSync(BASE, `${BASE}-moved`); } catch (e) { moved = e.code; }
+  log('folder renamed away', String(moved));
+  if (moved === true) {
+    await openResults('folder renamed away', { box: /not there any more/ });
+    fs.mkdirSync(BASE, { recursive: true });
+  }
+  rErrors('results folder');
+};
+
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
