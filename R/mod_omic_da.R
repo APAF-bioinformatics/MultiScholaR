@@ -359,13 +359,19 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' (an environment for the MCI fixtures: computed once per session).
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
-    output$contrasts_display <- shiny::renderPrint(cat(omicsDaSampleRoleNote( # VAL-1253
-        omicDaContrastsText(workflowData$contrasts_tbl, da$texts), workflowData$design_matrix, workflowData$config_list,
-        binding$omic_type)))
+    output$contrasts_display <- shiny::renderPrint({
+        tab$analysis_complete
+        cat(omicsDaSampleRoleNote( # VAL-1253
+            omicDaNextRunContrasts(omicDaContrastsText(workflowData$contrasts_tbl, da$texts),
+                omicDaComparisonsChanged(tab, workflowData)),
+            workflowData$design_matrix, workflowData$config_list, binding$omic_type))
+    })
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
-            if (isTRUE(tab$analysis_complete)) omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else
+            if (isTRUE(tab$analysis_complete)) omicDaCompleteStatus(
+                omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), omicDaComparisonsChanged(tab, workflowData),
+                omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance")))) else
                 omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -1532,11 +1538,15 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
-    output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
-        daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
-            if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
-            tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
-        if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
+    output$contrasts_display <- shiny::renderText({
+        tab$analysis_complete
+        omicsDaSampleRoleNote( # VAL-1253
+            omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
+                if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
+                tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
+                omicDaComparisonsChanged(tab, workflowData)),
+            if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list)
+    })
     output$da_status <- shiny::renderText({
         # While another step holds the application, that is what is said. The differential analysis' own steps leave the
         # status as it is: the browser's confirmation of the publication reads it.
@@ -1544,11 +1554,14 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) return(paste0("[NOT READY] ", busy))
         # After a run the number is that run's: the offered list follows the design as it is now.
         analysed <- if (isTRUE(tab$analysis_complete)) NROW(tab$da_results_list$contrasts) else 0L
-        daRunRefusalView(diaDaStatusView(tab$analysis_complete,
+        shown <- diaDaStatusView(tab$analysis_complete,
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
-            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
-            tab, workflowData, daRunShownSettings(tab$da_results_list))
+            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+        if (isTRUE(tab$analysis_complete)) {
+            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), "Run DA Analysis")
+        }
+        daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)
@@ -1571,6 +1584,38 @@ daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results
         count <- length(offered)
     }
     paste(sprintf("%s (%d comparison%s).", line, count, if (count == 1L) "" else "s"), text, sep = "\n")
+}
+
+#' Whether the results on the page are of another list of comparisons than the design holds now. A run that compared
+#' every pair, because the design had none, differs once the design has some.
+#' @param tab The tab's values.
+#' @param workflowData The workflow bus, or NULL.
+#' @return TRUE or FALSE; FALSE without results, without a design list or when the run's list cannot be read.
+#' @noRd
+omicDaComparisonsChanged <- function(tab, workflowData) {
+    if (is.null(workflowData) || !isTRUE(tab$analysis_complete)) return(FALSE)
+    design <- workflowData$contrasts_tbl
+    if (!NROW(design)) return(FALSE)
+    tryCatch({
+        analysed <- workflowDaComparisons(workflowData)
+        !is.null(analysed) && (!is.null(analysed$chosen_by) ||
+            !setequal(normaliseProtDaContrastsTable(design)$contrasts, analysed$contrasts))
+    }, error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))
+        FALSE
+    })
+}
+
+#' The design's comparisons, headed when the results on the page are of other ones (DRAFT wording).
+#' @noRd
+omicDaNextRunContrasts <- function(text, changed) if (changed) paste("For the next run:", text, sep = "\n") else text
+
+#' The status of a finished analysis, with a line when the comparisons have changed since (DRAFT wording).
+#' @noRd
+omicDaCompleteStatus <- function(text, changed, button) {
+    if (!changed) return(text)
+    paste(text, sprintf(paste("The comparisons were changed after this run: these results are for the earlier list.",
+        "Press '%s' to analyse the new one."), button), sep = "\n\n")
 }
 
 #' The running step the lipid, metabolite and RNA Run button has to wait for, or NULL. A quiet picture of the same omic
