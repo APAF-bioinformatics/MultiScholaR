@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-audit-tests-2",
+  "package_commit": "eb7315ccf4ba2d2bea1ce81210088e5e0ee64b4a",
+  "base_commit": "cffcea54e896922dd522a694a019459b7ee66c36",
+  "tests": [
+    "test-ux-fix2-desktop.R",
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
