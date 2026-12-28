@@ -61,7 +61,9 @@ test_that("E2E-QND: after a design folder with its data is imported, the 1 % que
         data <- readLines(file.path(other, "data_cln.tab"))
         writeLines(data[seq_len(floor(length(data) * 0.9))], file.path(other, "data_cln.tab"))
         open_folder(other)
-        # Later steps exist and the data differ, so the app asks before it takes the folder.
+        # The folder is another project's, so the app asks first; then, as later steps exist and the data differ, again.
+        e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "foreign_design_confirm"), timeout = 120000L)
+        e2e_wait_for_idle(driver, timeout = 180000L)
         e2e_click_input_id(driver, e2e_input_id("proteomics", "design", "confirm_design_resave"), timeout = 120000L)
         e2e_wait_for_idle(driver, timeout = 180000L)
         Sys.sleep(5)
