@@ -145,6 +145,7 @@ test_that("github management helpers preserve directory extraction, validation, 
   writeLines("Version: 1.0", file.path(base_dir, paste0(project_id, ".Rproj")))
   writeLines("helper <- TRUE", file.path(source_dir, "helper.R"))
   writeLines("ignore me", file.path(source_dir, "data_cln.tab"))
+  writeLines("cut short", file.path(source_dir, "cfg.tmp")) # left by an interrupted config.ini write
 
   captured <- new.env(parent = emptyenv())
   push_main <- makeFunctionWithOverrides(
@@ -231,4 +232,5 @@ test_that("github management helpers preserve directory extraction, validation, 
   expect_true(file.exists(file.path(staged_dir, "scripts", "proteomics", paste0(project_id, ".Rmd"))))
   expect_true(file.exists(file.path(staged_dir, "scripts", "proteomics", "helper.R")))
   expect_false(file.exists(file.path(staged_dir, "scripts", "proteomics", "data_cln.tab")))
+  expect_false(file.exists(file.path(staged_dir, "scripts", "proteomics", "cfg.tmp")))
 })
