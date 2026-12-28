@@ -1,0 +1,34 @@
+{
+ "requested_by": "audit of 51ccff27 and 1ee5f921 merged: already-open journeys after app writes and user edits, synthetic data",
+ "label": "audit-later-merge-m1",
+ "package_commit": "5b131e44f26103b611aec57f7547557469fbc4e2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-zz-audit-open-lipid.R",
+  "test-e2e-zz-audit-open-metab.R",
+  "test-e2e-zz-audit-open-trx.R",
+  "test-e2e-zz-audit-import-ask-metab-two.R",
+  "test-ux-fix-trx-session-e2e.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-later-session-open.R",
+  "test-ux-fix2-later-config-open.R",
+  "test-ux-fix2-later-session-unchecked.R",
+  "test-ux-fix2-omics-session.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
