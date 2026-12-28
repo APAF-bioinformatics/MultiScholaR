@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-notes-e2e-1",
+  "package_commit": "e5c55b3fe9f6f97bb155b01813171d20ba6f69ea",
+  "base_commit": "987c27b672584141ca8d201b3851514030936369",
+  "tests": [
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-ux-no-comparisons.R",
+    "test-e2e-ux-layout-loaded-results.R"
+  ],
+  "shards": 3,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
