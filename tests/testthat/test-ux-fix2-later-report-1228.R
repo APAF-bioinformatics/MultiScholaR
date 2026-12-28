@@ -312,6 +312,21 @@ test_that("proteomics: a run without comparisons that left a pair out is not cal
         list(state_manager = run$manager, contrasts_tbl = NULL)))
 })
 
+# An earlier version's run of a design without comparisons stores every pair and no mark: after its session is opened
+# nothing was removed. "Removed" is said of a run made here with comparisons.
+test_that("proteomics: a stored run without a mark is never said to have had its comparisons removed", {
+    run <- uxlProteomicsRun("~ 0 + group")
+    bus <- list(state_manager = run$manager, contrasts_tbl = NULL)
+    loaded <- list(analysis_complete = TRUE, da_results_list = list(run = "loaded"))
+    expect_false(omicDaComparisonsChanged(loaded, bus))
+    seen <- new.env()
+    completeDIADaDisplay(seen, list2env(list(contrasts_tbl = run$contrasts, tab_status = list())), list(run = "here"))
+    expect_true(omicDaComparisonsChanged(as.list(seen), bus))
+    # another result on the page since, as a session load puts there
+    seen$da_results_list <- list(run = "loaded")
+    expect_false(omicDaComparisonsChanged(as.list(seen), bus))
+})
+
 # Audit of e95b2e2c: after a second run the heading goes, although analysis_complete stays TRUE.
 test_that("the comparisons box is drawn again when a second run delivers its results", {
     state <- new.env()
