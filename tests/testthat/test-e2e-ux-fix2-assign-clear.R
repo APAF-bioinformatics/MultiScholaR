@@ -4,7 +4,7 @@ library(testthat)
 # server has finished it, and what the user chose in between stays. The order is forced, not timed: the choice is made at
 # the moment the browser is about to apply the server's clear.
 
-.uxac_app <- function(omic) {
+.uxac_app <- function(omic, second = NULL) {
   runs <- paste0("S", 1:8)
   package <- normalizePath(testthat::test_path("..", ".."))
   long <- identical(omic, "proteomics")
@@ -16,7 +16,8 @@ library(testthat)
     c(stats::setNames(list("ID"), id_col), list(annotation_col = "Class", sample_columns = runs))
   inner <- function(name) getFromNamespace(name, "MultiScholaR")
   ui <- shiny::fluidPage(if (long) inner("mod_prot_design_builder_ui")("b") else
-    inner("mod_omic_design_builder_ui")("b", inner("omicGuiConfig")(omic)), shiny::textInput("again", "again"))
+    inner("mod_omic_design_builder_ui")("b", inner("omicGuiConfig")(omic)), shiny::textInput("again", "again"),
+    if (!is.null(second)) inner("mod_omic_design_builder_ui")("c", inner("omicGuiConfig")(second)))
   server <- function(input, output, session) {
     pkgload::load_all(package, export_all = FALSE, helpers = FALSE, attach_testthat = FALSE, quiet = TRUE)
     data <- shiny::reactiveVal(table)
@@ -24,6 +25,8 @@ library(testthat)
     if (long) mod <- inner("mod_prot_design_builder_server")("b", data, settings, shiny::reactiveVal(mapping)) else
       inner("mod_omic_design_builder_server")("b", data, settings, shiny::reactiveVal(mapping),
         config = inner("omicGuiConfig")(omic))
+    if (!is.null(second)) inner("mod_omic_design_builder_server")("c", data, settings, shiny::reactiveVal(mapping),
+      config = inner("omicGuiConfig")(second))
     # other data with the same samples
     shiny::observeEvent(input$again, {
       new <- table
@@ -34,9 +37,9 @@ library(testthat)
   shiny::shinyApp(ui, server)
 }
 
-.uxac_open <- function(omic, env = parent.frame()) {
+.uxac_open <- function(omic, second = NULL, env = parent.frame()) {
   skip_if_no_e2e_browser()
-  app <- shinytest2::AppDriver$new(.uxac_app(omic), name = paste0("uxac-", omic), load_timeout = 180000L, timeout = 60000L)
+  app <- shinytest2::AppDriver$new(.uxac_app(omic, second), name = paste0("uxac-", omic), load_timeout = 180000L, timeout = 60000L)
   withr::defer(app$stop(), envir = env)
   js <- function(...) app$get_js(sprintf(...))
   id <- function(x) paste0("b-", x)
@@ -86,21 +89,35 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
   see("samples are kept where no label was chosen", page$value("selected_runs"), "S1,S2")
   page$app$run_js("Shiny.notifications.remove('b-assign_nothing_chosen');")
 
-  # the next group is chosen across the clear: one sample, the label and the number before it, one sample after it
+  # the next group is chosen across the clear: one sample, the label and the number before it
   page$pick("factor1_select", "Ctrl"); page$type("replicate_start", 5); page$still()
   page$meanwhile("selected_runs", paste0(page$add("selected_runs", "S3"),
     "(function(){var e=document.getElementById('b-replicate_start'); e.value='7'; $(e).trigger('input').trigger('change');})();"))
   page$meanwhile("factor1_select", "this.selectize.setValue('Trt');")
   page$click("assign_metadata"); page$still()
-  page$app$run_js(page$add("selected_runs", "S4")); page$still()
-  see("across the clear", boxes(), "S3,S4 | Trt |  | 7")
+  see("across the clear", boxes(), "S3 | Trt |  | 7")
+  # the server holds the number the page shows: assigned as it stands, the following sample chosen across the clear and
+  # one more after it (the number then starts at 1, as after every change of the samples)
+  page$meanwhile("selected_runs", page$add("selected_runs", "S4"))
+  page$meanwhile("factor1_select", "this.selectize.setValue('Ctrl');")
   page$click("assign_metadata"); page$still()
-  see("both groups in the table", sub(" S5.*", "", page$rows()), "S1=Ctrl5 S2=Ctrl6 S3=Trt7 S4=Trt8")
+  see("the first next group in the table", sub(" S4.*", "", page$rows()), "S1=Ctrl5 S2=Ctrl6 S3=Trt7")
+  page$app$run_js(page$add("selected_runs", "S6")); page$still()
+  see("one sample before and one after the clear", boxes(), "S4,S6 | Ctrl |  | 1")
+  page$click("assign_metadata"); page$still()
+  see("both in the table", gsub(" S5=[^ ]*| S7.*", "", page$rows()), "S1=Ctrl5 S2=Ctrl6 S3=Trt7 S4=Ctrl1 S6=Ctrl2")
   see("nothing chosen since: all emptied", boxes(), " |  |  | absent")
 
-  # a calm press: the next number starts at 1 again
-  page$pick("selected_runs", "S5"); page$still()
+  # a calm press: the next number starts at 1 again, also where one was typed for another sample and not used
+  page$pick("selected_runs", "S7"); page$still()
   see("the next number", page$value("replicate_start"), "1")
+  page$type("replicate_start", 5); page$still()
+  page$pick("selected_runs", "S5"); page$still()
+  see("the number for another sample", page$value("replicate_start"), "1")
+  page$type("replicate_start", 5); page$still()
+  page$app$run_js("document.getElementById('b-selected_runs').selectize.clear();"); page$still()
+  page$pick("selected_runs", "S5"); page$still()
+  see("the number for a sample chosen again", page$value("replicate_start"), "1")
 
   # a double press acts once and says nothing
   page$pick("factor1_select", "Ctrl"); page$still()
@@ -136,15 +153,32 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
   see("removal", page$value("samples_to_remove"), "S7")
   expect_false(grepl("S8", page$rows()), info = omic)
 
-  # Reset takes what the boxes held at the press; an import empties them, also of what was chosen just now
+  # Reset empties no box: what was chosen stays, also what is chosen meanwhile. An import empties them, also of that.
   page$pick("selected_runs", "S1"); page$still()
+  page$type("replicate_start", 5); page$still()
   page$app$set_inputs("b-reset_scope" = "all", wait_ = FALSE)
   page$click("reset_changes"); page$still()
   page$meanwhile("selected_runs", page$add("selected_runs", "S2"))
   page$click("confirm_reset"); page$still()
-  see("after Reset", paste(page$value("selected_runs"), page$value("samples_to_remove"), sep = " | "), "S2 | ")
+  see("after Reset", paste(page$value("selected_runs"), page$value("samples_to_remove"), sep = " | "), "S1,S2 | S7")
   expect_match(page$rows(), "S8", info = omic)
+  see("the number after Reset", page$value("replicate_start"), "1")
+  page$pick("selected_runs", "S1"); page$still()
+  page$type("replicate_start", 5); page$still()
   page$meanwhile("selected_runs", page$add("selected_runs", "S3"))
   page$app$set_inputs(again = "x", wait_ = FALSE); page$still()
   see("after an import", page$value("selected_runs"), "")
+  page$pick("selected_runs", "S1"); page$still()
+  see("the number after an import", page$value("replicate_start"), "1")
+})
+
+test_that("UXAC: a replicate number typed on one omic's page does not appear on another's", {
+  page <- .uxac_open("lipidomics", "transcriptomics")
+  page$pick("selected_runs", "S1"); page$still()
+  page$type("replicate_start", 5); page$still()
+  page$app$run_js("document.getElementById('c-selected_runs').selectize.setValue(['S2']);"); page$still()
+  other <- page$js("(document.getElementById('c-replicate_start')||{}).value")
+  cat("UXAC two omics | typed:", page$value("replicate_start"), "| the other page:", other, "\n")
+  expect_identical(page$value("replicate_start"), "5")
+  expect_identical(other, "1")
 })
