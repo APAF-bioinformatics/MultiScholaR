@@ -13,9 +13,13 @@ PATH_TAIL_STAGING <- 46L
 # quality-control figures while they are published (the earlier file is kept under `previous/`), from the files of finished
 # projects of each route (test-long-project-paths.R and the gui-entry lanes compare them with this). For every omic: the
 # session archive's staged files, named by their SHA-256, below `scripts/<omic>`.
+# Proteomics quality-control figures are first copied to `<this>/f/<name>`; when a step is applied again, the earlier
+# figure is kept under `<this>/previous/<name>`. The name is the longest any proteomics route writes (DIA, LFQ and TMT
+# 54 characters; limpa 50, so limpa stops 4 characters later than what is said).
+PATH_QC_FOLDER <- "results/proteomics/publication_graphs/filtering_qc/YYYYMMDD_HHMMSS/.workflow-export/q-0123456789abcdef/"
+PATH_QC_NAME <- "11_protein_intensity_filtered_peptides_per_protein.pdf"
 PATH_LONGEST_FIXED <- c(
-    proteomics = paste0("results/proteomics/publication_graphs/filtering_qc/YYYYMMDD_HHMMSS/.workflow-export/",
-        "q-0123456789abcdef/previous/13_protein_replicate_filtered_peptides_per_protein.pdf"),
+    proteomics = paste0(PATH_QC_FOLDER, "previous/", PATH_QC_NAME),
     lipidomics = paste0("scripts/lipidomics/.workflow-export/a-0123456789abcdef/previous/lipid_qc_dir/",
         "3_Duplicates_Resolved_detected_per_sample.png"),
     metabolomics = paste0("scripts/metabolomics/.workflow-export/a-0123456789abcdef/previous/metabolite_qc_dir/",
@@ -76,7 +80,8 @@ workflowContrastChars <- function(group_names = NULL, unknown = 15L, comparisons
 #'   characters longer than `.dia-native-*`) makes the store's paths that much longer.
 #' @param assays The assay names of a lipidomics or metabolomics import, when known: a name without "pos" or "neg" is
 #'   part of the result files' names (`omicsDaModePrefix`).
-#' @return `list(open, steps, fixed, results)`, path lengths in characters.
+#' @return `list(open, steps, fixed, first, results)`, path lengths in characters; `first` is `fixed` without the copies
+#'   kept only when a step is applied again.
 #' @noRd
 workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_dir = NULL, assays = NULL) {
     scripts <- project_chars + nchar("/scripts/") + nchar(omic)
@@ -95,9 +100,12 @@ workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_d
         "")
     adopted <- if (length(source_dir) == 1L &&
         length(list.files(source_dir, pattern = "^[.]dia-gui-adoption-", all.files = TRUE))) 6L else 0L
+    fixed <- if (omic %in% names(PATH_LONGEST_FIXED))
+        max(project_chars + 1L + nchar(PATH_LONGEST_FIXED[[omic]]), scripts + PATH_TAIL_SESSION) else 0L
+    first <- if (identical(omic, "proteomics"))
+        max(project_chars + 1L + nchar(paste0(PATH_QC_FOLDER, "f/", PATH_QC_NAME)), scripts + PATH_TAIL_SESSION) else fixed
     list(open = scripts + PATH_TAIL_OPEN + adopted, steps = scripts + PATH_TAIL_STEPS + adopted,
-        fixed = if (omic %in% names(PATH_LONGEST_FIXED))
-            max(project_chars + 1L + nchar(PATH_LONGEST_FIXED[[omic]]), scripts + PATH_TAIL_SESSION) else 0L,
+        fixed = fixed, first = first,
         results = if (any(nzchar(member))) scripts + PATH_TAIL_STAGING + max(nchar(member)) else 0L)
 }
 
@@ -131,16 +139,17 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
         assays)
     longest <- max(need$steps, need$results, if (figures) need$fixed)
     if (longest <= limit) return(NULL)
-    # Only the quality-control figures and temporary copies go over: the results themselves fit, so it may work.
-    if (max(need$steps, need$results) <= limit) return(sprintf(paste("The project folder's path may be too long for",
-        "Windows: %s has %d characters, and some of the app's files would need paths of up to %d characters, where Windows",
-        "stops at %d. The main results can still be saved, but some quality-control figures or the saved session may not be",
-        "written, above all when a filtering step is applied a second time. To avoid this, start the project in a shorter",
-        "folder, for example directly under Documents."), project, chars, as.integer(longest), as.integer(limit)))
-    sprintf(paste("The project folder's path is too long for Windows by %s: %s has %d characters, and the app's",
-        "files would need paths of up to %d characters, where Windows stops at %d. Start the project in a shorter folder,",
-        "for example directly under Documents%s, and run the analysis there."), workflowCharacters(longest - limit), project, chars,
-        as.integer(longest), as.integer(limit),
+    start <- paste("Start the project in a shorter folder, for example directly under Documents")
+    # Only copies made when a step is applied again go over: the first run of every step writes its files.
+    if (max(need$steps, need$results, if (figures) need$first) <= limit) return(sprintf(paste("The project folder's path",
+        "may be too long for Windows, by %s: %s has %d characters, and some of the app's files would need paths of up to",
+        "%d characters, where Windows stops at %d. Quality-control figures may not be written when a filtering step is",
+        "applied a second time, and a step whose figures cannot be written stops the analysis there. %s."),
+        workflowCharacters(longest - limit), project, chars, as.integer(longest), as.integer(limit), start))
+    sprintf(paste("The project folder's path is too long for Windows by %s: %s has %d characters, and the app's files would",
+        "need paths of up to %d characters, where Windows stops at %d. A step whose files cannot be written stops the",
+        "analysis there. %s%s, and run the analysis there."), workflowCharacters(longest - limit), project, chars,
+        as.integer(longest), as.integer(limit), start,
         if (need$results > limit && length(group_names)) " (or use shorter group names)" else "")
 }
 

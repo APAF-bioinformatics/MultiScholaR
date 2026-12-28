@@ -1414,7 +1414,10 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
             }
             backup <- file.path(previous_dir, name)
             if (file.exists(destination) && !file.exists(backup)) {
-                if (!file.copy(destination, backup)) cli::cli_abort("cannot retain prior Q-value figure", class = "saved_entity_write")
+                # A copy too long for Windows is recorded as the cause, as for the action outputs.
+                copied <- file.copy(destination, backup)
+                checkWorkflowFigureFiles(backup, "cannot retain prior Q-value figure", class = "saved_entity_write",
+                    copied = copied)
                 syncWorkflowExportPaths(c(backup, previous_dir), paths$root)
             }
             if (!file.rename(source, destination)) cli::cli_abort("cannot publish Q-value figure", class = "saved_entity_write")
