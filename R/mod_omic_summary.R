@@ -63,7 +63,8 @@ mod_omic_summary_ui <- function(id, config) {
                     condition = paste0("input['", ns("copy_to_publication"), "'] > 0"),
                     omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status"))))),
             omicSummaryPartUi(ns, "report", "3. Make the report",
-                shiny::textOutput(ns("template_status"))),
+                shiny::textOutput(ns("template_status")),
+                desktopResultsFolderButton("btn btn-default")), # NULL outside the installed app
             omicSummaryOptionalUi("Optional: export the session snapshot",
                 shiny::uiOutput(ns("part_export")),
                 testid(
@@ -775,7 +776,8 @@ omicSummaryRecord <- function(values, part, workflowData, refused = NULL) {
     if (is.null(refused)) {
         marks$refused <- NULL
         marks[[paste0(part, "_at")]] <- Sys.time()
-        marks[[paste0(part, "_of")]] <- list(shiny::isolate(marks$generation), omicSummaryDaReference(workflowData))
+        marks[[paste0(part, "_of")]] <- shiny::isolate(marks$generation)
+        if (part == "export") noteOmicMade(workflowData, "snapshot")
     } else {
         marks$refused <- list(part = part, text = cli::ansi_strip(as.character(refused)[[1L]]))
     }
@@ -924,9 +926,11 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         earlier_record <- !saved && !is.null(record) && file.exists(record)
         files <- isTRUE(values$files_copied) && identical(copied$da, current_da)
         made <- files && isTRUE(values$report_generated) && !is.null(values$report_path)
-        states <- omicSummaryParts(saved, !is.null(marks$save_at) || earlier_record, files, !is.null(marks$copy_at),
-            made, !is.null(marks$report_at))
-        list(states = states, record = record,
+        out <- omicOutdated(workflowData, paths) # the one rule for "Out of date"
+        states <- omicSummaryParts(saved && !"save" %in% out,
+            !is.null(marks$save_at) || earlier_record || "save" %in% out, files && !"copy" %in% out,
+            !is.null(marks$copy_at), made && !"report" %in% out, !is.null(marks$report_at))
+        list(states = states, record = record, out = out,
             da_done = any(vapply(c("differential_expression", "differential_analysis"),
                 function(key) identical(status[[key]], "complete"), logical(1))),
             since_copy = isTRUE(values$files_copied) && !files)
@@ -1062,11 +1066,10 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             refused = refusedOf("report"), warnings = marks$report_notes)
     })
     output$part_export <- shiny::renderUI({
-        parts()
+        out <- parts()$out
         at <- marks$export_at
-        of <- marks$export_of
         state <- if (is.null(at)) "open" else
-            if (identical(of, list(marks$generation, omicSummaryDaReference(workflowData)))) "done" else "outdated"
+            if (identical(marks$export_of, marks$generation) && !"snapshot" %in% out) "done" else "outdated"
         omicSummaryPartNodes(state, at, omicSummaryWrites("export", paths, omicType), refused = refusedOf("export"))
     })
     output$part_github <- shiny::renderUI({
