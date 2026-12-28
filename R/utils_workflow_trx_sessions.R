@@ -485,6 +485,8 @@ endSessionFilledOptions <- function(workflowData) {
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
+    # The notice that an imported folder's data were taken is no longer about the data held.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_folder_data")
     invisible(workflowData)
 }
 
