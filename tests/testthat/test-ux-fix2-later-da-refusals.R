@@ -79,3 +79,31 @@ test_that("saving a peptide checkpoint of protein data says why nothing was save
     expect_match(conditionMessage(refused), "No checkpoint was saved, because the data are no longer peptides",
         fixed = TRUE)
 })
+
+test_that("a good file that cannot be unpacked for lack of room is not called damaged or to be saved again", {
+    for (route in c("checkpoint", "session")) {
+        root <- withr::local_tempdir()
+        source_dir <- file.path(root, "source")
+        dir.create(source_dir)
+        # The full disk: the unpacked file is short, the unpacking's report is lost, and no room is left.
+        testthat::local_mocked_bindings(openDIANativeSession = function(path, project_root)
+            cli::cli_abort("native session file integrity differs", class = "saved_entity_corrupt"))
+        testthat::local_mocked_bindings(ps_disk_usage = function(paths = "/") data.frame(mountpoint = paths,
+            total = 1e9, used = 1e9, available = 0, capacity = 1), .package = "ps")
+        file <- ldrFiles(root)[["text"]]
+        if (route == "checkpoint") {
+            said <- tryCatch(suppressMessages(openDIAPeptideCheckpoint(file, new.env(), list(userData = new.env()),
+                list(source_dir = source_dir))), error = conditionMessage)
+            expect_identical(said, diaPeptideCheckpointRefusalTexts()$write)
+        } else {
+            expect_identical(ldrLoad(file, source_dir), trxSessionRefusalTexts("proteomics")$write)
+        }
+    }
+})
+
+test_that("a peptide checkpoint chosen as a saved session is named as one, in plain words", {
+    testthat::local_mocked_bindings(isSavedWorkflowReference = function(value) TRUE,
+        readDIAStateMetadata = function(manager, reference) list(data = list(class = "PeptideQuantitativeData")))
+    said <- tryCatch(validateProtDaFilteredSession(list(current_s4_object = list())), error = conditionMessage)
+    expect_match(said, "This file is a peptide checkpoint, but a saved session is expected here.", fixed = TRUE)
+})
