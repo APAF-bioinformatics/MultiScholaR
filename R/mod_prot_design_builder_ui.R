@@ -9,6 +9,7 @@ NULL
 #' Design Matrix Builder UI Module
 #'
 #' @param id Module ID.
+#' @param save_button FALSE where the page holds Save Design in its action bar.
 #' @return A fluidPage containing the UI for the design matrix builder.
 #' 
 #' @note **ARCHITECTURAL EXCEPTION**: This module is designed as a standalone component
@@ -19,7 +20,7 @@ NULL
 #' 
 #' @rdname designMatrixBuilderModule
 #' @export
-mod_prot_design_builder_ui <- function(id) {
+mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
     ns <- shiny::NS(id)
     # The UI is extensive, so it is defined here. It is based on the
     # createDesignMatrixUi function from the original shiny_applets.R file.
@@ -32,9 +33,12 @@ mod_prot_design_builder_ui <- function(id) {
             # Management tools and Info panel on the left
             shiny::column(
                 4,
+                shiny::uiOutput(ns("design_steps")),
                 shiny::wellPanel(
                     omicsDesignKeepChoices(shiny::tabsetPanel(
                         id = ns("main_tabs"),
+                        # opens on the first part that is needed
+                        selected = "Factors",
                         # Sample renaming tab
                         shiny::tabPanel(
                             "Rename Samples",
@@ -246,15 +250,12 @@ mod_prot_design_builder_ui <- function(id) {
                 omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4("Current Design Matrix (All Runs) - Proteomics"),
+                    shiny::uiOutput(ns("missing_group")),
                     DT::DTOutput(ns("data_table"))
                 ),
                 # The save button is now the primary action for the module to return data.
                 # The parent module will handle closing/hiding this UI.
-                testid(shiny::actionButton(ns("save_results"), "Save Design",
-                    class = "btn-primary",
-                    icon = shiny::icon("save"),
-                    style = "float: right;"
-                ), "prot-design-save")
+                if (save_button) omicsDesignSaveButton(ns, proteomics = TRUE, style = "float: right;")
             )
         )
     )

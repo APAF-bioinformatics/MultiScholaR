@@ -38,8 +38,9 @@
 #' @param id Module id (the design tab's `builder`).
 #' @param config An omic GUI configuration (`omicGuiConfig()`); its `design$multi_assay_note` and
 #'   `design$matrix_heading` are the omic's texts.
+#' @param save_button FALSE where the page holds Save Design in its action bar.
 #' @noRd
-mod_omic_design_builder_ui <- function(id, config) {
+mod_omic_design_builder_ui <- function(id, config, save_button = TRUE) {
     ns <- shiny::NS(id)
     design <- config$design
     shiny::fluidPage(
@@ -47,6 +48,7 @@ mod_omic_design_builder_ui <- function(id, config) {
         shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
         shiny::fluidRow(
             shiny::column(4,
+                shiny::uiOutput(ns("design_steps")),
                 shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note, design$fixed_model_text)),
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
@@ -67,9 +69,9 @@ mod_omic_design_builder_ui <- function(id, config) {
                 omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4(design$matrix_heading),
+                    shiny::uiOutput(ns("missing_group")),
                     DT::DTOutput(ns("data_table"))),
-                shiny::actionButton(ns("save_results"), "Save Design", class = "btn-primary",
-                    icon = shiny::icon("save"), style = "float: right;"))))
+                if (save_button) omicsDesignSaveButton(ns, style = "float: right;"))))
 }
 
 #' KIT-314 (VAL-559, VAL-560 F). The optional batch, plate or plex entry of the Assign Metadata tab, for the
@@ -143,7 +145,8 @@ omicsDesignKeepChoices <- function(...) {
 #' The builder's tabset (`main_tabs`).
 #' @noRd
 omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL) {
-    omicsDesignKeepChoices(shiny::tabsetPanel(id = ns("main_tabs"),
+    # opens on the first part that is needed; renaming and removing samples are optional
+    omicsDesignKeepChoices(shiny::tabsetPanel(id = ns("main_tabs"), selected = "Factors",
         shiny::tabPanel("Rename Samples",
             shiny::h4("Individual Rename"),
             shiny::fluidRow(
@@ -561,6 +564,12 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
             contrasts = contrasts, renames = renames, formula = formula_typed)
         session$userData[[paste0("omics_design_unsaved_", config$shell$omic_type)]] <- function() {
             shiny::isolate(omicsDesignUnsavedEntries(builder_state, saved_design()))
+        }
+        # What the page's step list and Save Design read (registerOmicsDesignProgress()), reactively.
+        session$userData[[paste0("omics_design_progress_", config$shell$omic_type)]] <- function() {
+            list(design = design_matrix(), removed = removed_samples(), factors = factors(), contrasts = contrasts(),
+                renames = renames(), formula = formula_typed(),
+                formula_box = if (is.null(fixed_formula)) input$formula_string, omic = config$shell$omic_type)
         }
 
         registerOmicsDesignBuilderObservers(input, output, session, data_tbl, initial_state, column_mapping,

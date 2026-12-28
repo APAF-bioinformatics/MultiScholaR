@@ -7,7 +7,7 @@
 \alias{mod_prot_design_builder_server}
 \title{Proteomics Design Matrix Builder Module}
 \usage{
-mod_prot_design_builder_ui(id)
+mod_prot_design_builder_ui(id, save_button = TRUE)
 
 mod_prot_design_builder_server(
   id,
@@ -19,6 +19,8 @@ mod_prot_design_builder_server(
 }
 \arguments{
 \item{id}{Module ID.}
+
+\item{save_button}{FALSE where the page holds Save Design in its action bar.}
 
 \item{data_tbl}{A reactive expression that returns the data table.}
 

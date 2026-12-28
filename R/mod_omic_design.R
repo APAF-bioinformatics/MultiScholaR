@@ -45,9 +45,48 @@ omicsDesignTestid <- function(tag, design, key) {
 #' The builder slot: the shared builder, or proteomics' own builder UI (back-reference #4).
 #' @noRd
 omicsDesignBuilderSlotUi <- function(ns, config) {
+    # Save Design stands in the tab's action bar, not under the builder.
     switch(config$design$builder_ui,
-        shared = mod_omic_design_builder_ui(ns("builder"), config),
-        proteomics = mod_prot_design_builder_ui(ns("builder")))
+        shared = mod_omic_design_builder_ui(ns("builder"), config, save_button = FALSE),
+        proteomics = mod_prot_design_builder_ui(ns("builder"), save_button = FALSE))
+}
+
+#' Save Design, as the builder draws it itself and as the action bar holds it.
+#' @param ns The builder's namespace function.
+#' @noRd
+omicsDesignSaveButton <- function(ns, proteomics = FALSE, style = NULL) {
+    button <- shiny::actionButton(ns("save_results"), "Save Design", class = "btn-primary",
+        icon = shiny::icon("save"), style = style)
+    if (proteomics) testid(button, "prot-design-save") else button
+}
+
+#' The tab's action bar: Save Design filled (outlined once everything is saved) and, where the omic imports a design,
+#' the import button. Save Design and its sentences are in the builder's namespace.
+#' @noRd
+omicsDesignActionBar <- function(ns, design) {
+    builderNs <- shiny::NS(ns("builder"))
+    import <- if (!is.null(design$design_import)) omicsDesignTestid(shiny::actionButton(ns("show_import_modal"),
+        "Import Existing Design", icon = shiny::icon("folder-open"), class = "btn-info"), design, "import_existing")
+    shiny::tagList(omicsDesignPageStyle(),
+        omicActionBarUi(builderNs, main = omicsDesignSaveButton(builderNs, identical(design$builder_ui, "proteomics")),
+            others = if (is.null(import)) list() else list(import)))
+}
+
+#' The rules only the design page needs.
+#' @noRd
+omicsDesignPageStyle <- function() {
+    htmltools::singleton(shiny::tags$head(shiny::tags$style(shiny::HTML("
+  .omic-design-page .omic-bar:has(.omic-tag-done) .omic-main .btn.btn {
+    background: transparent; border-color: #767e88; color: inherit !important; font-weight: 400; }
+  .omic-design-steps { padding-left: 0; list-style: none; margin-bottom: 10px; }
+  .omic-design-steps li { border: 1px solid #767e88; border-radius: 4px; padding: 4px 8px; margin-bottom: 4px; }
+  .omic-design-steps li[data-omic-state=now] { border-width: 3px; }
+  .omic-design-steps button { background: transparent; border: 0; padding: 0; color: inherit; font-weight: 700;
+    text-align: left; text-decoration: underline; }
+  .omic-design-word { float: right; font-size: 12px; font-weight: 700; margin-left: 8px; }
+  .omic-design-steps p { margin: 0; overflow-wrap: anywhere; }
+  .omic-design-missing { font-weight: 700; overflow-wrap: anywhere; }
+"))))
 }
 
 #' KIT-312 (section C). The supplied RUV control list's features in words, by omic.
@@ -77,9 +116,9 @@ omicsDesignRdsLoadedText <- function() {
         "changed here. To change it, import the data again on the Setup & Import tab.")
 }
 
-#' The design tab's UI: the heading with the import button (with an import plugin), the help, the
-#' multi-assay banner (when configured), the builder and the saved-results previews while data is
-#' available, else the no-data note.
+#' The design tab's UI: the heading, the help, the multi-assay banner (when configured), the action
+#' bar (Save Design and, with an import plugin, the import button), then the builder and the
+#' saved-results previews while data is available, else the no-data note.
 #' @param id Module id (the design tab's).
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
 #' @noRd
@@ -90,23 +129,20 @@ mod_omic_design_ui <- function(id, config) {
     shiny::tagList(
         # Proteomics' commit hook reports its UniProt step's progress to this handler (KIT-103 W6).
         if (identical(design$commit, "prot_hook")) protDesignUniprotProgressScript(),
-        shiny::fluidRow(shiny::column(12, shiny::wellPanel(
-        shiny::fluidRow(
-            shiny::column(8, shiny::h3("Design Matrix Builder")),
-            if (!is.null(design$design_import)) shiny::column(4, omicsDesignTestid(
-                shiny::actionButton(ns("show_import_modal"), "Import Existing Design", icon = shiny::icon("folder-open"),
-                    class = "btn-info pull-right"), design, "import_existing"))),
+        shiny::fluidRow(shiny::column(12, shiny::wellPanel(class = "omic-design-page",
+        shiny::h3("Design Matrix Builder"),
         shiny::p(design$help),
         if (isTRUE(design$multi_assay_banner)) shiny::div(class = "alert alert-info", style = "margin-top: 10px;",
             shiny::icon("info-circle"), shiny::tags$strong(" Multi-Assay Workflow: "),
             "Design applies uniformly across all assay modes (LCMS_Pos, LCMS_Neg, GCMS, etc.). ",
             "Sample assignments and contrasts are shared."),
+        omicsDesignActionBar(ns, design),
         shiny::conditionalPanel(condition = paste0("output['", ns("data_available"), "']"),
             # The saved design is listed after a load; an .rds brings no imported tables, and the page says so.
             shiny::conditionalPanel(condition = paste0("output['", ns("rds_design_only"), "']"),
                 shiny::div(class = "alert alert-warning", shiny::icon("info-circle"), omicsDesignRdsLoadedText())),
-            omicsDesignControlListUi(ns, config),
             omicsDesignBuilderSlotUi(ns, config),
+            omicsDesignControlListUi(ns, config),
             shiny::hr(),
             shiny::h3("Saved Results Preview"),
             shiny::p(design$preview_text),
@@ -212,6 +248,17 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
     plugins$previews(output, workflow_data, config)
+    registerOmicsDesignProgress(session, output, config$shell$omic_type, prefix = "builder-",
+        hasData = function() !is.null(workflow_data$data_tbl),
+        saved = function() {
+            # read for the reactive dependency: a save, an import or a load changes what is compared with
+            workflow_data$contrasts_tbl
+            workflow_data$config_list
+            workflow_data$tab_status
+            !is.null(workflow_data$design_matrix)
+        },
+        rdsLoaded = function() isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
+            isTRUE(workflow_data$rds_session_loaded))
     invisible(builder_results)
 }
 
@@ -328,6 +375,186 @@ registerOmicsDesignPreviewOutputs <- function(output, workflowData, config) {
         })
     }
     invisible(output)
+}
+
+# ------------------------------------------------------------------------------------------------
+# What the page still needs.
+# ------------------------------------------------------------------------------------------------
+
+#' The sample names of a sentence: all of them up to `limit`, then how many more.
+#' @noRd
+omicsDesignNameList <- function(names, limit = 20L) {
+    paste0(paste(utils::head(names, limit), collapse = ", "),
+        if (length(names) > limit) sprintf(" and %d more", length(names) - limit) else "")
+}
+
+#' Where the entries of the builder stand: which samples have no group, which groups have no comparison, and why a
+#' press of Save Design would be refused, by the save's own rules.
+#' @param facts What the builder holds: `design`, `removed`, `factors`, `contrasts`, `renames`, `formula` (as saved),
+#'   `formula_box` (NULL where the omic has no box) and `omic`.
+#' @return A list: `runs` (the samples not removed that need a group), `missing` (those without one), `suggested` (types
+#'   the names suggest, not yet answered), `groups`, `uncompared` (groups no comparison names) and `blocker` (NULL, or why
+#'   Save Design cannot work, as sentences).
+#' @noRd
+omicsDesignProgress <- function(facts) {
+    design <- facts$design
+    removed <- facts$removed
+    suggested <- omicsSuggestedSampleRoles(design, removed)
+    settled <- settleOmicsSampleRoles(design, removed)
+    # a blank or empty sample needs no group; a name that only suggests one is asked about at Save
+    outside <- c(removed, names(settled$removed), names(suggested)[!suggested %in% c("pooled", "qc")])
+    runs <- setdiff(as.character(design$Run), as.character(outside))
+    group <- as.character(design$group[match(runs, design$Run)])
+    assigned <- !is.na(group) & trimws(group) != ""
+    missing <- runs[!assigned]
+    groups <- unique(group[assigned])
+    contrasts <- facts$contrasts
+    compared <- if (NROW(contrasts)) c(contrasts$numerator, contrasts$denominator) else character()
+    stale <- omicsDesignStaleContrasts(design, removed, contrasts, facts$formula)
+    unbatched <- omicsDesignBatchMissingRuns(design, outside)
+    blocker <- if (!any(assigned)) {
+        "No sample has a group yet."
+    } else if (length(missing) && !identical(facts$omic, "transcriptomics")) {
+        sprintf("%d %s no group: %s. Give each one a group, or remove it from the design.", length(missing),
+            if (length(missing) == 1L) "sample has" else "samples have", omicsDesignNameList(missing, 10L))
+    } else if (length(unbatched)) {
+        sprintf("A batch, plate or plex is entered for some samples but not for %s.",
+            omicsDesignNameList(unbatched, 10L))
+    } else if (length(stale)) {
+        paste(stale, collapse = " ")
+    } else if (!is.null(facts$formula_box) && !nzchar(trimws(facts$formula_box))) {
+        "The model formula is empty. Enter one, for example ~ 0 + group."
+    }
+    list(runs = runs, missing = missing, suggested = suggested, groups = groups,
+        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
+}
+
+#' The parts of a design in the order to work through them, each with its word and what is still missing.
+#' @return A data frame: `name`, `tab` (the builder tab it opens; NA for the sample-type panel), `state` (`done`,
+#'   `now`, `wait`, `optional`), `word` and `detail`.
+#' @noRd
+omicsDesignStepList <- function(facts, progress) {
+    design <- facts$design
+    proteomics <- identical(facts$omic, "proteomics")
+    comparisons <- NROW(facts$contrasts)
+    counts <- table(factor(design$group[match(progress$runs, design$Run)], levels = progress$groups))
+    reps <- sum(!is.na(design$tech_reps[!design$Run %in% facts$removed]))
+    step <- function(name, tab, state, detail) data.frame(name = name, tab = tab, state = state, detail = detail)
+    steps <- rbind(
+        step("Sample names", "Rename Samples", "optional", if (length(facts$renames) || length(facts$removed)) {
+            sprintf("Renamed: %d. Removed: %d.", length(facts$renames), length(facts$removed))
+        } else "Rename or remove samples, if needed."),
+        step("Group labels", "Factors", if (length(facts$factors)) "done" else "wait",
+            if (length(facts$factors)) paste0("Labels: ", paste(facts$factors, collapse = ", "), ".") else
+                "Add each label your samples can have, for example KO and WT."),
+        step("Groups of the samples", "Assign Metadata",
+            if (length(progress$groups) && !length(progress$missing)) "done" else "wait",
+            paste0(sprintf("Samples with a group: %d of %d.", length(progress$runs) - length(progress$missing),
+                length(progress$runs)), if (length(counts)) paste0(" Groups: ",
+                paste(sprintf("%s (%d)", names(counts), as.integer(counts)), collapse = ", "), "."))),
+        step("Sample types", NA_character_, "optional", if (length(progress$suggested)) {
+            sprintf("The names suggest pooled, QC, blank or empty samples (%d). Save Design asks about them.",
+                length(progress$suggested))
+        } else "Only for pooled, QC, blank or empty samples."),
+        step("Technical replicates", "Technical Replicates", "optional", if (reps) {
+            sprintf("Runs marked as technical replicates: %d.", reps)
+        } else "Only if one biological sample was measured more than once."),
+        step("Comparisons", "Contrasts", if (comparisons) "done" else if (proteomics) "optional" else "wait",
+            if (comparisons) {
+                paste0(sprintf("Comparisons: %d.", comparisons), if (length(progress$uncompared)) {
+                    paste0(" Groups without a comparison: ", omicsDesignNameList(progress$uncompared), ".")
+                })
+            } else if (proteomics) {
+                "None entered: every pair of groups is compared."
+            } else "None entered. Differential analysis needs at least one."),
+        step("Model formula", "Formula", "optional", if (is.null(facts$formula_box)) {
+            paste("Fixed:", facts$formula %||% "~ 0 + group")
+        } else facts$formula_box))
+    open <- which(steps$state == "wait")
+    if (length(open)) steps$state[[open[[1L]]]] <- "now"
+    steps$word <- unname(c(done = "Done", now = "Do this now", wait = "Not done yet", optional = "Optional")[steps$state])
+    steps
+}
+
+#' The step list as the builder's page shows it; each name opens its part.
+#' @noRd
+omicsDesignStepsUi <- function(steps) {
+    open <- function(tab) {
+        find <- if (is.na(tab)) {
+            "var e = root.querySelector('[id$=sample_role_summary]'); if (e) e.parentElement.scrollIntoView();"
+        } else {
+            sprintf("var a = root.querySelector('a[data-value=\"%s\"]'); if (a) { a.click(); a.focus(); }", tab)
+        }
+        paste("var root = this.closest('.container-fluid') || document;", find)
+    }
+    shiny::tags$ol(class = "omic-design-steps", `aria-label` = "Parts of the design",
+        lapply(seq_len(nrow(steps)), function(i) shiny::tags$li(`data-omic-state` = steps$state[[i]],
+            shiny::tags$span(class = "omic-design-word", steps$word[[i]]),
+            shiny::tags$button(type = "button", onclick = open(steps$tab[[i]]), paste(i, steps$name[[i]])),
+            shiny::tags$p(steps$detail[[i]]))))
+}
+
+#' The line above the design table: which samples have no group.
+#' @noRd
+omicsDesignMissingUi <- function(progress) {
+    total <- length(progress$runs)
+    shiny::p(class = "omic-design-missing", if (length(progress$missing)) {
+        sprintf("Samples without a group (%d of %d): %s.", length(progress$missing), total,
+            paste(progress$missing, collapse = ", "))
+    } else sprintf("Every sample has a group (%d of %d).", total, total))
+}
+
+#' The page's Save Design button (its one owner), the bar's word, the step list and the line on samples without a group.
+#' @param session,output The session and output of the module that holds the builder under `prefix`.
+#' @param omic The omic type, under which the builder offers what it holds (`session$userData`).
+#' @param prefix The builder's ids in `session` (`""` in the builder's own namespace).
+#' @param hasData,saved,rdsLoaded Reactive readers: imported data are in the session; a design is saved; the session
+#'   was opened from a saved `.rds`.
+#' @return A reactive `list(state, progress)`: `state` is `not_ready`, `incomplete`, `ready` or `done`.
+#' @noRd
+registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, saved = function() FALSE,
+                                        rdsLoaded = function() FALSE, toggle = shinyjs::toggleState) {
+    id <- function(name) paste0(prefix, name)
+    facts <- shiny::reactive({
+        reader <- session$userData[[paste0("omics_design_progress_", omic)]]
+        shiny::req(is.function(reader))
+        held <- reader()
+        shiny::req(is.data.frame(held$design), "group" %in% names(held$design))
+        held
+    })
+    progress <- shiny::reactive(omicsDesignProgress(facts()))
+    reason <- function() {
+        running <- workflowSessionRunningStep(session)
+        if (!is.null(running) && !workflowManagedQuietStale(running$operation %||% "")) {
+            return(sprintf("The %s is still running.", workflowStepName(running)))
+        }
+        if (!hasData()) {
+            return(if (rdsLoaded()) omicsDesignRdsLoadedText() else "No data are imported yet.")
+        }
+        progress()$blocker
+    }
+    sentence <- registerOmicAction(session, id("save_results"), reason, "Save Design", output, toggle)
+    page <- shiny::reactive({
+        if (!hasData()) return(list(state = "not_ready"))
+        held <- progress()
+        isSaved <- saved()
+        unsaved <- session$userData[[paste0("omics_design_unsaved_", omic)]]
+        changed <- is.function(unsaved) && isTRUE(unsaved())
+        state <- if (length(held$missing) || !length(held$groups)) "incomplete" else if (isSaved && !changed) "done" else
+            "ready"
+        list(state = state, progress = held, saved = isSaved, changed = changed)
+    })
+    output[[id("bar_status")]] <- shiny::renderUI({
+        value <- page()
+        off <- !is.null(sentence())
+        if (off) return(omicBarStatusUi("not_ready"))
+        if (isTRUE(value$saved) && !value$changed) return(omicBarStatusUi("done", "Saved. No changes since."))
+        omicBarStatusUi("ready", if (isTRUE(value$saved)) "Changes since the last save are not saved." else
+            "Not saved yet.")
+    })
+    output[[id("design_steps")]] <- shiny::renderUI(omicsDesignStepsUi(omicsDesignStepList(facts(), progress())))
+    output[[id("missing_group")]] <- shiny::renderUI(omicsDesignMissingUi(progress()))
+    page
 }
 
 # ------------------------------------------------------------------------------------------------
