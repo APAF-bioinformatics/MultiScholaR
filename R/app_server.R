@@ -183,7 +183,12 @@ homePageState <- function(selected, initialized, reopened = FALSE, problem = NUL
   }
   named <- function(omics) tools::toTitleCase(as.character(omics))
   if (length(initialized) > 0L) {
-    omics <- named(initialized)
+    # the menu lists the ticked omics, so only a ticked one whose page was made can be opened
+    omics <- named(intersect(initialized, selected))
+    if (length(omics) == 0L) {
+      return(list(state = "done", word = "Project open", status = NULL,
+        next_step = "Next: tick an omic to add it to this project."))
+    }
     several <- length(omics) > 1L
     listed <- if (several) paste(paste(utils::head(omics, -1L), collapse = ", "), "or", utils::tail(omics, 1L)) else omics
     return(list(state = "done", word = "Project open", status = NULL, next_step = paste0(
