@@ -574,7 +574,6 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }
   shiny::observeEvent(workflowData$da_analysis_results_list, {
     cat("*** ENRICHMENT: DE results detected - updating contrasts ***\n")
-    omicEnrichNoteTime(session, "omicEnrichDaAt")
     holdOmicEnrichManifest(session, tab, workflowData$da_analysis_results_list)
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 

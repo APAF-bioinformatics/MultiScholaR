@@ -1218,8 +1218,8 @@ omicEnrichBarStatus <- function(look, names, done_at) {
 omicEnrichDoneCard <- function(shown_name, counts, used, method, extra = character()) {
   found <- counts[[shown_name]]
   if (is.null(found)) return(omicResultCard("done", "Enrichment finished"))
-  organism <- if (!is.null(method)) paste0(method$species_name, if (length(used$organism_taxid))
-    paste0(" (", used$organism_taxid, ")"))
+  organism <- if (!is.null(method)) paste0(method$species_name, if (length(used$organism_taxid) &&
+      !grepl(used$organism_taxid, method$species_name, fixed = TRUE)) paste0(" (", used$organism_taxid, ")"))
   settings <- if (!is.null(used) && !is.null(method)) sprintf(paste("%s, %s; up list: log2 fold change above %s; down",
     "list: below minus %s; cutoff %s%s."), if (identical(method$method, "gprofiler2")) "g:Profiler" else
       "clusterProfiler", organism, protEnrichValue(used$up_cutoff), protEnrichValue(used$down_cutoff),
@@ -1366,9 +1366,9 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
         if (isTRUE(tab$analysis_complete)) shiny::tags$p("The results below are from the earlier run."))),
       outdated = omicResultCard("attention", "Out of date: these results belong to an earlier differential analysis",
         body = shiny::tagList(
-          if (length(session$userData$omicEnrichDaAt) && length(session$userData$omicEnrichDoneAt)) shiny::tags$p(sprintf(
-            "The differential analysis was run again at %s; the results below are from %s.",
-            session$userData$omicEnrichDaAt, session$userData$omicEnrichDoneAt)),
+          if (length(session$userData$omicEnrichDoneAt)) shiny::tags$p(sprintf(
+            "The results below were made at %s, before the present differential analysis.",
+            session$userData$omicEnrichDoneAt)),
           shiny::tags$p(if (identical(state$variant, "table")) {
             protSessionAfterEnrichmentTexts()$enrichment_da_stale
           } else "Do not use them with the new analysis. The files of the earlier run stay in the project folder."))),

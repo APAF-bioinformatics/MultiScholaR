@@ -99,12 +99,7 @@ test_that("proteomics: the states of the Enrichment page", {
         run()
         e2e_wait_for_step_status(driver, "proteomics", "enrichment_analysis", "complete", timeout = 240000L)
         screensEnrich(driver, "enrich-4-done")
-        set("up_cutoff", 1000)
-        set("down_cutoff", 1000)
-        run()
-        screensEnrich(driver, "enrich-5-nothing-tested")
-        set("up_cutoff", 0)
-        set("down_cutoff", 0)
+        # no picture of "nothing could be tested": the app's test mode answers with fixed terms whatever the cutoffs
         set("organism_taxid", "999999")
         run()
         screensEnrich(driver, "enrich-6-other-organism")
