@@ -86,8 +86,8 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    # Twice: the multi-assay note and the fixed model's sentence (G1-05).
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
+    # Once: the fixed model's sentence (G1-05).
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),

@@ -258,6 +258,7 @@ omicNextStepTexts <- function() {
         design_matrix.not_ready = say("Next: go to Import and import your data.", "setup_import"),
         design_matrix.incomplete = say("Next: give {samples} a group."),
         design_matrix.ready = say("Next: check the groups, add at least one comparison, then press {button}."),
+        design_matrix.ready.compared = say("Next: check the groups and comparisons, then press {button}."),
         design_matrix.ready.proteomics = say(paste("Next: check the groups and comparisons, then press {button}. Without",
             "comparisons, every pair of groups is compared.")),
         design_matrix.done = say("Next: open Quality control and work from left to right.", "quality_control"),
