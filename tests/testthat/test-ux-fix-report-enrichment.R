@@ -196,6 +196,10 @@ test_that("result tables that are not in the project are found, named and said i
 
 # A list with no significant term still has its table: the object's own row count leaves those terms out.
 test_that("a clusterProfiler table without a significant term is still named when it is not in the project", {
+    # the class is enrichit's; new() does not find it until that namespace is loaded
+    testthat::skip_if_not_installed("enrichit")
+    loadNamespace("enrichit")
+
     term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.9,
         p.adjust = 0.9, qvalue = 0.9, geneID = "A", Count = 1L, row.names = "GO:1")
     object <- methods::new("enrichResult", result = term, pvalueCutoff = 0.05, qvalueCutoff = 0.05, pAdjustMethod = "BH")
