@@ -1873,6 +1873,12 @@ omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
             summary_lines <- c(summary_lines, sprintf(
                 "\n\n[Sample Filtering]\n  Original: %d samples\n  After filtering: %d samples\n  Removed: %d samples",
                 original_samples, filtered_samples, original_samples - filtered_samples))
+            before <- readMetadata(workflowData$state_manager, original_obj)
+            after <- readMetadata(workflowData$state_manager, filtered_obj)
+            sample <- before$slots$sample_id %||% "Run"
+            removal <- omicsCorrelationRemoval(before$design_matrix, sample, before$slots$group_id %||% "group",
+                setdiff(as.character(before$design_matrix[[sample]]), as.character(after$design_matrix[[sample]])))
+            summary_lines <- c(summary_lines, paste0("\n  ", gsub("\n", "\n  ", omicsCorrelationRemovalText(removal))))
             # KIT-255 (VAL-283): a line only when a sample was set missing in an assay and stays in the design.
             excluded_line <- omicsCorrelationExclusionSummaryLine(
                 readMetadata(workflowData$state_manager, filtered_obj)$slots$args$correlation_exclusions)

@@ -94,7 +94,8 @@ buildProtNormCorrelationSummaryText <- function(
   finalProteinCount,
   finalSampleCount,
   correlationThreshold = NULL,
-  skipped = FALSE
+  skipped = FALSE,
+  removal = NULL
 ) {
   if (skipped) {
     return(sprintf(
@@ -120,13 +121,14 @@ buildProtNormCorrelationSummaryText <- function(
       "Threshold: %.2f",
       "Proteins remaining: %d",
       "Samples remaining: %d",
-      "",
+      "%s",
       "Ready for differential expression analysis.",
       sep = "\n"
     ),
     correlationThreshold,
     finalProteinCount,
-    finalSampleCount
+    finalSampleCount,
+    if (is.null(removal)) "" else paste0("\n", omicsCorrelationRemovalText(removal), "\n")
   )
 }
 
@@ -412,7 +414,8 @@ completeProtNormCorrelationWorkflow <- function(
     finalProteinCount = correlation_metrics$finalProteinCount,
     finalSampleCount = correlation_metrics$finalSampleCount,
     correlationThreshold = correlationThreshold,
-    skipped = skipped
+    skipped = skipped,
+    removal = if (!skipped) shiny::isolate(normData$correlation_removal)
   )
   ready_summary <- correlation_summary
   # KIT-306 (VAL-498): the "Ready" sentence and notice are replaced while a RUV covariates request stands failed.

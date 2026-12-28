@@ -1,0 +1,168 @@
+library(testthat)
+
+# The correlation filter names the samples it removed, and asks before it removes a whole group.
+for (file in c("test-ux-stopped-filter.R", "test-ux-fix2-da-no-samples.R")) {
+  for (e in parse(testthat::test_path(file))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+  }
+}
+
+ucrModals <- function(env = parent.frame()) {
+  shown <- new.env(parent = emptyenv())
+  shown$html <- character()
+  testthat::local_mocked_bindings(
+    showModal = function(ui, ...) shown$html <- c(shown$html, as.character(ui)),
+    removeModal = function(...) invisible(NULL), .package = "shiny", .env = env)
+  shown
+}
+
+# A threshold at which the group whose best pair is the weakest has no sample left, and another group still has one.
+ucrGroupThreshold <- function(object, pairs) {
+  columns <- paste0(object@sample_id, c(".x", ".y"))
+  names <- c(as.character(pairs[[columns[1L]]]), as.character(pairs[[columns[2L]]]))
+  best <- tapply(rep(pairs$pearson_correlation, 2L), names, max)
+  design <- as.data.frame(object@design_matrix)
+  groups <- design$group[match(names(best), as.character(design[[object@sample_id]]))]
+  by_group <- sort(tapply(as.numeric(best), groups, max))
+  testthat::expect_lt(by_group[[1L]], by_group[[2L]])
+  list(threshold = mean(by_group[1:2]), group = names(by_group)[[1L]])
+}
+
+test_that("the removal lists the samples with their groups and how many are left", {
+  design <- data.frame(Run = c("a1", "a2", "b1", "b2"), group = c("A", "A", "B", "B"))
+  removal <- omicsCorrelationRemoval(design, "Run", "group", c("b1", "b2"))
+  expect_identical(removal$lost, "B")
+  expect_identical(omicsCorrelationRemovalText(removal),
+    "Removed 2 samples: b1 (group B), b2 (group B).\nSamples left in each group: A 2, B 0.")
+  expect_identical(omicsCorrelationRemovalText(omicsCorrelationRemoval(design, "Run", "group", character())),
+    "No sample was removed.\nSamples left in each group: A 2, B 2.")
+})
+
+test_that("a comparison with a group that has no sample left is refused with that reason", {
+  design <- data.frame(Run = c("a1", "a2"), group = c("A", "A"))
+  text <- omicsDaGoneGroupsText(design, "group", "B_vs_A=groupB-groupA")
+  expect_match(text, "No sample of group B is left in the data, so the comparison B-A cannot be tested.", fixed = TRUE)
+  expect_null(omicsDaGoneGroupsText(design, "group", "groupA"))
+})
+
+for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), c("DIA_LIMPA", "worker"),
+  c("DIA_LIMPA", "process"))) local({
+  type <- case[[1L]]
+  managed <- identical(case[[2L]], "worker")
+  limpa <- identical(type, "DIA_LIMPA")
+  test_that(paste(type, case[[2L]], "- a whole group is asked about first; Cancel changes nothing"), {
+    skip_if_not(workflowOwnerCapable())
+    shown <- ucrModals()
+    result <- usfDrive(make = if (limpa) protNormW1LimpaOwner else protNormCoreOwner, type = if (!limpa) type,
+      managed = managed, steps = function(press, seen) {
+        manager <- seen$fixture$manager
+        do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
+        state <- function() list(head = manager$current_state, history = unlist(manager$getHistory()),
+          table = digest::digest(as.data.frame(usfState(list(manager = manager))@protein_quant_table)),
+          files = tools::md5sum(list.files(seen$fixture$manager$.context$experiment_paths$protein_qc_dir,
+            full.names = TRUE)))
+        source <- usfState(list(manager = manager))
+        chosen <- ucrGroupThreshold(source, protNormCoreQuiet(pearsonCorForSamplePairs(source,
+          tech_rep_remove_regex = "pool", correlation_group = "group")))
+        seen$group <- chosen$group
+        before <- state()
+        press("apply_correlation_filter", min_pearson_correlation_threshold = chosen$threshold)
+        seen$asked <- shown$html
+        seen$unchanged <- identical(state(), before)
+        press("cancel_correlation_loss")
+        seen$cancelled <- identical(state(), before)
+        press("confirm_correlation_loss")
+        seen$after_cancel <- identical(state(), before)
+        press("apply_correlation_filter")
+        press("confirm_correlation_loss")
+        seen$applied <- state()
+        seen$summary <- seen$correlation_text()
+        press("confirm_correlation_loss")
+        seen$twice <- identical(state(), seen$applied)
+        seen$table <- usfState(list(manager = manager))
+        seen$expected <- protNormCoreQuiet(filterSamplesByProteinCorrelationThreshold(source,
+          pearson_correlation_per_pair = pearsonCorForSamplePairs(source, tech_rep_remove_regex = "pool",
+            correlation_group = "group"), min_pearson_correlation_threshold = chosen$threshold))
+        seen$record <- Filter(function(step) identical(step$state, "correlation_filtered"),
+          withDIAStateScope(manager, function() buildWorkflowAnalysisRecord(manager))$steps)
+        # none removed
+        do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
+        press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
+        seen$none <- seen$correlation_text()
+      })
+    expect_length(result$asked, 1L)
+    expect_match(result$asked[[1L]], paste("every sample of group", result$group), fixed = TRUE)
+    expect_match(result$asked[[1L]], "Nothing has changed yet.", fixed = TRUE)
+    expect_true(result$unchanged)
+    expect_true(result$cancelled)
+    expect_true(result$after_cancel)
+    expect_identical(result$applied$head, "correlation_filtered")
+    expect_match(result$summary, "Removed [0-9]+ samples?: ")
+    expect_match(result$summary, paste(result$group, "0"), fixed = TRUE)
+    expect_true(result$twice)
+    expect_identical(as.data.frame(result$table@protein_quant_table), as.data.frame(result$expected@protein_quant_table))
+    removed <- unlist(result$record[[length(result$record)]]$outcomes$correlation_removed_from_design)
+    expect_true(length(removed) > 0L)
+    expect_match(result$none, "No sample was removed.", fixed = TRUE)
+  })
+})
+
+# The replicates of the first group are given values that do not correlate with each other.
+ucrFixture <- omicsDaContrastsFixture
+omicsDaContrastsFixture <- function(omic) {
+  object <- ucrFixture(omic)
+  slot <- if (identical(omic, "lipid")) "lipid_data" else "metabolite_data"
+  design <- as.data.frame(object@design_matrix)
+  members <- as.character(design[[object@sample_id]][design$group == design$group[[1L]]])
+  assays <- lapply(methods::slot(object, slot), function(assay) {
+    for (i in seq_along(members)) assay[[members[[i]]]] <- 10 + cos(2 * pi * (seq_len(nrow(assay)) / nrow(assay) +
+      i / length(members)))
+    assay
+  })
+  methods::slot(object, slot) <- assays
+  object
+}
+
+for (omic in c("lipid", "metab")) local({
+  omic <- omic
+  test_that(paste(omic, "- a whole group is asked about first; Apply anyway removes it, and the DA says why"), {
+    case <- noSamplesCase(omic)
+    shown <- ucrModals()
+    manager <- case$workflow$state_manager
+    design <- as.data.frame(case$workflow$design_matrix)
+    group <- design$group[[1L]]
+    suppressMessages(suppressWarnings(shiny::testServer(case$norm, args = list(id = "norm", workflow_data = case$workflow,
+      experiment_paths = case$paths, omic_type = case$type, experiment_label = "test"), {
+      norm_data <- session$returned
+      norm_data$post_norm_obj <- getWorkflowStateReference(manager, paste0(case$omic, "_normalized"))
+      norm_data$normalization_complete <- TRUE
+      before <- manager$current_state
+      session$setInputs(ruv_grouping_variable = "group", min_pearson_correlation_threshold = 0.5)
+      session$setInputs(apply_correlation_filter = 1L)
+      expect_length(shown$html, 1L)
+      expect_match(shown$html[[1L]], paste("every sample of group", group), fixed = TRUE)
+      expect_identical(manager$current_state, before)
+      expect_false(isTRUE(norm_data$correlation_filtering_complete))
+      session$setInputs(cancel_correlation_loss = 1L)
+      session$setInputs(confirm_correlation_loss = 1L)
+      expect_identical(manager$current_state, before)
+      session$setInputs(apply_correlation_filter = 2L)
+      session$setInputs(confirm_correlation_loss = 2L)
+      expect_true(isTRUE(norm_data$correlation_filtering_complete))
+      applied <- manager$current_state
+      session$setInputs(confirm_correlation_loss = 3L)
+      expect_identical(manager$current_state, applied)
+      expect_length(shown$html, 2L)
+      expect_match(paste(output$correlation_filter_summary, collapse = " "), "Removed [0-9]+ samples?: ")
+    })))
+    steps <- buildWorkflowAnalysisRecord(manager)$steps
+    selection <- steps[[length(steps)]]$outcomes
+    expect_true(length(unlist(selection$correlation_removed_from_design)) > 0L)
+    reference <- getWorkflowStateReference(manager)
+    object <- withWorkflowStateScope(manager, function() readWorkflowExecutionComponents(manager, reference,
+      fields = "design_matrix"))
+    binding <- get(paste0(case$type, "DeclarationBinding"), asNamespace("MultiScholaR"))
+    expect_error(binding$da_preflight(object, data.frame(contrasts = paste0("group", group, "-group",
+      setdiff(design$group, group)[[1L]])), "~ 0 + group"), "No sample of group")
+  })
+})

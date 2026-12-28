@@ -1538,7 +1538,9 @@ validateLipidDaAnalysisPreflight <- function(
             unlist(lapply(currentS4@lipid_data, names), use.names = FALSE), currentS4@sample_id)
         NULL
     }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
-    errors <- c(alignment$errors, contrastValidation$errors, values)
+    gone <- omicsDaGoneGroupsText(currentS4@design_matrix, currentS4@group_id,
+        contrastValidation$contrasts_tbl$contrasts)
+    errors <- c(alignment$errors, if (is.null(gone)) contrastValidation$errors else gone, values)
     warnings <- c(alignment$warnings, contrastValidation$warnings)
 
     list(

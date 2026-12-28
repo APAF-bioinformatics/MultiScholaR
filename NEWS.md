@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+
+* The sample-correlation filter names the samples it removed, with their groups and how many are left, and asks before it would remove every sample of a group. A comparison with a group that has no sample left says so when the differential analysis is run.
 * DRAFT WORDING FOR THE OWNER. Loading a lipidomics or metabolomics `.rds` session now says when the session's comparisons replace the ones saved in the project, and where the earlier list was moved. Proteomics: Copy to Publication Directory remakes the session file when only the comparisons changed; a refused load says which comparisons the session opens with in a new project; a session file records the project's own list of comparisons.
 * DRAFT WORDING FOR THE OWNER. After a session is loaded, the Design page lists the session's design and comparisons, also where the page held entries of the analysis the load replaced; before, it kept the earlier list and the next design save failed. The imported data are not held after a load, so a change there is saved after a new import.
 * DRAFT WORDING FOR THE OWNER. Proteomics: after a design save that could not write the project's files, an exported session records the list it holds. In a reopened project Copy remakes the session file when only the comparisons changed, and says so where the file is still out of date. A session without comparisons says that the comparisons on the page stay in use.

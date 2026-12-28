@@ -213,6 +213,9 @@ validateProtDaModelAndContrasts <- function(theObject, formula_string, contrasts
     stop("DA contrasts table contains a malformed contrast expression.", call. = FALSE)
   }
 
+  gone <- omicsDaGoneGroupsText(design_matrix, theObject@group_id, contrast_strings)
+  if (!is.null(gone)) stop(gone, call. = FALSE)
+
   design_terms <- colnames(design_model)
   for (idx in seq_along(contrast_strings)) {
     terms <- protDaContrastTerms(contrast_strings[[idx]])
