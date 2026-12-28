@@ -82,41 +82,43 @@
   e2e_wait_for_idle(driver, timeout = 240000L)
 }
 
-# 1. The journey as the test made it: Run, then nothing until the run is done.
-test_that("gap probe: a single Run press", .gp_case("plain", function(driver) {
+# The test's own steps, many times in one window: when does each wait return, against the run's end?
+.gp_done <- "window.__ev.filter(function(x){return x.indexOf('Normalization pipeline complete')>=0}).length"
+test_that("gap probe: when the test's waits return", {
+  driver <- .gp_open("flow")
+  on.exit(e2e_stop_driver(driver), add = TRUE)
   .gp_choose(driver)
-  driver$run_js(paste0("__mark('CLICK run');", .gp_run, "true"))
-  .gp_wait_done(driver)
-}))
-
-# 2. Run, and half a second later: another number of factors, another method, and Run again.
-test_that("gap probe: a changed choice and a second Run press after Run", .gp_case("changed", function(driver) {
-  .gp_choose(driver)
-  driver$run_js(paste0("__mark('CLICK run');", .gp_run, "setTimeout(function(){__mark('CHANGE k=2 method=quantile');",
-    .gp_number("ruv_k_user", 2), .gp_radio("norm_method", "quantile"),
-    "},500); setTimeout(function(){__mark('CLICK run again');", .gp_run, "},1800); true"))
-  .gp_wait_done(driver)
-}))
-
-# 3. Run, and half a second later Reset.
-test_that("gap probe: Reset after Run", .gp_case("reset", function(driver) {
-  .gp_choose(driver)
-  driver$run_js(paste0("__mark('CLICK run');", .gp_run, "setTimeout(function(){__mark('CLICK reset');",
-    .gp_button("reset_normalization"), "},500); true"))
-  .gp_wait_done(driver)
-}))
-
-# 4. The design and the rule chosen at once, before the app has answered the design.
-test_that("gap probe: the rule chosen right after the design", .gp_case("rule", function(driver) {
-  driver$run_js(paste0("__mark('CHOOSE design, rule user');", .gp_radio("ruv_design", "groups_all_features"),
-    .gp_radio("ruv_k_rule", "user"), "true"))
-  Sys.sleep(15)
-  e2e_wait_for_idle(driver, timeout = 240000L)
-}))
-
-# 5. The same, with the number typed and Run pressed at once.
-test_that("gap probe: design, rule, number and Run at once", .gp_case("rulerun", function(driver) {
-  driver$run_js(paste0("__mark('CHOOSE design, rule user, k=1, run');", .gp_radio("ruv_design", "groups_all_features"),
-    .gp_radio("ruv_k_rule", "user"), .gp_number("ruv_k_user", 1), .gp_run, "true"))
-  .gp_wait_done(driver)
-}))
+  driver$run_js(.gp_recorder)
+  mark <- function(what) driver$run_js(sprintf("__mark('%s busy=' + window.shinytest2.busy); true", what))
+  for (i in 1:15) {
+    e2e_set_input_and_idle(driver, .gp_id("norm_qc_tabs"), "Normalization", timeout = 240000L)
+    e2e_set_input_and_idle(driver, .gp_id("ruv_k_user"), 1L + i %% 2L, timeout = 240000L)
+    mark(paste("REP", i, "pre"))
+    e2e_click_testid(driver, "lipid-norm-run", timeout = 240000L)
+    mark(paste("REP", i, "after-run-wait"))
+    e2e_set_input_and_idle(driver, .gp_id("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
+    mark(paste("REP", i, "after-tab-wait"))
+    e2e_click_input_id(driver, .gp_id("skip_correlation_filter"), timeout = 240000L)
+    mark(paste("REP", i, "after-skip-wait"))
+    e2e_wait_for_js(driver, paste(.gp_done, ">=", i), timeout = 300000L)
+    mark(paste("REP", i, "done"))
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    driver$run_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click()}); true")
+    e2e_click_input_id(driver, .gp_id("reset_normalization"), timeout = 240000L)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  events <- unlist(.gp_js(driver, "window.__ev"))
+  times <- as.numeric(sub(" .*", "", events))
+  for (i in 1:15) {
+    from <- grep(sprintf("REP %d pre ", i), events)
+    to <- grep(sprintf("REP %d done ", i), events)
+    part <- from:to
+    keep <- part[grepl("REP |CLICK| busy *$| idle *$|input run_norm|input skip|pipeline complete", events[part]) & !grepl("msg busy", events[part])]
+    cat("\nFLOWREP", i, "run-wait returned", times[grep(sprintf("REP %d after-run-wait", i), events)] - times[from],
+      "ms; all waits", times[grep(sprintf("REP %d after-skip-wait", i), events)] - times[from], "ms; done", times[to] - times[from], "ms\n")
+    for (line in utils::head(events[keep], 60L)) cat("FLOWEV", i, substr(line, 1L, 120L), "\n")
+  }
+  succeed()
+})
