@@ -169,7 +169,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
         marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$retired <- marks$report_failed <- marks$integration_written <- marks$save_without_da <- NULL
-        marks$report_incomplete <- NULL
+        marks$report_incomplete <- marks$copy_failed <- NULL
         marks$generation <- shiny::isolate(marks$generation) + 1L
         workflowData$summary_moved <- NULL
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
@@ -238,6 +238,9 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         copied$unmade <- NULL
         shiny::removeModal()
         shiny::req(pending)
+        closed <- function(text) if (!is.null(text)) gsub("[[:space:]]*The dialog lists [^.]*[.]", "", text)
+        copied$status <- closed(copied$status)
+        copied$error <- closed(copied$error)
         omicSummaryShowCopyStatus(output, values, paste(c(copied$status, paste0("Nothing was moved. Press '",
             omicSummaryPressName(pending$action), "' again.")), collapse = "\n"))
         # the bar no longer speaks of a window that is gone
@@ -832,10 +835,12 @@ omicSummaryRecord <- function(values, part, workflowData, refused = NULL) {
         marks[[paste0(part, "_at")]] <- Sys.time()
         marks[[paste0(part, "_of")]] <- shiny::isolate(marks$generation)
         if (part == "report") marks$retired <- marks$report_failed <- marks$report_incomplete <- NULL
+        if (part == "copy") marks$copy_failed <- NULL
         if (part == "export") noteOmicMade(workflowData, "snapshot")
     } else {
         marks$refused <- list(part = part, text = cli::ansi_strip(as.character(refused)[[1L]]))
         if (part == "report") marks$report_failed <- TRUE
+        if (part == "copy") marks$copy_failed <- TRUE
     }
     invisible(NULL)
 }
@@ -1007,8 +1012,11 @@ omicSummaryPartNodes <- function(state, at, writes, note = NULL, refused = NULL,
             ". The copy after it did not finish; that report is still in the results folder.")),
         failed = c("attention", "Not done", paste0("The last try made no report. The one ", tolower(substring(made, 1L, 1L)),
             substring(made, 2L), " is the earlier report.")),
-        incomplete = c("attention", "Incomplete", paste("The report just made is incomplete: its methods, results and",
-            "discussion could not be written, and the file says why.")),
+        # the report's own message, while it stands below, says it already
+        incomplete = c("attention", "Incomplete", if (!is.null(refused)) NA else paste("The report just made is",
+            "incomplete: its methods, results and discussion could not be written, and the file says why.")),
+        stopped = c("attention", "Not done", paste0("The last copy did not finish. The one ",
+            tolower(substring(made, 1L, 1L)), substring(made, 2L), " is the earlier copy.")),
         closed = c("not_ready", "Not done in this session",
             "Saved in an earlier session; that analysis is not open now."),
         open = c("not_ready", "Not done", NA),
@@ -1057,12 +1065,20 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         owed <- states[["save"]] == "done" &&
             omicSummaryIntegrationOwed(workflowData, omicType, marks$integration_written)
         if (owed) states[["save"]] <- "open"
-        list(states = states, record = record, out = out, da_done = da_done, owed = owed, closed = closed,
+        since_copy <- isTRUE(values$files_copied) && !current
+        comparisons <- isTRUE(facts$comparisons_changed)
+        changed <- if (comparisons && !since_copy) "comparisons" else "analysis"
+        report_record <- shiny::isolate(workflowData$made_from[["report"]])$record
+        same_analysis <- is.null(report_record) || identical(report_record, omicResultIdentity(workflowData)$record)
+        cause <- list(copy = if (isTRUE(marks$copy_failed) && !"copy" %in% out) "stopped" else changed,
+            # why the report does not stand: what happened to the file, unless the analysis itself changed
+            report = if (!is.null(marks$retired) && (same_analysis || !"report" %in% out)) marks$retired else
+                if (isTRUE(marks$report_failed) && !"report" %in% out) "failed" else changed)
+        list(states = states, record = record, out = out, cause = cause, da_done = da_done, owed = owed, closed = closed,
             goes_on = !da_done && states[["save"]] == "done" && isTRUE(marks$save_without_da) &&
                 identical(marks$save_of, marks$generation),
             table = isTRUE(facts$normalised) || identical(status[["normalization"]], "complete"),
-            comparisons = isTRUE(facts$comparisons_changed),
-            since_copy = isTRUE(values$files_copied) && !current,
+            comparisons = comparisons, since_copy = since_copy,
             incomplete = isTRUE(marks$report_incomplete),
             # a report in the folder that was not made in this session
             earlier = is.null(marks$report_of) && isTRUE(omicEarlierReport(workflowData, status, paths)))
@@ -1211,16 +1227,18 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             why <- if (value$step == "save") {
                 "The analysis changed after it was saved. Save it again."
             } else if (value$step == "copy") {
-                paste(if (now$since_copy) "The analysis was run again after the copy." else if (now$comparisons)
-                    "The comparisons were changed after the copy." else "The analysis changed after the copy.",
-                    "Collect the results again.")
-            } else if (!is.null(marks$retired) && !"report" %in% now$out) {
-                if (marks$retired == "moved") "Only the earlier report was moved to the backup folder. Generate it again." else
-                    "The copy after the report did not finish. Generate the report again after a copy that works."
-            } else if (isTRUE(marks$report_failed)) {
-                "The last try made no report. Generate it again."
+                switch(now$cause$copy, stopped = "The last copy did not finish. Collect the results again.",
+                    comparisons = "The comparisons were changed after the copy. Collect the results again.",
+                    paste(if (now$since_copy) "The analysis was run again after the copy." else
+                        "The analysis changed after the copy.", "Collect the results again."))
             } else {
-                "The analysis changed after the report was made. Generate it again."
+                switch(now$cause$report,
+                    moved = "Only the earlier report was moved to the backup folder. Generate it again.",
+                    kept = paste("The copy after the report did not finish.",
+                        "Generate the report again after a copy that works."),
+                    failed = "The last try made no report. Generate it again.",
+                    comparisons = "The comparisons were changed after the report was made. Generate it again.",
+                    "The analysis changed after the report was made. Generate it again.")
             }
             return(omicBarStatusUi("attention", why, "Out of date"))
         }
@@ -1249,8 +1267,9 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         now <- parts()
         state <- now$states[["copy"]]
         word <- values$files_copied_status
+        if (state == "outdated" && now$cause$copy == "stopped") state <- "stopped"
         omicSummaryPartNodes(state, marks$copy_at, omicSummaryWrites("copy", paths, omicType),
-            cause = if (now$comparisons && !now$since_copy) "the comparisons changed" else "the analysis changed",
+            cause = if (now$cause$copy == "comparisons") "the comparisons changed" else "the analysis changed",
             note = c(if (state == "done" && !is.null(word) && word != "Files copied") paste0(word, ". See below."),
                 if (identical(workflowData$summary_moved$omic, omicType)) workflowData$summary_moved$text),
             refused = refusedOf("copy"))
@@ -1258,12 +1277,10 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
     output$part_report <- shiny::renderUI({
         now <- parts()
         state <- if (now$incomplete) "incomplete" else if (now$earlier) "earlier" else now$states[["report"]]
-        if (state == "outdated" && !"report" %in% now$out) {
-            state <- if (isTRUE(marks$report_failed)) "failed" else marks$retired %||% state
-        }
+        if (state == "outdated" && now$cause$report %in% c("moved", "kept", "failed")) state <- now$cause$report
         done <- state == "done" && !is.null(values$report_path)
         omicSummaryPartNodes(state, marks$report_at, omicSummaryWrites("report", paths, omicType),
-            cause = if (now$comparisons && !now$since_copy) "the comparisons changed" else "the analysis changed",
+            cause = if (now$cause$report == "comparisons") "the comparisons changed" else "the analysis changed",
             note = if (done) c(paste("Report created:", values$report_path),
                 if (!workflowSummaryHasDaResults(paths, omicType)) "Report made without differential results.")
             else if (state == "earlier") paste("A report from an earlier session is in the folder. Generate it again if",

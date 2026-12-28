@@ -370,10 +370,12 @@ test_that("an incomplete report is said to be this session's, with what is missi
         expect_match(line, "The report just made is incomplete: its methods, results and discussion", fixed = TRUE)
         expect_false(grepl("earlier session", line, fixed = TRUE))
         card <- as.character(output$part_report$html)
-        expect_match(card, "The report just made is incomplete", fixed = TRUE)
+        expect_match(card, ">Incomplete<", fixed = TRUE)
         expect_false(grepl("earlier session", card, fixed = TRUE))
         expect_false(grepl("The report was not made. The report is not complete",
             as.character(output$bar_status$html), fixed = TRUE))
+        expect_false(grepl("The report just made is incomplete", card, fixed = TRUE)) # the message below says it
+        expect_match(card, "The report is not complete", fixed = TRUE)
     })
 })
 
@@ -388,5 +390,88 @@ test_that("a copy that works after a refused one leaves no word of the refused c
         session$setInputs(copy_to_publication = 3)
         expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
         expect_match(as.character(output$bar_status$html), "Only the earlier report was moved", fixed = TRUE)
+    })
+})
+
+test_that("a refused copy with nothing changed is told as that, on the card and the bar", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "the disk is full"))
+        session$setInputs(copy_to_publication = 2)
+        card <- as.character(output$part_copy$html)
+        expect_match(card, "The last copy did not finish.", fixed = TRUE)
+        expect_false(grepl("before the analysis changed", card, fixed = TRUE))
+        status <- shiny::isolate(workflow$tab_status)
+        status[["enrichment_analysis"]] <- "complete"
+        workflow$tab_status <- status
+        session$flushReact()
+        expect_match(as.character(output$bar_status$html), "The last copy did not finish.", fixed = TRUE)
+    })
+})
+
+test_that("after a comparison is added, the bar and the card of the report give one cause", {
+    testthat::local_mocked_bindings(workflowDaResultStatus = function(...) "current")
+    rule <- new.env()
+    rule$out <- character()
+    testthat::local_mocked_bindings(omicOutdated = function(...) rule$out)
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        workflow$comparisons_tested <- shiny::isolate(workflow$contrasts_tbl)
+        workflow$contrasts_tbl <- data.frame(contrasts = c("b-a", "c-a"))
+        status <- shiny::isolate(workflow$tab_status)
+        status[[summaryDaKey("lipidomics")]] <- "pending"
+        workflow$tab_status <- status
+        rule$out <- "report"
+        workflow$state_update_trigger <- 1
+        session$flushReact()
+        expect_match(as.character(output$bar_status$html), "comparisons were changed after the report", fixed = TRUE)
+        expect_match(as.character(output$part_report$html), "before the comparisons changed", fixed = TRUE)
+        # the copy that follows moves the report: both say that
+        rule$out <- "report"
+        session$setInputs(copy_to_publication = 2)
+        expect_match(as.character(output$bar_status$html), "Only the earlier report was moved", fixed = TRUE)
+        expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
+    })
+})
+
+test_that("after Escape the page no longer speaks of the window", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(
+            error = "Older files. The dialog lists it and can move it into a folder of its own in this project.",
+            unmade = "a.csv"))
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        session$setInputs(set_aside_cancel = 1)
+        expect_match(output$copy_status, "Nothing was moved.", fixed = TRUE)
+        for (text in list(output$copy_status, as.character(output$part_copy$html), as.character(output$bar_status$html))) {
+            expect_false(grepl("dialog", text, fixed = TRUE))
+        }
+    })
+})
+
+test_that("a Save that is out of date does not count as going on without differential results", {
+    rule <- new.env()
+    rule$out <- character()
+    testthat::local_mocked_bindings(omicOutdated = function(...) rule$out)
+    runSummary("lipidomics", da = FALSE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1)
+        expect_identical(shiny::isolate(workflow$page_states$session_summary$state), "collect")
+        rule$out <- "save"
+        workflow$state_update_trigger <- 1
+        session$flushReact()
+        expect_identical(shiny::isolate(workflow$page_states$session_summary$state), "not_ready")
+        expect_match(summaryLine("lipidomics", workflow)$text, "and run it.", fixed = TRUE)
+    })
+})
+
+test_that("a refusal does not stay in the bar after a later step has run", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "the disk is full"))
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        expect_match(as.character(output$bar_status$html), "the disk is full", fixed = TRUE)
+        status <- shiny::isolate(workflow$tab_status)
+        status[["enrichment_analysis"]] <- "complete"
+        workflow$tab_status <- status
+        session$flushReact()
+        expect_false(grepl("the disk is full", as.character(output$bar_status$html), fixed = TRUE))
     })
 })
