@@ -1,0 +1,33 @@
+{
+ "requested_by": "UX later-norm lane: latnorm22",
+ "label": "latnorm22",
+ "package_commit": "ff396b38501aec445460909ff31a3d303af660a9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-qvalue-question-all-steps.R",
+  "test-ux-fix2-correlation-before-norm.R",
+  "test-ux-g129-replicate-filter-groups.R",
+  "test-ux-fix2-correlation-failed-proteomics.R",
+  "test-e2e-ux-fix2-qvalue-new-data.R",
+  "test-e2e-ux-fix2-correlation-before-norm.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
