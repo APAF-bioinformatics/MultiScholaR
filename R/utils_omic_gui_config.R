@@ -2735,7 +2735,7 @@ omicGuiProteomicsNorm <- function() {
                 help = "Save filtered data and contrasts for later differential abundance analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
                 help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
-                    "skip the correlation filter first."))),
+                    "skip the correlation filter first. For R users; not needed for this app."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.

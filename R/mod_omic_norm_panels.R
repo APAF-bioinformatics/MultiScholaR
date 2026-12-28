@@ -68,7 +68,11 @@ omicNormOptionSections <- function(ns, norm) {
         between_sample = list(shiny::hr(), shiny::h4("Between-Sample Normalisation"),
             testid(shiny::selectInput(ns("norm_method"), "Normalisation Method:", choices = panels$between_sample$methods,
                 selected = panels$between_sample$default, width = "100%"), norm$testids[["method"]]),
-            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
+            # G4-12: the two sentences first where the omic has internal standards; the simulation's numbers on request.
+            if ("itsd" %in% names(panels)) shiny::tagList(
+                shiny::helpText(omicNormMethodAdvice(if (any(grepl("^metab", unlist(norm$testids)))) "metabolites" else "lipids")),
+                shiny::tags$details(shiny::tags$summary("Why these recommendations?"), shiny::helpText(panels$between_sample$help)))
+            else shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
             # G3-10: what a route says about the method (proteomics' server; empty for the other omics).
             shiny::uiOutput(ns("norm_method_note"))),
         tmm_logcpm = list(shiny::hr(), shiny::h4("TMM and logCPM"),
@@ -387,6 +391,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
         } else shiny::helpText("When unwanted variation is removed, the corrected values are used for the plots, the exported",
             "tables and the multi-omics integration. The differential test is run on the uncorrected values, with the",
             "estimated factors included in the statistical model. With no RUV nothing is corrected."),
+        shiny::helpText("RUV can change the number of significant results in either direction. Each factor also uses one",
+            "degree of freedom of the test."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
             # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.
@@ -1440,11 +1446,22 @@ omicNormCorrelationHelp <- function(route) {
     list(filter = filter, skip = skip)
 }
 
+#' The between-sample method in two sentences for the omics with internal standards (G4-12; DRAFT wording).
+#' @param noun `lipids` or `metabolites`.
+#' @noRd
+omicNormMethodAdvice <- function(noun) {
+    paste("Makes the samples comparable. If your samples contain internal standards and the standards do not differ",
+        "between your groups: tick 'Apply ITSD normalisation' and choose None. Otherwise keep Cyclic Loess. Cyclic Loess",
+        sprintf("and Quantile assume that most %s do not change between your groups.", noun),
+        "None without internal standards makes no correction.")
+}
+
 #' What a route says about the between-sample method (G3-10); NULL where it says nothing of its own.
 #' @noRd
 protNormMethodRouteNote <- function(route, method) {
     if (identical(route, "DIA_LIMPA")) {
-        return("This is the method you chose in Quality Control > Between-Sample Normalisation. To change it, use that step.")
+        return(paste("This is the method you chose in Quality Control > Between-Sample Normalisation. To change it, use that",
+            "step. The run here draws the figures; the values stay as Quality control made them."))
     }
     if (identical(route, "TMT") && identical(method, "none")) {
         return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",
