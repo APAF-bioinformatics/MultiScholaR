@@ -90,3 +90,9 @@ test_that("the record of a stored import holds the counts", {
     back <- jsonlite::read_json(path, simplifyVector = FALSE)
     expect_identical(back$import_options$fragpipe_contaminants$rows_removed, 2L)
 })
+
+test_that("a pilot run with few peptides can be kept: the box allows 1 and still starts at 500", {
+    html <- as.character(mod_prot_qc_peptide_sample_ui("x"))
+    box <- regmatches(html, regexpr("<input[^>]*id=\"x-min_peptides_per_sample\"[^>]*>", html))
+    for (attribute in c("value=\"500\"", "min=\"1\"", "step=\"1\"")) expect_match(box, attribute, fixed = TRUE)
+})

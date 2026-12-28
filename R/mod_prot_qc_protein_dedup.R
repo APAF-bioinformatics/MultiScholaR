@@ -42,6 +42,23 @@ mod_prot_qc_protein_dedup_ui <- function(id) {
     results = "duplicate_removal_results", plot = "duplicate_removal_plot", look = protQcLookForDrop())
 }
 
+#' Whether a protein ID occurs on more than one row of the protein table in use, by the test the step itself applies;
+#' NA when the table cannot be read.
+#' @noRd
+protQcDuplicatesLeft <- function(workflowData) {
+  manager <- workflowData$state_manager
+  tryCatch(withDIAStateScope(manager, function() {
+    object <- readDIAReferenceProteinObject(manager, getDIAStateReference(manager))
+    key <- if ("protein_id_column" %in% methods::slotNames(object) && !is.null(object@protein_id_column) &&
+      nzchar(object@protein_id_column)) object@protein_id_column else "Protein.Ids"
+    ids <- object@protein_quant_table[[key]]
+    if (is.null(ids)) NA else anyDuplicated(ids) > 0L
+  }), error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("Duplicate IDs could not be checked:", conditionMessage(e))))
+    NA
+  })
+}
+
 #' @rdname mod_prot_qc_protein_dedup
 #' @export
 #' @importFrom shiny moduleServer reactiveVal observeEvent req showNotification removeNotification renderText renderPlot
@@ -218,7 +235,7 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
       read_result = readManagedProteinResult)
     
     # Step 4: Duplicate Protein Removal (chunk 22)
-    shiny::observeEvent(input$apply_duplicate_removal, {
+    apply_step <- function() {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "duplicate protein removal", "duplicates_removed", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
         managed_step$apply(list(aggregation_method = input$duplicate_aggregation_method))
@@ -232,6 +249,16 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
         omicType = omic_type,
         experimentLabel = experiment_label
       )
+    }
+    shiny::observeEvent(input$apply_duplicate_removal, {
+      workflow_data$prot_qc_dedup_unpressed <- FALSE
+      apply_step()
+    })
+    # LFQ and TMT: where no protein ID occurs twice there is nothing to choose, so the step is run as if pressed.
+    shiny::observeEvent(workflow_data$prot_qc_dedup_due, {
+      if (!isFALSE(protQcDuplicatesLeft(workflow_data))) return(invisible(NULL))
+      workflow_data$prot_qc_dedup_unpressed <- TRUE
+      apply_step()
     })
     
     # Revert Duplicate Removal

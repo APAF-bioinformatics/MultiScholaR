@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * DRAFT WORDING FOR THE OWNER. LFQ import: two new tick boxes, both off unless you tick them: MaxQuant "Only identified by site" rows and FragPipe contaminant rows ("Protein" name starting with "contam_"). Off, the imported table is as before. On, the import summary, the analysis record and the report give the number of rows removed.
+* DRAFT WORDING FOR THE OWNER. DIA: "Min Peptides per Sample" now takes any whole number from 1 (it still starts at 500). LFQ and TMT: when no protein ID occurs twice, Duplicate Removal is recorded without a press. The normalisation page says whether LFQ or TMT values are already normalised. Protein Evidence, RNA counts that are not whole numbers, and a missing DPC engine have clearer sentences.
 * DRAFT WORDING FOR THE OWNER. After a normalisation, filter or RUV step is applied again, the earlier differential results read "Out of date" in the step list, on the result card, in the next line and in the message after loading a saved session, with the reason and what to press.
 * DRAFT WORDING FOR THE OWNER. Integration: after a new model the Record page says when the earlier record and report were saved and that they belong to an earlier model; the summary table of the factors scrolls sideways on a narrow screen.
 * DRAFT WORDING FOR THE OWNER. Proteomics enrichment: the line about a saved comparison that was not analysed yet now names the button and page as they are called ("Run differential abundance", "Differential abundance").

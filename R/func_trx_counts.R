@@ -20,16 +20,21 @@ trxAbort <- function(message, class) {
 #' @noRd
 validateTrxCounts <- function(counts) {
     x <- as.matrix(counts)
-    refuse <- function(fault, what, cells) {
+    refuse <- function(fault, what, cells, then = "") {
         at <- arrayInd(which(cells)[[1L]], dim(x))
-        trxAbort(sprintf("%s count (%d cell(s); first: gene %s, sample %s)", what, sum(cells),
-            rownames(x)[at[[1L]]] %||% at[[1L]], colnames(x)[at[[2L]]] %||% at[[2L]]), c(fault, "trx_counts_invalid", "trx_error"))
+        trxAbort(paste0(sprintf("%s count (%d cell(s); first: gene %s, sample %s)", what, sum(cells),
+            rownames(x)[at[[1L]]] %||% at[[1L]], colnames(x)[at[[2L]]] %||% at[[2L]]), then),
+            c(fault, "trx_counts_invalid", "trx_error"))
     }
     if (!is.numeric(x)) trxAbort("counts must be numeric", c("trx_counts_invalid", "trx_error"))
     if (anyNA(x)) refuse("trx_counts_na", "NA or NaN", is.na(x))
     if (any(is.infinite(x))) refuse("trx_counts_nonfinite", "non-finite", is.infinite(x))
     if (any(x < 0)) refuse("trx_counts_negative", "negative", x < 0)
-    if (any(x != round(x))) refuse("trx_counts_fractional", "non-whole", x != round(x))
+    if (any(x != round(x))) {
+        refuse("trx_counts_fractional", "non-whole", x != round(x), paste(". Estimated counts (for example from Salmon,",
+            "RSEM or kallisto) and TPM, FPKM or CPM values are not accepted and are not rounded: import a table of",
+            "whole-number read counts"))
+    }
     empty <- colSums(x) == 0
     if (any(empty)) {
         trxAbort(sprintf("sample(s) with a zero library: %s", paste(colnames(x)[empty] %||% which(empty), collapse = ", ")),

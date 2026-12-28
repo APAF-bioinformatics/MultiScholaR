@@ -1539,15 +1539,22 @@ omicNormCorrelationHelp <- function(route) {
 
 #' What a route says about the between-sample method (G3-10); NULL where it says nothing of its own.
 #' @noRd
-protNormMethodRouteNote <- function(route, method) {
+protNormMethodRouteNote <- function(route, method, imported = NULL) {
     if (identical(route, "DIA_LIMPA")) {
         return("This is the method you chose in Quality control > Between-Sample Normalisation. To change it, use that step.")
     }
-    if (identical(route, "TMT") && identical(method, "none")) {
-        return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",
-            "Discoverer, not its normalised ones."))
+    if (identical(route, "TMT")) {
+        return(paste(if (identical(method, "none")) "None applies no further normalisation.", "MultiScholaR reads the",
+            "'Abundance:' columns of Proteome Discoverer, not its normalised ones."))
     }
-    NULL
+    # LFQ: what the values in the file already had done to them, as the import read them
+    if (!identical(route, "LFQ")) return(NULL)
+    switch(paste(imported$format, imported$quantity_used),
+        "maxquant lfq" = "Your file: MaxQuant LFQ intensities, already normalised between samples by MaxQuant.",
+        "maxquant intensity" = "Your file: plain MaxQuant intensities, not normalised.",
+        "fragpipe maxlfq" = "Your file: FragPipe MaxLFQ intensities, already normalised between samples.",
+        "fragpipe intensity" = paste("Your file: FragPipe 'Intensity' columns. MultiScholaR cannot tell whether FragPipe",
+            "normalised them."))
 }
 
 #' The correlation threshold a new project shows. A loaded session whose run skipped the filter shows it too: what such a

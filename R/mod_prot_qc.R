@@ -540,6 +540,15 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     pressed <- new.env(parent = emptyenv())
     used <- shiny::reactiveVal(list())
     undone <- shiny::reactiveVal(character())
+    # Duplicate Removal on LFQ and TMT is run by itself when the step before it has just been applied (never on a
+    # project just opened or after an Undo, so that Undo gets past it).
+    dedup_due <- shiny::reactiveVal(FALSE)
+    shiny::observe({
+      if (dedup_due() && is.null(busy())) {
+        dedup_due(FALSE)
+        workflow_data$prot_qc_dedup_due <- (shiny::isolate(workflow_data$prot_qc_dedup_due) %||% 0L) + 1L
+      }
+    })
     shiny::observeEvent(history(), {
       now <- history()
       manager <- shiny::isolate(workflow_data$state_manager)
@@ -549,6 +558,11 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         rm(list = ls(pressed), envir = pressed)
         used(list())
         undone(character())
+      }
+      before_step <- "protein_intensity_filtered"
+      if (shiny::isolate(route()) %in% c("LFQ", "TMT") && length(held$history) && !before_step %in% held$history &&
+          identical(utils::tail(now, 1L), before_step)) {
+        dedup_due(TRUE)
       }
       gone <- setdiff(held$history, now)
       values <- used()
@@ -664,6 +678,9 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         lines <- list(if (!step$state %in% skipped()) protQcSettingsLine(step, used()[[step$state]]),
           if (length(counts$left_out)) paste0("Samples left out: ", paste(counts$left_out, collapse = ", "), "."),
           small,
+          if (step$key == "protein_qc-duplicate_removal" && isTRUE(workflow_data$prot_qc_dedup_unpressed)) {
+            "No protein ID occurs twice in your table, so this step was recorded without a press; nothing was combined."
+          },
           if (last) "This was the last step of Quality control.",
           if (last) qcNotAppliedSentence(now, "proteomics", route(), skipped()))
         shiny::tagList(shiny::tags$h3(headline), lapply(Filter(Negate(is.null), lines), shiny::tags$p))
@@ -683,7 +700,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       a <- own("peptide_qc-protein_peptide_filter", "min_peptides_per_protein")
       b <- own("peptide_qc-protein_peptide_filter", "min_peptidoforms_per_protein")
       if (protQcCountsEntered(a, b)) shiny::tags$p(sprintf(paste("A protein group is kept only if it has at least %s",
-        "different peptide sequences and at least %s different peptide forms."), a, b))
+        "different peptide sequences and at least %s different peptide forms."), a, b),
+        if (b >= 2) " So a protein seen as one peptide in one form only is removed; charge states do not count.")
     })
     output[["peptide_qc-intensity_filter-floor"]] <- shiny::renderUI({
       x <- own("peptide_qc-intensity_filter", "intensity_cutoff_percentile")
@@ -775,6 +793,11 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         !all_steps[["peptide_qc-imputation"]]$state %in% history()
       if (length(refused) && !wants && is.null(busy())) {
         facts <- list(state = "refused", variant = "failed", button = refused[[1L]]$button, step = refused[[1L]]$title)
+      }
+      # without a DPC engine the button is off: the line must not ask for a press
+      if (identical(facts$state, "ready") && identical(facts$step, "DPC Quantification") &&
+          !length(limpaDpcEngineChoices())) {
+        facts$variant <- "engine"
       }
       setOmicPageState(workflow_data, "quality_control", facts)
     })
