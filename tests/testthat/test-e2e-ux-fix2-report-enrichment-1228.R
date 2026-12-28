@@ -1,0 +1,111 @@
+library(testthat)
+
+# The app: a session that holds enrichment results is loaded in its own project, and Summary is used straight away. The
+# report names the method that ran (g:Profiler here), and Copy and the report agree with what is in the project.
+
+.uxe_docx <- function(file) {
+  folder <- tempfile()
+  utils::unzip(file, "word/document.xml", exdir = folder)
+  text <- paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+  gsub("[[:space:]]+", " ", gsub("<[^>]+>", "", gsub("</w:p>", " ", text, fixed = TRUE)))
+}
+
+.uxe_journey <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  case_id <- paste0("E2E-RPTENR-", lane_id)
+  limpa <- identical(lane_id, "prot_dia_limpa")
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  base <- e2e_project_base_dir(root, case_id)
+  start <- function(reopen = FALSE) {
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    if (reopen) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    driver
+  }
+  # Save, Copy and Report on the Summary page; the notifications and the report's text
+  deliver <- function(driver, what) {
+    driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(n){n.remove();}); true")
+    report <- e2e_run_prot_summary_report(driver, lane = lane, project_base_dir = base, experiment_label = case_id,
+      case_id = paste0(case_id, "-", what), description = what, timeout = 600000L)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    said <- as.character(driver$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' | ')"))
+    message(sprintf("---- %s %s notifications [%s]", case_id, what, said))
+    list(said = said, text = .uxe_docx(report))
+  }
+  tables <- function() list.files(paths$pathway_dir, pattern = "_enrichment_results[.]tsv$")
+
+  made <- new.env()
+  first <- start()
+  tryCatch(e2e_with_failure_artifacts(first, case_id, {
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(first, lane)
+    if (limpa) e2e_set_input_and_idle(first, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(first, "proteomics")
+    e2e_wait_for_step_status(first, "proteomics", "setup_import", "complete", timeout = 180000L)
+    e2e_complete_prot_design_from_manifest(first, lane, timeout = 180000L)
+    e2e_wait_for_step_status(first, "proteomics", "design_matrix", "complete", timeout = 180000L)
+    if (limpa) {
+      e2e_run_prot_dia_limpa_qc(first, timeout = 180000L)
+      e2e_wait_for_r6_state(first, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      e2e_run_prot_dia_limpa_normalization_export(first, timeout = 900000L)
+    } else {
+      e2e_run_prot_dia_qc(first, timeout = 180000L)
+      e2e_wait_for_step_status(first, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(first, timeout = 900000L)
+    }
+    e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
+    e2e_run_prot_da(first, timeout = 600000L)
+    e2e_wait_for_step_status(first, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    e2e_run_prot_enrichment_backend(first, backend = "gprofiler2", expected_contrast = lane$expected_contrasts[[1]],
+      timeout = 240000L)
+    e2e_wait_for_step_status(first, "proteomics", "enrichment_analysis", "complete", timeout = 240000L)
+    made$tables <- tables()
+    expect_true(length(made$tables) > 0L)
+    made$first <- deliver(first, "maker")
+  }), finally = e2e_stop_driver(first))
+
+  again <- start(reopen = TRUE)
+  tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-load"), {
+    e2e_switch_workflow_tab(again, "proteomics", "differential_expression")
+    again$get_js(paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
+      "'.shiny-notification').forEach(function(e){var t=e.textContent.trim();",
+      " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+      "{childList:true,subtree:true,characterData:true}); true"))
+    e2e_click_da_load_session(again, "proteomics")
+    for (i in seq_len(30L)) {
+      Sys.sleep(2)
+      for (button in c("confirm_load_session", "confirm_replace_session")) again$get_js(sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); true",
+        jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
+    }
+    e2e_wait_for_idle(again, timeout = 600000L)
+    message(sprintf("---- %s load said: %s", case_id, as.character(again$get_js("window.__seen.join(' | ')"))))
+    held <- tables()
+    got <- deliver(again, "loaded")
+    message(sprintf("---- %s tables before [%s] after the load [%s]", case_id, toString(made$tables), toString(held)))
+    # never the method that did not run
+    expect_false(grepl("clusterProfiler R package", got$text, fixed = TRUE))
+    expect_match(got$text, "performed with g:Profiler", fixed = TRUE)
+    if (length(held)) {
+      expect_false(grepl("are not in this project's folder", got$text, fixed = TRUE))
+    } else {
+      expect_match(got$text, "are not in this project's folder", fixed = TRUE)
+      expect_match(got$said, "The enrichment result tables are not in this project's folder", fixed = TRUE)
+      expect_false(grepl("Publication files copied", got$said, fixed = TRUE))
+    }
+  }), finally = e2e_stop_driver(again))
+}
+
+for (lane_id in c("prot_dia", "prot_dia_limpa")) local({
+  lane_id <- lane_id
+  test_that(sprintf("E2E %s: a loaded session's report and copy agree about the enrichment", lane_id), {
+    .uxe_journey(lane_id)
+  })
+})

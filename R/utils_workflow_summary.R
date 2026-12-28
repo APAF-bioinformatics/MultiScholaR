@@ -328,6 +328,29 @@ workflowEnrichmentCurrentFiles <- function(workflowData, omicType) {
     })
 }
 
+#' The result tables of the current enrichment that are not in its folder (a session load can have moved them aside):
+#' one table per comparison and direction with a term. Character(0) without a current enrichment or when it cannot be read.
+#' @param workflowData The workflow bus. @param omicType The omic. @param pathwayDir The enrichment's folder.
+#' @noRd
+workflowEnrichmentMissingFiles <- function(workflowData, omicType, pathwayDir) {
+    manager <- workflowData$state_manager
+    if (!identical(omicType, "proteomics") || !usesWorkflowReferenceStates(manager) || !length(pathwayDir)) return(character())
+    tryCatch(withWorkflowStateScope(manager, function() {
+        marker <- diaEnrichmentProduct(manager)
+        if (is.null(marker)) return(character())
+        data <- methods::slot(readDIAStateObject(manager, marker$state), "enrichment_data")
+        expected <- unlist(lapply(names(data), function(contrast) lapply(c("up", "down"), function(direction) {
+            result <- data[[contrast]][[direction]]
+            if (!is.null(result) && NROW(if (is.list(result)) result$result else result) > 0L)
+                paste0(contrast, "_", direction, "_enrichment_results.tsv")
+        })))
+        as.character(expected[!file.exists(file.path(pathwayDir, expected))])
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The enrichment's files could not be checked:", conditionMessage(error))))
+        character()
+    })
+}
+
 #' KIT-219 (VAL-187): the Report is refused when the publication folder's `Enrichment_Plots` holds a file (listed
 #' recursively) that the current enrichment did not make, or whose bytes differ from the same-named file in `pathway_dir`
 #' (a missing source counts as different); "Copy again" then clears the folder and copies the current files only. A
@@ -930,6 +953,15 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             required <- failures[isRequired]
             optional <- failures[!isRequired]
         }
+        # An enrichment whose tables are not in the project is not copied: named, and noted for the report.
+        unheld <- workflowEnrichmentMissingFiles(workflowData, omicType, paths$pathway_dir)
+        tables <- file.path(paths$results_summary_dir %||% "", "Publication_tables")
+        if (dir.exists(tables)) {
+            note <- file.path(tables, reportEnrichmentNotHeldName(omicType))
+            if (length(unheld)) writeLines(unheld, note) else if (file.exists(note)) unlink(path.expand(note), expand = FALSE)
+        }
+        if (length(unheld)) optional <- c(optional, list(list(type = "enrichment_missing",
+            display_name = sprintf("Enrichment results (%s)", paste(unheld, collapse = ", ")))))
         if (length(required) > 0L) {
             stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
                 "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),

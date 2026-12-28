@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics report: the enrichment method, correction and cutoffs come from the analysis record; a method that is not recorded is no longer described as clusterProfiler with Benjamini-Hochberg. After a session load that left the enrichment files out of the project, Copy and the report say so and the Enrichment step is not marked done.
 * DRAFT WORDING FOR THE OWNER. Normalisation page: how the number of RUV factors is chosen no longer goes back to the default when it was picked while the app was still busy; when the chosen rule is not offered for another RUV approach, the page says so.
 * Proteomics differential abundance: with no saved session in the project, Load Filtered Session says so at once instead of first asking about replacing the open analysis.
 * DRAFT WORDING FOR THE OWNER. Installed application: "MultiScholaR is not answering" no longer appears while the page waits for your answer or a print or file window is open, just after the computer wakes from sleep, or while a step is running; its text says what would be lost. A step or a silent engine puts it off only for a limited time (one hour with a step recorded as running, five minutes otherwise).
