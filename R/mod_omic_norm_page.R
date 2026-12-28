@@ -50,7 +50,8 @@ omicNormFilterSettings <- function(ns, norm) {
         shiny::h4("Correlation filter"),
         # G3-10: proteomics (`slot`) words the two help texts for its route on the server.
         if (is.null(slot)) shiny::helpText(omicNormCorrelationHelp(NULL)$filter,
-            "With several assays, a sample below it in one assay loses its values in that assay only.")
+            "With several assays, a sample below it in one assay loses its values in that assay only, and a sample left",
+            "without any value is removed.")
             else shiny::uiOutput(ns("correlation_help")),
         omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:",
             min = 0.0, max = 1.0, value = omicNormCorrelationThresholdDefault(), step = 0.05, width = "100%")),
@@ -67,12 +68,102 @@ omicNormSessionSavedText <- function(path, omic) {
 }
 
 # ------------------------------------------------------------------------------------------------
+# The card's numbers, from what each step stored. A line whose numbers are not known is left out.
+# ------------------------------------------------------------------------------------------------
+
+#' Features and samples of a saved table, or NULL when it cannot be read.
+#' @noRd
+omicNormTableSize <- function(manager, omic, reference) {
+    if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(reference)) return(NULL)
+    tryCatch({
+        if (identical(omic, "proteomics")) {
+            data <- readDIAStateMetadata(manager, reference)$data
+            samples <- setdiff(as.character(unlist(data$dimensions$columns)), data$slots$protein_id_column)
+            list(features = as.integer(data$dimensions$rows), samples = length(samples))
+        } else {
+            binding <- omicsDeclarationBindings()[[omic]]
+            shell <- readWorkflowOmicsShell(binding, manager, reference, measures = "features")
+            list(features = as.integer(omicQcFeatureTotal(shell, binding)), samples = nrow(shell@design_matrix))
+        }
+    }, error = function(error) NULL)
+}
+
+#' The between-sample method the normalisation recorded, or NULL.
+#' @noRd
+omicNormRecordedMethod <- function(manager, omic) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    tryCatch({
+        method <- if (identical(omic, "proteomics") && identical(manager$workflow_type, "DIA_LIMPA")) {
+            # "none" also stands for "not recorded" here, so it is not said.
+            setdiff(diaLimpaNormMethod(manager), "none")
+        } else {
+            state <- if (identical(omic, "proteomics")) "normalized" else
+                paste0(omicsDeclarationBindings()[[omic]]$prefix, "_normalized")
+            values <- manager$.context$snapshot$step_provenance[[state]]$values
+            values$normalisation_method %||% values$norm_method
+        }
+        if (is.character(method) && length(method) == 1L && !is.na(method) && nzchar(method)) method
+    }, error = function(error) NULL)
+}
+
+#' What the run did: the table's size and the method, then the unwanted variation removed.
+#' @return A character vector, empty when nothing is known.
+#' @noRd
+omicNormRunFacts <- function(workflowData, normData, omic) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    noun <- if (identical(omic, "proteomics")) "protein" else if (identical(omic, "transcriptomics")) "gene" else
+        omicsDeclarationBindings()[[omic]]$feature_noun
+    size <- omicNormTableSize(manager, omic, if (identical(omic, "proteomics"))
+        normData$ruv_normalized_obj %||% normData$normalized_protein_obj else normData$post_norm_obj)
+    method <- omicNormRecordedMethod(manager, omic)
+    words <- if (!is.null(method)) switch(method, cyclicloess = "normalised with Cyclic Loess",
+        quantile = "normalised with Quantile", none = "with no between-sample normalisation", tmm = "normalised with TMM")
+    first <- if (!is.null(size)) sprintf("%d %ss in %d samples%s.", size$features, noun, size$samples,
+        if (is.null(words)) "" else paste0(", ", words))
+    c(first, omicNormRuvFacts(normData, omic))
+}
+
+#' The sentence on unwanted variation removed, or NULL.
+#' @noRd
+omicNormRuvFacts <- function(normData, omic) {
+    factors <- function(k) sprintf("%d factor%s", as.integer(k), if (k == 1) "" else "s")
+    known <- function(k) is.numeric(k) && length(k) == 1L && !is.na(k) && k > 0
+    if (identical(omic, "proteomics")) {
+        k <- normData$best_k
+        controls <- normData$control_genes_index
+        if (!known(k) || !isTRUE(normData$ruv_complete)) return(NULL)
+        return(sprintf("Unwanted variation (RUV): %s%s.", factors(k), if (length(controls) && sum(controls, na.rm = TRUE) > 0)
+            sprintf(" estimated from %d control proteins", sum(controls, na.rm = TRUE)) else ""))
+    }
+    results <- normData$ruv_optimization_results
+    k <- Filter(known, lapply(results, function(result) if (is.list(result)) result$best_k))
+    if (!length(k)) return(NULL)
+    each <- vapply(k, factors, "")
+    sprintf("Unwanted variation (RUV): %s.", if (length(each) == 1L) each else
+        paste(sprintf("%s in %s", each, names(k)), collapse = ", "))
+}
+
+#' The correlation filter's line: skipped, or applied with its threshold and the samples before and after.
+#' @noRd
+omicNormFilterFact <- function(workflowData, normData, omic, skipped) {
+    if (skipped) return("Correlation filter: skipped, every sample kept.")
+    threshold <- if (identical(omic, "proteomics")) normData$correlation_threshold else
+        normData$ruv_run_inputs$min_pearson_correlation_threshold
+    manager <- shiny::isolate(workflowData$state_manager)
+    before <- omicNormTableSize(manager, omic, if (identical(omic, "proteomics"))
+        normData$ruv_normalized_obj %||% normData$normalized_protein_obj else normData$ruv_corrected_obj %||% normData$post_norm_obj)
+    after <- omicNormTableSize(manager, omic, normData$correlation_filtered_obj)
+    paste0("Correlation filter: applied", if (is.numeric(threshold) && length(threshold) == 1L) paste(" at", format(threshold)),
+        ".", if (!is.null(before) && !is.null(after)) sprintf(" %d samples before, %d after.", before$samples, after$samples))
+}
+
+# ------------------------------------------------------------------------------------------------
 # What the correlation filter would remove, before Apply.
 # ------------------------------------------------------------------------------------------------
 
-#' Each sample's best correlation with another sample of its group, which is what the filter judges: a sample stays when
-#' one of its pairs reaches the threshold. A sample in no pair is kept by the filter and is left out here; one whose pairs
-#' have no computable correlation gets -Inf (no threshold keeps it).
+#' Each tested sample's best correlation with another sample of its group, which is what the filter judges: it stays when
+#' one of its pairs reaches the threshold. Only samples in a counted pair are here; one whose pairs have no computable
+#' correlation gets -Inf (no threshold keeps it).
 #' @param pairs `pearsonCorForSamplePairs()`'s table.
 #' @param sample_column The sample id column; the pairs' columns are `<name>.x` and `<name>.y`.
 #' @param skip Samples whose pairs the filter does not count.
@@ -94,54 +185,75 @@ omicsBestCorrelation <- function(pairs, sample_column, skip = character()) {
     }, numeric(1))
 }
 
-#' The best correlations of a saved table, from the filter's own pairs: the same kernel, grouping and table as Apply.
-#' Nothing is saved and nothing is recorded.
+#' What the filter judges in one table: its samples, those that hold a value, and the tested samples' best correlations.
+#' Proteomics keeps every sample that is in no pair; lipidomics and metabolomics also drop a sample without any value
+#' and do not count its pairs (`omicsCorrelationFilterWithinAssay()`).
+#' @param object The table's object. @param pairs The pairs of its tables. @param omic The omic.
+#' @return A list of `list(samples, valued, best)`, one per assay, named by assay.
+#' @noRd
+omicsFilterPreviewAssays <- function(object, pairs, omic) {
+    if (identical(omic, "proteomics")) {
+        samples <- setdiff(names(object@protein_quant_table), object@protein_id_column)
+        return(list(list(samples = samples, valued = samples, best = omicsBestCorrelation(pairs, object@sample_id))))
+    }
+    binding <- omicsDeclarationBindings()[[omic]]
+    assays <- methods::slot(object, binding$data_slot)
+    # The assays are matched to the tables as `omicsCorrelationFilterWithinAssay()` matches them.
+    by_name <- !is.null(names(pairs)) && all(nzchar(names(pairs))) && !is.null(names(assays))
+    design <- as.character(object@design_matrix[[object@sample_id]])
+    stats::setNames(lapply(seq_along(assays), function(i) {
+        table <- if (by_name) pairs[[names(assays)[[i]]]] else if (i <= length(pairs)) pairs[[i]]
+        here <- intersect(design, colnames(assays[[i]]))
+        valued <- here[vapply(here, function(s) any(is.finite(assays[[i]][[s]])), logical(1))]
+        list(samples = here, valued = valued, best = omicsBestCorrelation(table, object@sample_id, skip = setdiff(here, valued)))
+    }), names(assays) %||% rep("", length(assays)))
+}
+
+#' The preview of a saved table, from the filter's own pairs: the same kernel, grouping and table as Apply. Nothing is
+#' saved and nothing is recorded.
 #' @param source The saved table the filter would read.
 #' @param group The grouping variable of the filter.
-#' @return `list(assays = list(<assay name or ""> = named numeric))`.
+#' @return `list(assays = <omicsFilterPreviewAssays()>)`.
 #' @noRd
 omicsFilterPreview <- function(manager, omic, source, group) {
     if (identical(omic, "proteomics")) {
         operation <- diaPearsonPairsOperation()
         object <- readDIAExecutionComponents(manager, source, fields = operation$fields)
         pairs <- operation$kernel(object, diaPearsonPairsParameters(group), NULL)
-        return(list(assays = list(omicsBestCorrelation(pairs, object@sample_id))))
+    } else {
+        binding <- omicsDeclarationBindings()[[omic]]
+        object <- readWorkflowOmicsState(binding, manager, source)
+        pairs <- omicsPearsonPairsOperation(binding)$kernel(object, list(correlation_group = group), NULL)
     }
-    binding <- omicsDeclarationBindings()[[omic]]
-    object <- readWorkflowOmicsState(binding, manager, source)
-    pairs <- omicsPearsonPairsOperation(binding)$kernel(object, list(correlation_group = group), NULL)
-    assays <- methods::slot(object, binding$data_slot)
-    # The assays are matched to the tables as `omicsCorrelationFilterWithinAssay()` matches them.
-    by_name <- !is.null(names(pairs)) && all(nzchar(names(pairs))) && !is.null(names(assays))
-    samples <- as.character(object@design_matrix[[object@sample_id]])
-    list(assays = stats::setNames(lapply(seq_along(assays), function(i) {
-        table <- if (by_name) pairs[[names(assays)[[i]]]] else if (i <= length(pairs)) pairs[[i]]
-        here <- intersect(samples, colnames(assays[[i]]))
-        empty <- here[!vapply(here, function(s) any(is.finite(assays[[i]][[s]])), logical(1))]
-        omicsBestCorrelation(table, object@sample_id, skip = empty)
-    }), names(assays) %||% rep("", length(assays))))
+    list(assays = omicsFilterPreviewAssays(object, pairs, omic))
 }
 
-#' What a threshold would do, from `omicsFilterPreview()`'s value.
-#' @return `list(removed, partly, samples, all, highest, lowest, lowest_sample, lowest_assay)`, or NULL with no pair.
+#' What a threshold would do: a sample is removed when no table holds it with a value after the samples that fail there
+#' are taken out.
+#' @return `list(removed, partly, samples, all, highest, lowest, lowest_sample, lowest_assay)`, or NULL with no table.
+#'   `highest` and `lowest` are NA when no sample is tested.
 #' @noRd
 omicsFilterEffect <- function(preview, threshold) {
-    assays <- Filter(length, preview$assays)
+    assays <- preview$assays
     if (!length(assays) || length(threshold) != 1L || is.na(threshold)) return(NULL)
-    samples <- unique(unlist(lapply(assays, names), use.names = FALSE))
-    below <- lapply(assays, function(best) names(best)[best < threshold])
-    kept <- unlist(Map(function(best, low) setdiff(names(best), low), assays, below), use.names = FALSE)
+    samples <- unique(unlist(lapply(assays, `[[`, "samples"), use.names = FALSE))
+    if (!length(samples)) return(NULL)
+    below <- lapply(assays, function(a) names(a$best)[a$best < threshold])
+    kept <- unlist(Map(function(a, low) setdiff(a$valued, low), assays, below), use.names = FALSE)
     removed <- setdiff(samples, kept)
-    every <- unlist(unname(assays))
-    lowest <- which.min(every)
     labels <- names(assays) %||% rep("", length(assays))
     partly <- unlist(Map(function(low, label) {
         here <- setdiff(low, removed)
         if (length(here)) sprintf("%s (%s)", here, label)
     }, below, labels), use.names = FALSE)
-    list(removed = removed, partly = as.character(partly), samples = length(samples), all = !length(kept),
-        highest = max(every), lowest = every[[lowest]], lowest_sample = unlist(lapply(assays, names), use.names = FALSE)[[lowest]],
-        lowest_assay = if (length(assays) > 1L) rep(labels, lengths(assays))[[lowest]] else "")
+    every <- unlist(unname(lapply(assays, `[[`, "best")))
+    if (!length(every)) every <- c(`none` = NA_real_)
+    lowest <- which.min(every)
+    lowest <- if (length(lowest)) lowest else 1L
+    tested <- lengths(lapply(assays, `[[`, "best"))
+    list(removed = removed, partly = as.character(partly), samples = length(samples), all = !length(setdiff(samples, removed)),
+        highest = max(every), lowest = every[[lowest]], lowest_sample = if (sum(tested)) names(every)[[lowest]] else NA_character_,
+        lowest_assay = if (length(assays) > 1L && sum(tested)) rep(labels, tested)[[lowest]] else "")
 }
 
 #' The sentences beside Apply and Skip.
@@ -163,7 +275,8 @@ omicsFilterEffectText <- function(effect, threshold) {
         if (is.finite(effect$lowest)) sprintf("Lowest in your data: %s (%s%s, its best correlation within its group).",
             format(floor(effect$lowest * 1000) / 1000), effect$lowest_sample,
             if (nzchar(effect$lowest_assay)) paste0(" in ", effect$lowest_assay) else "")
-        else sprintf("No correlation could be computed for %s.", effect$lowest_sample)), collapse = " ")
+        else if (!is.na(effect$lowest_sample)) sprintf("No correlation could be computed for %s.", effect$lowest_sample)
+        else "No sample has another of its group to compare with."), collapse = " ")
 }
 
 #' The preview of the table the filter would read now, or NULL while it is not there. On a managed session the worker
@@ -270,8 +383,12 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     # Apply is the filled button only with the warning before a whole group is removed.
     fill_apply <- exists("omicsCorrelationGroupModal", mode = "function")
 
+    qc_done <- shiny::reactive({
+        workflowData$state_update_trigger
+        identical(workflowData$tab_status$quality_control, "complete")
+    })
     main <- shiny::reactive({
-        if (running()) return("")
+        if (running() || (!normalised() && !qc_done())) return("")
         if (!normalised() || (failed() && !limpa())) return("run_normalization")
         if (has_filter && !filtered()) return(if (fill_apply) "apply_correlation_filter" else "")
         if (owed()) return("apply_ruv_covariates")
@@ -280,23 +397,22 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     state <- shiny::reactive({
         if (running()) return("running")
         if (failed() && (!limpa() || filtered())) return("refused")
-        if (!normalised()) {
-            workflowData$state_update_trigger
-            return(if (identical(workflowData$tab_status$quality_control, "complete")) "ready" else "not_ready")
-        }
+        if (!normalised()) return(if (qc_done()) "ready" else "not_ready")
         if (has_filter && !filtered()) return(if (isTRUE(effect()$all)) "empty" else "filter")
         if (owed()) "ruv" else "done"
     })
 
     buttons <- list(
         run_normalization = list(label = run_label, reason = function() {
-            if (!is.null(own_step())) "A step is still running."
+            if (!is.null(own_step())) "A step is still running." else
+                if (!normalised() && !qc_done()) "Quality control is not finished."
         }),
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
         apply_correlation_filter = list(label = "Apply Correlation Filter", reason = function() if (normalised()) busy()),
         skip_correlation_filter = list(label = "Skip the correlation filter", reason = function() if (normalised()) busy()),
         apply_ruv_covariates = list(label = "Compute RUV-III Covariates", reason = function() {
-            if (!normalised() || !limpa()) NULL else if (!is.null(own_step())) "A step is still running." else busy()
+            if (!normalised() || !limpa()) NULL else if (!is.null(own_step())) "A step is still running."
+            else if (!filtered()) "Apply or skip the correlation filter first." else busy()
         }))
     if (!has_filter) buttons[c("apply_correlation_filter", "skip_correlation_filter")] <- NULL
     if (!proteomics) buttons$apply_ruv_covariates <- NULL
@@ -345,17 +461,20 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     shiny::observeEvent(normData$normalization_complete, {
         if (isTRUE(normData$normalization_complete)) shiny::updateTabsetPanel(session, "norm_qc_tabs", selected = "PCA")
     }, ignoreInit = TRUE)
-    undone <- shiny::reactiveVal(FALSE)
-    shiny::observeEvent(input$reset_normalization, {
-        undone(TRUE)
-        normData$session_saved <- NULL
-    })
-    shiny::observeEvent(normData$normalization_complete, if (isTRUE(normData$normalization_complete)) undone(FALSE))
+    # The session line names a file made from the table as it was: it goes at any press that changes the table, and when
+    # the normalisation is gone (Reset, Undo, a new import).
+    forget <- function() normData$session_saved <- NULL
+    lapply(c("run_normalization", "apply_correlation_filter", "skip_correlation_filter", "apply_ruv_covariates",
+        "reset_normalization"), function(button) shiny::observeEvent(input[[button]], forget()))
+    shiny::observeEvent(normData$normalization_complete, if (isTRUE(normData$normalization_complete)) {
+        normData$reset_done <- FALSE
+    } else forget())
 
-    # Proteomics holds each table as its own saved copy, so only the threshold tells: Skip leaves none (in the
-    # application) or 0 (from the worker), Apply holds the slider's value.
-    skipped <- shiny::reactive(filtered() && if (proteomics) !isTRUE(normData$correlation_threshold > 0) else
-        identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj))
+    # The handlers say whether the last filter step was Skip. Without that (a project opened again): the omics other
+    # than proteomics keep the table itself at Skip, and proteomics records no threshold, or 0.
+    skipped <- shiny::reactive(filtered() && (normData$correlation_skipped %||% if (proteomics)
+        !isTRUE(normData$correlation_threshold > 0) else
+        identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj)))
     steps <- shiny::reactive(if (limpa() && (owed() || isTRUE(workflowData$ruv_correction_selected))) 3L else 2L)
 
     output$bar_status <- shiny::renderUI({
@@ -379,12 +498,14 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             "Nothing was saved for it. Change the RUV settings or choose no removal, then run again. The reason is in the log."))
         if (!normalised()) {
-            return(head(if (undone()) sprintf("Undone. Press %s to run this step again.", run_label) else "No result yet",
-                sprintf("The plots appear below after the normalisation. Press %s.", run_label)))
+            return(head(if (isTRUE(normData$reset_done)) paste0("Undone.", if (qc_done())
+                sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
+                paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
         }
-        head("Normalisation done", if (!has_filter) NULL else if (!filtered())
-            "Correlation filter: neither applied nor skipped yet." else if (skipped())
-            "Correlation filter: skipped, every sample kept." else "Correlation filter: applied.")
+        facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (!filtered())
+            "Correlation filter: neither applied nor skipped yet." else
+            omicNormFilterFact(workflowData, normData, omic, skipped()))
+        do.call(head, c(list("Normalisation done"), as.list(facts)))
     })
     output$session_saved <- shiny::renderUI({
         if (length(normData$session_saved)) shiny::tags$p(omicNormSessionSavedText(normData$session_saved, omic))
@@ -392,7 +513,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     shiny::observe({
         now <- state()
-        value <- list(state = switch(now, filter = , ruv = , done = "done", empty = "refused", now), button = run_label)
+        value <- list(state = switch(now, empty = "refused", now), button = run_label)
         if (identical(now, "refused") && !limpa()) value$variant <- "ruv"
         if (identical(now, "empty")) {
             keeps <- floor(effect()$highest * 20) / 20

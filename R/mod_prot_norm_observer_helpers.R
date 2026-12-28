@@ -328,6 +328,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$best_k <- metadata$ruv_k
     normData$control_genes_index <- ruv$best_control_genes_index
     normData$correlation_threshold <- metadata$correlation_threshold
+    normData$correlation_skipped <- NULL
     normData$pre_norm_qc_generated <- FALSE
     # VAL-1254: the RUV options of the run go back on the tab, so that a second run is the same run. A session saved
     # before they were kept leaves the tab as it is.
