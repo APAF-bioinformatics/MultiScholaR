@@ -133,11 +133,15 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         output$methods <- shiny::renderUI({
             bundle <- saved$bundle
             if (is.null(bundle) || is.na(bundle$methods)) return(NULL)
+            short <- bundle$methods_short %||% NA_character_
+            shown <- if (is.na(short)) bundle$methods else short
+            copy <- function(id, text, label, test) testid(shiny::actionButton(session$ns(id), record_texts[[label]],
+                icon = shiny::icon("copy"), onclick = integrationCopyTextScript(text, session$ns("copied"))), test)
             shiny::tagList(shiny::h4(record_texts[["record_methods_heading"]]), shiny::p(shiny::em(record_texts[["methods_draft_note"]])),
-                shiny::p(bundle$methods),
-                testid(shiny::actionButton(session$ns("copy_methods"), record_texts[["copy_button"]], icon = shiny::icon("copy"),
-                    onclick = integrationCopyTextScript(bundle$methods, session$ns("copied"))), "integration-record-copy"),
-                shiny::uiOutput(session$ns("copy_status"), role = "status"))
+                shiny::p(shown), copy("copy_methods", shown, "copy_button", "integration-record-copy"),
+                shiny::uiOutput(session$ns("copy_status"), role = "status"),
+                if (!is.na(short)) shiny::tags$details(shiny::tags$summary(record_texts[["full_details"]]),
+                    shiny::p(bundle$methods), copy("copy_methods_full", bundle$methods, "copy_full_button", "integration-record-copy-full")))
         })
         # The model's file and checksum are named on this tab only.
         output$model_file <- shiny::renderUI({

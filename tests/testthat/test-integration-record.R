@@ -197,6 +197,15 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     expect_identical(as.list(match), as.list(integrationRecordRunMatch(read))[c("omic", "run", "biological_sample")])
     expect_false(anyDuplicated(match) > 0L)
     expect_identical(saved$methods, integrationMethodsText(read))
+    # UX review G4-18: the page's short methods text is 150 to 250 words and its numbers are the record's.
+    short <- saved$methods_short
+    expect_identical(short, integrationMethodsShort(read))
+    words <- length(strsplit(short, "\\s+")[[1L]])
+    expect_true(words >= 150L && words <= 250L, info = paste(words, "words:", short))
+    block <- read$analyses$integration_mofa_model$integration
+    expect_match(short, sprintf("kept %d factors; %d biological samples entered", as.integer(block$model$factors_kept),
+        nrow(integrationRecordFrame(block$matching$samples))), fixed = TRUE)
+    expect_match(short, sprintf("trained again %d times", as.integer(block$model$support$refits)), fixed = TRUE)
     expect_identical(readLines(saved$files[[3L]]), integrationStudyParameterLines(read))
     expect_identical(readLines(saved$files[[4L]])[[2L]], saved$methods)
     expect_true(all(INTEGRATION_RECORD_SHEETS %in% openxlsx::getSheetNames(saved$files[[2L]])))
