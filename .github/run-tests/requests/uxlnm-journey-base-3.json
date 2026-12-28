@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and screens; synthetic data",
+  "label": "uxlnm-journey-base-3",
+  "package_commit": "2a1fb36249fd98d8accbf6f429980abdcd093cc2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-hash.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
