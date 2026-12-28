@@ -619,6 +619,19 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     page
 }
 
+#' Whether the project's design, comparisons and formula files hold what the window holds.
+#' @noRd
+omicsDesignFilesHold <- function(workflowData, sourceDir) {
+    if (length(sourceDir) != 1L) return(FALSE)
+    view <- list(design_matrix = workflowData$design_matrix, contrasts_tbl = workflowData$contrasts_tbl,
+        project_inputs = list())
+    tryCatch(diaNativeHoldsSessionDesign(view, sourceDir) &&
+        (diaNativeHoldsSessionComparisons(view, sourceDir) ||
+            !length(view$contrasts_tbl$contrasts) && !diaProjectHoldsComparisons(sourceDir)) &&
+        identical(readOmicsDesignFolderFormula(sourceDir) %||% "~ 0 + group",
+            trimws(resolveOmicsDesignFormula(workflowData$config_list))), error = function(e) FALSE)
+}
+
 #' The frame's side of the page: what it hands the shell for the next line, and the note on several files.
 #' @noRd
 registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_paths, config) {
@@ -654,9 +667,12 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
             if (identical(state, "ready") && value$progress$comparisons > 0L) list(variant = "compared"),
             if (length(missing) && length(value$progress$groups)) list(samples = omicsDesignNameList(missing, 10L))))
     })
-    # another session or newly imported data: the notice about the earlier files goes with them
-    shiny::observeEvent(list(workflow_data$native_session_restored, workflow_data$design_session_loaded,
-        workflow_data$design_data_imported), omicsDesignKeepBehind(NULL), ignoreInit = TRUE)
+    # newly imported data: the notice about the earlier files goes with the analysis they belonged to
+    shiny::observeEvent(workflow_data$analysis_restart, omicsDesignKeepBehind(NULL), ignoreInit = TRUE)
+    # a loaded session: the notice goes only where the files hold what was loaded
+    shiny::observeEvent(list(workflow_data$native_session_restored, workflow_data$design_session_loaded), {
+        if (omicsDesignFilesHold(workflow_data, experiment_paths$source_dir)) omicsDesignKeepBehind(NULL)
+    }, ignoreInit = TRUE)
     # the bar has a place for a reason beside each button; one with none still needs a value, or it shows a busy circle
     output$show_import_modal_why <- shiny::renderText("")
     output$multi_assay_note <- shiny::renderUI({

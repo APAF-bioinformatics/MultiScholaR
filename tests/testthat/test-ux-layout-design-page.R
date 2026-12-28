@@ -304,11 +304,11 @@ test_that("what is compared with the saved design is what Save writes: types fil
 })
 
 # The frame's page over a bus of its own, as the app registers it.
-design_page_frame <- function(workflow, omic, run, facts = design_page_facts(omic = omic)) {
+design_page_frame <- function(workflow, omic, run, facts = design_page_facts(omic = omic), paths = list()) {
     shiny::testServer(function(input, output, session) {
         user <- session$userData
         user[[paste0("omics_design_progress_", omic)]] <- function() facts
-        registerOmicsDesignFrame(session, output, workflow, list(), omicGuiConfig(omic))
+        registerOmicsDesignFrame(session, output, workflow, paths, omicGuiConfig(omic))
     }, {
         session$flushReact()
         run(session, output)
@@ -390,19 +390,60 @@ test_that("a refusal that follows the files notice is what the bar and card show
     }, omic = "proteomics")
 })
 
-test_that("the files notice goes when another session is loaded or new data are imported", {
-    workflow <- shiny::reactiveValues(data_tbl = data.frame(x = 1), design_matrix = design_page_facts()$design)
+test_that("new data take the files notice away, in the order a real import runs", {
+    workflow <- shiny::reactiveValues(data_tbl = data.frame(x = 1), design_matrix = design_page_facts()$design,
+        tab_status = list(setup_import = "complete", design_matrix = "complete"))
     design_page_frame(workflow, "proteomics", function(session, output) {
         card <- function() {
             session$flushReact()
             paste(as.character(output[["builder-design_card"]]$html), collapse = "")
         }
-        for (arrive in list(function() workflow$native_session_restored <- Sys.time(),
-                function() workflow$design_session_loaded <- list(at = Sys.time()),
-                function() showOmicsDesignDataPending(workflow, notify = function(...) NULL))) {
-            noteProtDesignFilesBehind(workflow, TRUE)
-            expect_match(card(), "The design files were not updated", fixed = TRUE)
-            arrive()
+        noteProtDesignFilesBehind(workflow, TRUE)
+        expect_match(card(), "The design files were not updated", fixed = TRUE)
+        # the restart clears the held design before the import says anything about it
+        restartOmicAnalysis(workflow, omicGuiConfig("proteomics"))
+        showOmicsDesignDataPending(workflow, notify = function(...) NULL)
+        expect_false(grepl("were not updated", card(), fixed = TRUE))
+    })
+})
+
+test_that("a loaded session takes the files notice away only where the files hold the loaded design", {
+    folder <- withr::local_tempdir()
+    design <- design_page_facts()$design
+    contrasts <- data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT")
+    write <- function(design, contrasts, formula = "~ 0 + group") {
+        utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+        writeLines(contrasts, file.path(folder, "contrast_strings.tab"))
+        writeLines(c("[deAnalysisParameters]", paste("formula_string =", formula)), file.path(folder, "config.ini"))
+    }
+    workflow <- shiny::reactiveValues(data_tbl = data.frame(x = 1), design_matrix = design, contrasts_tbl = contrasts,
+        config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+    design_page_frame(workflow, "proteomics", paths = list(source_dir = folder), run = function(session, output) {
+        card <- function() {
+            session$flushReact()
+            paste(as.character(output[["builder-design_card"]]$html), collapse = "")
+        }
+        other <- design
+        other$group[[1L]] <- "WT"
+        loads <- list(function() workflow$native_session_restored <- Sys.time(),
+            function() workflow$design_session_loaded <- list(at = Sys.time()))
+        differing <- list(design = function() write(other, contrasts$contrasts),
+            comparisons = function() write(design, "groupWT-groupKO"),
+            formula = function() write(design, contrasts$contrasts, "~ group"),
+            missing = function() unlink(file.path(folder, "design_matrix.tab")))
+        for (load in loads) {
+            for (name in names(differing)) {
+                write(design, contrasts$contrasts)
+                differing[[name]]()
+                noteProtDesignFilesBehind(workflow, TRUE)
+                card()
+                Sys.sleep(0.01)
+                load()
+                expect_match(card(), "The design files were not updated", fixed = TRUE, info = name)
+            }
+            write(design, contrasts$contrasts)
+            Sys.sleep(0.01)
+            load()
             expect_false(grepl("were not updated", card(), fixed = TRUE))
         }
     })
