@@ -67,6 +67,8 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     sampleColumn <- peptideS4@sample_id
     intensityColumn <- "Peptide.Imputed"
     missing <- setdiff(c(proteinColumn, peptideColumn, sampleColumn, intensityColumn), names(peptideS4@peptide_data))
+    if (intensityColumn %in% missing) cli::cli_abort(paste("The Imputation step has not been applied. Apply it first; to",
+        "keep the missing values, tick 'Skip imputation' there."), class = "workflow_execution_invalid")
     if (length(missing)) cli::cli_abort("IQ rollup input is missing required column(s): {missing}", class = "workflow_execution_invalid")
     if (!sampleColumn %in% names(peptideS4@design_matrix))
         cli::cli_abort("the declared sample column is absent from the design matrix", class = "workflow_execution_invalid")
