@@ -78,11 +78,11 @@ pick <- function(d, value) {
 }
 ending <- function(d, tag) { idle(d, 6); say("## %s\n%s\n  FINAL list=%s button off=%s alerts=%s notices=%s", tag, js(d, "window.__m.join('\\n')"), js(d, sprintf("document.getElementById('%s').value", ID)), disabled(d, mid("process_import")), substr(txt(d, ".tab-pane.active .alert"), 1, 300), txt(d, ".shiny-notification")); shot(d, gsub("[^a-z0-9]+", "-", tolower(substr(tag, 1, 12)))) }
 reading <- function(d) e2e_wait_for_js(d, "!!document.querySelector('.omics-reading')", timeout = 120000L)
-fmt <- function(d, v) d$run_js(sprintf("document.getElementById('%s').selectize ? document.getElementById('%s').selectize.setValue('%s') : $('#%s').val('%s').trigger('change')", mid("vendor_format"), mid("vendor_format"), v, mid("vendor_format"), v))
+fmt <- function(d, v) d$run_js(sprintf("document.querySelector('#%s input[value=\"%s\"]').click()", mid("vendor_format"), v))
 run("A", { d <- open_app("lsta", "metabolomics"); hook(d); e2e_set_input(d, mid("vendor_format"), "custom"); idle(d); e2e_upload_file(d, mid("assay1_file_std"), big("one.tsv")); idle(d); pick(d, "LabelA"); ending(d, "a control: chosen after the read")
   hook(d); e2e_upload_file(d, mid("assay1_file_std"), big("two.tsv"), wait = FALSE); reading(d); pick(d, "LabelB"); ending(d, "b second file: LabelB clicked while it is read"); stopd(d) })
 for (i in 1:2) run("C", { d <- open_app(paste0("lstc", i), "metabolomics"); e2e_upload_file(d, mid("assay1_file_std"), big("one.tsv")); idle(d); hook(d)
-  fmt(d, "custom"); Sys.sleep(0.6); pick(d, "LabelB"); ending(d, paste0("c", i, " format set to custom, column clicked at once")); stopd(d) })
+  fmt(d, "custom"); Sys.sleep(0.3); pick(d, "LabelB"); ending(d, paste0("c", i, " format set to custom, column clicked at once")); stopd(d) })
 run("E", { d <- open_app("lste", "metabolomics"); e2e_upload_file(d, mid("assay1_file_std"), big("one.tsv")); idle(d); hook(d)
   fmt(d, "custom"); pick(d, "LabelB"); ending(d, "e as c, without any pause after the format"); 
   hook(d); writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad <- file.path(tempdir(), "unreadable.tsv")); e2e_upload_file(d, mid("assay1_file_std"), bad); ending(d, "f unreadable file: list open again and empty")
@@ -90,7 +90,7 @@ run("E", { d <- open_app("lste", "metabolomics"); e2e_upload_file(d, mid("assay1
 run("H", { d <- open_app("lsth", "metabolomics")
   tab <- function(name, cols) { x <- as.data.frame(setNames(lapply(cols, function(c) paste0(c, "_", 1:40)), cols), check.names = FALSE); for (k in c("KO_1","KO_2","WT_1","WT_2")) x[[k]] <- round(runif(40, 1e3, 1e6), 1); f <- file.path(tempdir(), name); write.table(x, f, sep = "\t", row.names = FALSE, quote = FALSE); f }
   up <- function(f) { hook(d); e2e_upload_file(d, mid("assay1_file_std"), f); idle(d) }
-  auto <- function(t) say("## %s\n%s\n  recognised list=%s notices=%s", t, js(d, "window.__m.filter(x=>x.indexOf('sent')>=0).join('\\n')"), js(d, sprintf("document.getElementById('%s').value", mid("metabolite_id_col"))), txt(d, ".shiny-notification"))
+  auto <- function(t) say("## %s\n%s\n  recognised list=%s button off=%s bar=%s alerts=%s notices=%s", t, js(d, "window.__m.filter(x=>x.indexOf('sent')>=0).join('\\n')"), js(d, sprintf("document.getElementById('%s').value", mid("metabolite_id_col"))), disabled(d, mid("process_import")), txt(d, ".omic-bar"), txt(d, ".tab-pane.active .alert"), txt(d, ".shiny-notification"))
   one <- tab("one.tsv", c("Alignment ID", "Metabolite name")); two <- tab("two.tsv", c("Code", "Remark"))
   up(one); auto("h1 known file, nobody chose"); up(two); auto("h2 unknown file"); fmt(d, "custom"); idle(d); auto("h3 only the format changed"); fmt(d, "msdial"); idle(d); up(one); auto("h4 known file again")
   js(d, sprintf("document.getElementById('%s').selectize.setValue('Metabolite name')", mid("metabolite_id_col"))); idle(d); up(tab("three.tsv", c("Alignment ID", "Metabolite name"))); auto("h5 chosen by hand, next file has it"); up(two); auto("h6 chosen by hand, next file lacks it"); shot(d, "h6"); stopd(d) })
