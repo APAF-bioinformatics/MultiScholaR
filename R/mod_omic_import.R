@@ -202,11 +202,13 @@ registerOmicImportPage <- function(output, workflow_data, page) {
     })
     shiny::observe({
         value <- page()
+        # What is chosen differs from what was imported: the frame shows Import as out of date while this page is open.
+        setOmicPageState(workflow_data, "setup_import_changed", isTRUE(value$changed))
+        # While another step runs the next line keeps what it said: the button is off for that alone.
+        if (!is.null(workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain())))) return()
         setOmicPageState(workflow_data, "setup_import", c(list(state = value$state, button = value$button),
             # With the files there and the button off, the next line must not ask for them.
             if (value$state == "not_ready" && isTRUE(value$chosen)) list(variant = "chosen")))
-        # What is chosen differs from what was imported: the frame shows Import as out of date while this page is open.
-        setOmicPageState(workflow_data, "setup_import_changed", isTRUE(value$changed))
     })
     invisible(page)
 }
