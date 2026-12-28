@@ -1782,7 +1782,10 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step$error, list(prefix = "RUVIII export error:", type = "error", duration = 15))
     # The panel today renders these strings (mod_trx_summary.R:43-54 at the start commit).
     html <- as.character(htmltools::renderTags(mod_omic_summary_ui("summary", omicGuiConfig("transcriptomics")$summary))$html)
-    for (text in c(step$title, step$help, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
+    # the help stands as one sentence, the rest under "Why these defaults?"
+    help <- paste(step$help, collapse = " ")
+    first <- sub("^([^.]*\\.).*$", "\\1", help)
+    for (text in c(step$title, first, trimws(substring(help, nchar(first) + 1L)), step$button$label, step$button$testid, paste0("summary-", step$choice$output),
         paste0("summary-", step$button$input), paste0("summary-", step$status$output), paste0("summary-", step$figure$output))) {
         expect_true(grepl(text, html, fixed = TRUE), info = text)
     }
@@ -1792,7 +1795,8 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     for (omic in guiConfigOmics) {
         html <- as.character(htmltools::renderTags(uis[[omic]])$html)
         expect_true(grepl(sprintf("placeholder=\"%s\"", summaries[[omic]]$placeholder), html, fixed = TRUE), info = omic)
-        expect_true(grepl(sprintf(">%s</textarea>", summaries[[omic]]$description), html, fixed = TRUE), info = omic)
+        # the description starts empty (layout checklist C9-1)
+        expect_true(grepl("></textarea>", html, fixed = TRUE), info = omic)
     }
 })
 

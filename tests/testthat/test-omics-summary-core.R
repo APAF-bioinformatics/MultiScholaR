@@ -438,7 +438,7 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
     expect_false(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "DA_results_metabolomics.xlsx")))
 })
 
-test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so instead of [OK]", {
+test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so", {
     dirs <- omicsSummaryCoreDirs()
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
@@ -464,13 +464,13 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
         expect_identical(notes$shown,
             paste0("[error 10] The copy is incomplete: the combined results workbook failed: ", text, other))
         expect_identical(omicSummaryCopyStatusText(out),
-            paste0("The copy is incomplete: the combined results workbook failed: ", text, other, " [FAIL]"))
+            paste0("The copy is incomplete: the combined results workbook failed: ", text, other))
     }
     # Without a workbook failure the status lines are today's.
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),
-        "Files copied to publication directory successfully [OK]")
+        "The results were collected.")
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list(optional))),
-        "1 file could not be copied: Heatmaps. The other files were copied. [WARNING]")
+        "Warning: 1 file could not be copied: Heatmaps. The other files were copied.")
 })
 
 # ------------------------------------------------------------------------------------------------

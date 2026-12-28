@@ -48,7 +48,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_summary_ui("prot-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "prot-summary-direct-save_workflow_args",
       "prot-summary-direct-enable_github"
     )
@@ -84,7 +84,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_summary_ui("metab-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "metab-summary-direct-generate_report",
       "metab-summary-direct-session_summary"
     )
@@ -111,7 +111,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_lipid_summary_ui("lipid-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "lipid-summary-direct-push_to_github",
       "lipid-summary-direct-session_summary"
     )

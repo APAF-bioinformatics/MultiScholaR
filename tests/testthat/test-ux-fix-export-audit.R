@@ -676,8 +676,8 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
             workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
             session$setInputs(experiment_label = "uxa", description = "d")
             session$setInputs(copy_to_publication = 1)
-            expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
-            expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
+            expect_false(grepl("Settings saved", output$session_summary, fixed = TRUE))
+            expect_match(output$session_summary, "Settings not saved", fixed = TRUE)
             expect_false(isTRUE(session$returned$workflow_args_saved))
         }))))
     # The report step is run on its own: the mock session cannot define the download it offers.
@@ -686,9 +686,9 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
     output <- new.env(parent = emptyenv())
     omicSummaryReport(output, list(workflow_args_saved = FALSE, files_copied = TRUE), "uxa", "d", project,
         "lipidomics", new.env(parent = emptyenv()), omicGuiConfig("lipidomics")$summary)
-    expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
-    expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
-    expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
+    expect_false(grepl("Settings saved", output$session_summary, fixed = TRUE))
+    expect_match(output$session_summary, "Settings not saved", fixed = TRUE)
+    expect_match(output$session_summary, "Report generated", fixed = TRUE)
 })
 
 test_that("the RUVIII figure is missing only when the export that makes it was run", {

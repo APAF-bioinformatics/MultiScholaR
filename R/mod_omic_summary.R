@@ -586,15 +586,15 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
     keep <- omicSummaryKeeping(values, "report")
-    said <- NULL
+    said <- new.env(parent = emptyenv()) # the error the report gave, if any
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label,
         notify = function(message, type, duration) {
-            if (identical(type, "error")) said <<- message
+            if (identical(type, "error")) said$error <- message
             keep(message, type, duration)
         }, progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
     if (is.null(report$path)) {
-        omicSummaryRecord(values, "report", workflowData, refused = paste(c("The report was not made.", said),
+        omicSummaryRecord(values, "report", workflowData, refused = paste(c("The report was not made.", said$error),
             collapse = " "))
         return(invisible(report))
     }
