@@ -10,6 +10,7 @@
 #' @noRd
 runWorkflowOwnedSessionExport <- function(manager, workflowData, normData, input, sourceDir,
     collectFn, saveFn, serializeFn = saveRDS, prefix = "") {
+    clearWorkflowPathFailure()
     context <- manager$.context
     root <- normalizePath(sourceDir, winslash = "/", mustWork = TRUE)
     request <- context$export_pending
@@ -368,8 +369,7 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
             journal <- if (file.exists(file.path(paths$request_dir, "journal.json")))
                 jsonlite::read_json(file.path(paths$request_dir, "journal.json")) else NULL
             # The correlation filter's step and its two buttons are named (DRAFT wording).
-            unwritable <- workflowPathPendingReason(manager$.context$experiment_paths,
-                manager$.context$omic_type %||% "proteomics")
+            unwritable <- workflowPathPendingReason()
             if (!identical(journal$status, "complete")) cli::cli_abort(
                 if (!is.null(unwritable)) unwritable else if (identical(request$label, "correlation")) paste("the correlation filter did not finish. Apply or skip",
                     "the correlation filter again on the Normalization tab.") else
@@ -382,14 +382,12 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
         "replicate_filtered", "imputed", "protein_s4_created", "protein_accession_cleaned",
         "protein_intensity_filtered", "duplicates_removed", "protein_replicate_filtered") &&
         !is.null(resumeDIAQvalueOutput(manager, readDIAStateMetadata(manager), hydrate = FALSE))) {
-        cli::cli_abort(workflowPathPendingReason(manager$.context$experiment_paths,
-            manager$.context$omic_type %||% "proteomics") %||% "QC outputs are pending; retry Apply to publish them",
+        cli::cli_abort(workflowPathPendingReason() %||% "QC outputs are pending; retry Apply to publish them",
             class = "saved_entity_outputs_pending")
     }
     if (inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$export_pending) &&
         !identical(allow_action, "session-export")) {
-        cli::cli_abort(workflowPathPendingReason(manager$.context$experiment_paths,
-            manager$.context$omic_type %||% "proteomics") %||% "session outputs are pending; retry export before dependent actions",
+        cli::cli_abort(workflowPathPendingReason() %||% "session outputs are pending; retry export before dependent actions",
             class = "saved_entity_outputs_pending")
     }
     invisible(NULL)
@@ -409,6 +407,7 @@ assertDIAExportReady <- assertWorkflowExportReady
 #' @return Bounded display handoff after all files have been acknowledged.
 #' @noRd
 publishWorkflowActionOutputs <- function(manager, reference, label, destinations, produce, identity = NULL) {
+    clearWorkflowPathFailure()
     context <- manager$.context
     destinations <- destinations[!vapply(destinations, is.null, logical(1))]
     root <- context$experiment_paths$source_dir %||% destinations[[1L]]
@@ -743,6 +742,9 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
         paste("the longest of these paths is {max(lengths)} characters: the project folder's path is too long for Windows",
             "with long paths disabled, where a path may have at most 259 characters. Move the project to a folder with a",
             "shorter path, or enable Windows long paths.")
+    if (windows && any(lengths > (if (is.null(copied)) 259L else workflowPathLimit()))) {
+        workflowPathFailureSeen$longest <- max(lengths)
+    }
     # The reason comes first: a worker's error is cut at 1024 characters.
     cli::cli_abort(c(message,
         # ggsave's PNG device stops at 259 whatever the system's setting; a copy only where a limit is found by writing.
@@ -1318,6 +1320,7 @@ resumeDIAQvalueOutput <- function(manager, record, hydrate = TRUE) {
 #' @return Bounded plot grid after publication acknowledgement.
 #' @noRd
 publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
+    clearWorkflowPathFailure()
     reference <- result$stateReference
     context <- manager$.context
     check_owner <- function() {

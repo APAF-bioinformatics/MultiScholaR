@@ -53,7 +53,15 @@ workflowPathLimit <- function(writable = workflowPathWritable) {
 #' @noRd
 workflowContrastChars <- function(group_names = NULL, unknown = 15L, comparisons = NULL) {
     tested <- as.character(comparisons[!is.na(comparisons) & nzchar(comparisons)])
-    if (length(tested)) return(max(nchar(tested, type = "chars") + ifelse(grepl("group", tested, fixed = TRUE), 0L, 10L)))
+    if (length(tested)) {
+        # A file name says `group<A>-group<B>`: 5 more for each name in a comparison that is a group name as it stands
+        # (one already written `group<A>` is counted as it is), also when the name itself holds the word "group".
+        groups <- as.character(group_names)
+        bare <- vapply(regmatches(tested, gregexpr("[A-Za-z0-9._]+", tested)), function(sides) {
+            if (length(groups)) sum(sides %in% groups) else sum(!startsWith(sides, "group"))
+        }, numeric(1))
+        return(max(nchar(tested, type = "chars") + 5L * bare))
+    }
     groups <- unique(as.character(group_names[!is.na(group_names)]))
     if (!length(groups)) return(unknown)
     longest <- utils::head(sort(nchar(groups, type = "chars"), decreasing = TRUE), 2L)
@@ -66,20 +74,23 @@ workflowContrastChars <- function(group_names = NULL, unknown = 15L, comparisons
 #' @param contrast_chars Length of the longest comparison in a file name (`workflowContrastChars`).
 #' @param source_dir The omic's scripts folder of an open project: a session adopted there (`.dia-gui-adoption-*`, 6
 #'   characters longer than `.dia-native-*`) makes the store's paths that much longer.
+#' @param assays The assay names of a lipidomics or metabolomics import, when known: a name without "pos" or "neg" is
+#'   part of the result files' names (`omicsDaModePrefix`).
 #' @return `list(open, steps, fixed, results)`, path lengths in characters.
 #' @noRd
-workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_dir = NULL) {
+workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L, source_dir = NULL, assays = NULL) {
     scripts <- project_chars + nchar("/scripts/") + nchar(omic)
     comparison <- strrep("c", contrast_chars)
+    mode <- strrep("a", if (length(assays)) max(nchar(vapply(assays, omicsDaModePrefix, ""), type = "chars")) else 7L)
     # The longest result file of each omic. The proteomics page is named `<A>_vs_<B>`, 7 characters shorter than
     # `group<A>-group<B>`.
     member <- switch(omic,
         proteomics = c(sprintf("da_output_dir/da_proteins_%s_long_annot.xlsx", comparison),
             sprintf("publication_graphs_dir/Interactive_Volcano_Plots/%s.html", strrep("c", max(0L, contrast_chars - 7L)))),
-        lipidomics = c(sprintf("da_output_dir/de_negmode_lipids_%s_long_annot.xlsx", comparison),
-            sprintf("publication_graphs_dir/Heatmaps/negmode_%s_heatmap.png", comparison)),
-        metabolomics = c(sprintf("da_output_dir/de_negmode_metabolites_%s_long_annot.xlsx", comparison),
-            sprintf("publication_graphs_dir/Heatmaps/negmode_%s_heatmap.png", comparison)),
+        lipidomics = c(sprintf("da_output_dir/de_%s_lipids_%s_long_annot.xlsx", mode, comparison),
+            sprintf("publication_graphs_dir/Heatmaps/%s_%s_heatmap.png", mode, comparison)),
+        metabolomics = c(sprintf("da_output_dir/de_%s_metabolites_%s_long_annot.xlsx", mode, comparison),
+            sprintf("publication_graphs_dir/Heatmaps/%s_%s_heatmap.png", mode, comparison)),
         transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png", comparison),
         "")
     adopted <- if (length(source_dir) == 1L &&
@@ -98,6 +109,10 @@ workflowProjectFolder <- function(paths) {
     normalizePath(base, winslash = "/", mustWork = FALSE)
 }
 
+#' "1 character", "2 characters".
+#' @noRd
+workflowCharacters <- function(count) sprintf("%d character%s", as.integer(count), if (count == 1) "" else "s")
+
 #' Why the result files of this project cannot be written, when the reason is the length of the paths.
 #' @param paths The omic's project paths.
 #' @param omic The omic.
@@ -108,16 +123,23 @@ workflowProjectFolder <- function(paths) {
 #' @return The text, or NULL when the paths fit.
 #' @noRd
 workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = workflowPathLimit(), comparisons = NULL,
-    figures = TRUE) {
+    figures = TRUE, assays = NULL) {
     project <- workflowProjectFolder(paths)
     if (is.null(project) || !is.finite(limit)) return(NULL)
     chars <- nchar(project, type = "chars")
-    need <- workflowPathNeed(chars, omic, workflowContrastChars(group_names, comparisons = comparisons), paths$source_dir)
+    need <- workflowPathNeed(chars, omic, workflowContrastChars(group_names, comparisons = comparisons), paths$source_dir,
+        assays)
     longest <- max(need$steps, need$results, if (figures) need$fixed)
     if (longest <= limit) return(NULL)
-    sprintf(paste("The project folder's path is too long for Windows by %d characters: %s has %d characters, and the app's",
+    # Only the quality-control figures and temporary copies go over: the results themselves fit, so it may work.
+    if (max(need$steps, need$results) <= limit) return(sprintf(paste("The project folder's path may be too long for",
+        "Windows: %s has %d characters, and some of the app's files would need paths of up to %d characters, where Windows",
+        "stops at %d. The main results can still be saved, but some quality-control figures or the saved session may not be",
+        "written, above all when a filtering step is applied a second time. To avoid this, start the project in a shorter",
+        "folder, for example directly under Documents."), project, chars, as.integer(longest), as.integer(limit)))
+    sprintf(paste("The project folder's path is too long for Windows by %s: %s has %d characters, and the app's",
         "files would need paths of up to %d characters, where Windows stops at %d. Start the project in a shorter folder,",
-        "for example directly under Documents%s, and run the analysis there."), as.integer(longest - limit), project, chars,
+        "for example directly under Documents%s, and run the analysis there."), workflowCharacters(longest - limit), project, chars,
         as.integer(longest), as.integer(limit),
         if (need$results > limit && length(group_names)) " (or use shorter group names)" else "")
 }
@@ -150,10 +172,10 @@ workflowUnsavedPathReason <- function(paths, omic, group_names, message) {
     }
     seen <- regmatches(message, regexec("longest[[:space:]]+of[[:space:]]+these[[:space:]]+paths[[:space:]]+is[[:space:]]+([0-9]+)", message))[[1L]]
     if (length(seen) != 2L || as.integer(seen[[2L]]) <= limit) return(NULL)
-    sprintf(paste("The project folder's path is too long for Windows by %d characters: %s has %d characters, and a result",
+    sprintf(paste("The project folder's path is too long for Windows by %s: %s has %d characters, and a result",
         "file would need a path of %s characters, where Windows stops at %d. Start the project in a shorter folder, for",
         "example directly under Documents (or use shorter group names), and run the analysis there."),
-        as.integer(seen[[2L]]) - as.integer(limit), project, nchar(project, type = "chars"), seen[[2L]], as.integer(limit))
+        workflowCharacters(as.integer(seen[[2L]]) - limit), project, nchar(project, type = "chars"), seen[[2L]], as.integer(limit))
 }
 
 #' The plain sentence for a failure whose message says a path was too long for Windows, or NULL: repeating the step
@@ -164,26 +186,31 @@ workflowPathFailureSentence <- function(message) {
     if (!grepl("too[[:space:]]+long[[:space:]]+for[[:space:]]+Windows|longer[[:space:]]+than[[:space:]]+259", message)) return(NULL)
     seen <- regmatches(message, regexec("longest[[:space:]]+of[[:space:]]+these[[:space:]]+paths[[:space:]]+is[[:space:]]+([0-9]+)", message))[[1L]]
     paste0("the project folder's path is too long for Windows",
-        if (length(seen) == 2L) sprintf(", by %d characters (a file would need a path of %s characters, and Windows stops at 259)",
-            as.integer(seen[[2L]]) - 259L, seen[[2L]]),
+        if (length(seen) == 2L) sprintf(", by %s (a file would need a path of %s characters, and Windows stops at 259)",
+            workflowCharacters(as.integer(seen[[2L]]) - 259L), seen[[2L]]),
         ". Pressing the button again will not help: start the project in a shorter folder, for example directly under ",
         "Documents (or use shorter group names), and run the analysis there.")
 }
 
-#' Why outputs are still pending, when the project's folder is too long for the files the app writes: said in place of
-#' "retry", which cannot help there. NULL when the paths fit or no limit is found.
-#' @param paths The omic's project paths.
-#' @param omic The omic.
+#' The longest path of the last publication that failed because of path length, else empty: every publication attempt
+#' clears it (`clearWorkflowPathFailure`), and only a file check or a message that names the length sets it. Held for this
+#' R session.
 #' @noRd
-workflowPathPendingReason <- function(paths, omic) {
-    project <- workflowProjectFolder(paths)
-    if (is.null(project) || !omic %in% names(PATH_LONGEST_FIXED)) return(NULL)
-    limit <- workflowPathLimit()
-    if (!is.finite(limit)) return(NULL)
-    longest <- workflowPathNeed(nchar(project, type = "chars"), omic)$fixed
-    if (longest <= limit) return(NULL)
-    sprintf(paste("the output files could not all be written: the project folder's path is %d characters too long for",
-        "Windows. Start the project in a shorter folder, for example directly under Documents."), as.integer(longest - limit))
+workflowPathFailureSeen <- new.env(parent = emptyenv())
+
+#' @noRd
+clearWorkflowPathFailure <- function() workflowPathFailureSeen$longest <- NULL
+
+#' Why outputs are still pending, when the last attempt failed because a path was too long: said in place of "retry",
+#' which cannot help there. NULL for any other failure, which keeps the step's own advice.
+#' @param limit `workflowPathLimit()`.
+#' @noRd
+workflowPathPendingReason <- function(limit = workflowPathLimit()) {
+    longest <- workflowPathFailureSeen$longest
+    if (is.null(longest) || !is.finite(limit) || longest <= limit) return(NULL)
+    sprintf(paste("the output files could not all be written: the project folder's path is %s too long for",
+        "Windows. Start the project in a shorter folder, for example directly under Documents."),
+        workflowCharacters(longest - limit))
 }
 
 #' Forget that a tab's results are not on disk: after a restart, a session load or a run that saved.
@@ -262,8 +289,13 @@ watchWorkflowDesignPaths <- function(workflow_data, omic, paths) {
     shiny::observe({
         design <- workflow_data$design_matrix
         contrasts <- workflow_data$contrasts_tbl
-        problem <- if (is.data.frame(design) && !is.null(design$group)) shiny::isolate(workflowResultsPathProblem(paths,
-            omic, design$group, comparisons = contrasts$contrasts))
+        problem <- if (is.data.frame(design) && !is.null(design$group)) shiny::isolate({
+            assays <- if (omic %in% c("lipidomics", "metabolomics")) tryCatch({
+                tables <- getWorkflowOmicsBusTables(workflow_data, "data_tbl")
+                if (!is.data.frame(tables)) names(tables)
+            }, error = function(error) NULL)
+            workflowResultsPathProblem(paths, omic, design$group, comparisons = contrasts$contrasts, assays = assays)
+        })
         id <- paste0("path_too_long_", omic)
         if (!is.null(problem)) {
             shiny::showNotification(problem, id = id, type = "warning", duration = NULL)
