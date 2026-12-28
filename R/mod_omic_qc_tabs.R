@@ -1315,6 +1315,24 @@ omicQcNoFilterApplied <- function(manager, omic_type) {
     length(filters) > 0L && length(history) > 0L && !any(filters %in% history)
 }
 
+#' The counts of the table the tab now holds, for the finish's card: features, samples and assays, or NULL when they
+#' cannot be read.
+#' @noRd
+omicQcFinishCounts <- function(config, manager) {
+    binding <- config$binding$binding
+    qc <- config$qc
+    tryCatch({
+        read_shell <- qc$finalize_shell %||% function(binding, manager) {
+            readWorkflowOmicsShell(binding, manager, measures = "features")
+        }
+        shell <- validateWorkflowOmicsQcFinalize(read_shell(binding, manager), qc, binding)
+        total <- if (isTRUE(qc$finalize_per_assay)) omicQcFeatureTotal(shell, binding) else
+            sum(attr(shell, "assay_rows") %||% vapply(methods::slot(shell, binding$data_slot), nrow, integer(1)))
+        meta <- config$binding$read_metadata(manager)
+        list(total = total, samples = nrow(meta$design_matrix), assays = meta$assay_names)
+    }, error = function(e) NULL)
+}
+
 #' The finalise sub-tab inside its module session: the history, the data summary, Finalize QC and the figure.
 #' @noRd
 registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config,
@@ -1348,7 +1366,10 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
         if (done()) {
             steps <- omicQcPageSteps(config)
             steps <- steps$title[steps$state %in% applied & steps$component != "omic_qc_finalize"]
-            run <- finished()
+            # the counts of the finish only while it is the last step; after a later one, those of the table as it now is
+            last <- identical(applied[[length(applied)]], paste0(binding$prefix, "_qc_complete"))
+            run <- if (last) finished() else
+                omicQcFinishCounts(config, shiny::isolate(workflow_data$state_manager))
             headline <- if (is.null(run)) "Quality control finished" else paste0(sprintf(
                 "Quality control finished: %s %ss kept", format(run$total, big.mark = ","), binding$feature_noun),
                 if (length(run$samples)) sprintf(", %d samples", run$samples),
