@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX layout, independent audit: projects of 6fec0c6c opened in e69c8b7a and 987c27b6, synthetic app runs",
+  "label": "UX layout old projects: c5-p-direct",
+  "package_commit": "644a0cf1d261a28c2b6ed9189a6ecfeb02b139da",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "prot_dia_limpa",
+        "session-panel-direct"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/c5-p-direct"
+      },
+      "out": "ux-out/c5-p-direct",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
