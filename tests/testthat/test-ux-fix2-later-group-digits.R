@@ -31,7 +31,9 @@ test_that("proteomics: 11h against 1h gives the numbers the same data give under
       treat_lfc_cutoff = 0)))
     table <- result$contrasts_results_table
     if (!is.data.frame(table)) table <- table[[1L]]
-    table[order(table$uniprot_acc %||% rownames(table)), c("logFC", "P.Value")]
+    numbers <- grep("^(logFC|raw_pvalue|fdr_qvalue|fdr_value_bh_adjustment|P[.]Value|adj[.]P[.]Val)$", names(table), value = TRUE)
+    expect_true(all(c("logFC") %in% numbers) && length(numbers) > 1L)
+    table[order(table$uniprot_acc %||% rownames(table)), numbers]
   }
   digits <- run(c("1h", "11h", "21h"), "11h_vs_1h=group11h-group1h")
   letters_named <- run(c("a", "b", "c"), "b_vs_a=groupb-groupa")

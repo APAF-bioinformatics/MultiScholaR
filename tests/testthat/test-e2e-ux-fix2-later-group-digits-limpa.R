@@ -65,8 +65,8 @@
     read <- utils::read.delim(files[[1L]], check.names = FALSE)
     numbers <- grep("^(logFC|raw_pvalue|fdr_qvalue|fdr_value_bh_adjustment|P[.]Value|adj[.]P[.]Val)$", names(read), value = TRUE)
     id <- grep("^(uniprot_acc|Protein[.]Ids)$", names(read), value = TRUE)[[1L]]
-    table <<- read[order(read[[id]]), c(id, numbers)]
-    rownames(table) <<- NULL
+    table <- read[order(read[[id]]), c(id, numbers)]
+    rownames(table) <- NULL
     message("UXGD ", case_id, " | numbers: ", paste(numbers, collapse = ","), " | rows ", nrow(table))
     expect_true("logFC" %in% numbers)
   })
