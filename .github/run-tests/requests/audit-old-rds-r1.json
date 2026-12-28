@@ -1,0 +1,26 @@
+{
+ "requested_by": "audit of 1141f8a4: integration input after saved sessions of every omic, synthetic data",
+ "label": "audit-old-rds-r1",
+ "package_commit": "c3bfb29ea0b27531bd2e4ec56dc6b757fbc1f6c5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-old-rds.R",
+  "test-ux-g116b-integration-standards.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
