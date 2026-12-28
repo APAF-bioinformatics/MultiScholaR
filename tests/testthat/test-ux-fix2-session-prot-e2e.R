@@ -16,15 +16,18 @@ library(testthat)
     jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
 }
 
-.uxp_journey <- function(lane_id) {
+# `shipped`: the journey leaves the RUV choice as the app ships it (the others choose it).
+.uxp_journey <- function(lane_id, shipped = FALSE) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  case_id <- paste0("E2E-V1254-", lane_id)
+  case_id <- paste0("E2E-V1254-", lane_id, if (shipped) "-shipped")
   root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   paths <- e2e_proteomics_project_paths(root, case_id)
   base <- e2e_project_base_dir(root, case_id)
   limpa <- identical(lane_id, "prot_dia_limpa")
+  # DIA with limpa runs RUV (factors as covariates, all proteins as controls); the other routes run none.
+  ruv_design <- if (shipped) NULL else if (limpa) "groups_all_features" else "none"
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   da <- function(input) e2e_input_id("proteomics", "da", input)
   start <- function(reopen = FALSE) {
@@ -38,7 +41,7 @@ library(testthat)
   }
   normalise_again <- function(driver) {
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
-    if (!limpa) e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 240000L)
+    e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = 240000L)
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Normalization", timeout = 240000L)
     e2e_click_testid(driver, "prot-norm-run", timeout = 240000L)
     e2e_wait_for_idle(driver, timeout = 240000L)
@@ -70,12 +73,12 @@ library(testthat)
     if (limpa) {
       e2e_run_prot_dia_limpa_qc(first, timeout = 180000L)
       e2e_wait_for_r6_state(first, "proteomics", "peptide_count_filtered", timeout = 60000L)
-      e2e_run_prot_dia_limpa_normalization_export(first, timeout = 900000L)
+      e2e_run_prot_dia_limpa_normalization_export(first, timeout = 900000L, ruv_design = ruv_design)
     } else {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(first, timeout = 180000L) else
         e2e_run_prot_protein_qc(first, timeout = 120000L)
       e2e_wait_for_step_status(first, "proteomics", "quality_control", "complete", timeout = 180000L)
-      e2e_run_prot_normalization_export(first, timeout = 900000L)
+      e2e_run_prot_normalization_export(first, timeout = 900000L, ruv_design = ruv_design)
     }
     e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
     e2e_run_prot_da(first, timeout = 240000L)
@@ -143,7 +146,8 @@ library(testthat)
     # its own newest session: no question about files, nothing moved. DIA with limpa asks: its three RUV tables are not
     # in the session file. Nothing is said to come from a later analysis.
     ruv_tables <- file.path(paths$results_dir, "protein_qc",
-      c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv", "ruv_covariates_optimization.tsv"))
+      # A declared rule gives the number of factors, so there is no search table (ruv_covariates_optimization.tsv).
+      c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv"))
     if (limpa) {
       expect_true(all(file.exists(ruv_tables)))
       expect_match(question, "not part of the data saved .*Load it\\?")
@@ -234,3 +238,9 @@ test_that("E2E-V1254 DIA: a project reopens its own session", { .uxp_journey("pr
 test_that("E2E-V1254 DIA with limpa: a project reopens its own session", { .uxp_journey("prot_dia_limpa") })
 test_that("E2E-V1254 TMT: a project reopens its own session", { .uxp_journey("prot_tmt") })
 test_that("E2E-V1254 LFQ: a project reopens its own session", { .uxp_journey("prot_lfq") })
+for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) local({
+  lane <- lane_id
+  test_that(paste("E2E-V1254", lane, "with the shipped RUV choice: a project reopens its own session"), {
+    .uxp_journey(lane, shipped = TRUE)
+  })
+})

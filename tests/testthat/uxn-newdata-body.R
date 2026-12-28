@@ -28,11 +28,13 @@
     sub("^.*-", "", ids))
 }
 
-# Choose options other than the defaults, by hand, before a run.
+# Choose options other than the defaults, by hand, before a run. TRUE when the RUV design is one of them, so that the
+# run keeps it.
 .uxn_choose <- function(driver, omic, choices) {
   for (step in names(choices)) for (id in names(choices[[step]])) {
     e2e_set_input_and_idle(driver, e2e_input_id(omic, step, id), choices[[step]][[id]], timeout = 240000L)
   }
+  invisible(!is.null(choices$norm$ruv_design))
 }
 
 # A copy of the lane's import file, under its own name, with the KO samples of every other feature multiplied by four.
@@ -148,7 +150,8 @@
   e2e_wait_for_idle(driver, timeout = 600000L)
 }
 
-.uxn_prot <- function(lane_id, batch = FALSE) {
+# `shipped`: the journey leaves the RUV choice as the app ships it (the others choose it).
+.uxn_prot <- function(lane_id, batch = FALSE, shipped = FALSE) {
   lane <- read_e2e_manifest()[[lane_id]]
   limpa <- identical(lane_id, "prot_dia_limpa")
   omic <- "proteomics"
@@ -185,14 +188,15 @@
       if (limpa) {
         e2e_run_prot_dia_limpa_qc(driver, timeout = 240000L)
         e2e_wait_for_r6_state(driver, omic, "peptide_count_filtered", timeout = 60000L)
-        ready(driver)
-        e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
+        chosen <- isTRUE(ready(driver))
+        e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L,
+          ruv_design = if (shipped || chosen) NULL else "groups_all_features")
       } else {
         if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 240000L) else
           e2e_run_prot_protein_qc(driver, timeout = 240000L)
         e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 240000L)
-        ready(driver)
-        e2e_run_prot_normalization_export(driver, timeout = 900000L)
+        chosen <- isTRUE(ready(driver))
+        e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = if (shipped || chosen) NULL else "none")
       }
       e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 900000L)
       e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
@@ -236,8 +240,9 @@
       if (design_only) return(invisible(NULL))
       (if (lipid) e2e_run_lipid_qc_finalize else e2e_run_metab_qc_finalize)(driver, timeout = 180000L)
       e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
-      ready(driver)
-      (if (lipid) e2e_run_lipid_normalization_export else e2e_run_metab_normalization_export)(driver, timeout = 600000L)
+      chosen <- isTRUE(ready(driver))
+      (if (lipid) e2e_run_lipid_normalization_export else e2e_run_metab_normalization_export)(driver, timeout = 600000L,
+        ruv_design = if (chosen) NULL else "none")
       e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
       e2e_click_da_run(driver, omic, timeout = 240000L)
       e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 600000L)
@@ -282,6 +287,7 @@
       e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = timeout)
       ready(driver)
       e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+      e2e_choose_ruv_design(driver, omic, "groups_all_features", timeout = timeout)
       e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
       e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = timeout)
       e2e_click_testid(driver, "trx-norm-export-session", timeout = timeout)

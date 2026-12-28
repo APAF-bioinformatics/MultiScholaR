@@ -145,6 +145,8 @@ ux2Analyse <- function(case_id, table, empty_batch, env = parent.frame()) {
     paste(driver$get_value(input = e2e_input_id("proteomics", "norm", "ruv_design")), collapse = ","))
   ux2Say("%s ruv default note: %s", case_id, paste(driver$get_js(sprintf("(document.getElementById('%s') || {}).textContent || ''",
     e2e_input_id("proteomics", "norm", "ruv_default_note"))), collapse = " "))
+  # The page's own default, stated: the plex batch in the model where the design holds one, else no removal.
+  e2e_choose_ruv_design(driver, "proteomics", if (empty_batch) "none" else "batch_in_model", timeout = 120000L)
   e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
   e2e_wait_for_idle(driver, timeout = 240000L)
   e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering",

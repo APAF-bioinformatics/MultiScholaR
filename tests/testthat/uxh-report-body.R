@@ -137,7 +137,9 @@ plr_journey <- function(lane_id) {
       judge(paste(what, part), same)
     }
     # The proteins retained after RUV-III, as the report's sentence states them (the limpa route has its own words).
-    retained <- function(x) unlist(regmatches(x$lines, gregexpr("missing value cleanup, [0-9,]+ proteins? remained", x$lines)))
+    # (With the factors in the model the sentence says "missing values were cleaned up".)
+    retained <- function(x) unlist(regmatches(x$lines,
+      gregexpr("(missing value cleanup|missing values were cleaned up), [0-9,]+ proteins? remained", x$lines)))
     cat("\nCOMPARED |", what, "| retained after RUV | without a load:", retained(without), "| after the load:", retained(run), "\n")
     judge(paste(what, "retained-after-RUV sentence"), identical(retained(run), retained(without)) &&
       (limpa || length(retained(without)) > 0L))
@@ -175,11 +177,9 @@ plr_journey <- function(lane_id) {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
         e2e_run_prot_protein_qc(driver, timeout = 120000L)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-      # The shared helper switches RUV off; here the page's own default stays, so that the run has RUV.
-      export <- e2e_run_prot_normalization_export
-      environment(export) <- list2env(list(e2e_set_input_and_idle = function(driver, id, value, ...)
-        if (!grepl("ruv_mode$", id)) e2e_set_input_and_idle(driver, id, value, ...)), parent = environment(export))
-      export(driver, timeout = 900000L)
+      # With RUV. The approach of earlier versions is no longer offered on the page; this is the recommended one, with
+      # one factor typed, because on this small lane the estimate finds none.
+      e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "groups_all_features", ruv_k = 1)
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
     without <<- finish(driver, "a")

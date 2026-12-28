@@ -33,7 +33,7 @@ test_that("UXN MaxQuant LFQ: a design saved without comparisons is said on the p
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
-    e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
+    e2e_choose_ruv_design(driver, "proteomics", "none", timeout = 120000L)
     e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
     e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 240000L)
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
