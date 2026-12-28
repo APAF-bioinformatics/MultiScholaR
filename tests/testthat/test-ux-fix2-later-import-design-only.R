@@ -18,8 +18,9 @@ uxdoImport <- function(design_of) {
     paths$source_dir <- tempfile("uxdo-source-")
     dir.create(paths$source_dir)
     workflow <- module_ci_metab_design_workflow(payload)
-    result <- runOmicsDesignOnlyImport(workflow, paths, folder, NULL, omicGuiConfig("metabolomics"),
-        shiny::MockShinySession$new())
+    session <- shiny::MockShinySession$new()
+    result <- shiny::withReactiveDomain(session,
+        runOmicsDesignOnlyImport(workflow, paths, folder, NULL, omicGuiConfig("metabolomics"), session))
     list(result = result, workflow = workflow, samples = payload$design_matrix$Run)
 }
 

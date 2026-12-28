@@ -38,11 +38,12 @@ library(testthat)
     end <- Sys.time() + 180
     repeat {
       said <- gsub("[[:space:]]+", " ", paste(unlist(driver$get_js("window.__seen")), collapse = " | "))
-      if (grepl("Design imported successfully|Invalid|column", said) || Sys.time() > end) break
+      if (grepl("Design saved|cannot be used|Invalid", said) || Sys.time() > end) break
       Sys.sleep(0.25)
     }
     cat("\nUXD", omic, "said:", said, "\n")
-    expect_match(said, "Design imported successfully", fixed = TRUE)
+    expect_match(said, "Design saved", fixed = TRUE)
+    expect_no_match(said, "cannot be used", fixed = TRUE)
   })
 }
 
