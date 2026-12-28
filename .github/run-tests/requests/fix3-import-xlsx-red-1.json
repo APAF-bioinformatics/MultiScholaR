@@ -1,0 +1,27 @@
+{
+  "requested_by": "P-3 (approved no. 13): lipid, metabolite and RNA import read .xlsx; synthetic data",
+  "label": "P-3 import: the new tests on the base without the repair (expected to fail)",
+  "package_commit": "1861fe24cbb695056030659015fe76f972c39d74",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-import-xlsx.R",
+    "test-e2e-ux-fix3-import-xlsx.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
