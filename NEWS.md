@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Enrichment and co-regulation: the interactive figures have a name for screen readers, which says that the values are in the table below.
 * Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
 * Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
 * Integration, Record: new buttons "Download the report" and "Copy the methods text".
