@@ -592,7 +592,27 @@ e2e_upload_file <- function(
   names(args) <- input_id
   args$wait_ <- wait
   args$timeout_ <- timeout
+  # The driver waits for any two output messages, not for this file. This input's own progress bar says when the upload
+  # is over: complete, or an error (a refused file goes on, as before). An earlier file's text is cleared first.
+  bar <- sprintf("var p=document.getElementById(%s), b=p && p.querySelector('.progress-bar');",
+    jsonlite::toJSON(paste0(input_id, "_progress"), auto_unbox = TRUE))
+  on_bar <- function(code) paste0("(function(){", bar, code, "})()")
+  has_bar <- isTRUE(wait) && isTRUE(e2e_call_driver_method(driver, "get_js", required = FALSE, script = on_bar(paste0(
+    "if (!b) return false; b.textContent=''; b.style.width='0%'; b.classList.remove('progress-bar-danger');",
+    " b.dataset.e2eUpload='1'; return true;"))))
   do.call(driver$upload_file, args)
+  if (has_bar) {
+    limit <- max(timeout, 120000L)
+    # A bar drawn anew since then has no mark: nothing more can be told from it.
+    tryCatch(e2e_wait_for_js(driver, script = on_bar(paste0("return !b || !b.dataset.e2eUpload ||",
+      " b.textContent==='Upload complete' || b.classList.contains('progress-bar-danger');")), timeout = limit),
+      error = function(e) {
+        shown <- tryCatch(e2e_call_driver_method(driver, "get_js", script = on_bar("return b ? b.style.width : 'no bar';")),
+          error = function(e) "unknown")
+        stop(sprintf("Timed out after %.0f s: the upload of '%s' to %s has not ended; it stands at %s.\n%s", limit / 1000,
+          basename(path), input_id, paste(as.character(shown), collapse = " "), e2e_app_state(driver)), call. = FALSE)
+      })
+  }
   invisible(driver)
 }
 
@@ -2214,9 +2234,10 @@ e2e_wait_for_step_status <- function(
   ))
 }
 
-# What the app itself shows and has logged when a step did not finish: the import button, the import tab's own message,
-# open windows, the end of the app's log, and the runner's memory, disk and R and browser processes.
-e2e_app_state <- function(driver, log_lines = 40L) {
+# What the app itself shows and has logged when a step did not finish: the import button, each chosen file and how far
+# its upload is, the import tab's own message, open windows, the runner's memory, disk and R and browser processes, and
+# the end of the app's log. The log is last and kept short: an error text is cut after 8190 bytes.
+e2e_app_state <- function(driver, log_lines = 20L) {
   read <- function(expr) tryCatch(paste(as.character(expr), collapse = "\n"), error = function(e) conditionMessage(e))
   page <- read(e2e_call_driver_method(driver, "get_js", required = FALSE, script = paste0(
     "(function(){var all=s=>Array.from(document.querySelectorAll(s));",
@@ -2224,15 +2245,26 @@ e2e_app_state <- function(driver, log_lines = 40L) {
     "return JSON.stringify({connected: !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()),",
     " busy: document.documentElement.classList.contains('shiny-busy'),",
     " buttons: all('[data-testid$=\"-import-process\"]').map(b=>({disabled: !!b.disabled,",
-    "  bound: b.classList.contains('shiny-bound-input'), pressed: window.jQuery ? jQuery(b).data('val') : null})),",
+    "  bound: b.classList.contains('shiny-bound-input'), pressed: window.jQuery ? jQuery(b).data('val') || 0 : null})),",
+    " files: all('input[type=file]').map(i=>{var p=document.getElementById(i.id+'_progress'), g=i.closest('.input-group');",
+    "  var bar=p && p.querySelector('.progress-bar'), name=g && g.querySelector('input[type=text]');",
+    "  return {input: i.id, file: name ? name.value : '', upload: bar ? (bar.textContent+' '+bar.style.width).trim() : ''};})",
+    "  .filter(f=>f.file || f.upload),",
     " import_status: all('[id$=\"-import_status\"]').map(text).filter(t=>t),",
     " windows: all('.modal.in, .modal.show').map(text)});})()")))
-  logs <- read(utils::tail(utils::capture.output(print(e2e_call_driver_method(driver, "get_logs", required = FALSE))),
-    log_lines))
+  logs <- tryCatch(e2e_call_driver_method(driver, "get_logs", required = FALSE),
+    error = function(e) list(location = "shiny", level = "stderr", message = conditionMessage(e)))
+  # The driver gives all of the app's stderr (its messages, warnings and errors) before all of its stdout, without times.
+  log_end <- function(stream, n) read({
+    lines <- as.character(logs$message[logs$location == "shiny" & logs$level == stream])
+    substr(utils::tail(lines[nzchar(trimws(lines))], n), 1L, 200L)
+  })
   shell <- function(command) read(suppressWarnings(system(command, intern = TRUE)))
-  paste(c("App state:", page, "App log (end):", logs, "Memory (MiB):", shell("free -m"),
-    "Disk:", shell("df -h /tmp"), "R and browser processes (KiB):",
-    shell("ps -eo pid,rss,etime,comm --sort=-rss | grep -E 'RSS|R$|Rscript|hrom' | head -12")), collapse = "\n")
+  paste(c("App state:", page, "Memory (MiB):", shell("free -m"), "Disk:", shell("df -h /tmp"),
+    "R and browser processes (KiB):",
+    shell("ps -eo pid,rss,etime,comm --sort=-rss | grep -E 'RSS|R$|Rscript|hrom' | head -8"),
+    "App log, printed lines (end):", log_end("stdout", 5L),
+    "App log, messages, warnings and errors (end):", log_end("stderr", log_lines)), collapse = "\n")
 }
 
 e2e_collect_console_errors <- function(driver, allow = character()) {
