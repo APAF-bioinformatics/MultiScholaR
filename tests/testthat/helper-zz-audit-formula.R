@@ -1,5 +1,5 @@
 # Audit probe: the order of run, Design save and session export, then a load in a new window. Prints "AUJ ..." lines.
-aujF <- c(f1 = "~ -1 + group", f2 = "~ group + 0")
+aujF <- c(f0 = "~ 0 + group", f1 = "~ -1 + group", f2 = "~ group + 0")
 aujJourney <- function(omic, name, steps, expected) {
   skip_if_no_e2e_browser()
   here <- new.env(parent = globalenv())
@@ -50,10 +50,10 @@ aujJourney <- function(omic, name, steps, expected) {
       }
       e2e_wait_for_step_status(d, omic, da_step, "complete", timeout = 300000L)
       Sys.sleep(5); e2e_wait_for_idle(d, timeout = 600000L)
-    } else if (step %in% c("save1", "save2")) {
+    } else if (step %in% c("save0", "save1", "save2")) {
       tab(d, "design")
       e2e_set_input_and_idle(d, input("design", "builder-main_tabs"), "Formula", timeout = 90000L)
-      e2e_set_input_and_idle(d, input("design", "builder-formula_string"), aujF[[if (step == "save1") "f1" else "f2"]], timeout = 90000L)
+      e2e_set_input_and_idle(d, input("design", "builder-formula_string"), aujF[[sub("save", "f", step)]], timeout = 90000L)
       e2e_click_input_id(d, input("design", "builder-save_results"), timeout = 180000L)
       Sys.sleep(3)
       e2e_click_optional_input_id(d, input("design", "confirm_design_resave"), timeout = 120000L)
