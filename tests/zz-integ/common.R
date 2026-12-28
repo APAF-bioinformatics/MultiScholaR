@@ -12,7 +12,7 @@ if (st == 0L) Sys.setenv(RETICULATE_PYTHON = file.path(venv, "bin", "python")); 
 ns <- function(id) paste0("integration_workflow-", id); id_ <- function(tab, x) ns(paste0(tab, "-", x))
 root <- file.path(tempdir(), "ZI"); dir.create(root); root <- normalizePath(root); label <- "zi_project"; base <- file.path(root, label)
 seed_project <- function() for (omic in c("lipidomics", "metabolomics", "proteomics", "transcriptomics")) { t <- file.path(base, "integration", omic); dir.create(t, recursive = TRUE, showWarnings = FALSE); file.copy(list.files(file.path("tests/testdata/integration/corpus", omic), full.names = TRUE), t) }
-d <- NULL; app <- NULL
+d <- NULL; app <- NULL; log <- NULL
 start <- function(mode = "managed") { port <- httpuv::randomPort(); r <- tempfile("vapp-"); dir.create(r)
   body <- if (mode == "managed") sprintf("options(multischolar.workflow_launcher = 'process'); MultiScholaR:::launchWorkflowApplication('%s', mode = 'gui', port = %d)", r, port) else sprintf("shiny::runApp(MultiScholaR::run_app(test_mode = TRUE), host = '127.0.0.1', port = %d, launch.browser = FALSE)", port)
   expr <- sprintf(".libPaths(c(%s)); options(warn = 1, shiny.testmode = TRUE, multischolar.test_mode = TRUE); suppressMessages(library(MultiScholaR)); %s", paste(sprintf("'%s'", .libPaths()), collapse = ", "), body)
