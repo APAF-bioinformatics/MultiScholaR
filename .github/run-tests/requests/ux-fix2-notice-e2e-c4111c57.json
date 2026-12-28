@@ -1,0 +1,35 @@
+{
+  "requested_by": "a4442208 notice journeys",
+  "label": "ux-fix2-notice-e2e-c4111c57",
+  "package_commit": "c4111c576464d0fd8257851ddde714a60cc5cfa0",
+  "base_commit": "79b55c811df5a8989e4731cf357067457b3c76bf",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-failed-import-options.R",
+    "test-e2e-ux-fix2-later-import-my-choice.R",
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-newdata-limpa.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R",
+    "test-e2e-ux-fix2-session-newdata-tmt-batch.R",
+    "test-e2e-ux-fix2-session-newdata-tmt.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
