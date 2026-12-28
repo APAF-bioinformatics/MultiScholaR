@@ -35,6 +35,7 @@ worker_free_expect <- function(driver, omic) {
 }
 
 test_that("proteomics with the worker: the buttons are free after the steps and the differential analysis", {
+  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
   skip_if_no_e2e_browser()
   lane_id <- "prot_dia"
   lane <- read_e2e_manifest()[[lane_id]]
@@ -67,6 +68,7 @@ test_that("proteomics with the worker: the buttons are free after the steps and 
 })
 
 test_that("lipidomics with the worker: the buttons are free after the differential analysis", {
+  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["lipid_canonical"]]
   case_id <- "UXW-lipid"
@@ -98,6 +100,7 @@ test_that("lipidomics with the worker: the buttons are free after the differenti
 # The step's figure is on a tab that is no longer open when the worker finishes: it is still confirmed. Without the
 # awaited outputs drawn while hidden, the browser never confirms and every button is held until the wait runs out.
 test_that("proteomics with the worker: a step confirmed although another tab is opened before it finishes", {
+  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["prot_dia"]]
   case_id <- "UXW-away"
