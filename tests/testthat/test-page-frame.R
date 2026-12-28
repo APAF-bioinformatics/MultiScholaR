@@ -84,7 +84,8 @@ test_that("import and design say the design table's sentences in every omic and 
         save <- function(state, ...) pfNext(omic, route, "design_matrix", state, ..., button = "Save Design")
         expect_identical(line("setup_import", "not_ready"),
             sprintf("Next: choose your %s, then press Import data.", files))
-        expect_identical(line("setup_import", "ready"),
+        expect_identical(line("setup_import", "ready"), if (omic == "proteomics")
+            "Next: check the format, then press Import data." else
             "Next: check the format and the columns, then press Import data.")
         expect_identical(line("setup_import", "done"), "Next: open Design and give every sample a group.")
         expect_identical(line("setup_import", "refused", file = "report.tsv"),
