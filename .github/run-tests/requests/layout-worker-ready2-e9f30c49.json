@@ -1,0 +1,42 @@
+{
+ "requested_by": "ux layout, worker journeys, screenshot names fixed; synthetic data",
+ "label": "layout-worker-ready2-e9f30c49",
+ "package_commit": "e9f30c49751520e6977e4a8cd036568bd71d26fe",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [],
+   "env": {},
+   "out": "ux-worker-shots",
+   "timeout_minutes": 120
+  },
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [
+    "without"
+   ],
+   "env": {},
+   "out": "ux-worker-shots",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
