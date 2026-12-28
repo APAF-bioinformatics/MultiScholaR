@@ -1,0 +1,27 @@
+{
+  "requested_by": "later-import: head",
+  "label": "uxli-e2e2-head",
+  "package_commit": "eedc16cc41e596edcfcabc6d65a733b135754039",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "tests/testthat/test-e2e-ux-fix2-later-import-press.R",
+    "tests/testthat/test-e2e-ux-fix2-later-import-folder.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
