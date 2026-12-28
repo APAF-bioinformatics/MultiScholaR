@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-6: 15 imports in a row, new layout and tester version",
+  "package_commit": "be60e6ff73f7ffc5918205d2f25749484373a715",
+  "base_commit": "7034e58fd43830f3a105d7e550c665d1e8223ab9",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
