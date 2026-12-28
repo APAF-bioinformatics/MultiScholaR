@@ -563,3 +563,25 @@ test_that("Save Design counts the imported assay names", {
         expect_match(seen$text, "too long for Windows", fixed = TRUE)
     })
 })
+
+# Installed app (run 52271157498): Save Workflow Arguments retries the pending publication, and its first message was the
+# worker's raw account, followed by advice to press the waiting step's button again.
+test_that("a retried publication that fails for the path says so in plain words and advises no other press", {
+    raw <- rlang::error_cnd(c("workflow_figure_unwritten", "saved_entity_outputs_pending"), message = paste(
+        "cannot stage the worker's files: the longest of these paths is 268 characters: the project folder's path is too",
+        "long for Windows with long paths disabled. Move the project or enable Windows long paths. missing or empty:",
+        "'de_negmode_metabolites_groupKO-groupWT_long_annot.tsv'"))
+    error <- workflowRetryFailureError(raw)
+    expect_match(conditionMessage(error), "by 9 characters", fixed = TRUE)
+    expect_match(conditionMessage(error), "will not help", fixed = TRUE)
+    expect_no_match(conditionMessage(error), "cannot stage", fixed = TRUE)
+    expect_s3_class(error, "workflow_figure_unwritten")
+    saved <- workflowSummarySaveFailureText(error)
+    expect_match(saved, "by 9 characters", fixed = TRUE)
+    expect_match(saved, "de_negmode_metabolites_groupKO-groupWT_long_annot.tsv", fixed = TRUE)
+    other <- simpleError("the disk is full")
+    expect_identical(workflowRetryFailureError(other), other)
+    expect_no_match(workflowDroppedText(unwritable = TRUE), "Press its button again", fixed = TRUE)
+    expect_match(workflowDroppedText(unwritable = TRUE), "too long for Windows", fixed = TRUE)
+    expect_match(workflowDroppedText(), "Press its button again", fixed = TRUE)
+})
