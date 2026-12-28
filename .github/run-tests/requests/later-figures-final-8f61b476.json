@@ -1,0 +1,20 @@
+{
+  "requested_by": "later-figures agent: final check of two title repairs",
+  "label": "later-figures-final-8f61b476",
+  "package_commit": "8f61b476a28e84e463f3b802cc74ae92b195cce7",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-figures-titles.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
