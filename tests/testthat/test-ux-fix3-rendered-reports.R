@@ -730,8 +730,6 @@ test_that("with factors in the model the RUV sentence gives the number tested, n
         expect_match(text, "389 proteins remained for differential abundance analysis. Their uncorrected values were tested",
             fixed = TRUE, info = kind)
         expect_no_match(text, "321 proteins remained", info = kind)
-        # the number tested is not known: no count is given
-        expect_no_match(ux3_design_run(kind, 2L, count = TRUE), "remained for differential abundance analysis", info = kind)
     }
 })
 
@@ -779,10 +777,14 @@ test_that("a batch design prints the batch that was fitted, and the batch alone 
 
 test_that("the protein count after RUV does not call factors in the model a batch correction", {
     for (kind in c("dia", "lfq", "tmt")) {
-        in_model <- ux3_design_run(kind, 2L, count = TRUE)
+        in_model <- ux3_design_run(kind, 2L, count = TRUE, tested = 321L)
         expect_match(in_model, "321 proteins remained", fixed = TRUE, info = kind)
         expect_match(in_model, "Their uncorrected values were tested, with the factors in the model.", fixed = TRUE, info = kind)
         expect_no_match(in_model, "Following RUV-III batch correction", info = kind)
+        # the number tested is not known: no count, and the sentence on what was tested stays
+        unknown <- ux3_design_run(kind, 2L, count = TRUE)
+        expect_match(unknown, "The uncorrected values were tested, with the factors in the model.", fixed = TRUE, info = kind)
+        expect_no_match(unknown, "proteins remained for differential abundance analysis", info = kind)
     }
 })
 

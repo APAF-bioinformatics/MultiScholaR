@@ -470,13 +470,15 @@ studyParameterTableRuvResult <- function(manager) {
 #' The number of proteins the differential analysis tests. After an analysis of the current table: its own record
 #' (`tested_proteins`, else the rows of its result tables). Before one: the matrix that would be tested
 #' (`studyParameterTestedProteins`). NULL while there is no such table (not normalised, or the correlation filter neither
-#' applied nor skipped) and for a session without a reference-state owner.
+#' applied nor skipped), for another omic and for a session without a reference-state owner.
 #' @param manager The session owner, or NULL.
 #' @param record The analysis record, or NULL.
 #' @return The count, or NULL.
 #' @noRd
 studyParameterAnalysedProteins <- function(manager, record) {
-    if (!usesDIAReferenceStates(manager)) return(NULL)
+    # A proteomics count: the other omics' files state none (as `assertProtSummaryHeadFinal` tells them apart).
+    if (!usesDIAReferenceStates(manager) ||
+        isTRUE(toupper(manager$workflow_type) %in% toupper(omicsWorkflowTypes()))) return(NULL)
     tryCatch(withDIAStateScope(manager, function() {
         if (identical(workflowDaResultStatus(manager), "current")) {
             analysis <- record$analyses$differential_abundance
