@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux layout, Quality control of lipids/metabolites/RNA; synthetic data",
+ "label": "ux-layout-qcomics-screens-5",
+ "package_commit": "aaa35d4a97096e243375bb23f18ee10b10f1db86",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-qc-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
