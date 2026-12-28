@@ -12,7 +12,7 @@ auditLane <- function(lane_id, run) {
   guiEntryRunLane(lane_id)
 }
 auditClean <- function(value) {
-  value <- value[["html"]] %||% value
+  if (is.list(value) && !is.null(value$html)) value <- value$html
   gsub("\\s+", " ", gsub("<[^>]+>", " ", paste(unlist(lapply(value, as.character)), collapse = " ")))
 }
 auditOut <- NULL
@@ -156,4 +156,30 @@ if (only %in% c("", "4")) auditRun("DIA: the sample filter, then the intensity f
   say("sample card before: ", t$out("peptide_qc-sample_filter", "card_head"))
   t$press("peptide_qc-intensity_filter", min_reps_per_group = 3, min_groups = 2, intensity_cutoff_percentile = 5)
   t$check("sample filter, then intensity filter")
+})
+if (only %in% c("", "5")) auditRun("TMT: a step left out, after the normalisation", "prot_tmt", "TMT", function(t, api) {
+  t$press("protein_qc-cleanup")
+  t$press("protein_qc-replicate_filter")
+  full <- guiEntryProtSteps(guiEntryLane("prot_tmt"))
+  norm <- full[[match("norm", vapply(full, `[[`, "", "id"))]]
+  api$set(stats::setNames(list("normalization"), api$tabs)); norm$run(api)
+  api$session$flushReact()
+  say("history: ", paste(t$history(), collapse = " > "))
+  for (k in c("intensity_filter", "duplicate_removal")) say("before the press: ", t$out(paste0("protein_qc-", k), "bar_status"), "| why off: ", t$out("protein_qc-intensity_filter", "apply_protein_intensity_filter_why"))
+  t$press("protein_qc-intensity_filter")
+  say("after the press: ", t$out("protein_qc-intensity_filter", "bar_status"))
+})
+if (only %in% c("", "6")) auditRun("DIA: peptide steps left out, after the protein rollup", "prot_dia", "DIA", function(t, api) {
+  t$press("peptide_qc-qvalue_filter")
+  t$press("peptide_qc-rollup")
+  t$press("peptide_qc-imputation", skip_imputation = TRUE)
+  t$press("protein_qc-rollup")
+  say("history: ", paste(t$history(), collapse = " > "))
+  for (k in list(c("protein_peptide_filter", "apply_protein_peptide_filter"), c("intensity_filter", "apply_intensity_filter"), c("sample_filter", "apply_sample_filter"), c("replicate_filter", "apply_replicate_filter"))) {
+    key <- paste0("peptide_qc-", k[[1L]])
+    t$open(key)
+    say(k[[1L]], " before the press: ", t$out(key, "bar_status"), "| why off: ", t$out(key, paste0(k[[2L]], "_why")))
+    t$press(key)
+    say(k[[1L]], " after the press: ", t$out(key, "bar_status"), " | history: ", utils::tail(t$history(), 1))
+  }
 })
