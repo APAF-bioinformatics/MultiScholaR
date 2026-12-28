@@ -1,0 +1,51 @@
+{
+ "requested_by": "UX later-da lane: latda-r2-3094e03b",
+ "label": "latda-r2-3094e03b",
+ "package_commit": "3094e03b598a559e09acdf264395fc5978bce926",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-da-comparisons.R",
+  "test-ux-fix2-later-da-export-line.R",
+  "test-ux-fix2-later-da-heatmap.R",
+  "test-ux-fix2-later-da-refusals.R",
+  "test-ux-fix2-later-da-save-all.R",
+  "test-ux-fix2-later-da-wording.R",
+  "test-e2e-ux-export-buttons.R",
+  "test-e2e-ux-fix2-later-da-comparisons.R",
+  "test-kit220-da-threshold-consumers.R",
+  "test-general-heatmap-support-direct-shared.R",
+  "test-module-ci-prot-da.R",
+  "test-prot-da-render-direct-shared.R",
+  "test-omic-da-module.R",
+  "test-omic-norm-module.R",
+  "test-omics-norm-state-guards.R",
+  "test-workflow-native-session.R",
+  "test-workflow-omics-sessions.R",
+  "test-workflow-checkpoint-harness.R",
+  "test-ux-fix-trx-session.R",
+  "test-ux-fix2-rna-session.R",
+  "test-ux-fix2-session-audit.R",
+  "test-ux-fix2-session-nocontrasts.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-kit206-prot-norm-export-guard.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
