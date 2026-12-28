@@ -47,7 +47,7 @@ for (case in list(c("lipidomics", "lipid", "module_ci_lipid_qc_object"), c("meta
       # A wait that times out is told with what the app printed.
       withr::defer(if (!done) print(app$get_logs()), priority = "first")
       done <- FALSE
-      message_shown <- "document.body.innerText.indexOf(\"complete the 'Design Matrix' step first\") !== -1"
+      message_shown <- "document.body.innerText.indexOf(\"complete the 'Design' step first\") !== -1"
       app$wait_for_js(message_shown, timeout = 60000L)
       expect_identical(app$get_js("document.querySelectorAll('[id$=dynamic_qc_tabs] a[data-toggle=tab], [id$=dynamic_qc_tabs] a[data-bs-toggle=tab]').length"), 0L)
       app$run_js("document.getElementById('design').click(); true")

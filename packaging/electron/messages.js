@@ -20,8 +20,8 @@ function startFailure(kind, detail, files) {
 
 // What is true after a stop, in the words of the page's own banner (disconnectNoticeText).
 const STOPPED = 'Result files already written are in your project folder, but the open analysis cannot be continued: '
-  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it with "Load Filtered '
-  + 'Session" on the Differential Expression tab (Differential Analysis for lipids and metabolites). If you saved a DIA '
+  + 'MultiScholaR starts empty. If you exported a session on the Normalisation tab, you can load it with "Load Filtered '
+  + 'Session" on the Differential expression tab (Differential abundance for lipids and metabolites). If you saved a DIA '
   + 'peptide checkpoint, you can open it on the Proteomics page with "Open peptide checkpoint".';
 
 // G6-03: R ends after the first page.
