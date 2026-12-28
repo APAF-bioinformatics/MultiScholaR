@@ -124,6 +124,14 @@
       e2e_click_testid(driver, "trx-norm-run", timeout = 300000L)
       e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 300000L)
       e2e_click_testid(driver, "trx-norm-export-session", timeout = 300000L)
+    }, again = function(app) {
+      driver <- app$driver
+      helpers$.e2e_trx_qc(driver, 300000L)
+      e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 300000L)
+      app$tab("norm")
+      e2e_click_testid(driver, "trx-norm-run", timeout = 300000L)
+      e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 300000L)
+      e2e_click_testid(driver, "trx-norm-export-session", timeout = 300000L)
     }))
   }
   lane_id <- c(proteomics = "prot_lfq", lipidomics = "lipid_canonical", metabolomics = "metab_gc")[[omic]]
@@ -138,8 +146,23 @@
     e2e_answer_start_again(app$driver)
     e2e_wait_for_step_status(app$driver, omic, "setup_import", "complete", timeout = 180000L)
   }
+  again <- function(app) {
+    driver <- app$driver
+    switch(omic,
+      lipidomics = {
+        e2e_run_lipid_qc_finalize(driver, timeout = 180000L)
+        e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
+        e2e_run_lipid_normalization_export(driver, timeout = 600000L)
+      },
+      metabolomics = {
+        e2e_run_metab_qc_finalize(driver, timeout = 180000L)
+        e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
+        e2e_run_metab_normalization_export(driver, timeout = 600000L)
+      })
+    e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 900000L)
+  }
   list(pair = strsplit(lane$expected_contrasts[[1]], "_vs_", fixed = TRUE)[[1]], seed = e2e_lane_seed_path(lane),
-    import = import, analyse = function(app) {
+    again = again, import = import, analyse = function(app) {
       driver <- app$driver
       if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(app$root,
         basename(dirname(dirname(app$source_dir)))))
@@ -416,5 +439,134 @@
     said <- app$save()
     cat("\n----", omic, "Save after the .rds load and the same table says:", said, "\n")
     expect_false(grepl("absent from", said, fixed = TRUE), info = said)
+  })
+}
+
+# Every message the page shows from now on, also one that closes by itself.
+.uxe_watch <- function(app) app$driver$get_js(paste0("window.__seen=[]; if (!window.__watch) { ",
+  "window.__watch=new MutationObserver(function(){document.querySelectorAll('.shiny-notification, .modal-body')",
+  ".forEach(function(e){var t=e.textContent.trim(); if (t && window.__seen.indexOf(t)<0) window.__seen.push(t);});});",
+  "window.__watch.observe(document.body,{childList:true,subtree:true,characterData:true}); } true"))
+
+.uxe_save_seen <- function(app) {
+  app$tab("design")
+  app$clear()
+  .uxe_watch(app)
+  app$save()
+  said <- as.character(app$driver$get_js("window.__seen.join(' | ')"))
+  cat("\n---- Save said:", said, "\n")
+  said
+}
+
+# Every entry again, from the imported sample list: groups added in the order given, then the comparison. Not saved.
+.uxe_enter <- function(app, groups, pair) {
+  driver <- app$driver
+  app$tab("design")
+  e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Settings", timeout = 180000L)
+  e2e_set_input_and_idle(driver, app$builder("reset_scope"), "all", timeout = 180000L)
+  e2e_click_input_id(driver, app$builder("reset_changes"), timeout = 180000L)
+  e2e_click_input_id(driver, app$builder("confirm_reset"), timeout = 180000L)
+  e2e_wait_for_idle(driver, timeout = 180000L)
+  Sys.sleep(3)
+  e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Factors", timeout = 180000L)
+  for (group in names(groups)) {
+    e2e_set_input_and_idle(driver, app$builder("new_factor"), group, timeout = 180000L)
+    e2e_click_input_id(driver, app$builder("add_factor"), timeout = 180000L)
+  }
+  e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Assign Metadata", timeout = 180000L)
+  available <- e2e_selectize_option_values(driver, app$builder("selected_runs"), timeout = 180000L)
+  for (group in names(groups)) {
+    e2e_set_selectize_values(driver, app$builder("selected_runs"),
+      e2e_match_available_values(groups[[group]], available), timeout = 180000L)
+    e2e_wait_for_input_id(driver, app$builder("replicate_start"), timeout = 180000L)
+    e2e_set_selectize_values(driver, app$builder("factor1_select"), group, timeout = 180000L, multiple = FALSE)
+    e2e_click_input_id(driver, app$builder("assign_metadata"), timeout = 180000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+  }
+  e2e_set_input_and_idle(driver, app$builder("main_tabs"), "Contrasts", timeout = 180000L)
+  e2e_set_selectize_values(driver, app$builder("contrast_group1"), pair[[1L]], timeout = 180000L, multiple = FALSE)
+  e2e_set_selectize_values(driver, app$builder("contrast_group2"), pair[[2L]], timeout = 180000L, multiple = FALSE)
+  e2e_click_input_id(driver, app$builder("add_contrast"), timeout = 180000L)
+  e2e_wait_for_idle(driver, timeout = 180000L)
+}
+
+# The sample types the saved design holds other than "sample", by run.
+.uxe_types <- function(app) {
+  design <- utils::read.delim(file.path(app$source_dir, "design_matrix.tab"), colClasses = "character")
+  if (!"sample_role" %in% names(design)) return(character())
+  typed <- !design$sample_role %in% c("sample", "", NA)
+  stats::setNames(design$sample_role[typed], design$Run[typed])
+}
+
+.uxe_group_order <- function(app) {
+  unlist(jsonlite::read_json(file.path(app$source_dir, "manifest.json"))$group_order)
+}
+
+# A session over a page that differs from it only in a sample's type (`what` = "page_qc": the page has a QC sample and
+# the session none; "session_qc": the reverse) or in the order of the groups ("order").
+.uxe_only <- function(omic, what) {
+  skip_if_no_e2e_browser()
+  if (identical(omic, "transcriptomics")) skipWithoutTrxDeclReference()
+  family <- .uxe_family(omic)
+  app <- .uxe_window(omic, paste0("ONLY-", .uxe_prefix[[omic]], "-", what))
+  driver <- app$driver
+  e2e_with_failure_artifacts(driver, paste0("only-", omic, "-", what), {
+    family$analyse(app)
+    .uxe_wait_for_file(file.path(app$source_dir, "filtered_session_latest.json"))
+    Sys.sleep(8)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    newest <- function(name) {
+      files <- list.files(app$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
+      file <- files[order(file.mtime(files), decreasing = TRUE)][[1L]]
+      copy <- file.path(app$root, name)
+      stopifnot(file.copy(file, copy, overwrite = TRUE))
+      copy
+    }
+    session <- newest("session_a.msdia.tar")
+    design <- .uxe_design_on_disk(app)
+    order <- .uxe_group_order(app)
+    groups <- split(names(design), design)[order]
+    typed_run <- groups[[family$pair[[2L]]]][[1L]]
+    qc <- function() {
+      app$tab("design")
+      e2e_set_selectize_values(driver, app$builder("sample_role_runs"), typed_run, timeout = 180000L)
+      e2e_set_input_and_idle(driver, app$builder("sample_role_type"), "qc", timeout = 180000L)
+      e2e_click_input_id(driver, app$builder("set_sample_role"), timeout = 180000L)
+      e2e_wait_for_idle(driver, timeout = 180000L)
+    }
+    types <- character()
+    if (identical(what, "page_qc")) {
+      qc()
+      .uxe_save_seen(app)
+      expect_identical(.uxe_types(app), stats::setNames("qc", typed_run))
+    } else if (identical(what, "session_qc")) {
+      types <- stats::setNames("qc", typed_run)
+      qc()
+      .uxe_save_seen(app)
+      expect_identical(.uxe_types(app), types)
+      family$again(app)
+      Sys.sleep(8)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+      session <- newest("session_b.msdia.tar")
+      .uxe_enter(app, groups, family$pair)
+      .uxe_save_seen(app)
+      expect_identical(.uxe_types(app), character())
+    } else {
+      .uxe_enter(app, rev(groups), family$pair)
+      .uxe_save_seen(app)
+      expect_identical(.uxe_group_order(app), rev(order))
+      # A newer export of the window's own, so that the first one is not the open one.
+      e2e_click_norm_export(driver, omic)
+      Sys.sleep(8)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+    }
+    said <- app$load(session)
+    expect_match(said, "Load it?", fixed = TRUE)
+    .uxe_confirm(app)
+    said <- .uxe_save_seen(app)
+    expect_match(said, "nothing changed", fixed = TRUE)
+    expect_identical(.uxe_types(app), types)
+    expect_identical(.uxe_group_order(app), order)
+    expect_identical(.uxe_design_on_disk(app), design)
   })
 }

@@ -208,8 +208,8 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   if (is.null(held) && is.environment(state$shown_tables)) state$shown_tables$key <- NULL
   if (!is.null(held)) {
     # Entries made on these data are kept, unless the load replaced the analysis they belong to: then the page lists the
-    # loaded design (a page that lists it already is left as it is).
-    if (entered && (!isTRUE(adapter$load_replaces) || !omicsDesignUnsavedEntries(state, saved))) return(invisible(FALSE))
+    # loaded design, with its own sample types and group order.
+    if (entered && !isTRUE(adapter$load_replaces)) return(invisible(FALSE))
     saved$group_order <- loaded$group_order
     if (entered && is.function(state$snapshots)) state$snapshots(list())
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
