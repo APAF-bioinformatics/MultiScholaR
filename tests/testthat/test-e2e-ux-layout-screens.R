@@ -14,20 +14,47 @@ screensShoot <- function(driver, name) {
     driver$run_js("document.body.classList.remove('dark-mode')")
 }
 
+# One line about the page as the browser has it, for the run's console and the folder.
+screensNote <- function(name, text) {
+    line <- paste0("SCREENS ", name, ": ", paste(text, collapse = " "))
+    message(line)
+    cat(line, "\n", sep = "", file = file.path(screensDir(), "checks.txt"), append = TRUE)
+}
+
 # The page from its top: the filled button is on the screen without scrolling, and the bar stays in view after it.
+# The screenshots are taken first, so that a failed check still leaves a picture of what failed.
 screensDaPage <- function(driver, omic, tab, name) {
     e2e_switch_workflow_tab(driver, omic, tab, timeout = 120000L)
     Sys.sleep(3)
     driver$run_js("window.scrollTo(0, 0)")
-    run <- sprintf("document.getElementById('%s')", e2e_input_id(omic, "da", "run_da_analysis"))
-    expect_true(driver$get_js(sprintf("%s.getBoundingClientRect().bottom <= window.innerHeight", run)), info = name)
+    run <- e2e_input_id(omic, "da", "run_da_analysis")
+    place <- function() driver$get_js(sprintf(paste0("(function() { var e = document.getElementById('%s'); ",
+        "if (!e) { return 'absent; present: ' + Array.from(document.querySelectorAll('[id$=run_da_analysis]')).map(",
+        "function(x) { return x.id; }).join(','); } var r = e.getBoundingClientRect(); ",
+        "return [r.top, r.bottom, r.height, window.innerHeight].map(Math.round).join(' '); })()"), run))
+    inView <- function(text) {
+        v <- suppressWarnings(as.numeric(strsplit(as.character(text), " ")[[1L]]))
+        length(v) == 4L && !anyNA(v) && v[3L] > 0 && v[1L] >= 0 && v[2L] <= v[4L]
+    }
     screensShoot(driver, name)
+    top <- place()
+    screensNote(name, c("button top bottom height window:", top))
+    expect_true(inView(top), info = paste(name, top))
     driver$run_js("window.scrollTo(0, document.body.scrollHeight)")
     Sys.sleep(1)
-    expect_true(driver$get_js(sprintf("%s.getBoundingClientRect().top >= 0 && %s.getBoundingClientRect().bottom <= window.innerHeight",
-        run, run)), info = paste(name, "scrolled"))
     screensShoot(driver, paste0(name, "-scrolled"))
+    scrolled <- place()
+    screensNote(paste0(name, "-scrolled"), c("button top bottom height window:", scrolled))
+    expect_true(inView(scrolled), info = paste(name, "scrolled", scrolled))
     driver$run_js("window.scrollTo(0, 0)")
+}
+
+# The app's log, printed when a journey stops.
+screensWithLog <- function(driver, code) {
+    done <- FALSE
+    on.exit(if (!done) message(paste(utils::tail(utils::capture.output(print(driver$get_logs())), 150L), collapse = "\n")))
+    force(code)
+    done <- TRUE
 }
 
 screensDriver <- function(case_id) {
@@ -45,7 +72,7 @@ test_that("proteomics: every state of the Differential abundance page", {
     dir.create(root)
     driver <- screensDriver(case_id)
     on.exit(e2e_stop_driver(driver), add = TRUE)
-    e2e_with_failure_artifacts(driver, case_id, {
+    e2e_with_failure_artifacts(driver, case_id, screensWithLog(driver, {
         e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
         e2e_select_omics(driver, "proteomics", timeout = 60000L)
         e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
@@ -80,7 +107,7 @@ test_that("proteomics: every state of the Differential abundance page", {
         e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
         Sys.sleep(15)
         screensDaPage(driver, "proteomics", "differential_expression", "prot-6-done")
-    })
+    }))
 })
 
 test_that("lipidomics: ready and done", {
@@ -93,7 +120,7 @@ test_that("lipidomics: ready and done", {
     dir.create(root)
     driver <- screensDriver(case_id)
     on.exit(e2e_stop_driver(driver), add = TRUE)
-    e2e_with_failure_artifacts(driver, case_id, {
+    e2e_with_failure_artifacts(driver, case_id, screensWithLog(driver, {
         e2e_wait_for_selector(driver, "tile-lipidomics", timeout = 60000L)
         e2e_select_omics(driver, "lipidomics", timeout = 60000L)
         e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
@@ -110,5 +137,5 @@ test_that("lipidomics: ready and done", {
         e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
         Sys.sleep(15)
         screensDaPage(driver, "lipidomics", "de", "lipid-2-done")
-    })
+    }))
 })
