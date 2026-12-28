@@ -1,268 +1,43 @@
 {
  "linux": {
-  "dia": [
+  "small": [
+   [
+    "j-trx-small",
+    "j-tmt-small"
+   ],
+   [
+    "j-lipid-small",
+    "i-int-small"
+   ]
+  ],
+  "wide": [
    [
     "j-dia"
    ],
    [
-    "q-dia"
-   ],
-   [
-    "c-dia"
-   ],
-   [
-    "n-dia-odd"
-   ]
-  ],
-  "limpa": [
-   [
+    "j-lfq",
     "j-limpa"
-   ],
-   [
-    "n-limpa-odd"
-   ],
-   [
-    "a-dia"
-   ],
-   [
-    "u-limpa"
-   ]
-  ],
-  "lfq": [
-   [
-    "j-lfq"
-   ],
-   [
-    "e-lfq-human"
-   ],
-   [
-    "a-lfq"
-   ],
-   [
-    "n-lfq-odd"
-   ]
-  ],
-  "tmt": [
-   [
-    "j-tmt"
-   ],
-   [
-    "n-tmt-odd.excel"
-   ],
-   [
-    "e-tmt-human"
-   ],
-   [
-    "d-tmt"
-   ]
-  ],
-  "lipid": [
-   [
-    "j-lipid"
-   ],
-   [
-    "n-lipid-odd",
-    "u-lipid"
-   ],
-   [
-    "d-lipid"
-   ],
-   [
-    "c-lipid"
-   ]
-  ],
-  "metab": [
-   [
-    "j-metab"
-   ],
-   [
-    "n-metab-odd.excel",
-    "q-metab"
-   ],
-   [
-    "q-metab-held"
-   ],
-   [
-    "u-metab"
-   ]
-  ],
-  "trx": [
-   [
-    "j-trx"
-   ],
-   [
-    "k-trx"
-   ],
-   [
-    "j-trx"
-   ],
-   [
-    "u-trx",
-    "d-trx"
-   ],
-   [
-    "n-trx-odd"
-   ],
-   [
-    "k-trx"
-   ]
-  ],
-  "misc": [
-   [
-    "b-lfq",
-    "i-int",
-    "f-lfq"
-   ],
-   [
-    "i-int-odd",
-    "f-lfq"
-   ],
-   [
-    "x-lipid"
-   ],
-   [
-    "f-lfq",
-    "f-lipid",
-    "e-lfq-ecoli"
-   ],
-   [
-    "k-dia"
-   ],
-   [
-    "j-trx-small",
-    "j-tmt-small",
-    "i-int-small"
    ]
   ]
  },
  "windows": {
-  "dia": [
+  "small": [
+   [
+    "j-trx-small",
+    "j-tmt-small"
+   ],
+   [
+    "j-lipid-small",
+    "i-int-small"
+   ]
+  ],
+  "wide": [
    [
     "j-dia"
    ],
    [
-    "q-dia"
-   ],
-   [
-    "c-dia"
-   ],
-   [
-    "n-dia-odd"
-   ]
-  ],
-  "limpa": [
-   [
+    "j-lfq",
     "j-limpa"
-   ],
-   [
-    "n-limpa-odd"
-   ],
-   [
-    "a-dia"
-   ],
-   [
-    "g-limpa-20",
-    "u-limpa"
-   ]
-  ],
-  "lfq": [
-   [
-    "j-lfq"
-   ],
-   [
-    "e-lfq-human"
-   ],
-   [
-    "a-lfq"
-   ],
-   [
-    "n-lfq-odd"
-   ]
-  ],
-  "tmt": [
-   [
-    "j-tmt"
-   ],
-   [
-    "n-tmt-odd.excel"
-   ],
-   [
-    "e-tmt-human"
-   ],
-   [
-    "d-tmt"
-   ]
-  ],
-  "lipid": [
-   [
-    "j-lipid"
-   ],
-   [
-    "n-lipid-odd",
-    "u-lipid"
-   ],
-   [
-    "d-lipid"
-   ],
-   [
-    "c-lipid"
-   ]
-  ],
-  "metab": [
-   [
-    "j-metab"
-   ],
-   [
-    "n-metab-odd.excel",
-    "q-metab"
-   ],
-   [
-    "q-metab-held"
-   ],
-   [
-    "u-metab"
-   ]
-  ],
-  "trx": [
-   [
-    "j-trx"
-   ],
-   [
-    "k-trx"
-   ],
-   [
-    "u-trx",
-    "d-trx"
-   ],
-   [
-    "n-trx-odd"
-   ]
-  ],
-  "misc": [
-   [
-    "b-lfq",
-    "i-int",
-    "f-lfq"
-   ],
-   [
-    "i-int-odd",
-    "n-lipid-long"
-   ],
-   [
-    "x-lipid"
-   ],
-   [
-    "f-lipid",
-    "e-lfq-ecoli"
-   ],
-   [
-    "b-lfq",
-    "k-dia"
-   ],
-   [
-    "j-trx-small",
-    "j-tmt-small",
-    "i-int-small"
    ]
   ]
  }
