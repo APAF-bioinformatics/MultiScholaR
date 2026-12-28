@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Normalisation page: the heading over the third stage of the quality figures follows the run: "RUV step" before a run, "No RUV applied", "With RUV factors in the model" (DIA with limpa covariates, RNA) or "RUV-Corrected".
 * DRAFT WORDING FOR THE OWNER. After a normalisation, filter or RUV step is applied again, the earlier differential results read "Out of date" in the step list, on the result card, in the next line and in the message after loading a saved session, with the reason and what to press.
 * DRAFT WORDING FOR THE OWNER. Integration: after a new model the Record page says when the earlier record and report were saved and that they belong to an earlier model; the summary table of the factors scrolls sideways on a narrow screen.
 * DRAFT WORDING FOR THE OWNER. Proteomics enrichment: the line about a saved comparison that was not analysed yet now names the button and page as they are called ("Run differential abundance", "Differential abundance").

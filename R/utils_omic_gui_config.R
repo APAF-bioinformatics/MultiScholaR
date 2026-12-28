@@ -3709,7 +3709,7 @@ omicGuiTrxNorm <- function() {
             # VAL-1254 (P-1): the session export of the other omics, at the same place.
             export = list(button = "export_session", label = "Export Normalised Data")),
         plot_tabs = c("ruv", "pca", "rle", "log"),
-        stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
+        stage_labels = c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
         # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.
         ruv_help = paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",
