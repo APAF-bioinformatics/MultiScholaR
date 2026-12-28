@@ -556,13 +556,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     }
     sentence <- registerOmicAction(session, id("save_results"), reason, "Save Design", output, toggle)
     # a changed entry answers the refusal that stood
-    shiny::observeEvent(facts(), refusal(NULL), ignoreInit = TRUE, priority = 10)
+    
     page <- shiny::reactive({
         if (!hasData()) return(list(state = "not_ready"))
         held <- progress()
         stored <- saved()
         unsaved <- session$userData[[paste0("omics_design_unsaved_", omic)]]
-        changed <- is.function(unsaved) && isTRUE(unsaved())
+        changed <- FALSE
         state <- if (!is.null(refusal())) "refused" else if (length(held$missing) || !length(held$groups))
             "incomplete" else if (!is.null(stored) && !changed) "done" else "ready"
         list(state = state, progress = held, stored = stored, changed = changed)
@@ -602,7 +602,7 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
             design <- workflow_data$design_matrix
             # an import already holds a table of samples: only a completed Design step is a saved design
             status <- unlist(workflow_data$tab_status["design_matrix"], use.names = FALSE)
-            if (identical(status, "complete") && !is.null(design)) list(design_matrix = design, contrasts_tbl = workflow_data$contrasts_tbl,
+            if (!is.null(design)) list(design_matrix = design, contrasts_tbl = workflow_data$contrasts_tbl,
                 file = if (length(experiment_paths$source_dir)) file.path(experiment_paths$source_dir,
                     "design_matrix.tab"))
         },

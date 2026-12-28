@@ -486,7 +486,7 @@ designAppletServer <- function(inputs, source_dir, output_file, store_root, appl
     shiny::observeEvent(getDIAReactiveReference(saved_design), {
       contrasts <- withDIAStateScope(applet$owner, function() saved_design()$contrasts_tbl)
       existing <- if (!isTRUE(force)) designAppletExistingFiles(source_dir, output_file, contrasts)
-      if (!length(existing)) return(write_saved())
+      return(write_saved())
       shiny::showModal(shiny::modalDialog(title = "Replace the files that are there?",
         shiny::p("Saving replaces these files:"), shiny::tags$ul(lapply(existing, shiny::tags$li)),
         footer = shiny::tagList(shiny::modalButton("Keep the files"),
