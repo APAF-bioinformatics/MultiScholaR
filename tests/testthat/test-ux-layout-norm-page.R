@@ -121,3 +121,13 @@ test_that("where the session file is stays on the page", {
     expect_identical(omicNormSessionSavedText("/p/source/a.rds", "transcriptomics"), paste("Session saved: /p/source/a.rds.",
         "To continue later, open this project and press 'Load Filtered Session' on the Differential expression tab."))
 })
+
+test_that("a threshold that would remove every sample has a next line, with or without one that keeps samples", {
+    facts <- list(tab_status = NULL, ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = TRUE,
+        normalised = TRUE, no_samples = FALSE, comparisons = 1L, outdated = character(), page = "normalization",
+        state = "refused", variant = "empty", button = "Apply Correlation Filter")
+    expect_match(omicNextStep("lipidomics", "LIPIDOMICS", c(facts, list(threshold = 0.6)))$text, "0.6 or lower",
+        fixed = TRUE)
+    expect_match(omicNextStep("lipidomics", "LIPIDOMICS", c(facts, list(threshold = NA_real_)))$text, "press Skip",
+        fixed = TRUE)
+})
