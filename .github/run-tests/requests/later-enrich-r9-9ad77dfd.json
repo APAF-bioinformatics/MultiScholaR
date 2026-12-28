@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: the enrichment journey after its own mistake (download asked on a hidden page)",
+  "label": "later-enrich r9, enrichment journey",
+  "package_commit": "9ad77dfd0a4cf54e4b4a6e1a9c6d386cacdbff50",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-enrich-comparisons.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
