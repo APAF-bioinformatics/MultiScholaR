@@ -14,11 +14,16 @@ test_that("enrichment tables of both tools, by hash", {
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
     e2e_with_failure_artifacts(driver, case_id, {
       e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
-      e2e_select_omics(driver, "proteomics", timeout = 60000L)
+      e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
       e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
       e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+      e2e_assert_project_dirs_exist(paths)
       guiEntryInstallUniprotCache(paths)
       e2e_upload_lane_inputs(driver, lane)
+      # a press on the button while the file is still being read does nothing
+      e2e_wait_for_idle(driver, duration = 2000L, timeout = 120000L)
+      e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=prot-import-process]');",
+        "return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 120000L)
       e2e_click_process_import(driver, "proteomics")
       e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
       e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
