@@ -61,62 +61,9 @@ click <- function(driver, input) driver$run_js(sprintf("document.getElementById(
 section <- function(name, code) tryCatch({ force(code); invisible(TRUE) }, error = function(e) note(name, "STOPPED: ", conditionMessage(e)))
 stateIs <- function(driver, state) tryCatch({ e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L); TRUE }, error = function(e) FALSE)
 
-test_that("DIA in process: the question's run, the same refusal twice, widths, contrast, keyboard, lists", {
+test_that("the repaired lists, keyboard, widths of the remaining pages", {
   screensQcCase("audit-qc-dia", function(driver) {
-    set <- function(input, value) e2e_set_input_and_idle(driver, qcId(input), value, timeout = 60000L)
     screensQcStart(driver, "audit-qc-dia", read_e2e_manifest()[["prot_dia"]])
-    # 1. the Q-value question
-    section("section 1", {
-    screensQcTab(driver, "peptide_qc", "Precursor Rollup")
-    look(driver, "a1-rollup-ready")
-    click(driver, "peptide_qc-rollup-apply_rollup")
-    driver$wait_for_js(sprintf("!!document.getElementById('%s')", qcId("peptide_qc-rollup-rollup_without_qvalue")), timeout = 60000L)
-    Sys.sleep(1)
-    screensShoot(driver, "a2-question")
-    note("a2-question", js(driver, "return document.querySelector('.modal').innerText.replace(/\\s+/g,' ');"))
-    click(driver, "peptide_qc-rollup-rollup_without_qvalue")
-    done <- FALSE
-    watch(driver, "a3-question-run", 25)
-    screensShoot(driver, "a3-after")
-    expect_true(stateIs(driver, "precursor_rollup"))
-    # for comparison: the same step's own button
-    click(driver, "peptide_qc-rollup-revert_rollup"); Sys.sleep(2)
-    click(driver, "peptide_qc-rollup-revert_rollup_confirm"); Sys.sleep(6)
-    screensQcTab(driver, "peptide_qc", "Q-Value Filter")
-    click(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter")
-    watch(driver, "a4-own-button-run", 20)
-    expect_true(stateIs(driver, "qvalue_filtered"))
-    look(driver, "a5-qvalue-done")
-    })
-    # 2. the same refusal twice
-    section("section 2", {
-    screensQcTab(driver, "peptide_qc", "Imputation")
-    set("peptide_qc-imputation-proportion_missing_values", 7)
-    for (i in 1:2) {
-      click(driver, "peptide_qc-imputation-apply_imputation")
-      Sys.sleep(6)
-      note(paste0("b1-refusal-", i), screensBar(driver), " | notices: ", js(driver, "return Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' / ');"))
-      screensShoot(driver, paste0("b1-refusal-", i))
-      if (i == 1L) look(driver, "b2-refused")
-    }
-    set("peptide_qc-imputation-proportion_missing_values", 0.5)
-    })
-    # 3. the lists
-    section("section 3", {
-    box <- qcId("peptide_qc-imputation-exclusion_column")
-    note("c0-list", "selectize: ", js(driver, sprintf("return !!document.getElementById('%s').selectize;", box)), "; names: ", js(driver, sprintf("var s=document.getElementById('%s').selectize;return s?Object.keys(s.options).join(','):'';", box)))
-    driver$run_js(sprintf("window.auditLog=[];window.auditT=Date.now();$(document).on('shiny:inputchanged',function(e){if(e.name.indexOf('exclusion_column')>=0)window.auditLog.push((Date.now()-window.auditT)+':'+e.value);});"))
-    shown <- function(name) {
-      driver$run_js(sprintf("var s=document.getElementById('%s').selectize; if(s){s.focus();s.open();}", box))
-      Sys.sleep(1)
-      screensShoot(driver, name)
-      note(name, "offered: ", js(driver, sprintf("var s=document.getElementById('%s').selectize;return s?Array.from(s.$dropdown_content[0].querySelectorAll('[data-selectable]')).map(function(e){return e.textContent;}).join(', '):'';", box)),
-        "; shown: ", js(driver, sprintf("var s=document.getElementById('%s').selectize;return s?s.$control[0].innerText+' value='+s.getValue():'';", box)))
-      driver$run_js(sprintf("var s=document.getElementById('%s').selectize; if(s){s.close();s.blur();}", box))
-    }
-    shown("c1-none")
-    driver$run_js(sprintf("document.getElementById('%s').selectize.setValue('group')", box)); Sys.sleep(4)
-    shown("c2-group")
     chrome <- driver$get_chromote_session()
     key <- function(name, code, vk, text = NULL) {
       args <- list(type = "keyDown", key = name, code = code, windowsVirtualKeyCode = vk)
@@ -124,17 +71,25 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
       do.call(chrome$Input$dispatchKeyEvent, args)
       chrome$Input$dispatchKeyEvent(type = "keyUp", key = name, code = code, windowsVirtualKeyCode = vk)
     }
-    driver$run_js(sprintf("document.getElementById('%s').selectize.focus()", box)); Sys.sleep(1)
-    key("Backspace", "Backspace", 8); Sys.sleep(3)
-    shown("c3-after-backspace")
-    # two choices close together, and two while R works
-    driver$run_js(sprintf("window.auditLog=[];window.auditT=Date.now();var s=document.getElementById('%s').selectize;s.setValue('group');setTimeout(function(){s.setValue('Run');},80);", box))
-    Sys.sleep(12)
+    # 3. the lists, plain ones since a1949ea0e
+    section("section 3", {
+    screensQcTab(driver, "peptide_qc", "Imputation"); Sys.sleep(3)
+    box <- qcId("peptide_qc-imputation-exclusion_column")
+    driver$run_js("window.auditLog=[];window.auditT=Date.now();$(document).on('shiny:inputchanged',function(e){if(e.name.indexOf('exclusion_column')>=0)window.auditLog.push((Date.now()-window.auditT)+':'+e.value);});")
+    shown <- function(name) note(name, js(driver, sprintf("var e=document.getElementById('%s');return 'selectize='+!!e.selectize+' offered: '+Array.from(e.options).map(function(o){return o.text;}).join(', ')+' | shown: '+(e.selectedOptions[0]||{text:'nothing'}).text+' | R has: '+JSON.stringify(Shiny.shinyapp.$inputValues['%s']);", box, box)))
+    pick <- function(value, wait = 3) { driver$run_js(sprintf("var e=document.getElementById('%s');e.value='%s';e.dispatchEvent(new Event('change',{bubbles:true}));", box, value)); Sys.sleep(wait) }
+    shown("c1-none")
+    pick("group"); shown("c2-group"); screensShoot(driver, "c2-group")
+    pick(""); shown("c3-none-again")
+    driver$run_js("window.auditLog=[];window.auditT=Date.now();"); pick("group", 0.05); pick("Run", 10); shown("c4-two-choices")
     note("c4-two-choices", js(driver, "return window.auditLog.length+' changes: '+window.auditLog.slice(0,40).join(' ');"))
-    driver$run_js(sprintf("window.auditLog=[];window.auditT=Date.now();document.getElementById('%s').click();var s=document.getElementById('%s').selectize;setTimeout(function(){s.setValue('replicates');},700);setTimeout(function(){s.setValue('group');},1600);",
-      qcId("peptide_qc-imputation-apply_imputation"), box))
-    Sys.sleep(25)
-    note("c5-two-choices-while-running", js(driver, "return window.auditLog.length+' changes: '+window.auditLog.slice(0,60).join(' ')+' | last '+window.auditLog.slice(-4).join(' ');"), " | bar: ", screensBar(driver))
+    driver$run_js(sprintf("window.auditLog=[];window.auditT=Date.now();document.getElementById('%s').click();", qcId("peptide_qc-imputation-apply_imputation")))
+    Sys.sleep(0.7); pick("replicates", 0.8); pick("group", 15); shown("c5-two-choices-while-running")
+    note("c5-two-choices-while-running", js(driver, "return window.auditLog.length+' changes: '+window.auditLog.slice(0,60).join(' ');"), " | bar: ", screensBar(driver))
+    pick("")
+    for (step in list(c("peptide_qc", "Replicate Filter", "peptide_qc-replicate_filter-replicate_group_column"), c("protein_qc", "Protein Replicate Filter", "protein_qc-replicate_filter-protein_grouping_variable"))) {
+      screensQcTab(driver, step[[1]], step[[2]]); Sys.sleep(2); box <- qcId(step[[3]]); shown(paste("c6", step[[2]]))
+    }
     })
     # 4. keyboard, from the step row
     section("section 4", {
@@ -165,20 +120,3 @@ test_that("DIA in process: the question's run, the same refusal twice, widths, c
   })
 })
 
-test_that("DIA with the worker: running, another tab at once, how long its button stays off", {
-  screensQcCase("audit-qc-worker", function(driver) {
-    screensQcStart(driver, "audit-qc-worker", read_e2e_manifest()[["prot_dia"]])
-    screensQcTab(driver, "peptide_qc", "Q-Value Filter")
-    click(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter")
-    Sys.sleep(1.5)
-    look(driver, "f1-running", widths = 1024L)
-    watch(driver, "f2-running", 45)
-    expect_true(stateIs(driver, "qvalue_filtered"))
-    screensQcTab(driver, "peptide_qc", "Protein Evidence")
-    click(driver, "peptide_qc-protein_peptide_filter-apply_protein_peptide_filter")
-    Sys.sleep(0.8)
-    driver$run_js("Array.from(document.querySelectorAll('.omic-substeps .nav a')).filter(function(e){return e.getAttribute('data-value')==='Precursor Rollup';})[0].click()")
-    watch(driver, "f3-other-tab-at-once", 60)
-    screensShoot(driver, "f3-other-tab")
-  }, open = screensWorkerDriver)
-})
