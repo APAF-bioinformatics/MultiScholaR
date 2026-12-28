@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: question and empty-label tests on the code before them, expected to fail",
+  "label": "uxlr-red5-b0d59c2f",
+  "package_commit": "b0d59c2fea3de7e36f42bd6b92acb8c42925f845",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-without-da-question.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

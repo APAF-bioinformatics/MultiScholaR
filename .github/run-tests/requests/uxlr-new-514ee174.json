@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX later round, Summary/report lane: repaired new tests on the head",
+  "label": "uxlr-new-514ee174",
+  "package_commit": "514ee1743b3a1f5391558094301104be0a1d0a02",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-without-da-question.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
