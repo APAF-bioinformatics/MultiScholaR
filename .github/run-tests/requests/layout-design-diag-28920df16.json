@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX layout Design page (ux-layout-design-1228): browser journeys and records that use the Design page",
+ "label": "layout-design-diag-28920df16",
+ "package_commit": "28920df1601610f2f025bf8a1cccf932cc96938a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-proteomics-dia.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
