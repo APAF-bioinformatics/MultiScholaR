@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-norm lane: latnorm13-choices-newdata",
+ "label": "latnorm13-choices-newdata",
+ "package_commit": "08da1ab6064b4645349ad43d7c23483b303d7580",
+ "base_commit": "f331d5e52b6468d3c2b506989f694942941631d9",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-norm-design-choices.R",
+  "test-omic-norm-module.R",
+  "test-omics-norm-state-guards.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
