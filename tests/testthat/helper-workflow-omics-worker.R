@@ -117,6 +117,10 @@ omicsManagedChainMocks <- function(fixture, probe, env = parent.frame(), window 
   working <- function() (isTRUE(probe$active) || !window) && !identical(Sys.getenv("MULTISCHOLAR_WORKFLOW_WORKER"), "1")
   hydrate <- hydrateSavedWorkflowEntity
   read_rows <- omicsReadRows
+  # The correlation filter's preview reads the table once a run has finished. The tests of the actions a press
+  # dispatches leave it out (`registerOmicNormFilterPreview` has its own tests).
+  testthat::local_mocked_bindings(registerOmicNormFilterPreview = function(...) function() NULL,
+    .package = "MultiScholaR", .env = env)
   testthat::local_mocked_bindings(
     # KIT-082: how many cells each of the controller's reads keeps.
     omicsReadRows = function(scope, columns, keep = NULL) {
