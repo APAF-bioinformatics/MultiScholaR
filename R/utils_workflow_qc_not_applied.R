@@ -89,8 +89,8 @@ qcStepsReportSentence <- function(record_path, only = NULL) {
 }
 
 #' Whether the step may run now on DIA: without the Q-value filter the user is asked before going on (owner decision S-8),
-#' once per import: the answer is kept in the session until the filter is undone, the analysis is started again or a
-#' session is loaded. Any state that cannot be read asks nothing.
+#' once per import: the answer is kept in the session until the filter is undone, the analysis is started again, a
+#' session is loaded or data are imported (a design folder with its data included). Any state that cannot be read asks nothing.
 #' @param session The module's session. @param workflow_data The workflow bus. @param confirm_id The modal button's id.
 #' @param evidence TRUE for Protein Evidence: after a precursor rollup made without the Q-value filter the table no longer
 #'   holds what that step counts, so the question says so and offers no way on.
@@ -121,7 +121,8 @@ qcQvalueLimitApplied <- function(session, workflow_data, confirm_id, evidence = 
 #' What an answer to the Q-value question belongs to: this project, this import and this loaded session.
 #' @noRd
 qcQvalueAnswerKey <- function(workflow_data) {
-    shiny::isolate(list(workflow_data$state_manager, workflow_data$analysis_restart, workflow_data$native_session_restored))
+    shiny::isolate(list(workflow_data$state_manager, workflow_data$analysis_restart, workflow_data$native_session_restored,
+        workflow_data$new_data_at))
 }
 
 #' The server's half of the question, for one step's button.

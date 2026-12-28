@@ -108,22 +108,56 @@ test_that("a count after RUV is stated for the run that applied it, and not for 
     expect_identical(grep("Final|RUV", rcWritten(fixture, "run 2 skips RUV"), value = TRUE), rcFinal(fixture))
 })
 
-test_that("the organism filter's counts are written only with the enrichment of the current table", {
-    skip_if_not(workflowOwnerCapable())
-    fixture <- kit225Owner("LFQ", envir = environment())
-    kit225LabelFreeChain(fixture)
-    fixture$workflow$enrichment_organism_filter <- list(enabled = TRUE, filter_applied = TRUE, target_taxon_id = "9606",
+# The organism filter's lines of study_parameters.txt, for a window that holds the filter's counts of an enrichment.
+rcFiltered <- function(workflow) {
+    workflow$enrichment_organism_filter <- list(enabled = TRUE, filter_applied = TRUE, target_taxon_id = "9606",
         proteins_before = 120, proteins_after = 96, proteins_removed = 24)
-    section <- function() {
-        out <- withr::local_tempdir()
-        utils::capture.output(kit225Quiet(createWorkflowArgsFromConfig("probe", source_dir_path = out,
-            workflow_data = fixture$workflow, omic_type = "proteomics")))
-        grep("Organism Filtering|Proteins (Before|After) Filtering", readLines(file.path(out, "study_parameters.txt")),
-            value = TRUE)
-    }
-    expect_identical(section(), character(0))
-    testthat::local_mocked_bindings(diaEnrichmentProduct = function(manager) list(state = "enrichment_completed"))
-    expect_true("* Proteins After Filtering: 96" %in% section())
+    out <- withr::local_tempdir()
+    utils::capture.output(kit225Quiet(createWorkflowArgsFromConfig("probe", source_dir_path = out,
+        workflow_data = workflow, omic_type = "proteomics")))
+    grep("Organism Filtering|Proteins (Before|After) Filtering", readLines(file.path(out, "study_parameters.txt")),
+        value = TRUE)
+}
+
+# KIT-216's fixture: a real differential analysis and a real enrichment commit.
+for (expression in parse(testthat::test_path("test-kit216-prot-session-after-enrichment.R"))) {
+    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+}
+
+test_that("the organism filter's counts are written with the enrichment of the current analysis, and not otherwise", {
+    skip_if_not(workflowOwnerCapable())
+    fixture <- k216Normalised()$fixture
+    manifest <- k216RealDa(fixture)
+    expect_identical(rcFiltered(fixture$workflow), character(0))
+    k216Enrich(fixture, manifest)
+    expect_true("* Proteins After Filtering: 96" %in% rcFiltered(fixture$workflow))
+    # the differential analysis run again: the enrichment is of the earlier one
+    k216RealDa(fixture, q = 0.01)
+    expect_identical(rcFiltered(fixture$workflow), character(0))
+})
+
+test_that("saved data that cannot be asked leave the organism filter's counts out, and the file is still written", {
+    skip_if_not(workflowOwnerCapable())
+    fixture <- k216Normalised()$fixture
+    manifest <- k216RealDa(fixture)
+    k216Enrich(fixture, manifest)
+    store <- fixture$manager$.context$store
+    # closed, as after the project was left
+    withr::defer(store$closed <- FALSE)
+    store$closed <- TRUE
+    expect_identical(rcFiltered(fixture$workflow), character(0))
+    store$closed <- FALSE
+    # the saved data are no longer where the session holds them (the folder moved or removed)
+    directory <- store$directory
+    moved <- paste0(directory, "-moved")
+    expect_true(file.rename(directory, moved))
+    withr::defer(file.rename(moved, directory))
+    expect_identical(rcFiltered(fixture$workflow), character(0))
+})
+
+test_that("a session without saved states (an older kind) lists the organism filter's counts as before", {
+    workflow <- new.env(parent = emptyenv())
+    expect_true("* Proteins After Filtering: 96" %in% rcFiltered(workflow))
 })
 
 # The simulated table of the factors-in-the-model tests, on which RUV-III cannot correct every protein.

@@ -262,11 +262,12 @@ test_that("da_server_load_session_handler restores exported normalization sessio
     file.path(source_dir, "uniprot_dat_cln.RDS")
   )
 
-  da_data <- shiny::reactiveValues(
+  da_data <- withDaRunState(shiny::reactiveValues(
     current_s4_object = NULL,
     contrasts_available = NULL,
     formula_from_s4 = NULL
-  )
+  ))
+  setDaRunState(da_data, "unsaved", "NOT saved")
   state_manager <- new.env(parent = emptyenv())
   state_manager$states <- list()
   state_manager$state_history <- character()
@@ -317,6 +318,7 @@ test_that("da_server_load_session_handler restores exported normalization sessio
       session$setInputs(load_filtered_session = 1)
       session$flushReact()
 
+      expect_null(daRunState(da_data)$unsaved)
       expect_s4_class(da_data$current_s4_object, "ProteinQuantitativeData")
       expect_equal(da_data$contrasts_available, "groupA-groupB")
       expect_equal(da_data$formula_from_s4, "~ 0 + group")

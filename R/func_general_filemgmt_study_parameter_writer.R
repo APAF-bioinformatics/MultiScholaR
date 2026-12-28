@@ -846,7 +846,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # [OK] NEW: Add Enrichment Organism Filtering section
     # The filter's counts are of one enrichment run: a new table (Reset, Undo, another run) leaves them behind.
     if (enrichment_current && !is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter) &&
-        (!usesDIAReferenceStates(manager) || !is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager))))) {
+        (!usesDIAReferenceStates(manager) || studyParameterEnrichmentIsCurrent(manager))) {
         cat("WORKFLOW ARGS: Adding enrichment organism filtering information\n")
         filter_info <- workflow_data$enrichment_organism_filter
 

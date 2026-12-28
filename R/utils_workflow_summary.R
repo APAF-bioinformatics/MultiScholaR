@@ -150,6 +150,12 @@ assertProtSummaryHeadFinal <- function(manager) {
         if (normalised || isTRUE(manager$.context$normalisation_undone)) texts$summary_prot else texts$summary_prot_none
     })
     if (is.null(refusal)) return(invisible(TRUE))
+    # Where a path too long stopped the last publication, running the normalisation and saving again cannot help: the
+    # recorded length is given instead. `detail` is what `workflowSummarySaveFailureText` reads.
+    reason <- workflowPathPendingReason()
+    if (!is.null(reason)) rlang::abort(reason, class = "omic_norm_correlation_input_stale", detail = sprintf(
+        "the longest of these paths is %d characters: the project folder's path is too long for Windows",
+        as.integer(workflowPathFailureSeen$longest)))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
 }
 
@@ -201,7 +207,14 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
 assertWorkflowDaPublicationComplete <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (!is.null(marker) && file.exists(marker)) {
-        rlang::abort(omicNormGuardTexts()$da_publication_pending, class = "workflow_da_publication_pending")
+        # A reason kept in the marker (the folder's path is too long) replaces "run it again", which could not help.
+        kept <- tryCatch(readLines(marker, warn = FALSE), error = function(error) character())
+        # `folder, head, reason`; a moved project keeps the head only.
+        reason <- if (length(kept) != 3L) paste(kept, collapse = " ") else
+            if (identical(kept[[1L]], workflowProjectFolder(paths))) paste(kept[[2L]], kept[[3L]]) else
+                paste(kept[[2L]], "The project has been moved since then: run the differential analysis again.")
+        rlang::abort(if (nzchar(reason)) reason else omicNormGuardTexts()$da_publication_pending,
+            class = "workflow_da_publication_pending")
     }
     invisible(TRUE)
 }
@@ -495,7 +508,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # KIT-228) and the user is told.
         # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way.
         if (inherits(error, c("omic_norm_correlation_input_stale", "workflow_summary_da_stale"))) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
             notifyInputRemoved("failed")
             failed(error)
             return(invisible(NULL))
@@ -506,7 +519,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
             "integration_input_invalid", "workflow_summary_file_unwritten"))
         if (named) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
         }
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!file.exists(basicParamsFile)) {
@@ -1398,6 +1411,16 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
         notify(workflowSummaryFailureHint(), "warning", 10)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
+}
+
+#' What Save Workflow Arguments says about a file it could not write: in plain words where the path is too long.
+#' @noRd
+workflowSummarySaveFailureText <- function(error) {
+    # A retried publication's error keeps the worker's account, with the length and the files, in `detail`.
+    message <- cli::ansi_strip(error$detail %||% conditionMessage(error))
+    plain <- workflowPathFailureSentence(message)
+    paste(c("The session could not be saved:", plain %||% message, if (!is.null(plain)) workflowUnwrittenNames(message)),
+        collapse = " ")
 }
 
 #' Where to look after a failed report (A41): the installed application writes its log in the folder the Help menu opens;

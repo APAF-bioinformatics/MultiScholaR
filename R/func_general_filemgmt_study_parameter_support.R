@@ -493,6 +493,20 @@ studyParameterAnalysedProteins <- function(manager, record) {
     })
 }
 
+#' Whether the saved data hold an enrichment of the current table and analysis
+#'
+#' Writing the parameters never fails on this question: where it cannot be answered (the project's saved data are closed
+#' or no longer there) the answer is FALSE and what depends on it is left out.
+#' @param manager A reference-state session owner.
+#' @return TRUE or FALSE.
+#' @noRd
+studyParameterEnrichmentIsCurrent <- function(manager) {
+    tryCatch(!is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager))), error = function(e) {
+        cat(sprintf("WORKFLOW ARGS: enrichment status unavailable: %s\n", conditionMessage(e)))
+        FALSE
+    })
+}
+
 #' The proteins of the matrix `differentialAbundanceAnalysis` would test on a protein object, chosen as it chooses: the
 #' quantified EList (DIA with limpa), else the matrix `resolveProtRuvModelInput` names (RUV factors in the model), else
 #' the object's own table. The formula given to the resolver does not change which proteins the matrix holds.

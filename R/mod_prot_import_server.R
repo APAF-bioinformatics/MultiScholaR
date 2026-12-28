@@ -123,4 +123,16 @@ protImportPanelServer <- function(input, output, session, workflow_data, experim
     # G3-10: the DIA-NN workflow choice is not shown for an LFQ or TMT file.
     shiny::observe(shinyjs::toggle("dia_route_panel", condition = !isTRUE(tryCatch(import_paths$activeFormat(),
       error = function(e) NULL) %in% c("fragpipe", "maxquant", "pd_tmt"))))
+    # A loaded session brings its DIA-NN workflow: the choice here shows it, so that new data can be imported into it.
+    shiny::observeEvent(workflow_data$session_reloaded, followProtLoadedRoute(session, workflow_data$state_manager))
+}
+
+#' Put the DIA-NN workflow choice on the route of the session's owner (nothing for an LFQ or TMT owner, or none).
+#' @param session The import panel's session.
+#' @param manager The session's state owner.
+#' @noRd
+followProtLoadedRoute <- function(session, manager) {
+    type <- if (inherits(manager, "DIAStateAdapter")) manager$workflow_type
+    if (isTRUE(type %in% c("DIA", "DIA_LIMPA"))) shiny::updateRadioButtons(session, "dia_route", selected = type)
+    invisible(type)
 }

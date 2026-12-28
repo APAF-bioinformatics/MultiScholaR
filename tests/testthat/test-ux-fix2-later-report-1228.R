@@ -80,6 +80,9 @@ test_that("a worker's peptide accession cleanup leaves its record on the page", 
 uxlStudyParameters <- function(steps, env = parent.frame()) {
     testthat::local_mocked_bindings(usesDIAReferenceStates = function(...) TRUE,
         buildWorkflowAnalysisRecord = function(...) list(steps = steps, analyses = list()),
+        # the fake owner has no saved data to ask: its enrichment is current where the record holds the step
+        withDIAStateScope = function(manager, operation) operation(),
+        diaEnrichmentProduct = function(manager) if (length(steps)) list(state = "enrichment_completed"),
         .package = "MultiScholaR", .env = env)
     root <- withr::local_tempdir(.local_envir = env)
     workflow <- list(state_manager = structure(list(), class = "DIAStateAdapter"),

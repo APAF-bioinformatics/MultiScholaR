@@ -775,7 +775,8 @@ omicsDesignRunMismatchText <- function(differences) {
         if (length(differences$not_in_design)) sprintf("In your data but not in the design file (%d): %s.",
             length(differences$not_in_design), listed(differences$not_in_design)))
     paste(c("The samples in the design file are not the samples of your imported data, so the design was not used.",
-        parts, "The 'Run' column of the design file must list exactly the samples of your data."), collapse = " ")
+        parts, "The 'Run' column of the design file must list exactly the samples of your data.",
+        "You can also enter the design on the Design page."), collapse = " ")
 }
 
 #' KIT-350. The design's runs as the imported data names them. The import's own sample-name cleaning
@@ -859,6 +860,14 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     if (prot) rules$label <- "Proteomics"
     assays <- if (prot) list(data = stats::setNames(as.data.frame(as.list(rep(0, length(session$runs)))), session$runs)) else session$data
     mapping <- if (prot) list(sample_columns = session$runs) else session$column_mapping
+    # The columns chosen at import are the samples; a numeric annotation column (m.z, retention time) is not one.
+    if (!prot && length(mapping$sample_columns)) {
+        unchosen <- replace(mapping, "sample_columns", list(NULL))
+        assays <- lapply(assays, function(table) {
+            others <- setdiff(omicsDesignSampleColumnsForAssay(table, unchosen, rules), mapping$sample_columns)
+            as.data.frame(table)[!names(table) %in% others]
+        })
+    }
     checked <- validateOmicsDesignAlignment(designMatrix, assays, rules, columnMapping = mapping)
     if (!isTRUE(checked$valid)) {
         omicsDesignRefuse(paste("The design file cannot be used:", paste(checked$errors, collapse = "; ")))
@@ -1119,7 +1128,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
     absent <- setdiff(c("group", "replicates"), names(imported$design_matrix))
-    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: design_matrix.tab has no column",
+    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: the design file has no column",
         "named %s. Add it, or save the design again in MultiScholaR and import that folder."), design$label_lower,
         paste(absent, collapse = " or ")))
     designMatrix <- imported$design_matrix |>
