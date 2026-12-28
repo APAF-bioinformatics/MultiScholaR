@@ -527,7 +527,7 @@ test_that("the group whose label was added first is the reference, whatever the 
 test_that("both builder pages say that pairs are not modelled and what entering the pair as batch costs", {
     for (html in list(mod_omic_design_builder_ui("d", omicGuiConfig("transcriptomics")), mod_prot_design_builder_ui("d"))) {
         page <- as.character(htmltools::renderTags(html)$html)
-        expect_match(page, "Pairs (for example the same patient before and after) are not modelled.", fixed = TRUE)
-        expect_match(page, "one residual degree of freedom for each pair after the first", fixed = TRUE)
+        expect_match(page, "Pairs are not modelled.", fixed = TRUE)
+        expect_match(page, "one degree of freedom for each pair after the first", fixed = TRUE)
     }
 })

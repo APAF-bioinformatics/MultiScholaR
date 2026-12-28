@@ -84,11 +84,6 @@ omicsDesignBatchControls <- function(ns) {
             "or none does. Assign with the box empty to remove it from the selected samples."),
         shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
             "Normalisation tab."),
-        # S-15 (owner, 29 Dec 2026). DRAFT wording.
-        shiny::helpText("Pairs (for example the same patient before and after) are not modelled. To allow for them,",
-            "enter the pair as the batch of its samples and use it in the model: each pair then gets its own offset, at",
-            "the cost of one residual degree of freedom for each pair after the first. The batch is then taken and",
-            "cannot also record a plate or a run day."),
         shiny::actionButton(ns("assign_batch"), "Assign batch"),
         omicsDesignAnswerUi(ns("assign_batch")))
 }
