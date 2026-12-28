@@ -763,6 +763,7 @@ S.j = async () => {
 
 // n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
 const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
+  mid: 'a longer folder name of an ordinary user',
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -771,9 +772,14 @@ function laneInto(dir) {
 const TO_XLSX = 'a<-commandArgs(TRUE);x<-utils::read.delim(a[1],check.names=FALSE,quote="");openxlsx::write.xlsx(x,a[2]);cat(nrow(x),"rows")';
 S.n = async () => {
   const [name, excel] = VARIANT.split('.');
+  if (WIN && excel === 'off') { // Windows as most users have it: long paths off (the runner has them on)
+    const k = ['HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem', '/v', 'LongPathsEnabled'];
+    log('long paths were', L.sh('reg', ['query', ...k])); L.sh('reg', ['add', ...k, '/t', 'REG_DWORD', '/d', '0', '/f']); log('long paths now', L.sh('reg', ['query', ...k]));
+    process.on('exit', () => L.sh('reg', ['add', ...k, '/t', 'REG_DWORD', '/d', '1', '/f']));
+  }
   const folder = NAMES[name];
   laneInto(path.join(L.WORK, 'input', folder));
-  if (excel) for (const f of [lane.seed_file, lane.assay2_file].filter(Boolean)) {
+  if (excel && excel !== 'off') for (const f of [lane.seed_file, lane.assay2_file].filter(Boolean)) {
     const from = DATA[f];
     const x = path.join(path.dirname(DATA[f]), `${path.basename(f, path.extname(f))} αβ [1].xlsx`);
     const tmp = path.join(L.WORK, 'plain.xlsx');
@@ -994,6 +1000,8 @@ S.e = async () => {
 };
 
 // ------------------------------------------------------------------ integration, import to report
+// file by file: Node's cpSync is not trusted with letters outside ASCII on Windows
+const copyFolder = (from, to) => { fs.mkdirSync(to, { recursive: true }); for (const e of fs.readdirSync(from, { withFileTypes: true })) { const [a, b] = [path.join(from, e.name), path.join(to, e.name)]; if (e.isDirectory()) copyFolder(a, b); else fs.copyFileSync(a, b); } };
 S.i = async () => {
   const name = VARIANT === 'odd' ? NAMES.odd : 'integration';
   project(name);
@@ -1004,18 +1012,19 @@ S.i = async () => {
   fs.mkdirSync(PROJECTS, { recursive: true });
   await page.set('experiment_label', label); await page.set('project_dir', PROJECTS.replace(/\\/g, '/'));
   await page.testid('btn-confirm-setup'); await sleep(8000);
-  for (const o of ['lipidomics', 'metabolomics', 'proteomics', 'transcriptomics']) fs.cpSync(path.join(corpus, o), path.join(BASE, 'integration', o), { recursive: true });
+  for (const o of ['lipidomics', 'metabolomics', 'proteomics', 'transcriptomics']) copyFolder(path.join(corpus, o), path.join(BASE, 'integration', o));
+  log('files laid out', String(files(path.join(BASE, 'integration')).size), 'of', String(files(corpus).size));
   const T1 = async (x, ms = 900000) => { const from = rlogLines().length; await watchNotes(); await page.testid(x); await sleep(4000); await settle(ms, 5000); return { said: await readNotes(), log: rlogLines().slice(from).filter((l) => /ERROR/.test(l)).slice(0, 6) }; };
   const text = (x) => page.eval(`(()=>{const e=document.querySelector('[data-testid="${x}"]');return e?e.innerText.trim().replace(/\\s+/g,' ').slice(0,700):null})()`);
   const goTo = async (re) => { log('tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id="integration_workflow-integration_tabs"] a[data-value]')).find(x=>${re}.test(x.innerText));if(!a)return 'none';a.click();return a.getAttribute('data-value')})()`))); await sleep(4000); await settle(300000, 4000); };
   await T1('integration-import-rescan');
-  let r = await T1('integration-import-commit'); shot('i-import'); check('integration: import', !r.log.length, [await text('integration-import-omics'), r]);
-  await goTo('/match/i'); r = await T1('integration-alignment-confirm'); shot('i-match'); check('integration: matching', !!(await text('integration-alignment-confirmed')), [await text('integration-alignment-confirmed'), r]);
+  let r = await T1('integration-import-commit'); shot('i-import'); check('integration: import', !r.log.length && /ready/.test(await text('integration-import-omics') || ''), [await text('integration-import-omics'), r]);
+  await goTo('/match/i'); r = await T1('integration-alignment-confirm'); shot('i-match'); check('integration: matching', /confirmed at/.test(await text('integration-alignment-confirmed') || ''), [await text('integration-alignment-confirmed'), r]);
   await goTo('/model|train/i'); r = await T1('integration-model-run');
-  await page.waitFor("((window.msrDesktop||{}).unsaved||[]).length>0", 900000, 'a trained model').catch((e) => log(e.message)); await settle(300000, 5000);
+  await page.waitFor("((window.msrDesktop||{}).unsaved||[]).length>0", 240000, 'a trained model').catch((e) => log(e.message)); await settle(300000, 5000);
   shot('i-model'); check('integration: model trained', /factor/i.test(await text('integration-model-result') || ''), [await text('integration-model-run-status'), await text('integration-model-result'), r]);
   await goTo('/result/i'); await sleep(10000); await settle(300000, 6000);
-  r = await T1('integration-results-save'); shot('i-results'); check('integration: results saved', /saved/i.test(await text('integration-results-saved') || ''), [await text('integration-results-saved'), r]);
+  r = await T1('integration-results-save'); shot('i-results'); check('integration: results saved', /^Saved at/i.test(await text('integration-results-saved') || ''), [await text('integration-results-saved'), r]);
   await goTo('/record/i'); r = await T1('integration-record-save'); shot('i-record');
   const report = [...files(PROJECTS).keys()].filter((p) => /\.(docx|html)$/i.test(p));
   check('integration: record and report', report.length > 0, [await text('integration-record-status'), report.map(inspect), r]);
