@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX later-norm lane: latnorm20-kit305-again",
+ "label": "latnorm20-kit305-again",
+ "package_commit": "7dc2c8ad4182b04b0fae6c9b2fb95c3b226c5eff",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit305-ruv-failed-run-stops.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
