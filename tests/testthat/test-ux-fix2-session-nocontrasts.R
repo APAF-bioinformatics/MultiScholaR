@@ -158,7 +158,7 @@ test_that("an earlier session without comparisons takes the project's list out o
 
 test_that("results of a session without comparisons belong only to every pair of its groups", {
     session <- list(design_matrix = data.frame(Run = paste0("r", 1:6), group = rep(c("a", "b", "c"), 2)))
-    results <- function(x) list(parameters = list(formula = "~ 0 + group"), contrasts = data.frame(contrasts = x))
+    results <- function(x) list(parameters = list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0), contrasts = data.frame(contrasts = x))
     every <- c("groupa-groupb", "groupa-groupc", "groupb-groupc")
     expect_true(diaSessionResultsBelong(results(every), session, "~ 0 + group"))
     expect_false(diaSessionResultsBelong(results("groupb-groupa"), session, "~ 0 + group"))

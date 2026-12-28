@@ -207,7 +207,7 @@ test_that("saved tables without names, identifiers or p-values are listed as far
     expect_match(text, "- alpha process (adjusted p-value not recorded)", fixed = TRUE)
 })
 
-test_that("a heat map saved by hand is named beside the differential analysis's own (lipidomics, metabolomics)", {
+test_that("a heat map saved by hand is in the copy, so nothing says it is left out (lipidomics, metabolomics)", {
     for (omic in c("lipidomics", "metabolomics")) {
         paths <- uxfPaths()
         openxlsx::write.xlsx(data.frame(id = "a"), file.path(paths$da_output_dir, "de_B-A_long_annot.xlsx"))
@@ -215,9 +215,8 @@ test_that("a heat map saved by hand is named beside the differential analysis's 
             dir.create(file.path(paths$publication_graphs_dir, folder))
             writeLines(folder, file.path(paths$publication_graphs_dir, folder, "map.png"))
         }
-        expect_match(workflowSummaryNotMadeText(paths, omic) %||% "", "saved heat map is not included", fixed = TRUE,
-            info = omic)
-        unlink(file.path(paths$publication_graphs_dir, "Heatmap"), recursive = TRUE)
+        expect_null(workflowSummaryNotMadeText(paths, omic), info = omic)
+        unlink(file.path(paths$publication_graphs_dir, "Heatmaps"), recursive = TRUE)
         expect_null(workflowSummaryNotMadeText(paths, omic), info = omic)
     }
 })
@@ -227,7 +226,7 @@ test_that("before a differential analysis no omic's copy lists its figures as fa
         listed <- uxfCopy(omic, uxfPaths())
         cat("UXA not copied,", omic, ":", paste(listed, collapse = "; "), "\n")
         expect_identical(intersect(listed, c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots",
-            "Num Sig Differentially Abundant Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
+            "Num Sig DE Molecules", "Top DE Genes", "Differential abundance heatmaps", "Interactive Heatmaps")), character(), info = omic)
     }
 })
 
@@ -641,7 +640,7 @@ test_that("a Copy whose session file cannot be published leaves no extra archive
 
 # The installed application's findings on a reopened session and on what the page says.
 
-test_that("a session file brings back the protein counts that study_parameters.txt states", {
+test_that("a session file brings back the tracked counts, and study_parameters.txt states the table's", {
     uxfShiny()
     fixture <- uxfOwner()
     norm <- new.env(parent = emptyenv())
@@ -658,8 +657,14 @@ test_that("a session file brings back the protein counts that study_parameters.t
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
     withr::defer(closeDIAStateAdapter(workflow$state_manager))
     expect_identical(workflow$protein_counts, fixture$workflow$protein_counts)
-    expect_true("* Final proteins for DA analysis: 38" %in%
-        studyParameterProteinCountLines(workflow$protein_counts, list()))
+    # The writer states the analysed table's count, not the tracked 38.
+    loaded <- withDIAStateScope(workflow$state_manager, function()
+        readDIAStateMetadata(workflow$state_manager)$data$metadata$proteins)
+    out <- withr::local_tempdir()
+    utils::capture.output(createWorkflowArgsFromConfig("probe", source_dir_path = out, workflow_data = workflow,
+        omic_type = "proteomics"))
+    written <- readLines(file.path(out, "study_parameters.txt"))
+    expect_identical(grep("Final proteins", written, value = TRUE), paste("* Final proteins for DE analysis:", loaded))
 })
 
 test_that("with Save never pressed, neither Copy nor the report says the arguments were saved", {

@@ -575,6 +575,7 @@ setMethod(
     if (!is.null(contrasts_results$replicate_averaging)) {
       da_model$replicate_averaging <- contrasts_results$replicate_averaging
       if (isTRUE(contrasts_results$replicate_averaging$replicates_averaged)) da_model$block_reason <- replicateAveragedBlockReason()
+      da_model$replicate_estimate_rule <- workflowReplicateEstimateRule(contrasts_results$replicate_averaging) # VAL-1262
     }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).

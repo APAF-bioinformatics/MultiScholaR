@@ -342,7 +342,9 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             state$saved <- NULL
             workflow_data$integration_enrichment <- list(model = workflow_data$integration_model$reference$entity_id,
                 entry = integrationEnrichmentKey(run$entry$factor, run$entry$view, run$entry$database, run$entry$settings$test,
-                    run$entry$settings$adjust_ruv_factors))
+                    run$entry$settings$adjust_ruv_factors),
+                # any new run, also with the same choices, makes an earlier record out of date
+                run_at = Sys.time())
             # Audit M3: an enrichment of an earlier table's model does not tick the step.
             if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
             status <- shiny::isolate(workflow_data$tab_status)

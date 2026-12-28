@@ -1,5 +1,6 @@
 # The Differential abundance page in the running app: the lines under the number boxes, the run button off for a value
-# the run cannot use, the link that skips the interactive volcano, and the volcano's save menu inside its frame.
+# the run cannot use, the link that skips the interactive volcano, the volcano's save menu inside its frame, and the
+# RUV warning beside Run; in a phone-sized window the settings under that bar can be reached and read.
 library(testthat)
 
 test_that("the DA page's number boxes, skip link and volcano save menu work in the app at narrow and wide windows", {
@@ -34,6 +35,42 @@ test_that("the DA page's number boxes, skip link and volcano save menu work in t
     id <- function(name) e2e_input_id("lipidomics", "da", name)
     wait <- function(script) e2e_wait_for_js(driver, script, timeout = 120000L)
     text <- function(name) sprintf("document.getElementById('%s').innerText", id(name))
+
+    # The RUV warning and Run in one window at 1024x768. A run that raises the warning is not part of this lane, so the
+    # page's own warning block, with a line for each assay, is put into its output.
+    texts <- omicGuiRuvTexts("features")
+    lines <- paste("Assay", unlist(lane$assays), "-", sprintf(texts[["association_detectable"]], "0.210", "0.089"))
+    driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = 1024L, height = 768L,
+      deviceScaleFactor = 1, mobile = FALSE)
+    Sys.sleep(1)
+    driver$run_js(sprintf("window.scrollTo(0, 0); document.getElementById('%s').innerHTML = %s;",
+      id("ruv_association_warning"), jsonlite::toJSON(as.character(omicDaRuvAssociationTags(lines)), auto_unbox = TRUE)))
+    for (name in c("run_da_analysis", "ruv_association_warning")) {
+      box <- as.numeric(unlist(driver$get_js(sprintf(paste("(function() { var r = document.getElementById('%s')",
+        ".getBoundingClientRect(); return [r.top, r.left, r.bottom, r.right, r.height]; })()"), id(name)))))
+      cat("UXDA", name, "at 1024x768:", box, "\n")
+      expect_gt(box[[5L]], 0)
+      expect_gte(box[[1L]], 0)
+      expect_gte(box[[2L]], 0)
+      expect_lte(box[[3L]], 768)
+      expect_lte(box[[4L]], 1024)
+    }
+
+    # 400 x 800 with the same two lines: each setting is brought into view and nothing lies over it
+    driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = 400L, height = 800L,
+      deviceScaleFactor = 1, mobile = FALSE)
+    Sys.sleep(1)
+    for (name in c("da_q_val_thresh", "treat_lfc_cutoff", "contrasts_display")) {
+      seen <- as.numeric(unlist(driver$get_js(sprintf(paste("(function() { var e = document.getElementById('%s');",
+        "e.scrollIntoView({block: 'center'}); var r = e.getBoundingClientRect(),",
+        "top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 30) / 2);",
+        "return [e === top || e.contains(top) ? 1 : 0, r.top, r.left, r.right, r.height]; })()"), id(name)))))
+      cat("UXDA", name, "at 400x800:", seen, "\n")
+      expect_identical(seen[[1L]], 1, info = name)
+      expect_gte(seen[[3L]], 0)
+      expect_lte(seen[[4L]], 400)
+      expect_gt(seen[[5L]], 0)
+    }
 
     # the line under a box, then the refusal
     wait(sprintf("%s.indexOf('Usual range 0.001 to 0.2.') >= 0", text("da_q_val_thresh_line")))

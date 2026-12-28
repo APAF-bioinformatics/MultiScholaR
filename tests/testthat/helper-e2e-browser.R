@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -1174,6 +1174,38 @@ e2e_read_lane_design <- function(lane) {
   )
 }
 
+# The design table of the Design page as shown (its current page of rows), one row per sample.
+e2e_design_table <- function(driver, table_id) {
+  rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(!t){return '[]';} var h=Array.from(t.querySelectorAll('thead tr:last-child th'))",
+    ".map(function(x){return x.textContent.trim();}); return JSON.stringify(Array.from(t.querySelectorAll('tbody tr')).filter(function(r){",
+    "return r.children.length===h.length;}).map(function(r){var o={}; Array.from(r.children).forEach(function(c,i){if(h[i]){o[h[i]]=",
+    "c.textContent.trim();}}); return o;}));})()"), jsonlite::toJSON(table_id, auto_unbox = TRUE)))
+  as.data.frame(jsonlite::fromJSON(as.character(rows)))
+}
+
+# Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
+# listed, by name, with that group. Read after the last Assign, not between two of them: a wait there would hide a page
+# that loses the next choice.
+e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
+  want <- stats::setNames(rep(names(assigned), lengths(assigned)), unlist(assigned, use.names = FALSE))
+  # the table shows ten rows a page: all of them for the check, then as before
+  rows <- function(n) e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%2$s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(t&&$(t).DataTable().page.len()!==%1$d){$(t).DataTable().page.len(%1$d).draw();} return true;})()"), n, jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE)))
+  shows <- function(table) identical(as.character(table$group[match(names(want), table$Run)]), unname(want))
+  # a table drawn again meanwhile is back at ten rows
+  table <- e2e_read_until(function() {
+    rows(1000L)
+    e2e_design_table(driver, builder("data_table"))
+  }, shows, timeout)
+  if (!shows(table)) stop("The design table does not show every assignment. Expected: ", paste(names(want), want, sep = "=",
+    collapse = ", "), ". Shown: ", paste(table$Run, table$group, sep = "=", collapse = ", "), call. = FALSE)
+  rows(10L)
+  invisible(table)
+}
+
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
@@ -1195,9 +1227,11 @@ e2e_complete_prot_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1209,6 +1243,7 @@ e2e_complete_prot_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   # a lane without comparisons saves the design as it is: every pair of groups is then compared
   if (!length(lane$expected_contrasts)) {
@@ -1280,9 +1315,11 @@ e2e_complete_metab_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1294,6 +1331,7 @@ e2e_complete_metab_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1344,9 +1382,11 @@ e2e_complete_lipid_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1358,6 +1398,7 @@ e2e_complete_lipid_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1521,13 +1562,37 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   invisible(driver)
 }
 
-e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+# Chooses on the Normalization tab how unwanted variation is removed, with the tab's own control, as a user does.
+# Every journey says which design it runs: none relies on the default or on the older radio. NULL leaves the choice the
+# app ships with (the journeys that test the default).
+# `ruv_k` types the number of factors, for a journey that must apply RUV where the estimate may be none.
+e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, ruv_k = NULL) {
+  if (is.null(design)) return(invisible(driver))
+  id <- e2e_input_id(omic, "norm", "ruv_design")
+  radio <- jsonlite::toJSON(sprintf("#%s input[value=\"%s\"]", id, design), auto_unbox = TRUE)
+  e2e_wait_for_element(driver, e2e_input_selector(id), "el.classList.contains('shiny-bound-input')", "bound", timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && !document.querySelector(%s).disabled", radio, radio),
+    timeout = timeout)
+  driver$get_js(sprintf("var r=document.querySelector(%s); if (r && !r.checked) r.click(); true", radio))
+  e2e_wait_for_idle(driver, timeout = timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && document.querySelector(%s).checked", radio, radio),
+    timeout = timeout)
+  if (!is.null(ruv_k)) {
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), ruv_k, timeout = timeout)
+  }
+  invisible(driver)
+}
+
+e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "groups_all_features") {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
   # defaults (the route sets the RUV mode to covariates), the correlation filter at 0.5, the RUV-III covariates, then
   # the session export, waited on its notification.
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = timeout)
@@ -1544,11 +1609,13 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
 
 e2e_run_prot_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none",
+    ruv_k = NULL
 ) {
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
-  e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout, ruv_k = ruv_k)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_set_input_and_idle(
     driver,
@@ -1598,7 +1665,8 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
 e2e_run_metab_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("metabolomics", "norm", input)
 
@@ -1606,7 +1674,7 @@ e2e_run_metab_normalization_export <- function(
   e2e_wait_for_selector(driver, "metab-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "metabolomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
@@ -1616,7 +1684,8 @@ e2e_run_metab_normalization_export <- function(
 
 e2e_run_lipid_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("lipidomics", "norm", input)
 
@@ -1624,7 +1693,7 @@ e2e_run_lipid_normalization_export <- function(
   e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "lipidomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)

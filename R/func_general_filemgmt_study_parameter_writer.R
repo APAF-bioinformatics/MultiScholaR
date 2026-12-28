@@ -49,6 +49,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             cat(sprintf("WORKFLOW ARGS: analysis record unavailable: %s\n", conditionMessage(e)))
             NULL
         }) else NULL
+    # Enrichment settings are printed for an enrichment of the current analysis only: a record without an enrichment
+    # step holds none, whatever an earlier run left in the window. Without a record nothing is left out.
+    enrichment_current <- is.null(analysis_record) ||
+        any(vapply(analysis_record$steps, function(step) identical(step$operation, "enrichment"), logical(1)))
 
     # Extract parameters from S4 object @args if provided
     s4_params <- list()
@@ -120,6 +124,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         limpa <- c("limpaDpcQuant", "limpaProteinNormalisation")
         s4_params <- s4_params[!seq_along(s4_params) %in% which(names(s4_params) %in% limpa)]
         config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% limpa)]
+    }
+    if (!enrichment_current) {
+        s4_params <- s4_params[!seq_along(s4_params) %in% which(names(s4_params) %in% "enrichmentAnalysisUI")]
+        config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% "enrichmentAnalysisUI")]
     }
     recorded <- c(s4_params, config_list)
     limpa_method <- studyParameterRecordOutcome(analysis_record, "protein_between_sample_normalisation", "norm_method")
@@ -836,7 +844,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # [OK] NEW: Add Enrichment Organism Filtering section
-    if (!is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter)) {
+    # The filter's counts are of one enrichment run: a new table (Reset, Undo, another run) leaves them behind.
+    if (enrichment_current && !is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter) &&
+        (!usesDIAReferenceStates(manager) || studyParameterEnrichmentIsCurrent(manager))) {
         cat("WORKFLOW ARGS: Adding enrichment organism filtering information\n")
         filter_info <- workflow_data$enrichment_organism_filter
 
@@ -891,7 +901,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Protein Filtering Summary
-    output_lines <- c(output_lines, studyParameterProteinCountLines(workflow_data$protein_counts, analysis_record))
+    output_lines <- c(output_lines, studyParameterProteinCountLines(studyParameterAnalysedProteins(manager, analysis_record), analysis_record))
 
     # Add configuration parameters (now includes S4 parameters)
     config_lines <- c(
@@ -1014,7 +1024,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
 
         # Check for Enrichment UI parameters
-        if (!is.null(workflow_data$enrichment_ui_params)) {
+        if (enrichment_current && !is.null(workflow_data$enrichment_ui_params)) {
             cat("WORKFLOW ARGS: Found Enrichment UI parameters in workflow_data\n")
             enrichment_ui_lines <- c(
                 "[Enrichment Analysis UI Parameters]",
@@ -1118,6 +1128,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             record_lines <- c(record_lines, sprintf("[%s: %s]", name, analysis$operation))
             for (parameter in analysis$parameters) record_lines <- c(record_lines, sprintf("  %s [%s] = %s", parameter$name,
                 parameter$provenance, studyParameterRecordValueText(parameter, source_order %||% NA_integer_)))
+            left_out <- daReplicateLeftOutText(analysis$model$replicate_averaging) # VAL-1262
+            if (nzchar(left_out)) record_lines <- c(record_lines, paste0("  ", left_out))
             record_lines <- c(record_lines, "")
         }
         output_lines <- c(output_lines, record_lines)

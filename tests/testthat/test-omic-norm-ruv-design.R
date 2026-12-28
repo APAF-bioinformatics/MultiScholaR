@@ -456,7 +456,7 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         expect_identical(setdiff(off_ids, ids), character(), info = omic)
         expect_identical(sort(setdiff(grep("-label$", ids, invert = TRUE, value = TRUE), off_ids)),
             # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table; (KIT-308) the count line under the control list box; (KIT-312) the box is read only and an output, the list is entered in the design tab
-            sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_default_note", "ruv_design_summary",
+            sort(c("ruv_design", "ruv_k_rule", "ruv_k_rule_note", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_default_note", "ruv_design_summary",
                 # (G4-13) the selected approach in the closed section's line, and the button that applies the choice
                 "ruv_design_now", "ruv_apply_hint",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
@@ -516,7 +516,7 @@ test_that("with the gate on the section is a block above the options column, its
 # KIT-400: the new tests of the list, the reasons, the simulated figures and the result sentence are in
 # test-kit400-ruv-gui.R (a new file, so that the base commit plus that file shows them failing).
 
-test_that("the k rule's choices follow the selected design, and the route's table replaces the options", {
+test_that("the k rules of each design go to the page, not from the server at a design change; the route's table replaces the options", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     testthat::local_mocked_bindings(updateRadioButtons = function(session, inputId, label = NULL, choices = NULL,
@@ -533,12 +533,19 @@ test_that("the k rule's choices follow the selected design, and the route's tabl
         session$setInputs(ruv_design = "groups_all_features")
         session$setInputs(ruv_design = "legacy")
     })))
-    expect_identical(lapply(updates, `[[`, "id"), list("ruv_k_rule", "ruv_k_rule"))
-    expect_identical(unname(updates[[1L]]$choices), c("num_sv_be", "sweep_bounded", "user"))
-    expect_identical(updates[[1L]]$selected, "num_sv_be")
-    expect_identical(unname(updates[[2L]]$choices), c("num_sv_be", "user"))
-    expect_identical(updates[[2L]]$selected, "num_sv_be")
-    expect_identical(names(updates[[2L]]$choices), c("Estimated number", "Your own number"))
+    # The server puts no rule back at a design change (a rule chosen since would be lost): the page offers them.
+    expect_length(updates, 0L)
+    design <- omicGuiConfig("lipidomics")$norm$ruv_design
+    choices <- omicNormRuvKRuleChoices(design, omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE))
+    expect_identical(unclass(choices$first_pass_nulls$rules), c("num_sv_be", "sweep_bounded", "user"))
+    expect_identical(unclass(choices$groups_all_features$rules), c("num_sv_be", "user"))
+    expect_identical(unclass(choices$groups_all_features$labels), c("Estimated number", "Your own number"))
+    expect_identical(unique(unname(vapply(choices, `[[`, "", "default"))), "num_sv_be")
+    expect_null(choices$legacy)
+    html <- ruvDesignHtml("lipidomics", TRUE)
+    expect_match(html, 'data-k-rules-for="norm-ruv_design" data-design="', fixed = TRUE)
+    expect_match(html, 'id="norm-ruv_k_rule_note"', fixed = TRUE)
+    expect_match(html, "msr-ruv-k-rules", fixed = TRUE)
 
     # Proteomics: the DIA with limpa route has its own table; the other routes keep the first.
     updates <- list()
@@ -1083,14 +1090,18 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
     tags <- as.character(omicDaRuvAssociationTags(omicDaRuvAssociationLines(manager)))
     expect_match(tags, 'role="alert"', fixed = TRUE)
     expect_null(omicDaRuvAssociationTags(character()))
-    # the slot sits above the run button with the gate on, in both layouts; nothing with the gate off
+    # the slot sits in the message area of the run button's bar with the gate on, in both layouts; nothing with the gate off
     for (omic in c("lipidomics", "proteomics")) {
         html <- function(enabled) withr::with_options(list(MultiScholaR.ruv_design_panel = enabled),
             ruvDesignMaskTabs(as.character(htmltools::renderTags(mod_omic_da_ui("da", omicGuiConfig(omic)$da))$html)))
         on <- html(TRUE)
-        expect_lt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), regexpr('id="da-run_da_analysis"', on, fixed = TRUE),
-            label = omic)
-        expect_gt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), 0L, label = omic)
-        expect_identical(html(FALSE), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
+        at <- function(what) as.integer(regexpr(what, on, fixed = TRUE))
+        slot <- at('id="da-ruv_association_warning"')
+        expect_gt(at('class="omic-status"'), at('id="da-run_da_analysis"'), label = omic)
+        expect_gt(slot, at('class="omic-status"'), label = omic)
+        # before the page below the bar, and only once
+        expect_lt(slot, at('class="col-sm-3"'), label = omic)
+        expect_length(gregexpr('id="da-ruv_association_warning"', on, fixed = TRUE)[[1L]], 1L)
+        expect_identical(html(FALSE), gsub('\\s*<div id="da-ruv_association_warning" class="shiny-html-output"></div>', "", on), info = omic)
     }
 })

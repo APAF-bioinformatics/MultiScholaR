@@ -143,7 +143,7 @@ trxNormCoreRunLog <- function(mode) {
     c(sprintf("Running TMM, the RUV grid (%s) and RUVs", mode), "RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')",
         "PCA and RLE (raw) generated", "PCA and RLE (tmm) generated", "PCA and RLE (ruvs) generated",
         "CCA panels, grid workbook and the normalisation comparison grid saved",
-        "Normalisation complete - ready for differential abundance")
+        "Normalisation complete - ready for differential expression")
 }
 trxNormCoreCompleted <- c(normalization_complete = "TRUE", ruv_complete = "TRUE", plot_refresh_trigger = "1",
     post_filter_obj = "trx_qc_complete", ruv_corrected_obj = "trx_ruvs")

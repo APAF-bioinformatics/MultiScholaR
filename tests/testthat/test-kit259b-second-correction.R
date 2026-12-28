@@ -467,7 +467,7 @@ for (name in names(k259bTemplates)) {
         lines <- readLines(system.file("reports", "proteomics", file, package = "MultiScholaR"), warn = FALSE,
             encoding = "UTF-8")
         start <- grep("^```\\{r QC_metrics,", lines)
-        end <- grep("^# Differential abundance analysis", lines)
+        end <- grep("^# Differential Abundance Analysis", lines)
         expect_length(start, 1L)
         expect_true(length(end) >= 1L)
         region <- lines[start:(end[end > start][[1L]] - 1L)]

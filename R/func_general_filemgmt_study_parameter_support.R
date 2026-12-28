@@ -467,17 +467,70 @@ studyParameterTableRuvResult <- function(manager) {
     })
 }
 
-#' The "Protein Filtering Summary" lines: each count from the workflow's tracked counts, else from the analysis record's
-#' step outcomes (the proteins after the peptide-count filter; the proteins the RUV step left), and only the counts
-#' that are known (KIT-324: a count that cannot be stated is left out, not printed as N/A).
-#' @param counts The workflow's `protein_counts`, or NULL.
+#' The number of proteins the differential analysis tests. After an analysis of the current table: its own record
+#' (`tested_proteins`, else the rows of its result tables). Before one: the matrix that would be tested
+#' (`studyParameterTestedProteins`). NULL while there is no such table (not normalised, or the correlation filter neither
+#' applied nor skipped), for another omic and for a session without a reference-state owner.
+#' @param manager The session owner, or NULL.
+#' @param record The analysis record, or NULL.
+#' @return The count, or NULL.
+#' @noRd
+studyParameterAnalysedProteins <- function(manager, record) {
+    # A proteomics count: the other omics' files state none (as `assertProtSummaryHeadFinal` tells them apart).
+    if (!usesDIAReferenceStates(manager) ||
+        isTRUE(toupper(manager$workflow_type) %in% toupper(omicsWorkflowTypes()))) return(NULL)
+    tryCatch(withDIAStateScope(manager, function() {
+        if (identical(workflowDaResultStatus(manager), "current")) {
+            analysis <- record$analyses$differential_abundance
+            rows <- unique(unlist(lapply(analysis$results, `[[`, "rows")))
+            return(analysis$model$tested_proteins %||% if (length(rows) == 1L) rows)
+        }
+        if (protDaNotNormalised(manager) || protDaCorrelationPending(manager)) return(NULL)
+        studyParameterTestedProteins(readWorkflowExecutionComponents(manager, workflowDaTableState(manager)$reference))
+    }), error = function(e) {
+        cat(sprintf("WORKFLOW ARGS: analysed protein count unavailable: %s\n", conditionMessage(e)))
+        NULL
+    })
+}
+
+#' Whether the saved data hold an enrichment of the current table and analysis
+#'
+#' Writing the parameters never fails on this question: where it cannot be answered (the project's saved data are closed
+#' or no longer there) the answer is FALSE and what depends on it is left out.
+#' @param manager A reference-state session owner.
+#' @return TRUE or FALSE.
+#' @noRd
+studyParameterEnrichmentIsCurrent <- function(manager) {
+    tryCatch(!is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager))), error = function(e) {
+        cat(sprintf("WORKFLOW ARGS: enrichment status unavailable: %s\n", conditionMessage(e)))
+        FALSE
+    })
+}
+
+#' The proteins of the matrix `differentialAbundanceAnalysis` would test on a protein object, chosen as it chooses: the
+#' quantified EList (DIA with limpa), else the matrix `resolveProtRuvModelInput` names (RUV factors in the model), else
+#' the object's own table. The formula given to the resolver does not change which proteins the matrix holds.
+#' @param object A `ProteinQuantitativeData`.
+#' @return The count.
+#' @noRd
+studyParameterTestedProteins <- function(object) {
+    elist <- object@args$limpa_dpc_quant_results$quantified_elist
+    if (!is.null(elist)) return(nrow(elist$E))
+    nrow(resolveProtRuvModelInput(object, paste("~ 0 +", object@group_id))$matrix %||% object@protein_quant_table)
+}
+
+#' The "Protein Filtering Summary" lines: the proteins after the peptide-count filter and after RUV from the steps in the
+#' table's own analysis record, and the number of proteins tested (or to be tested). The workflow's tracked `protein_counts` are not used (a
+#' Reset, an Undo or a skipped RUV leaves them behind). A count that is not known is left out (KIT-324: not N/A).
+#' @param final The number of proteins tested, or to be tested, or NULL.
 #' @param record The analysis record, or NULL.
 #' @return A character vector, none when no count is known.
 #' @noRd
-studyParameterProteinCountLines <- function(counts, record) {
-    after_qc <- counts$after_qc_filtering %||% studyParameterRecordOutcome(record, "protein_peptide_count_filter", "proteins_after")
-    after_ruv <- counts$after_ruv_filtering %||% studyParameterRecordOutcome(record, "protein_ruv_covariates", "rows")
-    final <- counts$final_for_de
+studyParameterProteinCountLines <- function(final, record) {
+    after_qc <- studyParameterRecordOutcome(record, "protein_peptide_count_filter", "proteins_after")
+    ruv <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "protein_ruv_covariates")) &&
+        !isFALSE(step$outcomes$ruv_applied), record$steps %||% list())
+    after_ruv <- if (length(ruv)) ruv[[length(ruv)]]$outcomes$rows %||% ruv[[length(ruv)]]$dimensions$rows
     known <- function(x) length(x) == 1L && !is.na(x)
     lines <- c(
         if (known(after_qc)) paste("* Proteins after QC filtering:", after_qc),

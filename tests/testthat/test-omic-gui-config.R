@@ -1381,7 +1381,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
             status_waiting = "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter).",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential abundance'",
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential expression'",
         "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
         status_waiting = "Not ready: run the normalisation first."))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
@@ -1761,7 +1761,7 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step[c("id", "title", "help", "choice", "button", "status", "figure", "operation")], list(
         id = "ruviii_export", title = "RUVIII Integration Export",
         help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
-            "it; it is also used for plots and other tools. The differential abundance results are not changed by it. The",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
             "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
         choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",

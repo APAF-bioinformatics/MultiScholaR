@@ -220,7 +220,7 @@ test_that("KIT-186 T6: the scripted path and replay of a none run: the formula c
 # and T6 fails at an expectation: the tab's last notification is the save warning and the publication's display is
 # `saved = FALSE` (ticket section 9).
 
-trxExportSaved <- "Differential abundance results saved to disk (tables and volcano plots)"
+trxExportSaved <- "Differential expression results saved to disk (tables and volcano plots)"
 trxExportWarning <- "Warning: Could not save results to disk: non-numeric argument to mathematical function"
 
 #' The last three notifications as "[type] message".
@@ -230,8 +230,8 @@ trxExportTail <- function(out) {
 }
 
 #' The in-process tab's last three notifications on a completed export (KIT-186 S1 routes 3 and 4).
-trxExportInProcessTail <- c("[default] Running differential abundance analysis...",
-    "[message] Differential abundance analysis complete!", paste("[message]", trxExportSaved))
+trxExportInProcessTail <- c("[default] Running differential expression analysis...",
+    "[message] Differential expression analysis complete!", paste("[message]", trxExportSaved))
 
 trxExportExpectNoSaveWarning <- function(out) {
     shown <- vapply(out$notes, function(note) note$message, character(1))

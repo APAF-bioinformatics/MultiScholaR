@@ -633,7 +633,8 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   }
 
   if (length(quantity_cols) == 0) {
-    stop("No MaxQuant intensity columns found. Expected LFQ.intensity.* or Intensity.* columns.")
+    stop(paste("This file has no MaxQuant intensity columns (names starting with 'LFQ intensity' or 'Intensity' and then",
+      "a sample name). Choose the proteinGroups.txt file that MaxQuant wrote."))
   }
 
   protein_col_candidates <- c(
@@ -708,6 +709,15 @@ protImportCheckUtf8 <- function(path) {
   if (!is.character(path) || length(path) != 1L || !file.exists(path) || dir.exists(path) ||
       grepl("\\.(xlsx|parquet|zip)$", path, ignore.case = TRUE)) {
     return(invisible(TRUE))
+  }
+  # A PDF, an Excel file or an archive under a text file's ending is named as what it is, not as a text encoding.
+  start <- readBin(path, "raw", n = 4L)
+  kinds <- list("a PDF" = charToRaw("%PDF"), "an Excel file or a zip archive" = as.raw(c(80L, 75L, 3L, 4L)),
+    "an older Excel file" = as.raw(c(208L, 207L, 17L, 224L)))
+  kind <- names(kinds)[vapply(kinds, identical, logical(1), start)]
+  if (length(kind)) {
+    stop(sprintf(paste("%s is not a text table: it is %s under another file ending. Export the search results from the",
+      "search software as a tab- or comma-separated text file and choose that."), basename(path), kind), call. = FALSE)
   }
   connection <- gzfile(path, "rb")
   on.exit(close(connection), add = TRUE)
@@ -800,6 +810,11 @@ importProteomicsData <- function(
     result
   }, error = function(e) {
     logError(paste("Error in data import function:", e$message))
+    # The readers' own words for a file they cannot open or split into columns say nothing a user can act on.
+    if (grepl("zip file .*cannot be opened|Could not guess the delimiter", conditionMessage(e))) {
+      e <- simpleError(sprintf(paste("%s could not be read as a table. Check that it is the search-results file the",
+        "search software exported and that it is complete, then choose it again."), basename(path)))
+    }
     stopProtImport("Failed to import data: ", e)
   })
 }

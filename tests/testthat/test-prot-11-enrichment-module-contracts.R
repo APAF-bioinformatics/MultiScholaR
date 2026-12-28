@@ -4026,7 +4026,7 @@ test_that("registerProtEnrichDaResultsObserver refreshes DE-backed contrast choi
   expect_identical(recorded$update$session, "mock_session")
   expect_equal(recorded$update$inputId, "selected_contrast")
   expect_identical(recorded$update$choices, contrast_choices)
-  expect_true(any(grepl("differential abundance results detected - updating contrasts", recorded$messages, fixed = TRUE)))
+  expect_true(any(grepl("DE results detected - updating contrasts", recorded$messages, fixed = TRUE)))
   expect_true(any(grepl("Using friendly names", recorded$messages, fixed = TRUE)))
   expect_true(any(grepl("Updated contrasts dropdown with 1 contrasts", recorded$messages, fixed = TRUE)))
 })

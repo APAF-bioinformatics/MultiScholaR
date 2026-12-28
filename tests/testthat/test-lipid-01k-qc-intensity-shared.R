@@ -195,7 +195,14 @@ withSharedLipidIntensityUiMocks <- function(captured,
       captured$module_id <- id
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       stored <- value
       function(new_value) {
         if (missing(new_value)) {
