@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX later-norm lane: latnorm24-red",
+ "label": "latnorm24-red",
+ "package_commit": "7744811aec02a5c1caf6d090ece5e4e27a8478ea",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-qvalue-new-data.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
