@@ -108,6 +108,7 @@ const state = (sel) => page.eval(`(()=>{const e=Array.from(document.querySelecto
 function record(r) {
   fs.appendFileSync(path.join(L.OUT, 'presses.jsonl'), `${JSON.stringify(r)}\n`);
   log('PRESS', r);
+  return r;
 }
 const newLog = (from) => rlogLines().slice(from).filter((l) => /ERROR|WARN|fail|Error|cop(y|ied)|export|Report|REPORT|cannot|not found|saved/i.test(l)).map((l) => l.slice(0, 400)).slice(0, 30);
 
@@ -707,8 +708,10 @@ S.j = async () => {
   await step('tab-da', async () => { await goTab('da'); });
   okPress('download all results', await download('route', 'download-all', '[id$="-download_da_results"]'));
   await step('save-all', saveAll);
+  if (omic !== 'transcriptomics') { // RNA has no heat map page
   await step('heatmap', async () => { log('heatmap tab', String(await innerTab('/heatmap/i'))); await sleep(4000); await settle(180000); });
   okPress('save heatmap', await press('route', 'save-heatmap', '[id$="-save_heatmap"]'));
+  }
   if (isProt()) { const r = await s4('route'); check('S4 file', (r.stashed || []).length === 1, { result: r.result, shown: r.shown, box: r.box }); }
   await toSummary('route');
   okPress('save workflow arguments', await sp('route', 'save', 300000));
@@ -767,8 +770,10 @@ S.n = async () => {
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
   const refer = path.join(SHARED, `tables-${KEY}.json`);
   if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), daTables('names')); check(`folder "${folder}": same tables as in a plain folder`, cmp.same, cmp); }
+  if (omic !== 'transcriptomics') {
   await step('heatmap', async () => { await goTab('da'); await innerTab('/heatmap/i'); await sleep(4000); await settle(180000); });
   okPress(`folder "${folder}": save heatmap`, await press('names', 'save-heatmap', '[id$="-save_heatmap"]'));
+  }
   await toSummary('names');
   for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000], ['state', 300000]]) okPress(`folder "${folder}": ${b}`, await sp('names', b, ms));
   onDisk('names');
