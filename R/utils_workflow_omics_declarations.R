@@ -4211,3 +4211,14 @@ replayWorkflowOmicsStep <- function(binding, manager, step, parameters) {
     binding$replay[[suffix]](binding, manager, step, parameters, config, description)
     invisible(NULL)
 }
+
+#' The correlation filter preview (`<prefix>_filter_preview`, proteomics `normalization_filter_preview`): each sample's
+#' best correlation in the table named by the request, from the filter's own pairs. It saves and commits nothing.
+#' @noRd
+computeWorkflowFilterPreviewAction <- function(manager, request, variant) {
+    head <- request$input_references$state
+    omic <- workflowActionSpec(request$operation)$omic_type
+    display <- tryCatch(omicsFilterPreview(manager, omic, request$parameters$state, request$parameters$group),
+        error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
+}

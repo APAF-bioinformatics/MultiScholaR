@@ -1010,6 +1010,17 @@ registerBuiltinWorkflowOperations <- function() {
                 diagnostic_only = FALSE, inclusion_absence = FALSE, section = NULL))
         }
     }
+    # The Normalisation page's correlation-filter preview, of every omic with the filter: a picture that saves nothing.
+    previews <- c(list(list("normalization", "ProteinQuantitativeData", "proteomics")),
+        lapply(Filter(function(binding) !identical(binding$omic_type, "transcriptomics"), omicsDeclarationBindings()),
+            function(binding) list(binding$prefix, binding$class, binding$omic_type)))
+    for (preview in previews) {
+        registerWorkflowOperation(list(name = paste0(preview[[1L]], "_filter_preview"), input = "checkpoint",
+            input_class = preview[[2L]], compute = "omics", handler = "computeWorkflowFilterPreviewAction",
+            validate = "validateWorkflowOmicsParameters", resolve = NULL, parameter_limit = 65536, parameters = character(),
+            completion = "omics", publication = "omics", step_label = NULL, omic_type = preview[[3L]], variants = "whole",
+            default_variant = "whole", diagnostic_only = FALSE, inclusion_absence = FALSE, section = NULL))
+    }
     # KIT-062: the integration model (MOFA2) on the integration owner's inputs state: whole matrix, product only
     # (accepted on the head as the transcriptomics RUVIII export is). KIT-140: on the managed worker's `omics` role (its
     # own handler; no `@args` section, `section = NULL`); `runIntegrationModel` runs the same declaration in process.

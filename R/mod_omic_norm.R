@@ -319,7 +319,7 @@ omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still r
 #' The managed actions that save nothing and are asked for again, without an error, when the project moves on under them:
 #' the RUV choice diagnostics and the correlation tab's final PCA.
 #' @noRd
-workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca)$", operation)
+workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca|filter[-_]preview)$", operation)
 
 #' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out, with the
 #' Run button's busy text under them, while a step is running whose result that change would make outdated: the step would
@@ -1394,7 +1394,9 @@ omicNormRunStart <- function(binding, manager, normData) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     texts <- omicNormGuardTexts()
     runner <- workflowOmicsManagedActions(binding$omic_type)
-    if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
+    active <- if (!is.null(runner)) shiny::isolate(runner$step$active())
+    # The filter preview saves nothing, so a run is queued behind it rather than refused.
+    if (!is.null(active) && !grepl("filter[-_]preview$", active$operation %||% "")) {
         rlang::abort(texts$busy, class = "omic_norm_runner_busy")
     }
     head <- manager$current_state
