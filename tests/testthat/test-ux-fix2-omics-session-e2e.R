@@ -12,7 +12,8 @@ library(testthat)
   as.character(driver$get_js(script))
 }
 
-.omics_session_journey <- function(omic, lane_id, ruv = FALSE) {
+# `shipped`: the journey leaves the RUV choice as the app ships it (the others choose it).
+.omics_session_journey <- function(omic, lane_id, ruv = FALSE, shipped = FALSE) {
   skip_if_no_e2e_browser()
   # The RUV case runs with the RUV options panel on, as users see it.
   if (ruv) withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
@@ -26,6 +27,10 @@ library(testthat)
     metabolomics = e2e_complete_metab_design_from_manifest)[[omic]]
   project_paths <- list(lipidomics = e2e_lipidomics_project_paths, metabolomics = e2e_metabolomics_project_paths)[[omic]]
   report <- list(lipidomics = e2e_run_lipid_summary_report, metabolomics = e2e_run_metab_summary_report)[[omic]]
+  if (shipped) {
+    export_after_normalising <- normalise
+    normalise <- function(driver, timeout) export_after_normalising(driver, timeout = timeout, ruv_design = NULL)
+  }
   if (ruv) {
     normalise <- function(driver, timeout) {
       e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
@@ -39,7 +44,7 @@ library(testthat)
       e2e_click_norm_export(driver, omic)
     }
   }
-  tag <- paste0(prefix, if (ruv) "-ruv")
+  tag <- paste0(prefix, if (ruv) "-ruv", if (shipped) "-shipped")
   root <- file.path(tempdir(), paste0("E2E-G135-", tag, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   labels <- c(first = paste0("G135-", tag, "-first"), second = paste0("G135-", tag, "-second"),
@@ -350,4 +355,12 @@ test_that("E2E-G135 metabolomics: export, close, load into a new project, run: s
 
 test_that("E2E-G135 lipidomics with RUV: the loaded Normalization tab shows the search, exports again and runs the same", {
   .omics_session_journey("lipidomics", "lipid_canonical", ruv = TRUE)
+})
+
+test_that("E2E-G135 lipidomics with the shipped RUV choice: export, close, load into a new project, run", {
+  .omics_session_journey("lipidomics", "lipid_canonical", shipped = TRUE)
+})
+
+test_that("E2E-G135 metabolomics with the shipped RUV choice: export, close, load into a new project, run", {
+  .omics_session_journey("metabolomics", "metab_combined", shipped = TRUE)
 })

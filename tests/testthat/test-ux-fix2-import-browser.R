@@ -49,8 +49,8 @@ ux2Restart <- function(driver) {
   if (grepl("Import and start again", ux2Text(driver, "shiny-modal"), fixed = TRUE)) ux2Answer(driver, "reimport_confirm")
 }
 
-# The app as a user starts it. The shared e2e driver switches the RUV design panel off, and with it the pre-selection of
-# the batch in the model; the two TMT runs must see the page's real defaults.
+# The app as a user starts it. The TMT runs choose no RUV design: they must see the page's real default, the batch
+# pre-selected in the model where the design holds one.
 ux2DefaultDriver <- function(case_id) {
   project <- normalizePath(testthat::test_path("..", ".."))
   launch <- local({
