@@ -1,0 +1,27 @@
+{
+  "requested_by": "audit: the same with the group-digits branch merged in",
+  "label": "audit-ambiguous-digits-1",
+  "package_commit": "71fd764b77940e2f7153072b57313878239e3075",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-spelling-numbers.R",
+    "test-zz-audit-spelling-saved.R",
+    "test-zz-audit-ambiguous-real.R",
+    "test-ux-fix2-later-group-digits.R",
+    "test-ux-fix2-later-ambiguous-names.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
