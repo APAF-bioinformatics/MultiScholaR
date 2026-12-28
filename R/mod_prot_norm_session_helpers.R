@@ -480,6 +480,7 @@ resetProtNormOutputs <- function(
   output$correlation_filter_summary <- renderTextFn(
     getProtNormDefaultCorrelationFilterSummaryText()
   )
+  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
 
   invisible(NULL)
 }

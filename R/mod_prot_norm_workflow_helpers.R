@@ -1253,6 +1253,7 @@ settleProtNormStoppedFilter <- function(workflowData, normData, output, before) 
   status$normalization <- "pending"
   workflowData$tab_status <- status
   output$correlation_filter_summary <- shiny::renderText("The correlation filter did not finish. Apply or skip it again.")
+  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
   if (identical(shiny::isolate(workflowData$state_manager)$workflow_type, "DIA_LIMPA"))
     output$ruv_covariates_summary <- shiny::renderText("")
   invisible(NULL)

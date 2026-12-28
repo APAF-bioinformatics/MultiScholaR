@@ -30,6 +30,13 @@ omicsCorrelationRemovalText <- function(removal) {
             paste(names(removal$left), removal$left, collapse = ", "))), collapse = "\n")
 }
 
+#' The one output that lists the removed samples (`correlation_removed_samples`); empty without a removal to show.
+#' @noRd
+omicsCorrelationRemovedOutput <- function(removal) {
+    shiny::renderUI(if (!is.null(removal)) shiny::tags$div(style = "white-space: pre-wrap; overflow-wrap: anywhere;",
+        omicsCorrelationRemovalText(removal)))
+}
+
 #' The question before a whole group is lost (DRAFT wording).
 #' @noRd
 omicsCorrelationGroupModal <- function(removal, threshold, ns) {

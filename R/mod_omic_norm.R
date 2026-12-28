@@ -168,6 +168,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     registerOmicNormRuvCancorOutputs(output, normData)
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
+        output$correlation_removed_samples <- omicNormCorrelationRemovedSamples(normData, workflowData,
+            config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
         output$final_qc_heading <- shiny::renderText(omicNormFinalQcHeading(normData))
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))

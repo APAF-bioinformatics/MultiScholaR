@@ -76,7 +76,7 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), 
         press("apply_correlation_filter")
         press("confirm_correlation_loss")
         seen$applied <- state()
-        seen$summary <- seen$correlation_text()
+        seen$summary <- seen$removed_text()
         press("confirm_correlation_loss")
         seen$twice <- identical(state(), seen$applied)
         seen$table <- usfState(list(manager = manager))
@@ -88,7 +88,7 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("DIA", "process"), 
         # none removed
         do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
-        seen$none <- seen$correlation_text()
+        seen$none <- seen$removed_text()
       })
     expect_length(result$asked, 1L)
     expect_match(result$asked[[1L]], paste("every sample of group", result$group), fixed = TRUE)
@@ -153,7 +153,7 @@ for (omic in c("lipid", "metab")) local({
       session$setInputs(confirm_correlation_loss = 3L)
       expect_identical(manager$current_state, applied)
       expect_length(shown$html, 2L)
-      expect_match(paste(output$correlation_filter_summary, collapse = " "), "Removed [0-9]+ samples?: ")
+      expect_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed [0-9]+ samples?: ")
     })))
     steps <- buildWorkflowAnalysisRecord(manager)$steps
     selection <- steps[[length(steps)]]$outcomes
