@@ -1141,7 +1141,8 @@ removeProtNormOwnFiles <- function(paths, stage = c("normalization", "correlatio
   texts <- omicNormGuardTexts()
   # A filter applied again draws its figure again: the earlier one does not stay if the drawing fails.
   removeWorkflowOwnFiles(c(file.path(paths$protein_qc_dir, names),
-    if (identical(stage, "correlation") && length(paths$time_dir)) file.path(paths$time_dir, protCorrelationFigureName())),
+    if (identical(stage, "correlation") && length(paths$time_dir))
+      file.path(paths$time_dir, c(protCorrelationFigureName(), protCorrelationFigureName("DIA_LIMPA")))),
     if (identical(stage, "normalization")) texts$norm_unremoved else texts$correlation_unremoved)
 }
 
@@ -1336,9 +1337,14 @@ saveProtNormExportMetadataFiles <- function(
   invisible(NULL)
 }
 
-#' The correlation filter's combined figure, as `updateProteinFiltering` names it and `copyToResultsSummary` looks for it.
+#' The correlation filter's combined figure, as `updateProteinFiltering` names it (DIA with limpa labels the step as
+#' the limpa script does).
+#' @param workflow_type The route's workflow type.
 #' @noRd
-protCorrelationFigureName <- function() "12_correlation_filtered_combined_plots.png"
+protCorrelationFigureName <- function(workflow_type = NULL) {
+  if (identical(workflow_type, "DIA_LIMPA")) "12_samplecorr_filtered_combined_plots.png" else
+    "12_correlation_filtered_combined_plots.png"
+}
 
 #' The table the correlation filter left, by its content. The state's own identifier is not used: the analysis and a
 #' formula saved on the Design page commit the state again with other settings.
@@ -1358,7 +1364,7 @@ noteProtCorrelationFigure <- function(manager) {
   paths <- tryCatch(manager$.context$experiment_paths, error = function(e) NULL)
   if (!length(paths$time_dir) || !length(paths$protein_qc_dir)) return(invisible(FALSE))
   note <- file.path(paths$protein_qc_dir, ".correlation_figure.json")
-  figure <- file.path(paths$time_dir, protCorrelationFigureName())
+  figure <- file.path(paths$time_dir, protCorrelationFigureName(manager$workflow_type))
   invisible(tryCatch({
     if (!file.exists(figure)) {
       unlink(path.expand(note), expand = FALSE)
@@ -1379,16 +1385,16 @@ noteProtCorrelationFigure <- function(manager) {
 #' copy (logged); only a filter step that draws the figure replaces it.
 #' @param manager The session's owner.
 #' @param paths The omic's project paths.
-#' @return NULL for the figure in this run's folder (the copy's own rule); `character(0)` for a table without a filter;
+#' @return NULL for the figure in this run's folder (the copy's own rule; DIA with limpa names that file instead, which
+#'   the copy does not know); `character(0)` for a table without a filter;
 #'   otherwise the file to take, which does not exist where the table's figure cannot be found (the copy then names it
 #'   as not copied).
 #' @noRd
 protCorrelationFigureSource <- function(manager, paths) {
   if (!usesWorkflowReferenceStates(manager) || !length(paths$time_dir) || !length(paths$protein_qc_dir)) return(NULL)
-  # DIA with limpa draws its filter figure under another name, which the copy does not take.
-  if (identical(manager$workflow_type, "DIA_LIMPA")) return(NULL)
-  name <- protCorrelationFigureName()
+  name <- protCorrelationFigureName(manager$workflow_type)
   here <- file.path(paths$time_dir, name)
+  inRunFolder <- if (identical(manager$workflow_type, "DIA_LIMPA")) here
   absent <- file.path(paths$time_dir, "figure-of-the-current-table-not-found", name)
   leftOut <- function(why) if (file.exists(here)) {
     logger::log_warn(logger::skip_formatter(paste0("Correlation figure left out of the copy (", why, "): ", here)))
@@ -1399,12 +1405,12 @@ protCorrelationFigureSource <- function(manager, paths) {
       return(character(0))
     }
     note <- file.path(paths$protein_qc_dir, ".correlation_figure.json")
-    if (!file.exists(note)) return(if (!file.exists(here)) here)
+    if (!file.exists(note)) return(if (file.exists(here)) inRunFolder else here)
     noted <- jsonlite::read_json(note)
     if (identical(noted$table, protCorrelationFigureTable(manager))) {
       for (figure in unique(c(here, file.path(dirname(paths$time_dir), basename(noted$folder), name)))) {
         if (file.exists(figure) && identical(noted$md5, unname(tools::md5sum(figure)))) {
-          return(if (!identical(figure, here)) figure)
+          return(if (identical(figure, here)) inRunFolder else figure)
         }
       }
     }
