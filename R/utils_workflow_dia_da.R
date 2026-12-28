@@ -916,6 +916,9 @@ completeDIADaDisplay <- function(da_data, workflow, manifest) {
     status$differential_expression <- status$differential_abundance <- "complete"
     status$enrichment_analysis <- "pending"
     workflow$tab_status <- status
+    # The enrichment of the earlier differential analysis no longer describes this one: study_parameters.txt leaves it out.
+    workflow$enrichment_ui_params <- NULL
+    workflow$enrichment_organism_filter <- NULL
     # G1-14: a session that holds no state from before normalisation writes its results without those columns
     if (inherits(workflow$state_manager, "DIAStateAdapter") && is.null(protDaStateBeforeNormalisation(workflow$state_manager)))
         noticeProtDaBeforeReason(PROT_DA_NO_BEFORE_REASON)

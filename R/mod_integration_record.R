@@ -29,12 +29,24 @@ mod_integration_record_ui <- function(id) {
     shiny::tagList(
         shiny::h3(texts[["record_heading"]]),
         omicActionBarUi(ns, main = testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary",
-            icon = shiny::icon("save")), "integration-record-save")),
+            icon = shiny::icon("save"), onclick = integrationImportOffScript(ns("save"))), "integration-record-save"),
+            others = list(shiny::tagAppendAttributes(testid(shiny::uiOutput(ns("report_area"), inline = TRUE),
+                "integration-record-report-area"), `data-button` = ns("download_report")))),
         integrationPageUi(shiny::tagList(shiny::h4(layout[["record_what_heading"]]), shiny::p(texts[["record_intro"]])),
             integrationCardUi(ns,
                 testid(shiny::uiOutput(ns("record_status"), role = "status"), "integration-record-status"),
                 testid(shiny::uiOutput(ns("methods")), "integration-record-methods"),
                 shiny::uiOutput(ns("model_file")))))
+}
+
+#' The script that copies `text` with the browser's clipboard and tells the server whether it was taken.
+#' @param text The text to copy.
+#' @param id The input that receives "ok" or "failed".
+#' @noRd
+integrationCopyTextScript <- function(text, id) {
+    sprintf(paste("var say = function(v) { Shiny.setInputValue(%s, v, {priority: 'event'}); };",
+        "try { navigator.clipboard.writeText(%s).then(function() { say('ok'); }, function() { say('failed'); }); }",
+        "catch (e) { say('failed'); }"), jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(text, auto_unbox = TRUE))
 }
 
 #' The Record tab's server (KIT-142).
@@ -122,7 +134,10 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             bundle <- saved$bundle
             if (is.null(bundle) || is.na(bundle$methods)) return(NULL)
             shiny::tagList(shiny::h4(record_texts[["record_methods_heading"]]), shiny::p(shiny::em(record_texts[["methods_draft_note"]])),
-                shiny::p(bundle$methods))
+                shiny::p(bundle$methods),
+                testid(shiny::actionButton(session$ns("copy_methods"), record_texts[["copy_button"]], icon = shiny::icon("copy"),
+                    onclick = integrationCopyTextScript(bundle$methods, session$ns("copied"))), "integration-record-copy"),
+                shiny::uiOutput(session$ns("copy_status"), role = "status"))
         })
         # The model's file and checksum are named on this tab only.
         output$model_file <- shiny::renderUI({
@@ -167,6 +182,31 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             sprintf(layout[["record_head_done"]], report())
         })
         integrationRegisterPage(output, workflow_data, "integration_record", page, bar, head)
+        # What the browser said of the last copy; a new save starts again.
+        copied <- shiny::reactiveVal(NULL)
+        shiny::observeEvent(input$copied, copied(input$copied))
+        shiny::observeEvent(saved$bundle, copied(NULL), ignoreNULL = FALSE)
+        output$copy_status <- shiny::renderUI({
+            if (is.null(copied())) return(NULL)
+            shiny::p(record_texts[[if (identical(copied(), "ok")) "copy_done" else "copy_failed"]])
+        })
+        report_file <- function() {
+            files <- saved$bundle$files %||% character()
+            found <- files[startsWith(basename(files), "integration_report.")]
+            if (length(found) && file.exists(found[[1L]])) found[[1L]] else NULL
+        }
+        output$report_area <- shiny::renderUI({
+            if (is.null(report_file())) return(NULL)
+            testid(shiny::downloadButton(session$ns("download_report"), record_texts[["report_button"]]),
+                "integration-record-report")
+        })
+        output$download_report <- shiny::downloadHandler(
+            filename = function() basename(report_file() %||% "integration_report.docx"),
+            content = function(file) {
+                found <- report_file()
+                shiny::req(found)
+                file.copy(found, file, overwrite = TRUE)
+            })
         shiny::reactive(saved$bundle)
     })
 }

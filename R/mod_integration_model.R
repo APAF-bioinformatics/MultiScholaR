@@ -44,7 +44,9 @@ mod_integration_model_ui <- function(id) {
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
         omicActionBarUi(ns, main = testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary",
-            icon = shiny::icon("play")), "integration-model-run")),
+            icon = shiny::icon("play")), "integration-model-run"),
+            others = list(shiny::tagAppendAttributes(testid(shiny::uiOutput(ns("cancel_area"), inline = TRUE),
+                "integration-model-cancel-area"), `data-button` = ns("cancel")))),
         integrationPageUi(shiny::tagList(
             shiny::h4(texts[["settings_heading"]]),
             testid(shiny::div(
@@ -83,7 +85,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
     shiny::moduleServer(id, function(input, output, session) {
         spec <- integrationMofaParameterSpec()
         method <- setdiff(names(spec), INTEGRATION_GUI_MATCHING_PARAMETERS)
-        model <- shiny::reactiveValues(result = NULL, error = NULL, running = FALSE, references = character())
+        model <- shiny::reactiveValues(result = NULL, error = NULL, running = FALSE, cancelled = FALSE, references = character())
         settings_values <- shiny::reactive(lapply(stats::setNames(method, method), function(name) input[[paste0("param_", name)]]))
         # The software is checked once the tab can train (a confirmed sample table) and again on request, not at start.
         capability <- shiny::reactive({
@@ -96,6 +98,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             model$result <- NULL
             model$error <- NULL
             model$running <- FALSE
+            model$cancelled <- FALSE
             model$references <- character()
             workflow_data$integration_model <- NULL
             workflow_data$integration_steps_before_stale <- NULL
@@ -127,6 +130,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
         shiny::observeEvent(input$run, {
             if (workflowPressRefused(session, own = "integration")) return(invisible(NULL))
             model$error <- NULL
+            model$cancelled <- FALSE
             confirmed <- workflow_data$integration_alignment
             manager <- workflow_data$state_manager
             if (is.null(confirmed) || is.null(manager)) {
@@ -155,6 +159,30 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                         confirmed$samples)
                 })), failed = refuse)
             }, error = refuse)
+        })
+
+        # UX review G4-18: while a model trains on the worker, Train is off and the training can be stopped. In process
+        # (`run_app()`) the app is busy until the training ends, so there is nothing to press.
+        shiny::observeEvent(model$running, shiny::updateActionButton(session, "run", disabled = isTRUE(model$running)),
+            ignoreInit = TRUE)
+        output$cancel_area <- shiny::renderUI({
+            if (!isTRUE(model$running)) return(NULL)
+            testid(shiny::actionButton(session$ns("cancel"), texts[["cancel_button"]], icon = shiny::icon("stop")),
+                "integration-model-cancel")
+        })
+        shiny::observeEvent(input$cancel, {
+            runner <- workflowOmicsManagedActions("integration")
+            if (is.null(runner) || !isTRUE(model$running)) return(invisible(NULL))
+            stopped <- tryCatch({
+                runner$cancel()
+                TRUE
+            }, error = function(error) {
+                refuse(error)
+                FALSE
+            })
+            if (!stopped) return(invisible(NULL))
+            model$running <- FALSE
+            model$cancelled <- TRUE
         })
 
         output$model_status <- shiny::renderUI({
@@ -193,13 +221,14 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 return(integrationRefusalUi(sprintf(texts[["run_refused"]], error$sentence), error$detail, texts = texts))
             }
             if (isTRUE(model$running)) return(shiny::div(class = "alert alert-info", texts[["run_working"]]))
+            stopped <- if (isTRUE(model$cancelled)) shiny::div(class = "alert alert-info", texts[["run_cancelled"]])
             result <- model$result
-            if (is.null(result)) return(shiny::p(texts[["run_none"]]))
+            if (is.null(result)) return(if (is.null(stopped)) shiny::p(texts[["run_none"]]) else stopped)
             changed <- tryCatch({
                 settings <- integrationModelSettings(settings_values(), spec, texts)
                 !all(vapply(names(settings), function(name) identical(settings[[name]], result$parameters[[name]]), logical(1)))
             }, error = function(error) TRUE)
-            shiny::tagList(integrationStaleModelUi(workflow_data, texts), shiny::div(class = "alert alert-success",
+            shiny::tagList(stopped, integrationStaleModelUi(workflow_data, texts), shiny::div(class = "alert alert-success",
                 shiny::p(sprintf(texts[["run_done"]], integrationTimeText(result$trained_at))),
                 if (identical(result$status, "hit")) shiny::p(texts[["run_reused"]]),
                 shiny::p(sprintf(texts[["run_count"]], length(model$references))),

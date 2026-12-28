@@ -422,6 +422,9 @@ integrationGuiTexts <- function() {
             "precision uses less memory for very large studies, but the model differs more from one computer to another."),
         run_button = "Train the model",
         run_working = "Training the model. This can take several minutes.",
+        # UX review G4-18 (DRAFT, the owner sets the final wording).
+        cancel_button = "Cancel training",
+        run_cancelled = "Training was cancelled. Nothing from that training was kept.",
         # %s: the reason.
         run_refused = "The model was not trained. %s",
         run_none = "No model trained yet.",
