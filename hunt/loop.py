@@ -1,5 +1,7 @@
 # loop.py <script> <minutes> <parallel> <max runs> <stop after n crashes> [NAME=VALUE|NAME2=VALUE2 ...]  variants alternate
 import os, subprocess, sys, tempfile, threading, time, urllib.request, collections, socket
+import ctypes
+print('error mode before', ctypes.windll.kernel32.SetErrorMode(0), 'now', ctypes.windll.kernel32.GetErrorMode())  # inherited flags suppress crash records
 script, minutes, par, most, stop = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 variants = sys.argv[6:] or [""]
 R = os.environ["RSCRIPT"]; here = os.path.dirname(os.path.abspath(__file__)); end = time.time() + 60 * minutes

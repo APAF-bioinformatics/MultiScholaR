@@ -32,6 +32,17 @@ jobs:
           $env:RSCRIPT = (Get-Command Rscript).Source
           pwsh hunt/dump.ps1 ${{ matrix.j.dump }}
           python hunt/loop.py ${{ matrix.j.args }}
+      - name: "Self-test: a forced access violation leaves a record"
+        if: always()
+        shell: pwsh
+        run: |
+          'void boom(void) { *(volatile int *)16 = 1; }' | Set-Content boom.c
+          R CMD SHLIB boom.c
+          "dyn.load('boom.dll'); .C('boom')" | Set-Content boom.R
+          $before = @(Get-ChildItem $env:RUNNER_TEMP\dumps -Filter *.dmp -ErrorAction SilentlyContinue).Count
+          python -c "import ctypes,subprocess; ctypes.windll.kernel32.SetErrorMode(0); print('SELFTEST exit', subprocess.call(['Rscript','--vanilla','boom.R']))"
+          Start-Sleep 10
+          "SELFTEST dumps before $before after $(@(Get-ChildItem $env:RUNNER_TEMP\dumps -Filter *.dmp).Count)"
       - name: Crash records
         if: always()
         shell: pwsh
