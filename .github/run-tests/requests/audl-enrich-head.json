@@ -1,0 +1,23 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-enrich-head",
+  "package_commit": "c169f953dfa1934d3a108ae61faa9f88780c8a20",
+  "tests": [
+    "test-zzt-dia.R",
+    "test-zzt-limpa.R",
+    "test-zzt-lfq.R",
+    "test-zzt-tmt.R"
+  ],
+  "shards": 4,
+  "base_commit": "none",
+  "file_timeout_minutes": 150,
+  "env": {
+    "ZZ_REAL_KERNEL": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
