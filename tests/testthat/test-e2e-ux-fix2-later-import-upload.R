@@ -100,16 +100,45 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     second <- .uxu_file(root, "report2.tsv", "Run\tProtein.Group\tPrecursor.Id", "b\tP00001\tPEPTIDE2", 3)
     .uxu_slow(driver, "replaced file", button, report, second)
 
-    # A broken upload: the button comes back and the file's own bar says that it failed.
-    driver$get_chromote_session()$Network$setBlockedURLs(urls = list("*/upload/*"))
+    # A broken replacement: the button stays off and says why, and the earlier file is not imported in its place.
+    press <- function() driver$run_js(sprintf("document.getElementById(%s).click();",
+      jsonlite::toJSON(button, auto_unbox = TRUE)))
+    broken <- function(label, path) {
+      driver$get_chromote_session()$Network$setBlockedURLs(urls = list("*/upload/*"))
+      .uxu_upload(driver, report, path)
+      Sys.sleep(5)
+      driver$get_chromote_session()$Network$setBlockedURLs(urls = list())
+      state <- .uxu_state(driver, button, report)
+      .uxu_print(label, state)
+      state
+    }
+    failed <- broken("failed upload", first)
+    press()
+    Sys.sleep(1)
+    pressed <- .uxu_state(driver, button, report)
+    .uxu_print("failed upload, after a press", pressed)
+    expect_false(failed$uploading)
+    expect_true(failed$off)
+    expect_match(failed$note, "did not arrive", fixed = TRUE)
+    expect_identical(as.numeric(pressed$presses), as.numeric(failed$presses))
+    # The same file can be chosen again, and the button is free once it has arrived.
     .uxu_upload(driver, report, first)
     Sys.sleep(5)
-    failed <- .uxu_state(driver, button, report)
-    .uxu_print("failed upload", failed)
-    driver$get_chromote_session()$Network$setBlockedURLs(urls = list())
-    expect_false(failed$uploading)
-    expect_false(failed$off)
-    expect_false(identical(failed$bar, "Upload complete"))
+    again <- .uxu_state(driver, button, report)
+    .uxu_print("same file again", again)
+    expect_false(again$off)
+    expect_identical(again$note, "")
+    # Closing the file window without a choice empties the box; a press then asks for the file.
+    broken("failed once more", second)
+    driver$run_js(sprintf("document.getElementById(%s).dispatchEvent(new Event('cancel', {bubbles: true}));",
+      jsonlite::toJSON(report, auto_unbox = TRUE)))
+    emptied <- .uxu_state(driver, button, report)
+    .uxu_print("box emptied", emptied)
+    expect_false(emptied$off)
+    press()
+    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "Please choose", 60000L)
+    cat("\nUXU press after the box was emptied:", said, "\n")
+    expect_match(said, "a search results file", fixed = TRUE)
   })
 })
 

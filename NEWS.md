@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* An import button stays off after a file failed to arrive, and says to choose it again; before, a press could import the file chosen earlier.
 * The notices about an unreadable FASTA file and about another folder's data are taken away when a later import makes them out of date.
 * An import button is off while a chosen file is still uploading, with the reason under it, and comes on by itself when the file has arrived; before, a press at that moment was read before the file was there.
 * After a loaded session, an option you choose while the next import is running, or change and put back to the loaded value, stays yours; before, the import could put it back to the page's default.
