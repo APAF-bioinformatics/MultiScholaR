@@ -413,6 +413,15 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         }
         if (!owned) workflow_data$ruv_control_list <- NULL
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The session is the whole analysis: what an `.rds` records is set, and what it does not record is not taken from
+        # the analysis that was open before.
+        if (!owned) {
+            if (!is.null(session_data$config_list)) workflow_data$config_list <- session_data$config_list
+            for (field in intersect(trxSessionBusFields(binding$omic_type), c("qc_params", "lipid_counts",
+                    "metabolite_counts", "organism_name", "taxon_id"))) {
+                workflow_data[[field]] <- session_data[[field]]
+            }
+        }
         # The design table too, so the page can say before Run how its number columns will be used.
         design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
             readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
