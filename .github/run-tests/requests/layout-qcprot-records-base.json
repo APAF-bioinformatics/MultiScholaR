@@ -1,0 +1,26 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: lane records, base",
+  "package_commit": "b91e6bed03835a2f8c87b1b4d82347d67c47a62d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-qcprot-records-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-records",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
