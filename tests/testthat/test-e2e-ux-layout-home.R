@@ -17,13 +17,29 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     on.exit(e2e_stop_driver(driver), add = TRUE)
 
     js <- function(code) driver$get_js(code)
+    # What sticks out to the right of the window. The page cuts sideways overflow off, so the scroll width alone
+    # would not show a part that is cut.
+    sticking <- paste0("(function(){var d=document.documentElement,w=d.clientWidth,out=[];",
+        "document.querySelectorAll('body *').forEach(function(e){var r=e.getBoundingClientRect();",
+        "if(r.width>0&&r.height>0&&r.right>w+0.5&&getComputedStyle(e).visibility!=='hidden'&&out.length<8)",
+        "out.push(e.tagName+'#'+e.id+'.'+String(e.className).slice(0,40)+' right='+Math.round(r.right));});",
+        "if(d.scrollWidth>w)out.push('scrollWidth='+d.scrollWidth);",
+        "return out.length?'window='+window.innerWidth+' client='+w+' body='+document.body.offsetWidth+': '",
+        "+out.join(' | '):'';})()")
     shoot <- function(name) {
         # the theme the app starts with is left as it was
-        for (theme in c("light", "dark")) {
-            driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
-            Sys.sleep(1)
-            driver$get_screenshot(file.path(homeShotDir(), paste0(name, "-", theme, ".png")), selector = "viewport")
+        for (width in c(1366L, 1024L)) {
+            driver$set_window_size(width, 768L)
+            for (theme in c("light", "dark")) {
+                driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
+                Sys.sleep(1)
+                expect_identical(as.character(driver$get_js(sticking)), "",
+                    info = paste(name, theme, width))
+                driver$get_screenshot(file.path(homeShotDir(),
+                    paste0(name, "-", theme, if (width == 1024L) "-1024", ".png")), selector = "viewport")
+            }
         }
+        driver$set_window_size(1366L, 768L)
     }
     off <- function(id) isTRUE(js(sprintf("document.getElementById('%s').disabled", id)))
     text <- function(selector) as.character(js(sprintf(
@@ -39,6 +55,8 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     expect_true(inView("start_analysis"))
     expect_match(text(".omic-next"), "choose what you want to analyse", fixed = TRUE)
     shoot("home-1-nothing-chosen")
+    # the heading gets the focus for screen readers, without a frame round it
+    expect_identical(js("getComputedStyle(document.querySelector('#shiny-tab-home h2')).outlineStyle"), "none")
 
     # keyboard alone: Enter on a focused tile chooses it
     driver$run_js(paste0("document.getElementById('proteomics_box').focus();document.getElementById('proteomics_box')",
