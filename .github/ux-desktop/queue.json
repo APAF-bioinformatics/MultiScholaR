@@ -8,7 +8,12 @@
    [
     "j-lipid-small",
     "i-int-small"
-   ]
+   ],
+   [
+    "j-metab-small",
+    "a-lfq"
+   ],
+   "end"
   ],
   "wide": [
    [
@@ -17,7 +22,12 @@
    [
     "j-lfq",
     "j-limpa"
-   ]
+   ],
+   [
+    "q-metab-held",
+    "u-lipid"
+   ],
+   "end"
   ]
  },
  "windows": {
@@ -29,7 +39,11 @@
    [
     "j-lipid-small",
     "i-int-small"
-   ]
+   ],
+   [
+    "j-metab-small"
+   ],
+   "end"
   ],
   "wide": [
    [
@@ -38,7 +52,11 @@
    [
     "j-lfq",
     "j-limpa"
-   ]
+   ],
+   [
+    "q-dia"
+   ],
+   "end"
   ]
  }
 }
