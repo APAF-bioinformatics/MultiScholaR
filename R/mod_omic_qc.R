@@ -542,7 +542,14 @@ omicQcRunningUi <- function() {
             "  var pane = button && button.closest('.tab-pane');",
             "  if (!pane) return;",
             "  pane.classList.add('omic-qc-pressed');",
-            "  $(document).one('shiny:idle', function() { pane.classList.remove('omic-qc-pressed'); });",
+            # an idle of earlier work can follow the press at once, so the mark goes only when the page has been quiet
+            "  var worked = false, quiet = 0, timer = setInterval(function() {",
+            "    if (document.documentElement.classList.contains('shiny-busy')) { worked = true; quiet = 0; return; }",
+            "    quiet += 100;",
+            "    if ((worked && quiet >= 1000) || quiet >= 3000) {",
+            "      clearInterval(timer); pane.classList.remove('omic-qc-pressed');",
+            "    }",
+            "  }, 100);",
             "});", sep = "\n"))))
 }
 
