@@ -1,0 +1,30 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: import journey diagnosis, head",
+  "package_commit": "f6e29f430a48eba047d19a103c261c22166b56e2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-qcprot-import-diag-run.R",
+      "args": [],
+      "env": {},
+      "out": "diag-out",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
