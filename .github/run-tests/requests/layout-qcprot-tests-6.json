@@ -1,0 +1,29 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: needed steps",
+  "package_commit": "d3ca6528dcfcbc77d836b960616c913b1b159e5a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-qcprot.R",
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-e2e-proteomics-tmt-lfq.R": 90,
+    "test-e2e-proteomics-dia.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
