@@ -8,3 +8,7 @@ contextBridge.exposeInMainWorld('msrShell', {
   choosePath: (request) => ipcRenderer.invoke('msr-choose-path', request),
   openResultsFolder: () => ipcRenderer.invoke('msr-open-results'),
 });
+
+// G6-01: the watch for a page that does not answer is told while the print window is open. Nothing is exposed.
+window.addEventListener('beforeprint', () => ipcRenderer.send('msr-printing', true));
+window.addEventListener('afterprint', () => ipcRenderer.send('msr-printing', false));

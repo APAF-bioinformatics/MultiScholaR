@@ -536,7 +536,14 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
     if (is.null(held)) return(invisible(FALSE))
     # The options of the run go back on the tab (`registerOmicNormRuvDesign`), so that a second run is the same run.
     normData$ruv_run_inputs <- held$ruv_inputs
-    if (length(held$ruv_inputs)) normData$ruv_restore <- list(values = held$ruv_inputs, at = Sys.time())
+    # After a skipped filter the slider is not put back: what was saved with it was never applied. The history says which.
+    values <- held$ruv_inputs
+    skipped <- paste0(config$binding$binding$prefix, "_norm_complete")
+    if (!is.null(values$min_pearson_correlation_threshold) &&
+        skipped %in% as.character(unlist(shiny::isolate(workflowData$state_manager)$getHistory()))) {
+        values$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
+    }
+    if (length(values)) normData$ruv_restore <- list(values = values, at = Sys.time())
     for (field in omicsSessionNormReferences()) normData[[field]] <- held$references[[field]]
     for (field in setdiff(names(held), c("references", "ruv_optimization_results", "ruv_design_result", "ruv_inputs"))) {
         normData[[field]] <- held[[field]]

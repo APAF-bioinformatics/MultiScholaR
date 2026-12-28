@@ -341,6 +341,9 @@ k212Dirs <- function(root, omic) {
         da_output_dir = file.path(root, "da_output"), publication_graphs_dir = file.path(root, "publication_graphs"),
         results_summary_dir = file.path(root, "results_summary"))
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    # G3-16: lipid and metabolite copies require the design matrix, and are refused before anything is written
+    if (omic %in% c("lipidomics", "metabolomics")) writeLines("Run\tgroup\nS1\tA", file.path(paths$source_dir,
+        "design_matrix.tab"))
     stats::setNames(list(paths), omic)
 }
 

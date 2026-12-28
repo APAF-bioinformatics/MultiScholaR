@@ -1488,3 +1488,37 @@ test_that("a session whose load fails after its files were written leaves a new 
     left <- setdiff(list.files(fresh_paths$source_dir, recursive = TRUE), before)
     expect_identical(grep("design_matrix|contrast_strings|config[.]ini", left, value = TRUE), character())
 })
+
+# A peptide checkpoint that failed at its last write had already told the pages that a session was loaded: they emptied
+# their summaries of the analysis that stays.
+test_that("a peptide checkpoint open that fails while recording the load does not tell the pages a session was loaded", {
+    recipe <- readWorkflowCheckpointRecipe("small")
+    recipe$n_proteins <- 8L; recipe$n_samples <- 8L
+    recipe$peptides_per_protein <- 4L; recipe$forms_per_peptide <- 2L
+    object <- makeWorkflowCheckpointPeptide(recipe)
+    root <- withr::local_tempdir()
+    save_paths <- makeKit013CheckpointPaths(root, "save")
+    native <- WorkflowState$new(audit_enabled = FALSE)
+    native$setWorkflowType("DIA")
+    native$saveState("sample_filtered", object, list(), "after")
+    shiny::testServer(function(input, output, session) {}, {
+        session$userData$peptide_checkpoint_design <- function() list(
+            design_matrix = object@design_matrix, groups = unique(object@design_matrix$group),
+            factors = character(), contrasts = data.frame(), removed_samples = character(),
+            formula = "~ 0 + group")
+        publication <- saveDIAPeptideCheckpoint(makeKit013CheckpointWorkflow(native, object), session, save_paths)
+        workflow <- makeKit013CheckpointWorkflow(native, object)
+        # a session was loaded in this window before
+        workflow$native_session_restored <- Sys.time() - 60
+        told <- new.env(); told$n <- 0L
+        shiny::observeEvent(workflow$native_session_restored, told$n <- told$n + 1L, ignoreInit = TRUE)
+        session$flushReact()
+        with_mocked_bindings({
+            expect_error(openDIAPeptideCheckpoint(publication$archive_path, workflow, session,
+                makeKit013CheckpointPaths(root, "project")), "no room for the record")
+        }, recordProtSessionLoaded = function(...) stop("no room for the record"), .package = "MultiScholaR")
+        session$flushReact()
+        expect_identical(told$n, 0L)
+        expect_identical(shiny::isolate(workflow$state_manager), native)
+    })
+})
