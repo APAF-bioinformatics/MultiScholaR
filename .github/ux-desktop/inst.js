@@ -760,7 +760,8 @@ S.n = async () => {
     const from = DATA[f];
     const x = path.join(path.dirname(DATA[f]), `${path.basename(f, path.extname(f))} αβ [1].xlsx`);
     const tmp = path.join(L.WORK, 'plain.xlsx');
-    log('Excel file', L.sh(RSCRIPT, ['--vanilla', '-e', TO_XLSX, from, tmp]));
+    const script = path.join(L.WORK, 'to-xlsx.R'); fs.writeFileSync(script, TO_XLSX);
+    log('Excel file', L.sh(RSCRIPT, ['--vanilla', script, from, tmp]));
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
