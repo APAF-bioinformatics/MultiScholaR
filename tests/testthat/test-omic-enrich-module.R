@@ -1019,7 +1019,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = c(
@@ -1172,7 +1172,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = character(0),
@@ -1202,7 +1202,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = character(0),
@@ -1408,7 +1408,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
             analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
-            clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
+            clusterprofiler_plot = "<text> 5901bf529238a19faca0dc08378e0de48447885798f10741f706bbde044c2a0c",
             clusterprofiler_results_table = "<text> baa50cb8e052b7ad7bebafd72d9fac92991a379f5b5b618d2e6aec102f892fc3",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
@@ -1563,7 +1563,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
             analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
-            clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
+            clusterprofiler_plot = "<text> 5901bf529238a19faca0dc08378e0de48447885798f10741f706bbde044c2a0c",
             clusterprofiler_results_table = "<text> baa50cb8e052b7ad7bebafd72d9fac92991a379f5b5b618d2e6aec102f892fc3",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
@@ -1593,7 +1593,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
             analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
-            clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
+            clusterprofiler_plot = "<text> 5901bf529238a19faca0dc08378e0de48447885798f10741f706bbde044c2a0c",
             clusterprofiler_results_table = "<text> baa50cb8e052b7ad7bebafd72d9fac92991a379f5b5b618d2e6aec102f892fc3",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
@@ -1763,7 +1763,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> a0e6e82e9b9010ba19eb48e4aae42cb8e4345823fde7a60bf113795898f9ac0d",
+            gprofiler_plot = "<text> 4f6c65673d97d75fcf1be6d761428b68b7b0e56f303016cda53c2a9c996f392d",
             gprofiler_results_table = "<text> 4a9f5b3f7334cc467efd753756b2a90085f7d716981230603e6ad3c7453fceae",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\n\nResults displayed in table below."),
         notes = c(
@@ -1995,7 +1995,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
             analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
-            clusterprofiler_plot = "<text> a6b6245600ab71c8225724fed2055b020c85a4b900ccff699cde711b1e84333c",
+            clusterprofiler_plot = "<text> cc3008b0a7b4ebf75571dbcfe8dccab8db050869d0a964dbe756e4e8a94a89da",
             clusterprofiler_results_table = "<text> d2538e31f51e9cf82719c55fc29936a01f43751fe12973dc841f791716285b39",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
@@ -2234,7 +2234,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = c(
@@ -2488,7 +2488,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = c(
@@ -3251,7 +3251,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = c(
@@ -3344,7 +3344,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0\n\nDown log2FC cutoff: 0\n\nQ-value cutoff: 0.05\n\nCorrection: g:SCS\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 315123f7f4dd5fa1b7a7a8dc4fe367a35eef2925229ebc35bc3ac7a1d32fcbc0",
+            gprofiler_plot = "<text> 058cbbcb0d479c378d8800d364bb4e2225bdcc706278dacac69bd5110d9c90da",
             gprofiler_results_table = "<text> dee0f6d109741dff166e7dc24cceb332ad661d0cbd44ecb02068bc7c118f4964",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below."),
         notes = character(0),
