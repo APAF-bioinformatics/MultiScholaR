@@ -292,7 +292,8 @@ generateMetabDAHeatmap <- function(
                 show_row_names = show_metabolite_names,
                 row_labels = row_labels,
                 show_column_names = TRUE,
-                column_title = paste("Top", nrow(expr_matrix), "DE Metabolites:", daComparisonTitle(selected_contrast)),
+                column_title = paste("Top", nrow(expr_matrix), "DE Metabolites:", daComparisonTitle(selected_contrast,
+                    daComparisonExpression(contrast_data, selected_contrast))),
                 row_title = "Metabolites",
                 top_annotation = ComplexHeatmap::HeatmapAnnotation(
                     Group = col_groups,

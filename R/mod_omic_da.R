@@ -211,7 +211,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }
     registerOmicDaVolcanoGlimmaOutput(output, input, tab, workflowData, experimentPaths, da, binding)
-    registerOmicDaVolcanoStaticOutput(output, input, tab, da)
+    registerOmicDaVolcanoStaticOutput(output, input, tab, da, workflowData)
     if ("heatmap" %in% names(da$tabs)) {
         registerOmicDaHeatmapPlotOutput(output, input, tab, workflowData, da, binding)
         output$cluster_summary <- shiny::renderPrint({
@@ -477,9 +477,15 @@ daVolcanoPageDocument <- function(page) {
 
 #' The static volcano.
 #' @noRd
-registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
-    shown <- shiny::reactive(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
-        input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da, workflowData = NULL) {
+    shown <- shiny::reactive({
+        plot <- omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
+            input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano)
+        # An omic whose rows hold the comparison's name only (trx) reads the direction from its contrast entry.
+        if (is.null(da$contrast_entry) || is.null(workflowData) || !inherits(plot, "ggplot")) return(plot)
+        plot + ggplot2::labs(title = paste("Volcano Plot:",
+            daComparisonTitle(da$contrast_entry(workflowData, input$volcano_contrast))))
+    })
     output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
         input$volcano_contrast, da$summary$noun, sprintf("at the analysis's threshold (%s)",
             format(tab$da_results_list$da_q_val_thresh %||% input$da_q_val_thresh))), shown())

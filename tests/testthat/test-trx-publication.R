@@ -171,7 +171,7 @@ k288Inputs <- function() {
         logFC = c(-1.2, 0.4, 2.1, -0.3, 1.6))
     qlf <- structure(list(table = data.frame(logFC = c(2.1, 0.4, 1.6, -1.2, -0.3), logCPM = c(5, 6, 7, 8, 9),
         PValue = c(0.001, 0.2, 0.01, 0.003, 0.5), row.names = ids)), class = "DGELRT")
-    list(de = de, qlf = qlf, inputs = trxGlimmaInputs(de, qlf, "A_vs_B"))
+    list(de = de, qlf = qlf, inputs = trxGlimmaInputs(de, qlf, "A_vs_B=groupA-groupB"))
 }
 
 test_that("KIT-288 N1: the display columns are the two annotation columns, without GeneID", {

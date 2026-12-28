@@ -200,7 +200,8 @@ setMethod(
           dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
         # Generate the volcano plot
-        volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name), log_fc_column = log2fc_column,
+        volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name,
+          daComparisonExpression(contrast_result$da_proteins_long, contrast_name)), log_fc_column = log2fc_column,
           fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
         # Create Volcano_Plots directory if it doesn't exist
@@ -267,14 +268,18 @@ setMethod(
 
         # Collect all volcano plots
         all_volcano_plots <- list()
+        compared <- list() # each comparison's name and groups, for the count figure's labels
 
         for (contrast_name in names(da_results_list_all_contrasts)) {
           contrast_result <- da_results_list_all_contrasts[[contrast_name]]
           columns <- if (identical(contrast_result$schema, "dia.contrast_reference.v1"))
-            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "raw_pvalue", "gene_names", "gene_name")), contrast_result$columns) else NULL
+            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "raw_pvalue", "gene_names", "gene_name",
+              "numerator", "denominator")), contrast_result$columns) else NULL
           contrast_result <- readDIAContrastOutput(contrast_result, "da_proteins_long", columns)
 
           if (!is.null(contrast_result$da_proteins_long)) {
+            compared[[contrast_name]] <- unique(as.data.frame(contrast_result$da_proteins_long)[intersect(
+              c("comparison", "numerator", "denominator"), names(contrast_result$da_proteins_long))])
             # Recreate the volcano plot
             volcano_data <- contrast_result$da_proteins_long |>
               mutate(lqm = -log10(!!sym(fdr_column))) |>
@@ -288,7 +293,8 @@ setMethod(
               )) |>
               dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
-            volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name), log_fc_column = log2fc_column,
+            volcano_plot <- plotProtVolcanoAtPValue(volcano_data, daComparisonTitle(contrast_name,
+          daComparisonExpression(contrast_result$da_proteins_long, contrast_name)), log_fc_column = log2fc_column,
           fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
             all_volcano_plots[[contrast_name]] <- volcano_plot
@@ -394,7 +400,8 @@ setMethod(
             if ("comparison" %in% names(sig_only)) {
               num_sig_de_barplot <- num_sig_de_barplot +
                 ggplot2::facet_wrap(~comparison, scales = "free_x",
-                  labeller = ggplot2::as_labeller(daComparisonLabels))
+                  labeller = ggplot2::as_labeller(daComparisonLabeller(
+                    if (exists("compared", inherits = FALSE)) dplyr::bind_rows(compared))))
             }
 
             # Calculate appropriate width based on number of comparisons

@@ -9,7 +9,7 @@ renderProtNormPostNormFilteringSummary <- function(
     "The filtering summary appears here after the normalisation."
   renderPlotFn(alt = function() {
     if (is.null(normData$post_norm_filtering_plot)) emptyText() else
-      "Charts of the proteins and peptides that remain after each filtering step."
+      "Charts of what remains after each filtering step."
   }, expr = {
     if (!is.null(normData$post_norm_filtering_plot)) {
       gridDrawFn(normData$post_norm_filtering_plot)

@@ -462,7 +462,8 @@ getGlimmaVolcanoProteomics <- function(
     } else {
       NULL
     },
-    main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_name)),
+    main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_name,
+      daComparisonExpression(volcano_plot_tab, contrast_name))),
     html = temp_html_name
   )
 

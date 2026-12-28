@@ -1260,8 +1260,8 @@ computeWorkflowTrxDaPublicationAction <- function(manager, request, variant) {
                 fdr_thresh = qvalue)
             files <- trxDaPublicationNames(name)
             utils::write.csv(de$de_annotated, file.path(da_dir, files$table), row.names = FALSE)
-            trxSaveFigure(trxVolcano(de$de_annotated, name, fdr_thresh = qvalue)$plot, file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
-            trxSaveFigure(trxSignificanceBar(de$de_annotated, name, fdr_thresh = qvalue)$plot, file.path(graphs, "NumSigDeMolecules"), files$bar, 7, 5)
+            trxSaveFigure(trxVolcano(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
+            trxSaveFigure(trxSignificanceBar(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "NumSigDeMolecules"), files$bar, 7, 5)
             annotated[[contrast]] <- de
         }
         if (!length(annotated)) cli::cli_abort("no contrast has a result", class = "workflow_execution_invalid")
@@ -1553,7 +1553,7 @@ trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay,
     object <- da_results_list$theObject
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
         fdr_thresh = da_q_val_thresh)$de_annotated
-    inputs <- trxGlimmaInputs(de, entry$qlf, name)
+    inputs <- trxGlimmaInputs(de, entry$qlf, selected_contrast)
     # KIT-407 (VAL-925): the limma-voom fit is limma's moderated fit of one coefficient, drawn with Glimma's limma method
     # and limma's own BH status; the default's DGELRT is drawn as before.
     if (inherits(entry$qlf, "MArrayLM")) {
