@@ -1582,6 +1582,7 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             none <- identical(label, "Nothing to undo on this tab")
             # The shared pages keep their own names, which their other texts use.
             if (is.character(label_button) && !none) label <- label_button
+            if (is.function(label_button) && !none) label <- label_button(label)
             if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })

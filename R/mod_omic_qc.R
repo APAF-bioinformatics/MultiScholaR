@@ -62,12 +62,18 @@ omicQcFilterAlreadyDone <- function(binding, manager, state_name) {
         FALSE
     }, error = function(error) TRUE)
     if (normalised) return(FALSE)
-    presses <- length(history) - at + 1L
+    shiny::showNotification(omicQcAlreadyDoneText(length(history) - at + 1L), id = "qc_filter_done", type = "warning",
+        duration = NULL)
+    TRUE
+}
+
+#' What to do to run an applied filter again (VAL-1261): the same words at the press and in the action bar.
+#' @param presses How many presses of Revert take the filter out of the history.
+#' @noRd
+omicQcAlreadyDoneText <- function(presses) {
     revert <- if (presses == 1L) "press 'Revert' first" else
         sprintf("press 'Revert' %d times first (this also undoes the later steps)", presses)
-    shiny::showNotification(paste0("The filter is already done. To use other settings, ", revert,
-        ", then set them and press 'Apply Filter' again."), id = "qc_filter_done", type = "warning", duration = NULL)
-    TRUE
+    paste0("The filter is already done. To use other settings, ", revert, ", then set them and press 'Apply Filter' again.")
 }
 
 #' Said by Revert when only the saved design is left.
@@ -92,7 +98,9 @@ omicQcNothingToUndoText <- function() {
 registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label,
                                        button_text = "Revert") {
     # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
-    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button),
+    # G3-02: the button names the step it undoes; the finalise's keeps the guard's own "Undo last step (<step>)".
+    label <- if (identical(button_text, "Revert")) omicQcRevertLabel else TRUE
+    installQcUndoGuard(input, button, workflow_data, label_button = label, accept = qcClickAfterStart(input, button),
         nothing_text = omicQcNothingToUndoText(), undo = function() {
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
@@ -118,6 +126,218 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
         })
     })
     invisible(input)
+}
+
+# ------------------------------------------------------------------------------------------------
+# The page layout (lipidomics, metabolomics, transcriptomics): the numbered step list, the next line's facts and the
+# parts the sub-tabs' action bars share. ALL WORDING IS A PROPOSAL.
+# ------------------------------------------------------------------------------------------------
+
+#' "Revert (<step>)" from the Undo guard's "Undo last step (<step>)".
+#' @noRd
+omicQcRevertLabel <- function(label) {
+    step <- regmatches(label, regexec("^Undo last step \\((.*)\\)$", label))[[1L]]
+    if (length(step) == 2L) sprintf("Revert (%s)", step[[2L]]) else "Revert"
+}
+
+#' The saved history of the omic's state owner, read again every second and at every head change. One per session
+#' and omic.
+#' @noRd
+omicQcHistory <- function(session, workflow_data, omic_type) {
+    read <- function() {
+        manager <- shiny::isolate(workflow_data$state_manager)
+        tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character(0))
+    }
+    key <- paste0("qc_history_", omic_type)
+    if (is.null(session$userData[[key]])) {
+        seen <- shiny::reactivePoll(1000, session, function() paste(read(), collapse = " "), read)
+        session$userData[[key]] <- shiny::reactive({
+            workflow_data$state_update_trigger
+            workflow_data$tab_status
+            seen()
+            read()
+        })
+    }
+    session$userData[[key]]
+}
+
+#' A value the sub-tabs and the page share: what failed last (`failed`) or what the duplicate search found
+#' (`duplicates`). One per session, omic and name.
+#' @noRd
+omicQcShared <- function(session, omic_type, name) {
+    key <- paste0("qc_", name, "_", omic_type)
+    if (is.null(session$userData[[key]])) session$userData[[key]] <- shiny::reactiveVal(NULL)
+    session$userData[[key]]
+}
+
+#' Remembers that a step failed, on the table it failed on, so that the card and the next line say so until the table
+#' changes or the step is pressed again. Returns a function of the message (NULL clears).
+#' @noRd
+omicQcFailureRecorder <- function(session, workflow_data, omic_type, title) {
+    failed <- omicQcShared(session, omic_type, "failed")
+    function(message) {
+        history <- tryCatch(as.character(unlist(shiny::isolate(workflow_data$state_manager)$getHistory())),
+            error = function(e) character(0))
+        failed(if (!is.null(message)) list(title = title, message = message, history = history))
+    }
+}
+
+#' The failure of `title` on the present history, or NULL.
+#' @noRd
+omicQcFailureOf <- function(failed, title, history) {
+    if (identical(failed$title, title) && identical(failed$history, history)) failed$message
+}
+
+#' The quality-control tabs of an omic with what each saves and what its main button is called.
+#' @return A data frame: `title`, `component`, `state` (the state name its step saves, or NA), `button`, `filter`
+#'   (TRUE for the recommended steps).
+#' @noRd
+omicQcPageSteps <- function(config) {
+    prefix <- config$binding$binding$prefix
+    trx <- identical(config$binding$binding$omic_type, "transcriptomics")
+    tabs <- unlist(lapply(config$qc$groups, `[[`, "tabs"), recursive = FALSE)
+    component <- vapply(tabs, `[[`, "", "component")
+    saved <- c(omic_qc_intensity = "_intensity_filtered", omic_qc_duplicates = "_duplicates_resolved",
+        trx_qc_filter = "_expression_filtered", omic_qc_samples = "_samples_removed", omic_qc_finalize = "_qc_complete")
+    button <- c(omic_qc_intensity = "Apply Filter", omic_qc_duplicates = "Resolve Duplicates",
+        omic_qc_itsd = "Analyse Internal Standards", trx_qc_filter = "Apply Filter", omic_qc_samples = "Check Samples",
+        trx_qc_compare = "Show Figures", omic_qc_finalize = "Finalise QC")
+    recommended <- if (trx) "trx_qc_filter" else c("omic_qc_intensity", "omic_qc_duplicates")
+    data.frame(title = vapply(tabs, `[[`, "", "title"), component = component,
+        state = unname(ifelse(component %in% names(saved), paste0(prefix, saved[component]), NA)),
+        button = unname(button[component]), filter = component %in% recommended)
+}
+
+#' Each quality-control step's state from the history: `done`, `now`, `optional`, `not_done` (passed over),
+#' `skipped` (left out of a finished quality control) or `needed` (the finalise). Exactly one step is `now` until the
+#' quality control is finished.
+#' @param steps `omicQcPageSteps()`. @param history State names. @param finished Whether quality control is finished.
+#' @param nothing Components whose search found nothing to do.
+#' @return `steps` with `status`, and the attribute `now` (row number, or NA).
+#' @noRd
+omicQcStepList <- function(steps, history, finished = FALSE, nothing = character()) {
+    done <- !is.na(steps$state) & steps$state %in% history
+    last <- nrow(steps)
+    finished <- finished || done[[last]]
+    done[[last]] <- finished
+    wanted <- steps$filter & !steps$component %in% nothing
+    status <- ifelse(done, "done", "optional")
+    now <- NA_integer_
+    applied <- max(0L, which(done & steps$filter))
+    if (finished) {
+        status[wanted & !done] <- "skipped"
+    } else {
+        open <- which(wanted & !done & seq_len(last) > applied)
+        now <- if (length(open)) open[[1L]] else last
+        status[wanted & !done & seq_len(last) < applied] <- "not_done"
+        status[[last]] <- "needed"
+        status[[now]] <- "now"
+    }
+    steps$status <- status
+    attr(steps, "now") <- now
+    steps
+}
+
+#' What the next line is told about the quality-control page: the page's state and the sub-step its sentence starts
+#' from, chosen so that the sentence names the step the list marks "Do this now".
+#' @param list `omicQcStepList()`. @param open The open tab's title. @param running Whether a step of this page runs.
+#' @param box The label of a number box that holds an entry the filter refuses, or NULL.
+#' @param failed Whether the open tab's step failed on the present table.
+#' @noRd
+omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, failed = FALSE) {
+    at <- match(open %||% list$title[[1L]], list$title, nomatch = 1L)
+    now <- attr(list, "now")
+    value <- function(state, step, ...) c(base::list(state = state, button = list$button[[step]]),
+        if (state != "not_ready") base::list(step = list$title[[step]]), base::list(...))
+    if (!has_data) return(value("not_ready", at))
+    if (running) return(value("running", at))
+    component <- list$component[[at]]
+    if (failed) return(value("refused", at, variant = "failed"))
+    if (is.na(now)) return(value("done", nrow(list)))
+    # A step that only shows something, has nothing to do, or is applied leads on to the step the list marks.
+    # RNA's Duplicate Genes sentence names the Expression Filter, so it stands only while that filter is not applied.
+    filtered <- any(list$component == "trx_qc_filter" & list$status == "done")
+    if (list$status[[at]] == "done" || component %in% c("omic_qc_itsd", "omic_qc_samples", "trx_qc_compare") ||
+        (component == "omic_qc_duplicates" && filtered) ||
+        (component == "omic_qc_duplicates" && list$status[[at]] == "optional" && list$filter[[at]])) {
+        return(if (now == 1L) value("ready", 1L) else value("done", now - 1L))
+    }
+    if (component == "omic_qc_intensity" && !is.null(box)) return(value("refused", at, box = box))
+    value("ready", at)
+}
+
+#' Why a button of the quality-control page must wait for a running step, or NULL.
+#' @param session The sub-tab's session. @param own A pattern of the button's own operations.
+#' @param prefix The omic's state prefix (for its finalise).
+#' @noRd
+omicQcBusyReason <- function(session, own = NULL, prefix) {
+    if (omicQcFinalising(session, prefix)) return("The Finalise QC step is still running.")
+    running <- workflowSessionRunningStep(session)
+    if (is.null(running) || workflowManagedQuietStale(running$operation %||% "")) return(NULL)
+    if (!is.null(own) && grepl(own, running$operation %||% "")) return("This step is already running.")
+    sprintf("The %s is still running.", workflowStepName(running))
+}
+
+#' Why no quality-control step can run on the head state: there is none, or it is normalised (KIT-194). NULL when one
+#' can.
+#' @noRd
+omicQcHeadReason <- function(workflow_data, config) {
+    workflow_data$state_update_trigger
+    workflow_data$tab_status
+    meta <- tryCatch(config$binding$read_metadata(workflow_data$state_manager), error = function(e) NULL)
+    if (is.null(meta)) return("The design is not saved yet.")
+    tryCatch({
+        assertOmicQcHeadNotNormalised(config$binding$binding, workflow_data$state_manager)
+        NULL
+    }, error = function(e) if (inherits(e, "omic_qc_input_normalised")) conditionMessage(e))
+}
+
+#' The bar's word and sentence of one sub-tab: running, refused, done, not ready or ready.
+#' @param title The step's name. @param running Whether this step runs. @param done Whether the history holds it.
+#' @param ready_text What the bar says before the run.
+#' @noRd
+omicQcBarStatus <- function(title, running, done, ready_text, has_data = TRUE, failed = FALSE) {
+    if (running) return(omicBarStatusUi("running", sprintf(
+        "Running %s. Started %s. Other buttons are paused until it has finished.", title, format(Sys.time(), "%H:%M"))))
+    if (!has_data) return(omicBarStatusUi("not_ready"))
+    if (failed) return(omicBarStatusUi("refused", "The reason is below."))
+    if (done) return(omicBarStatusUi("done", "The result is below."))
+    omicBarStatusUi("ready", ready_text)
+}
+
+#' The head of a sub-tab's result card: a headline and the lines under it.
+#' @noRd
+omicQcCardHead <- function(headline, lines = NULL) {
+    shiny::tagList(shiny::tags$h3(headline), lapply(Filter(nzchar, lines), shiny::tags$p))
+}
+
+#' The card head of a step that failed.
+#' @noRd
+omicQcFailedHead <- function(title, message) {
+    omicQcCardHead(sprintf("%s was not done", title), c(message, "The table was not changed."))
+}
+
+#' A sub-tab's result card: the head drawn by the server (`<id>-card`), the figures and tables, and today's text
+#' output closed under "Details". The card is layout, so a new state never builds the figures again.
+#' @noRd
+omicQcCardUi <- function(ns, ..., details = NULL) {
+    testid(shiny::div(class = "omic-card", shiny::uiOutput(ns("card")), ...,
+        if (!is.null(details)) shiny::tags$details(shiny::tags$summary("Details"), details)), "omic-result-card")
+}
+
+#' The first line of a filter's result: how many features stayed and went, per assay where there are several, and
+#' the samples.
+#' @param stats `Assay`, `Original`, `Filtered`, `Removed`. @param noun The feature in words.
+#' @param samples The number of samples of the run, or NULL when not known.
+#' @noRd
+omicQcKeptLine <- function(title, stats, noun, samples = NULL) {
+    count <- function(x) format(x, big.mark = ",", trim = TRUE, scientific = FALSE)
+    line <- sprintf("%s done: %s of %s %ss kept, %s removed", title, count(sum(stats$Filtered)),
+        count(sum(stats$Original)), noun, count(sum(stats$Removed)))
+    if (nrow(stats) > 1L) line <- paste0(line, " (", paste(sprintf("%s: %s of %s kept, %s removed", stats$Assay,
+        vapply(stats$Filtered, count, ""), vapply(stats$Original, count, ""), vapply(stats$Removed, count, "")),
+        collapse = "; "), ")")
+    paste0(line, if (length(samples)) sprintf(", %d samples", samples), ".")
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -233,7 +453,52 @@ omicQcTabsetUi <- function(ns, config, route) {
         list(shiny::tabPanel(group$title, do.call(ui, c(list(ns(group$id)),
             stats::setNames(list(route), component$route_arg)))))
     })
-    do.call(shiny::tabsetPanel, c(list(id = ns(tabset_id)), unlist(panels, recursive = FALSE)))
+    tabset <- do.call(shiny::tabsetPanel, c(list(id = ns(tabset_id)), unlist(panels, recursive = FALSE)))
+    # the flat steps stand as one numbered row of equal widths; a group plugin (proteomics) lays out its own
+    if (is.null(qc$groups[[1L]]$id)) shiny::div(class = "omic-substeps", shiny::uiOutput(ns("qc_steps")), tabset) else tabset
+}
+
+#' The step list of the sub-tabs, what the shell's next line reads about this page, and the next line's "Open step"
+#' button.
+#' @noRd
+registerOmicQcPage <- function(output, session, workflow_data, config) {
+    omic <- config$shell$omic_type
+    prefix <- config$binding$binding$prefix
+    steps <- omicQcPageSteps(config)
+    history <- omicQcHistory(session, workflow_data, omic)
+    failed <- omicQcShared(session, omic, "failed")
+    searched <- omicQcShared(session, omic, "duplicates")
+    listing <- shiny::reactive({
+        found <- searched()
+        # a search that found none holds while the history has only grown since
+        none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
+        omicQcStepList(steps, history(), identical(workflow_data$tab_status[["quality_control"]], "complete"),
+            if (none) "omic_qc_duplicates")
+    })
+    output$qc_steps <- shiny::renderUI(omicSubStepsUi(data.frame(value = listing()$title, state = listing()$status)))
+    page <- shiny::reactive({
+        list <- listing()
+        has_data <- tryCatch(!is.null(config$binding$read_metadata(workflow_data$state_manager)), error = function(e) FALSE)
+        step <- workflowSessionRunningStep(session)
+        operation <- step$operation %||% ""
+        running <- omicQcFinalising(session, prefix) ||
+            (grepl("filter|duplicate|sample", operation) && !grepl("correlation", operation) &&
+                !workflowManagedQuietStale(operation))
+        open <- session$input[[config$qc$tabset_id]] %||% steps$title[[1L]]
+        box <- if (has_data && "omic_qc_intensity" %in% steps$component) {
+            omicQcIntensityBoxProblem(workflow_data, config, session$input[["intensity-min_values_per_group"]],
+                session$input[["intensity-min_groups"]])$box
+        }
+        omicQcPageValue(list, open, has_data, running, box, !is.null(omicQcFailureOf(failed(), open, history())))
+    })
+    shiny::observe(setOmicPageState(workflow_data, "quality_control", page()))
+    shiny::observeEvent(workflow_data$omic_page_go, {
+        step <- workflow_data$omic_page_go$step
+        if (length(step) == 1L && step %in% steps$title) {
+            shiny::updateTabsetPanel(session, config$qc$tabset_id, selected = step)
+        }
+    })
+    invisible(page)
 }
 
 #' Start the QC tab's sub-tab servers (or group plugins) shown on `route`, in the configuration's order: the shared
@@ -384,9 +649,11 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
         if (is.null(history)) return(NULL)
         on_route <- if (by_route) route() else NULL
         skipped <- qcSkippedSteps(shiny::isolate(workflow_data$state_manager))
-        shiny::tagList(omicQcDoneMarks(history, config$shell$omic_type, ns("dynamic_qc_tabs"), on_route, skipped),
+        # the step list's words replace the "(done)" marks on the pages that have it
+        shiny::tagList(if (by_route) omicQcDoneMarks(history, config$shell$omic_type, ns("dynamic_qc_tabs"), on_route, skipped),
             shiny::helpText(omicQcStepStatus(history, config$shell$omic_type, on_route, skipped)))
     })
+    if (!by_route) registerOmicQcPage(output, session, workflow_data, config)
 
     start_once <- function() {
         if (shiny::isolate(started())) return(invisible(NULL))

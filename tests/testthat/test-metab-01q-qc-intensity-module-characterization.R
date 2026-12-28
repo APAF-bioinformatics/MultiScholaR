@@ -248,7 +248,14 @@ test_that("metabolomics intensity module preserves apply filter public behavior"
       captured$output <- output
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       stored <- value
       function(new_value) {
         if (missing(new_value)) {
@@ -364,7 +371,14 @@ test_that("metabolomics intensity module preserves revert public behavior", {
       captured$output <- output
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       stored <- value
       function(new_value) {
         if (missing(new_value)) {
@@ -577,7 +591,14 @@ test_that("metabolomics intensity module server delegates the assay tabs render 
         list(ns = function(value) paste(id, value, sep = "-"))
       )
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       reactive_index <<- reactive_index + 1L
       stored <- reactive_values[[reactive_index]]
 
@@ -1130,7 +1151,14 @@ test_that("metabolomics intensity module server delegates the filter-plot render
       captured$output <- output
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       stored <- value
       function(new_value) {
         if (missing(new_value)) {
@@ -1344,7 +1372,14 @@ test_that("metabolomics intensity module apply observer delegates QC plot refres
       captured$output <- output
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       store <- new.env(parent = emptyenv())
       store$set_count <- 0L
       store$last_value <- value
@@ -1508,7 +1543,14 @@ test_that("metabolomics intensity module revert observer delegates reset and rep
       captured$output <- output
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    # The page's reactives read their value on each call here; no timer runs without a live session.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
+    reactiveVal = function(value = NULL, ...) {
       store <- new.env(parent = emptyenv())
       store$set_count <- 0L
       store$last_value <- value

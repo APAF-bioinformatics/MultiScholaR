@@ -10,34 +10,35 @@
 #' @noRd
 mod_omic_qc_samples_ui <- function(id, config) {
     ns <- shiny::NS(id)
-    shiny::tabPanel(omicQcTabTitle(config, "omic_qc_samples"), shiny::br(), shiny::fluidRow(
+    shiny::tabPanel(omicQcTabTitle(config, "omic_qc_samples"),
+        omicActionBarUi(ns, main = shiny::actionButton(ns("check_samples"), "Check Samples", class = "btn-info"),
+            others = list(shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger"),
+                shiny::actionButton(ns("revert_samples"), "Revert", class = "btn-warning")), slots = TRUE),
+        shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Sample Quality"),
             shiny::p("Check how each sample compares with the others: how much was measured in it, and how closely its values follow",
                 "those of the other samples."),
-            shiny::helpText("A sample is flagged when its median correlation with the other samples is below the lower fence",
+            shiny::tags$details(shiny::tags$summary("Details"), shiny::helpText("A sample is flagged when its median correlation with the other samples is below the lower fence",
                 "(first quartile minus 1.5 times the interquartile range) of all samples' median correlations. A flag is only a hint:",
                 "nothing is removed unless you choose it. At least 4 samples are needed for the flag.",
                 if (identical(config$binding$binding$omic_type, "transcriptomics"))
                     paste("The correlation is calculated on log2 counts per million of the genes that have a count in at least one sample.")
                 else paste("The correlation is calculated on log2 values, separately for each assay; a sample is flagged if it is an outlier",
-                    "in any assay, and the assay is named.")),
+                    "in any assay, and the assay is named."))),
             shiny::hr(),
-            shiny::actionButton(ns("check_samples"), "Check Samples", class = "btn-info", width = "100%"),
-            shiny::br(), shiny::br(),
             shiny::selectizeInput(ns("samples_to_remove"), "Samples to remove (optional)", choices = NULL, multiple = TRUE,
                 width = "100%"),
             shiny::helpText("The chosen samples are removed from the data and from the design for all later steps. Revert",
                 "brings them back. This also brings back samples removed earlier."),
-            shiny::div(
-                shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger", width = "48%"),
-                shiny::actionButton(ns("revert_samples"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),
-        shiny::column(8,
+            shiny::uiOutput(ns("group_warning")))),
+        shiny::column(8, omicQcCardUi(ns,
             shiny::verbatimTextOutput(ns("sample_results")),
             shiny::uiOutput(ns("flag_notice")),
             DT::DTOutput(ns("sample_table")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")))))
+            shiny::div(id = ns("heatmap_box"), style = "display: none;", shinyjqui::jqui_resizable(
+                shiny::plotOutput(ns("sample_heatmap"), height = "600px", width = "100%")))))))
 }
 
 #' The sample quality sub-tab's server.
@@ -73,6 +74,23 @@ omicQcSamplesFlagText <- function(outliers) {
         paste(named, collapse = ", "), cutoff), notice), collapse = " ")
 }
 
+#' What the removal would leave a group with, said before it: groups that would keep fewer than two samples. A
+#' warning, never a refusal (S-19).
+#' @param design The design. @param sample_id,group_id Its columns. @param chosen The samples to remove.
+#' @return Sentences, or none.
+#' @noRd
+omicQcSamplesGroupWarning <- function(design, sample_id, group_id, chosen) {
+    if (!length(chosen) || !all(c(sample_id, group_id) %in% names(design))) return(character())
+    groups <- as.character(design[[group_id]])
+    named <- !is.na(groups) & nzchar(groups)
+    left <- vapply(unique(groups[named & design[[sample_id]] %in% chosen]), function(group)
+        sum(named & groups == group & !design[[sample_id]] %in% chosen), integer(1))
+    low <- left[left < 2L]
+    vapply(names(low), function(group) if (low[[group]] == 0L) sprintf("Group %s will have no samples left.", group) else
+        sprintf("Group %s will have 1 sample. The differential analysis cannot measure the spread within this group.",
+            group), "", USE.NAMES = FALSE)
+}
+
 #' The removal's result text.
 #' @noRd
 omicQcSamplesResultText <- function(removed, remaining) {
@@ -86,6 +104,49 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     binding <- config$binding$binding
     working <- "omic_samples_removing"
     shown <- shiny::reactiveVal(NULL)
+    removed <- shiny::reactiveVal(NULL) # the removal made in this session
+    title <- omicQcTabTitle(config, "omic_qc_samples")
+    history <- omicQcHistory(session, workflow_data, omic_type)
+    done <- shiny::reactive(paste0(binding$prefix, "_samples_removed") %in% history())
+    running <- shiny::reactive(identical(omicQcBusyReason(session, "sample", binding$prefix), "This step is already running."))
+    record <- omicQcFailureRecorder(session, workflow_data, omic_type, title)
+    failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, omic_type, "failed")(), title, history()))
+    reason <- function() omicQcBusyReason(session, "sample", binding$prefix) %||% omicQcHeadReason(workflow_data, config)
+    registerOmicAction(session, "check_samples", reason, "Check Samples", output)
+    registerOmicAction(session, "remove_samples", function()
+        reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove.",
+        "Remove Selected Samples", output)
+    shiny::observe({
+        chosen <- length(input$samples_to_remove)
+        shinyjs::toggleClass(id = "check_samples-slot", class = "omic-main", condition = is.null(shown()))
+        shinyjs::toggleClass(id = "remove_samples-slot", class = "omic-main", condition = chosen > 0L)
+        shiny::updateActionButton(session, "remove_samples", label = if (!chosen) "Remove Selected Samples" else
+            sprintf("Remove %d sample%s", chosen, if (chosen == 1L) "" else "s"))
+    })
+    shiny::observe(shinyjs::toggle(id = "heatmap_box", condition = !is.null(shown())))
+    output$group_warning <- shiny::renderUI({
+        chosen <- input$samples_to_remove
+        shiny::req(length(chosen))
+        meta <- tryCatch(omicQcHeadMetadata(workflow_data, config), error = function(e) NULL)
+        warnings <- omicQcSamplesGroupWarning(meta$design_matrix, meta$slots$sample_id, meta$slots$group_id, chosen)
+        if (length(warnings)) shiny::div(class = "alert alert-warning", lapply(warnings, shiny::p))
+    })
+    output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
+        "An optional check. Nothing is removed unless you choose it.", !is.null(workflow_data$state_manager),
+        !is.null(failure())))
+    output$card <- shiny::renderUI({
+        if (running()) return(omicQcCardHead("Removing the chosen samples. Please wait..."))
+        if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
+        if (done()) {
+            made <- removed()
+            return(omicQcCardHead(if (is.null(made)) "Samples removed" else sprintf("Samples removed: %d, %d kept",
+                length(made$removed), length(made$remaining)),
+                c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
+                    "Revert brings them back.")))
+        }
+        omicQcCardHead(if (is.null(shown())) "No result yet" else "Samples checked, none removed",
+            if (is.null(shown())) "Press Check Samples above.")
+    })
 
     refresh <- function() {
         tryCatch({
@@ -124,11 +185,13 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             return(invisible(NULL))
         }
         shiny::showNotification("Removing the chosen samples...", id = working, duration = NULL)
+        record(NULL)
         tryCatch({
             omicQcHeadMetadata(workflow_data, config)
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             deliver <- function(result, figure) {
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
+                removed(list(removed = result$value$removed, remaining = result$value$remaining))
                 logger::log_info(paste("Removed samples:", paste(result$value$removed, collapse = ", ")))
                 shiny::removeNotification(working)
                 shiny::showNotification(sprintf("%d sample(s) removed", length(result$value$removed)), type = "message")
@@ -136,8 +199,12 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             }
             runWorkflowOmicsQcAction(binding, workflow_data, omicsSampleRemovalStep(binding, chosen), deliver,
                 function(arguments) NULL,
-                failed = function(error) omicQcManagedFailed(error, working, "Error removing samples:"))
+                failed = function(error) {
+                    record(conditionMessage(error))
+                    omicQcManagedFailed(error, working, "Error removing samples:")
+                })
         }, error = function(e) {
+            record(conditionMessage(e))
             message <- paste("Error removing samples:", conditionMessage(e))
             logger::log_error(message)
             shiny::showNotification(message, type = "error", duration = 15)
@@ -145,9 +212,11 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         })
     })
 
-    registerOmicQcRevertObserver(input, output, "revert_samples", workflow_data, "sample_results", function() shown(NULL),
-        "Reverted sample removal to")
-    dropOmicQcOnRestart(workflow_data, output, "samples", list(shown), "sample_results") # G3-01, G1-07
+    registerOmicQcRevertObserver(input, output, "revert_samples", workflow_data, "sample_results", function() {
+        shown(NULL)
+        removed(NULL)
+    }, "Reverted sample removal to")
+    dropOmicQcOnRestart(workflow_data, output, "samples", list(shown, removed), "sample_results") # G3-01, G1-07
 
     output$flag_notice <- shiny::renderUI({
         shiny::req(shown())

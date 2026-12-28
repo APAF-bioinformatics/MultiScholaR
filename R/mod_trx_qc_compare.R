@@ -85,16 +85,18 @@ mod_trx_qc_compare_ui <- function(id) {
     panel <- function(name, label) shiny::tabPanel(label, shiny::br(), shiny::fluidRow(
         shiny::column(6, shiny::plotOutput(ns(paste0(name, "_before")), height = "400px")),
         shiny::column(6, shiny::plotOutput(ns(paste0(name, "_after")), height = "400px"))))
-    shiny::tabPanel("Before and After", shiny::br(), shiny::fluidRow(
+    shiny::tabPanel("Before and After",
+        omicActionBarUi(ns, main = shiny::actionButton(ns("show"), "Show Figures", class = "btn-info")),
+        shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Before and After a Step"),
             shiny::p("See the samples before and after one of the QC steps: a PCA plot, the spread of the values in each sample (RLE)",
                 "and the distribution of the values (density). The values are log counts per million."),
             shiny::hr(),
-            shiny::uiOutput(ns("step_choice")),
-            shiny::actionButton(ns("show"), "Show Figures", class = "btn-info", width = "100%"))),
-        shiny::column(8, shiny::textOutput(ns("compare_note")), shiny::tabsetPanel(panel("pca", "PCA"), panel("rle", "RLE"),
-            panel("density", "Density")))))
+            shiny::uiOutput(ns("step_choice")))),
+        shiny::column(8, omicQcCardUi(ns, shiny::textOutput(ns("compare_note")), shiny::div(id = ns("figure_box"),
+            style = "display: none;", shiny::tabsetPanel(panel("pca", "PCA"), panel("rle", "RLE"),
+                panel("density", "Density")))))))
 }
 
 #' @param id Sub-module id (`compare`).
@@ -105,6 +107,20 @@ mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_l
     shiny::moduleServer(id, function(input, output, session) {
         shown <- shiny::reactiveVal(NULL)
         dropOmicQcOnRestart(workflow_data, output, "compare", list(shown)) # G3-01, G1-07
+        history <- omicQcHistory(session, workflow_data, "transcriptomics")
+        registerOmicAction(session, "show", function() {
+            history()
+            manager <- workflow_data$state_manager
+            if (is.null(manager) || !length(trxQcCompareSteps(manager))) {
+                "There is no step to compare yet. Apply the Expression Filter first."
+            }
+        }, "Show Figures", output)
+        shiny::observe(shinyjs::toggle(id = "figure_box", condition = !is.null(shown())))
+        output$bar_status <- shiny::renderUI(omicQcBarStatus("Before and After", FALSE, !is.null(shown()),
+            "An optional check. It changes no data.", !is.null(workflow_data$state_manager)))
+        output$card <- shiny::renderUI(if (is.null(shown())) {
+            omicQcCardHead("No result yet", "The figures appear after a quality-control step.")
+        } else omicQcCardHead(sprintf("Before and after: %s", shown()$label)))
         output$step_choice <- shiny::renderUI({
             workflow_data$state_update_trigger # a head change made in another tab
             manager <- workflow_data$state_manager
