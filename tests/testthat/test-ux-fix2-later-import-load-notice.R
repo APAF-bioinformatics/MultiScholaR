@@ -12,6 +12,12 @@ local({
   }
 })
 
+# What a design import of another project's folder raises in `session`.
+raiseNotice <- function(session) {
+  shiny::withReactiveDomain(session, noteOmicsDesignOtherFolderData(tempfile("other"), tempfile("own"),
+    notify = function(...) NULL))
+}
+
 # Run `code` and give back the ids of the notices it removed.
 removedBy <- function(code) {
   removed <- character()
@@ -43,6 +49,7 @@ for (omic in c("lipidomics", "metabolomics")) {
         testthat::local_mocked_bindings(showNotification = quietFn, showModal = quietFn, updateSelectInput = quietFn,
           updateTextAreaInput = quietFn, .package = "shiny")
         status <- NULL
+        raiseNotice(session)
         removed <- removedBy(status <- shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow,
           new.env(), paths, omicGuiConfig(omic)$da, omicGuiConfig(omic)$binding$binding, chosen = chosen,
           replace = TRUE, open_project = "Owner test"))$status)
@@ -68,6 +75,7 @@ test_that("transcriptomics: only a load that succeeds removes the other-folder n
   writeLines("not a session", bad)
   press <- function(chosen) {
     status <- NULL
+    raiseNotice(empty$session)
     removed <- removedBy(status <- shiny::withReactiveDomain(empty$session, load_into(empty, chosen))$status)
     list(status = status, removed = removed)
   }
@@ -106,6 +114,7 @@ test_that("proteomics: only a load that succeeds removes the other-folder notice
     module <- make_prot_da_load_session_module(shiny::reactiveValues(), workflow, list(source_dir = source_dir))
     loaded <- FALSE
     removed <- removedBy(shiny::testServer(module, {
+      raiseNotice(session)
       session$setInputs(load_filtered_session = 1)
       session$flushReact()
       loaded <<- !is.null(shiny::isolate(workflow$session_reloaded))
@@ -143,6 +152,7 @@ test_that("proteomics peptide checkpoint: only an open that succeeds removes the
       groups = unique(object@design_matrix$group), factors = character(), contrasts = data.frame(),
       removed_samples = character(), formula = "~ 0 + group")
     publication <- saveDIAPeptideCheckpoint(workflow, session, paths)
+    raiseNotice(session)
     invalid <- file.path(root, "bad.msdia.tar")
     writeLines("invalid", invalid)
     refused <- removedBy(expect_error(openDIAPeptideCheckpoint(invalid, workflow, session, paths)))
