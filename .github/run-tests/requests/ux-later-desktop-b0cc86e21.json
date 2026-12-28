@@ -1,0 +1,32 @@
+{
+  "requested_by": "later-desktop lane: results folder, About, notice wording, Linux installer tests",
+  "label": "ux-later-desktop b0cc86e21",
+  "package_commit": "b0cc86e21d069ea3be0eb8745090e849ba9fb0ac",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-desktop-results-folder.R",
+    "test-ux-linux-installer.R",
+    "test-run-packaged-application.R",
+    "test-ux-fix2-desktop.R",
+    "test-kit382-chooser-shell.R",
+    "test-kit446-release-metadata.R",
+    "test-ux-fix-trx-session.R",
+    "test-ux-normrefuse-press-refused.R",
+    "test-val-refmap-worker-options.R",
+    "test-workflow-execution.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
