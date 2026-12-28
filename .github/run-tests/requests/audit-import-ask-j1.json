@@ -1,0 +1,29 @@
+{
+ "requested_by": "audit of ux-fix2-later-sessions-1228 (43469455): import question journeys, synthetic data",
+ "label": "audit-import-ask-j1",
+ "package_commit": "2bb5cf91b5cfdff079121e6dd139e6c585fb63bd",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-zz-audit-import-ask-prot-dia.R",
+  "test-e2e-zz-audit-import-ask-prot-limpa.R",
+  "test-e2e-zz-audit-import-ask-prot-tmt.R",
+  "test-e2e-zz-audit-import-ask-metab-two.R",
+  "test-e2e-zz-audit-import-ask-lipid-two.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
