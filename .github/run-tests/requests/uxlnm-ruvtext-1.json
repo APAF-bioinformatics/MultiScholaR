@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: card after a failed RUV, red on base and green on head; synthetic data",
+  "label": "uxlnm-ruvtext-1",
+  "package_commit": "fb51c4499dac24a715c16d8fe12bcb25d43ac041",
+  "base_commit": "4dc6e1d6299c8e039a6eccc807eaee14079f7891",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-page.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
