@@ -100,7 +100,7 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
         # the list is of the table the normalisation replaced
         seen$renormalised <- seen$removed_text()
         seen$renormalised_summary <- seen$correlation_text()
-        seen$in_use <- omicsCorrelationInUse(manager)
+        seen$in_use <- any(grepl("correlation_filtered$", workflowLineHistory(manager)))
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
         seen$none <- seen$removed_text()
       })
@@ -198,13 +198,14 @@ for (omic in c("lipid", "metab")) local({
       expect_identical(manager$current_state, applied)
       expect_length(shown$html, 2L)
       expect_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed [0-9]+ samples?: ")
-      # once the table in use no longer comes through the filter, neither the list nor the summary is shown
-      testthat::local_mocked_bindings(workflowLineHistory = function(...) paste0(case$omic, "_normalized"),
-        .package = "MultiScholaR")
-      norm_data$normalisation_runs <- 1L
-      session$flushReact()
-      expect_no_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed")
-      expect_identical(output$correlation_filter_summary, "Apply correlation filter to see results...")
+      # once the table in use no longer comes through the filter, neither the list nor the summary is shown (the mock
+      # is closed here: one left to the end of the test would outlive the server's expression)
+      testthat::with_mocked_bindings({
+        norm_data$normalisation_runs <- 1L
+        session$flushReact()
+        expect_no_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed")
+        expect_identical(output$correlation_filter_summary, "Apply correlation filter to see results...")
+      }, workflowLineHistory = function(...) paste0(case$omic, "_normalized"), .package = "MultiScholaR")
     })))
     steps <- buildWorkflowAnalysisRecord(manager)$steps
     selection <- steps[[length(steps)]]$outcomes
@@ -266,7 +267,7 @@ test_that("averaged technical replicates: the removed samples are the averaged o
   table <- cbind(data.frame(Protein.Ids = paste0("p", 1:200)), stats::setNames(as.data.frame(values), design$Run))
   object <- methods::new("ProteinQuantitativeData", protein_quant_table = table, protein_id_column = "Protein.Ids",
     design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "bio")
-  averaged <- protNormCoreQuiet(averageTechReps(object))
+  averaged <- protNormCoreQuiet(averageTechReps(object, "group"))
   pairs <- protNormCoreQuiet(pearsonCorForSamplePairs(averaged, tech_rep_remove_regex = "pool", correlation_group = "group"))
   filtered <- protNormCoreQuiet(filterSamplesByProteinCorrelationThreshold(averaged, pearson_correlation_per_pair = pairs,
     min_pearson_correlation_threshold = 0.5))
