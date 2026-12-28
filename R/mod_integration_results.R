@@ -62,6 +62,8 @@ mod_integration_results_ui <- function(id) {
         shiny::conditionalPanel(sprintf("input['%s']", ns(paste0("param_", method))), ...)
     }
     shiny::tagList(
+        # the page's style rules travel with it (a singleton: in the app they are there once)
+        integrationLayoutHead(),
         shiny::h3(texts[["results_heading"]]),
         shiny::p(texts[["results_intro"]]),
         omicActionBarUi(ns, main = testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary",

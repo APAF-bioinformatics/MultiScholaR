@@ -2824,7 +2824,7 @@ integrationLayoutHead <- function() {
         shiny::tags$style(shiny::HTML("
   .integration-section { scroll-margin-top: 110px; border-top: 1px solid #767e88; padding-top: 8px; margin-top: 16px; }
   .integration-links a { margin-right: 14px; text-decoration: underline; }
-  body .integration-page .omic-card .alert summary { color: inherit; }
+  body div.omic-card div.alert summary { color: inherit; }
   .integration-settings .shiny-options-group > .radio:only-child input[type=radio] { position: absolute; opacity: 0; }
   .integration-settings .shiny-options-group > .radio:only-child label { padding-left: 0; }
   .integration-page details > summary { display: list-item; cursor: pointer; text-decoration: underline; margin: 6px 0; }
