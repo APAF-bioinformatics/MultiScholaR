@@ -26,6 +26,16 @@ test_that("the question is asked only without a differential analysis and withou
         expect_false(ask("report"))
     })
     local({
+        # a copy that would be refused for its missing design matrix is not asked about
+        uxqCalls()
+        root <- withr::local_tempdir()
+        lacking <- function() omicSummaryAsksWithoutDa("copy", list(state_manager = NULL), "lipidomics",
+            list(source_dir = root), "Design Matrix")
+        expect_false(lacking())
+        writeLines("x", file.path(root, "design_matrix.tab"))
+        expect_true(lacking())
+    })
+    local({
         uxqCalls(refused = "enrichment")
         expect_true(ask("copy"))
         expect_false(ask("report"))
@@ -42,6 +52,7 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) l
             workflowPressRefused = function(...) FALSE, .package = "MultiScholaR")
         config <- omicGuiConfig(omic)$summary
         root <- withr::local_tempdir()
+        writeLines("Run\tgroup\nS1\tA", file.path(root, "design_matrix.tab"))
         shiny::testServer(mod_omic_summary_server, args = list(id = "s", project_dirs = stats::setNames(list(list(base_dir = root,
             source_dir = root)), omic), omic_type = omic, experiment_label = "uxq",
             workflow_data = shiny::reactiveValues(), config = config), {
