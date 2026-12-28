@@ -44,7 +44,8 @@ runSummary <- function(omic, da, code) {
         omicSummaryDaReference = function(workflowData) reference$da,
         saveWorkflowSummaryParameters = function(config, workflowData, projectDirs, omicType, label, description, notify,
                                                  done, failed, ...) {
-            done(list(studyParamsFile = file.path(paths$source_dir, "study_parameters.txt"), integrationFile = "x.rds"))
+            done(list(studyParamsFile = file.path(paths$source_dir, "study_parameters.txt"), integrationFile = "x.rds",
+                integrationWritten = !isFALSE(reference$written)))
         },
         copyWorkflowSummaryResults = function(...) {
             writeLines("a", file.path(paths$results_summary_dir, "table.tsv"))
@@ -203,4 +204,176 @@ test_that("the results-folder button is under part 3 in the installed app only",
             expect_lt(regexpr("3. Make the report", html, fixed = TRUE), regexpr("Open results folder", html, fixed = TRUE))
         })
     }
+})
+
+test_that("RNA saved before the RUVIII export is not finished until it is saved again", {
+    export <- new.env()
+    export$there <- FALSE
+    testthat::local_mocked_bindings(trxSummaryIntegrationRequires = function(...) "trx_ruviii_export",
+        omicSummaryRuviiiNeeded = function(...) !export$there)
+    runSummary("transcriptomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        workflow$state_manager <- new.env()
+        # the manifest of an earlier Save stands there throughout: only this Save's answer counts
+        manifest <- file.path(paths$integration_dir, "transcriptomics", INTEGRATION_INPUT_MANIFEST)
+        dir.create(dirname(manifest), recursive = TRUE, showWarnings = FALSE)
+        file.create(manifest)
+        reference$written <- FALSE
+        session$setInputs(save_workflow_args = 1)
+        expect_false(grepl("Saved for integration", as.character(output$part_save$html), fixed = TRUE))
+        export$there <- TRUE
+        workflow$state_update_trigger <- 1
+        session$flushReact()
+        session$setInputs(copy_to_publication = 1, generate_report = 1)
+        expect_identical(summaryLine("transcriptomics", workflow)$text,
+            "Save again: the integration file is not written yet. Press Save Workflow Arguments.")
+        card <- as.character(output$part_save$html)
+        expect_match(card, "Not done", fixed = TRUE)
+        expect_match(card, "The integration file is not written yet: press Save again.", fixed = TRUE)
+        expect_false(grepl(">Done<", card, fixed = TRUE))
+        reference$written <- TRUE
+        session$setInputs(save_workflow_args = 2)
+        expect_match(as.character(output$part_save$html), "Saved for integration", fixed = TRUE)
+        expect_match(summaryLine("transcriptomics", workflow)$text, "Finished.", fixed = TRUE)
+    })
+})
+
+test_that("after an undone normalisation the next line follows the step list", {
+    for (omic in summaryOmics) {
+        runSummary(omic, da = TRUE, function(session, output, workflow, reference, paths) {
+            session$setInputs(save_workflow_args = 1)
+            status <- shiny::isolate(workflow$tab_status)
+            status[["normalization"]] <- "pending"
+            status[[summaryDaKey(omic)]] <- "disabled"
+            workflow$tab_status <- status
+            session$flushReact()
+            expect_identical(shiny::isolate(workflow$page_states$session_summary$state), "not_ready", info = omic)
+            expect_match(summaryLine(omic, workflow)$text, "go to Normalisation", fixed = TRUE, info = omic)
+            expect_match(as.character(output$bar_status$html), "There is no final table", fixed = TRUE)
+        })
+    }
+})
+
+test_that("a comparison added after the run is told in one line, and copy and report stay offered", {
+    testthat::local_mocked_bindings(workflowDaResultStatus = function(...) "current")
+    for (omic in summaryOmics) {
+        runSummary(omic, da = TRUE, function(session, output, workflow, reference, paths) {
+            session$setInputs(save_workflow_args = 1)
+            workflow$comparisons_tested <- shiny::isolate(workflow$contrasts_tbl)
+            workflow$contrasts_tbl <- data.frame(contrasts = c("b-a", "c-a"))
+            status <- shiny::isolate(workflow$tab_status)
+            status[[summaryDaKey(omic)]] <- "pending"
+            workflow$tab_status <- status
+            session$flushReact()
+            expect_match(output$comparisons_note, "The comparisons were changed after this run", fixed = TRUE)
+            expect_identical(summaryLine(omic, workflow)$text, "Next, step 2 of 3: press Copy to Publication Directory.")
+            session$setInputs(copy_to_publication = 1)
+            expect_identical(output$generate_report_why, "", info = omic)
+        })
+    }
+})
+
+test_that("a reopened project says the saved analysis is not open and how to load it", {
+    for (omic in summaryOmics) {
+        runSummary(omic, da = TRUE, function(session, output, workflow, reference, paths) {
+            writeLines("{}", file.path(paths$source_dir, "analysis_record.json"))
+            keys <- names(shiny::isolate(workflow$tab_status))
+            status <- stats::setNames(as.list(rep("disabled", length(keys))), keys)
+            status[["setup_import"]] <- "pending"
+            workflow$tab_status <- status
+            session$flushReact()
+            said <- "Saved in an earlier session; that analysis is not open now."
+            expect_match(as.character(output$part_save$html), said, fixed = TRUE)
+            expect_match(as.character(output$bar_status$html), said, fixed = TRUE)
+            expect_false(grepl("changed", as.character(output$part_save$html), fixed = TRUE))
+            expect_match(summaryLine(omic, workflow)$text, "press 'Load Filtered Session'", fixed = TRUE)
+        })
+    }
+})
+
+test_that("in every state exactly the button of the next step is filled", {
+    filled <- new.env()
+    testthat::local_mocked_bindings(.package = "shinyjs",
+        toggleClass = function(id = NULL, class = NULL, condition = NULL, ...) filled[[id]] <- isTRUE(condition))
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        on <- function() Filter(function(id) filled[[id]], sort(ls(filled)))
+        expect_identical(on(), "save_workflow_args-slot")
+        session$setInputs(save_workflow_args = 1)
+        expect_identical(on(), "copy_to_publication-slot")
+        session$setInputs(copy_to_publication = 1)
+        expect_identical(on(), "generate_report-slot")
+        session$setInputs(generate_report = 1)
+        expect_identical(on(), "download_report-slot")
+    })
+})
+
+test_that("copied files follow the shared out-of-date rule, whatever the run's identifier says", {
+    rule <- new.env()
+    rule$out <- character()
+    testthat::local_mocked_bindings(omicOutdated = function(...) rule$out)
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        rule$out <- "copy"
+        workflow$state_update_trigger <- 1
+        session$flushReact()
+        expect_match(as.character(output$part_copy$html), "Out of date", fixed = TRUE)
+        expect_identical(shiny::isolate(workflow$page_states$session_summary$state), "collect")
+    })
+})
+
+test_that("a second copy says that only the earlier report moved, and a failed report is not Finished", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        session$setInputs(copy_to_publication = 2)
+        bar <- as.character(output$bar_status$html)
+        expect_match(bar, "Only the earlier report was moved to the backup folder.", fixed = TRUE)
+        expect_false(grepl("analysis changed", bar, fixed = TRUE))
+        expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
+        session$setInputs(generate_report = 2)
+        testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            notify("The report was not made: the folder cannot be written to.", "error", NULL)
+            list()
+        }, omicSummaryNotify = function(...) NULL)
+        session$setInputs(generate_report = 3)
+        bar <- as.character(output$bar_status$html)
+        expect_identical(lengths(regmatches(bar, gregexpr("The report was not made", bar))), 1L)
+        expect_match(bar, "Download Report gives the earlier report.", fixed = TRUE)
+        expect_match(as.character(output$part_report$html), "is the earlier report.", fixed = TRUE)
+        expect_identical(summaryLine("lipidomics", workflow)$text, "Next, step 3 of 3: press Generate Report.")
+    })
+})
+
+test_that("an incomplete report is said to be this session's, with what is missing", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        file <- file.path(paths$results_summary_dir, "report.docx")
+        testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            writeLines("r", file)
+            notify(paste("The report is not complete: part of it could not be written, and the file says which.",
+                "The incomplete file is", file), "error", NULL)
+            list()
+        }, omicSummaryNotify = function(...) NULL)
+        session$setInputs(generate_report = 1)
+        line <- summaryLine("lipidomics", workflow)$text
+        expect_match(line, "The report just made is incomplete: its methods, results and discussion", fixed = TRUE)
+        expect_false(grepl("earlier session", line, fixed = TRUE))
+        card <- as.character(output$part_report$html)
+        expect_match(card, "The report just made is incomplete", fixed = TRUE)
+        expect_false(grepl("earlier session", card, fixed = TRUE))
+        expect_false(grepl("The report was not made. The report is not complete",
+            as.character(output$bar_status$html), fixed = TRUE))
+    })
+})
+
+test_that("a copy that works after a refused one leaves no word of the refused copy on the report", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        working <- copyWorkflowSummaryResults
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "the disk is full"))
+        session$setInputs(copy_to_publication = 2)
+        expect_match(as.character(output$part_report$html), "The copy after it did not finish", fixed = TRUE)
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = working)
+        session$setInputs(copy_to_publication = 3)
+        expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
+        expect_match(as.character(output$bar_status$html), "Only the earlier report was moved", fixed = TRUE)
+    })
 })

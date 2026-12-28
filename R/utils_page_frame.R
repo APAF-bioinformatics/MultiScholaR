@@ -110,7 +110,16 @@ omicSavedFacts <- function(workflowData) {
         omicDaFilterPending(workflowData, metabolomicsDeclarationBinding)
     failed <- protNormRuvFailed(workflowData)
     contrasts <- workflowData$contrasts_tbl
-    list(tab_status = status, ruv = selected, ruv_failed = failed,
+    # A change of the comparisons alone: the finished analysis stays Done, its results valid for what it tested.
+    tested <- workflowData$comparisons_tested
+    recompare <- FALSE
+    daKeys <- c("differential_expression", "differential_analysis")
+    waiting <- daKeys[vapply(daKeys, \(key) identical(status[[key]], "pending"), logical(1))]
+    if (!is.null(tested) && length(waiting) && identical(workflowDaResultStatus(manager), "current")) {
+        for (key in waiting) status[[key]] <- "complete"
+        recompare <- omicsDesignContrastsChanged(contrasts, tested)
+    }
+    list(tab_status = status, ruv = selected, ruv_failed = failed, comparisons_changed = recompare,
         ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
         filter_open = filter_open, normalised = normalised,
         no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
@@ -150,7 +159,8 @@ noteOmicMade <- function(workflowData, what) {
 #' Such a report's "made from" is not known, so the Summary step is not shown as done for it.
 #' @noRd
 omicEarlierReport <- function(workflowData, status, paths) {
-    if (!is.null(workflowData$made_from[["report"]])) return(FALSE)
+    # an incomplete report of this session is not an earlier one
+    if (!is.null(workflowData$made_from[["report"]]) || isTRUE(workflowData$report_incomplete)) return(FALSE)
     folders <- c(paths$results_summary_dir, paths$study_report_dir)
     identical(status[["session_summary"]], "complete") ||
         length(folders) > 0L && length(list.files(folders, "[.]docx$")) > 0L
@@ -236,6 +246,7 @@ omicNextStepTexts <- function() {
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
+        setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
         setup_import.refused = say("Next: choose {file}, then press {button}."),
 
@@ -322,6 +333,12 @@ omicNextStepTexts <- function() {
 
         session_summary.not_ready = say(paste("Next: go to {da} and run it. Without it the report has no differential",
             "results."), "differential"),
+        session_summary.not_ready.closed = say(
+            "Next: open {da} and press 'Load Filtered Session' to open the saved analysis.", "differential"),
+        session_summary.ready.integration = say("Save again: the integration file is not written yet. Press {button}."),
+        session_summary.report.incomplete = say(paste("The report just made is incomplete: its methods, results and",
+            "discussion could not be written, and the file says why. Save the analysis settings, then press {button}",
+            "again.")),
         session_summary.done.stale = say("Next: the report holds earlier results. Save, collect and generate it again."),
         session_summary.ready = say("Next, step 1 of 3: press {button}."),
         session_summary.collect = say("Next, step 2 of 3: press {button}."),
@@ -467,6 +484,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
+    if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
@@ -520,7 +538,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
@@ -603,7 +621,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
         if (held && work != page) {
             later <- at > match(work, status_keys)
-            own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
+            own <- identical(go, work) || (page == "session_summary" &&
+                (isTRUE(facts$without_da) || identical(facts$variant, "closed")))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||
@@ -1049,6 +1068,8 @@ pageFrameCss <- function() {
   .wrapper:has(.omic-bar) { height: auto; min-height: 100%; overflow-x: clip; overflow-y: visible; }
   .omic-card summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
   body.dark-mode .omic-card summary { color: #7fc4ff; }
+  /* A card's amber or red advisory has its own ground: its summary takes the advisory's ink. */
+  body div.omic-card div.alert summary { color: inherit; }
   /* Quality-control steps in rows of equal widths: up to 5 in one row, then 3, 4, 5 or 6 to a row. */
   .omic-substeps > .tabbable > .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .omic-substeps > .tabbable > .nav::before, .omic-substeps > .tabbable > .nav::after { display: none; }
@@ -1076,6 +1097,19 @@ pageFrameCss <- function() {
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
   .omic-status { flex: 1 1 100%; }
+  /* Running, while R computes in the application's own process and cannot redraw: the press guard marks an accepted
+     press of Run (.msr-pressed) and takes the mark off when the server has answered (done, refused, failed or a lost
+     connection), so these words go with it and the server's own page shows again. */
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .omic-next { visibility: hidden; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card] > *,
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status] > * { display: none; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card]::before {
+    content: 'Running. The results appear here when it has finished.'; display: block; font-size: 20px; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status]::before {
+    content: 'Running. Other buttons are paused until it has finished.'; font-weight: 700; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word { font-size: 0; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word::after {
+    content: 'Running'; font-size: 12px; }
   /* after a finished run the next line holds the filled button */
   .omic-bar:has(.omic-tag-done) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }

@@ -455,7 +455,8 @@ workflowSummaryInputNotRemovedText <- function(folder) {
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
-#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile)`.
+#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile,
+#' integrationWritten)`.
 #' @param failed `function(error)` after the fallback.
 #' @noRd
 saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omicType, label, description, notify, done,
@@ -579,7 +580,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
                 if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
-                    workflowSummaryText(config, "integration_not_written", filename)))
+                    workflowSummaryText(config, "integration_not_written", filename),
+                    integrationWritten = !isFALSE(written)))
             })
     }, error = summaryFailed)
 }
@@ -648,8 +650,8 @@ workflowSummaryFileWritable <- function(path) {
 workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
     "Upregulated processes included cellular stress response",
-    # lipidomics and metabolomics: findings that were never filled in
-    "Key findings from the pathway enrichment analysis are summarised",
+    # lipidomics and metabolomics: findings that were never filled in (spelled as the earlier templates spell it)
+    "Key findings from the pathway enrichment analysis are summarized",
     # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
     "Duplicate protein entries were removed to prevent redundancy",
     "were identified and removed to ensure data quality",
