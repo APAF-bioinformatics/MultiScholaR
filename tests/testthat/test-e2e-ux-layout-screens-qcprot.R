@@ -1,0 +1,173 @@
+# Screenshots at 1366 x 768, both themes, of the states of the proteomics Quality control page, for the owner to look at,
+# and a check that the open step's Apply button is on the screen. Runs only when MULTISCHOLAR_SCREENS_DIR names a folder.
+# Synthetic fixtures only.
+library(testthat)
+
+screensDir <- function() Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
+
+# Both themes of what is on the screen now.
+screensShoot <- function(driver, name) {
+    for (theme in c("light", "dark")) {
+        driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
+        Sys.sleep(1)
+        driver$get_screenshot(file.path(screensDir(), paste0(name, "-", theme, ".png")), selector = "viewport")
+    }
+    driver$run_js("document.body.classList.remove('dark-mode')")
+}
+
+# One line about the page as the browser has it, for the run's console and the folder.
+screensNote <- function(name, text) {
+    line <- paste0("SCREENS ", name, ": ", paste(text, collapse = " "))
+    message(line)
+    cat(line, "\n", sep = "", file = file.path(screensDir(), "checks.txt"), append = TRUE)
+}
+
+# The open step from its top: its button is on the screen without scrolling, and the bar stays in view after it.
+screensQcPage <- function(driver, button, name) {
+    Sys.sleep(2)
+    driver$run_js("window.scrollTo(0, 0)")
+    id <- e2e_input_id("proteomics", "qc", button)
+    place <- function() driver$get_js(sprintf(paste0("(function() { var e = document.getElementById('%s'); ",
+        "if (!e) { return 'absent'; } var r = e.getBoundingClientRect(); ",
+        "return [r.top, r.bottom, r.height, window.innerHeight].map(Math.round).join(' '); })()"), id))
+    inView <- function(text) {
+        v <- suppressWarnings(as.numeric(strsplit(as.character(text), " ")[[1L]]))
+        length(v) == 4L && !anyNA(v) && v[3L] > 0 && v[1L] >= 0 && v[2L] <= v[4L]
+    }
+    screensShoot(driver, name)
+    top <- place()
+    screensNote(name, c("button top bottom height window:", top))
+    expect_true(inView(top), info = paste(name, top))
+    driver$run_js("window.scrollTo(0, document.body.scrollHeight)")
+    Sys.sleep(1)
+    screensShoot(driver, paste0(name, "-scrolled"))
+    expect_true(inView(place()), info = paste(name, "scrolled", place()))
+    driver$run_js("window.scrollTo(0, 0)")
+}
+
+# Open a step's tab.
+screensQcTab <- function(driver, group, tab, tabset = "qc_tabs_lfq") {
+    qc <- function(input) e2e_input_id("proteomics", "qc", input)
+    e2e_set_input_and_idle(driver, qc(tabset), if (group == "peptide_qc") "Peptide QC" else "Protein QC", timeout = 60000L)
+    e2e_set_input_and_idle(driver, qc(paste0(group, "-", if (group == "peptide_qc") "peptide_filter_tabs" else
+        "protein_filter_tabs")), tab, timeout = 60000L)
+}
+
+screensQcRun <- function(driver, button, state) {
+    e2e_click_input_id(driver, e2e_input_id("proteomics", "qc", button), timeout = 180000L)
+    e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L)
+    Sys.sleep(8)
+}
+
+# The app's log, printed when a journey stops.
+screensWithLog <- function(driver, code) {
+    done <- FALSE
+    on.exit(if (!done) message(paste(utils::tail(utils::capture.output(print(driver$get_logs())), 150L), collapse = "\n")))
+    force(code)
+    done <- TRUE
+}
+
+screensDriver <- function(case_id) {
+    e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L,
+        width = 1366L, height = 768L)
+}
+
+# Project, import and design of one lane; `before` is called while nothing is imported.
+screensQcStart <- function(driver, case_id, lane, before = function() NULL) {
+    root <- tempfile("screens-")
+    dir.create(root)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
+    before()
+    e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
+    e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 60000L)
+}
+
+screensQcCase <- function(case_id, code) {
+    skip_if(!nzchar(screensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
+    skip_if_no_e2e_browser()
+    dir.create(screensDir(), showWarnings = FALSE, recursive = TRUE)
+    driver <- screensDriver(case_id)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, case_id, screensWithLog(driver, code(driver)))
+}
+
+test_that("DIA: the states of the Quality control page", {
+    screensQcCase("ux-layout-qc-dia", function(driver) {
+        set <- function(input, value) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "qc", input), value,
+            timeout = 60000L)
+        screensQcStart(driver, "ux-layout-qc-dia", read_e2e_manifest()[["prot_dia"]], before = function() {
+            e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
+            screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-01-not-ready")
+        })
+        screensQcTab(driver, "peptide_qc", "Q-Value Filter")
+        screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-02-ready")
+        screensQcTab(driver, "protein_qc", "Duplicate Removal")
+        screensQcPage(driver, "protein_qc-duplicate_removal-apply_duplicate_removal", "dia-03-needs-protein-table")
+        screensQcTab(driver, "peptide_qc", "Q-Value Filter")
+        screensQcRun(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered")
+        screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-04-done")
+        e2e_click_input_id(driver, e2e_input_id("proteomics", "qc", "peptide_qc-qvalue_filter-revert_qvalue"),
+            timeout = 120000L)
+        Sys.sleep(8)
+        screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-05-undone")
+        screensQcRun(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered")
+        screensQcTab(driver, "peptide_qc", "Precursor Rollup")
+        screensQcRun(driver, "peptide_qc-rollup-apply_rollup", "precursor_rollup")
+        screensQcTab(driver, "peptide_qc", "Intensity Filter")
+        set("peptide_qc-intensity_filter-min_reps_per_group", 1)
+        set("peptide_qc-intensity_filter-min_groups", 1)
+        screensQcPage(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "dia-06-intensity-ready")
+        driver$run_js(sprintf("document.getElementById('%s').click()",
+            e2e_input_id("proteomics", "qc", "peptide_qc-intensity_filter-apply_intensity_filter")))
+        Sys.sleep(0.5)
+        screensShoot(driver, "dia-07-running")
+        e2e_wait_for_r6_state(driver, "proteomics", "intensity_filtered", timeout = 180000L)
+        Sys.sleep(8)
+        screensQcPage(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "dia-08-intensity-done")
+        screensQcTab(driver, "peptide_qc", "Sample Quality")
+        set("peptide_qc-sample_filter-min_peptides_per_sample", 1)
+        screensQcPage(driver, "peptide_qc-sample_filter-apply_sample_filter", "dia-09-sample-ready")
+        screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
+        screensQcRun(driver, "protein_qc-rollup-apply_iq_rollup", "protein_s4_created")
+        screensQcTab(driver, "protein_qc", "Protein Intensity Filter")
+        screensQcPage(driver, "protein_qc-intensity_filter-apply_protein_intensity_filter", "dia-10-protein-intensity")
+        screensQcTab(driver, "protein_qc", "Protein Replicate Filter")
+        e2e_trigger_action_input_id(driver,
+            e2e_input_id("proteomics", "qc", "protein_qc-replicate_filter-apply_protein_replicate_filter"),
+            timeout = 180000L)
+        e2e_wait_for_r6_state(driver, "proteomics", "protein_replicate_filtered", timeout = 180000L)
+        Sys.sleep(8)
+        screensQcPage(driver, "protein_qc-replicate_filter-apply_protein_replicate_filter", "dia-11-last-step")
+    })
+})
+
+test_that("limpa: ready and done", {
+    screensQcCase("ux-layout-qc-limpa", function(driver) {
+        screensQcStart(driver, "ux-layout-qc-limpa", read_e2e_manifest()[["prot_dia_limpa"]])
+        screensQcTab(driver, "peptide_qc", "Q-Value Filter")
+        screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "limpa-01-ready")
+        screensQcRun(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered")
+        screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "limpa-02-done")
+        screensQcTab(driver, "protein_qc", "DPC Quantification")
+        screensQcPage(driver, "protein_qc-dpc_quant-apply_dpc_quant", "limpa-03-dpc")
+    })
+})
+
+test_that("TMT: ready and done", {
+    screensQcCase("ux-layout-qc-tmt", function(driver) {
+        screensQcStart(driver, "ux-layout-qc-tmt", read_e2e_manifest()[["prot_tmt"]])
+        screensQcTab(driver, "protein_qc", "Accession Cleanup", tabset = "qc_tabs_tmt")
+        screensQcPage(driver, "protein_qc-cleanup-apply_accession_cleanup", "tmt-01-ready")
+        screensQcRun(driver, "protein_qc-cleanup-apply_accession_cleanup", "protein_accession_cleaned")
+        screensQcPage(driver, "protein_qc-cleanup-apply_accession_cleanup", "tmt-02-done")
+    })
+})

@@ -34,6 +34,8 @@ mod_prot_qc_peptide_replicate_ui <- function(id) {
     settings = shiny::tagList(
       shiny::h4("Replicate Filter"),
       shiny::p("Removes a peptide unless, in at least one replicate group, it was measured in two or more runs."),
+      shiny::p(paste("With the column 'replicates', runs with the same replicate number form one group, also when",
+        "they belong to different conditions.")),
       shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
         choices = "replicates", selected = "replicates", width = "100%"),
       protQcFold(
