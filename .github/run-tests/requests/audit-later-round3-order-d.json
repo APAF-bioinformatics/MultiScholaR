@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: proteomics run, Design save, run again, export, load; repeat after a missed import press",
+  "label": "audit-later-round3-order-d",
+  "package_commit": "5b4b7d48884082300d4a7cfb03c92f8c693c7688",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-auj-r1.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
