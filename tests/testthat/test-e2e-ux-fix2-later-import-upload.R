@@ -15,6 +15,11 @@ library(testthat)
   jsonlite::toJSON(paste0(input, "_progress"), auto_unbox = TRUE),
   jsonlite::toJSON(paste0(button, "-loading"), auto_unbox = TRUE)))
 
+# The sentence under the page's action bar that says why the button is off.
+.uxu_why <- function(driver, button) driver$get_js(sprintf(
+  "(function(){var w=document.querySelector('[data-omic-why=\"' + %s + '\"]'); return w ? w.textContent : '';})()",
+  jsonlite::toJSON(button, auto_unbox = TRUE)))
+
 .uxu_print <- function(label, state) cat("\nUXU", label, jsonlite::toJSON(state, auto_unbox = TRUE), "\n")
 
 .uxu_speed <- function(driver, bytes_per_second) driver$get_chromote_session()$Network$emulateNetworkConditions(
@@ -90,12 +95,9 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     sequences <- .uxu_file(root, "synthetic.fasta", ">sp|P00001|ONE_HUMAN One OS=Homo sapiens OX=9606 GN=ONE",
       "MKWVTFISLLFLFSSAYSRGVFRRDAHKSEVAHRFKDLGEENFKALVLIA", 2)
     .uxu_slow(driver, "first file", button, report, first)
-    before <- .uxu_state(driver, button, report)
-    driver$run_js(sprintf("document.getElementById(%s).click();", jsonlite::toJSON(button, auto_unbox = TRUE)))
-    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "FASTA", 60000L)
-    cat("\nUXU press once the file has arrived:", said, "\n")
-    expect_identical(as.numeric(.uxu_state(driver, button, report)$presses), as.numeric(before$presses) + 1)
-    e2e_wait_for_idle(driver, timeout = 120000L)
+    # On this page a button that still lacks a file is off and says which, so there is nothing to press.
+    expect_true(.uxu_state(driver, button, report)$disabled)
+    expect_match(e2e_read_until(function() .uxu_why(driver, button), "FASTA", 60000L), "FASTA", fixed = TRUE)
     .uxu_slow(driver, "second file", button, fasta, sequences)
     second <- .uxu_file(root, "report2.tsv", "Run\tProtein.Group\tPrecursor.Id", "b\tP00001\tPEPTIDE2", 3)
     .uxu_slow(driver, "replaced file", button, report, second)
@@ -135,10 +137,11 @@ test_that("UXU proteomics: the import button waits for a first, a second and a r
     emptied <- .uxu_state(driver, button, report)
     .uxu_print("box emptied", emptied)
     expect_false(emptied$off)
-    press()
-    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "Please choose", 60000L)
-    cat("\nUXU press after the box was emptied:", said, "\n")
-    expect_match(said, "a search results file", fixed = TRUE)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_true(.uxu_state(driver, button, report)$disabled)
+    why <- e2e_read_until(function() .uxu_why(driver, button), "search results", 60000L)
+    cat("\nUXU reason after the box was emptied:", why, "\n")
+    expect_match(why, "search results", fixed = TRUE)
   })
 })
 
