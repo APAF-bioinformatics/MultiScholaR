@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and screens; synthetic data",
+  "label": "uxlnm-colour-1",
+  "package_commit": "c4d7a1078e414e577a0b15571052d1d1b0d902b0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-contrast.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-ux-g231-ruv-kept.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-preview.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
