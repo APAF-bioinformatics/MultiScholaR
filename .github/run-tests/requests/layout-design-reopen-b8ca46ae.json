@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux layout, refused run and empty label; synthetic data",
+ "label": "layout-design-reopen-b8ca46ae",
+ "package_commit": "b8ca46aeffe25a67c9e5cb13053a5062d2affeb2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design-reopen.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
