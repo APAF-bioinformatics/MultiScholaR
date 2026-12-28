@@ -38,7 +38,9 @@
   driver <- e2e_new_app_driver(case_id = paste0(label, "-2"), launch_surface = "run_app", timeout = 60000L,
     load_timeout = 180000L)
   withr::defer(e2e_stop_driver(driver))
+  # The window's own functions (`app$tab`, `app$cancel`) drive the second window from here on.
   app$driver <- driver
+  assign("driver", driver, environment(app$tab))
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
   e2e_select_omics(driver, omic, timeout = 60000L)
   e2e_complete_project_setup(driver, label, app$root, timeout = 60000L)
