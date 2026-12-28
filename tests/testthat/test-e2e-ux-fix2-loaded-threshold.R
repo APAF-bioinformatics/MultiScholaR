@@ -30,6 +30,33 @@ uxt_journey <- function(family, tag) {
       "box: parseFloat($('input.slider-number[data-slider=\"'+id+'\"]').val())});})()"),
       jsonlite::toJSON(slider, auto_unbox = TRUE)))))
   }
+  # Run DA on the loaded session and save the record files afresh: do they say the filter was skipped or applied?
+  record <- function(driver, paths, case) {
+    prot <- identical(omic, "proteomics")
+    e2e_switch_workflow_tab(driver, omic, family$da_tab, timeout = 240000L)
+    e2e_click_da_run(driver, omic, timeout = 240000L)
+    if (prot) e2e_click_optional_input_id(driver, e2e_input_id(omic, "da", "acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_step_status(driver, omic, if (prot) "differential_expression" else "differential_analysis", "complete",
+      timeout = 600000L)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    files <- file.path(paths$source_dir, c("analysis_record.json", "study_parameters.txt"))
+    unlink(files)
+    e2e_switch_workflow_tab(driver, omic, if (prot) "session_summary" else "summary", timeout = 240000L)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "summary", "experiment_label"), paste0("uxt-", case), timeout = 60000L)
+    e2e_click_summary_action(driver, omic, "save_workflow_args")
+    until <- Sys.time() + 600
+    while (!all(file.exists(files)) && Sys.time() < until) Sys.sleep(1)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    expect_true(all(file.exists(files)))
+    states <- reportStepFacts(paths$source_dir)$states
+    state <- paste0(if (!prot) paste0(tag, "_"), "correlation_filtered")
+    cat("\nRECORD |", tag, "|", case, "|", states, "\n")
+    cat(paste("\nSTUDY |", tag, "|", case, "|", grep("correlation", readLines(files[[2L]]), ignore.case = TRUE, value = TRUE)),
+      "\n")
+    expect_gt(length(states), 0L)
+    if (prot) expect_identical(reportFilterSkipped(paths$source_dir), case == "skipped") else
+      expect_identical(state %in% states, case == "applied")
+  }
   # the session file just written, with the pointer that names it, kept aside
   keep <- function(paths, label) {
     folder <- file.path(root, label)
@@ -67,18 +94,17 @@ uxt_journey <- function(family, tag) {
         guiEntryInstallUniprotCache(second)
         family$load(driver, archive)
         seen[[case]] <<- shown(driver)
-        expect_identical(reportFilterSkipped(second$source_dir), case == "skipped")
+        cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
+        record(driver, second, case)
       })
     } else {
       run("UXT-a", reopen = TRUE, function(driver) {
         family$load(driver, archive)
         seen[[case]] <<- shown(driver)
-        states <- reportStepFacts(paths$source_dir)$states
-        cat("\nRECORD |", tag, "|", case, "|", states, "\n")
-        expect_identical(paste0(tag, "_correlation_filtered") %in% states, case == "applied")
+        cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
+        record(driver, paths, case)
       })
     }
-    cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
   }
   expect_equal(seen$skipped, c(slider = 0.5, box = 0.5))
   expect_equal(seen$applied, c(slider = 0, box = 0))
