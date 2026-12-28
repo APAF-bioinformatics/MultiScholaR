@@ -181,12 +181,12 @@ library(testthat)
       "\"[data-testid='prot-summary-download-report']\"); return !!(e && e.offsetParent !== null); })()")))
     expect_true(e2e_read_until(shown, isTRUE))
     # One run of the LFQ lane stopped after this press with the status unchanged, cause unknown: the press is recorded,
-    # so that a repeat shows whether the click arrived, was swallowed, or was sent.
+    # so that a repeat shows whether the click arrived, was swallowed (no 'bubbled' entry), or was sent.
     driver$run_js(paste0("(function(){ var b = document.querySelector(\"[data-testid='prot-summary-copy-publication']\");",
       " window.msrPresses = [['before', b.className, b.disabled, document.documentElement.className]];",
       " window.addEventListener('click', function(e){ var t = e.target.closest('.action-button');",
       " if (t) msrPresses.push(['click', t.id, t.className, t.disabled, t === b]); }, true);",
-      " document.addEventListener('click', function(e){ msrPresses.push(['swallowed', e.defaultPrevented]); });",
+      " document.addEventListener('click', function(e){ msrPresses.push(['bubbled', e.defaultPrevented]); });",
       " jQuery(document).on('shiny:inputchanged', function(e){ if (/copy_to/.test(e.name)) msrPresses.push(['sent', e.value]); }); })()"))
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     status <- .uxf_copy_status(driver, "proteomics", "Generate the report again", timeout = 240000L)
