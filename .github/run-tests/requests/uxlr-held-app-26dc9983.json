@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX later round, Summary/report lane: held report: app journey on the head",
+  "label": "uxlr-held-app-26dc9983",
+  "package_commit": "26dc9983b8e55a6dacfb2d92d1f6fb18148e0b22",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-report-held-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
