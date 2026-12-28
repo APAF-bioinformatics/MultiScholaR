@@ -97,3 +97,17 @@ buildImportedOmicsDesignObject <- function(build, label) {
             "import that folder."), label))
     })
 }
+
+#' Say that a saved folder brought its data with it, when the folder is not the open project's own.
+#' @param importPath The folder restored.
+#' @param sourceDir The project's source folder.
+#' @param notify `shiny::showNotification`'s contract.
+#' @noRd
+noteOmicsDesignOtherFolderData <- function(importPath, sourceDir, notify = shiny::showNotification) {
+    if (omicsDesignOwnFolder(importPath, sourceDir)) return(invisible(NULL))
+    # DRAFT wording for the owner.
+    notify(sprintf(paste("The folder you imported holds a saved data table as well as a design, and it is not this",
+        "project's own folder. The data in this project are now the data of that folder: %s"), importPath),
+        type = "warning", duration = NULL, id = "design_folder_data")
+    invisible(NULL)
+}

@@ -744,6 +744,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             committed$n_assays, committed$n_samples), type = "message")
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
+        noteOmicsDesignOtherFolderData(importPath, experimentPaths$source_dir)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
     }, error = failed)
     imported <- NULL

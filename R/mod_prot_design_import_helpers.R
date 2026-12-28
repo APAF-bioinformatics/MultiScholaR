@@ -691,6 +691,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
   # The Design page lists the samples of `data_tbl`. Last: an import refused above leaves the session's table as it was.
   adoptProtDesignImportedTable(workflowData, omicsDesignOwnFolder(importArtifacts$importPath, experimentPaths$source_dir))
+  noteOmicsDesignOtherFolderData(importArtifacts$importPath, experimentPaths$source_dir)
   if (!is.null(importedArtifacts$typeNotice)) {
     shiny::showNotification(importedArtifacts$typeNotice, type = "warning", duration = NULL, id = "prot_import_type")
   }
