@@ -10,6 +10,17 @@ normHashPrint <- function(omic, root) {
         unname(tools::md5sum(file.path(root, file))))
 }
 
+# A load that does not answer prints what the page said, so a stopped journey can be read from the run's log.
+normHashProtDa <- function(driver) {
+    tryCatch(e2e_run_prot_da(driver, timeout = 240000L), error = function(e) {
+        message("NORMDA notices: ", driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification'))",
+            ".map(function(n) { return n.innerText; }).join(' | ')")))
+        message("NORMDA log: ", paste(grep("session|Error|xport", utils::capture.output(print(driver$get_logs())),
+            value = TRUE), collapse = "\n"))
+        stop(e)
+    })
+}
+
 normHashJourney <- function(omic, lane_name, journey) {
     skip_if(!nzchar(Sys.getenv("MULTISCHOLAR_NORM_HASH")), "MULTISCHOLAR_NORM_HASH is not set")
     skip_if_no_e2e_browser()
@@ -40,7 +51,7 @@ test_that("proteomics: tables by hash", {
         e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
         e2e_run_prot_dia_normalization_export(driver, timeout = 900000L)
         e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
-        e2e_run_prot_da(driver, timeout = 240000L)
+        normHashProtDa(driver)
         e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
     })
 })
@@ -59,7 +70,7 @@ test_that("proteomics TMT: tables by hash", {
         e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 120000L)
         e2e_run_prot_normalization_export(driver, timeout = 240000L)
         e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
-        e2e_run_prot_da(driver, timeout = 240000L)
+        normHashProtDa(driver)
         e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
         Sys.sleep(15)
     })
