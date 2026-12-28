@@ -232,22 +232,34 @@ omicNormDetectAssays <- function(workflowData, normData, config) {
     })
 }
 
-#' The aesthetics' and the RUV grouping's choices: the design's columns among the known variables.
+#' The aesthetics' and the RUV grouping's choices: the design's columns among the known variables. A design change keeps
+#' each choice while its column is still there; where it is not, the default is selected and said. New data and a loaded
+#' session start from the default (a session's saved values follow, `registerOmicNormRuvDesign`).
 #' @noRd
 omicNormDesignChoices <- function(session, workflowData) {
+    # Read first, so that new data and a session load are seen even while there is no design.
+    source <- list(workflowData$new_data_at, workflowData$native_session_restored)
+    memory <- paste0(session$ns("design_choices"), "_source")
+    same <- identical(shiny::isolate(session$userData[[memory]]), source)
+    session$userData[[memory]] <- source
     if (is.null(workflowData$design_matrix)) return(invisible(NULL))
     design_cols <- colnames(workflowData$design_matrix)
+    offer <- function(id, label, vars) {
+        if (!length(vars)) return(invisible(NULL))
+        default_var <- if ("group" %in% vars) "group" else vars[1]
+        held <- if (same) shiny::isolate(session$input[[id]])
+        kept <- length(held) == 1L && held %in% vars
+        if (!kept && length(held) == 1L && nzchar(held)) {
+            shiny::showNotification(sprintf("%s: the column '%s' is no longer in the design, so '%s' is now selected.",
+                label, held, default_var), type = "warning", duration = NULL, id = session$ns(paste0(id, "_replaced")))
+        }
+        shiny::updateSelectInput(session, id, choices = vars, selected = if (kept) held else default_var)
+    }
     plot_vars <- intersect(design_cols, c("group", "factor1", "factor2", "batch", "technical_replicate_id", "sample_id"))
-    if (length(plot_vars) > 0) {
-        default_var <- if ("group" %in% plot_vars) "group" else plot_vars[1]
-        shiny::updateSelectInput(session, "color_variable", choices = plot_vars, selected = default_var)
-        shiny::updateSelectInput(session, "shape_variable", choices = plot_vars, selected = default_var)
-    }
-    ruv_vars <- intersect(design_cols, c("group", "factor1", "factor2", "batch"))
-    if (length(ruv_vars) > 0) {
-        shiny::updateSelectInput(session, "ruv_grouping_variable", choices = ruv_vars,
-            selected = if ("group" %in% ruv_vars) "group" else ruv_vars[1])
-    }
+    offer("color_variable", "Color by", plot_vars)
+    offer("shape_variable", "Shape by", plot_vars)
+    offer("ruv_grouping_variable", "RUV Grouping Variable",
+        intersect(design_cols, c("group", "factor1", "factor2", "batch")))
     invisible(NULL)
 }
 
