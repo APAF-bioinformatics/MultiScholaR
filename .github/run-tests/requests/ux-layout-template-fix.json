@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout: old lipid and metabolite templates are replaced again after the spelling round; synthetic data",
+  "label": "ux-layout-template-fix",
+  "package_commit": "fdf72d950fcad093059a47a3596ea53aaefa6874",
+  "base_commit": "c8263f583863267c8ac4d41bfb8cfa9a16dc55ff",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-old-templates.R",
+    "test-ux-fix-export-audit.R",
+    "test-kit236-report-sentences.R",
+    "test-ux-layout-css-spelling.R",
+    "test-prot-01c-import-module-contracts.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
