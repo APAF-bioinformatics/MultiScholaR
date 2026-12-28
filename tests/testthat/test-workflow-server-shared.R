@@ -737,7 +737,9 @@ test_that("KIT-102 W4: the shared shell builds the bus, the statuses, the regist
     expect_null(session$userData$workflow_data)
     markup <- renderSharedOutput(output$workflow_progress)
     # the step frame names the three configured tabs, in order
-    for (name in c("Import", "Design", "Quality control")) expect_match(markup, paste0("&quot;name&quot;:&quot;", name), fixed = TRUE)
+    at <- vapply(c("Import", "Design", "Quality control"), function(name)
+      as.integer(regexpr(paste0("&quot;name&quot;:&quot;", name), markup, fixed = TRUE)), integer(1))
+    expect_true(all(at > 0L) && !is.unsorted(at, strictly = TRUE), info = paste(at, collapse = ", "))
     expect_no_match(markup, "Normalisation", fixed = TRUE)
     status <- workflow_data$tab_status
     status$design_matrix <- "complete"
