@@ -38,7 +38,7 @@ intTabProject <- function(.local_envir = parent.frame()) {
     paths
 }
 
-intTabNoProgress <- function(message, value, expr) force(expr)
+intTabNoProgress <- function(message, value, expr, ...) force(expr)
 
 # The project imported through the Import tab and its sample table confirmed through the Sample Matching tab.
 intTabConfirmed <- function(paths, .local_envir = parent.frame()) {

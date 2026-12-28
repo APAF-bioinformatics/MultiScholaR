@@ -90,7 +90,7 @@ test_that("UX G1-25: without saved results the record button writes nothing and 
     directory <- file.path(project$root, "unsaved")
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus,
         paths = list(study_report_dir = directory), renderFn = intRecRender,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$flushReact()
         expect_match(gsub("&#39;", "'", output$record_status$html), unsaved, fixed = TRUE)
         session$setInputs(save = 1)
@@ -135,7 +135,7 @@ test_that("UX audit M3: the record, report and study parameters of an out-of-dat
     bus$integration_alignment <- changed
     integrationMarkStaleModel(bus)
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = paths, renderFn = intRecRender,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(save = 1)
     })
     sentence <- "The sample table was changed after this model was trained"
@@ -163,7 +163,7 @@ test_that("UX audit M3: an enrichment of an out-of-date model ticks nothing and 
         run = list(value = list())), integrationEnrichmentSummary = function(...) "summary")
     stale <- "The sample table has changed since this model was trained."
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$flushReact()
         session$setInputs(database = "kegg", run = 1)
         expect_identical(bus$tab_status$integration_enrichment, "disabled")
