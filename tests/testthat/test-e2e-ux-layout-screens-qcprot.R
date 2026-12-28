@@ -119,11 +119,68 @@ screensQcStart <- function(driver, case_id, lane, before = function() NULL, rout
     e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 60000L)
 }
 
-screensQcCase <- function(case_id, code) {
+# The app with its background worker, on the installed package: what the desktop app runs.
+screensWorkerDriver <- function(case_id) {
+    project <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
+    app <- local({
+        app_project_dir <- project
+        function() {
+            setwd(app_project_dir)
+            options(multischolar.test_mode = TRUE, multischolar.workflow_launcher = "process")
+            library(MultiScholaR)
+            application <- MultiScholaR:::WorkflowExecutionApplication$new()
+            directory <- tempfile("application-")
+            dir.create(directory)
+            application$config <- MultiScholaR:::workflowProcessApplicationConfig(directory, FALSE, 0L)
+            application$pid <- Sys.getpid()
+            run_app(test_mode = TRUE, workflow_execution = application)
+        }
+    })
+    shinytest2::AppDriver$new(app_dir = app, name = case_id, seed = 20260428L, timeout = 90000L,
+        load_timeout = 180000L, width = 1366L, height = 768L, screenshot_args = list(selector = "viewport"),
+        options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
+}
+
+# What the bar of the open step shows: its own words, or the browser's while the app cannot redraw.
+screensBar <- function(driver) {
+    as.character(driver$get_js(paste0("(function() { var e = document.querySelector('.omic-substeps .tab-pane.active ",
+        ".tab-pane.active [id$=bar_status], .omic-substeps .tab-pane.active > .omic-bar [id$=bar_status]'); ",
+        "if (!e) { return 'absent'; } var b = getComputedStyle(e, '::before').content; ",
+        "return (b && b !== 'none' ? b + ' ' : '') + e.innerText; })()")))
+}
+
+# Press the IQ rollup while Imputation is not applied: the refusal stands in the bar.
+screensQcRefused <- function(driver, name) {
+    id <- e2e_input_id("proteomics", "qc", "protein_qc-rollup-apply_iq_rollup")
+    driver$run_js(sprintf("document.getElementById('%s').click()", id))
+    bar <- ""
+    for (wait in seq_len(60L)) {
+        Sys.sleep(1)
+        bar <- screensBar(driver)
+        if (grepl("Imputation step has not been applied", bar, fixed = TRUE)) break
+    }
+    screensNote(name, c("bar:", bar))
+    expect_match(bar, "Imputation step has not been applied", fixed = TRUE, info = name)
+    screensQcPage(driver, "protein_qc-rollup-apply_iq_rollup", name)
+}
+
+# Press a step's button and picture the page while it runs.
+screensQcRunning <- function(driver, button, state, name) {
+    driver$run_js(sprintf("document.getElementById('%s').click()", e2e_input_id("proteomics", "qc", button)))
+    Sys.sleep(1.5)
+    bar <- screensBar(driver)
+    screensShoot(driver, name)
+    screensNote(name, c("bar:", bar))
+    expect_match(bar, "Running", fixed = TRUE, info = name)
+    e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L)
+    Sys.sleep(8)
+}
+
+screensQcCase <- function(case_id, code, open = screensDriver) {
     skip_if(!nzchar(screensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
     dir.create(screensDir(), showWarnings = FALSE, recursive = TRUE)
-    driver <- screensDriver(case_id)
+    driver <- open(case_id)
     on.exit(e2e_stop_driver(driver), add = TRUE)
     e2e_with_failure_artifacts(driver, case_id, screensWithLog(driver, code(driver)))
 }
@@ -171,18 +228,15 @@ test_that("DIA: the states of the Quality control page", {
         set("peptide_qc-intensity_filter-min_reps_per_group", 1)
         set("peptide_qc-intensity_filter-min_groups", 1)
         screensQcPage(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "dia-06-intensity-ready")
-        driver$run_js(sprintf("document.getElementById('%s').click()",
-            e2e_input_id("proteomics", "qc", "peptide_qc-intensity_filter-apply_intensity_filter")))
-        Sys.sleep(1.5)
-        screensShoot(driver, "dia-07-running")
-        e2e_wait_for_r6_state(driver, "proteomics", "intensity_filtered", timeout = 180000L)
-        Sys.sleep(8)
+        screensQcRunning(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "intensity_filtered",
+            "dia-07-running")
         screensQcPage(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "dia-08-intensity-done")
         screensQcTab(driver, "peptide_qc", "Sample Quality")
         set("peptide_qc-sample_filter-min_peptides_per_sample", 1)
         screensQcPage(driver, "peptide_qc-sample_filter-apply_sample_filter", "dia-09-sample-ready")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
         screensQcPage(driver, "protein_qc-rollup-apply_iq_rollup", "dia-09b-rollup-needs-imputation")
+        screensQcRefused(driver, "dia-09c-rollup-refused")
         screensQcTab(driver, "peptide_qc", "Imputation")
         set("peptide_qc-imputation-proportion_missing_values", 1)
         screensQcRun(driver, "peptide_qc-imputation-apply_imputation", "imputed")
@@ -220,4 +274,14 @@ test_that("TMT: ready and done", {
         screensQcRun(driver, "protein_qc-cleanup-apply_accession_cleanup", "protein_accession_cleaned")
         screensQcPage(driver, "protein_qc-cleanup-apply_accession_cleanup", "tmt-02-done")
     })
+})
+
+test_that("DIA with the background worker: running and refused", {
+    screensQcCase("ux-layout-qc-worker", function(driver) {
+        screensQcStart(driver, "ux-layout-qc-worker", read_e2e_manifest()[["prot_dia"]])
+        screensQcTab(driver, "peptide_qc", "Q-Value Filter")
+        screensQcRunning(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered", "worker-01-running")
+        screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
+        screensQcRefused(driver, "worker-02-rollup-refused")
+    }, open = screensWorkerDriver)
 })
