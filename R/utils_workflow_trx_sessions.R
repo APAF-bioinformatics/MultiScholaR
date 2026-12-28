@@ -424,13 +424,23 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
     })
 }
 
-#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
-#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults.
+#' The supplied control list a session load put on the bus goes (a list typed since stays). A design-folder import does
+#' this before it writes the design, so that the loaded list is not written with it.
 #' @noRd
-endSessionFilledOptions <- function(workflowData) {
+dropSessionControlList <- function(workflowData) {
     listed <- shiny::isolate(workflowData$session_control_list)
     if (length(listed) && identical(shiny::isolate(workflowData$ruv_control_list), listed)) workflowData$ruv_control_list <- NULL
     workflowData$session_control_list <- NULL
+    invisible(workflowData)
+}
+
+#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
+#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults. Called only once
+#' the import is complete: the tabs reset what they hold as soon as they are told, which an import that then fails or
+#' is cancelled cannot take back.
+#' @noRd
+endSessionFilledOptions <- function(workflowData) {
+    dropSessionControlList(workflowData)
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
