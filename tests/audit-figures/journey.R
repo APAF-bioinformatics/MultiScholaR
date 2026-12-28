@@ -1,0 +1,115 @@
+# Audit only, never merged. One app journey per lane; synthetic data, first group higher in more features. Usage: journey.R <lane>
+lane_id <- commandArgs(TRUE)[[1L]]
+root_pkg <- getwd(); out <- file.path(root_pkg, "audit-out", lane_id); dir.create(out, showWarnings = FALSE, recursive = TRUE)
+Sys.setenv(NOT_CRAN = "true", MULTISCHOLAR_E2E_INSTALLED = "1", MULTISCHOLAR_E2E_RUV_PANEL = "1", TESTTHAT = "true", MULTISCHOLAR_E2E_ARTIFACT_DIR = file.path(out, "fail"))
+library(testthat); setwd("tests/testthat"); suppressMessages(library(MultiScholaR))
+env <- new.env(parent = asNamespace("MultiScholaR"))
+for (f in list.files(".", "^helper.*[.]R$")) tryCatch(sys.source(f, env), error = function(e) message("helper ", f, ": ", conditionMessage(e)))
+assign("lane_id", lane_id, env); assign("out", out, env)
+eval(quote({
+say <- function(...) { l <- sprintf(...); cat(l, "\n", sep = "", file = file.path(out, "said.txt"), append = TRUE); message(l) }
+T <- 300000L
+lane <- read_e2e_manifest()[[lane_id]]; omic <- lane$omic_type; prot <- omic == "proteomics"; trx <- omic == "transcriptomics"
+limpa <- lane_id == "prot_dia_limpa"
+# names: long, one inside the other, starting with a number; with a dot; short
+new <- switch(lane_id, prot_dia = c("Treated", "Control"), prot_lfq = c("2h_Knockout_high_dose_treated_with_compound", "2h_Knockout"),
+  prot_tmt = c("KO.1", "KO"), prot_dia_limpa = c("KO", "WT"), lipid_canonical = c("2h_Knockout_high_dose_treated_with_compound", "2h_Knockout"),
+  metab_gc = c("KO.1", "KO"), trx_screen = c("Sera.2h", "Sera"))
+old <- if (trx) c("Sera", "RPMI") else c("KO", "WT")
+fx <- file.path(tempfile("fx")); dir.create(fx); file.copy(.e2e_fixture_root(), fx, recursive = TRUE); fxr <- file.path(fx, "e2e")
+assign(".e2e_fixture_root", local({ r <- fxr; function() r }), envir = environment(e2e_lane_seed_path))
+seed <- file.path(fxr, lane$fixture_dir, lane$seed_file)
+set.seed(1)
+bump <- function(n) { f <- rep(1, n); k <- ceiling(n * 0.3); f[seq_len(k)] <- 8; f[k + seq_len(max(2, ceiling(n * 0.08)))] <- 1 / 8; f }
+flat <- function(n, m) matrix(round(2^(rep(14 + 4 * runif(n), m) + rnorm(n * m, 0, 0.15)), 1), n, m)
+put <- function(x, f) utils::write.table(x, f, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+if (omic == "lipidomics") for (s in c("seed_file", "assay2_file")) {
+  f <- file.path(fxr, lane$fixture_dir, lane[[s]]); h <- utils::read.delim(f, check.names = FALSE)[rep(1, 60), ]
+  h$LipidName <- sprintf("%s %d:%d", if (s == "seed_file") "PC" else "PI", 20 + (0:59) %/% 6, (0:59) %% 6); h$FattyAcid <- sub("^.. ", "", h$LipidName)
+  h[8:13] <- flat(60, 6); h[11:13] <- round(h[11:13] * bump(60), 1); put(h, f)
+} else if (omic == "metabolomics") {
+  h <- utils::read.delim(seed, check.names = FALSE)[rep(1, 60), ]; h$Feature.Name <- sprintf("GC_Feature_%03d", 1:60); h$Retention.Time <- round(seq(2, 20, length.out = 60), 2)
+  h[4:9] <- flat(60, 6); h[7:9] <- round(h[7:9] * bump(60), 1); put(h, seed)
+} else if (trx) {
+  h <- utils::read.delim(seed, check.names = FALSE); k <- grep("^Sera", names(h)); high <- which(rowMeans(h[-(1:2)]) > 20)
+  f <- rep(1, nrow(h)); f[high] <- bump(length(high)); h[k] <- round(as.matrix(h[k]) * f); put(h, seed)
+} else if (lane_id %in% c("prot_lfq", "prot_tmt")) {
+  h <- utils::read.delim(seed, check.names = FALSE); k <- grep("KO_", names(h)); w <- grep("WT_", names(h))
+  h[c(w, k)] <- flat(nrow(h), length(c(w, k))); h[k] <- round(as.matrix(h[k]) * bump(nrow(h)), 1); put(h, seed)
+} else {
+  h <- utils::read.delim(seed, check.names = FALSE); g <- unique(h$Protein.Group); f <- stats::setNames(bump(length(g)), g)
+  ko <- grepl("^KO", h$Run); level <- stats::setNames(2^runif(length(g), -2, 2), g)
+  for (q in c("Precursor.Quantity", "Precursor.Normalised")) { b <- tapply(h[[q]], h$Precursor.Id, stats::median); h[[q]] <- round(as.numeric(b[h$Precursor.Id]) * 2^rnorm(nrow(h), 0, 0.2) * ifelse(ko, f[h$Protein.Group], 1), 1) }
+  put(h, seed)
+}
+design <- e2e_read_lane_design(lane); design$group <- unname(c(stats::setNames(new, old))[design$group])
+root <- tempfile("p"); dir.create(root); case <- paste0("AUDF-", lane_id)
+d <- e2e_new_app_driver(case_id = case, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L, width = 1500L, height = 1000L)
+js <- function(code) d$get_js(code); id <- function(s, x) e2e_input_id(omic, s, x)
+idle <- function(s = 3) { try(e2e_wait_for_idle(d, timeout = T)); Sys.sleep(s); try(e2e_wait_for_idle(d, timeout = T)) }
+q <- function(x) jsonlite::toJSON(x, auto_unbox = TRUE)
+shot <- function(name, el = NULL) { if (!is.null(el)) js(sprintf("(function(){var e=document.getElementById(%s); if(e) e.scrollIntoView({block:'center'})})()", q(el))); Sys.sleep(1.5)
+  try(d$get_screenshot(file.path(out, paste0(name, ".png")), selector = "viewport")) }
+alts <- function(tag) { x <- js("JSON.stringify([...document.querySelectorAll('.shiny-plot-output, .shiny-image-output')].filter(e=>e.getClientRects().length).map(e=>{var i=e.querySelector('img');return e.id.replace(/^.*_workflow-/,'')+' => '+(e.getAttribute('aria-label')||'')+' :: '+(i?i.getAttribute('alt'):'(no img)')}))")
+  say("ALT %s | %s", tag, paste(jsonlite::fromJSON(x), collapse = "\n      ")) }
+notes <- function() js("[...document.querySelectorAll('.shiny-notification,.modal-body')].map(e=>e.innerText.replace(/\\s+/g,' ')).join(' || ')")
+tab <- function(x) { if (prot) x <- c(import = "setup_import", design = "design_matrix", qc = "quality_control", norm = "normalization", de = "differential_expression", enrich = "enrichment_analysis", summary = "session_summary")[[x]]; e2e_switch_workflow_tab(d, omic, x, timeout = T); idle(1) }
+press <- function(x) { js(sprintf("var b=document.getElementById(%s); if(b) b.click(); !!b", q(x))); idle(3) }
+set <- function(s, x, v) tryCatch(e2e_set_input_and_idle(d, id(s, x), v, timeout = 90000L), error = function(e) say("!! set %s: %s", x, substr(conditionMessage(e), 1, 200)))
+step <- function(name, code) tryCatch({ force(code); say("ok %s", name) }, error = function(e) { say("!! %s: %s", name, substr(conditionMessage(e), 1, 500)); shot(paste0("ERR-", name)); say("notes: %s", notes()) })
+P <- c(proteomics = "prot", lipidomics = "lipid", metabolomics = "metab", transcriptomics = "trx")[[omic]]
+step("start", { e2e_wait_for_selector(d, paste0("tile-", omic), timeout = 90000L); e2e_select_omics(d, omic, timeout = 60000L); e2e_complete_project_setup(d, case, root, timeout = 60000L); idle() 
+  if (prot) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case)) })
+step("import", { tab("import")
+  if (trx) { e2e_upload_file(d, id("import", "assay1_file_std"), seed); idle(); e2e_click_testid(d, "trx-import-process", timeout = T) } else {
+    e2e_upload_lane_inputs(d, lane); if (limpa) set("import", "dia_route", "DIA_LIMPA"); idle(); e2e_click_process_import(d, omic) }
+  e2e_wait_for_step_status(d, omic, "setup_import", "complete", timeout = T) })
+B <- function(x) id("design", paste0("builder-", x)); sb <- function(x, v) e2e_set_input_and_idle(d, B(x), v, timeout = T); cb <- function(x) { e2e_click_input_id(d, B(x), timeout = T); idle(1) }
+step("design", { tab("design"); sb("main_tabs", "Factors")
+  for (g in new) { sb("new_factor", g); cb("add_factor") }
+  sb("main_tabs", "Assign Metadata"); runs <- e2e_selectize_option_values(d, B("selected_runs"), timeout = T)
+  for (g in new) { e2e_set_selectize_values(d, B("selected_runs"), e2e_match_available_values(design$sample[design$group == g], runs), timeout = T); e2e_wait_for_input_id(d, B("replicate_start"), timeout = T)
+    e2e_set_selectize_values(d, B("factor1_select"), g, timeout = T, multiple = FALSE); cb("assign_metadata") }
+  sb("main_tabs", "Contrasts"); idle(4)
+  for (p in list(new, rev(new))) { for (i in 1:2) e2e_set_selectize_values(d, B(paste0("contrast_group", i)), p[[i]], timeout = T, multiple = FALSE); cb("add_contrast") }
+  say("listed: %s", gsub("\\s+", " ", js(sprintf("document.getElementById(%s).innerText", q(B("defined_contrasts_display")))))); shot("design")
+  cb("save_results"); e2e_wait_for_step_status(d, omic, "design_matrix", "complete", timeout = T); say("notes: %s", notes()) })
+step("qc", { switch(lane_id, prot_dia = e2e_run_prot_dia_qc(d, timeout = T), prot_dia_limpa = e2e_run_prot_dia_limpa_qc(d, timeout = T), lipid_canonical = e2e_run_lipid_qc_finalize(d, timeout = T),
+    metab_gc = e2e_run_metab_qc_finalize(d, timeout = T), trx_screen = { tab("qc"); e2e_click_testid(d, "trx-qc-apply-filter", timeout = T); e2e_wait_for_r6_state(d, omic, "trx_expression_filtered", timeout = T); set("qc", "trx_qc_tabs", "Finalize QC"); e2e_click_input_id(d, id("qc", "s4_finalize-finalize_qc"), timeout = T) },
+    e2e_run_prot_protein_qc(d, timeout = T)); idle(8); alts("qc last step"); shot("qc-last")
+  js("(function(){var e=[...document.querySelectorAll('.shiny-plot-output')].filter(e=>e.getClientRects().length)[0]; if(e) e.scrollIntoView({block:'start'})})()"); shot("qc-last-figure") })
+step("norm", { tab("norm")
+  if (!prot && !trx) { set("norm", "apply_itsd", FALSE); set("norm", "norm_method", "none") }
+  say("RUV designs: %s", js(sprintf("[...document.querySelectorAll('input[name=\"%s\"]')].map(e=>e.value+(e.disabled?'(off)':'')+(e.checked?'*':'')).join(' ')", id("norm", "ruv_design"))))
+  set("norm", "ruv_design", "groups_all_features")
+  say("k rules: %s", js(sprintf("[...document.querySelectorAll('input[name=\"%s\"]')].map(e=>e.value+(e.disabled?'(off)':'')+(e.checked?'*':'')).join(' ')", id("norm", "ruv_k_rule"))))
+  # the bounded separation rule where it is offered (its figure is the canonical correlation plot), else the estimate
+  if (lane_id %in% c("prot_dia", "lipid_canonical")) set("norm", "ruv_k_rule", "sweep_bounded")
+  e2e_click_testid(d, paste0(P, "-norm-run"), timeout = T); idle(25)
+  if (!limpa) try(e2e_wait_for_r6_state(d, omic, "ruv_corrected", timeout = 60000L)); say("notes: %s", notes())
+  for (t in js(sprintf("[...document.querySelectorAll('#%s a')].map(e=>e.getAttribute('data-value')).join('@@')", id("norm", "norm_qc_tabs"))) |> strsplit("@@") |> unlist()) { set("norm", "norm_qc_tabs", t); idle(2); alts(paste("norm", t)); shot(paste0("norm-", gsub("\\W+", "_", t))) }
+  alts("norm after tabs") })
+step("corr", { set("norm", "norm_qc_tabs", "Correlation Filtering"); if (limpa) { set("norm", "min_pearson_correlation_threshold", 0.3); press(id("norm", "apply_correlation_filter")); idle(10); alts("before covariates"); press(id("norm", "apply_ruv_covariates")); idle(20) 
+    for (t in c("RUV QC")) { set("norm", "norm_qc_tabs", t); alts("limpa covariates") } } else if (!trx) press(id("norm", "skip_correlation_filter")); idle(10); set("norm", "norm_qc_tabs", "Correlation Filtering"); alts("final qc"); shot("final-qc", id("norm", "final_qc_plot"))
+  if (prot) { set("norm", "norm_qc_tabs", "Post-Normalisation QC"); alts("post norm"); shot("post-norm", id("norm", "post_norm_filtering_summary")) } })
+D <- function(x) id("da", x); opts <- function(x) unlist(strsplit(js(sprintf("(function(){var e=document.getElementById(%s); if(!e) return ''; var s=e.selectize; return s?Object.keys(s.options).join('@@'):[...e.options].map(o=>o.value).join('@@')})()", q(D(x)))) %||% "", "@@"))
+step("da", { tab("de"); if (trx) e2e_click_testid(d, "trx-da-run", timeout = T) else e2e_click_da_run(d, omic, timeout = T); idle(15); if (prot) press(D("acknowledge_qvalue_warning"))
+  e2e_wait_for_step_status(d, omic, if (prot) "differential_expression" else "differential_analysis", "complete", timeout = 600000L); idle(5); say("notes: %s", notes()); say("contrasts offered: %s", paste(opts("volcano_contrast"), collapse = " ; ")) })
+glimma <- function() { x <- js("(function(){var r=[];document.querySelectorAll('iframe').forEach(function(f){try{if(f.getClientRects().length){var t=[...f.contentDocument.querySelectorAll('text, .role-title text')].map(e=>e.textContent).filter(t=>/Volcano|compared|_vs_/.test(t));r.push((f.getAttribute('title')||'')+' >> '+t.join(' | '))}}catch(e){r.push('x '+e)}});document.querySelectorAll('.shiny-html-output text').forEach(function(t){if(/Volcano|compared|_vs_/.test(t.textContent))r.push('page: '+t.textContent)});return r.join(' ## ')})()"); say("GLIMMA %s", x) }
+step("volcano", { set("da", "da_results_tabs", "Volcano Plot"); n <- 0
+  for (k in opts("volcano_contrast")) { n <- n + 1; set("da", "volcano_contrast", k); set("da", "volcano_interactive", FALSE); idle(4); say("chosen %s", k); alts(paste("volcano", k)); shot(paste0("volcano-", n))
+    set("da", "volcano_interactive", TRUE); idle(8); glimma(); shot(paste0("glimma-", n)) } })
+if (!trx) step("heatmap", { set("da", "da_results_tabs", "Heatmap"); n <- 0; for (k in opts("heatmap_contrast")) { n <- n + 1; set("da", "heatmap_contrast", k); idle(8); alts(paste("heatmap", k)); shot(paste0("heatmap-", n), D("heatmap_plot")); press(D("save_heatmap")); say("notes: %s", notes()) } })
+if (lane_id == "prot_dia") step("enrich", { n <- 0; for (k in c(paste0(new[1], "_vs_", new[2]), paste0(new[2], "_vs_", new[1]))) { n <- n + 1; e2e_run_prot_enrichment_backend(d, "gprofiler2", organism_taxid = "9606", expected_contrast = k, timeout = T); idle(8)
+    say("enrich %s | plot title: %s", k, js(sprintf("[...document.querySelectorAll('[id=\"%s\"] .gtitle')].map(e=>e.textContent).join(' | ')", id("enrich", "gprofiler_plot")))); shot(paste0("enrich-", n), id("enrich", "gprofiler_plot")) } })
+step("summary", { tab("summary"); set("summary", "experiment_label", case)
+  for (a in c("save-args", "copy-publication", "generate-report")) { js("document.querySelectorAll('.shiny-notification').forEach(e=>e.remove())"); e2e_click_testid(d, paste0(P, "-summary-", a), timeout = T); idle(12); say("%s: %s | %s", a, notes(), js(sprintf("(document.getElementById(%s)||{}).innerText", q(id("summary", "copy_status"))))) }
+  e2e_wait_for_selector(d, paste0(P, "-summary-download-report"), timeout = T)
+  r <- e2e_get_download(d, id("summary", "download_report"), artifact_dir = out, filename = "report.docx"); say("report %d bytes", file.size(r)) })
+try(e2e_stop_driver(d))
+# what is on disk: names, md5, the saved figures and the result tables
+files <- list.files(root, recursive = TRUE, full.names = TRUE)
+rel <- sub(paste0(root, "/"), "", files, fixed = TRUE); writeLines(paste(rel, file.size(files)), file.path(out, "files.txt"))
+for (i in grep("(Volcano_Plots|Heatmap|NumSig|num_sig|pval|p_value|Enrichment|athway|filter|progress|proteins_total|peptides_total).*[.](png|pdf)$", rel)) if (!grepl("multischolar|results_summary", rel[i]) && file.size(files[i]) < 5e6) { t <- file.path(out, "saved", rel[i]); dir.create(dirname(t), recursive = TRUE, showWarnings = FALSE); file.copy(files[i], t) }
+for (i in grep("(_long|long_annot|num_sig).*[.](tsv|tab|csv)$|contrast.*tab$", rel)) { t <- file.path(out, "tables", basename(rel[i])); dir.create(dirname(t), showWarnings = FALSE); file.copy(files[i], t) }
+}), env)
