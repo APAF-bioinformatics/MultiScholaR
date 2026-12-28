@@ -100,12 +100,7 @@ setMethod(
 
             # Update contrasts table if it exists
             if (!is.null(contrasts_tbl)) {
-                contrasts_tbl[[1]] <- purrr::map_chr(contrasts_tbl[[1]], \(x) {
-                    for (orig in names(group_mapping)) {
-                        x <- gsub(group_mapping[orig], orig, x, fixed = TRUE)
-                    }
-                    x
-                })
+                contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
             }
 
             theObject@design_matrix <- design_matrix
