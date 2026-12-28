@@ -355,6 +355,14 @@ test_that("AUD B: a session of run 1 loaded over run 2's tables", {
     cat("AUD moved:", k216Text(view$moved_aside_note), "\n")
     cat("AUD file on disk:", readLines(file.path(folder, "treated_vs_control_up_enrichment_results.tsv")), sep = "\n")
     cat("AUD missing:", k216Text(workflowEnrichmentMissingFiles(list(state_manager = workflow$state_manager), "proteomics", folder)), "\n")
+    held <- workflowEnrichmentUnheld(list(state_manager = workflow$state_manager), "proteomics", folder)
+    cat("AUD other:", k216Text(held$other), "\n")
+    audEnrich2 <- audRun("GO:RUN1")@enrichment_data[[1L]]$up$result
+    readr::write_tsv(audEnrich2, file.path(folder, "treated_vs_control_up_enrichment_results.tsv"))
+    cat("AUD own table, missing:", k216Text(workflowEnrichmentMissingFiles(list(state_manager = workflow$state_manager), "proteomics", folder)), "\n")
+    audEnrich2$significant <- FALSE
+    readr::write_tsv(audEnrich2, file.path(folder, "treated_vs_control_up_enrichment_results.tsv"))
+    cat("AUD same terms, other cutoff flag, missing:", k216Text(workflowEnrichmentMissingFiles(list(state_manager = workflow$state_manager), "proteomics", folder)), "\n")
     record <- file.path(fixture$root, "analysis_record.json")
     writeWorkflowAnalysisRecord(workflow$state_manager, record)
     got <- workflowRecordReportParameters(record, list(), list())
