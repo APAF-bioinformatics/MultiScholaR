@@ -1200,7 +1200,8 @@ omicDaReportExport <- function(export, experimentPaths, da) {
     expected <- omicDaSavesHeatmaps(da)
     graphs <- experimentPaths$publication_graphs_dir
     written <- expected && (is.null(graphs) || length(list.files(file.path(graphs, "Heatmaps"))) > 0L)
-    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written)
+    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written,
+        analysis = if (omicDaTerm(da) == "differential expression") omicDaTerm(da, capital = TRUE) else "DA")
 }
 
 # ------------------------------------------------------------------------------------------------
