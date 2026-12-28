@@ -99,6 +99,31 @@ test_that("point 3: long group names are reported when the design is saved", {
     expect_null(workflowResultsPathProblem(paths, "lipidomics", long, limit = Inf))
 })
 
+test_that("point 2: the reason comes before the file list, so that a cut error still carries it, for an assay's long name too", {
+    long <- file.path(strrep("d", 250L), "de_averylongassayname_lipids_groupKO-groupWT_long_annot.xlsx")
+    error <- tryCatch(checkWorkflowFigureFiles(long, "the files could not be copied", windows = TRUE, copied = FALSE),
+        error = conditionMessage)
+    error <- substr(cli::ansi_strip(error), 1L, 1024L)
+    expect_match(error, "too[[:space:]]+long[[:space:]]+for[[:space:]]+Windows")
+    project <- longProject(60L)
+    paths <- list(base_dir = project, publication_graphs_dir = file.path(project, "graphs"))
+    dir.create(paths$publication_graphs_dir)
+    file.create(file.path(paths$publication_graphs_dir, ".multischolar_da_publication_pending"))
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
+    noteWorkflowDaUnsaved(paths, "lipidomics", c("KO", "WT"), error, notify = function(...) NULL)
+    refusal <- tryCatch(assertWorkflowDaPublicationComplete(paths), error = conditionMessage)
+    expect_match(refusal, "too long for Windows", fixed = TRUE)
+    expect_no_match(refusal, "Run the differential analysis again", fixed = TRUE)
+})
+
+test_that("point 3: the longest result file counts comparison names in lipids, metabolites, proteins and RNA", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        expect_identical(workflowPathNeed(100L, omic, 50L)$results - workflowPathNeed(100L, omic, 40L)$results, 10L, info = omic)
+    }
+    expect_gte(workflowPathNeed(0L, "lipidomics", 50L)$results,
+        nchar("/scripts/lipidomics/.workflow-export/a-0123456789abcdef/previous/publication_graphs_dir/Heatmaps/negmode__heatmap.png") + 50L)
+})
+
 test_that("point 2: results that could not be saved are said, kept for Copy and the report, and the step is not done", {
     project <- longProject(150L)
     paths <- list(base_dir = project, publication_graphs_dir = file.path(project, "graphs"))
@@ -116,9 +141,16 @@ test_that("point 2: results that could not be saved are said, kept for Copy and 
     workflow$tab_status <- list()
     workflow$design_matrix <- data.frame(group = c("KO", "WT"))
     da <- list(status_key = "differential_analysis", tabs = list(), assays = "single")
+    attr(tab, "da_run") <- shiny::reactiveValues()
+    failed <- tryCatch(checkWorkflowFigureFiles(file.path(project, "d", "de_negmode_lipids_groupKO-groupWT_long_annot.xlsx"),
+        "the files could not be copied", windows = TRUE, copied = FALSE), error = conditionMessage)
+    da$name <- "lipidomics"
     suppressWarnings(completeOmicDaRun(list(significant_counts = list()), tab, workflow, NULL, paths, da,
-        list(omic_type = "lipidomics", long_table = "long"),
-        export = list(success = FALSE, message = "the files could not be copied")))
+        list(omic_type = "lipidomics", long_table = "long"), export = list(success = FALSE, message = failed)))
+    expect_false(any(grepl("analysis complete", vapply(seen$notes, function(note) note$text, ""), ignore.case = TRUE)))
+    status <- shiny::isolate(omicDaUnsavedStatus("Analysis Complete\n\nLCMS_Pos: 1", daRunState(tab)$unsaved))
+    expect_no_match(status, "Analysis Complete", fixed = TRUE)
+    expect_match(status, "de_negmode_lipids_groupKO-groupWT_long_annot.xlsx", fixed = TRUE)
     expect_false(identical(workflow$tab_status$differential_analysis, "complete"))
     lasting <- Filter(function(note) identical(note$id, "da_not_saved"), seen$notes)
     expect_length(lasting, 1L)
