@@ -38,7 +38,7 @@ test_that("E2E lipidomics: Generate Report over a report that cannot be written 
     expect_match(notices, "could not be written. It is probably open in another program", fixed = TRUE)
     summary <- text_of("[id$='session_summary']")
     message("---- session summary: ", summary)
-    expect_match(summary, "New report not made [FAIL]", fixed = TRUE)
+    expect_match(summary, "New report not made", fixed = TRUE)
     expect_match(summary, "is still there", fixed = TRUE)
     expect_identical(unname(tools::md5sum(report)), before)
     template <- text_of("[id$='template_status']")

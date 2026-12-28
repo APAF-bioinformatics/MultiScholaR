@@ -83,7 +83,7 @@ test_that("after a failed press the summary names the earlier report as earlier,
         outcome$path <- NULL
         session$setInputs(press = 2L)
         expect_false(grepl("Report generated [OK]", output$session_summary, fixed = TRUE))
-        expect_match(output$session_summary, "New report not made [FAIL]", fixed = TRUE)
+        expect_match(output$session_summary, "New report not made", fixed = TRUE)
         expect_match(output$session_summary, paste0("is still there: ", target), fixed = TRUE)
     })
 })

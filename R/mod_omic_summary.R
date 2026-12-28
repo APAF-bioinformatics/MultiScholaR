@@ -661,7 +661,7 @@ omicSummaryReportNotMade <- function(output, values, label, description, paths, 
         paste0("\nThe earlier report of ", format(made, "%Y-%m-%d %H:%M"), " is still there: ", earlier)
     } else paste0("\nThe earlier report was replaced by an incomplete file: ", earlier)
     status <- paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
-        ", New report not made [FAIL]")
+        ", New report not made")
     text <- paste(omicSummaryArgsHeading(saved), label, "\nDescription:", description, "\nTimestamp:", Sys.time(),
         status, stands)
     output$session_summary <- shiny::renderText(text)
