@@ -1,0 +1,38 @@
+{
+  "requested_by": "later-long-paths control: a project made by 6fec0c6c opened by 6fec0c6c through the same tooling; synthetic data",
+  "label": "latelong-ctl-l",
+  "package_commit": "404934571fb9b4b78be2de81940781d33bf4e8a3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "lipid_canonical",
+        "session-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/latelong-ctl-l",
+        "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+        "UXVE_NEW": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+      },
+      "out": "ux-out/latelong-ctl-l",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
