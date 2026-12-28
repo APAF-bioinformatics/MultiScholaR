@@ -27,6 +27,7 @@ const { checkChoosePathCall, checkPageSender, dialogOptions } = require('./choos
 const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
 const { readProjectFolder } = require('./results-folder');
 const { watchHang } = require('./hang-watch');
+const { followLines, openForAppend } = require('./output-tail');
 const texts = require('./messages');
 
 const isWindows = process.platform === 'win32';
@@ -55,6 +56,8 @@ let shellLog = null;
 let rProcess = null;
 let rExited = false;
 let madeTempFolder = null; // a temporary folder made for R (temp-folder.js), removed on quit
+let rLogFile = null; // the engine's log, once startR has named it
+let rOutput = null; // Windows: the watch on that log (output-tail.js)
 // The Linux launcher (packaging/linux/Rscript) exits 69 when the host has no /usr/bin/which (decision M25).
 let rExitCode = null;
 const MISSING_WHICH = 'MultiScholaR needs the program "which" (/usr/bin/which), which this computer does not have. '
@@ -278,6 +281,35 @@ function freePort() {
   });
 }
 
+// A line of the engine's output: the ones the shell reads.
+function engineLine(line) {
+  if (line.startsWith('MSR-LAUNCHER ')) {
+    try { launcher = JSON.parse(line.slice('MSR-LAUNCHER '.length)); } catch (error) { launcher = { launcher: 'unreadable', reason: line }; }
+    record('launcher', launcher);
+    applyLauncher();
+  } else if (line.startsWith('MSR-ABOUT ')) {
+    try { about = JSON.parse(line.slice('MSR-ABOUT '.length)); } catch (error) { record('about-unreadable'); }
+  } else if (line.startsWith('MSR-TEST-FEATURES ')) {
+    try { testFeatures = JSON.parse(line.slice('MSR-TEST-FEATURES '.length)); } catch (error) { testFeatures = { unreadable: line }; }
+    record('test-features', testFeatures);
+    if (mainWindow) mainWindow.setTitle(title());
+  }
+}
+
+// Linux and macOS: the engine's output comes through two pipes, which the shell copies into the log.
+function followPipes(child) {
+  const rLog = fs.createWriteStream(rLogFile, { flags: 'a' });
+  let pending = '';
+  child.stdout.on('data', (chunk) => {
+    rLog.write(chunk);
+    pending += chunk.toString();
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop();
+    lines.forEach(engineLine);
+  });
+  child.stderr.on('data', (chunk) => rLog.write(chunk));
+}
+
 function startR(port, runFolder, probe) {
   const env = rEnvironment(probe, runFolder);
   // Before the log is opened: where no usable temporary folder can be had, the start stops with the reason.
@@ -288,14 +320,26 @@ function startR(port, runFolder, probe) {
     try { noteFolder(tempNote(), madeTempFolder); } catch (error) { record('temp-folder-note-failed', { message: String(error.message) }); }
   }
   const rscript = isWindows ? path.join(runtime, 'R', 'bin', 'Rscript.exe') : path.join(runtime, 'bin', 'Rscript');
-  const rLog = fs.createWriteStream(path.join(app.getPath('logs'), `r-${startedAt}.log`), { flags: 'a' });
+  rLogFile = path.join(app.getPath('logs'), `r-${startedAt}.log`);
+  // Windows: stdout and stderr go straight to the log file, never to a pipe (output-tail.js says why). Where the logs
+  // folder cannot be written, the run folder takes the log.
+  let logHandle = null;
+  if (isWindows) {
+    const opened = openForAppend([rLogFile, path.join(runFolder, `r-${startedAt}.log`)],
+      (file, error) => record('r-log-failed', { file, message: String(error.message) }));
+    if (!opened) throw new Error('the log file of the analysis engine cannot be written');
+    rLogFile = opened.file;
+    logHandle = opened.fd;
+    rOutput = followLines(rLogFile, engineLine);
+  }
   rProcess = spawn(rscript, ['--vanilla', entryScript, String(port), runFolder, String(process.pid)], {
     env,
     cwd: runFolder,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: isWindows ? ['ignore', logHandle, logHandle] : ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     detached: !isWindows, // its own process group, so the whole group can be signalled
   });
+  if (logHandle !== null) fs.closeSync(logHandle); // the engine holds its own
   rProcess.once('error', (error) => {
     rExited = true;
     record('r-spawn-error', { message: String(error) });
@@ -303,6 +347,7 @@ function startR(port, runFolder, probe) {
   rProcess.once('exit', (code, signal) => {
     rExited = true;
     rExitCode = code;
+    if (rOutput) rOutput.stop(); // its last lines, before anything is said about the exit
     record('r-exited', { code, signal });
     // KIT-376: an exit while the shell is not quitting is written synchronously, before the synchronous box.
     if (!quitting) {
@@ -311,27 +356,7 @@ function startR(port, runFolder, probe) {
     // G6-03: before the first answer the start-up code gives the one message.
     if (!quitting && mainWindow && answered) engineStoppedBox();
   });
-  let pending = '';
-  rProcess.stdout.on('data', (chunk) => {
-    rLog.write(chunk);
-    pending += chunk.toString();
-    const lines = pending.split(/\r?\n/);
-    pending = lines.pop();
-    for (const line of lines) {
-      if (line.startsWith('MSR-LAUNCHER ')) {
-        try { launcher = JSON.parse(line.slice('MSR-LAUNCHER '.length)); } catch (error) { launcher = { launcher: 'unreadable', reason: line }; }
-        record('launcher', launcher);
-        applyLauncher();
-      } else if (line.startsWith('MSR-ABOUT ')) {
-        try { about = JSON.parse(line.slice('MSR-ABOUT '.length)); } catch (error) { record('about-unreadable'); }
-      } else if (line.startsWith('MSR-TEST-FEATURES ')) {
-        try { testFeatures = JSON.parse(line.slice('MSR-TEST-FEATURES '.length)); } catch (error) { testFeatures = { unreadable: line }; }
-        record('test-features', testFeatures);
-        if (mainWindow) mainWindow.setTitle(title());
-      }
-    }
-  });
-  rProcess.stderr.on('data', (chunk) => rLog.write(chunk));
+  if (!isWindows) followPipes(rProcess);
   record('r-started', { pid: rProcess.pid, rscript, port, runFolder });
 }
 
@@ -538,7 +563,8 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
 const OPEN_LOGS = 'Open the logs folder';
 
 function logFiles() {
-  return [`shell-${startedAt}.log`, `r-${startedAt}.log`].map((name) => path.join(app.getPath('logs'), name));
+  const logs = app.getPath('logs');
+  return [path.join(logs, `shell-${startedAt}.log`), rLogFile || path.join(logs, `r-${startedAt}.log`)];
 }
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
@@ -1109,6 +1135,7 @@ if (!app.requestSingleInstanceLock()) {
       createWindow();
       startR(port, runFolder, probe);
       const waited = await waitForApplication(port);
+      if (rOutput) rOutput.drain(); // what R said before it answered
       record('application-answered', { port, ms: waited });
       answered = true;
       if (mainWindow) mainWindow.loadURL(`${origin}/`);

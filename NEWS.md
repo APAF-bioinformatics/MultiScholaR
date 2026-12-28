@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Installed application on Windows: the analysis engine no longer stops now and then by itself (a fault in R 4.6.1 when its output goes to a pipe; the engine now writes straight into its log file).
 * DRAFT WORDING FOR THE OWNER. Normalisation page: how the number of RUV factors is chosen no longer goes back to the default when it was picked while the app was still busy; when the chosen rule is not offered for another RUV approach, the page says so.
 * Proteomics differential abundance: with no saved session in the project, Load Filtered Session says so at once instead of first asking about replacing the open analysis.
 * DRAFT WORDING FOR THE OWNER. Installed application: "MultiScholaR is not answering" no longer appears while the page waits for your answer or a print or file window is open, just after the computer wakes from sleep, or while a step is running; its text says what would be lost. A step or a silent engine puts it off only for a limited time (one hour with a step recorded as running, five minutes otherwise).

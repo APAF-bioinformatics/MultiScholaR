@@ -28,6 +28,7 @@
       "messages.js",
       "results-folder.js",
       "hang-watch.js",
+      "output-tail.js",
       "preload.js",
       "package.json"
     ],
