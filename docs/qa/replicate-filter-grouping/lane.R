@@ -63,7 +63,7 @@ lane_run <- function(report, fasta, design, contrasts, column, min_groups, work,
         kept[[step]] <<- list(peptides = keys, proteins = unique(as.character(d$Protein.Ids)))
     }
     prot <- function(step) {
-        o <- readDIAExecutionComponents(m, getDIAStateReference(m), fields = "protein_quant_table")
+        o <- readDIAExecutionComponents(m, getDIAStateReference(m), fields = c("protein_quant_table", "design_matrix"))
         kept[[step]] <<- list(proteins = unique(as.character(o@protein_quant_table[[o@protein_id_column]])))
         o
     }

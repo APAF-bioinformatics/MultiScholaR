@@ -48,10 +48,11 @@ one <- function(run) {
     do.call(rbind, lapply(seq_len(nrow(arms)), function(i) {
         t0 <- proc.time()[[3L]]
         base <- data.frame(n = n, run = run, seed = seed, column = arms$column[[i]], min_groups = arms$min_groups[[i]])
-        r <- tryCatch({ utils::capture.output(suppressWarnings(suppressMessages(v <- lane_run(file.path(dir, "report.tsv"), file.path(dir, "proteins.fasta"),
-            co$design, matrix(c("B", "A"), 1L), base$column, base$min_groups, file.path(dir, paste0("arm", i)))))); v }, error = function(e) e)
+        calls <- ""
+        r <- tryCatch(withCallingHandlers({ utils::capture.output(suppressWarnings(suppressMessages(v <- lane_run(file.path(dir, "report.tsv"), file.path(dir, "proteins.fasta"),
+            co$design, matrix(c("B", "A"), 1L), base$column, base$min_groups, file.path(dir, paste0("arm", i)))))); v }, error = function(e) calls <<- paste(tail(vapply(sys.calls(), function(x) substr(deparse(x[[1L]])[[1L]], 1L, 40L), ""), 25L), collapse = " > ")), error = function(e) e)
         if (nzchar(Sys.getenv("D13_DEBUG")) && !inherits(r, "error")) saveRDS(r, file.path(out, paste0("debug-arm", i, ".rds")))
-        if (inherits(r, "error")) return(list(cbind(base, status = "error", message = substr(gsub("[\t\n]+", " ", conditionMessage(r)), 1L, 300L)), NULL))
+        if (inherits(r, "error")) return(list(cbind(base, status = "error", message = substr(gsub("[\t\n]+", " ", paste(conditionMessage(r), "| calls:", calls)), 1L, 1500L)), NULL))
         k <- r$kept
         tr <- co$truth
         d <- r$da[match(tr$protein, r$da$protein), ]
