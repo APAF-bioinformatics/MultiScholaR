@@ -307,9 +307,10 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
-                    plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%"))
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(
+                    plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%")
+                  )
                 ),
                 shiny::br()
               )
@@ -376,9 +377,10 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
-                    plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%"))
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(
+                    plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%")
+                  )
                 ),
                 shiny::br()
               )

@@ -139,8 +139,8 @@ omicEnrichW1FrozenUi <- list(
     # KIT-432 R1: the annotation-source control (B3) added; the changes are checked against the rendered HTML of base and head.
     # UX round two (G3-40): the taxonomy box gives example numbers.
     # ux-fix2 enrich: the cutoff labels, help texts and the new lines under the boxes and the tables.
-    # Layout build plan section 7: the second download button; G5-12: the two figures are named (digest of run 52248080355).
-    html = "1b473ac967fab8ed68a150d24bcdcba3edfa3e37cf6d1b7208ba50ddb4fc29b2",
+    # Layout build plan section 7: the second download button; G5-12: the two figures are named (digest as computed on the branch; equals the runner's on the base).
+    html = "5b31263c60c12a4da3b3269c47c22fb2b5cc743b4794aeb59b6ae3adf03e6e3d",
     inputs = c(
         "enrichment_analysis-annotation_file", "enrichment_analysis-annotation_file_progress",
         "enrichment_analysis-annotation_go_column", "enrichment_analysis-annotation_id_column",
