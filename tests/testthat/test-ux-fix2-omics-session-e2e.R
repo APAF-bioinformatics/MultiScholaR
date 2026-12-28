@@ -267,13 +267,25 @@ library(testthat)
     cat("\n---- record steps ----\n", paste(steps$first, collapse = ", "), "\n", paste(steps$second, collapse = ", "), "\n")
     expect_identical(steps$second, steps$first)
 
-    # Its own export, over a later figure and the later differential analysis: asked, and both are set aside.
+    # Its own latest export, with data, design and comparisons unchanged: said to be open already, nothing is touched.
     later <- file.path(paths$second$publication_graphs_dir, "Volcano_Plots", "later_marker.png")
     dir.create(dirname(later), recursive = TRUE, showWarnings = FALSE)
     writeLines("later", later)
     own <- list.files(paths$second$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
-    question <- load_file(second, own[[length(own)]])
+    second$get_js(paste0("window.__seen=[]; window.__watch=new MutationObserver(function(){",
+      "document.querySelectorAll('.shiny-notification').forEach(function(e){window.__seen.push(e.textContent.trim());});});",
+      "window.__watch.observe(document.body,{childList:true,subtree:true,characterData:true}); true"))
+    load_file(second, own[[length(own)]])
+    expect_match(as.character(second$get_js("window.__seen.join(' | ')")),
+      "This analysis is already open, so there is nothing to load.", fixed = TRUE)
+    second$get_js("window.__watch.disconnect(); true")
+    expect_true(file.exists(later))
+    e2e_wait_for_step_status(second, omic, "differential_analysis", "complete", timeout = 60000L)
+
+    # The first window's file, over that later figure and the later differential analysis: asked, and both are set aside.
+    e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
+    question <- load_file(second, archive)
     expect_match(question, "replaced_by_session_load")
     e2e_wait_for_step_status(second, omic, "differential_analysis", "pending", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)

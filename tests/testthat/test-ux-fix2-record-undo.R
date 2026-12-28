@@ -1,9 +1,11 @@
 # The record around "Undo last step", "Run Normalization" after it, and a design saved after a normalisation. The
-# projects and helpers are those of test-ux-fix2-record-line.R.
+# projects and helpers are those of test-ux-fix2-record-line*.R.
 library(testthat)
 
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
-    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+for (file in c("helper-ux-fix2-record-line.R", "test-ux-fix2-record-line-prot-trx.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+    }
 }
 
 # ---- "Undo last step" after a normalisation: one step back in the order things were done ------------------------------
@@ -154,12 +156,10 @@ test_that("label-free: Undo after a Reset and a second run goes back one step at
     expect_identical(setdiff(names(snapshot$step_provenance), history), character())
 })
 
-# KNOWN, not repaired here: step settings are kept by state name. After a second run that skips the filter, Undo past the
-# whole second run reaches the first run's filtered table, whose normalisation names now hold the second run: the record
-# leaves those steps out rather than give the second run's settings, and Save, Copy and Report refuse, since a report
-# without them would say they were not applied.
+# After a second run that skips the filter, Undo past the whole second run reaches the first run's filtered table, whose
+# normalisation names now hold the second run: the steps kept with that table give its own settings.
 for (omic in c("lipidomics", "metabolomics")) {
-    test_that(sprintf("KNOWN %s: Undo back to an earlier run's filtered table gives no other run's standards", omic), {
+    test_that(sprintf("%s: Undo back to an earlier run's filtered table gives that run's own standards", omic), {
         skip_if_not(workflowOwnerCapable())
         project <- lineProject(omic)
         prefix <- project$prefix
@@ -173,13 +173,12 @@ for (omic in c("lipidomics", "metabolomics")) {
         while (!identical(project$owner$current_state, paste0(prefix, "_correlation_filtered")) &&
             !is.null(lineUndo(project$owner, omic))) NULL
         expect_identical(project$owner$current_state, paste0(prefix, "_correlation_filtered"))
-        expect_null(standards())
-        # The differential analysis run again here would otherwise let Save, Copy and Report complete.
+        expect_identical(standards(), first)
+        # The differential analysis run again here lets Save, Copy and Report complete.
         lineQuiet(get(sprintf("run%sReferenceDaAnalysis", if (omic == "lipidomics") "Lipid" else "Metab"))(project$owner,
             getWorkflowStateReference(project$owner), list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
                 treat_lfc_cutoff = 0), project$workflow$contrasts_tbl))
-        expect_error(assertWorkflowSummaryDaCurrent(project$workflow, omic, project$paths),
-            class = "workflow_line_unknown")
+        expect_no_error(assertWorkflowSummaryDaCurrent(project$workflow, omic, project$paths))
     })
 }
 

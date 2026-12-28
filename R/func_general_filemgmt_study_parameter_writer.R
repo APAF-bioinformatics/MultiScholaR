@@ -1113,7 +1113,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         for (name in names(analysis_record$analyses)) {
             analysis <- analysis_record$analyses[[name]]
             # KIT-213: the step that produced the analysis's inputs is the record step of its source state.
-            source_order <- Find(function(step) identical(step$state, analysis$source_state), analysis_record$steps)$order
+            source_order <- Find(function(step) identical(step$state, analysis$source_state), analysis_record$steps,
+                right = TRUE)$order
             record_lines <- c(record_lines, sprintf("[%s: %s]", name, analysis$operation))
             for (parameter in analysis$parameters) record_lines <- c(record_lines, sprintf("  %s [%s] = %s", parameter$name,
                 parameter$provenance, studyParameterRecordValueText(parameter, source_order %||% NA_integer_)))

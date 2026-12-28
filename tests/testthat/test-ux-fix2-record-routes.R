@@ -3,7 +3,8 @@
 library(testthat)
 
 routesEnv <- new.env(parent = globalenv())
-for (file in c("test-ux-fix2-record-line.R", "test-ux-fix2-record-undo.R")) {
+for (file in c("helper-ux-fix2-record-line.R", "test-ux-fix2-record-line-prot-trx.R",
+    "test-ux-fix2-record-undo.R")) {
     for (expression in parse(testthat::test_path(file))) {
         if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
     }
@@ -107,9 +108,11 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-# KNOWN limit: pressed again after a Reset and then both undone, neither name holds the table the Reset brought back.
+# Pressed again after a Reset and then both undone, neither name holds the table the Reset brought back; the list kept
+# with that table still names its steps.
 for (omic in c("lipidomics", "metabolomics")) {
-    test_that(sprintf("KNOWN %s: Resolve Duplicates and Finalize QC pressed after a Reset and undone are left out", omic), {
+    test_that(sprintf("%s: Resolve Duplicates and Finalize QC pressed after a Reset and undone: the table's own are listed",
+        omic), {
         skip_if_not(workflowOwnerCapable())
         project <- lineProject(omic)
         lineRun(project, lineSettings())
@@ -120,15 +123,15 @@ for (omic in c("lipidomics", "metabolomics")) {
         lineRun(project, lineSettings(ruv = FALSE, correlation = FALSE))
         states <- vapply(buildWorkflowAnalysisRecord(project$owner)$steps, function(step) step$state, "")
         expect_false(any(grepl("ruv|correlation|reset", states)), info = paste(states, collapse = " "))
-        expect_false(any(paste0(project$prefix, c("_duplicates_resolved", "_qc_complete")) %in% states),
+        expect_identical(sum(states == paste0(project$prefix, "_duplicates_resolved")), 1L,
             info = paste(states, collapse = " "))
-        # So the report says they are not recorded, never that they were not applied, and says why once.
+        expect_identical(sum(states == paste0(project$prefix, "_qc_complete")), 1L, info = paste(states, collapse = " "))
         source_dir <- withr::local_tempdir()
         writeWorkflowAnalysisRecord(project$owner, file.path(source_dir, "analysis_record.json"))
         facts <- reportStepFacts(source_dir)
-        expect_identical(facts$note, reportEarlierStepsNote())
+        expect_null(facts$note)
         text <- reportOmicsDuplicateText(facts, project$prefix, "lipid")
-        expect_match(text, "is not recorded", fixed = TRUE)
+        expect_no_match(text, "is not recorded", fixed = TRUE)
         expect_no_match(text, "was not applied", fixed = TRUE)
     })
 }
