@@ -23,6 +23,9 @@ test_that("a table's buttons and page numbers can be read, and its sideways scro
     skip_if_not_installed("shinytest2")
     scan <- new.env()
     sys.source(test_path("helper-ux-fix2-scan.R"), envir = scan)
+    # the header and search colours are the application's own style sheet, which this small page does not load
+    own <- function(where, theme) grep("dt-button|paginate_button",
+        strsplit(scan$uxfScanColours(driver, where, theme), "\n", fixed = TRUE)[[1L]], value = TRUE)
     app <- shiny::shinyApp(shiny::fluidPage(appAccessibilityHead(), shiny::tags$head(shiny::tags$style(
         "body.dark-mode { background-color: #0d1b2a; color: #e4e4e4; }")), DT::DTOutput("t")),
         function(input, output, session) {
@@ -38,12 +41,12 @@ test_that("a table's buttons and page numbers can be read, and its sideways scro
     for (theme in c("light", "dark")) {
         driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
         Sys.sleep(1)
-        expect_identical(scan$uxfScanColours(driver, "table", theme), "", info = theme)
+        expect_identical(own("table", theme), character(), info = theme)
         # with the pointer on a button
         at <- driver$get_js(paste0("(function() { var r = document.querySelector('button.dt-button')",
             ".getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"))
         driver$get_chromote_session()$Input$dispatchMouseEvent(type = "mouseMoved", x = at[[1L]], y = at[[2L]])
         Sys.sleep(1)
-        expect_identical(scan$uxfScanColours(driver, "table hovered", theme), "", info = paste(theme, "hover"))
+        expect_identical(own("table hovered", theme), character(), info = paste(theme, "hover"))
     }
 })

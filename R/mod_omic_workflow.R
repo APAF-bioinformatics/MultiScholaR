@@ -193,11 +193,27 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
     page <- pages[[open]]
     states <- tryCatch(omicFactStates(omic, facts), error = function(error) NULL)
-    next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page), error = function(error) {
-        logger::log_warn(logger::skip_formatter(paste("The next line could not be made:", conditionMessage(error))))
-        NULL
-    })
+    next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
+        error = function(error) omicNextLineFailed(conditionMessage(error)))
+    # a page that says its own state always has a line
+    if (!is.null(page) && !length(next_step$text)) next_step <- omicNextLineFailed("the line is empty")
     list(where = where, next_step = next_step, states = states)
+}
+
+#' A next line that could not be made. For a user it is logged and the line stays empty. In the tests
+#' (`MULTISCHOLAR_STRICT_NEXT_LINE`, set by helper-ux-layout-next-line.R) it is an error outside a running app, and in
+#' the app it is printed and shown, so that a browser journey fails on it.
+#' @param why What went wrong.
+#' @return NULL for a user; in a tested app a line that says so.
+#' @noRd
+omicNextLineFailed <- function(why) {
+    said <- paste("The next line could not be made:", why)
+    logger::log_warn(logger::skip_formatter(said))
+    if (!nzchar(Sys.getenv("MULTISCHOLAR_STRICT_NEXT_LINE"))) return(NULL)
+    session <- shiny::getDefaultReactiveDomain()
+    if (is.null(session) || inherits(session, "MockShinySession")) rlang::abort(said, class = "omic_next_line_failed")
+    message(said)
+    list(text = said)
 }
 
 #' The next line for the open page.
@@ -217,6 +233,8 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
 #' The line about the step the work stands at, without what the whole analysis has to add to it.
 #' @noRd
 omicWorkflowStepLine <- function(omic, route, open, facts, states, page) {
+    # the frame's own fact: the sentence table does not know it
+    facts$report_earlier <- NULL
     keys <- states$key
     if (!is.null(page)) {
         own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])
