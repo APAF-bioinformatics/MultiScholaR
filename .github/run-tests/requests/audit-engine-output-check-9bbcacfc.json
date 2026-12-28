@@ -1,0 +1,18 @@
+{
+  "requested_by": "engine-output auditor: R CMD check of the repair against its base; no test files",
+  "label": "audit engine-output R CMD check 9bbcacfc",
+  "package_commit": "9bbcacfc524435b25120666d783badb9ee0ceb71",
+  "base_commit": "ba32924ec9b3485fe00929c66f249cfd94e7e2b4",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
