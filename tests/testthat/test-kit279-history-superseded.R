@@ -87,7 +87,7 @@ k279Owner <- function(route, envir = parent.frame()) {
     fixture
 }
 
-k279Click <- function(fixture, norm, mode, norm_method = "quantile") k279Quiet(runDIAReferenceNormalisation(k279Settings(mode, norm_method), fixture$workflow, norm,
+k279Click <- function(fixture, norm, mode, norm_method = "quantile") k279Quiet(runDIAReferenceNormalization(k279Settings(mode, norm_method), fixture$workflow, norm,
     fixture$paths, "proteomics", "core", k279Noop, k279Noop, function() "group"))
 k279Correlation <- function(fixture, norm, threshold = 0.5) k279Quiet(runDIAReferenceCorrelation(fixture$workflow, norm,
     fixture$paths, threshold, FALSE, "proteomics", "core", function() "group", k279Aesthetics))
@@ -229,11 +229,11 @@ k279ManagedClicks <- function(fixture) {
             settings <- k279Settings(mode)
             request <- withDIAStateScope(manager, function() {
                 assertDIAExportReady(manager, allow_action = "normalization")
-                diaNormalisationRequest(manager, settings, norm, "group")
+                diaNormalizationRequest(manager, settings, norm, "group")
             })
             result <- dispatch("normalization-ruv", request$parameters, request$source,
                 if (identical(mode, "skip")) "normalized" else "ruv_corrected")
-            k279Quiet(withDIAStateScope(manager, function() publishDIAReferenceNormalisation(manager, settings,
+            k279Quiet(withDIAStateScope(manager, function() publishDIAReferenceNormalization(manager, settings,
                 result[c("value", "reference")], fixture$workflow, norm, fixture$paths, "proteomics", "core", k279Noop, k279Noop)))
         },
         correlation = function(threshold) {

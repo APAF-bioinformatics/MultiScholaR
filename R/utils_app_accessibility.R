@@ -66,12 +66,17 @@ appAccessibilityCss <- function() {
   body.dark-mode .shiny-notification label { color: inherit !important; }
 
   /* G5-16: the small marks beside a setting, the steps not reached yet, a table's Copy, CSV and Excel buttons and its
-     page number (the last two have a light ground of their own). */
+     page numbers. */
   body.dark-mode .text-muted { color: #a9b4c4; }
   body.dark-mode div[style*='background-color: white'] .text-muted { color: #5c5c5c; }
   body.dark-mode .stepper-step.step-pending .stepper-label { color: #9aa8ba; }
-  body.dark-mode div.dt-buttons button.dt-button,
-  body.dark-mode .dataTables_wrapper .dataTables_paginate a.paginate_button.current { color: #212529 !important; }
+  /* The ground of a table's buttons and page numbers is see-through, so their text is light in the dark theme. */
+  body.dark-mode div.dt-buttons button.dt-button, body.dark-mode div.dt-buttons button.dt-button:hover,
+  body.dark-mode div.dt-buttons button.dt-button:focus, body.dark-mode .dataTables_wrapper a.paginate_button,
+  body.dark-mode .dataTables_wrapper a.paginate_button:hover, body.dark-mode .dataTables_wrapper a.paginate_button:focus,
+  body.dark-mode .dataTables_wrapper a.paginate_button.current { color: #e4e4e4 !important; }
+  body.dark-mode .dataTables_wrapper a.paginate_button.disabled,
+  body.dark-mode .dataTables_wrapper a.paginate_button.disabled:hover { color: #a9b4c4 !important; }
 
   /* G5-05: text typed into a drop-down, and its arrow. */
   body.dark-mode .selectize-input input { color: #e4e4e4 !important; }
@@ -129,7 +134,7 @@ appAccessibilityCss <- function() {
   .shiny-notification-close { min-width: 24px; min-height: 24px; text-align: center; }
   /* Messages: solid in both themes, errors above warnings above the rest; the page script places the panel
      (placeMessages). */
-  .shiny-notification { opacity: 1; flex: 0 0 auto; }
+  .shiny-notification { overflow-wrap: anywhere; opacity: 1; flex: 0 0 auto; }
   #shiny-notification-panel { display: flex; flex-direction: column; overflow-y: auto; }
   .shiny-notification-warning { order: -1; }
   .shiny-notification-error { order: -2; }
@@ -158,6 +163,19 @@ appAccessibilityScript <- function() {
   "
   (function() {
     function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
+
+    function markTables() {
+      // G5-20: an area a table scrolls in sideways is reached with Tab and has a name.
+      document.querySelectorAll('.dataTables_scrollBody, .dt-scroll-body, .table-responsive, .datatables, ' +
+          '.shiny-html-output').forEach(function(box) {
+        if (!box.matches('.dataTables_scrollBody, .dt-scroll-body') &&
+            !(box.querySelector('table') && box.scrollWidth > box.clientWidth + 1 &&
+              /auto|scroll/.test(getComputedStyle(box).overflowX))) return;
+        set(box, 'tabindex', '0');
+        set(box, 'role', 'region');
+        if (!box.getAttribute('aria-label')) set(box, 'aria-label', 'Table: scrolls sideways with the arrow keys');
+      });
+    }
 
     function markPage() {
       // G5-02: the tiles are buttons with a pressed state (a disabled tile is left out).
@@ -317,7 +335,7 @@ appAccessibilityScript <- function() {
     function schedule() {
       if (pending) return;
       pending = true;
-      window.setTimeout(function() { pending = false; markPage(); announce(); folderWindow(); placeMessages(); }, 50);
+      window.setTimeout(function() { pending = false; markPage(); markTables(); announce(); folderWindow(); placeMessages(); }, 50);
     }
 
     function start() {

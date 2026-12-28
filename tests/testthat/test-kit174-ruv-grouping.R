@@ -106,7 +106,7 @@ kit174MockLogger <- function(seen, env = parent.frame()) {
 kit174ClassicRun <- function(column, design, declared = FALSE, input = list()) {
     seen <- kit174Seen()
     testthat::local_mocked_bindings(
-        runDIAReferenceNormalisation = function(...) {
+        runDIAReferenceNormalization = function(...) {
             seen$ran <- TRUE
             TRUE
         },
@@ -123,7 +123,7 @@ kit174ClassicRun <- function(column, design, declared = FALSE, input = list()) {
         shape_variable = "group", ruv_grouping_variable = column
     ), input)
     workflow <- list2env(list(state_manager = list(workflow_type = "LFQ"), design_matrix = design))
-    kit174Quiet(runProtNormNormalisationWorkflow(
+    kit174Quiet(runProtNormNormalizationWorkflow(
         input, workflow, list2env(list()), list(), "proteomics", "k174", \(...) NULL, \(...) NULL,
         \() column,
         showNotificationFn = kit174Note(seen),
@@ -447,7 +447,7 @@ test_that("T10 (live path, audit I01): classic proteomics reads the session's he
     seen <- kit174Seen()
     kit174MockLogger(seen)
     testthat::local_mocked_bindings(
-        runDIAReferenceNormalisation = function(...) {
+        runDIAReferenceNormalization = function(...) {
             seen$ran <- TRUE
             TRUE
         },
@@ -473,9 +473,9 @@ test_that("T10 (live path, audit I01): classic proteomics reads the session's he
             ruv_percentage = 50, color_variable = "group", shape_variable = NULL,
             ruv_grouping_variable = "batch")
         run <- function() {
-            kit174Quiet(shiny::isolate(runProtNormNormalisationWorkflow(
+            kit174Quiet(shiny::isolate(runProtNormNormalizationWorkflow(
                 settings, workflow, norm, paths, "proteomics", "k174",
-                generatePostNormalisationQcFn = \(...) NULL,
+                generatePostNormalizationQcFn = \(...) NULL,
                 generateRuvCorrectedQcFn = \(...) NULL, getRuvGroupingVariableFn = \() "batch",
                 showNotificationFn = kit174Note(seen),
                 handleErrorFn = function(error, ...) {

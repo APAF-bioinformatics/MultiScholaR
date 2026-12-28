@@ -151,14 +151,14 @@ protNormCoreNormState <- function(norm, manager) {
 }
 
 test_that("back-references #10 to #22, their callees and the pass-through are defined in the proteomics norm core", {
-    if (is.null(utils::getSrcref(runDIAReferenceNormalisation))) {
+    if (is.null(utils::getSrcref(runDIAReferenceNormalization))) {
         testthat::skip("source references are kept under load_all only")
     }
     found <- vapply(protNormCoreMoved, protNormCoreSourceFile, character(1))
     expect_identical(found, stats::setNames(rep("utils_workflow_dia_norm.R", length(protNormCoreMoved)), protNormCoreMoved))
     # The module keeps its adapters and readers in its own files.
     expect_identical(protNormCoreSourceFile("resolveProtNormRuvParameters"), "mod_prot_norm_ruv_helpers.R")
-    expect_identical(protNormCoreSourceFile("runProtNormNormalisationWorkflow"), "mod_prot_norm_workflow_helpers.R")
+    expect_identical(protNormCoreSourceFile("runProtNormNormalizationWorkflow"), "mod_prot_norm_workflow_helpers.R")
 })
 
 test_that("the moved definitions are the module files' definitions, in the namespace and not exported", {
@@ -185,7 +185,7 @@ test_that("the normalisation action and the correlation action give the recorded
         protNormCoreCountCalls(c("buildProtNormSkippedRuvResult", "resolveProtRuvParameters", "stripProtNormQcPlotOwners",
             "generateProtNormCompositeQcFigure", "resolveProtNormCompositeFigureInputs",
             "generateProtNormCompositeFromFiles", "finalizeProtNormWorkflowState"),
-            protNormCoreQuiet(runDIAReferenceNormalisation(protNormCoreSettings(mode), workflow, norm, fixture$paths,
+            protNormCoreQuiet(runDIAReferenceNormalization(protNormCoreSettings(mode), workflow, norm, fixture$paths,
                 "proteomics", "core", post, post, function() "group")))
     }
 
@@ -352,7 +352,7 @@ test_that("the lipid and metab RUV declaration give the recorded result through 
 })
 
 # ------------------------------------------------------------------------------------------------
-# KIT-111 W1 (a): the three normalisation-tab runners (runDIAReferenceNormalisation, runDIAReferenceCorrelation,
+# KIT-111 W1 (a): the three normalisation-tab runners (runDIAReferenceNormalization, runDIAReferenceCorrelation,
 # runDIAReferenceRuvCovariates) and the DIA_LIMPA pass-through, in process at core level, captured on the start
 # commit (7c7c599e) before the split (W2) and the dispatch (W3), and frozen from two byte-identical dumps made in
 # separate processes (docs/qa/workflow-execution/kit/kit-111/w1/test-first.txt). They pass before and after; W2 and
@@ -550,7 +550,7 @@ protNormW1Clicks <- function(fixture) {
         norm = norm,
         normalization = function(mode, ...) {
             settings <- utils::modifyList(protNormCoreSettings(mode), list(...))
-            capture(protNormW1Run(runDIAReferenceNormalisation(settings, fixture$workflow, norm, fixture$paths,
+            capture(protNormW1Run(runDIAReferenceNormalization(settings, fixture$workflow, norm, fixture$paths,
                 "proteomics", "core", callback("post"), callback("ruv"), function() "group")))
         },
         correlation = function(threshold, skipped = FALSE) {
@@ -1125,13 +1125,13 @@ protNormW2Normalisation <- function(fixture, dispatch, norm, settings, post_qc, 
     manager <- fixture$manager
     request <- withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "normalization")
-        diaNormalisationRequest(manager, settings, norm, "group")
+        diaNormalizationRequest(manager, settings, norm, "group")
     })
-    # KIT-257 (AUDIT-KIT-257-impl I03): as dispatchProtNormNormalisation's actions start (where the function exists).
+    # KIT-257 (AUDIT-KIT-257-impl I03): as dispatchProtNormNormalization's actions start (where the function exists).
     if (exists("removeProtNormOwnFiles", mode = "function")) removeProtNormOwnFiles(fixture$paths, "normalization")
     state <- if (identical(settings$ruv_mode, "skip")) "normalized" else "ruv_corrected"
     result <- dispatch("normalization-ruv", request$parameters, request$source, state)
-    withDIAStateScope(manager, function() publishDIAReferenceNormalisation(manager, settings, result[c("value", "reference")],
+    withDIAStateScope(manager, function() publishDIAReferenceNormalization(manager, settings, result[c("value", "reference")],
         fixture$workflow, norm, fixture$paths, "proteomics", "core", post_qc, ruv_qc))
 }
 
@@ -1323,7 +1323,7 @@ test_that("KIT-111 W2 (R7): a managed publication that fails is completed by the
 test_that("KIT-111 W2: a managed action names its input; without one its input is the head (extension 2)", {
     fixture <- protNormCoreOwner()
     manager <- fixture$manager
-    protNormCoreQuiet(runDIAReferenceNormalisation(protNormCoreSettings("skip"), fixture$workflow, new.env(), fixture$paths,
+    protNormCoreQuiet(runDIAReferenceNormalization(protNormCoreSettings("skip"), fixture$workflow, new.env(), fixture$paths,
         "proteomics", "core", function(reference) NULL, function(reference) NULL, function() "group"))
     source <- getDIAStateReference(manager, "protein_replicate_filtered")
     head <- getDIAStateReference(manager)
@@ -1364,7 +1364,7 @@ test_that("KIT-111 W2: the DIA adaptor's norm entries name registered omics oper
         expect_identical(entry$compute, "omics", info = operation)
         expect_true(exists(entry$handler %||% "", envir = asNamespace("MultiScholaR"), mode = "function"), info = operation)
     }
-    calls <- c(run = "runDIAReferenceNormalisation", run_publish = "publishDIAReferenceNormalisation",
+    calls <- c(run = "runDIAReferenceNormalization", run_publish = "publishDIAReferenceNormalization",
         pass_through = "runDIAReferenceLimpaNormalisationPassThrough", correlation = "runDIAReferenceCorrelation",
         correlation_publish = "publishDIAReferenceCorrelation", ruv_covariates = "runDIAReferenceRuvCovariates",
         ruv_covariates_publish = "publishDIAReferenceRuvCovariates")

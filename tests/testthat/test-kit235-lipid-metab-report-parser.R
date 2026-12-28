@@ -45,7 +45,7 @@ k235Metab <- function(ruv = TRUE) {
     assay_neg <- data.frame(database_identifier = c("M3", "M4", "M5"), metabolite_identification = c("Met3", "Met4", "Met5"),
         S1 = c(30, 40, 50), S2 = c(31, 41, 51), S3 = c(32, 42, 52), check.names = FALSE)
     args <- list(
-        ITSDNormalisation = list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
+        ITSDNormalization = list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
             itsd_pattern_columns = c("ISTD_1", "ISTD_2"), removed_itsd = TRUE,
             timestamp = as.POSIXct("2026-04-18 09:00:00", tz = "UTC"),
             itsd_features_per_assay = list(assay_pos = c("ISTD_A1", "ISTD_A2"), assay_neg = c("ISTD_B1")),
@@ -64,7 +64,7 @@ k235Lipid <- function(ruv = c("single", "per_assay", "none")) {
     design_matrix <- data.frame(Sample_ID = c("S1", "S2", "S3"), group = c("A", "A", "B"), stringsAsFactors = FALSE)
     assay_data <- data.frame(database_identifier = c("L1", "L2", "L3"), lipid_identification = c("Lipid1", "Lipid2", "Lipid3"),
         S1 = c(100, 200, 300), S2 = c(101, 201, 301), S3 = c(102, 202, 302), check.names = FALSE)
-    args <- list(ITSDNormalisation = list(applied = FALSE), log_transformed = FALSE, normalisation_method = "median")
+    args <- list(ITSDNormalization = list(applied = FALSE), log_transformed = FALSE, normalisation_method = "median")
     if (identical(ruv, "single")) args <- c(args, list(ruv_grouping_variable = "group", ruv_number_k = 4L,
         ctrl = c(TRUE, FALSE, TRUE)))
     if (identical(ruv, "per_assay")) args <- c(args, list(ruv_grouping_variable = "group",
@@ -273,7 +273,7 @@ test_that("M2: the finished lipid and metabolite reports state the internal stan
         object <- k235Cases[[case]]$make()
         assays <- if (case == "M") c("assay_pos", "assay_neg") else "assay_main"
         counts <- stats::setNames(as.list(seq_along(assays)), assays)
-        object@args$ITSDNormalisation <- list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
+        object@args$ITSDNormalization <- list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
             removed_itsd = TRUE, itsd_counts_per_assay = counts,
             applied_per_assay = stats::setNames(as.list(rep(TRUE, length(assays))), assays),
             itsd_features_per_assay = stats::setNames(as.list(paste0("IS_", seq_along(assays))), assays))

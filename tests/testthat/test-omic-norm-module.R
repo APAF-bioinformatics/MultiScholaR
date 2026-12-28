@@ -1787,7 +1787,7 @@ test_that("W5: the metab norm wrappers are thin wrappers over the shared frame, 
     expect_true("mod_omic_norm_ui" %in% all.names(body(mod_metab_norm_ui)))
     expect_true("mod_omic_norm_server" %in% all.names(body(mod_metab_norm_server)))
     # One top-level function from each deleted helper file (mod_metab_norm_{binding,entry,pipeline,render,session}_helpers.R).
-    for (name in c("runMetabNormQcImageBindingShell", "runMetabNormModuleServerPublicWrapper", "runMetabNormNormalisationPipelineShell",
+    for (name in c("runMetabNormQcImageBindingShell", "runMetabNormModuleServerPublicWrapper", "runMetabNormNormalizationPipelineShell",
         "generateMetabNormCompositeFromFiles", "buildMetabNormExportSessionData")) {
         expect_false(exists(name, envir = asNamespace("MultiScholaR"), inherits = FALSE), info = name)
     }

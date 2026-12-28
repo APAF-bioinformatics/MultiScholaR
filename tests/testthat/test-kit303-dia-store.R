@@ -76,7 +76,7 @@ kit303sDa <- function(object) {
 test_that("KIT-303 R1-01: the legacy switch through the DIA store records the sweep's k, the DA adjusts by it; the default does not", {
     filtered <- kit303sFiltered(kit303sFixture())
     store <- kit303sStore()
-    value <- kit303sQuiet(diaNormalisationOperation("legacy")$kernel(filtered, KIT303S_LEGACY, store))
+    value <- kit303sQuiet(diaNormalizationOperation("legacy")$kernel(filtered, KIT303S_LEGACY, store))
     state <- get(value$final, envir = store$saved)
     best_k <- as.integer(value$best_k)
     expect_gte(best_k, 1L)
@@ -95,7 +95,7 @@ test_that("KIT-303 R1-01: the legacy switch through the DIA store records the sw
     expect_equal(unname(da$p[rownames(direct)]), direct$raw_pvalue, tolerance = 1e-10)
     # the default route (factors in the model): the state carries no applied-correction record that adjusts, and the DA logs no adjustment
     store2 <- kit303sStore()
-    value2 <- kit303sQuiet(diaNormalisationOperation("declared")$kernel(filtered, KIT303S_DECLARED, store2))
+    value2 <- kit303sQuiet(diaNormalizationOperation("declared")$kernel(filtered, KIT303S_DECLARED, store2))
     state2 <- get(value2$final, envir = store2$saved)
     da2 <- kit303sDa(state2)
     expect_false(any(grepl("allows for the", da2$messages)))

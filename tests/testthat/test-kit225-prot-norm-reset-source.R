@@ -59,7 +59,7 @@ kit225Commit <- function(fixture, state, object = fixture$original) {
 
 #' The tab's in-process normalisation click (KIT-182's k182Click).
 kit225Click <- function(fixture, norm, mode = "skip") {
-    kit225Quiet(kit225Call(runDIAReferenceNormalisation, list(settings = kit225Settings(mode),
+    kit225Quiet(kit225Call(runDIAReferenceNormalization, list(settings = kit225Settings(mode),
         workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group")))
