@@ -24,6 +24,9 @@ public static class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h);
   [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);
+  [DllImport("ntdll.dll")] public static extern int NtQueryInformationProcess(IntPtr h, int c, ref uint v, int n, IntPtr r);
+  [DllImport("ntdll.dll")] public static extern int NtSetInformationProcess(IntPtr h, int c, ref uint v, int n);
+  [DllImport("kernel32.dll", SetLastError=true)] public static extern IntPtr CreateRemoteThread(IntPtr h, IntPtr a, UIntPtr s, IntPtr start, IntPtr p, uint f, IntPtr id);
 }
 '@
 [void][W]::SetProcessDPIAware()
@@ -65,6 +68,11 @@ switch ($Action) {
   }
   'suspend' { [void][W]::NtSuspendProcess((Get-Process -Id ([int]$A)).Handle) }
   'resume' { [void][W]::NtResumeProcess((Get-Process -Id ([int]$A)).Handle) }
+  # 12 = ProcessDefaultHardErrorMode; bit 2 = no crash report for this program
+  'errormode' { $h = (Get-Process -Id ([int]$A)).Handle; [uint32]$v = 0; $q = [W]::NtQueryInformationProcess($h, 12, [ref]$v, 4, [IntPtr]::Zero); $was = $v; $v = [uint32]($v -band 0xFFFFFFFD)
+    $s = [W]::NtSetInformationProcess($h, 12, [ref]$v, 4); [uint32]$now = 0; [void][W]::NtQueryInformationProcess($h, 12, [ref]$now, 4, [IntPtr]::Zero); "read $q was $was set $s now $now" }
+  # an access violation in a new thread of a program this driver started (to prove that a dump is made and read)
+  'crash' { $h = (Get-Process -Id ([int]$A)).Handle; $t = [W]::CreateRemoteThread($h, [IntPtr]::Zero, [UIntPtr]::Zero, [IntPtr]16, [IntPtr]::Zero, 0, [IntPtr]::Zero); "thread $t error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
   'resolution' { Set-DisplayResolution -Width ([int]$A) -Height ([int]$B) -Force | Out-Null; $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($bounds.Width)x$($bounds.Height)" }
   'workarea' { $w = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($w.Width)x$($w.Height)" }
   default { throw "unknown action $Action" }
