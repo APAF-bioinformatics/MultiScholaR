@@ -1,0 +1,16 @@
+library(testthat)
+
+test_that("a saved folder from elsewhere is said to bring its data; the project's own folder is not", {
+  own <- tempfile("own-")
+  other <- tempfile("other-")
+  dir.create(own)
+  dir.create(other)
+  said <- character()
+  notify <- function(ui, ...) said <<- c(said, ui)
+  noteOmicsDesignOtherFolderData(own, own, notify)
+  expect_length(said, 0L)
+  noteOmicsDesignOtherFolderData(other, own, notify)
+  expect_length(said, 1L)
+  expect_match(said, "not this project's own folder", fixed = TRUE)
+  expect_match(said, other, fixed = TRUE)
+})
