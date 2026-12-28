@@ -1101,8 +1101,9 @@ S.h = async () => {
   project(`h-${KEY}`);
   await upTo('da', { exportToo: true });
   await toSummary('held'); for (const b of ['save', 'copy', 'generate']) okPress(`before: ${b}`, await sp('before', b, 900000));
-  const cases = [['published table', (f) => /results_summary\/.*\.xlsx$/i.test(f), 'copy'], ['report', (f) => /\.docx$/i.test(f), 'generate'], ['study_parameters.txt', (f) => /scripts\/.*study_parameters\.txt$/.test(f), 'save']];
+  const cases = [['published table', (f) => /results_summary\/.*\.xlsx$/i.test(f), 'copy'], ['report', (f) => /report[^/]*\.docx$/i.test(f) && !/backup/i.test(f), 'generate'], ['study_parameters.txt', (f) => /scripts\/.*study_parameters\.txt$/.test(f), 'save']];
   for (const [what, pick, b] of cases) {
+    if (b === 'generate') { await toSummary('again'); okPress('report made again after the copy', await sp('again', 'generate', 900000)); } // Copy put the first one into the backup folder
     let once = false;
     await held(what.replace(/\W/g, '-'), (f) => pick(f) && !once && (once = true), async () => {
       await toSummary(`held-${b}`);
