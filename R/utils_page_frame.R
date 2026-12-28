@@ -236,6 +236,7 @@ omicNextStepTexts <- function() {
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
+        setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
         setup_import.refused = say("Next: choose {file}, then press {button}."),
 
@@ -467,6 +468,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
+    if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
@@ -1076,6 +1078,19 @@ pageFrameCss <- function() {
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
   .omic-status { flex: 1 1 100%; }
+  /* Running, while R computes in the application's own process and cannot redraw: the press guard marks an accepted
+     press of Run (.msr-pressed) and takes the mark off when the server has answered (done, refused, failed or a lost
+     connection), so these words go with it and the server's own page shows again. */
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .omic-next { visibility: hidden; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card] > *,
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status] > * { display: none; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card]::before {
+    content: 'Running. The results appear here when it has finished.'; display: block; font-size: 20px; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status]::before {
+    content: 'Running. Other buttons are paused until it has finished.'; font-weight: 700; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word { font-size: 0; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word::after {
+    content: 'Running'; font-size: 12px; }
   /* after a finished run the next line holds the filled button */
   .omic-bar:has(.omic-tag-done) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }
