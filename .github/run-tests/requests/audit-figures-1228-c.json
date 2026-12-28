@@ -1,0 +1,22 @@
+{
+  "requested_by": "independent audit of figure titles; synthetic data",
+  "label": "audit-figures-1228-c",
+  "package_commit": "9ae5355984f3da87d6857b6acec743d10fa979b8",
+  "base_commit": "5c2fee2ceec1181775706f7a293f2f3447c50bca",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-figures-1228.R",
+    "test-ux-fix2-later-figures-titles.R",
+    "test-ux-fix2-later-figures-steps.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
