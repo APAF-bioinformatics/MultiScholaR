@@ -116,6 +116,14 @@
    ],
    [
     "x-lipid"
+   ],
+   [
+    "f-lfq",
+    "f-lipid",
+    "e-lfq-ecoli"
+   ],
+   [
+    "k-dia"
    ]
   ]
  },
@@ -234,6 +242,10 @@
    ],
    [
     "x-lipid"
+   ],
+   [
+    "f-lipid",
+    "e-lfq-ecoli"
    ]
   ]
  }
