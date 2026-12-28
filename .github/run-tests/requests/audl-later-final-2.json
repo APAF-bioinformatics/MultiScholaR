@@ -1,0 +1,15 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, re-check of 9ad77dfd; my own probe script repaired; synthetic data",
+  "label": "audl-later-final-2",
+  "package_commit": "785c9ec2e5184832eb6137abb03dc675e734f541",
+  "tests": [
+    "test-zzw-final.R"
+  ],
+  "shards": 1,
+  "base_commit": "48e9b601076ccbdeb0c6fc74baaafdb51ec7b18d",
+  "file_timeout_minutes": 60,
+  "env": {
+    "ZZ_REAL_KERNEL": "1"
+  },
+  "check": false
+}
