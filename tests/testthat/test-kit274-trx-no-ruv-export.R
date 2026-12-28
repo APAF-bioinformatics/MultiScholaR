@@ -513,3 +513,31 @@ test_that("KIT-274 T12: the parameters of the managed request and the acceptance
     expect_s3_class(accepted, K274Class)
     expect_null(k274Snapshot(owner)$exports$trx_ruviii_export)
 })
+
+# ------------------------------------------------------------------------------------------------
+# T13, T14: the Summary page says why it offers no export, for as long as that is true.
+# ------------------------------------------------------------------------------------------------
+
+test_that("KIT-274 T13: with k = 0 the Summary page gives the refusal's reason in place of the export", {
+    skip_if_not_installed("edgeR")
+    project <- k274Project()
+    owner <- project$owner
+    k274NoneRun(owner)
+    text <- omicSummaryNoRuvText(list(state_manager = owner))
+    expect_match(text, paste0("(k = 0; ", K274Reason, ")"), fixed = TRUE)
+    expect_match(text, "The report does not need this export.", fixed = TRUE)
+    expect_match(k274Attempt(owner)$message, paste0("(k = 0; ", K274Reason, ")"), fixed = TRUE)
+    expect_null(trxSummaryIntegrationRequires(list(state_manager = owner)))
+})
+
+test_that("KIT-274 T14: with k > 0 the Summary page offers the export, also after a run that applied none", {
+    skip_if_not_installed("edgeR")
+    project <- k274Project()
+    nd <- omicNormReactiveState()
+    k274Run(project, K274Design, nd)
+    expect_false(is.null(omicSummaryNoRuvText(list(state_manager = project$owner))), info = "precondition: k is 0")
+    k274Run(project, K274Legacy2, nd)
+    expect_null(omicSummaryNoRuvText(list(state_manager = project$owner)))
+    expect_identical(trxSummaryIntegrationRequires(list(state_manager = project$owner)), "trx_ruviii_export")
+    expect_identical(k274Attempt(project$owner)$message, "<no error>")
+})

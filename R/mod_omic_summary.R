@@ -48,8 +48,8 @@ mod_omic_summary_ui <- function(id, config) {
             # RNA: the RUVIII export comes before part 1, because the integration file needs it
             if (length(config$export_steps)) shiny::tagList(
                 shiny::div(id = ns("export_steps_box"), lapply(config$export_steps, omicSummaryExportStepUi, ns = ns)),
-                shinyjs::hidden(shiny::p(id = ns("export_not_needed"), paste("No export is needed here: unwanted",
-                    "variation was not removed, so the integration uses the normalised values.")))),
+                shinyjs::hidden(shiny::p(id = ns("export_not_needed"),
+                    shiny::textOutput(ns("export_not_needed_why"), inline = TRUE)))),
             omicSummaryPartUi(ns, "save", "1. Save the analysis settings",
                 shiny::textInput(ns("experiment_label"), "Experiment Label:",
                     value = "", placeholder = config$placeholder),
@@ -864,6 +864,22 @@ omicSummaryRuviiiNeeded <- function(workflowData, omicType) {
     }, error = function(error) FALSE))
 }
 
+#' Why the RNA page offers no RUVIII export: the analysis applied no correction for unwanted variation. The condition is
+#' the refusal's own (`trxRuvNotApplied()`, which `trxAssertRuviiiExportApplied()` asks), so the two cannot disagree.
+#' @return The sentence, or NULL when the export is offered.
+#' @noRd
+omicSummaryNoRuvText <- function(workflowData) {
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    state <- withWorkflowStateScope(manager, function() trxRuvNotApplied(manager))
+    if (is.null(state)) return(NULL)
+    reason <- state$ruvs$outcomes$ruv_not_applied_reason
+    if (!checkmate::test_string(reason, min.chars = 1L)) reason <- "no reason was recorded"
+    sprintf(paste("No RUVIII export is made here: this analysis applied no correction for unwanted variation (k = 0; %s),",
+        "so RUVIII would return the TMM logCPM unchanged; the integration uses the TMM logCPM. The report does not need",
+        "this export."), reason)
+}
+
 #' Why a press would be turned away because a step is running, or NULL.
 #' @noRd
 omicSummaryBusyReason <- function(session) {
@@ -980,13 +996,16 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         })
     })
 
-    # RNA without RUV: the export would refuse, so its panel gives way to the sentence
-    shiny::observe({
+    # RNA without RUV: the export would refuse, so its panel gives way to the reason, for as long as it is true
+    no_ruv <- shiny::reactive({
         workflowData$state_update_trigger
         workflowData$tab_status
-        if (!length(config$export_steps)) return()
-        unneeded <- !is.null(workflowData$state_manager) &&
-            isTRUE(tryCatch(is.null(trxSummaryIntegrationRequires(workflowData)), error = function(error) FALSE))
+        if (!length(config$export_steps)) return(NULL)
+        tryCatch(omicSummaryNoRuvText(workflowData), error = function(error) NULL)
+    })
+    output$export_not_needed_why <- shiny::renderText(no_ruv() %||% "")
+    shiny::observe({
+        unneeded <- !is.null(no_ruv())
         shiny::withReactiveDomain(session, {
             shinyjs::toggle("export_steps_box", condition = !unneeded)
             shinyjs::toggle("export_not_needed", condition = unneeded)
