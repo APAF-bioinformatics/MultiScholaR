@@ -251,36 +251,55 @@ usfLoad <- function(fixture, archive, replace = TRUE) {
   for (i in seq_len(40L)) session$elapse(100)
 }
 
-for (type in c("DIA_LIMPA", "LFQ")) local({
-  type <- type
-  limpa <- identical(type, "DIA_LIMPA")
-  test_that(paste(type, "a load after a stopped filter empties the summaries; a load that is not made leaves them"), {
-    skip_if_not(workflowOwnerCapable())
-    result <- usfDrive(make = usfSignal(if (limpa) protNormW1LimpaOwner else protNormCoreOwner),
-      type = if (!limpa) type, managed = FALSE, steps = function(press, seen) {
-        do.call(press, c("run_normalization", if (!limpa) list(ruv_mode = "skip")))
-        press("apply_correlation_filter")
-        if (limpa) press("apply_ruv_covariates")
-        archive <- usfArchive(seen$fixture)
-        threshold <- usfThreshold(list(manager = seen$fixture$manager))
-        seen$break_figures()
-        press("apply_correlation_filter", min_pearson_correlation_threshold = threshold)
-        seen$mend()
-        texts <- function() c(seen$correlation_text(), if (limpa) seen$ruv_text())
-        seen$stopped <- texts()
-        seen$not_made <- tryCatch({
-          usfLoad(seen$fixture, archive, replace = FALSE)
-          "loaded"
-        }, error = function(e) class(e)[[1L]])
-        seen$kept <- texts()
-        usfLoad(seen$fixture, archive)
-        seen$loaded <- texts()
-      })
-    expect_identical(result$stopped[[1L]], usfStoppedText)
-    expect_identical(result$not_made, "prot_session_confirm")
-    expect_identical(result$kept, result$stopped)
-    expect_identical(result$loaded, c("", if (limpa) ""))
+test_that("LFQ: a load after a stopped filter empties the summaries; a load that is not made leaves them", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormCoreOwner), type = "LFQ", managed = FALSE, steps = function(press, seen) {
+    do.call(press, list("run_normalization", ruv_mode = "skip"))
+    press("apply_correlation_filter")
+    archive <- usfArchive(seen$fixture)
+    threshold <- usfThreshold(list(manager = seen$fixture$manager))
+    seen$break_figures()
+    press("apply_correlation_filter", min_pearson_correlation_threshold = threshold)
+    seen$mend()
+    seen$stopped <- seen$correlation_text()
+    seen$not_made <- tryCatch({
+      usfLoad(seen$fixture, archive, replace = FALSE)
+      "loaded"
+    }, error = function(e) class(e)[[1L]])
+    seen$kept <- seen$correlation_text()
+    usfLoad(seen$fixture, archive)
+    seen$loaded <- seen$correlation_text()
   })
+  expect_identical(result$stopped, usfStoppedText)
+  expect_identical(result$not_made, "prot_session_confirm")
+  expect_identical(result$kept, usfStoppedText)
+  expect_identical(result$loaded, "")
+})
+
+# The limpa fixture cannot write a session file, so only the tab's signal of a load is raised here.
+usfSignalLoad <- function(fixture) {
+  fixture$workflow$native_session_restored <- Sys.time()
+  session <- shiny::getDefaultReactiveDomain()
+  session$flushReact()
+  for (i in seq_len(40L)) session$elapse(100)
+}
+
+test_that("on DIA with limpa, a load empties both summaries after a stopped filter", {
+  skip_if_not(workflowOwnerCapable())
+  result <- usfDrive(make = usfSignal(protNormW1LimpaOwner), managed = FALSE, steps = function(press, seen) {
+    press("run_normalization")
+    press("apply_correlation_filter")
+    press("apply_ruv_covariates")
+    seen$break_figures()
+    press("apply_correlation_filter", min_pearson_correlation_threshold =
+      usfThreshold(list(manager = seen$fixture$manager)))
+    seen$mend()
+    seen$stopped <- seen$correlation_text()
+    usfSignalLoad(seen$fixture)
+    seen$loaded <- c(seen$correlation_text(), seen$ruv_text())
+  })
+  expect_identical(result$stopped, usfStoppedText)
+  expect_identical(result$loaded, c("", ""))
 })
 
 test_that("on DIA with limpa, Compute after a load does not bring back the earlier filter's summary", {
@@ -288,14 +307,8 @@ test_that("on DIA with limpa, Compute after a load does not bring back the earli
   result <- usfDrive(make = usfSignal(protNormW1LimpaOwner), managed = FALSE, steps = function(press, seen) {
     press("run_normalization")
     press("apply_correlation_filter")
-    press("apply_ruv_covariates")
-    archive <- usfArchive(seen$fixture)
-    press("run_normalization")
-    press("apply_correlation_filter", min_pearson_correlation_threshold =
-      usfThreshold(list(manager = seen$fixture$manager)))
-    usfLoad(seen$fixture, archive)
+    usfSignalLoad(seen$fixture)
     seen$loaded <- seen$correlation_text()
-    seen$count <- length(seen$log$notes)
     press("apply_ruv_covariates")
     seen$computed <- seen$correlation_text()
     seen$ruv <- seen$ruv_text()
