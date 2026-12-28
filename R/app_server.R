@@ -43,7 +43,7 @@ keepStartedOmics <- function(requested, started) {
 overwriteChoiceText <- function(omics = character()) {
   paste(
     "Use Existing Project keeps the files that are there. Your earlier steps do not open by themselves.",
-    "A new import and the later steps replace files of the same name; you are asked before the import.",
+    "Importing new data here and running the later steps replaces files of this project. Copy the project folder first to keep them.",
     "Overwrite Project deletes the", overwriteOmicsPhrase(omics), "folders inside results, results_summary and scripts",
     "(the scripts folder holds saved sessions and designs) and starts again. Other files are kept."
   )
@@ -312,7 +312,7 @@ reopenedProjectText <- function(omic, paths) {
     "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
     "the formula on the ", if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
     " tab. Earlier result files are in ", paths$results_dir,
-    ". A new import and the later steps replace files of the same name; you are asked before the import."
+    ". Importing new data here and running the later steps replaces files of this project. Copy the project folder first to keep them."
   )
 }
 
