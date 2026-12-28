@@ -204,7 +204,7 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
         own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])
         return(omicNextStep(omic, route, c(facts, list(page = open), own)))
     }
-    work <- utils::head(keys[states$state %in% c("now", "outdated")], 1L)
+    work <- omicWorkStep(omic, states)
     if (!length(work) || identical(work, open)) return(NULL)
     later <- match(open, keys) > match(work, keys)
     if (!later && !identical(states$state[[match(open, keys)]], "done")) return(NULL)

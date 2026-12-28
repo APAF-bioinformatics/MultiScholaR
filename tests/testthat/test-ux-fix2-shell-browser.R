@@ -300,7 +300,9 @@ test_that("G4-05, G3-31: the earlier project's folder fills label and folder; a 
     info = "label filled")
   expect_identical(uxfJs("document.getElementById('project_dir').value", driver), uxfBase)
   driver$set_inputs(browse_earlier_typed = "", wait_ = FALSE)
-  Sys.sleep(1)
+  expect_true(uxfWait(function() identical(uxfJs("document.getElementById('experiment_label').value", driver), "")),
+    info = "no earlier project stays filled in")
+  driver$set_inputs(experiment_label = "first", wait_ = FALSE)
   driver$set_inputs(project_dir = file.path(uxfBase, "nowhere"), wait_ = FALSE)
   Sys.sleep(1)
   driver$run_js("document.getElementById('confirm_setup').click();")

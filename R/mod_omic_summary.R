@@ -481,6 +481,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         return(invisible(copied))
     }
     values$files_copied <- TRUE
+    noteOmicMade(workflowData, "copy")
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
     status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
@@ -605,6 +606,7 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         description = description)
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
+    noteOmicMade(workflowData, "report")
     values$report_path <- report$path
     if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
         shiny::showNotification(paste("The report was made without differential results: no differential analysis has",

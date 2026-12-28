@@ -23,7 +23,7 @@ kit244Paths <- function() c("in process", if (workflowOwnerCapable()) "worker")
 
 #' The refusal's text (ticket section 7; the owner sets the wording, VAL-41).
 kit244PeptideText <- paste0("on DIA with limpa, \"Run Normalisation & RUV\" needs the protein table that DPC ",
-    "Quantification makes, and the current table is still a peptide table. In the Quality Control tab apply the ",
+    "Quantification makes, and the current table is still a peptide table. In the Quality control tab apply the ",
     "remaining peptide steps and DPC Quantification (normally followed by Between-Sample Normalisation and the Peptide ",
     "Count Filter), then press \"Run Normalisation & RUV\" again.")
 kit244ResetText <- paste0("[warning 5] Normalisation reset: the current table is again the one the normalisation ",

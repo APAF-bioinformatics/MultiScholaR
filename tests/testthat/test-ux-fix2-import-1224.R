@@ -277,7 +277,7 @@ test_that("round 2: F numbers not taken as plexes are stated on the page", {
   result <- ux2Read(ux2File(c(ux2Abundance("F1", "126", "KO_1"), ux2Abundance("F2", "127N", "WT_1"))))
   html <- ux2Html(buildProtImportUnusedPlexUi(result$tmt_unused_plexes))
   expect_match(html, "carry 2 different F numbers (F1, F2)", fixed = TRUE)
-  expect_match(html, "enter the plex as the batch in Design Matrix, Assign Metadata", fixed = TRUE)
+  expect_match(html, "enter the plex as the batch in Design, Assign Metadata", fixed = TRUE)
 })
 
 test_that("round 2: a refused second import shows no success message under its own", {

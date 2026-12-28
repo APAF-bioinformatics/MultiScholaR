@@ -1205,12 +1205,12 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
 omicNormGuardTexts <- function() {
     list(
         qc_lead = "quality-control steps cannot be applied to a table that has already been normalised.",
-        qc_revert = paste("To change quality control, open the Quality Control tab, then Finalise QC, and press 'Undo last step'",
+        qc_revert = paste("To change quality control, open the Quality control tab, then Finalise QC, and press 'Undo last step'",
             "under the processing history until %s is marked (current): the last quality-control result before normalisation.",
             "Then apply the steps again and press \"Run Normalisation Pipeline\" on the Normalisation tab."),
         run_lead = "this table has already been normalised, so it cannot be normalised again.",
         run_unknown_lead = "this tab does not know which table the earlier normalisation started from, so it cannot run it again.",
-        run_revert = paste("Open the Quality Control tab, then Finalise QC, and press 'Undo last step' under the processing",
+        run_revert = paste("Open the Quality control tab, then Finalise QC, and press 'Undo last step' under the processing",
             "history until %s is marked (current): the last quality-control result before normalisation. Then press",
             "\"Run Normalisation Pipeline\" on the Normalisation tab."),
         no_step = paste("This table was loaded from a saved normalised session, or no quality-control result before normalisation",
@@ -1237,7 +1237,7 @@ omicNormGuardTexts <- function() {
         # KIT-207: the Summary's refusals (drafts for the owner's wording pass, VAL-41), by the guard's case.
         summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
-            "if you have only just pressed Reset, open the Quality Control tab, then Finalise QC, and press 'Undo last step' once;",
+            "if you have only just pressed Reset, open the Quality control tab, then Finalise QC, and press 'Undo last step' once;",
             "then press this button again."),
         summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
