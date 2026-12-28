@@ -760,10 +760,11 @@ peptideMissingValueImputationSkipped <- function(theObject, proportion_missing_v
 #' @param state_name,description,config Existing scientific state bookkeeping.
 #' @param section Existing configuration section.
 #' @param observed_inclusion_absence Optional globally validated absence report from the worker.
+#' @param accession_cleanup_results The peptide accession cleanup's record, or NULL.
 #' @return Display result containing references and summaries only.
 #' @noRd
 finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, description, config, section,
-    counts = NULL, observed_inclusion_absence = NULL) {
+    counts = NULL, observed_inclusion_absence = NULL, accession_cleanup_results = NULL) {
     manager <- workflow$state_manager
     context <- manager$.context
     setDIAStepProvenanceForSection(manager, section) # KIT-025: the in-process path names its operation
@@ -809,6 +810,8 @@ finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, desc
         lapply(methods::slotNames(prior), \(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL
     product <- list(filteringSummary = summary, resultText = result_text, priorProgress = prior_slots,
         qcParams = workflow$qc_params)
+    # The cleanup's record travels with the product, so that the page of a worker's run holds it too.
+    if (!is.null(accession_cleanup_results)) product$accessionCleanupResults <- accession_cleanup_results
     identity <- newSavedWorkflowScientificIdentity(checkpoint$components$peptide_data$entity_id,
         checkpoint$components$design_matrix$entity_id, digest::digest(config, algo = "sha256"),
         paste0(state_name, "-progress"), context$software)
@@ -1636,6 +1639,20 @@ diaPeptideReplicateFilterOperation <- function(protected = FALSE) {
             removal_ledger = "concatenate", counts = "sum"))
 }
 
+#' The proteins a replicate filter removed from a page of its input, and how many of them had a value in one group
+#' only (pooled and QC samples not counted, as in the filter's rule).
+#' @noRd
+qcReplicateRemovedCounts <- function(input, kept_ids, id_column, design, sample_id, grouping) {
+    removed <- as.data.frame(input)
+    removed <- removed[!removed[[id_column]] %in% kept_ids, , drop = FALSE]
+    runs <- setdiff(intersect(colnames(removed), as.character(design[[sample_id]])), omicsExcludedRuns(design, sample_id))
+    groups <- as.character(design[[grouping]])[match(runs, as.character(design[[sample_id]]))]
+    seen_in <- integer(nrow(removed))
+    for (group in unique(groups))
+        seen_in <- seen_in + (rowSums(!is.na(removed[runs[groups %in% group]])) > 0)
+    c(removed = nrow(removed), one_group = sum(seen_in == 1L))
+}
+
 #' Declared working-set bytes per wide row and sample column of the protein replicate filter (KIT-010):
 #' the kernel pivots each page to long form (one row per protein and sample), joins the design and
 #' counts, then pivots back; about two long copies per cell. An admission estimate, not a measurement.
@@ -1689,6 +1706,10 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     config <- list(grouping_variable = grouping, parallel_cores = as.integer(parameters$parallel_cores %||% 1L),
         output_file = output_file, outcomes = list(replicate_min_groups = min_groups)) # recorded as used
     # The value carries its display text and product field (KIT-015 audit PE-04: one completion shape).
+    removed <- c(removed = 0L, one_group = 0L) # G1-29: from the step's own input and output
+    count_removed <- function(input, output) removed <<- removed + qcReplicateRemovedCounts(input,
+        output[[template@protein_id_column]], template@protein_id_column, template@design_matrix, template@sample_id,
+        grouping)
     result <- function(checkpoint, protein_count, execution) {
         qcRecordProtectedProvenance(manager, "protein_replicate_filter", variant, protected)
         list(checkpoint = checkpoint,
@@ -1698,6 +1719,8 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             "Protein Replicate Filter Applied Successfully\n",
             "============================================\n",
             sprintf("Proteins remaining: %d\n", protein_count),
+            sprintf("Removed: %d %s, %d of them measured in one group only.\n", removed[["removed"]],
+                if (removed[["removed"]] == 1L) "protein" else "proteins", removed[["one_group"]]),
             sprintf("Groups required with at least 2 values: %d\n", min_groups),
             paste0(sprintf("Grouping variable: %s\n", grouping),
                 omicsPooledNoteLine(template@design_matrix, template@sample_id)), # VAL-1253
@@ -1710,6 +1733,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     if (variant == "whole") {
         object <- qcSetProtected(readDIAExecutionComponents(manager, reference), protected)
         filtered <- removeProteinsWithOnlyOneReplicateFn(object, NA, grouping_variable = grouping)
+        count_removed(object@protein_quant_table, filtered@protein_quant_table)
         filtered <- inheritDIAExecutionSource(filtered, manager, reference)
         protein_count <- length(unique(filtered@protein_quant_table[[filtered@protein_id_column]]))
         out <- checkpointDIAExecutionResult(manager, filtered)
@@ -1743,6 +1767,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
                     filtered <- removeProteinsWithOnlyOneReplicateFn(object, NA, grouping_variable = grouping)
                     if (is.null(args)) args <<- filtered@args
                     exempt[[length(exempt) + 1L]] <<- filtered@args[[QC_PROTECTED_KEPT_KEY]][["protein_replicate_filter"]]
+                    count_removed(page, filtered@protein_quant_table)
                     filtered@protein_quant_table
                 },
                 consume = function(table, index) {

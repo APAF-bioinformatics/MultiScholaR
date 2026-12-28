@@ -252,8 +252,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
       technical_replicate_id, length(unique(block)), length(block)
     ))
     counterFn("duplicateCorrelation")
-    duplicate_correlation <- duplicateCorrelationFn(data_subset,
-      design = design_m, block = block)
+    duplicate_correlation <- estimateReplicateCorrelation(data_subset, design_m, block, duplicateCorrelationFn)
     # KIT-129 B1: lipidomics' and metabolomics' guard (KIT-128 K128-3); without it lmFit stops on a non-finite
     # correlation with an unclassed error.
     correlation <- duplicate_correlation$consensus.correlation
@@ -302,7 +301,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   }
   replicate_averaging <- if (is.null(decision)) NULL else c(replicateAveragingRecord(decision,
     n_units = if (is.null(averaged)) length(unique(block)) else averaged$n_units, n_measurements = length(block)),
-    list(unit_of_sample = averaged$unit_of_sample))
+    replicateEstimateRecord(duplicate_correlation), list(unit_of_sample = averaged$unit_of_sample))
   list(schema = "prot_da_base_fit_v1", fit = fit,
     sample_ids = if (is.null(averaged)) colnames(data_subset) else colnames(averaged$data), feature_ids = rownames(data_subset),
     design_columns = colnames(design_m), block = block,

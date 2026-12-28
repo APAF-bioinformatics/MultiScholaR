@@ -181,6 +181,11 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
         unmade <- workflowDaFilesUnmade(manager, paths, omicType)
         if (length(unmade)) {
             offered <- identical(workflowDaResultStatus(manager), "current")
+            # without a current analysis there is nothing to offer yet: the advice leads to the dialog
+            if (!offered && usesWorkflowReferenceStates(manager)) {
+                texts$summary_da_files_unmade <- texts$summary_da_files_rerun
+                texts$summary_da_file_unmade <- texts$summary_da_file_rerun
+            }
             # where the dialog offers the move, the notice does not ask for the files to be removed by hand
             if (offered) {
                 texts$summary_da_files_unmade <- texts$summary_da_files_offered
@@ -710,8 +715,8 @@ workflowSummaryHasDaResults <- function(paths, omicType) {
     length(list.files(paths$da_output_dir %||% character(), pattern = pattern)) > 0L
 }
 
-#' What a copy lacks because it was never made: no differential analysis, or no heat map (proteomics' `Heatmap/` is
-#' written by 'Save Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis).
+#' What a copy lacks because it was never made: no differential analysis, or no heat map (`Heatmap/` is written by 'Save
+#' Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis; the copy takes both).
 #' @param paths The omic's project folders.
 #' @param omicType The omic.
 #' @return One sentence, or NULL.
@@ -720,15 +725,10 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     if (!workflowSummaryHasDaResults(paths, omicType)) {
         return("No differential analysis has been run, so the copy holds no differential results.")
     }
-    folder <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = "Heatmaps", NULL)
+    folders <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = c("Heatmaps", "Heatmap"), NULL)
     graphs <- paths$publication_graphs_dir
-    if (is.null(folder) || is.null(graphs)) return(NULL)
-    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take, also
-    # beside the differential analysis's own heat maps.
-    if (!identical(folder, "Heatmap") && length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
-        return(paste0("The saved heat map is not included in the copy. It is in ", file.path(graphs, "Heatmap"), "."))
-    }
-    if (length(list.files(file.path(graphs, folder), recursive = TRUE))) return(NULL)
+    if (is.null(folders) || is.null(graphs)) return(NULL)
+    if (length(list.files(file.path(graphs, folders), recursive = TRUE))) return(NULL)
     "No heat map was saved, so the copy holds none."
 }
 
@@ -736,7 +736,7 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
 #' @noRd
 WORKFLOW_ALL_PAIRS_MARK <- "every pair of groups (the design was saved without comparisons)"
 
-#' The comparisons of the current proteomics differential analysis, as it was run; marked when the run generated every
+#' The comparisons of the current differential analysis (every omic), as it was run; marked when the run generated every
 #' pair because the design held none. An analysis that does not record that is written without the mark.
 #' @return A data frame (`contrasts`, `friendly_names`, `chosen_by` when generated), or NULL without an analysis.
 #' @noRd
@@ -749,21 +749,67 @@ workflowDaComparisons <- function(workflowData) {
     })
     contrasts <- manifest$contrasts
     if (!NROW(contrasts)) return(NULL)
-    raw <- as.character(contrasts$contrasts)
+    # the RNA manifest holds each comparison as its entry, "name=expression"
+    raw <- sub("^[^=]*=", "", as.character(contrasts$contrasts))
     table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
         stringsAsFactors = FALSE)
     if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
+    # asked for and not tested because the model cannot estimate it: still a comparison of this run. Only its shown name
+    # is kept (with "(assay x)" where one assay of several left it out).
+    refused <- c(manifest$not_estimable, manifest$model$not_estimable)
+    if (length(refused)) attr(table, "not_estimable") <- unique(sub(" \\(assay [^)]*\\)$", "", vapply(refused,
+        function(item) as.character(item$comparison)[[1L]], "")))
     table
 }
 
-#' The table the copy writes: the design's own when it names the analysed comparisons, else the analysis's.
+#' A comparison as its expression alone, so that the design's and a run's forms of one comparison are equal: without
+#' "name=", spaces and the "group" prefix of a coefficient.
+#' @noRd
+workflowComparisonKeys <- function(contrasts) {
+    gsub("(^|[-+*/(])group", "\\1", gsub("\\s+", "", sub("^[^=]*=", "", as.character(contrasts))))
+}
+
+#' Whether the design's comparisons are other than those the run was asked for: one added, removed or edited, or a run
+#' that generated every pair. A comparison the run could not estimate was asked for and is no change.
+#' @param design The design's contrasts table (with rows). @param analysed `workflowDaComparisons()`'s value.
+#' @noRd
+workflowComparisonsDiffer <- function(design, analysed) {
+    if (!is.null(analysed$chosen_by)) return(TRUE)
+    design <- normaliseProtDaContrastsTable(design)
+    wanted <- workflowComparisonKeys(design$contrasts)
+    tested <- workflowComparisonKeys(analysed$contrasts)
+    refused <- attr(analysed, "not_estimable")
+    !all(tested %in% wanted) || !all(wanted %in% tested | design$friendly_names %in% refused) ||
+        !all(refused %in% design$friendly_names)
+}
+
+#' The table the copy writes, which lists only what the run tested: the design's own when its comparisons are those,
+#' else the run's in the design's columns (a comparison both hold keeps its design row). Unlike the page
+#' (`workflowComparisonsDiffer`: was it asked for), a comparison the run could not estimate is left out here.
 #' @noRd
 workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
-    same <- is.null(analysed$chosen_by) && NROW(contrastsTbl) &&
-        setequal(normaliseProtDaContrastsTable(contrastsTbl)$contrasts, analysed$contrasts)
-    if (same) contrastsTbl else analysed
+    attr(analysed, "not_estimable") <- NULL
+    if (!NROW(contrastsTbl)) return(analysed)
+    if (is.null(analysed$chosen_by) && setequal(
+            workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
+            workflowComparisonKeys(analysed$contrasts))) return(contrastsTbl)
+    design <- as.data.frame(contrastsTbl, stringsAsFactors = FALSE)
+    known <- normaliseProtDaContrastsTable(design)
+    row <- match(paste(workflowComparisonKeys(analysed$contrasts), analysed$friendly_names),
+        paste(workflowComparisonKeys(known$contrasts), known$friendly_names))
+    columns <- union(names(design), names(analysed))
+    written <- design[row, , drop = FALSE]
+    for (column in setdiff(columns, names(design))) written[[column]] <- NA
+    new <- is.na(row)
+    for (column in names(analysed)) written[[column]][new] <- analysed[[column]][new]
+    if ("full_format" %in% names(design)) {
+        written$full_format[new] <- paste0(analysed$friendly_names[new], "=", analysed$contrasts[new])
+    }
+    if (!is.null(analysed$chosen_by)) written$chosen_by <- analysed$chosen_by
+    rownames(written) <- NULL
+    written[, columns, drop = FALSE]
 }
 
 #' The comparisons as the report's differential-analysis sentence names them, read from the copied contrasts table.
@@ -818,14 +864,19 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         # After an analysis the table is what it compared, whatever the design holds now; before one, a design saved
         # without comparisons has no table.
-        proteomics <- identical(omicType, "proteomics") && usesWorkflowReferenceStates(workflowData$state_manager)
-        if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
-        noComparisons <- proteomics && !NROW(contrastsTbl)
+        owned <- usesWorkflowReferenceStates(workflowData$state_manager)
+        proteomics <- identical(omicType, "proteomics") && owned
+        if (owned) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
+        noComparisons <- owned && !NROW(contrastsTbl)
         if (identical(omicType, "proteomics")) {
             behind <- protSummaryEnsureSessionFile(workflowData, paths$source_dir)
             if (!is.null(behind)) notify(behind, "warning", NULL)
         }
         correlationPlot <- if (proteomics) protCorrelationFigureSource(workflowData$state_manager, paths)
+        # G3-16: what the copy requires is looked for before anything is written, so a refusal writes nothing.
+        lacking <- workflowSummaryMissingRequired(config$copy$required, paths, contrastsTbl, designMatrix, noComparisons,
+            argsSaved)
+        if (length(lacking)) stop(workflowSummaryMissingText(lacking))
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
@@ -858,6 +909,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         notMade <- c(workflowSummaryNotDue(workflowData, omicType), if (noComparisons && is.null(contrastsTbl)) "Contrasts Table")
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
+        earlierCopies <- workflowSummaryEarlierCopies(paths, omicType, label)
         failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
             if (!is.null(correlationPlot)) list(correlation_plot = correlationPlot),
             if (length(notMade)) list(not_made = notMade))), finally = {
@@ -892,7 +944,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             optional <- failures[!isRequired]
         }
         if (length(required) > 0L) {
-            stop(sprintf("Required publication artifacts missing: %s",
+            stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
+                "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
                 paste(vapply(required, function(failure) failure$display_name, character(1)), collapse = ", ")))
         }
         # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).
@@ -911,14 +964,53 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         } else {
             notify("Publication files copied", "message", 5)
         }
-        list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
-            contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL)
+        # G3-15: an earlier copy that this one moved to its backup folder
+        earlier <- setdiff(workflowSummaryEarlierCopies(paths, omicType, label), earlierCopies)
+        c(list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
+            contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL),
+            if (length(earlier)) list(earlier = earlier[[1L]]))
     }, error = function(e) {
         notify(paste("Copy error:", conditionMessage(e)), "error", 10)
         logger::log_error(logger::skip_formatter(paste("Failed to copy files:", conditionMessage(e))))
         list(fallbackWritten = fallbackWritten, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
             designMatrix = NULL, error = conditionMessage(e))
     })
+}
+
+#' The backup folders `copyToResultsSummary` has moved earlier copies of this omic and label into.
+#' @noRd
+workflowSummaryEarlierCopies <- function(paths, omicType, label) {
+    if (is.null(paths$results_summary_dir)) return(character())
+    folders <- list.dirs(dirname(paths$results_summary_dir), recursive = FALSE)
+    folders[startsWith(basename(folders), paste0(omicType, "_", label, "_backup_"))]
+}
+
+#' Which required artifacts `copyToResultsSummary` would find nowhere: not passed to it, not among the tables it reads
+#' in their place, and (the settings) not written before the copy.
+#' @param required `config$copy$required`, or NULL.
+#' @return The missing artifacts' display names.
+#' @noRd
+workflowSummaryMissingRequired <- function(required, paths, contrastsTbl, designMatrix, noComparisons, argsSaved) {
+    there <- function(...) any(file.exists(file.path(paths$source_dir, c(...))))
+    found <- c(
+        "Contrasts Table" = !is.null(contrastsTbl) || noComparisons || there("contrast_strings.tab", "contrasts.tab") ||
+            exists("contrasts_tbl", envir = .GlobalEnv),
+        "Design Matrix" = !is.null(designMatrix) || exists("design_matrix", envir = .GlobalEnv),
+        "Study Parameters" = !isTRUE(argsSaved) || there("study_parameters.txt"))
+    intersect(as.character(required), names(found)[!found])
+}
+
+#' The refusal of a copy that lacks required artifacts: one sentence names them, one says what to do (DRAFT wording).
+#' @noRd
+workflowSummaryMissingText <- function(lacking) {
+    named <- c("Contrasts Table" = "the comparisons", "Design Matrix" = "the design matrix",
+        "Study Parameters" = "the saved settings (study_parameters.txt)")[lacking]
+    named <- if (length(named) > 1L) paste(paste(utils::head(named, -1L), collapse = ", "), "and", utils::tail(named, 1L)) else
+        named
+    step <- c(if (any(c("Contrasts Table", "Design Matrix") %in% lacking)) "save the design on the Design page",
+        if ("Study Parameters" %in% lacking) "press 'Save Workflow Arguments'")
+    sprintf("Nothing was copied, because %s %s missing. To copy, %s, then press 'Copy to Publication Directory' again.",
+        unname(named), if (identical(as.character(lacking), "Design Matrix")) "is" else "are", paste(step, collapse = ", "))
 }
 
 #' The files the analysis never asked for: the transcriptomics RUVIII before-and-after figure is made by the RUVIII

@@ -26,6 +26,8 @@
       "choose-path.js",
       "temp-folder.js",
       "messages.js",
+      "results-folder.js",
+      "hang-watch.js",
       "preload.js",
       "package.json"
     ],
