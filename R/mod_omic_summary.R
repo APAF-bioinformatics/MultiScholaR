@@ -281,7 +281,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
                 "(Copy to Publication Directory)."), type = "warning")
         }
         # A copy stopped by older files: its reason names a dialog, so the dialog is opened again (its button copies).
-        if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
+        # without a label the dialog's button could do nothing, so the dialog waits for one
+        if (!isTRUE(values$files_copied) && !is.null(copied$error) && shiny::isTruthy(input$experiment_label)) {
             refused <- tryCatch(assertWorkflowSummaryDaCurrent(workflowData, omicType, projectDirs[[omicType]],
                 files = TRUE), error = function(e) e)
             if (inherits(refused, "error")) omicSummaryOfferSetAside(session, copied, refused$unmade, "copy")

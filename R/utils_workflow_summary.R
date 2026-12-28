@@ -741,21 +741,67 @@ workflowDaComparisons <- function(workflowData) {
     })
     contrasts <- manifest$contrasts
     if (!NROW(contrasts)) return(NULL)
-    raw <- as.character(contrasts$contrasts)
+    # the RNA manifest holds each comparison as its entry, "name=expression"
+    raw <- sub("^[^=]*=", "", as.character(contrasts$contrasts))
     table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
         stringsAsFactors = FALSE)
     if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
+    # asked for and not tested because the model cannot estimate it: still a comparison of this run. Only its shown name
+    # is kept (with "(assay x)" where one assay of several left it out).
+    refused <- c(manifest$not_estimable, manifest$model$not_estimable)
+    if (length(refused)) attr(table, "not_estimable") <- unique(sub(" \\(assay [^)]*\\)$", "", vapply(refused,
+        function(item) as.character(item$comparison)[[1L]], "")))
     table
 }
 
-#' The table the copy writes: the design's own when it names the analysed comparisons, else the analysis's.
+#' A comparison as its expression alone, so that the design's and a run's forms of one comparison are equal: without
+#' "name=", spaces and the "group" prefix of a coefficient.
+#' @noRd
+workflowComparisonKeys <- function(contrasts) {
+    gsub("(^|[-+*/(])group", "\\1", gsub("\\s+", "", sub("^[^=]*=", "", as.character(contrasts))))
+}
+
+#' Whether the design's comparisons are other than those the run was asked for: one added, removed or edited, or a run
+#' that generated every pair. A comparison the run could not estimate was asked for and is no change.
+#' @param design The design's contrasts table (with rows). @param analysed `workflowDaComparisons()`'s value.
+#' @noRd
+workflowComparisonsDiffer <- function(design, analysed) {
+    if (!is.null(analysed$chosen_by)) return(TRUE)
+    design <- normaliseProtDaContrastsTable(design)
+    wanted <- workflowComparisonKeys(design$contrasts)
+    tested <- workflowComparisonKeys(analysed$contrasts)
+    refused <- attr(analysed, "not_estimable")
+    !all(tested %in% wanted) || !all(wanted %in% tested | design$friendly_names %in% refused) ||
+        !all(refused %in% design$friendly_names)
+}
+
+#' The table the copy writes, which lists only what the run tested: the design's own when its comparisons are those,
+#' else the run's in the design's columns (a comparison both hold keeps its design row). Unlike the page
+#' (`workflowComparisonsDiffer`: was it asked for), a comparison the run could not estimate is left out here.
 #' @noRd
 workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
-    same <- is.null(analysed$chosen_by) && NROW(contrastsTbl) &&
-        setequal(normaliseProtDaContrastsTable(contrastsTbl)$contrasts, analysed$contrasts)
-    if (same) contrastsTbl else analysed
+    attr(analysed, "not_estimable") <- NULL
+    if (!NROW(contrastsTbl)) return(analysed)
+    if (is.null(analysed$chosen_by) && setequal(
+            workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
+            workflowComparisonKeys(analysed$contrasts))) return(contrastsTbl)
+    design <- as.data.frame(contrastsTbl, stringsAsFactors = FALSE)
+    known <- normaliseProtDaContrastsTable(design)
+    row <- match(paste(workflowComparisonKeys(analysed$contrasts), analysed$friendly_names),
+        paste(workflowComparisonKeys(known$contrasts), known$friendly_names))
+    columns <- union(names(design), names(analysed))
+    written <- design[row, , drop = FALSE]
+    for (column in setdiff(columns, names(design))) written[[column]] <- NA
+    new <- is.na(row)
+    for (column in names(analysed)) written[[column]][new] <- analysed[[column]][new]
+    if ("full_format" %in% names(design)) {
+        written$full_format[new] <- paste0(analysed$friendly_names[new], "=", analysed$contrasts[new])
+    }
+    if (!is.null(analysed$chosen_by)) written$chosen_by <- analysed$chosen_by
+    rownames(written) <- NULL
+    written[, columns, drop = FALSE]
 }
 
 #' The comparisons as the report's differential-analysis sentence names them, read from the copied contrasts table.

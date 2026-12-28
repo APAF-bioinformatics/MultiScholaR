@@ -1598,8 +1598,7 @@ omicDaComparisonsChanged <- function(tab, workflowData) {
     if (!NROW(design)) return(FALSE)
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
-        !is.null(analysed) && (!is.null(analysed$chosen_by) ||
-            !setequal(normaliseProtDaContrastsTable(design)$contrasts, analysed$contrasts))
+        !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))
         FALSE
