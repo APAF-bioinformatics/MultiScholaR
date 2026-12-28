@@ -70,12 +70,19 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         # Results saved again, or factors enriched after the record: the record, the report and the text no longer describe
         # them.
         clear_record <- function() {
+            if (!is.null(shiny::isolate(saved$bundle))) saved$outdated <- TRUE
             saved$bundle <- NULL
             workflow_data$integration_record <- NULL
             status <- shiny::isolate(workflow_data$tab_status)
             if (identical(status$integration_record, "complete")) {
                 status$integration_record <- "pending"
                 workflow_data$tab_status <- status
+            }
+            # Nor may the status remembered while another sample table is confirmed (`integrationMarkStaleModel`) return it.
+            before <- shiny::isolate(workflow_data$integration_steps_before_stale)
+            if (identical(before$integration_record, "complete")) {
+                before$integration_record <- "pending"
+                workflow_data$integration_steps_before_stale <- before
             }
         }
         shiny::observeEvent(workflow_data$integration_results, {
