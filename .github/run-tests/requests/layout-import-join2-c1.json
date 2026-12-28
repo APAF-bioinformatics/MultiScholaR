@@ -1,0 +1,53 @@
+{
+  "requested_by": "Coordinator: resubmission of layout-import-join2-078f14b1, which never started; same tests on the present head",
+  "label": "layout-import-join2-c1",
+  "package_commit": "b8ca46aeffe25a67c9e5cb13053a5062d2affeb2",
+  "base_commit": "60f62fdd45d327aa5c9c44b3fa0749bf5d69d4f6",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-new-import-lipid.R",
+    "test-e2e-ux-fix2-later-new-import-metab.R",
+    "test-e2e-ux-fix2-later-new-import-prot.R",
+    "test-e2e-ux-fix2-later-new-import-trx.R",
+    "test-ux-fix2-later-session-design-import.R",
+    "test-ux-fix2-later-session-entries.R",
+    "test-ux-fix2-later-session-limits.R",
+    "test-ux-fix2-later-session-open.R",
+    "test-ux-fix2-later-session-previous.R",
+    "test-ux-fix2-later-session-unchecked.R",
+    "test-ux-fix2-later-config-open.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-kit380-chooser-paths.R",
+    "test-github-management-direct-shared.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-ux-undo-1224c.R",
+    "test-e2e-ux-layout-import-escape.R",
+    "test-e2e-ux-layout-import-screens.R",
+    "test-e2e-ux-layout-loaded-results.R",
+    "test-e2e-ux-fix2-designio-h-dia.R",
+    "test-e2e-ux-fix2-designio-h-lfq.R",
+    "test-e2e-ux-fix2-designio-h-limpa.R",
+    "test-e2e-ux-fix2-designio-h-tmt.R",
+    "test-page-frame-browser.R",
+    "test-ux-fix2-enrich-nocomparisons.R"
+  ],
+  "shards": 20,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva",
+    "lobstr"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_SCREENS_DIR": "/tmp/screens"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

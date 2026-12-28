@@ -1,0 +1,42 @@
+{
+  "requested_by": "Coordinator: resubmission of layout-worker-ready-b8ca46ae, which never started; same tests on the present head",
+  "label": "layout-worker-ready-c1",
+  "package_commit": "b8ca46aeffe25a67c9e5cb13053a5062d2affeb2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva",
+    "lobstr"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-worker-free-run.R",
+      "args": [],
+      "env": {},
+      "out": "ux-worker-shots",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "tests/testthat/ux-layout-worker-free-run.R",
+      "args": [
+        "without"
+      ],
+      "env": {},
+      "out": "ux-worker-shots",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
