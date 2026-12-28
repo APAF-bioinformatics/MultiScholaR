@@ -72,12 +72,16 @@ omicsDesignActionBar <- function(ns, design) {
             others = if (is.null(import)) list() else list(import)))
 }
 
-#' What to do on the page, in words (DRAFT).
+#' What to do on the page, in words (DRAFT). Only the transcriptomics analysis refuses a group of one sample.
+#' @param omic The omic type.
 #' @noRd
-omicsDesignIntroText <- function() {
-    paste("Tell the app which group each sample belongs to. 1 Add your group labels, control first. 2 Give each sample",
-        "a group (at least two samples per group). 3 Choose which groups to compare. Then press Save Design. The other",
-        "tabs are optional.")
+omicsDesignIntroText <- function(omic = "proteomics") {
+    size <- if (identical(omic, "transcriptomics")) {
+        "at least two samples per group"
+    } else "two or more samples per group are recommended"
+    paste0("Tell the app which group each sample belongs to. 1 Add your group labels, control first. 2 Give each ",
+        "sample a group (", size, "). 3 Choose which groups to compare. Then press Save Design. The other tabs are ",
+        "optional.")
 }
 
 #' The rules only the design page needs.
@@ -140,7 +144,7 @@ mod_omic_design_ui <- function(id, config) {
         if (identical(design$commit, "prot_hook")) protDesignUniprotProgressScript(),
         shiny::fluidRow(shiny::column(12, shiny::wellPanel(class = "omic-design-page",
         shiny::h3("Design"),
-        shiny::p(omicsDesignIntroText()),
+        shiny::p(omicsDesignIntroText(config$shell$omic_type)),
         shiny::tags$details(shiny::tags$summary("More about this page"), shiny::p(design$help)),
         if (isTRUE(design$multi_assay_banner)) shiny::uiOutput(ns("multi_assay_note")),
         omicsDesignActionBar(ns, design),
