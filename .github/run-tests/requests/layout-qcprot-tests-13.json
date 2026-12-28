@@ -1,0 +1,42 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: column lists and figures, on the merged layout head",
+  "package_commit": "e35c6832e3628ba87fb895afe42b30b94c73e487",
+  "base_commit": "9eadccb680b7648aca1e9028e85a9b7159e3c705",
+  "tools_ref": "",
+  "tests": [
+    "test-kit280-prot-threshold-values.R",
+    "test-module-ci-prot-dia-limpa.R",
+    "test-omic-qc-module.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-02f-qc-protein-rollup-shared.R",
+    "test-prot-02q-qc-peptide-orchestrator-shared.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-qc-stuck-browser.R",
+    "test-ux-qc-text-1222.R",
+    "test-e2e-ux-layout-worker-free.R",
+    "test-e2e-proteomics-dia.R",
+    "test-ux-layout-qc-page.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-proteomics-dia.R": 90,
+    "test-e2e-ux-layout-worker-free.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
