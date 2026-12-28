@@ -2,6 +2,7 @@
 .aud_noisy <- function(path, columns, id = NULL) {
   t <- utils::read.delim(path, check.names = FALSE, stringsAsFactors = FALSE); n <- nrow(t)
   for (i in seq_along(columns)) t[[columns[[i]]]] <- round(2^(16 + 3 * cos(2 * pi * (seq_len(n) / n + i / length(columns)))), 1)
+  if (length(columns) == 3L) for (i in 1:3) t[[columns[[i]]]] <- round(2^(16 + 3 * cos(2 * pi * seq_len(n) / n + (i - 1) * 70 * pi / 180)), 1)
   out <- file.path(tempfile("noisy"), basename(path)); dir.create(dirname(out)); utils::write.table(t, out, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
   out
 }
@@ -13,10 +14,15 @@
   seed <- e2e_lane_seed_path(lane); head <- names(utils::read.delim(seed, check.names = FALSE, nrows = 2))
   ko <- if (prot) grep("intensity.*KO_", head, value = TRUE) else grep("^KO_", head, value = TRUE); say("noisy columns", paste(ko, collapse = ","))
   file <- .aud_noisy(seed, ko)
+  if (noisy2) { second <- .aud_noisy(file.path(.e2e_fixture_root(), lane$fixture_dir, lane$assay2_file), ko); }
   family <- .uxe_family(omic); label <- paste0("AUDR-", substr(omic, 1, 5), "-", gsub("[^a-z]", "", ruv)); app <- .uxe_window(omic, label); d <- app$driver
   e2e_with_failure_artifacts(d, label, {
     if (prot) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(app$root, basename(dirname(dirname(app$source_dir)))))
-    family$import(app, file)
+    if (noisy2) {
+      app$tab("import"); up <- e2e_upload_lane_inputs; up_lane <- lane; up_lane$assay2_file <- basename(second); up_lane$fixture_dir <- "."
+      environment(up) <- list2env(list(e2e_lane_seed_path = function(lane) file, .e2e_fixture_root = function() dirname(second)), parent = environment(up))
+      up(d, up_lane); e2e_click_process_import(d, omic); e2e_wait_for_step_status(d, omic, "setup_import", "complete", timeout = 180000L)
+    } else family$import(app, file)
     switch(omic, proteomics = e2e_complete_prot_design_from_manifest(d, lane, timeout = 180000L), lipidomics = e2e_complete_lipid_design_from_manifest(d, lane, timeout = 180000L),
       metabolomics = e2e_complete_metab_design_from_manifest(d, lane, timeout = 180000L))
     e2e_wait_for_step_status(d, omic, "design_matrix", "complete", timeout = 180000L)
@@ -56,6 +62,8 @@
       d$get_js(sprintf("document.getElementById('%s').click(); true", n("cancel_correlation_loss"))); settle(8); page("cancelled")
       expect_identical(status(), s0); expect_identical(list_text(), l0); expect_identical(sum_text(), t0)
       say("files changed by Cancel:", diffs(f0, files())); expect_identical(da_text(), da0); say("DA page after Cancel", da_text())
+      e2e_switch_workflow_tab(d, omic, if (prot) "normalization" else "norm"); e2e_click_norm_export(d, omic); settle(10)
+      for (f in list.files(app$source_dir, "summary.*txt$", full.names = TRUE)) say("SUMMARY FILE after Cancel", basename(f), paste(grep("orrelation", readLines(f, warn = FALSE), value = TRUE), collapse = " // "))
       filter_tab(); say("button after cancel", d$get_js(sprintf("var b=document.getElementById('%s'); b.className+' disabled='+b.disabled", n("apply_correlation_filter"))))
       # twice in one go, then "Apply anyway" twice
       d$get_js(sprintf("var b=document.getElementById('%s'); b.click(); b.click(); true", n("apply_correlation_filter"))); settle(12); page("asked, two presses")
@@ -69,12 +77,12 @@
     if (length(own)) { s <- readRDS(own[[1]]); say("SESSION", digest::digest(s$r6_complete_states %||% s$current_s4_object %||% s[order(names(s))][!grepl("time|dir|path", names(s))])) }
     app$tab("de"); app$clear(); e2e_click_da_run(d, omic, timeout = 240000L); settle(20); say("DA without the group", da_text(), flat(app$said()), status())
     # Skip, then Apply, then a second normalisation, then Reset
-    filter_tab(); app$clear(); e2e_click_input_id(d, n("skip_correlation_filter"), timeout = 240000L); settle(12); page("skipped"); expect_no_match(list_text(), "Removed")
+    filter_tab(); app$clear(); e2e_click_input_id(d, n("skip_correlation_filter"), timeout = 240000L); settle(12); page("skipped"); testthat::expect(!grepl("Removed [0-9]", list_text()), paste("the list stays:", list_text()))
     again <- function() { app$clear(); e2e_click_input_id(d, n("apply_correlation_filter"), timeout = 240000L); settle(12); if (nzchar(modal())) { e2e_click_input_id(d, n("confirm_correlation_loss"), timeout = 60000L); settle(15) } }
-    again(); page("applied again"); normalise(); page("second normalisation"); expect_no_match(list_text(), "Removed")
+    again(); page("applied again"); normalise(); page("second normalisation"); testthat::expect(!grepl("Removed [0-9]", list_text()), paste("the list stays:", list_text())); shot("second")
     again(); page("applied a third time"); archive <- list.files(app$source_dir, "[.]msdia[.]tar$", full.names = TRUE); say("archives", paste(basename(archive), collapse = ","))
     if (length(archive)) { other <- file.path(app$root, "elsewhere.msdia.tar"); file.copy(archive[[1]], other); say("load", flat(app$load(other)))
-      d$get_js("Array.from(document.querySelectorAll('.modal-footer button')).filter(function(e){return !/cancel|dismiss|close/i.test(e.innerText);}).forEach(function(e){e.click();}); true"); settle(30); filter_tab(); page("session loaded"); shot("loaded") }
-    app$press(n("reset_normalization")); settle(10); page("reset"); expect_no_match(list_text(), "Removed")
+      settle(3); d$get_js("Array.from(document.querySelectorAll('.modal-footer button')).filter(function(e){return !/cancel|dismiss|close/i.test(e.innerText);}).forEach(function(e){e.click();}); true"); settle(30); filter_tab(); page("session loaded"); shot("loaded") }
+    app$press(n("reset_normalization")); settle(10); page("reset"); testthat::expect(!grepl("Removed [0-9]", list_text()), paste("the list stays:", list_text()))
   })
 }

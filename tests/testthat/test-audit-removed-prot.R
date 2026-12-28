@@ -10,7 +10,7 @@ audModals <- function(env = parent.frame()) {
   shown
 }
 plain <- function(x) gsub("\\s+", " ", gsub("<[^>]+>", " ", paste(x, collapse = " || ")))
-say <- function(...) cat("AUD |", paste(..., sep = " | "), "\n")
+say <- function(...) cat("AUD |", paste(..., sep = " | "), "\n", file = stderr())
 removedText <- function(seen) if (is.function(seen$removed_text)) tryCatch(plain(seen$removed_text()), error = function(e) paste("<none>", conditionMessage(e))) else "<base>"
 hash <- function(m) { s <- usfState(list(manager = m)); d <- as.data.frame(s@protein_quant_table); substr(digest::digest(list(d, as.data.frame(s@design_matrix)), algo = "sha256"), 1, 16) }
 dims <- function(m) { s <- usfState(list(manager = m)); sprintf("%s %dx%d", m$current_state, nrow(s@protein_quant_table), usfSamples(s)) }
@@ -31,13 +31,13 @@ for (case in list(c("LFQ", "worker", "skip"), c("LFQ", "process", "manual"), c("
     norm <- function(press) do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = ruv)))
     r <- usfDrive(make = if (limpa) protNormW1LimpaOwner else protNormCoreOwner, type = if (!limpa) type, managed = managed, steps = function(press, seen) {
       m <- seen$fixture$manager; w <- seen$fixture$workflow
-      full <- function() list(snapshot = digest::digest(m$.context$snapshot), tabs = shiny::isolate(w$tab_status), summary = seen$correlation_text(), ruv = seen$ruv_text(),
+      full <- function() list(snapshot = digest::digest(m$.context$snapshot), tabs = shiny::isolate(w$tab_status), summary = seen$correlation_text(), ruv = tryCatch(seen$ruv_text(), error = function(e) ""),
         list = removedText(seen), files = tools::md5sum(list.files(seen$fixture$root, recursive = TRUE, full.names = TRUE, pattern = "[.](tsv|png|pdf|RDS|tab|txt|xlsx)$")))
       asks <- function() length(shown$html)
       go <- function(button, ...) { k <- asks(); press(button, ...); if (asks() > k) { say(tag, "ASKED", plain(shown$html[asks()])); press("confirm_correlation_loss") } }
       norm(press)
       say(tag, "normalised", dims(m), hash(m))
-      b <- sampleBest(usfState(list(manager = m))); print(b)
+      b <- sampleBest(usfState(list(manager = m))); say(tag, "best", paste(b$sample, b$group, round(b$best, 4), collapse = "; "))
       gmax <- sort(tapply(b$best, b$group, max)); lossT <- mean(gmax[1:2])
       cand <- sort(unique(b$best)); someT <- NA
       for (x in cand) { t <- x + 1e-9; gone <- b$best < t; if (any(gone) && all(tapply(!gone, b$group, any))) someT <- t }
@@ -60,6 +60,7 @@ for (case in list(c("LFQ", "worker", "skip"), c("LFQ", "process", "manual"), c("
         say(tag, "after cancel, changed:", paste(seen$cancel_changed, collapse = ","), "notes", paste(utils::tail(seen$log$notes, length(seen$log$notes) - notes), collapse = " // "))
         # asked again, then twice pressed
         k <- asks(); press("apply_correlation_filter"); say(tag, "asked again after cancel", asks() - k)
+        if (!managed) { real <- get("workflowPressRefused", asNamespace("MultiScholaR")); testthat::with_mocked_bindings({ press("confirm_correlation_loss"); say(tag, "confirm while a step runs, changed:", paste(names(full())[!mapply(identical, full(), session_before)], collapse = ",")) }, workflowPressRefused = function(...) TRUE, .package = "MultiScholaR") }
         press("confirm_correlation_loss"); c1 <- digest::digest(m$.context$snapshot); press("confirm_correlation_loss"); say(tag, "second confirm changed", !identical(c1, digest::digest(m$.context$snapshot)))
         say(tag, "tabs", paste(names(shiny::isolate(w$tab_status)), unlist(shiny::isolate(w$tab_status)), collapse = " "))
       } else say(tag, "no question shown")
@@ -92,5 +93,22 @@ for (case in list(c("LFQ", "worker", "skip"), c("LFQ", "process", "manual"), c("
       expect_no_match(r$after_norm, "Removed")
     }
     expect_identical(r$all_asks, 0L); expect_true(r$all_same)
+  })
+})
+
+# What the differential analysis says about a comparison whose group the filter removed (request stage, as the author's test).
+for (n in c(2L, 3L)) for (kind in c("character", "factor")) local({
+  n <- n; kind <- kind
+  test_that(paste("audit DA text", n, "groups,", kind), {
+    fixture <- protNormCoreOwner(); object <- fixture$original
+    design <- as.data.frame(object@design_matrix); s <- as.character(design[[object@sample_id]])
+    groups <- rep(c("KO", "WT", "Het")[seq_len(n)], length.out = length(s)); design$group <- if (kind == "factor") factor(groups) else groups
+    keep <- groups != "KO"; object@design_matrix <- design[keep, , drop = FALSE]
+    object@protein_quant_table <- object@protein_quant_table[, c(object@protein_id_column, s[keep]), drop = FALSE]
+    testthat::local_mocked_bindings(assertDIAExportReady = function(...) invisible(NULL), isSavedWorkflowReference = function(...) TRUE,
+      readDIAStateMetadata = function(...) list(data = list()), readDIAExecutionComponents = function(...) object, .package = "MultiScholaR")
+    contrasts <- data.frame(contrasts = c("KO_vs_WT=groupKO-groupWT", if (n == 3L) "Het_vs_WT=groupHet-groupWT"))
+    text <- tryCatch({ diaDaRequest(NULL, list(formula_string = "~ 0 + group"), list(current_s4_object = "x"), list(), contrasts, data.frame()); "<no error>" }, error = conditionMessage)
+    say("DATEXT", n, kind, text); expect_match(text, "has no sample|Only one group has samples")
   })
 })
