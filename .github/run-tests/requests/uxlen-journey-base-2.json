@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-journey-base-2",
+  "package_commit": "b0b1eee3730724c41282eca0e2f8d8571b8c8f66",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-enrich-hash.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_ENRICH_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
