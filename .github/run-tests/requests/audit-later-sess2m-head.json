@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit: the merged head of the design-import repairs, same probes plus the own folder; RUV skip",
+  "label": "audit-later-sess2m-head",
+  "package_commit": "cc9a8fe092700f7d87acbaaa3020a1b5a07458de",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-later-sess2-probe.R",
+    "test-audit-later-sess2-journey.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
