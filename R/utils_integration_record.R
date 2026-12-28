@@ -389,12 +389,25 @@ integrationRecordTexts <- function() {
         full_details = "Full technical details",
         copy_full_button = "Copy the full text",
         # The short methods text (DRAFT).
+        methods_untested_groups_used = paste("The factors were not tested against the experimental groups, because the",
+            "groups had been used to remove unwanted variation."),
+        methods_untested_too_few = paste("The factors were not tested against the experimental groups: the test needs at",
+            "least two groups and enough samples."),
+        methods_untested = "The factors were not tested against the experimental groups.",
+        short_input_many = "%s (%d data sets)",
+        # %s: the omics.
+        short_values_normalised = "Normalised, not corrected for unwanted variation: %s.",
+        short_values_uncorrected = "Normalised values before correction for unwanted variation: %s.",
+        short_values_corrected = "Corrected for unwanted variation (%s): %%s.",
+        short_claim_limit = paste("In %s, unwanted variation had been removed using the groups, so the factors were not",
+            "tested against the groups."),
+        short_uncorrected = "Unwanted variation that follows the groups was not removed.",
         short_software = "Shared factors were learned with multi-omics factor analysis (MOFA2 %s, R %s).",
-        short_matching_saved = "Samples were matched across omics by the biological-sample column each omic saved.",
-        short_matching_user = "Samples were matched across omics by a user-supplied match table.",
+        short_matching_saved = "Samples were matched across omics by biological sample.",
+        short_matching_user = "Samples were matched across omics by a supplied table.",
         short_selection_top_variance = "Up to %d features per data set, those with the largest variance, were used.",
-        short_selection_variance_above_trend = paste("Up to %d features per data set were used, those whose variance lies furthest",
-            "above the trend of variance with mean abundance."),
+        short_selection_variance_above_trend = "Up to %d features per data set were used: those most variable for their abundance.",
+        short_replicates_average = "Replicate runs of a sample were averaged.",
         short_selection_none = "All features measured in enough samples were used.",
         short_scaled = "Each feature was scaled to mean 0 and standard deviation 1.",
         short_unscaled = "Features were not scaled one by one.",
@@ -403,10 +416,9 @@ integrationRecordTexts <- function() {
             "%d of them measured in every data set."),
         short_not_settled = paste("Training did not settle within %d rounds and kept %d factors; %d biological samples entered",
             "the model, %d of them measured in every data set."),
-        short_seeds = "It was trained from %d seeds; the model reported is the one from the first.",
-        short_support = paste("To see which factors the data support, the model was trained again %d times, each time leaving",
-            "out %s; a factor was called supported when the median and lowest correlations with these reached %s and %s and it",
-            "did not rest on one sample."),
+        short_seeds = "It was trained from %d seeds; the first is reported.",
+        short_support = paste("Support check: the model was trained again %d times, leaving out %s each time; a factor is",
+            "supported when its median and lowest correlations with these reach %s and %s and it does not rest on one sample."),
         short_association = paste("Each factor was related to the groups by %s, with p-values adjusted across the factors",
             "(%s)."),
         short_test_permutation = "the share of its variance between groups, with a permutation p-value",
@@ -414,7 +426,7 @@ integrationRecordTexts <- function() {
         short_test_kruskal = "a Kruskal-Wallis rank test",
         short_pairing = "Factors were also related to the declared batch by re-pairing samples within each group.",
         short_enrichment = "Factors were also tested for enriched pathways.",
-        short_rest = "The full settings, software versions and limits are in the saved report.",
+        short_rest = "Settings, versions and limits are in the saved report.",
         record_no_model = "There is no trained model to record. Train a model at the Model tab first.",
         # Replay refusals and warnings, in plain words.
         replay_no_model = "This record holds no integration model, so there is nothing to repeat.",
@@ -1300,9 +1312,10 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     if (!is.null(results)) {
         adjust <- integrationRecordParameter(results$parameters, "p_adjust_method")
         test <- integrationRecordParameter(results$parameters, "association_test")
-        sentences <- c(sentences, sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "", kruskal_wallis = "methods_association_kruskal_wallis",
-            permutation = "methods_association_permutation", "methods_association")]],
-            integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
+        untested <- integrationRecordUntested(results, texts)
+        sentences <- c(sentences, untested %||% sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "",
+            kruskal_wallis = "methods_association_kruskal_wallis", permutation = "methods_association_permutation",
+            "methods_association")]], integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
         # VAL-1206 APP-02: the pairing test, when it ran (nothing said for a record without it or with it not run).
         pairing <- integrationRecordPairingFacts(results)
         if (!is.null(pairing)) sentences <- c(sentences, sprintf(texts[["methods_pairing"]], pairing$arrangements, pairing$floor,
@@ -1338,6 +1351,19 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     paste(sentences[nzchar(sentences)], collapse = " ")
 }
 
+#' The sentence for factors of which none was tested against the groups, from the record's status of each.
+#' @param results The record's `results` block.
+#' @return NULL where at least one factor was tested; else the sentence, with the reason where the status tells it
+#'   (`not_tested`: the groups had been used to remove unwanted variation; `cannot_test`: too few groups or samples).
+#' @noRd
+integrationRecordUntested <- function(results, texts = integrationRecordTexts()) {
+    table <- integrationRecordFrame(results$advisory_association %||% results$association)
+    status <- if ("status" %in% names(table)) as.character(unlist(table$status)) else character()
+    if ("tested" %in% status) return(NULL)
+    texts[[if ("not_tested" %in% status) "methods_untested_groups_used" else
+        if ("cannot_test" %in% status) "methods_untested_too_few" else "methods_untested"]]
+}
+
 #' The short methods text of the Record tab (150 to 250 words), from the record alone; the full text
 #' (`integrationMethodsText`) stays what the files hold.
 #' @param record The record as read back from `analysis_record.json`.
@@ -1351,31 +1377,35 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
     p <- function(name) integrationRecordParameter(analysis$parameters, name)
     number <- function(x) as.integer(s(x))
     used <- Filter(\(input) length(unlist(input$views_in_model)) > 0L, block$inputs)
-    items <- vapply(used, function(input) sprintf(texts[["methods_input_item"]], s(input$omic),
-        paste(unlist(input$views_in_model), collapse = ", "),
-        switch(integrationRecordValuesKey(input),
-            values_corrected = sprintf(texts[["methods_input_corrected"]], s(input$correction_text)),
-            values_uncorrected_available = sprintf(texts[["methods_input_uncorrected_available"]], s(input$correction_text)),
-            texts[["methods_input_normalised"]])), character(1))
+    views <- lapply(used, \(input) unlist(input$views_in_model))
+    omics <- vapply(used, \(input) as.character(s(input$omic)), character(1))
+    named <- ifelse(lengths(views) > 1L, sprintf(texts[["short_input_many"]], omics, lengths(views)), omics)
+    # The values each omic gave the model, omics with the same said once (`integrationRecordValuesKey`).
+    values <- vapply(used, function(input) switch(integrationRecordValuesKey(input),
+        values_corrected = sprintf(texts[["short_values_corrected"]], s(input$correction_text)),
+        values_uncorrected_available = texts[["short_values_uncorrected"]], texts[["short_values_normalised"]]), character(1))
+    said <- vapply(unique(values), function(value) sprintf(value,
+        paste(omics[values == value], collapse = ", ")), character(1))
     model <- block$model
     versions <- model$versions
     version <- function(x) { x <- s(x); if (is.na(x)) texts[["not_recorded"]] else sub(" .*$", "", as.character(x)) }
     m <- block$matching
     selection <- as.character(p("feature_selection"))
     removed <- as.character(p("remove_before_training"))
-    seeds <- number(p("seed"))
     trained <- unlist(model$seeds)
     samples <- nrow(integrationRecordFrame(m$samples))
     support <- model$support
     results <- block$results
     claim <- block$claim_limit
+    limited <- isTRUE(as.logical(s(claim$applies)))
+    untested <- if (!is.null(results)) integrationRecordUntested(results, texts)
     sentences <- c(
         if (isTRUE(as.logical(s(block$model_table_changed)))) texts[["methods_table_changed"]],
-        sprintf(texts[["methods_inputs"]], length(unlist(lapply(used, \(input) unlist(input$views_in_model)))), length(used),
-            paste(items, collapse = "; ")),
+        sprintf(texts[["methods_inputs"]], sum(lengths(views)), length(used), paste(named, collapse = ", ")),
+        unname(said),
         sprintf(texts[["short_software"]], version(versions$MOFA2), version(versions$R)),
         texts[[if (identical(s(m$rule), "user_table")) "short_matching_user" else "short_matching_saved"]],
-        if (identical(p("technical_replicates"), "average")) texts[["methods_replicates_average"]],
+        if (identical(p("technical_replicates"), "average")) texts[["short_replicates_average"]],
         if (length(removed) == 1L && removed %in% c("group_means", "group_means_and_batch")) {
             sprintf(texts[["methods_remove_before_training"]], texts[[paste0("methods_remove_", removed)]])
         },
@@ -1383,7 +1413,7 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
             sprintf(texts[[paste0("short_selection_", selection)]], number(p("features_per_view")))
         } else texts[["short_selection_none"]],
         if (identical(p("scaling"), "feature_zscore")) texts[["short_scaled"]] else texts[["short_unscaled"]],
-        sprintf(texts[["short_model"]], number(p("num_factors")), seeds),
+        sprintf(texts[["short_model"]], number(p("num_factors")), number(p("seed"))),
         sprintf(texts[[if (isTRUE(as.logical(s(model$converged)))) "short_settled" else "short_not_settled"]],
             number(model$iterations), number(model$factors_kept), samples, number(m$shared_samples)),
         if (length(trained) > 1L) sprintf(texts[["short_seeds"]], length(trained)),
@@ -1396,19 +1426,23 @@ integrationMethodsShort <- function(record, texts = integrationRecordTexts()) {
                 sprintf(texts[[paste0("methods_support_fold_", unit)]], folds) else texts[[paste0("methods_support_", unit)]],
                 sprintf("%.2f", as.numeric(s(support$min_median))), sprintf("%.2f", as.numeric(s(support$min_lowest))))
         },
-        if (!is.null(results)) {
+        # A claim limit says by itself that no test is reported, and why.
+        if (limited) {
+            sprintf(texts[["short_claim_limit"]], paste(unlist(claim$group_corrected), collapse = ", "))
+        } else if (!is.null(untested)) {
+            untested
+        } else if (!is.null(results)) {
             test <- as.character(integrationRecordParameter(results$parameters, "association_test"))
             adjust <- as.character(integrationRecordParameter(results$parameters, "p_adjust_method"))
             key <- if (identical(test, "permutation")) "short_test_permutation" else
                 if (identical(test, "kruskal_wallis")) "short_test_kruskal" else "short_test_anova"
-            sprintf(texts[["short_association"]], texts[[key]], integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), adjust))
+            sprintf(texts[["short_association"]], texts[[key]],
+                integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), adjust))
         },
         if (!is.null(results) && !is.null(integrationRecordPairingFacts(results))) texts[["short_pairing"]],
         if (length(integrationMethodsEnrichment(block, texts))) texts[["short_enrichment"]],
-        if (isTRUE(as.logical(s(claim$applies)))) {
-            sprintf(texts[["methods_claim_limit"]], paste(unlist(claim$group_corrected), collapse = ", "))
-        } else texts[["methods_claim_none"]],
-        if (isTRUE(as.logical(s(claim$uncorrected)))) texts[["methods_claim_uncorrected"]],
+        if (!limited) texts[["methods_claim_none"]],
+        if (isTRUE(as.logical(s(claim$uncorrected)))) texts[["short_uncorrected"]],
         texts[["short_rest"]])
     paste(sentences[nzchar(sentences)], collapse = " ")
 }
@@ -1595,7 +1629,8 @@ integrationRecordRunMatch <- function(record) {
 #' @param format The report's format (`docx` or `html`).
 #' @param renderFn `function(record_path, output_dir, format)` writing the report (`renderIntegrationReport`).
 #' @param now The record's time.
-#' @return `list(directory, files, methods)`: the folder, the files written there, the methods paragraph.
+#' @return `list(directory, files, methods, methods_short)`: the folder, the files written there, the methods paragraph
+#'   the files hold, and the short one of the Record tab.
 #' @noRd
 integrationWriteRecordBundle <- function(manager, directory, format = "docx", renderFn = renderIntegrationReport, now = Sys.time(),
     table_changed = FALSE) {

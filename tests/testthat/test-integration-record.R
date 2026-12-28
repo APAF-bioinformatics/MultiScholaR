@@ -197,15 +197,53 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     expect_identical(as.list(match), as.list(integrationRecordRunMatch(read))[c("omic", "run", "biological_sample")])
     expect_false(anyDuplicated(match) > 0L)
     expect_identical(saved$methods, integrationMethodsText(read))
-    # UX review G4-18: the page's short methods text is 150 to 250 words and its numbers are the record's.
-    short <- saved$methods_short
-    expect_identical(short, integrationMethodsShort(read))
-    words <- length(strsplit(short, "\\s+")[[1L]])
-    expect_true(words >= 150L && words <= 250L, info = paste(words, "words:", short))
+    # UX review G4-18: the Record page's short methods text is 150 to 250 words and its numbers are the record's. The
+    # record as saved holds 6 data sets; the claim limit and the factors not tested are said by the same record changed.
     block <- read$analyses$integration_mofa_model$integration
-    expect_match(short, sprintf("kept %d factors; %d biological samples entered", as.integer(block$model$factors_kept),
-        nrow(integrationRecordFrame(block$matching$samples))), fixed = TRUE)
-    expect_match(short, sprintf("trained again %d times", as.integer(block$model$support$refits)), fixed = TRUE)
+    expect_identical(sum(lengths(lapply(block$inputs, `[[`, "views_in_model"))), 6L)
+    said <- function(change = identity) {
+        changed <- read
+        changed$analyses$integration_mofa_model$integration <- change(block)
+        list(short = integrationMethodsShort(changed), full = integrationMethodsText(changed))
+    }
+    untested <- function(status) function(block) {
+        for (name in intersect(c("association", "advisory_association"), names(block$results))) {
+            block$results[[name]] <- lapply(block$results[[name]], function(row) utils::modifyList(row, list(status = status)))
+        }
+        block
+    }
+    limited <- function(block) {
+        block$claim_limit$applies <- TRUE
+        block$claim_limit$group_corrected <- list("proteomics", "lipidomics")
+        block
+    }
+    texts <- integrationRecordTexts()
+    tested <- sub("%s.*$", "", texts[["short_association"]])
+    for (change in list(saved = identity, claim_limit = limited, not_tested = untested("not_tested"),
+        cannot_test = untested("cannot_test"))) {
+        short <- said(change)$short
+        words <- length(strsplit(short, "\\s+")[[1L]])
+        expect_true(words >= 150L && words <= 250L, info = paste(words, "words:", short))
+        expect_match(short, sprintf("kept %d factors; %d biological samples entered", as.integer(block$model$factors_kept),
+            nrow(integrationRecordFrame(block$matching$samples))), fixed = TRUE)
+        expect_match(short, sprintf("trained again %d times", as.integer(block$model$support$refits)), fixed = TRUE)
+    }
+    expect_match(said()$short, tested, fixed = TRUE)
+    # This record has neither the batch re-pairing nor the pathway sentence: there is room for both.
+    expect_false(grepl(texts[["short_pairing"]], said()$short, fixed = TRUE))
+    expect_false(grepl(texts[["short_enrichment"]], said()$short, fixed = TRUE))
+    extra <- paste(said()$short, texts[["short_pairing"]], texts[["short_enrichment"]])
+    expect_lte(length(strsplit(extra, "\\s+")[[1L]]), 250L)
+    # No factor tested: neither text says a test was run; both say that none was, and why.
+    for (status in c("not_tested", "cannot_test")) {
+        out <- said(untested(status))
+        sentence <- texts[[if (status == "not_tested") "methods_untested_groups_used" else "methods_untested_too_few"]]
+        for (text in out) {
+            expect_match(text, sentence, fixed = TRUE, info = status)
+            expect_false(grepl(tested, text, fixed = TRUE), info = status)
+            expect_false(grepl(sprintf(texts[["methods_association"]], "Benjamini-Hochberg"), text, fixed = TRUE), info = status)
+        }
+    }
     expect_identical(readLines(saved$files[[3L]]), integrationStudyParameterLines(read))
     expect_identical(readLines(saved$files[[4L]])[[2L]], saved$methods)
     expect_true(all(INTEGRATION_RECORD_SHEETS %in% openxlsx::getSheetNames(saved$files[[2L]])))
