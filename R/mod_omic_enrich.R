@@ -1078,7 +1078,8 @@ omicEnrichLeftOutText <- function(saved, manifest) {
   saved <- normaliseProtDaContrastsTable(saved)
   left <- saved[!saved$contrasts %in% tested$contrasts, , drop = FALSE]
   if (!nrow(left)) return(NULL)
-  refused <- manifest$model$not_estimable
+  # in the model's record of an accepted manifest, at the top of one not yet accepted
+  refused <- c(manifest$not_estimable, manifest$model$not_estimable)
   reasons <- stats::setNames(vapply(refused, function(item) as.character(item$reason), ""),
     vapply(refused, function(item) as.character(item$comparison), ""))
   lines <- vapply(as.character(left$friendly_names), function(name) {
