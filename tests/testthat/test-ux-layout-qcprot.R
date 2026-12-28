@@ -294,8 +294,12 @@ test_that("the column lists are filled when they are drawn, before any step, and
     box <- qcprotAuditPage("DIA", "raw_data_s4")
     design <- data.frame(Run = c("s1", "s2"), group = c("a", "b"), batch = 1:2)
     sent <- character()
+    offered <- NULL
     testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, label = NULL, choices = NULL,
-        selected = NULL) sent <<- c(sent, inputId), .package = "shiny")
+        selected = NULL) {
+        sent <<- c(sent, inputId)
+        if (grepl("exclusion_column$", inputId)) offered <<- choices
+    }, .package = "shiny")
     testthat::local_mocked_bindings(readProteinIntensityDesignMatrix = function(...) design)
     shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
         session$flushReact()
@@ -306,6 +310,8 @@ test_that("the column lists are filled when they are drawn, before any step, and
         session$flushReact()
         expect_length(sent, 3L)
         expect_length(unique(sent), 3L)
+        expect_identical(offered[1L], c(None = ""))
+        expect_identical(unname(offered), c("", "Run", "group", "batch"))
         session$setInputs(`peptide_qc-imputation-exclusion_column` = "batch")
         session$setInputs(`peptide_qc-imputation-exclusion_column` = "")
         session$flushReact()
