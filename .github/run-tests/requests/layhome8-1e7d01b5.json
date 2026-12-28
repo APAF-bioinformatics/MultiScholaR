@@ -1,0 +1,34 @@
+{
+ "requested_by": "layout Home lane: measure what sticks out of the Home window at 1366 and 1024",
+ "label": "layhome8-1e7d01b5",
+ "package_commit": "1e7d01b559d286db12307e60660461434082584f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
