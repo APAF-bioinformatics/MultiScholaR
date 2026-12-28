@@ -775,15 +775,18 @@ workflowComparisonsDiffer <- function(design, analysed) {
         !all(refused %in% design$friendly_names)
 }
 
-#' The table the copy writes: the design's own when the run was asked for its comparisons, else the run's, in the
-#' design's columns (a comparison both hold keeps its design row).
+#' The table the copy writes, which lists only what the run tested: the design's own when its comparisons are those,
+#' else the run's in the design's columns (a comparison both hold keeps its design row). Unlike the page
+#' (`workflowComparisonsDiffer`: was it asked for), a comparison the run could not estimate is left out here.
 #' @noRd
 workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
-    if (NROW(contrastsTbl) && !workflowComparisonsDiffer(contrastsTbl, analysed)) return(contrastsTbl)
     attr(analysed, "not_estimable") <- NULL
     if (!NROW(contrastsTbl)) return(analysed)
+    if (is.null(analysed$chosen_by) && setequal(
+            workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
+            workflowComparisonKeys(analysed$contrasts))) return(contrastsTbl)
     design <- as.data.frame(contrastsTbl, stringsAsFactors = FALSE)
     known <- normaliseProtDaContrastsTable(design)
     row <- match(paste(workflowComparisonKeys(analysed$contrasts), analysed$friendly_names),

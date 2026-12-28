@@ -178,12 +178,12 @@ test_that("the g:Profiler lists without terms and without proteins are recorded 
 
 # Audit of e95b2e2c and cd663d15, on results made by the analysis itself: a run's own comparisons are no change, in the
 # forms real runs keep them; an added, removed or edited one is; Copy keeps the design table's columns.
-uxlRunComparisons <- function(manager, contrasts) {
+uxlRunComparisons <- function(manager, contrasts, tested = contrasts) {
     bus <- function(table) list(state_manager = manager, contrasts_tbl = table)
     changed <- function(table) omicDaComparisonsChanged(list(analysis_complete = TRUE), bus(table))
     expect_false(is.null(workflowDaComparisons(bus(contrasts))))
     expect_false(changed(contrasts))
-    expect_identical(workflowAnalysedContrasts(contrasts, bus(contrasts)), contrasts)
+    expect_identical(workflowAnalysedContrasts(contrasts, bus(contrasts)), tested)
     other <- contrasts[1L, , drop = FALSE]
     other$contrasts <- "groupZ-groupY"
     other$friendly_names <- "Z_vs_Y"
@@ -280,7 +280,8 @@ test_that("proteomics: a run's comparisons are the design's; a changed list is r
 test_that("proteomics: a comparison the run could not estimate is no change; removing it from the design is one", {
     run <- uxlProteomicsRun("~ 0 + group + batch")
     expect_identical(workflowDaComparisons(list(state_manager = run$manager))$friendly_names, "B_vs_A")
-    uxlRunComparisons(run$manager, run$contrasts)
+    # the copied table: the tested comparison only, in the design's columns
+    uxlRunComparisons(run$manager, run$contrasts, tested = run$contrasts[1L, , drop = FALSE])
     removed <- run$contrasts[1L, ]
     expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
         list(state_manager = run$manager, contrasts_tbl = removed)))
