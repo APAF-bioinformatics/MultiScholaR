@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Loading a session now says that unsaved Design page entries will be lost when you have added a group or factor label that no sample carries yet.
 * Proteomics: the notice that a session was saved by an earlier version is no longer shown again when you export and load your own session in the same window.
 * Load Filtered Session (lipidomics, metabolomics and transcriptomics): after the differential analysis has been run again with another significance threshold, fold-change cutoff or method, loading the exported session no longer answers that it is already open.
 * Loading a session no longer says that unsaved Design page entries will be lost when the only difference from the saved design is a pooled, QC, blank or ungrouped sample that the save had recorded or left out.
