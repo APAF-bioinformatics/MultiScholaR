@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit of the Integration pages",
+  "label": "audit: integration tests with corrected stand-ins, two probes",
+  "package_commit": "1feae67df6ffd44ac273947595d93e1365be8fff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-record.R",
+    "test-integration-record-report.R",
+    "test-integration-record-replay.R",
+    "test-integration-record-page.R",
+    "test-integration-sample-match.R",
+    "test-integration-gui.R",
+    "test-audit-layout-integration.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
