@@ -3917,11 +3917,11 @@ writeOmicsIntegrationInput <- function(binding, manager, dir) {
     invisible(TRUE)
 }
 
-#' Whether the final state was loaded from a file, with no step before it: no normalisation or RUV state in the
-#' lineage, or the one there is its first.
+#' Whether the analysis was loaded from a file that holds no history: no normalisation or RUV state in the lineage, or
+#' the one there was adopted from the file (its provenance says so), not run here.
 #' @noRd
-omicsIntegrationInputLoaded <- function(lineage, decider) {
-    !length(decider) || identical(unname(decider), utils::tail(names(lineage), 1L))
+omicsIntegrationInputLoaded <- function(manager, decider) {
+    !length(decider) || isTRUE(manager$.context$snapshot$step_provenance[[decider]]$adopted)
 }
 
 #' Why a loaded analysis's integration input cannot be written, or NULL: RUV is recorded on its values and the values
@@ -3956,7 +3956,7 @@ omicsSummaryInputRefusal <- function(workflowData, omicType) {
         final <- utils::head(intersect(names(lineage), paste0(prefix, c("_correlation_filtered", "_norm_complete",
             "_ruv_corrected", "_normalized"))), 1L)
         decider <- utils::head(intersect(names(lineage), paste0(prefix, c("_ruv_corrected", "_normalized"))), 1L)
-        if (!length(final) || !omicsIntegrationInputLoaded(lineage, decider)) return(NULL)
+        if (!length(final) || !omicsIntegrationInputLoaded(manager, decider)) return(NULL)
         object <- readWorkflowOmicsState(binding, manager, getWorkflowStateReference(manager, final))
         omicsIntegrationInputUnrecorded(object@args, TRUE)
     }), error = function(error) NULL)
@@ -4023,7 +4023,7 @@ omicsIntegrationInputSource <- function(binding, manager) {
     # the design it was corrected with and the values before correction.
     args <- object@args
     # Loaded also when the file's one state is named as the normalisation or RUV step's (saved before the correlation filter).
-    loaded <- omicsIntegrationInputLoaded(lineage, decider)
+    loaded <- omicsIntegrationInputLoaded(manager, decider)
     adopted <- if (loaded) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))), manager$.context)
     object <- assays <- NULL
     unrecorded <- omicsIntegrationInputUnrecorded(args, loaded)
