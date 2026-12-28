@@ -1387,10 +1387,12 @@ omicDaPluginTabState <- function() {
         current_col_clusters = NULL))
 }
 
-#' G1-07: the DA tab after the analysis was started again.
+#' G1-07: the DA tab after the analysis was started again. What a session load filled into the boxes is kept: the new
+#' import that started it again puts those boxes back (`registerOmicDaSessionReset`).
 #' @noRd
 restartOmicDaState <- function(tab, session = NULL) {
-    for (field in setdiff(names(shiny::isolate(shiny::reactiveValuesToList(tab))), "analysis_complete")) tab[[field]] <- NULL
+    fields <- names(shiny::isolate(shiny::reactiveValuesToList(tab)))
+    for (field in setdiff(fields, c("analysis_complete", "session_filled"))) tab[[field]] <- NULL
     tab$analysis_complete <- FALSE
     # The line about a refused run is of the analysis that was started again, or undone.
     setDaRunState(tab, "refusal", NULL)
