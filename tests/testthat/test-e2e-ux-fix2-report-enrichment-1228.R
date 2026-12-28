@@ -109,9 +109,10 @@ library(testthat)
     expect_false(grepl("clusterProfiler R package", got$text, fixed = TRUE))
     expect_match(got$text, "performed with g:Profiler", fixed = TRUE)
     if (length(held)) {
-      expect_false(grepl("are not in this project's folder", got$text, fixed = TRUE))
+      expect_false(grepl("are not in this project", got$text, fixed = TRUE))
     } else {
-      expect_match(got$text, "are not in this project's folder", fixed = TRUE)
+      # the document holds a typographic apostrophe
+      expect_match(got$text, "Result tables of this enrichment analysis are not in this project", fixed = TRUE)
       expect_match(got$said, "The enrichment result tables are not in this project's folder", fixed = TRUE)
       expect_false(grepl("Publication files copied", got$said, fixed = TRUE))
     }
