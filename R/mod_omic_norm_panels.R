@@ -1472,10 +1472,10 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             # M18: long lines wrap instead of being cut off at the right.
             shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
                 style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
-            # The samples the filter removed: one output, so a layout can move it whole.
-            shiny::uiOutput(ns("correlation_removed_samples")),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
-            if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
+            if (!is.null(slot)) shiny::uiOutput(ns(slot)),
+            # The samples the filter removed: one output, so a layout can move it whole.
+            shiny::uiOutput(ns("correlation_removed_samples")))),
         shiny::column(8,
             shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
