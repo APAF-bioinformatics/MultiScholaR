@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Loading a session no longer keeps the organism of the analysis that was open before and, for a lipidomics or metabolomics session saved by an earlier version, its configuration, quality control settings and counts.
 * Proteomics differential abundance: with no saved session in the project, Load Filtered Session says so at once instead of first asking about replacing the open analysis.
 * DRAFT WORDING FOR THE OWNER. Linux installer: when the files cannot be written (for example the disk fills up) it now says in one message that nothing was installed, and leaves nothing half-installed; an earlier installation of the same version stays as it was.
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.

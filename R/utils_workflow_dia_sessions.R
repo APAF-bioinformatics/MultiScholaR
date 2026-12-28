@@ -1478,15 +1478,16 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
 }
 
 #' VAL-1203 (OS-10): the organism the saved head records goes back to the bus on reopen, so that the design window offers
-#' the project's organism and not Homo sapiens. Nothing changes for a session that recorded none.
+#' the project's organism and not Homo sapiens. A session that recorded none leaves the bus without one, never with the
+#' organism of the analysis that was open before.
 #' @param workflow_data Workflow bus.
 #' @param manager The adopted owner.
 #' @noRd
 restoreDIANativeOrganism <- function(workflow_data, manager) {
     organism <- manager$.context$snapshot$organism
     taxon <- suppressWarnings(as.numeric(organism$taxon_id))
-    if (length(taxon) == 1L && is.finite(taxon)) workflow_data$taxon_id <- taxon
-    if (length(organism$organism_name) == 1L && nzchar(organism$organism_name)) workflow_data$organism_name <- organism$organism_name
+    workflow_data$taxon_id <- if (length(taxon) == 1L && is.finite(taxon)) taxon
+    workflow_data$organism_name <- if (length(organism$organism_name) == 1L && nzchar(organism$organism_name)) organism$organism_name
     invisible(NULL)
 }
 
