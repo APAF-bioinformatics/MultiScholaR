@@ -794,7 +794,7 @@ S.j = async () => {
 
 // n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
 const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
-  mid: 'a longer folder name of an ordinary user', groups: 'groups', far: 'far', len30: 'len30', len97: 'len97', len105: 'len105', len112: 'len112',
+  mid: 'a longer folder name of an ordinary user', groups: 'groups', far: 'far', len30: 'len30', len97: 'len97', len105: 'len105', len112: 'len112', len97twice: 'len97twice',
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
