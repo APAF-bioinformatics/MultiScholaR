@@ -1874,7 +1874,7 @@ S.hm = async () => {
       for (let j = 1; j <= 2; j++) {
         where = `volcano ${j}`; dialog = await saveAll(0, true);
         where = `heat map ${j}`; await innerTab('/heat ?map/i');
-        if (trial && k === 3) { log('FORCED CRASH by the driver in', String(engineSeen && engineSeen.pid), L.ps('crash', String(engineSeen.pid)).trim()); }
+        if (trial && k === 3) { log('FORCED CRASH by the driver in', String(engineSeen.pid), L.ps('crash', String(engineSeen.pid)).trim()); }
         await sleep(12000); if (dead().length) return;
         if (dialog) { L.ps('front', String(dialog.id)); await sleep(500); key('esc'); await sleep(1500); }
         await settle(60000, 2000); passes += 1;
@@ -1891,6 +1891,34 @@ S.hm = async () => {
   }
   if (trial) { check('hm trial: two sessions to the end, then the forced crash, and its dump was read', sessions >= 2 && crashed.length === 1 && crashed[0].try === 3 && read > 0, { sessions, opened, passes, dumpRead: read, crashed }); return; }
   check('hm: crashes out of sessions', crashed.length === 0, { crashes: crashed.length, sessions, opened, passes, dumpRead: read > 0, crashed });
+};
+// ks-<route>-<s|p><n>: the crash after a forced stop (twice in four on 28 December, RNA): the whole application is ended 4 s after Run
+// Analysis, started again 4 s later, and the project opened. s: the next try goes on from the saved session; p: all steps again.
+S.ks = async () => {
+  const [, how, n] = /^([sp])(\d+)$/.exec(VARIANT); const times = Number(n); const t0 = Date.now();
+  project(`ks-${KEY}-1`); await upTo('da', { exportToo: how === 's' });
+  let tries = 0; let opened = 0; let read = 0; const crashed = [];
+  for (let k = 1; k <= times && Date.now() - t0 < 70 * 60000; k++) {
+    const dead = () => events('r-exited-unexpectedly');
+    await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(4000);
+    const running = await page.eval("Object.keys((window.msrDesktop||{}).running||{})").catch((e) => e.message);
+    L.killAll(); await sleep(4000); L.saveAppLogs(`stopped-${k}`); fs.rmSync(L.logsDir(), { recursive: true, force: true });
+    let ok = false; await start(); letDump();
+    const go = setup().then(() => { ok = true; }).catch((e) => log('setup', String(k), e.message));
+    await Promise.race([go, waitUntil(() => dead().length > 0, 130000)]);
+    if (ok) { opened += 1; await sleep(6000); }
+    tries += 1;
+    log('TRY', String(k), dead().length ? `CRASH ${JSON.stringify(dead()[0])}` : 'alive', JSON.stringify({ running, served: served() }));
+    if (dead().length) {
+      crashed.push({ try: k, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart, serverCalled: served() }); shot(`ks-crash-${k}`); await sleep(8000); read = crashRecords(`ks-${k}`);
+      L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`); if (read) break;
+      await start(); await setup();
+    }
+    if (k === times) break;
+    if (how === 's') await loadSession(`t${k}`);
+    else { await closeApp(`t${k}`); L.killAll(); await sleep(1000); project(`ks-${KEY}-${k + 1}`); await upTo('da'); }
+  }
+  check('ks: crashes at the first start after a forced stop of the analysis', crashed.length === 0, { crashes: crashed.length, tries, opened, dumpRead: read > 0, crashed });
 };
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
@@ -1916,15 +1944,14 @@ S.s = async () => {
 };
 // Programs started by Electron inherit an error mode in which Windows writes neither an event nor a dump when they crash;
 // it is taken away from the engine after its start (nothing else about it changes).
-let engineSeen = null;
-function letDump() {
-  if (!WIN) return null;
-  try {
-    const starter = events('r-started').pop().pid; if (engineSeen && engineSeen.starter === starter) return engineSeen.pid;
-    const line = engineLine(starter); engineSeen = { starter, pid: line ? line[0].pid : null };
-    if (line) log('error mode of the engine', String(line[0].pid), L.ps('errormode', String(line[0].pid)).trim());
-    return engineSeen.pid;
-  } catch (e) { log('error mode', e.message); return null; }
+let engineSeen = { starter: 0, pid: 0 };
+function letDump() { // beside the journey, so that its pace stays the same
+  const last = WIN && events('r-started').pop(); if (!last || last.pid === engineSeen.starter) return;
+  const mine = engineSeen = { starter: last.pid, pid: 0 };
+  require('child_process').execFile('pwsh', ['-NoProfile', '-File', path.join(L.HERE, 'win.ps1'), 'dumpable', String(last.pid)], { timeout: 60000 }, (e, out, err) => {
+    const m = /engine (\d+)/.exec(out || ''); if (m) mine.pid = Number(m[1]);
+    log('error mode of the engine', String(out || '').trim(), e ? String(err || e.message).slice(0, 300) : '');
+  });
 }
 const served = () => rlogLines().filter((l) => /Calling server function/.test(l)).length; // 0: the crash came before the omic page's server was called
 function crashRecords(tag) {
@@ -1992,8 +2019,8 @@ L.scenario(ROUTE, async () => {
   wide();
   // an engine that crashes by itself: Windows' own record and the dump are read at once, whatever the journey does next
   let read = false;
-  const look = WIN && !['r', 'm', 'x', 's', 'hm'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
-  const dumpLook = WIN && ['j', 'n', 'u', 'e', 'i', 'a', 't'].includes(KIND) && setInterval(() => { if (events('r-started').length) letDump(); }, 15000);
+  const look = WIN && !['r', 'm', 'x', 's', 'hm', 'ks'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
+  const dumpLook = WIN && ['j', 'n', 'u', 'e', 'i', 'a', 't'].includes(KIND) && setInterval(letDump, 5000);
   await S[KIND]();
   if (look) clearInterval(look);
   if (dumpLook) clearInterval(dumpLook);
