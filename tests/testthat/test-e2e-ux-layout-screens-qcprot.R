@@ -193,7 +193,9 @@ screensQcRunning <- function(driver, button, state, name) {
 }
 
 # The first run of a step with another place opened at once (`away` leaves it): the browser still confirms it.
-screensQcLeft <- function(driver, button, state, away, name) {
+# A button on a closed tab is drawn anew only when its tab is opened, so `back` opens the place whose button (`free`)
+# is then looked at.
+screensQcLeft <- function(driver, button, state, away, name, free, back = function() NULL) {
     ack <- "window.MultiScholaRPerf107AckState"
     seen <- driver$get_js(sprintf("(%s || {received: 0}).received", ack))
     id <- e2e_input_id("proteomics", "qc", button)
@@ -202,8 +204,10 @@ screensQcLeft <- function(driver, button, state, away, name) {
     away()
     screensShoot(driver, paste0(name, "-away"))
     e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L)
-    driver$wait_for_js(sprintf("%s.received > %d && %s.sent === true && !document.getElementById('%s').disabled",
-        ack, as.integer(seen), ack, id), timeout = 10000L)
+    driver$wait_for_js(sprintf("%s.received > %d && %s.sent === true", ack, as.integer(seen), ack), timeout = 10000L)
+    back()
+    driver$wait_for_js(sprintf("!document.getElementById('%s').disabled", e2e_input_id("proteomics", "qc", free)),
+        timeout = 10000L)
     log <- utils::capture.output(print(driver$get_logs()))
     expect_false(any(grepl("did not confirm", log, fixed = TRUE)), info = name)
     screensNote(name, "confirmed although left at once")
@@ -331,19 +335,21 @@ test_that("DIA with the background worker: running and refused", {
         screensQcStart(driver, "ux-layout-qc-worker", read_e2e_manifest()[["prot_dia"]])
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcLeft(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered",
-            function() screensQcTab(driver, "peptide_qc", "Protein Evidence"), "worker-01-qvalue")
+            function() screensQcTab(driver, "peptide_qc", "Protein Evidence"), "worker-01-qvalue",
+            "peptide_qc-protein_peptide_filter-apply_protein_peptide_filter")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
         screensQcRefused(driver, "worker-02-rollup-refused")
         screensQcTab(driver, "peptide_qc", "Precursor Rollup")
         screensQcLeft(driver, "peptide_qc-rollup-apply_rollup", "precursor_rollup",
             function() e2e_switch_workflow_tab(driver, "proteomics", "design_matrix", timeout = 120000L),
-            "worker-03-rollup")
-        e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
+            "worker-03-rollup", "peptide_qc-rollup-apply_rollup",
+            back = function() e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L))
         screensQcTab(driver, "peptide_qc", "Imputation")
         screensQcRunning(driver, "peptide_qc-imputation-apply_imputation", "imputed", "worker-04-running")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
         screensQcLeft(driver, "protein_qc-rollup-apply_iq_rollup", "protein_s4_created",
-            function() screensQcTab(driver, "protein_qc", "Accession Cleanup"), "worker-05-protein")
+            function() screensQcTab(driver, "protein_qc", "Accession Cleanup"), "worker-05-protein",
+            "protein_qc-cleanup-apply_accession_cleanup")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
         screensQcPage(driver, "protein_qc-rollup-apply_iq_rollup", "worker-06-protein-done")
     }, open = screensWorkerDriver)
