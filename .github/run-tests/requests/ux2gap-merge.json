@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2: what follows a Run press and a RUV design choice in the lipidomics tab; synthetic data",
+  "label": "ux2gap-merge",
+  "package_commit": "8278eb0d0e354e8772efc31281685ca1552a5bf8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-gapprobe-01.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
