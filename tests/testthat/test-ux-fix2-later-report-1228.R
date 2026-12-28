@@ -209,6 +209,10 @@ test_that("RNA: a run's comparisons are the design's; a changed list is reported
             owner$job <- NULL
             list(status = status)
         }, .package = "MultiScholaR")
+    # the design table as the app holds it: the expression, the name and the "name=expression" entry
+    entries <- fixture$workflow$contrasts_tbl
+    fixture$workflow$contrasts_tbl <- data.frame(contrasts = sub("^[^=]*=", "", entries$contrasts),
+        friendly_names = unname(entries$friendly_names), full_format = entries$contrasts, stringsAsFactors = FALSE)
     suppressWarnings(suppressMessages({
         runTrxReferenceExpressionFilter(owner, list())
         commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete")
