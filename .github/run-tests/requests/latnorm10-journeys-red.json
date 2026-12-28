@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX later-norm lane: latnorm10-journeys-red",
+ "label": "latnorm10-journeys-red",
+ "package_commit": "8d0ebdcebcf82fa9e4da783da07ebf50814e8ce9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-norm-design-choices.R",
+  "test-e2e-ux-fix2-correlation-before-norm.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
