@@ -92,7 +92,10 @@ uxt_journey <- function(family, tag) {
         stopifnot(all(file.copy(c(archive, file.path(dirname(archive), "filtered_session_latest.json")),
           second$source_dir)))
         guiEntryInstallUniprotCache(second)
-        family$load(driver, archive)
+        # "applied" was exported after the filter was applied again and before a new run: that file holds no results of
+        # its own table, so its load must ask for the run; "skipped" was exported with them.
+        if (identical(case, "applied")) family$load(driver, archive, "Next: press 'Run differential abundance'[.]") else
+          family$load(driver, archive)
         seen[[case]] <<- shown(driver)
         cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
         record(driver, second, case)
