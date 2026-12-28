@@ -1,0 +1,34 @@
+{
+  "requested_by": "later-import: after-import option reset journeys on head",
+  "label": "uxli-newdata-head",
+  "package_commit": "9a4b6450ebd5038712de9612635327d73b41564b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-newdata-limpa.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R",
+    "test-e2e-ux-fix2-session-newdata-tmt.R",
+    "test-e2e-ux-fix2-session-newdata-tmt-batch.R",
+    "test-e2e-ux-fix2-failed-import-options.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
