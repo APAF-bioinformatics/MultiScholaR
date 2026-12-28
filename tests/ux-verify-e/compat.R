@@ -141,10 +141,10 @@ run_case <- function() {
   file.copy(all_of(kept), backup, recursive = TRUE, copy.date = TRUE)
   archive <- if (route == "ckpt") { found <- list.files(backup, "msdia[.]tar$", recursive = TRUE, full.names = TRUE, all.files = TRUE); note("checkpoints", basename(found)); found[[1L]] }
   for (side in c("base", "new")) {
-    unlink(all_of(kept), recursive = TRUE); if (route != "ckpt") file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
+    unlink(all_of(kept), recursive = TRUE); file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
     app_tree <<- old_tree(compat_versions[[side]]); x <- context("aud_compat"); x$project_root <- kept; L <- function(...) paste0(side, "-", ...)
     if (route == "ckpt") {
-      step(L("open"), { start(x); stages$setup(x); js(x, "(function(){document.querySelectorAll('[id$=peptide_checkpoint_panel] details').forEach(function(e){e.open=true;});return true;})()"); go(x, import_tab)
+      step(L("open"), { start(x); reopen_project(x); js(x, "(function(){document.querySelectorAll('[id$=peptide_checkpoint_panel] details').forEach(function(e){e.open=true;});return true;})()"); go(x, import_tab)
         h$e2e_upload_file(x$driver, "proteomics_workflow-peptide_checkpoint_upload", archive); settle(x, 60); press(x, "proteomics_workflow-open_peptide_checkpoint", L("open checkpoint"), 600); compat_answer(x, L("open checkpoint")); note(L("checkpoint said"), text_of(x, "proteomics_workflow-peptide_checkpoint_status")) })
       compat_snap(x, L("loaded")); step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); step(L("export"), export(x, L("again"))); compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
     } else {
