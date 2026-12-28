@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-follow-failfirst, synthetic data",
+ "label": "later-sessions-follow-failfirst",
+ "package_commit": "4b41bf8bc8db4c0c1d9f4db5e596ba906317d69d",
+ "base_commit": "6f7998fde90b2cbe71126a122ee4d064d483d46a",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-design-import.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
