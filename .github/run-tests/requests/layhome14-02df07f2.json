@@ -1,0 +1,43 @@
+{
+ "requested_by": "layout Home lane: the files that failed in layhome12 and the Home files on the final head, with screens; synthetic data",
+ "label": "layhome14-02df07f2",
+ "package_commit": "02df07f2cd79c5ccaaf7df7fc7887497eceaa993",
+ "base_commit": "14fa8c09c55d87822523f975d14a8f8583128c00",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-home.R",
+  "test-ux-fix2-shell.R",
+  "test-ux-fix2-shell-browser.R",
+  "test-kit373-setup-busy.R",
+  "test-kit374-path-warning.R",
+  "test-kit381-chooser-newdir.R",
+  "test-ux-layout-home-second-prot.R",
+  "test-ux-fix2-shell-colours.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
