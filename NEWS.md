@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. PCA figures of a table with fewer than 200 features use all of them (before: the most variable 10 %); the caption says how many were used. Figures and stored PCA results of such tables differ from earlier versions.
 * DRAFT WORDING FOR THE OWNER. Where the RUV step applied no factor, the combined figure says "No RUV applied" instead of "RUV-Corrected", and the RNA display table is written as normalised_log_values.tsv ("TMM logCPM, no RUV applied"); Copy still finds the earlier name.
 * Copy to Publication Directory no longer takes an enrichment table that a later run, not held by the loaded session, wrote under the same name; the table is named as not copied and the report lists no term.
 * DRAFT WORDING FOR THE OWNER. Proteomics report: the enrichment method, correction and cutoffs come from the analysis record; a method that is not recorded is no longer described as clusterProfiler with Benjamini-Hochberg. After a session load that left the enrichment files out of the project, Copy and the report say so and the Enrichment step is not marked done.
