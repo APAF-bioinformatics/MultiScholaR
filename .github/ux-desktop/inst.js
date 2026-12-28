@@ -1553,6 +1553,66 @@ S.z = async () => {
   check('lifecycle-test.js --fault-cases', r.status === 0, { status: r.status, bad: out.split('\n').filter((l) => /FAIL|not ok|NOT VERIFIED/.test(l)).slice(0, 12), cases: out.split('\n').filter((l) => /case [46]/.test(l)).slice(0, 12) });
 };
 
+// The shell's record of the running steps, written to the log each time it changes, in every scenario.
+const stepsNow = () => { const f = events('r-started').map((e) => e.runFolder).pop(); try { return f ? fs.readFileSync(path.join(f, 'running-steps.json'), 'utf8').trim() : 'no run folder'; } catch (e) { return 'no file'; } };
+let stepsLast = '';
+setInterval(() => { try { const now = stepsNow(); if (now !== stepsLast) { stepsLast = now; log('RUNNING STEPS', now); } } catch (e) { /* no log folder yet */ } }, 2000).unref();
+const freeze = (ms) => page.eval(`setTimeout(()=>{const e=Date.now()+${ms};while(Date.now()<e);},200)&&1`);
+const lateBoxes = (n) => boxesNow(n).filter((b) => /not answering/.test(b));
+
+// p-<route>-step: the running-steps record and the hang watch with real steps. p-<route>-gone: an engine that never answers again.
+S.p = async () => (VARIANT === 'gone' ? engineGone() : realStep());
+async function realStep() {
+  project(`p-${KEY}`); await upTo('norm'); await goTab('da');
+  const others = () => L.rProcs().filter((p) => !/entry\.R/.test(p.cmd));
+  for (const how of ['held for 100 s, then finished', 'ended by force']) {
+    const known = new Set(others().map((p) => p.pid)); const t0 = Date.now(); const n = events('box').length;
+    const sec = () => Math.round((Date.now() - t0) / 1000); const rec = [[0, stepsNow()]];
+    log('STEP', how, 'R processes before', L.rProcs().map((p) => `${p.pid} ${p.cmd.slice(-90)}`));
+    await clickOnly(T(`${short}-da-run`));
+    const got = await waitUntil(() => { const v = stepsNow(); if (v !== rec[rec.length - 1][1]) rec.push([sec(), v]); return /"running":[1-9]/.test(v) && others().some((p) => !known.has(p.pid)); }, 60000);
+    await sleep(1000); const work = others().filter((p) => !known.has(p.pid));
+    log('STEP', how, 'worker', work.map((p) => `${p.pid} ${p.cmd.slice(-140)}`), 'record', stepsNow());
+    check(`a real step, ${how}: the record says a step runs while it does`, !!got, { record: rec, workers: work.length });
+    if (/held/.test(how)) {
+      // the small data finish in seconds: the worker is held so that the step lasts longer than the watch waits
+      work.forEach((p) => L.suspend(p.pid)); await freeze(60000);
+      for (let i = 0; i < 20; i++) { await sleep(5000); rec.push([sec(), stepsNow()]); }
+      shot('p-step-after-the-freeze');
+      check('page frozen for 60 s during a real step: no box', lateBoxes(n).length === 0, lateBoxes(n)); if (lateBoxes(n).length) await answer('p-step', 0);
+      work.forEach((p) => L.resume(p.pid)); await settle(600000, 5000); rec.push([sec(), stepsNow()]);
+      await sleep(60000); rec.push([sec(), stepsNow()]); shot('p-step-done');
+      check('a real step, held for 100 s, then finished: 60 s after its end the record says 0', /"running":0/.test(stepsNow()), rec);
+    } else {
+      work.forEach((p) => L.kill(p.pid)); for (let i = 0; i < 12; i++) { await sleep(5000); rec.push([sec(), stepsNow()]); }
+      shot('p-step-ended'); log('on screen after the worker was ended', await screenNow());
+      check('a real step, ended by force: 60 s later the record says 0', /"running":0/.test(stepsNow()), rec);
+      const m = events('box').length; await freeze(75000); await waitUntil(() => lateBoxes(m).length > 0, 90000); await sleep(1500); shot('p-hang');
+      check('then the page frozen for 75 s with nothing running: the box comes', lateBoxes(m).length === 1, boxesNow(m)); if (lateBoxes(m).length) await answer('p-hang', 0);
+      await sleep(15000);
+    }
+  }
+  rErrors('real steps');
+}
+async function engineGone() {
+  project(`p-${KEY}`); await start(); await step('setup', setup);
+  const n = events('box').length; const t0 = Date.now(); const sec = () => Math.round((Date.now() - t0) / 1000);
+  const engine = L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => p.pid); log('engine held, not let go', engine); engine.forEach(L.suspend);
+  const seen = [];
+  for (const min of [1, 3, 6]) { while (sec() < min * 60) { await sleep(5000); const b = boxesNow(n); if (b.length > seen.length) { seen.push([sec(), b[b.length - 1]]); log('BOX', String(sec()), b[b.length - 1]); } } shot(`p-gone-${min}-min`); }
+  check('engine held for 6 minutes, page left alone: boxes', null, { boxes: seen, screen: await page.eval('document.body.innerText.slice(0,300)', 8000).catch((e) => e.message) });
+  await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('a.btn,button')).filter(x=>x.offsetParent&&x.innerText.trim()&&!x.disabled)[0];const t=b&&b.innerText.trim();if(b)b.click();return t})()`, 8000).then((t) => log('pressed', String(t))).catch((e) => log('pressed', e.message));
+  await sleep(4000); shot('p-gone-pressed'); await sleep(56000); shot('p-gone-pressed-60-s'); log('boxes after the press', boxesNow(n));
+  const q = events('close-question').length; const t1 = Date.now(); const gone = () => Math.round((Date.now() - t1) / 1000);
+  L.closeWindow(); await waitUntil(() => events('close-question').length > q || !L.procs().length, 60000);
+  const asked = events('close-question').slice(q).map((e) => `${e.message} ${JSON.stringify(e.buttons || '')}`); const when = gone(); await sleep(1500); shot('p-gone-close');
+  if (L.procs().length && (asked.length || boxWindow())) await answer('p-gone-close', asked.length ? 1 : 0);
+  await waitUntil(() => !L.procs().length, 180000);
+  const left = L.shortProcs(); shot('p-gone-end');
+  check('the window closed while the engine is held: the application ends, no process is left', left.length === 0, { asked, askedAfterSeconds: when, endedAfterSeconds: left.length ? null : gone(), left });
+  L.saveAppLogs('gone'); if (left.length) { engine.forEach(L.resume); L.killAll(); await sleep(2000); }
+}
+
 // Windows: a dump of every program that crashes, kept on the runner; only the text the debugger makes of it is saved with the logs.
 const DUMPS = path.join(process.env.RUNNER_TEMP || L.WORK, 'crash-dumps');
 function dumpsOn() {
