@@ -191,3 +191,15 @@ test_that("older status words and the RUVIII result are said in words", {
         "estimated from 18 control genes. Replicates used: groups of the design. Your differential expression results are unchanged."))
     expect_identical(omicSummaryStep(omicSummaryParts(TRUE, TRUE, FALSE, TRUE, FALSE, FALSE)), "copy")
 })
+
+test_that("the results-folder button is under part 3 in the installed app only", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        page <- function() as.character(mod_omic_summary_ui("s", omicGuiConfig(omic)$summary))
+        withr::with_envvar(c(MSR_BUNDLE = ""), expect_false(grepl("Open results folder", page(), fixed = TRUE)))
+        withr::with_envvar(c(MSR_BUNDLE = "/installed/app"), {
+            html <- page()
+            expect_match(html, "Open results folder", fixed = TRUE)
+            expect_lt(regexpr("3. Make the report", html, fixed = TRUE), regexpr("Open results folder", html, fixed = TRUE))
+        })
+    }
+})
