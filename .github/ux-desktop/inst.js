@@ -1877,11 +1877,11 @@ S.hm = async () => {
       where = 'analysis'; await runDa(`t${k}`, false); sessions += 1;
       for (let j = 1; j <= 2; j++) {
         where = `volcano ${j}`; dialog = await saveAll(0, true);
-        where = `heat map ${j}`; await innerTab('/heat ?map/i');
+        where = `heat map ${j}`; let drawn = true; if (trial) await innerTab('/heat ?map/i'); else drawn = await heatMapBeside(dialog, j, 240000);
         if (trial && k === 3) { log('FORCED CRASH by the driver in', String(engineSeen.pid), L.ps('crash', String(engineSeen.pid)).trim()); }
         await sleep(12000); if (dead().length) return;
         if (dialog) { L.ps('front', String(dialog.id)); await sleep(500); key('esc'); await sleep(1500); }
-        await settle(60000, 2000); passes += 1;
+        await settle(60000, 2000); if (drawn) passes += 1;
       }
     })().catch((e) => log('session', String(k), where, e.message));
     await Promise.race([work, waitUntil(() => dead().length > 0, 15 * 60000)]);
@@ -1894,6 +1894,7 @@ S.hm = async () => {
     fs.rmSync(L.logsDir(), { recursive: true, force: true });
   }
   if (trial) { check('hm trial: two sessions to the end, then the forced crash, and its dump was read', sessions >= 2 && crashed.length === 1 && crashed[0].try === 3 && read > 0, { sessions, opened, passes, dumpRead: read, crashed }); return; }
+  check('hm: every session drew the heat map twice with the Save window open', crashed.length ? null : passes === 2 * sessions && sessions > 0, { passes, sessions });
   check('hm: crashes out of sessions', crashed.length === 0, { crashes: crashed.length, sessions, opened, passes, dumpRead: read > 0, crashed });
 };
 // ks-<route>-<s|p><n>: the crash after a forced stop (twice in four on 28 December, RNA): the whole application is ended 4 s after Run
@@ -1986,6 +1987,23 @@ S.fd = async () => {
   await startAgain('fd-second'); check('second start: the project opens', await page.eval(`!!document.querySelector('[id^="${W}"]')`), await screenNow());
   await closeApp('fd-second-close');
 };
+// The heat map drawn while the volcano's Save window w is open, read from the page itself: a picture is there, it is not the one from
+// before (the second time an option is changed, so that it must be drawn again), and w is still among the windows at that moment.
+const heatState = () => page.eval(`(()=>{const o=document.getElementById(${JSON.stringify(id('da', 'heatmap_plot'))});const i=o&&o.querySelector('img');if(!i)return {there:!!o,drawn:false};let h=0;const u=i.src;for(let k=0;k<u.length;k+=7)h=(h*31+u.charCodeAt(k))|0;
+  return {there:true,shown:!!i.offsetParent,drawn:i.complete&&i.naturalWidth>100,busy:o.classList.contains('recalculating'),size:[i.naturalWidth,i.naturalHeight],picture:u.length+':'+h,error:o.classList.contains('shiny-output-error')?o.innerText.slice(0,200):null}})()`);
+async function heatMapBeside(w, j, ms) {
+  const open = () => !!(w && L.windows().some((x) => x.id === w.id)); const before = await heatState(); const openBefore = open(); const t0 = Date.now(); let now = null; let still = false;
+  const tab = await innerTab('/heat ?map/i'); await sleep(2000);
+  if (j > 1) await page.eval(`(()=>{const e=document.getElementById(${JSON.stringify(id('da', 'heatmap_show_labels'))});e.click();return e.checked})()`);
+  while (Date.now() - t0 < ms && !events('r-exited-unexpectedly').length) {
+    await sleep(3000); now = await heatState();
+    if (now.drawn && now.shown && !now.busy && !now.error && now.picture !== before.picture) { still = open(); break; }
+  }
+  await page.eval(`(()=>{const e=document.getElementById(${JSON.stringify(id('da', 'heatmap_plot'))});if(e)e.scrollIntoView({block:'center'})})()`); await sleep(800); shot(`heat-map-${j}-save-window-open`);
+  const ok = openBefore && still && !!now && now.picture !== before.picture;
+  check(`heat map ${j}: drawn while the Save window was open`, ok, { tab, window: w && w.title, openBefore, openWhenDrawn: still, seconds: Math.round((Date.now() - t0) / 1000), before: before.picture || null, now });
+  return ok;
+}
 // ph-<route>: Windows' page heap on for every Rscript.exe: a read or write past the end of a memory block ends the program at once
 // instead of now and then. A build whose engine writes to a pipe must crash (R 4.6.1, isatty); a repaired one must finish.
 S.ph = async () => {
@@ -1994,19 +2012,23 @@ S.ph = async () => {
   const off = () => { L.sh('reg', ['delete', k, '/v', 'GlobalFlag', '/f'], { quiet: true }); L.sh('reg', ['delete', k, '/v', 'PageHeapFlags', '/f'], { quiet: true }); };
   L.sh('reg', ['add', k, '/v', 'GlobalFlag', '/t', 'REG_DWORD', '/d', '0x02000000', '/f']); L.sh('reg', ['add', k, '/v', 'PageHeapFlags', '/t', 'REG_DWORD', '/d', '3', '/f']);
   process.on('exit', off); log('page heap', L.sh('reg', ['query', k]).replace(/\s+/g, ' '));
-  const dead = () => events('r-exited-unexpectedly'); let where = 'start'; let on = null; const t0 = Date.now(); const watched = channelWatch();
+  const dead = () => events('r-exited-unexpectedly'); let where = 'start'; let on = null; let heat = 0; let onAtEnd = null; const t0 = Date.now(); const watched = channelWatch();
   project(`ph-${KEY}`); if (isProt()) F.uniprotCache = () => {}; else cacheFor(); // proteins: the application looks them up itself, a background task without a key
   const work = (async () => {
     await start(); letDump();
     for (const [n, f] of [['setup', setup], ['import', importData], ['design', design], ['qc', qc], ['norm', normalise]]) { where = n; await step(n, f); if (n === 'setup') on = L.ps('verifier', String(engineSeen.pid)); }
     where = 'export'; await exportSession('ph'); where = 'analysis'; await runDa('first', false);
-    for (let j = 1; j <= 2; j++) { where = `volcano ${j}`; const w = await saveAll(0, true); where = `heat map ${j}`; await innerTab('/heat ?map/i'); await sleep(12000); if (w && w.id) { L.ps('front', String(w.id)); await sleep(500); key('esc'); await sleep(1500); } await settle(120000, 3000); }
+    for (let j = 1; j <= 2; j++) { where = `volcano ${j}`; const w = await saveAll(0, true); where = `heat map ${j}`; if (omic !== 'transcriptomics') heat += (await heatMapBeside(w, j, 600000)) ? 1 : 0; else await sleep(12000); if (w && w.id) { L.ps('front', String(w.id)); await sleep(500); key('esc'); await sleep(1500); } await settle(120000, 3000); }
     where = 'summary'; await toSummary('ph'); for (const [b, ms] of [['save', 600000], ['copy', 900000], ['generate', 1200000]]) { where = b; okPress(`page heap: ${b}`, await sp('ph', b, ms)); }
-    where = 'finished';
+    onAtEnd = L.ps('verifier', String(engineSeen.pid)); where = 'finished';
   })().catch((e) => log('page heap journey', where, e.message));
   await Promise.race([work, waitUntil(() => dead().length > 0, 80 * 60000)]);
   await sleep(6000); const read = crashRecords('ph'); const chan = await watched(); fs.writeFileSync(path.join(L.OUT, 'channels.txt'), chan.join('\n'));
   check('page heap was active in the engine (verifier.dll loaded)', /True/.test(String(on)) || (dead().length ? null : false), on);
+  const starts = events('r-started'); const alive = starts.length ? Math.round((Date.now() - Date.parse(starts[0].time)) / 1000) : 0;
+  check('page heap: one and the same engine from start to end, page heap still active there', starts.length === 1 && !dead().length && /True/.test(String(onAtEnd)), { starts: starts.length, engine: engineSeen, secondsAlive: alive, atStart: String(on).trim(), atEnd: String(onAtEnd).trim() });
+  if (omic !== 'transcriptomics') check('page heap: heat map drawn twice, each time with the Save window open', heat === 2, heat);
+  if (where !== 'finished') check('page heap: how it stopped', null, { where, kind: !dead().length ? 'no end of the engine: time or a step' : dead()[0].code === 3221225477 ? 'access violation' : `other end, code ${dead()[0].code}`, memory: rlogLines().filter((l) => /cannot allocate|out of memory|bad_alloc/i.test(l)).slice(-5) });
   check('page heap: the journey ends without a crash of the engine', !dead().length && where === 'finished', { where, minutes: Math.round((Date.now() - t0) / 60000), crashed: dead().map((e) => ({ code: e.code, msSinceStart: e.msSinceStart })), dumpsRead: read, tables: daTables('ph').length });
   check('page heap: no other R program crashed (dumps read)', read === dead().length, { dumpsRead: read, engineCrashes: dead().length });
   check('page heap: R programs and their channels', null, { programs: chan.length, kinds: [...new Set(chan.map((l) => l.replace(/^\d+ /, '').replace(/[0-9a-f]{8,}/g, '#').slice(0, 170)))].slice(0, 12) });
