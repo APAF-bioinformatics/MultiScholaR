@@ -1,0 +1,34 @@
+{
+  "requested_by": "P-10 RNA: screenshots and app journey; synthetic data",
+  "label": "p10-rna-screens-b8fb7da3",
+  "package_commit": "b8fb7da3664b6c208de84d590e54dc8ae57292c9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout3-rna-screens-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
