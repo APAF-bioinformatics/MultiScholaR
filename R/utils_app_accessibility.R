@@ -263,6 +263,14 @@ appAccessibilityScript <- function() {
       if (!panel) return;
       var header = document.querySelector('.main-header');
       var top = Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 4;
+      // zoomed in or in a narrow window the panel reaches under the step list: it starts below that list
+      var left = panel.getBoundingClientRect().left;
+      document.querySelectorAll('.omic-step-word').forEach(function(word) {
+        var list = word.closest('.nav');
+        if (!list || !list.getClientRects().length) return;
+        var at = list.getBoundingClientRect();
+        if (at.right > left && at.bottom > top && at.top < window.innerHeight / 2) top = at.bottom + 4;
+      });
       var height = window.innerHeight, bottom = 0, room = height - top;
       var bar = Array.from(document.querySelectorAll('.omic-bar')).filter(function(x) { return x.getClientRects().length > 0; })[0];
       if (bar) {

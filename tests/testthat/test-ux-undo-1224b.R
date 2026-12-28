@@ -135,7 +135,7 @@ test_that("G3-19: DIA with limpa keeps the next step on the page", {
 })
 
 test_that("after an Undo or a redone Quality Control the refusals say what happened", {
-    source <- list(class = "LipidomicsAssayData", no_data = "No lipidomics data loaded. Please load a filtered session first.")
+    source <- list(class = "LipidomicsAssayData", no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.")
     held <- function(history) list(state_manager = list(getHistory = function() history))
     expect_match(omicDaNoSourceText(held(c("initial", "lipid_raw_data_s4", "lipid_qc_complete")), source),
         "press 'Run Normalisation Pipeline'", fixed = TRUE)

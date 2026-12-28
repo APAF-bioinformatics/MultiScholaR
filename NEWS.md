@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running". After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
+* At high zoom or in a narrow window, messages no longer cover the list of steps. The empty "More" part on Quality control is gone, and the lipid and metabolite pages say to import data first.
 * DRAFT WORDING FOR THE OWNER. A report made before the app was restarted or a session loaded is no longer shown as done; the page says it is from an earlier session.
 * Dark theme: the Copy, CSV and Excel buttons and page numbers of tables can be read again, and a wide table can be scrolled with the keyboard.
 * DRAFT WORDING FOR THE OWNER. Interactive volcano: the 'Save Data' and 'Save Plot' menus are no longer cut off at the edge of the plot in a small window.
