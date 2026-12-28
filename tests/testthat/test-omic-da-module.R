@@ -1141,7 +1141,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
-        notes = "[error 5 -] No lipidomics data loaded. Please load a filtered session first.",
+        notes = "[error 5 -] No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -2040,7 +2040,7 @@ omicDaW1Frozen[["metab_refusals"]] <- list(
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
-        notes = "[error 5 -] No metabolomics data loaded. Please load a filtered session first.",
+        notes = "[error 5 -] No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4940,9 +4940,9 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     expect_identical(trx[1:2], c(running, "remove da_running"))
     expect_match(trx[[3]], "^\\[error 10 -\\] Analysis error: the comparison Missing_vs_RPMI needs 'groupMissing'")
     expect_identical(omicDaW1Notes("lipid_refusals", "run_no_data"),
-        "[error 5 -] No lipidomics data loaded. Please load a filtered session first.")
+        "[error 5 -] No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.")
     expect_identical(omicDaW1Notes("metab_refusals", "run_no_data"),
-        "[error 5 -] No metabolomics data loaded. Please load a filtered session first.")
+        "[error 5 -] No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.")
     expect_identical(omicDaW1Notes("trx_refusals", "run_no_data"),
         "[error 5 -] Run the normalisation first: the differential analysis runs on the normalised data.")
     no_contrasts <- "[error 5 -] No contrasts defined. Please define contrasts in the design tab."
@@ -5163,7 +5163,7 @@ test_that("(W3, F106-05) lipid: Run DA on an owner whose head is its initial sta
         ctx$set(run_da_analysis = 1L)
     }))$captures$run_no_data
     expect_identical(run$errors, character())
-    expect_identical(run$notes, "[error 5 -] No lipidomics data loaded. Please load a filtered session first.")
+    expect_identical(run$notes, "[error 5 -] No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.")
     expect_identical(run$tab_status[["differential_analysis"]], "pending")
 })
 
@@ -5214,7 +5214,7 @@ test_that("(W4, F106-05) metab: Run DA on an owner whose head is its initial sta
         ctx$set(run_da_analysis = 1L)
     }))$captures$run_no_data
     expect_identical(run$errors, character())
-    expect_identical(run$notes, "[error 5 -] No metabolomics data loaded. Please load a filtered session first.")
+    expect_identical(run$notes, "[error 5 -] No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.")
     expect_identical(run$tab_status[["differential_analysis"]], "pending")
 })
 

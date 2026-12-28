@@ -111,14 +111,15 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     on_dia <- imported && identical(route, "DIA")
     if (imported && !is.null(route) && !on_dia) {
       shinyjs::hide("peptide_checkpoint_panel")
-      shinyjs::hide("peptide_checkpoint_save_panel")
     } else {
       shinyjs::show("peptide_checkpoint_panel")
-      shinyjs::show("peptide_checkpoint_save_panel")
     }
+    # "More" on Quality control holds nothing until there is something to save: it is hidden until then
     if (on_dia && identical(status$design_matrix, "complete")) {
+      shinyjs::show("peptide_checkpoint_save_panel")
       shinyjs::show("save_peptide_checkpoint")
     } else {
+      shinyjs::hide("peptide_checkpoint_save_panel")
       shinyjs::hide("save_peptide_checkpoint")
     }
   })
