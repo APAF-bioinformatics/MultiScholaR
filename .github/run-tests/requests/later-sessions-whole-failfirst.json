@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-whole-failfirst, synthetic data",
+ "label": "later-sessions-whole-failfirst",
+ "package_commit": "b5c503abd5b6b7dc65b5233b23806d659c2b8eee",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-previous.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
