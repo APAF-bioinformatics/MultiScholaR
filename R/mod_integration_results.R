@@ -21,6 +21,11 @@
 # (`integrationSaveResults`). It opens once a model is trained (the shell's status chain) and follows the latest model:
 # a new model, or a new import, shows that model's results or none. Enrichment on the weights is KIT-141.
 
+#' The number boxes of the results' settings (each must be above 0); TRUE where a whole number is needed.
+#' @noRd
+integrationResultsNumberBoxes <- c(top_features = TRUE, figure_width = FALSE, figure_height = FALSE, figure_dpi = TRUE,
+    umap_n_neighbors = TRUE, tsne_perplexity = FALSE, map_seed = TRUE)
+
 #' The Results tab's UI.
 #' @param id Module id.
 #' @noRd
@@ -30,8 +35,11 @@ mod_integration_results_ui <- function(id) {
     layout <- integrationLayoutTexts()
     spec <- integrationResultsParameterSpec()
     # Every setting keeps its id and stands beside the figure or table it changes.
-    settings <- function(names) integrationModelSettingsUi(ns, spec[names], texts, exclude = character(),
-        testid = "integration-results-param-", note = NULL)
+    settings <- function(names) lapply(names, function(name) shiny::tagList(
+        integrationModelSettingsUi(ns, spec[name], texts, exclude = character(), testid = "integration-results-param-",
+            note = NULL),
+        # A number that cannot be used is refused at its box.
+        if (name %in% base::names(integrationResultsNumberBoxes)) shiny::uiOutput(ns(paste0("problem_", name)), role = "alert")))
     details <- function(key, ...) shiny::tags$details(shiny::tags$summary(layout[[key]]), ...)
     sections <- c("limits", "variance", "groups", "top", "concordance", "support", "correlation", "files")
     titles <- c(texts[["limits_heading"]], texts[["variance_heading"]], texts[["association_heading"]],
@@ -157,8 +165,31 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         saved <- shiny::reactiveValues(display = NULL, error = NULL)
         spec <- integrationResultsParameterSpec()
         # KIT-152: the settings as the inputs give them (an input not yet drawn: the caller's value, else the default).
-        settings <- shiny::reactive(lapply(stats::setNames(names(spec), names(spec)),
-            function(name) input[[paste0("param_", name)]] %||% parameters[[name, exact = TRUE]]))
+        # A number box holding a value that cannot be used keeps the last one that could; a sentence at the box says so.
+        usable_numbers <- new.env(parent = emptyenv())
+        number_problem <- function(name) {
+            value <- input[[paste0("param_", name)]]
+            if (is.null(value)) return(NULL)
+            whole <- integrationResultsNumberBoxes[[name]]
+            omicNumberProblem(value, above = 0, whole = whole, at_most = if (whole) .Machine$integer.max)
+        }
+        setting <- function(name) {
+            value <- input[[paste0("param_", name)]]
+            if (name %in% names(integrationResultsNumberBoxes) && !is.null(value)) {
+                if (is.null(number_problem(name))) usable_numbers[[name]] <- value else value <- usable_numbers[[name]]
+            }
+            value %||% parameters[[name, exact = TRUE]]
+        }
+        settings <- shiny::reactive(lapply(stats::setNames(names(spec), names(spec)), setting))
+        lapply(names(integrationResultsNumberBoxes), function(name) {
+            output[[paste0("problem_", name)]] <- shiny::renderUI({
+                problem <- number_problem(name)
+                if (is.null(problem)) return(NULL)
+                used <- shiny::isolate(setting(name)) %||% spec[[name]]$default
+                shiny::div(class = "alert alert-warning",
+                    problem, " ", sprintf(layout[["results_number_kept"]], omicNumberWords(used)))
+            })
+        })
         results <- shiny::reactive({
             model <- workflow_data$integration_model
             manager <- workflow_data$state_manager

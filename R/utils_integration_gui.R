@@ -2696,6 +2696,7 @@ integrationLayoutTexts <- function() {
         results_col_support = "Support check",
         results_links = "On this page:",
         link_limits = "Limitations",
+        results_number_kept = "The results still use %s.",
         link_variance = "Variance",
         link_groups = "Groups",
         link_top = "Top features",
