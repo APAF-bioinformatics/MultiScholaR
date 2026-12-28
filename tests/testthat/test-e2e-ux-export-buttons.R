@@ -260,6 +260,13 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = 120000L)
     export <- e2e_input_id("lipidomics", "norm", "export_session")
     e2e_click_input_id(driver, export, timeout = 120000L)
+    Sys.sleep(5)
+    cat("UXF lipid after the early press | notices:", paste(.uxf_notes(driver), collapse = " | "), "| button and after:",
+      paste(driver$get_js(sprintf(paste("(function(){var b=document.getElementById(%s); if (!b) return 'no button';",
+        "return b.outerHTML.slice(0,200) + ' >> ' + (b.nextElementSibling ? b.nextElementSibling.outerHTML : 'nothing after') +",
+        "' | shown ' + !!b.offsetParent;})()"), jsonlite::toJSON(export, auto_unbox = TRUE))), collapse = ""), "\n")
+    logs <- as.data.frame(driver$get_logs())
+    cat(utils::tail(grep("EXPORT|[Ee]xport|Warning|Error", logs$message, value = TRUE), 25L), sep = "\n")
     expect_match(.uxf_line(driver, "lipidomics", "export_session"), "no normalised data", fixed = TRUE)
     e2e_run_lipid_normalization_export(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 240000L)

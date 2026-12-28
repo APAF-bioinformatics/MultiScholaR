@@ -4039,7 +4039,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             volcano_glimma = "<ui> ac40e7a01b18076b44e3049c3842e3877bcc5bba7961ff6d946c3e1a65630470",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=prot_B_vs_A, params_list$contrast=B_vs_A, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=k_clusters, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
-        notes = "[message 10 -] Saved the heat map (PNG and PDF) and its settings to <ROOT>/publication_graphs/Heatmap",
+        notes = "[message 10 -] Saved the heat map (PNG and PDF), its settings and its clusters to <ROOT>/publication_graphs/Heatmap",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
