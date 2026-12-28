@@ -67,7 +67,7 @@ trxTuningCurve <- function(summary_df, opt_res, panel_label = "B") {
         ggplot2::scale_color_brewer(palette = "Set1", name = "Selected k") +
         ggplot2::scale_x_continuous(breaks = summary_df$Percentage) +
         ggplot2::theme_bw(base_size = 11) +
-        ggplot2::labs(title = sprintf("Panel %s: Control Percentage Optimization", panel_label),
+        ggplot2::labs(title = sprintf("Panel %s: Control Percentage Optimisation", panel_label),
             subtitle = "MultiScholaR Composite Score = Separation * (1 - k_penalty)",
             x = "Negative Controls Selected from Invariant Features (%)", y = "Composite Score") +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"), legend.position = "right")
@@ -139,7 +139,7 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
     p <- lapply(panels, `[[`, "plot")
     grid <- (if (removed) (p$pca_raw | p$pca_tmm | p$pca_ruvs) / (p$rle_raw | p$rle_tmm | p$rle_ruvs) else
         (p$pca_raw | p$pca_tmm) / (p$rle_raw | p$rle_tmm)) +
-        patchwork::plot_annotation(title = "Comparison of Transcriptomics Normalization Stages",
+        patchwork::plot_annotation(title = "Comparison of Transcriptomics Normalisation Stages",
             caption = "Top Row: PCA Plots. Bottom Row: RLE Plots.") +
         patchwork::plot_layout(guides = "collect") &
         ggplot2::theme(legend.position = "bottom")
@@ -154,10 +154,10 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
 #' @noRd
 trxRuviiiGrid <- function(log_cpm_tmm, newY, design) {
     panels <- trxStagePanels(list(tmm = log_cpm_tmm, post_ruviii = t(newY)),
-        list(tmm = "After TMM", post_ruviii = "After RUVIII Normalization"), design)
+        list(tmm = "After TMM", post_ruviii = "After RUVIII Normalisation"), design)
     p <- lapply(panels, `[[`, "plot")
     grid <- (p$pca_tmm | p$pca_post_ruviii) / (p$rle_tmm | p$rle_post_ruviii) +
-        patchwork::plot_annotation(title = "Pre vs Post RUVIII Normalization Diagnostics",
+        patchwork::plot_annotation(title = "Pre vs Post RUVIII Normalisation Diagnostics",
             caption = "Left: After TMM (Pre-RUVIII). Right: After RUVIII.") +
         patchwork::plot_layout(guides = "collect") &
         ggplot2::theme(legend.position = "bottom")
@@ -270,11 +270,11 @@ trxVolcanoTitle <- function(contrast_name, fit) {
 #' @noRd
 trxSummaryText <- function(best, total_features, design_formula, contrast_entry, de_annotated, grid_summary, fdr_thresh = 0.05) {
     lines <- c(
-        "=== MultiScholaR RUV Parameter Optimization Summary ===",
+        "=== MultiScholaR RUV Parameter Optimisation Summary ===",
         paste("Timestamp:", Sys.time()),
         "",
         paste("Dataset: GSE152840 (Sepsis Transcriptomics Workshop)"),
-        paste("Total Features Analyzed:", total_features),
+        paste("Total Features Analysed:", total_features),
         paste("Optimal In silico Negative Controls:", best$percentage, "% (n =", best$n_controls, ")"),
         paste("Optimal Factor Dimensions (k):", best$best_k),
         paste("CCA Separation Score:", round(best$separation_score, 4)),

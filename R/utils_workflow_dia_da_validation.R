@@ -8,7 +8,7 @@ protDaScalarString <- function(value) {
 
 normaliseProtDaContrastsTable <- function(contrasts_tbl) {
   if (!is.data.frame(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
-    stop("DA contrasts table must be a non-empty data frame.", call. = FALSE)
+    stop("Differential abundance contrasts table must be a non-empty data frame.", call. = FALSE)
   }
 
   raw_contrasts <- if ("contrasts" %in% names(contrasts_tbl)) {
@@ -19,10 +19,10 @@ normaliseProtDaContrastsTable <- function(contrasts_tbl) {
   raw_contrasts <- as.character(raw_contrasts)
 
   if (any(is.na(raw_contrasts) | !nzchar(trimws(raw_contrasts)))) {
-    stop("DA contrasts table contains an empty contrast.", call. = FALSE)
+    stop("Differential abundance contrasts table contains an empty contrast.", call. = FALSE)
   }
   if (anyDuplicated(raw_contrasts) > 0L) {
-    stop("DA contrasts table contains duplicate contrast definitions.", call. = FALSE)
+    stop("Differential abundance contrasts table contains duplicate contrast definitions.", call. = FALSE)
   }
 
   full_format <- NULL
@@ -47,7 +47,7 @@ normaliseProtDaContrastsTable <- function(contrasts_tbl) {
   }
 
   if (anyDuplicated(full_format) > 0L || anyDuplicated(friendly_names) > 0L) {
-    stop("DA contrasts table contains duplicate contrast labels.", call. = FALSE)
+    stop("Differential abundance contrasts table contains duplicate contrast labels.", call. = FALSE)
   }
 
   contrasts_tbl$contrasts <- raw_contrasts
@@ -133,7 +133,7 @@ assertProtDaDesignTerms <- function(formula_obj, design_matrix) {
     if (all(is.na(values))) {
       rlang::abort(
         sprintf(
-          "DA formula variable '%s' has no values in the design: it is missing for every sample. Remove it from the formula or fill in the design column.",
+          "Differential abundance formula variable '%s' has no values in the design: it is missing for every sample. Remove it from the formula or fill in the design column.",
           variable
         ),
         class = "prot_da_design_term_invalid",
@@ -150,7 +150,7 @@ assertProtDaDesignTerms <- function(formula_obj, design_matrix) {
     if (levels_found < 2L) {
       rlang::abort(
         sprintf(
-          "DA formula variable '%s' has a single level in the design; a model term needs at least two. Remove it from the formula.",
+          "Differential abundance formula variable '%s' has a single level in the design; a model term needs at least two. Remove it from the formula.",
           variable
         ),
         class = "prot_da_design_term_invalid",
@@ -163,32 +163,32 @@ assertProtDaDesignTerms <- function(formula_obj, design_matrix) {
 
 validateProtDaModelAndContrasts <- function(theObject, formula_string, contrasts_tbl) {
   if (is.null(theObject) || !isS4(theObject) || !methods::is(theObject, "ProteinQuantitativeData")) {
-    stop("DA analysis requires a ProteinQuantitativeData object.", call. = FALSE)
+    stop("Differential abundance analysis requires a ProteinQuantitativeData object.", call. = FALSE)
   }
   if (!protDaScalarString(formula_string)) {
-    stop("DA formula must be a non-empty string.", call. = FALSE)
+    stop("Differential abundance formula must be a non-empty string.", call. = FALSE)
   }
 
   design_matrix <- theObject@design_matrix
   if (!is.data.frame(design_matrix) || nrow(design_matrix) == 0L) {
-    stop("DA analysis requires a non-empty design matrix.", call. = FALSE)
+    stop("Differential abundance analysis requires a non-empty design matrix.", call. = FALSE)
   }
   if (!theObject@sample_id %in% names(design_matrix)) {
-    stop(sprintf("DA design matrix is missing sample column '%s'.", theObject@sample_id), call. = FALSE)
+    stop(sprintf("Differential abundance design matrix is missing sample column '%s'.", theObject@sample_id), call. = FALSE)
   }
 
   sample_columns <- setdiff(names(theObject@protein_quant_table), theObject@protein_id_column)
   missing_samples <- setdiff(as.character(design_matrix[[theObject@sample_id]]), sample_columns)
   if (length(missing_samples) > 0L) {
     stop(
-      sprintf("DA design matrix contains samples absent from protein data: %s", paste(missing_samples, collapse = ", ")),
+      sprintf("Differential abundance design matrix contains samples absent from protein data: %s", paste(missing_samples, collapse = ", ")),
       call. = FALSE
     )
   }
 
   formula_obj <- tryCatch(
     stats::as.formula(formula_string),
-    error = function(e) stop(sprintf("Invalid DA formula: %s", e$message), call. = FALSE)
+    error = function(e) stop(sprintf("Invalid differential abundance formula: %s", e$message), call. = FALSE)
   )
   assertProtDaDesignTerms(formula_obj, design_matrix)
   assertOmicsDaDesignValues(design_matrix, formula_obj, sample_columns, theObject@sample_id)
@@ -197,33 +197,33 @@ validateProtDaModelAndContrasts <- function(theObject, formula_string, contrasts
       model_frame <- stats::model.frame(formula_obj, asOmicsDesignLabels(design_matrix), na.action = stats::na.pass)
       stats::model.matrix(formula_obj, model_frame)
     },
-    error = function(e) stop(sprintf("Invalid DA formula: %s", e$message), call. = FALSE)
+    error = function(e) stop(sprintf("Invalid differential abundance formula: %s", e$message), call. = FALSE)
   )
   if (nrow(design_model) == 0L || ncol(design_model) == 0L) {
-    stop("DA formula produced an empty design matrix.", call. = FALSE)
+    stop("Differential abundance formula produced an empty design matrix.", call. = FALSE)
   }
 
   contrasts_tbl <- normaliseProtDaContrastsTable(contrasts_tbl)
   contrast_strings <- contrasts_tbl$full_format
   contrast_expressions <- protDaContrastExpression(contrast_strings)
   if (any(!nzchar(trimws(contrast_expressions)))) {
-    stop("DA contrasts table contains an empty contrast expression.", call. = FALSE)
+    stop("Differential abundance contrasts table contains an empty contrast expression.", call. = FALSE)
   }
   if (any(grepl("(^\\s*[+*/^\\-])|([+*/^\\-]\\s*$)", contrast_expressions))) {
-    stop("DA contrasts table contains a malformed contrast expression.", call. = FALSE)
+    stop("Differential abundance contrasts table contains a malformed contrast expression.", call. = FALSE)
   }
 
   design_terms <- colnames(design_model)
   for (idx in seq_along(contrast_strings)) {
     terms <- protDaContrastTerms(contrast_strings[[idx]])
     if (length(terms) == 0L) {
-      stop("DA contrasts table contains an empty contrast expression.", call. = FALSE)
+      stop("Differential abundance contrasts table contains an empty contrast expression.", call. = FALSE)
     }
     missing_terms <- setdiff(terms, design_terms)
     if (length(missing_terms) > 0L) {
       stop(
         sprintf(
-          "DA contrast '%s' references terms absent from the model matrix: %s",
+          "Differential abundance contrast '%s' references terms absent from the model matrix: %s",
           contrasts_tbl$contrasts[[idx]],
           paste(missing_terms, collapse = ", ")
         ),

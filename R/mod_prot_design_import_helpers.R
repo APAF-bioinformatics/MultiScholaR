@@ -61,7 +61,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
   workflowData$uniprot_dat_cln <- NULL
 
   shiny::showNotification(
-    "Warning: No UniProt annotations found. Gene names in DE results will be limited.",
+    "Warning: No UniProt annotations found. Gene names in differential abundance results will be limited.",
     type = "warning",
     duration = 8
   )
@@ -1121,7 +1121,7 @@ protDesignFastaSteps <- function(manager) {
     DIA = c("Accession Cleanup", "Protein Intensity Filter", "Duplicate Removal", "Protein Replicate Filter",
       "normalisation", "correlation", "the differential analysis", "enrichment"),
     DIA_LIMPA = c("Peptide Accession Cleanup", "DPC Quantification", "Between-Sample Normalisation",
-      "Peptide Count Filter", "Run Normalization & RUV", "correlation", "RUV", "the differential analysis", "enrichment"),
+      "Peptide Count Filter", "Run Normalisation & RUV", "correlation", "RUV", "the differential analysis", "enrichment"),
     c("the four protein Quality Control steps (Accession Cleanup first)", "normalisation", "correlation",
       "the differential analysis", "enrichment"))
 }

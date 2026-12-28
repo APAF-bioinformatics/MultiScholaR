@@ -441,7 +441,7 @@ test_that("(T12) a first-pass request runs the first-pass variant with the omic'
     # (guard) the other designs: today's declared declaration, identities and values unchanged, no share
     for (case in list(list("lipid_ruv", list(ruv_design = "groups_all_features"), omicsRuvOperation(omicsDeclarationBindings()[["lipidomics"]],
         "declared")), list("trx_ruv_grid", list(ruv_design = "groups_all_features"), trxRuvGridOperation(omicsDeclarationBindings()[["transcriptomics"]],
-        "declared")), list("normalization-ruv", list(ruv_design = "groups_all_features"), diaNormalizationOperation("declared")),
+        "declared")), list("normalization-ruv", list(ruv_design = "groups_all_features"), diaNormalisationOperation("declared")),
         list("protein_ruv_covariates", list(ruv_control_rule = "all_features"), diaRuvCovariatesOperation("declared")))) {
         chosen <- choose(case[[1L]], case[[2L]])
         expect_identical(chosen$declaration$parameters, case[[3L]]$parameters, info = case[[1L]])
@@ -470,11 +470,11 @@ test_that("(T6) the replay markers: every RUV step's registry declaration lists 
     expect_true(ruvFirstPassCurrent())
     withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"), expect_false(ruvFirstPassCurrent()))
     # the first-pass variants declare the two parameters and the base declarations do not
-    expect_true(all(RUV_FIRST_PASS_PARAMETERS %in% diaNormalizationOperation("declared", first_pass = TRUE)$parameters))
+    expect_true(all(RUV_FIRST_PASS_PARAMETERS %in% diaNormalisationOperation("declared", first_pass = TRUE)$parameters))
     expect_true(all(RUV_FIRST_PASS_PARAMETERS %in% diaRuvCovariatesOperation("declared", first_pass = TRUE)$parameters))
     expect_true(all(RUV_FIRST_PASS_PARAMETERS %in% trxRuvGridOperation(omicsDeclarationBindings()[["transcriptomics"]], "declared",
         first_pass = TRUE)$parameters))
-    expect_false(any(RUV_FIRST_PASS_PARAMETERS %in% diaNormalizationOperation("declared")$parameters))
+    expect_false(any(RUV_FIRST_PASS_PARAMETERS %in% diaNormalisationOperation("declared")$parameters))
     expect_false(any(RUV_FIRST_PASS_PARAMETERS %in% diaRuvCovariatesOperation("declared")$parameters))
 })
 

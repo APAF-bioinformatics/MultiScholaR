@@ -94,7 +94,7 @@ normCoreInput <- function(scenario) {
         min_pearson_correlation_threshold = 0.5)
 }
 
-#' Run the in-process normalisation once, today's (`handleLipidNormRunNormalization`, metab's observer wrapper) or the
+#' Run the in-process normalisation once, today's (`handleLipidNormRunNormalisation`, metab's observer wrapper) or the
 #' core's (the frame's part as today's: the start line, then the core under the progress wrapper), and record what it
 #' left: history, state digests, provenance, `normData`, the log, notifications, progress and the QC files.
 #' Scenarios: skip (ITSD off, cyclicloess, RUV skip), manual (a manual ITSD selection, quantile, RUV manual k 2 / 5%),
@@ -144,18 +144,18 @@ normCoreRun <- function(omic, scenario, core) {
     withr::local_seed(20261108L)
     suppressWarnings(suppressMessages(if (!core) {
         if (identical(omic, "lipid")) {
-            # Read only by the quarantined lipid block (Q-88): handleLipidNormRunNormalization was deleted by KIT-105 W4.
-            handleLipidNormRunNormalization(input, workflow, paths, spec$omic_type, norm_data, log,
+            # Read only by the quarantined lipid block (Q-88): handleLipidNormRunNormalisation was deleted by KIT-105 W4.
+            handleLipidNormRunNormalisation(input, workflow, paths, spec$omic_type, norm_data, log,
                 getPlotAestheticsFn = function() aesthetics)
         } else {
-            # Read only by the quarantined metab block (Q-110): runMetabNormNormalizationObserverWrapper was deleted by
+            # Read only by the quarantined metab block (Q-110): runMetabNormNormalisationObserverWrapper was deleted by
             # KIT-105 W5.
-            runMetabNormNormalizationObserverWrapper(workflow, input, paths, spec$omic_type, norm_data, addLogFn = log,
+            runMetabNormNormalisationObserverWrapper(workflow, input, paths, spec$omic_type, norm_data, addLogFn = log,
                 getPlotAestheticsFn = function(colorVariable, shapeVariable) aesthetics)
         }
     } else {
-        log("Starting normalization pipeline...")
-        shiny::withProgress(message = "Running normalization pipeline...", value = 0, {
+        log("Starting normalisation pipeline...")
+        shiny::withProgress(message = "Running normalisation pipeline...", value = 0, {
             runWorkflowOmicsInProcessNormalisation(spec$binding, workflow$state_manager, list(apply_itsd = input$apply_itsd,
                 itsd_aggregation = input$itsd_aggregation, itsd_feature_ids = NULL, log_offset = input$log_offset,
                 norm_method = input$norm_method, ruv_mode = input$ruv_mode, ruv_parameters = list(ruv_mode = input$ruv_mode,
@@ -168,8 +168,8 @@ normCoreRun <- function(omic, scenario, core) {
                 advance = function(detail) shiny::incProgress(1 / 6, detail = detail), notify = shiny::showNotification,
                 finish = function() {
                     norm_data$plot_refresh_trigger <- norm_data$plot_refresh_trigger + 1
-                    log("Normalization pipeline complete!")
-                    shiny::showNotification("Normalization pipeline complete!", type = "message")
+                    log("Normalisation pipeline complete!")
+                    shiny::showNotification("Normalisation pipeline complete!", type = "message")
                 }, itsd_table = omicGuiConfig(spec$omic_type)$norm$itsd_table)
         })
     }))
@@ -410,7 +410,7 @@ test_that("the metab binding's composite_figure gives today's product through th
 })
 
 test_that("runWorkflowOmicsInProcessNormalisation is lipid's in-process sequence: states, provenance, normData, log (lipid)", {
-    testthat::skip("quarantined: Q-88 (KIT-105 W4) its \"today\" side is handleLipidNormRunNormalization, deleted with mod_lipid_norm_workflow_helpers.R; the lipid tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) (the three runs), MCI-021.1 to .3 and the lipid_canonical norm step")
+    testthat::skip("quarantined: Q-88 (KIT-105 W4) its \"today\" side is handleLipidNormRunNormalisation, deleted with mod_lipid_norm_workflow_helpers.R; the lipid tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) (the three runs), MCI-021.1 to .3 and the lipid_canonical norm step")
     runs <- list()
     for (scenario in c("skip", "manual", "automatic", "error")) {
         today <- normCoreRun("lipid", scenario, core = FALSE)
@@ -423,13 +423,13 @@ test_that("runWorkflowOmicsInProcessNormalisation is lipid's in-process sequence
     automatic <- runs[["lipid automatic"]]
     expect_identical(automatic$history, c("initial", "lipid_qc_complete", "lipid_itsd_norm", "lipid_log2", "lipid_normalized",
         "lipid_ruv_corrected"))
-    expect_identical(automatic$notes, "[message] Normalization pipeline complete!")
+    expect_identical(automatic$notes, "[message] Normalisation pipeline complete!")
     expect_false("lcms_pos_post_norm_density.png" %in% automatic$qc_files)
     expect_true("lipidomics_composite_QC_figure.png" %in% automatic$qc_files)
 })
 
 test_that("runWorkflowOmicsInProcessNormalisation is metab's in-process sequence: states, provenance, normData, log (metab)", {
-    testthat::skip("quarantined: Q-110 (KIT-105 W5) its \"today\" side is runMetabNormNormalizationObserverWrapper, deleted with mod_metab_norm_binding_helpers.R (and its pipeline shells with mod_metab_norm_pipeline_helpers.R); the metab tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) and (c) (the three runs), MCI-015.1 to .3 and the metab_lc, metab_gc and metab_combined norm steps")
+    testthat::skip("quarantined: Q-110 (KIT-105 W5) its \"today\" side is runMetabNormNormalisationObserverWrapper, deleted with mod_metab_norm_binding_helpers.R (and its pipeline shells with mod_metab_norm_pipeline_helpers.R); the metab tab runs the core's runWorkflowOmicsInProcessNormalisation, covered by test-omic-norm-module.R (b) and (c) (the three runs), MCI-015.1 to .3 and the metab_lc, metab_gc and metab_combined norm steps")
     runs <- list()
     for (scenario in c("skip", "manual", "automatic", "error")) {
         today <- normCoreRun("metab", scenario, core = FALSE)
@@ -538,7 +538,7 @@ normCoreSaveCase <- function(omic, today) {
     expect_identical(core$value[names(today_run$value)], today_run$value, info = omic)
     summary <- core$text[[paste0(fixture$export$prefix, "filtered_session_summary.txt")]]
     expect_identical(summary[[1L]], paste(if (identical(omic, "lipid")) "Lipidomics" else "Metabolomics",
-        "Normalized Session Data Export Summary"))
+        "Normalised Session Data Export Summary"))
     expect_true(paste0(fixture$export$prefix, "ruv_optimization_results.RDS") %in% core$files)
 }
 

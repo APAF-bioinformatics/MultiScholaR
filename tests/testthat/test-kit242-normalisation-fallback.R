@@ -169,7 +169,7 @@ kit242Tab <- function(class, object, managed, inputs) {
       base[names(inputs)] <- inputs
       do.call(session$setInputs, base)
       commitWorkflowOmicsStoreStep(owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"), list(),
-        "QC processing complete - ready for normalization")
+        "QC processing complete - ready for normalisation")
       session$setInputs(run_normalization = 1)
       for (i in seq_len(10L)) {
         session$elapse(200)
@@ -257,7 +257,7 @@ for (class in c("lipid", "metab")) {
       expect_identical(run$kept[[1L]]$assay, "A2")
       expect_identical(run$kept[[1L]]$reason, "no_standard_matched")
     }
-    itsd <- run$value@args$ITSDNormalization
+    itsd <- run$value@args$ITSDNormalisation
     expect_true(isTRUE(itsd$applied))
     expect_identical(itsd$applied_per_assay, list(A1 = TRUE, A2 = FALSE))
     expect_identical(itsd$not_applied_reason_per_assay, list(A2 = "no_standard_matched"))
@@ -282,7 +282,7 @@ for (class in c("lipid", "metab")) {
     object <- kit242Object(v, class, unmatched)
     run <- kit242Conditions(normaliseUntransformedData(object, method = "ITSD", itsd_aggregation = "median"), "omics_itsd_not_applied")
     expect_length(run$kept, 2L)
-    itsd <- run$value@args$ITSDNormalization
+    itsd <- run$value@args$ITSDNormalisation
     expect_false(isTRUE(itsd$applied))
     expect_identical(itsd$applied_per_assay, list(A1 = FALSE, A2 = FALSE))
     skip_if_not(workflowOwnerCapable())
@@ -380,7 +380,7 @@ for (class in c("lipid", "metab")) {
   })
 
   # ---- E10: the record names the FDR method per comparison and assay (outcome 7; proteomics' rule) -------------------
-  test_that(paste("KIT-242 E10:", class, "the record's DA entries carry fdr_method, with the fallback reason after the q-value fallback"), {
+  test_that(paste("KIT-242 E10:", class, "the record's differential abundance entries carry fdr_method, with the fallback reason after the q-value fallback"), {
     skip_if_not(workflowOwnerCapable())
     v <- kit242Draw(7L, n = c(A1 = 40L, A2 = 10L), n_is = c(A1 = 0L, A2 = 0L))
     v$A2[1:8, startsWith(kit242Runs(), "B_")] <- NA_real_
@@ -415,7 +415,7 @@ for (class in c("lipid", "metab")) {
     earlier <- withr::with_options(kit242Rule("warn"), kit242Conditions(normaliseBetweenSamples(object, normalisation_method = "cyclicloess"),
       "omics_normalisation_sample_excluded"))
     expect_length(earlier$kept, 0L)
-    expect_true(any(grepl("At least one sample column contains only NA values. Skipping normalization.", earlier$plain, fixed = TRUE)))
+    expect_true(any(grepl("At least one sample column contains only NA values. Skipping normalisation.", earlier$plain, fixed = TRUE)))
     expect_equal(unname(kit242TableMatrix(earlier$value, binding, "A2")), unname(kit242TableMatrix(object, binding, "A2")), tolerance = 0)
     # (iii) a record made under each rule replays with no mismatch (the earlier one without the marker).
     skip_if_not(workflowOwnerCapable())
@@ -475,7 +475,7 @@ for (class in c("lipid", "metab")) {
       expect_identical(err$assay, "A2")
       expect_identical(err$reason, "malformed_assay")
       expect_match(conditionMessage(err), "2 duplicated feature identifiers \\(A2_F001, A2_F002\\)")
-      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     }
   })
 
@@ -503,7 +503,7 @@ for (class in c("lipid", "metab")) {
         runWorkflowOmicsReferenceLog2(binding, owner, 0, config)
         runWorkflowOmicsReferenceBetweenSampleNormalisation(binding, owner, "cyclicloess", config)
       }))
-      itsd <- owner$getState(paste0(prefix, "_itsd_norm"))@args$ITSDNormalization
+      itsd <- owner$getState(paste0(prefix, "_itsd_norm"))@args$ITSDNormalisation
       outcomes <- kit242Outcomes(owner, paste0(prefix, "_itsd_norm"))
       if (identical(rule, "earlier")) {
         expect_null(itsd$applied_per_assay)
@@ -637,7 +637,7 @@ for (class in c("lipid", "metab")) {
       }))
       itsd <- owner$getState(paste0(prefix, "_itsd_norm"))
       list(itsd_rows = vapply(c("A1", "A2"), function(a) sum(startsWith(rownames(kit242Matrix(itsd, binding, a)), "IS_")), integer(1)),
-        counts = lapply(itsd@args$ITSDNormalization$itsd_counts_per_assay, as.integer),
+        counts = lapply(itsd@args$ITSDNormalisation$itsd_counts_per_assay, as.integer),
         normalised = lapply(c(A1 = "A1", A2 = "A2"), function(a) kit242Matrix(owner$getState(paste0(prefix, "_normalized")), binding, a)),
         da = as.data.frame(da$results[[binding$long_table]]))
     }
@@ -1190,7 +1190,7 @@ for (class in c("lipid", "metab")) {
     expect_identical(outcome$A2$reason, "search_error")
     expect_match(outcome$A2$text, "found no control features for assay A2", fixed = TRUE)
     expect_match(outcome$A2$text, "2 duplicated feature identifiers (A2_F003, A2_F007)", fixed = TRUE)
-    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     expect_identical(outcome$A1$action, "correct")
   })
 
@@ -1226,18 +1226,18 @@ test_that("KIT-242 E17 (VAL-373 Q-C): the DIA normalisation step records and tel
   parameters <- list(norm_method = "cyclicloess", ruv_mode = "skip", auto_percentage_min = 1, auto_percentage_max = 20,
     separation_metric = "max_difference", k_penalty_weight = 0.5, adaptive_k_penalty = TRUE, ruv_percentage = 10,
     ruv_k = 1L, grouping = "group")
-  run <- kit242Conditions(diaNormalizationOperation()$kernel(object, parameters, store), "omics_normalisation_sample_removed")
+  run <- kit242Conditions(diaNormalisationOperation()$kernel(object, parameters, store), "omics_normalisation_sample_removed")
   expect_length(run$kept, 0L) # captured inside the step, not escaping as a warning
   expect_identical(run$value$samples_removed, "B_6")
   expect_false("B_6" %in% as.character(run$value$normalized@design_matrix$Run))
   # The record: the commit's outcomes name the sample.
   local_mocked_bindings(readDIAStateMetadata = function(manager, reference = NULL, ...) list(data = list(products = list())))
-  commit <- diaNormalizationCommit(list(current_state = "initial"), list(norm_method = "cyclicloess", ruv_mode = "skip"),
+  commit <- diaNormalisationCommit(list(current_state = "initial"), list(norm_method = "cyclicloess", ruv_mode = "skip"),
     list(value = run$value, reference = NULL))
   expect_identical(commit$config$outcomes$samples_removed, "B_6")
   # The tab: a warning notification names the sample.
   notes <- character()
-  finishProtNormNormalization(TRUE, list(ruv_mode = "skip", norm_method = "cyclicloess"), list(),
+  finishProtNormNormalisation(TRUE, list(ruv_mode = "skip", norm_method = "cyclicloess"), list(),
     list(samples_removed = run$value$samples_removed), buildProtNormCompletionNotification,
     function(text, type = "default", ...) notes <<- c(notes, paste(type, text)), function(...) NULL)
   expect_true(any(grepl("^warning .*B_6.*removed from the design", notes)), info = paste(notes, collapse = " | "))

@@ -920,16 +920,16 @@ runDIARawCheckpointReplay <- function(source_member, root) {
                 k_penalty_weight = 0.5, adaptive_k_penalty = TRUE, color_variable = "group", shape_variable = NULL)
             aesthetics <- function() list(color_var = "group", shape_var = NULL)
             phase("normalization_RUV", function() {
-                generateProtNormPreNormalizationQcArtifacts(manager, paths$protein_qc_dir, aesthetics())
+                generateProtNormPreNormalisationQcArtifacts(manager, paths$protein_qc_dir, aesthetics())
                 post <- function(reference) {
-                    norm$qc_plot_paths <- generateProtNormPostNormalizationQcArtifacts(reference,
+                    norm$qc_plot_paths <- generateProtNormPostNormalisationQcArtifacts(reference,
                         norm$publication_paths$protein_qc_dir %||% paths$protein_qc_dir, aesthetics(), norm$qc_plot_paths)
                 }
                 ruv <- function(reference) {
                     norm$qc_plot_paths <- generateProtNormRuvCorrectedQcArtifacts(reference,
                         norm$publication_paths$protein_qc_dir %||% paths$protein_qc_dir, aesthetics(), norm$qc_plot_paths)
                 }
-                stopifnot(runDIAReferenceNormalization(settings, workflow, norm, paths,
+                stopifnot(runDIAReferenceNormalisation(settings, workflow, norm, paths,
                     "proteomics", "dia_baseline_smoke", post, ruv, function() "group"))
             })
             phase("Pearson", function() {

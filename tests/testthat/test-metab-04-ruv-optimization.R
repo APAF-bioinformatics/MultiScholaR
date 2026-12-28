@@ -1,4 +1,4 @@
-# Tests for the metabolomics RUV automatic optimization loop (RUV-003).
+# Tests for the metabolomics RUV automatic optimisation loop (RUV-003).
 #
 # Required cases (fix-plan section 7.4):
 #  1. Automatic mode tests the full requested percentage range

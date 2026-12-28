@@ -422,7 +422,7 @@ updateProtNormMethodSelector <- function(session, manager, previousLimpa = FALSE
   code <- if (limpa) tryCatch(diaLimpaNormMethod(manager), error = function(e) "none") else NULL
   selected <- if (limpa && code %in% c("cyclicloess", "quantile", "none")) code else if (previousLimpa && !limpa) "cyclicloess"
   shiny::updateSelectInput(session, "norm_method", selected = selected, label = if (limpa)
-    sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", diaLimpaNormMethodName(code)) else "Normalization Method:")
+    sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", diaLimpaNormMethodName(code)) else "Normalisation Method:")
   if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
   limpa
 }

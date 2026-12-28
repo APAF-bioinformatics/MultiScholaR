@@ -589,7 +589,7 @@ omicNormScenario <- function(omic, scenario) {
 # `omicNormSlotsSeen` entries are each step's full image and label slots, for reading only).
 # OMIC_NORM_FROZEN_START
 # 2026-12-25 (UX fix lane design, G3-07): these designs hold a batch and the approach selected does not use it, so 
-# the Normalization tab says so; only the `outputs` digests changed (run 51634229682, identical without the sentence; the longer sentence: run 51663012360).
+# the Normalisation tab says so; only the `outputs` digests changed (run 51634229682, identical without the sentence; the longer sentence: run 51663012360).
 omicNormFrozen <- list(lipid = list(), metab = list())
 
 omicNormFrozen[["lipid"]][["skip"]] <- list(
@@ -622,7 +622,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
             log = character(0),
-            notes = "[warning] Please complete normalization before exporting session data.",
+            notes = "[warning] Please complete normalisation before exporting session data.",
             norm = "<unchanged>",
             operations = "<unchanged>",
             states = "18718ca7e8dc19cb278104f17e926b39a4fed1c3e4da6849abd58f74fb9ba00d",
@@ -639,16 +639,16 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             history = c("initial", "lipid_qc_complete", "lipid_log2", "lipid_normalized"),
             tab_status = "<unchanged>",
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "ITSD normalization skipped",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "ITSD normalisation skipped",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: cyclicloess )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: cyclicloess )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "RUV-III skipped", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
-            notes = "[message] Normalization pipeline complete!",
+                "Normalisation pipeline complete!"),
+            notes = "[message] Normalisation pipeline complete!",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "TRUE",
@@ -695,7 +695,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
                 "Applying correlation filter (threshold: 0.5 )", "Correlation filtering complete"),
             notes = c(
                 "[default] Applying correlation filter...",
-                "[message] Correlation filtering complete! Ready for DE analysis."),
+                "[message] Correlation filtering complete! Ready for differential abundance analysis."),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "TRUE", pre_norm_qc_generated = "TRUE",
@@ -773,8 +773,8 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
-            log = "Reset to pre-normalization state",
-            notes = "[message] Reset to pre-normalization state",
+            log = "Reset to pre-normalisation state",
+            notes = "[message] Reset to pre-normalisation state",
             norm = c(
                 normalization_complete = "FALSE", ruv_complete = "FALSE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "TRUE",
@@ -810,16 +810,16 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             rds_values = "81956a6011619f17805cbbfd09db887ab5ba8ec7ddbd32bfdc9e29c20b86715b",
             current_s4_object = "61456e6cb1d87bba7cd019525e3b6174b1a09b04e02b20dedabbe57f0f816dc8",
             summary = c(
-                "Lipidomics Normalized Session Data Export Summary",
+                "Lipidomics Normalised Session Data Export Summary",
                 "===================================================", "", "Export Timestamp: <TIME>",
                 "Session File: lipid_filtered_session_data_<TIME>.rds", "", "Data Summary:",
                 "  LCMS_Pos: 14 features, 4 samples", "  GCMS: 14 features, 4 samples", "",
-                "Normalization Parameters:", "- Method: cyclicloess", "- ITSD applied: No",
+                "Normalisation Parameters:", "- Method: cyclicloess", "- ITSD applied: No",
                 "- ITSD aggregation: N/A", "- Log2 offset: 0", "- RUV mode: skip",
                 "- RUV grouping variable: group", "- Correlation threshold: 0.5", "",
-                "RUV Optimization Results (per-assay):", "  (RUV skipped or not applied)", "", "Contrasts:",
-                "KO_vs_WT", "", "This data is ready for differential expression analysis.",
-                "Use 'Load Filtered Session' in the DE tab to import."))),
+                "RUV Optimisation Results (per-assay):", "  (RUV skipped or not applied)", "", "Contrasts:",
+                "KO_vs_WT", "", "This data is ready for differential abundance analysis.",
+                "Use 'Load Filtered Session' in the Differential abundance tab to import."))),
     choices = list(
         `norm-color_variable` = c("group", "batch"),
         `norm-shape_variable` = c("group", "batch"),
@@ -858,7 +858,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
             log = character(0),
-            notes = "[warning] Please complete normalization before exporting session data.",
+            notes = "[warning] Please complete normalisation before exporting session data.",
             norm = "<unchanged>",
             operations = "<unchanged>",
             states = "ae77f074a695bb53081b733e93d8f4192000ed74f1ae3eb7ac862b19b1ff3855",
@@ -875,16 +875,16 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             history = c("initial", "metab_qc_complete", "metab_log2", "metab_normalized"),
             tab_status = "<unchanged>",
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "ITSD normalization skipped",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "ITSD normalisation skipped",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: cyclicloess )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: cyclicloess )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "RUV-III skipped", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
-            notes = "[message] Normalization pipeline complete!",
+                "Normalisation pipeline complete!"),
+            notes = "[message] Normalisation pipeline complete!",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "TRUE",
@@ -931,7 +931,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
                 "Applying correlation filter (threshold: 0.5 )", "Correlation filtering complete"),
             notes = c(
                 "[default] Applying correlation filter...",
-                "[message] Correlation filtering complete! Ready for DE analysis."),
+                "[message] Correlation filtering complete! Ready for differential abundance analysis."),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "TRUE", pre_norm_qc_generated = "TRUE",
@@ -1009,8 +1009,8 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
-            log = "Reset to pre-normalization state",
-            notes = "[message] Reset to pre-normalization state",
+            log = "Reset to pre-normalisation state",
+            notes = "[message] Reset to pre-normalisation state",
             norm = c(
                 normalization_complete = "FALSE", ruv_complete = "FALSE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "TRUE",
@@ -1046,16 +1046,16 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             rds_values = "a90028aa4d8b789d1eb8df0bf7638230a28097c9a3114f042c3c38f4c73d7a91",
             current_s4_object = "9ddd450e5ad72255e7158ae822cfed9374a61d4831e7b77abd487d3c248b4e37",
             summary = c(
-                "Metabolomics Normalized Session Data Export Summary",
+                "Metabolomics Normalised Session Data Export Summary",
                 "===================================================", "", "Export Timestamp: <TIME>",
                 "Session File: metab_filtered_session_data_<TIME>.rds", "", "Data Summary:",
                 "  LCMS_Pos: 14 features, 4 samples", "  GCMS: 14 features, 4 samples", "",
-                "Normalization Parameters:", "- Method: cyclicloess", "- ITSD applied: No",
+                "Normalisation Parameters:", "- Method: cyclicloess", "- ITSD applied: No",
                 "- ITSD aggregation: N/A", "- Log2 offset: 0", "- RUV mode: skip",
                 "- RUV grouping variable: group", "- Correlation threshold: 0.5", "",
-                "RUV Optimization Results (per-assay):", "  (RUV skipped or not applied)", "", "Contrasts:",
-                "KO_vs_WT", "", "This data is ready for differential expression analysis.",
-                "Use 'Load Filtered Session' in the DE tab to import."))),
+                "RUV Optimisation Results (per-assay):", "  (RUV skipped or not applied)", "", "Contrasts:",
+                "KO_vs_WT", "", "This data is ready for differential abundance analysis.",
+                "Use 'Load Filtered Session' in the Differential abundance tab to import."))),
     choices = list(
         `norm-color_variable` = c("group", "batch"),
         `norm-shape_variable` = c("group", "batch"),
@@ -1074,25 +1074,25 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "Applying ITSD normalization (aggregation: median )",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "Applying ITSD normalisation (aggregation: median )",
                 "Assay LCMS_Pos : 1 ITSD features selected", "Assay GCMS : 1 ITSD features selected",
-                "ITSD normalization complete", "Internal standards used per assay: LCMS_Pos 1; GCMS 1",
+                "ITSD normalisation complete", "Internal standards used per assay: LCMS_Pos 1; GCMS 1",
                 "ITSD, assay LCMS_Pos: 1 rows used as internal standards, then removed: IS_A (lipid_id IS_A)",
                 "ITSD, assay GCMS: 1 rows used as internal standards, then removed: IS_B (lipid_id IS_B)",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: quantile )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: quantile )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "Running RUV-III (mode: manual )",
                 "RUV finished. Unwanted factors removed per assay: LCMS_Pos = 2, GCMS = 2",
                 "RUV-III not applied: no assay could be corrected (see the warnings above); the data continue without RUV",
                 "RUV QC plots generated", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
+                "Normalisation pipeline complete!"),
             notes = c(
                 "[message] Internal-standard normalisation used 1 (LCMS_Pos) and 1 (GCMS) rows as internal standards and removed them; the log names them.",
-                "[message] Normalization pipeline complete!"),
+                "[message] Normalisation pipeline complete!"),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1143,7 +1143,7 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "complete", differential_analysis = "locked"),
-            log = "Correlation filtering skipped - ready for DE analysis",
+            log = "Correlation filtering skipped - ready for differential abundance analysis",
             notes = "[message] Normalisation complete. Next: open the differential analysis tab.",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
@@ -1181,8 +1181,8 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
-            log = "Reset to pre-normalization state",
-            notes = "[message] Reset to pre-normalization state",
+            log = "Reset to pre-normalisation state",
+            notes = "[message] Reset to pre-normalisation state",
             norm = c(
                 normalization_complete = "FALSE", ruv_complete = "FALSE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1225,25 +1225,25 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "Applying ITSD normalization (aggregation: median )",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "Applying ITSD normalisation (aggregation: median )",
                 "Assay LCMS_Pos : 1 ITSD features selected", "Assay GCMS : 1 ITSD features selected",
-                "ITSD normalization complete", "Internal standards used per assay: LCMS_Pos 1; GCMS 1",
+                "ITSD normalisation complete", "Internal standards used per assay: LCMS_Pos 1; GCMS 1",
                 "ITSD, assay LCMS_Pos: 1 rows used as internal standards, then removed: IS_A (database_identifier IS_A)",
                 "ITSD, assay GCMS: 1 rows used as internal standards, then removed: IS_B (database_identifier IS_B)",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: quantile )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: quantile )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "Running RUV-III (mode: manual )",
                 "RUV finished. Unwanted factors removed per assay: LCMS_Pos = 2, GCMS = 2",
                 "RUV-III not applied: no assay could be corrected (see the warnings above); the data continue without RUV",
                 "RUV QC plots generated", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
+                "Normalisation pipeline complete!"),
             notes = c(
                 "[message] Internal-standard normalisation used 1 (LCMS_Pos) and 1 (GCMS) rows as internal standards and removed them; the log names them.",
-                "[message] Normalization pipeline complete!"),
+                "[message] Normalisation pipeline complete!"),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1294,7 +1294,7 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "complete", differential_analysis = "locked"),
-            log = "Correlation filtering skipped - ready for DE analysis",
+            log = "Correlation filtering skipped - ready for differential abundance analysis",
             notes = "[message] Normalisation complete. Next: open the differential analysis tab.",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
@@ -1332,8 +1332,8 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             tab_status = c(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
-            log = "Reset to pre-normalization state",
-            notes = "[message] Reset to pre-normalization state",
+            log = "Reset to pre-normalisation state",
+            notes = "[message] Reset to pre-normalisation state",
             norm = c(
                 normalization_complete = "FALSE", ruv_complete = "FALSE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1376,24 +1376,24 @@ omicNormFrozen[["lipid"]][["automatic"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "Applying ITSD normalization (aggregation: median )",
-                "ITSD normalization complete", "Internal standards used per assay: LCMS_Pos 2; GCMS 2",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "Applying ITSD normalisation (aggregation: median )",
+                "ITSD normalisation complete", "Internal standards used per assay: LCMS_Pos 2; GCMS 2",
                 "ITSD, assay LCMS_Pos: 2 rows used as internal standards, then removed: IS_A (lipid_id IS_A); IS_B (lipid_id IS_B)",
                 "ITSD, assay GCMS: 2 rows used as internal standards, then removed: IS_A (lipid_id IS_A); IS_B (lipid_id IS_B)",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: cyclicloess )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: cyclicloess )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "Running RUV-III (mode: automatic )",
                 "RUV finished. Unwanted factors removed per assay: LCMS_Pos = 1, GCMS = 2",
                 "RUV-III not applied: no assay could be corrected (see the warnings above); the data continue without RUV",
                 "RUV QC plots generated", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
+                "Normalisation pipeline complete!"),
             notes = c(
                 "[message] Internal-standard normalisation used 2 (LCMS_Pos) and 2 (GCMS) rows as internal standards and removed them; the log names them.",
-                "[message] Normalization pipeline complete!"),
+                "[message] Normalisation pipeline complete!"),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1509,24 +1509,24 @@ omicNormFrozen[["metab"]][["automatic"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "pending", differential_analysis = "locked"),
             log = c(
-                "Starting normalization pipeline...", "Post-filtering state captured",
-                "Pre-normalization QC plots generated", "Applying ITSD normalization (aggregation: median )",
-                "ITSD normalization complete", "Internal standards used per assay: LCMS_Pos 2; GCMS 2",
+                "Starting normalisation pipeline...", "Post-filtering state captured",
+                "Pre-normalisation QC plots generated", "Applying ITSD normalisation (aggregation: median )",
+                "ITSD normalisation complete", "Internal standards used per assay: LCMS_Pos 2; GCMS 2",
                 "ITSD, assay LCMS_Pos: 2 rows used as internal standards, then removed: IS_A (database_identifier IS_A); IS_B (database_identifier IS_B)",
                 "ITSD, assay GCMS: 2 rows used as internal standards, then removed: IS_A (database_identifier IS_A); IS_B (database_identifier IS_B)",
                 "Applying log2 transformation", "Log2 transformation complete",
                 "Log2 step: values set to missing (0 or below; not finite): LCMS_Pos 0 non-positive, 0 non-finite; GCMS 0 non-positive, 0 non-finite",
-                "Applying between-sample normalization (method: cyclicloess )",
-                "Between-sample normalization complete", "Post-normalization QC plots generated",
+                "Applying between-sample normalisation (method: cyclicloess )",
+                "Between-sample normalisation complete", "Post-normalisation QC plots generated",
                 "Running RUV-III (mode: automatic )",
                 "RUV finished. Unwanted factors removed per assay: LCMS_Pos = 1, GCMS = 2",
                 "RUV-III not applied: no assay could be corrected (see the warnings above); the data continue without RUV",
                 "RUV QC plots generated", "Generating composite QC figure...",
                 "Composite QC figure saved to: <ROOT>/qc/composite_QC_figure",
-                "Normalization pipeline complete!"),
+                "Normalisation pipeline complete!"),
             notes = c(
                 "[message] Internal-standard normalisation used 2 (LCMS_Pos) and 2 (GCMS) rows as internal standards and removed them; the log names them.",
-                "[message] Normalization pipeline complete!"),
+                "[message] Normalisation pipeline complete!"),
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "FALSE", pre_norm_qc_generated = "FALSE",
@@ -1787,7 +1787,7 @@ test_that("W5: the metab norm wrappers are thin wrappers over the shared frame, 
     expect_true("mod_omic_norm_ui" %in% all.names(body(mod_metab_norm_ui)))
     expect_true("mod_omic_norm_server" %in% all.names(body(mod_metab_norm_server)))
     # One top-level function from each deleted helper file (mod_metab_norm_{binding,entry,pipeline,render,session}_helpers.R).
-    for (name in c("runMetabNormQcImageBindingShell", "runMetabNormModuleServerPublicWrapper", "runMetabNormNormalizationPipelineShell",
+    for (name in c("runMetabNormQcImageBindingShell", "runMetabNormModuleServerPublicWrapper", "runMetabNormNormalisationPipelineShell",
         "generateMetabNormCompositeFromFiles", "buildMetabNormExportSessionData")) {
         expect_false(exists(name, envir = asNamespace("MultiScholaR"), inherits = FALSE), info = name)
     }
@@ -2016,18 +2016,18 @@ omicNormKit120Group <- function(server = function(input, output, session, contex
     list(module_id = "normalization",
         panels = list(aesthetics = list(),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "None" = "none"), default = "cyclicloess",
-                help = "Method for between-sample normalization (default: Cyclic Loess)"),
+                help = "Method for between-sample normalisation (default: Cyclic Loess)"),
             ruv_iii = list(modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins",
                 help = c(grouping = "GROUPING HELP", automatic = "AUTOMATIC HELP", range = "RANGE HELP", metric = "METRIC HELP",
                     penalty = "PENALTY HELP", adaptive = "ADAPTIVE HELP", manual_k = "MANUAL K HELP", skip = "SKIP HELP",
                     skip_alternative = "SKIP ALTERNATIVE HELP")),
-            actions = list(run_label = "Run Normalization & RUV"),
+            actions = list(run_label = "Run Normalisation & RUV"),
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session", help = "EXPORT HELP"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS", help = "S4 HELP")),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
-        ruv_heading = "RUV Parameter Optimization Results", ruv_help = "RUV TAB HELP",
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 1L,
+        ruv_heading = "RUV Parameter Optimisation Results", ruv_help = "RUV TAB HELP",
         post_norm_qc = list(heading = "Filtering Progression Summary", help = "POST NORM HELP"),
         correlation_slot = "ruv_covariates_panel", server = server,
         assay_names = "proteins", image_stemless = TRUE, qc_dir = "protein_qc_dir", assay_labels = FALSE,
@@ -2056,15 +2056,15 @@ test_that("KIT-120 W3: the frame's UI under a group with its own texts, S4 downl
     expect_identical(unique(sub('"$', "", sub('^data-value="', "", titles))),
         c("RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
     # The omic's own texts, each once; the library's texts they replace are absent.
-    for (text in c("Method for between-sample normalization (default: Cyclic Loess)", "GROUPING HELP", "AUTOMATIC HELP", "RANGE HELP",
+    for (text in c("Method for between-sample normalisation (default: Cyclic Loess)", "GROUPING HELP", "AUTOMATIC HELP", "RANGE HELP",
         "METRIC HELP", "PENALTY HELP", "ADAPTIVE HELP", "MANUAL K HELP", "SKIP HELP", "SKIP ALTERNATIVE HELP",
-        "Run Normalization &amp; RUV", "Export Filtered Data Session", "EXPORT HELP", "Export S4 compatibility RDS", "S4 HELP",
+        "Run Normalisation &amp; RUV", "Export Filtered Data Session", "EXPORT HELP", "Export S4 compatibility RDS", "S4 HELP",
         "Filtering Progression Summary", "POST NORM HELP", "% Proteins as Negative Controls:")) {
         # G5-14: a slider's label also names its number box (aria-label).
         times <- if (identical(text, "% Proteins as Negative Controls:")) 2L else 1L
         expect_identical(lengths(regmatches(html, gregexpr(text, html, fixed = TRUE))), times, info = text)
     }
-    for (text in c("Run Normalization Pipeline", "Export Normalized Data", "Auto-optimization runs independently",
+    for (text in c("Run Normalisation Pipeline", "Export Normalised Data", "Auto-optimisation runs independently",
         "Number of unwanted variation factors to remove")) {
         expect_false(grepl(text, html, fixed = TRUE), info = text)
     }
@@ -2272,7 +2272,7 @@ test_that("KIT-122 (audit F10): after a reset a later run's filtering and RUV su
         expect_match(output$ruv_optimization_summary, "Manual RUV Parameters", fixed = TRUE)
         session$setInputs(reset_normalization = 1)
         expect_identical(output$filtering_summary_text, getProtNormFilteringSummaryText(NULL))
-        expect_identical(output$ruv_optimization_summary, "Run normalization to see RUV optimization results")
+        expect_identical(output$ruv_optimization_summary, "Run normalisation to see RUV optimisation results")
         expect_identical(output$correlation_filter_summary, getProtNormDefaultCorrelationFilterSummaryText())
         run("second run")
         expect_identical(output$filtering_summary_text, "second run")

@@ -243,10 +243,10 @@ test_that("a project opened again says where the earlier run's tables are; a new
   note <- omicEnrichEarlierRunNote(empty, dir)
   expect_match(note, dir, fixed = TRUE)
   # Without a differential analysis the Run is off, so that step is named first.
-  expect_match(note, "Run the analysis up to the differential analysis (Differential Expression tab).", fixed = TRUE)
+  expect_match(note, "Run the analysis up to the differential analysis (Differential abundance tab).", fixed = TRUE)
   expect_match(note, "press 'Run Enrichment Analysis'", fixed = TRUE)
   expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE, da_results_data = list()), dir),
-    "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
+    "Press 'Run Enrichment abundance' to run again", fixed = TRUE)
   expect_null(omicEnrichEarlierRunNote(list(analysis_complete = TRUE), dir))
 })
 
@@ -394,7 +394,7 @@ test_that("Run without a differential analysis says what is missing and where to
   utils::capture.output(runOmicEnrichAnalysis(input, list(da_results_data = NULL), NULL, list(), list()))
   expect_length(shown, 1L)
   expect_match(shown[[1L]], "There is no differential analysis to test yet", fixed = TRUE)
-  expect_match(shown[[1L]], "Differential Expression tab", fixed = TRUE)
+  expect_match(shown[[1L]], "Differential abundance tab", fixed = TRUE)
 })
 
 test_that("the Run button is off and the status says why until a differential analysis is held", {
@@ -422,7 +422,7 @@ test_that("the way back names Load Filtered Session only when normalised data we
   dir <- withr::local_tempdir()
   expect_no_match(omicEnrichNoDaText(dir), "Load Filtered Session", fixed = TRUE)
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
-  expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session', and if no results appear there, 'Run DA Analysis'", fixed = TRUE)
+  expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session', and if no results appear there, 'Run differential abundance'", fixed = TRUE)
   expect_match(omicEnrichNoDaText(dir), "If loading stops with an error, run the analysis again from the import.",
     fixed = TRUE)
   writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
@@ -548,30 +548,30 @@ heldNotice <- function(state, type = "DIA", bus = list(), design = data.frame(Ru
 }
 filter_step <- "press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)'"
 ruv_step <- "press 'Compute RUV-III Covariates', or choose 'No removal of unwanted variation'"
-run_step <- "press 'Run DA Analysis'"
+run_step <- "press 'Run differential abundance'"
 
 expectWay <- function(text, filter, ruv) {
   expect_match(text, run_step, fixed = TRUE)
   expect_no_match(text, "Load Filtered Session", fixed = TRUE)
   expect_identical(grepl(filter_step, text, fixed = TRUE), filter)
   expect_identical(grepl("Compute RUV-III Covariates", text, fixed = TRUE), ruv)
-  if (filter || ruv) expect_lt(regexpr("Normalization tab", text), regexpr(run_step, text, fixed = TRUE))
+  if (filter || ruv) expect_lt(regexpr("Normalisation tab", text), regexpr(run_step, text, fixed = TRUE))
 }
 
-test_that("N1, normalized (DIA): the correlation filter is named before 'Run DA Analysis'", {
+test_that("N1, normalized (DIA): the correlation filter is named before 'Run differential abundance'", {
   expectWay(heldNotice("normalized"), filter = TRUE, ruv = FALSE)
 })
 
-test_that("N1, ruv_corrected (DIA): the correlation filter is named before 'Run DA Analysis'", {
+test_that("N1, ruv_corrected (DIA): the correlation filter is named before 'Run differential abundance'", {
   expectWay(heldNotice("ruv_corrected"), filter = TRUE, ruv = FALSE)
 })
 
-test_that("N1, ruv_covariates: 'Run DA Analysis' alone", {
+test_that("N1, ruv_covariates: 'Run differential abundance' alone", {
   expectWay(heldNotice("ruv_covariates", "DIA_LIMPA", list(ruv_correction_selected = TRUE)),
     filter = FALSE, ruv = FALSE)
 })
 
-test_that("N1, correlation_filtered: 'Run DA Analysis' alone", {
+test_that("N1, correlation_filtered: 'Run differential abundance' alone", {
   expectWay(heldNotice("correlation_filtered"), filter = FALSE, ruv = FALSE)
 })
 
@@ -632,10 +632,10 @@ test_that("N1: the download before a run names the next step without tables of a
   skip_if_not_installed("zip")
   note <- downloadedNote(withr::local_tempdir())
   expect_match(note, "No enrichment analysis has finished on this page", fixed = TRUE)
-  expect_match(note, "Run the analysis up to the differential analysis (Differential Expression tab).", fixed = TRUE)
+  expect_match(note, "Run the analysis up to the differential analysis (Differential abundance tab).", fixed = TRUE)
 })
 
-test_that("N1: the download note names the missing Normalization step", {
+test_that("N1: the download note names the missing Normalisation step", {
   skip_if_not_installed("zip")
   manager <- list2env(list(current_state = "normalized", workflow_type = "DIA"))
   testthat::local_mocked_bindings(readDIAStateGuiMetadata = function(...) list(design_matrix = data.frame(Run = "s1")))
@@ -647,7 +647,7 @@ test_that("N2: 'Load Filtered Session' is offered with what it brings back", {
   dir <- withr::local_tempdir()
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
   expect_match(omicEnrichNoDaText(dir), paste("Loading brings the data back as saved at the last export from the",
-    "Normalization tab, without changes made since."), fixed = TRUE)
+    "Normalisation tab, without changes made since."), fixed = TRUE)
 })
 
 test_that("the download note needs nothing from the boxes: no organism, no cutoffs, no comparison", {

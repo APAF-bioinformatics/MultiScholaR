@@ -1,7 +1,7 @@
 # QC and normalisation texts: the DIA refusal of a peptide table, the step names, the processing history and the wrap of
 # the skip button.
 
-test_that("DIA: Run Normalization on a peptide table is refused in words before anything changes (fails before)", {
+test_that("DIA: Run Normalisation on a peptide table is refused in words before anything changes (fails before)", {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
     object <- makeWorkflowCheckpointPeptide(readWorkflowCheckpointRecipe("small"))
@@ -17,14 +17,14 @@ test_that("DIA: Run Normalization on a peptide table is refused in words before 
     suppressMessages(manager$saveState("raw_data_s4", object, list(), "g116e fixture"))
     norm_data <- new.env(parent = emptyenv())
     withDIAStateScope(manager, function() {
-        expect_error(diaNormalizationRequest(manager, list(norm_method = "cyclicloess", ruv_mode = "skip"), norm_data, "group"),
+        expect_error(diaNormalisationRequest(manager, list(norm_method = "cyclicloess", ruv_mode = "skip"), norm_data, "group"),
             "needs the protein table that IQ Protein Rollup makes, and the current table is still a peptide table",
             class = "prot_norm_peptide_input")
     })
     expect_null(norm_data$normalization_input_reference)
 })
 
-test_that("the step titles are the Quality Control tab's names", {
+test_that("the step titles are the Quality control tab's names", {
     titles <- qcStepTitles("proteomics", "DIA")
     expect_identical(DIA_QC_PEPTIDE_STEP_TITLES[["intensity_filtered"]], titles[["intensity_filtered"]])
     expect_identical(DIA_QC_PEPTIDE_STEP_TITLES[["log2_matrix"]], "Log2 Matrix")

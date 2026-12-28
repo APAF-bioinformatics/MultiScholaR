@@ -361,13 +361,13 @@ test_that("E2E-UXD lipidomics: a formula run after the export stays, is shown an
     .uxf2_load(second, omic)
     said <- e2e_read_until(function() as.character(second$get_js(
       "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')")),
-      "opened without differential analysis results")
+      "opened without differential abundance results")
     cat("\nSAID | lipidomics |", said, "\n")
     box <- .uxf2_box(second, omic, "de")
     cat("\nBOX | lipidomics | formula run after the export | after the load:", box, "| config.ini:", formula_line(), "\n")
     expect_identical(formula_line(), later)
     expect_identical(box, .uxf2_formulas[["different"]])
-    expect_match(said, "opened without differential analysis results", fixed = TRUE)
+    expect_match(said, "opened without differential abundance results", fixed = TRUE)
     moved <- list.files(file.path(source_dir, "replaced_by_session_load"), recursive = TRUE)
     cat("\nMOVED |", paste(moved, collapse = " "), "\n")
     expect_false(any(basename(moved) == "config.ini"))

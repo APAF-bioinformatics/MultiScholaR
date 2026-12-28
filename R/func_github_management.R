@@ -141,7 +141,7 @@ pushProjectToGithub <- function(base_dir,
   }
   
   if (github_org == "your_organization_here") {
-    stop("Please specify your GitHub organization or username using options() or as a parameter")
+    stop("Please specify your GitHub organisation or username using options() or as a parameter")
   }
   
   # KIT-245 Part S item 0: the Project ID names a folder under tempdir() that is deleted recursively, and the

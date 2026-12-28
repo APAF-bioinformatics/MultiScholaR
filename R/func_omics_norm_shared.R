@@ -80,7 +80,7 @@ checkOmicsCyclicLoessMinimum <- function(assay_matrix, assay_name, feature_noun)
                 feature_noun
             ),
             i = paste(
-                "Choose another between-sample method under 'Normalization Method' (Quantile or None)",
+                "Choose another between-sample method under 'Normalisation Method' (Quantile or None)",
                 "and run the normalisation again." # DRAFT WORDING (VAL-1203)
             )
         ),

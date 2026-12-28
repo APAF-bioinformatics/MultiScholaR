@@ -78,10 +78,10 @@ test_that("buildLipidNormOptionsControlPanel keeps the left control-panel contra
         )
     )$html
 
-    expect_match(rendered, "Normalization Options", fixed = TRUE)
+    expect_match(rendered, "Normalisation Options", fixed = TRUE)
     expect_match(rendered, "Plot Aesthetics", fixed = TRUE)
     expect_match(rendered, "RUV-III Batch Correction", fixed = TRUE)
-    expect_match(rendered, "Run Normalization Pipeline", fixed = TRUE)
+    expect_match(rendered, "Run Normalisation Pipeline", fixed = TRUE)
     expect_match(rendered, "norm-color_variable", fixed = TRUE)
     expect_match(rendered, "norm-itsd_aggregation", fixed = TRUE)
     expect_match(rendered, "norm-k_penalty_weight", fixed = TRUE)
@@ -98,7 +98,7 @@ test_that("buildLipidNormQcTabsetPanel keeps the right QC-tabset contract stable
     expect_match(rendered, "ITSD Selection", fixed = TRUE)
     expect_match(rendered, "RUV QC", fixed = TRUE)
     expect_match(rendered, "Correlation Filtering", fixed = TRUE)
-    expect_match(rendered, "Normalization Pipeline Log", fixed = TRUE)
+    expect_match(rendered, "Normalisation Pipeline Log", fixed = TRUE)
     expect_match(rendered, "norm-norm_qc_tabs", fixed = TRUE)
     expect_match(rendered, "norm-itsd_selection_ui", fixed = TRUE)
     expect_match(rendered, "norm-correlation_filter_summary", fixed = TRUE)
@@ -148,15 +148,15 @@ test_that("mod_lipid_norm_ui delegates the right QC tabset through the helper se
 
     expect_match(rendered, "stub-qc-tabset", fixed = TRUE)
     expect_match(rendered, "norm-stub_qc_tabset", fixed = TRUE)
-    expect_match(rendered, "Normalization Options", fixed = TRUE)
+    expect_match(rendered, "Normalisation Options", fixed = TRUE)
 })
 
 loadLipidNormModuleHarness <- function(
     triggerExportSession = FALSE,
     triggerApplyCorrelationFilter = FALSE,
     triggerSkipCorrelationFilter = FALSE,
-    triggerResetNormalization = FALSE,
-    triggerRunNormalization = FALSE,
+    triggerResetNormalisation = FALSE,
+    triggerRunNormalisation = FALSE,
     triggerSelectedTab = FALSE,
     selectedTabValue = NULL,
     stubModuleServerPublicWrapper = FALSE,
@@ -167,7 +167,7 @@ loadLipidNormModuleHarness <- function(
     stubStartupObserverRuntime = FALSE,
     stubPrimaryStartupOutputs = FALSE,
     stubItsdSelectionRuntime = FALSE,
-    stubPostNormalizationOutputs = FALSE
+    stubPostNormalisationOutputs = FALSE
 ) {
     module_env <- new.env(parent = globalenv())
     module_env$moduleServer <- function(id, module, session = shiny::getDefaultReactiveDomain()) {
@@ -194,11 +194,11 @@ loadLipidNormModuleHarness <- function(
             shiny::isolate(eval(substitute(handlerExpr), envir = parent.frame()))
         }
 
-        if (isTRUE(triggerResetNormalization) && identical(event_label, "input$reset_normalization")) {
+        if (isTRUE(triggerResetNormalisation) && identical(event_label, "input$reset_normalization")) {
             shiny::isolate(eval(substitute(handlerExpr), envir = parent.frame()))
         }
 
-        if (isTRUE(triggerRunNormalization) && identical(event_label, "input$run_normalization")) {
+        if (isTRUE(triggerRunNormalisation) && identical(event_label, "input$run_normalization")) {
             shiny::isolate(eval(substitute(handlerExpr), envir = parent.frame()))
         }
 
@@ -254,19 +254,19 @@ loadLipidNormModuleHarness <- function(
     module_env$ruvCancorOutputsHelperCalls <- list()
     module_env$itsdTableHelperCalls <- list()
     module_env$itsdSelectionTrackingHelperCalls <- list()
-    module_env$runNormalizationObserverHelperCalls <- list()
-    module_env$resetNormalizationObserverHelperCalls <- list()
+    module_env$runNormalisationObserverHelperCalls <- list()
+    module_env$resetNormalisationObserverHelperCalls <- list()
     module_env$applyCorrelationFilterObserverHelperCalls <- list()
     module_env$skipCorrelationFilterObserverHelperCalls <- list()
     module_env$exportSessionObserverHelperCalls <- list()
-    module_env$selectedTabPreNormalizationObserverHelperCalls <- list()
-    module_env$runNormalizationHelperCalls <- list()
-    module_env$preNormalizationQcHelperCalls <- list()
+    module_env$selectedTabPreNormalisationObserverHelperCalls <- list()
+    module_env$runNormalisationHelperCalls <- list()
+    module_env$preNormalisationQcHelperCalls <- list()
     module_env$selectedTabAutoTriggerHelperCalls <- list()
     module_env$exportSessionHelperCalls <- list()
     module_env$applyCorrelationFilterHelperCalls <- list()
     module_env$skipCorrelationFilterHelperCalls <- list()
-    module_env$resetNormalizationHelperCalls <- list()
+    module_env$resetNormalisationHelperCalls <- list()
     module_env$reactiveStateHelperCalls <- list()
     module_env$startupRuntimeHelperCalls <- list()
     module_env$serverRuntimeHelperCalls <- list()
@@ -276,7 +276,7 @@ loadLipidNormModuleHarness <- function(
     module_env$startupObserverRuntimeHelperCalls <- list()
     module_env$primaryStartupOutputsHelperCalls <- list()
     module_env$itsdSelectionRuntimeHelperCalls <- list()
-    module_env$postNormalizationOutputsHelperCalls <- list()
+    module_env$postNormalisationOutputsHelperCalls <- list()
     module_env$addLogBuilderCalls <- list()
     module_env$getPlotAestheticsBuilderCalls <- list()
     module_env$compositeFromFilesBuilderCalls <- list()
@@ -432,36 +432,36 @@ loadLipidNormModuleHarness <- function(
         )
         invisible(normData)
     }
-    module_env$registerLipidNormRunNormalizationObserver <- function(...) {
+    module_env$registerLipidNormRunNormalisationObserver <- function(...) {
         args <- list(...)
-        module_env$runNormalizationObserverHelperCalls <- c(
-            module_env$runNormalizationObserverHelperCalls,
+        module_env$runNormalisationObserverHelperCalls <- c(
+            module_env$runNormalisationObserverHelperCalls,
             list(args)
         )
 
-        if (isTRUE(triggerRunNormalization)) {
+        if (isTRUE(triggerRunNormalisation)) {
             module_env$capturedObserverEvents <- c(
                 module_env$capturedObserverEvents,
                 "input$run_normalization"
             )
-            do.call(module_env$handleLipidNormRunNormalization, args)
+            do.call(module_env$handleLipidNormRunNormalisation, args)
         }
 
         invisible(args$input)
     }
-    module_env$registerLipidNormResetNormalizationObserver <- function(...) {
+    module_env$registerLipidNormResetNormalisationObserver <- function(...) {
         args <- list(...)
-        module_env$resetNormalizationObserverHelperCalls <- c(
-            module_env$resetNormalizationObserverHelperCalls,
+        module_env$resetNormalisationObserverHelperCalls <- c(
+            module_env$resetNormalisationObserverHelperCalls,
             list(args)
         )
 
-        if (isTRUE(triggerResetNormalization)) {
+        if (isTRUE(triggerResetNormalisation)) {
             module_env$capturedObserverEvents <- c(
                 module_env$capturedObserverEvents,
                 "input$reset_normalization"
             )
-            do.call(module_env$handleLipidNormResetNormalization, args[names(args) != "input"])
+            do.call(module_env$handleLipidNormResetNormalisation, args[names(args) != "input"])
         }
 
         invisible(args$input)
@@ -517,10 +517,10 @@ loadLipidNormModuleHarness <- function(
 
         invisible(args$input)
     }
-    module_env$registerLipidNormSelectedTabPreNormalizationObserver <- function(...) {
+    module_env$registerLipidNormSelectedTabPreNormalisationObserver <- function(...) {
         args <- list(...)
-        module_env$selectedTabPreNormalizationObserverHelperCalls <- c(
-            module_env$selectedTabPreNormalizationObserverHelperCalls,
+        module_env$selectedTabPreNormalisationObserverHelperCalls <- c(
+            module_env$selectedTabPreNormalisationObserverHelperCalls,
             list(args)
         )
 
@@ -529,7 +529,7 @@ loadLipidNormModuleHarness <- function(
                 module_env$capturedObserverEvents,
                 "selected_tab()"
             )
-            do.call(module_env$handleLipidNormSelectedTabPreNormalizationTrigger, c(
+            do.call(module_env$handleLipidNormSelectedTabPreNormalisationTrigger, c(
                 list(selectedTabValue = args$selectedTab()),
                 args[names(args) != "selectedTab"]
             ))
@@ -537,21 +537,21 @@ loadLipidNormModuleHarness <- function(
 
         invisible(args$selectedTab)
     }
-    module_env$handleLipidNormRunNormalization <- function(...) {
-        module_env$runNormalizationHelperCalls <- c(
-            module_env$runNormalizationHelperCalls,
+    module_env$handleLipidNormRunNormalisation <- function(...) {
+        module_env$runNormalisationHelperCalls <- c(
+            module_env$runNormalisationHelperCalls,
             list(list(...))
         )
         invisible(TRUE)
     }
-    module_env$handleLipidNormPreNormalizationQc <- function(...) {
-        module_env$preNormalizationQcHelperCalls <- c(
-            module_env$preNormalizationQcHelperCalls,
+    module_env$handleLipidNormPreNormalisationQc <- function(...) {
+        module_env$preNormalisationQcHelperCalls <- c(
+            module_env$preNormalisationQcHelperCalls,
             list(list(...))
         )
         invisible(TRUE)
     }
-    module_env$handleLipidNormSelectedTabPreNormalizationTrigger <- function(...) {
+    module_env$handleLipidNormSelectedTabPreNormalisationTrigger <- function(...) {
         module_env$selectedTabAutoTriggerHelperCalls <- c(
             module_env$selectedTabAutoTriggerHelperCalls,
             list(list(...))
@@ -579,9 +579,9 @@ loadLipidNormModuleHarness <- function(
         )
         invisible(TRUE)
     }
-    module_env$handleLipidNormResetNormalization <- function(...) {
-        module_env$resetNormalizationHelperCalls <- c(
-            module_env$resetNormalizationHelperCalls,
+    module_env$handleLipidNormResetNormalisation <- function(...) {
+        module_env$resetNormalisationHelperCalls <- c(
+            module_env$resetNormalisationHelperCalls,
             list(list(...))
         )
         invisible(TRUE)
@@ -668,10 +668,10 @@ loadLipidNormModuleHarness <- function(
         )
         invisible(args$normData)
     }
-    module_env$registerLipidNormPostNormalizationOutputsStub <- function(...) {
+    module_env$registerLipidNormPostNormalisationOutputsStub <- function(...) {
         args <- list(...)
-        module_env$postNormalizationOutputsHelperCalls <- c(
-            module_env$postNormalizationOutputsHelperCalls,
+        module_env$postNormalisationOutputsHelperCalls <- c(
+            module_env$postNormalisationOutputsHelperCalls,
             list(args)
         )
         invisible(args$output)
@@ -797,8 +797,8 @@ loadLipidNormModuleHarness <- function(
     if (isTRUE(stubItsdSelectionRuntime)) {
         module_env$registerLipidNormItsdSelectionRuntime <- module_env$registerLipidNormItsdSelectionRuntimeStub
     }
-    if (isTRUE(stubPostNormalizationOutputs)) {
-        module_env$registerLipidNormPostNormalizationOutputs <- module_env$registerLipidNormPostNormalizationOutputsStub
+    if (isTRUE(stubPostNormalisationOutputs)) {
+        module_env$registerLipidNormPostNormalisationOutputs <- module_env$registerLipidNormPostNormalisationOutputsStub
     }
 
     module_env$mod_lipid_norm_server(
@@ -1011,7 +1011,7 @@ test_that("buildLipidNormQcImageRenderer keeps the QC image render contract stab
     )
 })
 
-test_that("registerLipidNormLogOutput keeps the normalization log binding stable", {
+test_that("registerLipidNormLogOutput keeps the normalisation log binding stable", {
     output <- new.env(parent = emptyenv())
     calls <- 0
 
@@ -1028,7 +1028,7 @@ test_that("registerLipidNormLogOutput keeps the normalization log binding stable
     expect_identical(calls, 1)
 })
 
-test_that("buildLipidNormLogRenderer keeps the normalization-log render contract stable", {
+test_that("buildLipidNormLogRenderer keeps the normalisation-log render contract stable", {
     norm_data <- new.env(parent = emptyenv())
     norm_data$normalization_log <- character()
 
@@ -1042,7 +1042,7 @@ test_that("buildLipidNormLogRenderer keeps the normalization-log render contract
     expect_true(is.function(render_norm_log))
     expect_identical(
         render_norm_log(),
-        "Normalization log will appear here as you apply steps..."
+        "Normalisation log will appear here as you apply steps..."
     )
 
     norm_data$normalization_log <- c("Step 1 complete", "Step 2 complete")
@@ -1052,7 +1052,7 @@ test_that("buildLipidNormLogRenderer keeps the normalization-log render contract
     )
 })
 
-test_that("buildLipidNormAddLog keeps the normalization-log append contract stable", {
+test_that("buildLipidNormAddLog keeps the normalisation-log append contract stable", {
     norm_data <- new.env(parent = emptyenv())
     norm_data$normalization_log <- "Existing entry"
 
@@ -1280,12 +1280,12 @@ test_that("registerLipidNormAssayNameInitializationObserver keeps the assay-name
     expect_identical(warn_messages, character())
 })
 
-test_that("registerLipidNormRunNormalizationObserver keeps the observer shell handoff stable", {
+test_that("registerLipidNormRunNormalisationObserver keeps the observer shell handoff stable", {
     input <- list(run_normalization = 7L)
     observer_event <- NULL
     handler_args <- NULL
 
-    result <- registerLipidNormRunNormalizationObserver(
+    result <- registerLipidNormRunNormalisationObserver(
         input = input,
         workflowData = list(state_manager = "state-manager"),
         experimentPaths = list(lipid_qc_dir = tempdir()),
@@ -1299,7 +1299,7 @@ test_that("registerLipidNormRunNormalizationObserver keeps the observer shell ha
             force(handler)
             "registered"
         },
-        handleRunNormalizationFn = function(...) {
+        handleRunNormalisationFn = function(...) {
             handler_args <<- list(...)
             invisible(TRUE)
         }
@@ -1330,12 +1330,12 @@ test_that("registerLipidNormRunNormalizationObserver keeps the observer shell ha
     expect_true(is.function(handler_args$generateCompositeFromFilesFn))
 })
 
-test_that("registerLipidNormResetNormalizationObserver keeps the observer shell handoff stable", {
+test_that("registerLipidNormResetNormalisationObserver keeps the observer shell handoff stable", {
     input <- list(reset_normalization = 9L)
     observer_event <- NULL
     handler_args <- NULL
 
-    result <- registerLipidNormResetNormalizationObserver(
+    result <- registerLipidNormResetNormalisationObserver(
         input = input,
         workflowData = list(state_manager = "state-manager"),
         normData = new.env(parent = emptyenv()),
@@ -1345,7 +1345,7 @@ test_that("registerLipidNormResetNormalizationObserver keeps the observer shell 
             force(handler)
             "registered"
         },
-        handleResetNormalizationFn = function(...) {
+        handleResetNormalisationFn = function(...) {
             handler_args <<- list(...)
             invisible(TRUE)
         }
@@ -1464,13 +1464,13 @@ test_that("registerLipidNormExportSessionObserver keeps the observer shell hando
     expect_true(is.function(handler_args$addLog))
 })
 
-test_that("registerLipidNormSelectedTabPreNormalizationObserver keeps the observer shell handoff stable", {
+test_that("registerLipidNormSelectedTabPreNormalisationObserver keeps the observer shell handoff stable", {
     selected_tab <- function() "norm"
     observer_event <- NULL
     observer_ignore_init <- NULL
     handler_args <- NULL
 
-    result <- registerLipidNormSelectedTabPreNormalizationObserver(
+    result <- registerLipidNormSelectedTabPreNormalisationObserver(
         selectedTab = selected_tab,
         workflowData = list(state_manager = "state-manager"),
         experimentPaths = list(lipid_qc_dir = tempdir()),
@@ -1483,7 +1483,7 @@ test_that("registerLipidNormSelectedTabPreNormalizationObserver keeps the observ
             force(handlerExpr)
             "registered"
         },
-        handleSelectedTabPreNormalizationTriggerFn = function(...) {
+        handleSelectedTabPreNormalisationTriggerFn = function(...) {
             handler_args <<- list(...)
             invisible(TRUE)
         }
@@ -1676,10 +1676,10 @@ test_that("buildLipidNormRuvQcUiRenderer keeps the RUV QC UI render contract sta
                                         list(
                                             type = "wellPanel",
                                             children = list(
-                                                list(type = "h6", label = "Optimization Summary"),
+                                                list(type = "h6", label = "Optimisation Summary"),
                                                 list(type = "verbatimTextOutput", id = "norm-ruv_summary_positive_mode"),
                                                 list(type = "br"),
-                                                list(type = "h6", label = "Results Table"),
+                                                list(type = "h6", label = "abundance results"),
                                                 list(type = "dataTableOutput", id = "norm-ruv_table_positive_mode")
                                             )
                                         )
@@ -1733,10 +1733,10 @@ test_that("buildLipidNormRuvQcUiRenderer keeps the RUV QC UI render contract sta
                                         list(
                                             type = "wellPanel",
                                             children = list(
-                                                list(type = "h6", label = "Optimization Summary"),
+                                                list(type = "h6", label = "Optimisation Summary"),
                                                 list(type = "verbatimTextOutput", id = "norm-ruv_summary_negative_mode"),
                                                 list(type = "br"),
-                                                list(type = "h6", label = "Results Table"),
+                                                list(type = "h6", label = "abundance results"),
                                                 list(type = "dataTableOutput", id = "norm-ruv_table_negative_mode")
                                             )
                                         )
@@ -2178,7 +2178,7 @@ test_that("registerLipidNormItsdSelectionTracking keeps the per-assay ITSD selec
     ))
 })
 
-test_that("handleLipidNormRunNormalization keeps the skip-path contract stable", {
+test_that("handleLipidNormRunNormalisation keeps the skip-path contract stable", {
     progress_calls <- list()
     qc_calls <- list()
     saved_states <- list()
@@ -2197,7 +2197,7 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
     omicsTestOwner(current_s4, "lipid_qc_complete", workflow = workflow_data, omic_type = "lipidomics")
     log2_wrapper <- omicsMockWrapper("runLipidReferenceLog2", omicsMockCommit(log2_s4, "lipid_log2"))
     between_wrapper <- omicsMockWrapper("runLipidReferenceBetweenSampleNormalisation", omicsMockCommit(log2_s4, "lipid_normalized"))
-    itsd_wrapper <- omicsMockWrapper("runLipidReferenceItsdNormalisation", function(...) stop("unexpected ITSD normalization"))
+    itsd_wrapper <- omicsMockWrapper("runLipidReferenceItsdNormalisation", function(...) stop("unexpected ITSD normalisation"))
     ruv_wrapper <- omicsMockWrapper("runLipidReferenceRuv", function(...) stop("unexpected RUV"))
     norm_data <- new.env(parent = emptyenv())
     norm_data$itsd_selections <- list()
@@ -2212,7 +2212,7 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
     norm_data$post_filter_obj <- NULL
     experiment_paths <- list(lipid_qc_dir = tempdir())
 
-    result <- handleLipidNormRunNormalization(
+    result <- handleLipidNormRunNormalisation(
         input = list(
             apply_itsd = FALSE,
             itsd_aggregation = "mean",
@@ -2266,17 +2266,17 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
             invisible(NULL)
         },
         normaliseUntransformedDataFn = function(...) {
-            stop("unexpected ITSD normalization")
+            stop("unexpected ITSD normalisation")
         },
         logTransformAssaysFn = function(theObject, offset) {
             log_transform_call <<- list(theObject = theObject, offset = offset)
             log2_s4
         },
         normaliseBetweenSamplesFn = function(...) {
-            stop("unexpected between-sample normalization")
+            stop("unexpected between-sample normalisation")
         },
         runLipidPerAssayRuvOptimizationFn = function(...) {
-            stop("unexpected RUV optimization")
+            stop("unexpected RUV optimisation")
         },
         extractLipidBestKPerAssayFn = function(...) {
             stop("unexpected best-k extraction")
@@ -2346,16 +2346,16 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
     expect_length(itsd_wrapper$calls, 0L)
     expect_length(ruv_wrapper$calls, 0L)
     expect_identical(progress_calls[[1]], list(
-        message = "Running normalization pipeline...",
+        message = "Running normalisation pipeline...",
         value = 0
     ))
     expect_identical(
         vapply(progress_calls[-1], `[[`, character(1), "detail"),
         c(
-            "Capturing pre-normalization state...",
-            "Applying ITSD normalization...",
+            "Capturing pre-normalisation state...",
+            "Applying ITSD normalisation...",
             "Applying log2 transformation...",
-            "Applying between-sample normalization...",
+            "Applying between-sample normalisation...",
             "Running RUV-III batch correction..."
         )
     )
@@ -2378,26 +2378,26 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
         limitsize = FALSE
     ))
     expect_identical(log_messages, c(
-        "Starting normalization pipeline...",
+        "Starting normalisation pipeline...",
         "Post-filtering state captured",
-        "Pre-normalization QC plots generated",
-        "ITSD normalization skipped",
+        "Pre-normalisation QC plots generated",
+        "ITSD normalisation skipped",
         "Applying log2 transformation (offset: 1 )",
         "Log2 transformation complete",
-        "Between-sample normalization complete",
-        "Post-normalization QC plots generated",
+        "Between-sample normalisation complete",
+        "Post-normalisation QC plots generated",
         "RUV-III skipped",
         "Generating composite QC figure...",
         sprintf("Composite QC figure saved to: %s", file.path(tempdir(), "composite_QC_figure")),
-        "Normalization pipeline complete!"
+        "Normalisation pipeline complete!"
     ))
     expect_identical(notifications, list(list(
-        "Normalization pipeline complete!",
+        "Normalisation pipeline complete!",
         type = "message"
     )))
 })
 
-test_that("handleLipidNormPreNormalizationQc keeps the pre-QC generation contract stable", {
+test_that("handleLipidNormPreNormalisationQc keeps the pre-QC generation contract stable", {
     omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
     if (!methods::isClass("LipidomicsAssayData")) {
         methods::setClass(
@@ -2424,7 +2424,7 @@ test_that("handleLipidNormPreNormalizationQc keeps the pre-QC generation contrac
     warn_messages <- character()
     error_messages <- character()
 
-    result <- handleLipidNormPreNormalizationQc(
+    result <- handleLipidNormPreNormalisationQc(
         workflowData = list(
             state_manager = list(
                 getState = function() current_s4
@@ -2480,7 +2480,7 @@ test_that("handleLipidNormPreNormalizationQc keeps the pre-QC generation contrac
     expect_identical(error_messages, character())
 })
 
-test_that("handleLipidNormSelectedTabPreNormalizationTrigger keeps the auto-trigger contract stable", {
+test_that("handleLipidNormSelectedTabPreNormalisationTrigger keeps the auto-trigger contract stable", {
     omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
     if (!methods::isClass("LipidomicsAssayData")) {
         methods::setClass(
@@ -2500,7 +2500,7 @@ test_that("handleLipidNormSelectedTabPreNormalizationTrigger keeps the auto-trig
     progress_calls <- list()
     info_messages <- character()
 
-    result <- handleLipidNormSelectedTabPreNormalizationTrigger(
+    result <- handleLipidNormSelectedTabPreNormalisationTrigger(
         selectedTabValue = "norm",
         workflowData = list(
             state_manager = list(
@@ -2526,7 +2526,7 @@ test_that("handleLipidNormSelectedTabPreNormalizationTrigger keeps the auto-trig
             )
             force(expr)
         },
-        handlePreNormalizationQcFn = function(...) {
+        handlePreNormalisationQcFn = function(...) {
             helper_call <<- list(...)
             invisible(FALSE)
         },
@@ -2538,12 +2538,12 @@ test_that("handleLipidNormSelectedTabPreNormalizationTrigger keeps the auto-trig
     expect_true(result)
     expect_true(norm_data$pre_norm_qc_generated)
     expect_identical(progress_calls, list(list(
-        message = "Generating Pre-Normalization QC...",
+        message = "Generating Pre-Normalisation QC...",
         value = 0.5
     )))
     expect_identical(info_messages, c(
-        "Normalization tab selected - checking if pre-QC needed",
-        "Auto-triggering pre-normalization QC plots"
+        "Normalisation tab selected - checking if pre-QC needed",
+        "Auto-triggering pre-normalisation QC plots"
     ))
     expect_setequal(
         names(helper_call),
@@ -2587,7 +2587,7 @@ test_that("handleLipidNormExportSession keeps the incomplete-normalization warni
     expect_false(result)
     expect_identical(logged_message, "=== EXPORT NORMALIZED SESSION BUTTON CLICKED ===")
     expect_identical(notification, list(
-        message = "Please complete normalization before exporting session data.",
+        message = "Please complete normalisation before exporting session data.",
         type = "warning",
         duration = 5
     ))
@@ -2630,12 +2630,12 @@ test_that("handleLipidNormSkipCorrelationFilter keeps the completion contract st
 
     expect_true(result)
     expect_identical(commit$calls, list(list(workflow_data$state_manager, "lipid_norm_complete", "lipid_norm_complete",
-        workflow_data$config_list, "Normalization complete (correlation filtering skipped)")))
+        workflow_data$config_list, "Normalisation complete (correlation filtering skipped)")))
     expect_identical(workflow_data$tab_status$quality_control, "complete")
     expect_identical(workflow_data$tab_status$normalization, "complete")
     expect_identical(norm_data$correlation_filtered_obj, post_norm_obj)
     expect_true(norm_data$correlation_filtering_complete)
-    expect_identical(log_message, "Correlation filtering skipped - ready for DE analysis")
+    expect_identical(log_message, "Correlation filtering skipped - ready for differential abundance analysis")
     expect_identical(notification, list(
         message = "Normalisation complete. Next: open the differential analysis tab.",
         type = "message"
@@ -2720,12 +2720,12 @@ test_that("handleLipidNormApplyCorrelationFilter keeps the completion contract s
         duration = NULL
     ))
     expect_identical(notifications[[2]], list(
-        "Correlation filtering complete! Ready for DE analysis.",
+        "Correlation filtering complete! Ready for differential abundance analysis.",
         type = "message"
     ))
 })
 
-test_that("handleLipidNormResetNormalization keeps the reset contract stable", {
+test_that("handleLipidNormResetNormalisation keeps the reset contract stable", {
     saved_state <- NULL
     notification <- NULL
     log_message <- NULL
@@ -2746,7 +2746,7 @@ test_that("handleLipidNormResetNormalization keeps the reset contract stable", {
     norm_data$correlation_filtered_obj <- structure(list(id = "corr"), class = "mockS4")
     norm_data$ruv_optimization_results <- list(pos = list(success = TRUE))
 
-    result <- handleLipidNormResetNormalization(
+    result <- handleLipidNormResetNormalisation(
         workflowData = workflow_data,
         normData = norm_data,
         addLog = function(message) {
@@ -2771,9 +2771,9 @@ test_that("handleLipidNormResetNormalization keeps the reset contract stable", {
     expect_null(norm_data$ruv_corrected_obj)
     expect_null(norm_data$correlation_filtered_obj)
     expect_identical(norm_data$ruv_optimization_results, list())
-    expect_identical(log_message, "Reset to pre-normalization state")
+    expect_identical(log_message, "Reset to pre-normalisation state")
     expect_identical(notification, list(
-        message = "Reset to pre-normalization state",
+        message = "Reset to pre-normalisation state",
         type = "message"
     ))
 })
@@ -2890,7 +2890,7 @@ test_that("mod_lipid_norm_server routes startup output registration through the 
     expect_identical(module_env$designDrivenChoiceObserverHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
 })
 
-test_that("createLipidNormReactiveState keeps the normalization state defaults stable", {
+test_that("createLipidNormReactiveState keeps the normalisation state defaults stable", {
     args <- NULL
     reactive_state <- createLipidNormReactiveState(
         reactiveValuesFn = function(...) {
@@ -3169,7 +3169,7 @@ test_that("registerLipidNormItsdSelectionRuntime keeps the ITSD registration han
     expect_identical(itsd_tracking_calls[[1]]$normData, norm_data)
 })
 
-test_that("registerLipidNormPostNormalizationOutputs keeps the post-normalization output handoff stable", {
+test_that("registerLipidNormPostNormalisationOutputs keeps the post-normalization output handoff stable", {
     output <- new.env(parent = emptyenv())
     norm_data <- new.env(parent = emptyenv())
     startup_runtime <- list(
@@ -3180,7 +3180,7 @@ test_that("registerLipidNormPostNormalizationOutputs keeps the post-normalizatio
     correlation_summary_calls <- list()
     final_qc_calls <- list()
 
-    result <- registerLipidNormPostNormalizationOutputs(
+    result <- registerLipidNormPostNormalisationOutputs(
         output = output,
         normData = norm_data,
         startupRuntime = startup_runtime,
@@ -3249,7 +3249,7 @@ test_that("registerLipidNormStartupObserverRuntime keeps the startup observer ha
             )
             invisible(normData)
         },
-        registerSelectedTabPreNormalizationObserverFn = function(selectedTab, workflowData, experimentPaths, normData, addLog, getPlotAestheticsFn) {
+        registerSelectedTabPreNormalisationObserverFn = function(selectedTab, workflowData, experimentPaths, normData, addLog, getPlotAestheticsFn) {
             selected_tab_calls[[length(selected_tab_calls) + 1]] <<- list(
                 selectedTab = selectedTab,
                 workflowData = workflowData,
@@ -3341,15 +3341,15 @@ test_that("registerLipidNormServerRuntime keeps the server-runtime handoff stabl
             itsd_runtime_calls[[length(itsd_runtime_calls) + 1]] <<- list(...)
             invisible(norm_data)
         },
-        registerRunNormalizationObserverFn = function(...) {
+        registerRunNormalisationObserverFn = function(...) {
             run_observer_calls[[length(run_observer_calls) + 1]] <<- list(...)
             invisible(input)
         },
-        registerResetNormalizationObserverFn = function(...) {
+        registerResetNormalisationObserverFn = function(...) {
             reset_observer_calls[[length(reset_observer_calls) + 1]] <<- list(...)
             invisible(input)
         },
-        registerPostNormalizationOutputsFn = function(...) {
+        registerPostNormalisationOutputsFn = function(...) {
             post_output_calls[[length(post_output_calls) + 1]] <<- list(...)
             invisible(output)
         },
@@ -3714,17 +3714,17 @@ test_that("mod_lipid_norm_server routes the startup runtime through the top-leve
         module_env$finalQcPlotHelperCalls[[1]]$renderFinalQcPlot,
         module_env$finalQcPlotRendererStub
     )
-    expect_length(module_env$runNormalizationObserverHelperCalls, 1)
+    expect_length(module_env$runNormalisationObserverHelperCalls, 1)
     expect_identical(
-        module_env$runNormalizationObserverHelperCalls[[1]]$addLog,
+        module_env$runNormalisationObserverHelperCalls[[1]]$addLog,
         module_env$addLogStub
     )
     expect_identical(
-        module_env$runNormalizationObserverHelperCalls[[1]]$getPlotAestheticsFn,
+        module_env$runNormalisationObserverHelperCalls[[1]]$getPlotAestheticsFn,
         module_env$getPlotAestheticsStub
     )
     expect_identical(
-        module_env$runNormalizationObserverHelperCalls[[1]]$generateCompositeFromFilesFn,
+        module_env$runNormalisationObserverHelperCalls[[1]]$generateCompositeFromFilesFn,
         module_env$generateCompositeFromFilesStub
     )
 })
@@ -3786,9 +3786,9 @@ test_that("mod_lipid_norm_server routes the server runtime through the top-level
     expect_length(module_env$startupObserverRuntimeHelperCalls, 0)
     expect_length(module_env$primaryStartupOutputsHelperCalls, 0)
     expect_length(module_env$itsdSelectionRuntimeHelperCalls, 0)
-    expect_length(module_env$runNormalizationObserverHelperCalls, 0)
-    expect_length(module_env$resetNormalizationObserverHelperCalls, 0)
-    expect_length(module_env$postNormalizationOutputsHelperCalls, 0)
+    expect_length(module_env$runNormalisationObserverHelperCalls, 0)
+    expect_length(module_env$resetNormalisationObserverHelperCalls, 0)
+    expect_length(module_env$postNormalisationOutputsHelperCalls, 0)
     expect_length(module_env$applyCorrelationFilterObserverHelperCalls, 0)
     expect_length(module_env$skipCorrelationFilterObserverHelperCalls, 0)
     expect_length(module_env$exportSessionObserverHelperCalls, 0)
@@ -3850,25 +3850,25 @@ test_that("mod_lipid_norm_server routes the ITSD registration runtime through th
 test_that("mod_lipid_norm_server routes the post-normalization outputs through the top-level seam", {
     module_env <- loadLipidNormModuleHarness(
         stubStartupRuntime = TRUE,
-        stubPostNormalizationOutputs = TRUE
+        stubPostNormalisationOutputs = TRUE
     )
 
-    expect_length(module_env$postNormalizationOutputsHelperCalls, 1)
+    expect_length(module_env$postNormalisationOutputsHelperCalls, 1)
     expect_setequal(
-        names(module_env$postNormalizationOutputsHelperCalls[[1]]),
+        names(module_env$postNormalisationOutputsHelperCalls[[1]]),
         c("output", "normData", "startupRuntime")
     )
-    expect_false(is.null(module_env$postNormalizationOutputsHelperCalls[[1]]$output))
+    expect_false(is.null(module_env$postNormalisationOutputsHelperCalls[[1]]$output))
     expect_identical(
-        module_env$postNormalizationOutputsHelperCalls[[1]]$normData,
+        module_env$postNormalisationOutputsHelperCalls[[1]]$normData,
         module_env$reactiveStateStub
     )
     expect_identical(
-        module_env$postNormalizationOutputsHelperCalls[[1]]$startupRuntime$renderCorrelationFilterSummary,
+        module_env$postNormalisationOutputsHelperCalls[[1]]$startupRuntime$renderCorrelationFilterSummary,
         module_env$correlationFilterSummaryRendererStub
     )
     expect_identical(
-        module_env$postNormalizationOutputsHelperCalls[[1]]$startupRuntime$renderFinalQcPlot,
+        module_env$postNormalisationOutputsHelperCalls[[1]]$startupRuntime$renderFinalQcPlot,
         module_env$finalQcPlotRendererStub
     )
     expect_length(module_env$ruvCancorOutputsHelperCalls, 0)
@@ -3914,7 +3914,7 @@ test_that("mod_lipid_norm_server routes the startup observer wiring through the 
         "norm"
     )
     expect_length(module_env$assayNameInitializationHelperCalls, 0)
-    expect_length(module_env$selectedTabPreNormalizationObserverHelperCalls, 0)
+    expect_length(module_env$selectedTabPreNormalisationObserverHelperCalls, 0)
     expect_length(module_env$designDrivenChoiceObserverHelperCalls, 0)
 })
 
@@ -3966,41 +3966,41 @@ test_that("mod_lipid_norm_server routes the ITSD-selection tracking through the 
 })
 
 test_that("mod_lipid_norm_server routes the run-normalization observer through the top-level seam", {
-    module_env <- loadLipidNormModuleHarness(triggerRunNormalization = TRUE)
+    module_env <- loadLipidNormModuleHarness(triggerRunNormalisation = TRUE)
 
     expect_true("input$run_normalization" %in% module_env$capturedObserverEvents)
-    expect_length(module_env$runNormalizationObserverHelperCalls, 1)
+    expect_length(module_env$runNormalisationObserverHelperCalls, 1)
     expect_setequal(
-        names(module_env$runNormalizationObserverHelperCalls[[1]]),
+        names(module_env$runNormalisationObserverHelperCalls[[1]]),
         c("input", "workflowData", "experimentPaths", "omicType", "normData", "addLog", "getPlotAestheticsFn", "generateCompositeFromFilesFn")
     )
-    expect_identical(module_env$runNormalizationObserverHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
-    expect_identical(module_env$runNormalizationObserverHelperCalls[[1]]$experimentPaths$lipid_qc_dir, tempdir())
-    expect_identical(module_env$runNormalizationObserverHelperCalls[[1]]$omicType, "lipidomics")
-    expect_identical(module_env$runNormalizationObserverHelperCalls[[1]]$addLog, module_env$addLogStub)
+    expect_identical(module_env$runNormalisationObserverHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
+    expect_identical(module_env$runNormalisationObserverHelperCalls[[1]]$experimentPaths$lipid_qc_dir, tempdir())
+    expect_identical(module_env$runNormalisationObserverHelperCalls[[1]]$omicType, "lipidomics")
+    expect_identical(module_env$runNormalisationObserverHelperCalls[[1]]$addLog, module_env$addLogStub)
     expect_identical(
-        module_env$runNormalizationObserverHelperCalls[[1]]$getPlotAestheticsFn,
+        module_env$runNormalisationObserverHelperCalls[[1]]$getPlotAestheticsFn,
         module_env$getPlotAestheticsStub
     )
     expect_identical(
-        module_env$runNormalizationObserverHelperCalls[[1]]$generateCompositeFromFilesFn,
+        module_env$runNormalisationObserverHelperCalls[[1]]$generateCompositeFromFilesFn,
         module_env$generateCompositeFromFilesStub
     )
-    expect_length(module_env$runNormalizationHelperCalls, 1)
+    expect_length(module_env$runNormalisationHelperCalls, 1)
     expect_setequal(
-        names(module_env$runNormalizationHelperCalls[[1]]),
+        names(module_env$runNormalisationHelperCalls[[1]]),
         c("input", "workflowData", "experimentPaths", "omicType", "normData", "addLog", "getPlotAestheticsFn", "generateCompositeFromFilesFn")
     )
-    expect_identical(module_env$runNormalizationHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
-    expect_identical(module_env$runNormalizationHelperCalls[[1]]$experimentPaths$lipid_qc_dir, tempdir())
-    expect_identical(module_env$runNormalizationHelperCalls[[1]]$omicType, "lipidomics")
-    expect_identical(module_env$runNormalizationHelperCalls[[1]]$addLog, module_env$addLogStub)
+    expect_identical(module_env$runNormalisationHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
+    expect_identical(module_env$runNormalisationHelperCalls[[1]]$experimentPaths$lipid_qc_dir, tempdir())
+    expect_identical(module_env$runNormalisationHelperCalls[[1]]$omicType, "lipidomics")
+    expect_identical(module_env$runNormalisationHelperCalls[[1]]$addLog, module_env$addLogStub)
     expect_identical(
-        module_env$runNormalizationHelperCalls[[1]]$getPlotAestheticsFn,
+        module_env$runNormalisationHelperCalls[[1]]$getPlotAestheticsFn,
         module_env$getPlotAestheticsStub
     )
     expect_identical(
-        module_env$runNormalizationHelperCalls[[1]]$generateCompositeFromFilesFn,
+        module_env$runNormalisationHelperCalls[[1]]$generateCompositeFromFilesFn,
         module_env$generateCompositeFromFilesStub
     )
 })
@@ -4012,29 +4012,29 @@ test_that("mod_lipid_norm_server routes the selected-tab pre-normalization trigg
     )
 
     expect_true("selected_tab()" %in% module_env$capturedObserverEvents)
-    expect_length(module_env$selectedTabPreNormalizationObserverHelperCalls, 1)
+    expect_length(module_env$selectedTabPreNormalisationObserverHelperCalls, 1)
     expect_setequal(
-        names(module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]),
+        names(module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]),
         c("selectedTab", "workflowData", "experimentPaths", "normData", "addLog", "getPlotAestheticsFn")
     )
     expect_identical(
-        module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]$selectedTab(),
+        module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]$selectedTab(),
         "norm"
     )
     expect_true(inherits(
-        module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]$workflowData$state_manager$getState(),
+        module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]$workflowData$state_manager$getState(),
         "LipidomicsAssayData"
     ))
     expect_identical(
-        module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]$experimentPaths$lipid_qc_dir,
+        module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]$experimentPaths$lipid_qc_dir,
         tempdir()
     )
     expect_identical(
-        module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]$addLog,
+        module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]$addLog,
         module_env$addLogStub
     )
     expect_identical(
-        module_env$selectedTabPreNormalizationObserverHelperCalls[[1]]$getPlotAestheticsFn,
+        module_env$selectedTabPreNormalisationObserverHelperCalls[[1]]$getPlotAestheticsFn,
         module_env$getPlotAestheticsStub
     )
     expect_length(module_env$selectedTabAutoTriggerHelperCalls, 1)
@@ -4132,18 +4132,18 @@ test_that("mod_lipid_norm_server routes the skip-correlation observer through th
 })
 
 test_that("mod_lipid_norm_server routes the reset observer through the top-level seam", {
-    module_env <- loadLipidNormModuleHarness(triggerResetNormalization = TRUE)
+    module_env <- loadLipidNormModuleHarness(triggerResetNormalisation = TRUE)
 
     expect_true("input$reset_normalization" %in% module_env$capturedObserverEvents)
-    expect_length(module_env$resetNormalizationObserverHelperCalls, 1)
+    expect_length(module_env$resetNormalisationObserverHelperCalls, 1)
     expect_setequal(
-        names(module_env$resetNormalizationObserverHelperCalls[[1]]),
+        names(module_env$resetNormalisationObserverHelperCalls[[1]]),
         c("input", "workflowData", "normData", "addLog")
     )
-    expect_identical(module_env$resetNormalizationObserverHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
-    expect_false(is.null(module_env$resetNormalizationObserverHelperCalls[[1]]$input))
-    expect_true(is.function(module_env$resetNormalizationObserverHelperCalls[[1]]$addLog))
-    expect_length(module_env$resetNormalizationHelperCalls, 1)
-    expect_identical(module_env$resetNormalizationHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
-    expect_true(is.function(module_env$resetNormalizationHelperCalls[[1]]$addLog))
+    expect_identical(module_env$resetNormalisationObserverHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
+    expect_false(is.null(module_env$resetNormalisationObserverHelperCalls[[1]]$input))
+    expect_true(is.function(module_env$resetNormalisationObserverHelperCalls[[1]]$addLog))
+    expect_length(module_env$resetNormalisationHelperCalls, 1)
+    expect_identical(module_env$resetNormalisationHelperCalls[[1]]$workflowData$state_manager$getState(), NULL)
+    expect_true(is.function(module_env$resetNormalisationHelperCalls[[1]]$addLog))
 })

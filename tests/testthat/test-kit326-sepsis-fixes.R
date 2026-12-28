@@ -69,7 +69,7 @@ test_that("KIT-326 (2): ITSD normalisation removes the flagged standards, with n
     assay <- normalised@metabolite_data$GCMS
     expect_false(any(c("ITSD-Valine", "ITSD-Sorbitol") %in% assay$metabolite))
     expect_setequal(assay$metabolite, c("Glucose", "Lactate"))
-    expect_true(isTRUE(normalised@args$ITSDNormalization$applied_per_assay$GCMS))
+    expect_true(isTRUE(normalised@args$ITSDNormalisation$applied_per_assay$GCMS))
 })
 
 test_that("KIT-326 (2): an assay with no flagged row uses the pattern; with neither it is not normalised, with a reason", {
@@ -79,12 +79,12 @@ test_that("KIT-326 (2): an assay with no flagged row uses the pattern; with neit
     two@metabolite_data$OTHER <- second
     normalised <- suppressWarnings(suppressMessages(normaliseUntransformedData(two, method = "ITSD")))
     expect_setequal(normalised@metabolite_data$GCMS$metabolite, c("Glucose", "Lactate"))
-    expect_true(isTRUE(normalised@args$ITSDNormalization$applied_per_assay$OTHER))
+    expect_true(isTRUE(normalised@args$ITSDNormalisation$applied_per_assay$OTHER))
     expect_false("Glucose2" %in% normalised@metabolite_data$OTHER$metabolite)
     none <- k326Object(TRUE)
     none@metabolite_data$OTHER <- second
     kept <- suppressWarnings(suppressMessages(normaliseUntransformedData(none, method = "ITSD")))
-    expect_false(isTRUE(kept@args$ITSDNormalization$applied_per_assay$OTHER))
+    expect_false(isTRUE(kept@args$ITSDNormalisation$applied_per_assay$OTHER))
     expect_identical(kept@metabolite_data$OTHER$metabolite, second$metabolite)
 })
 
@@ -251,10 +251,10 @@ test_that("KIT-326 (9): the transcriptomics copy list leaves out the canonical-c
     dir.create(graphs)
     paths <- list(publication_graphs_dir = graphs, gene_qc_dir = file.path(root, "qc"), da_output_dir = file.path(root, "da"))
     labels <- function() vapply(transcriptomicsResultsSummaryFiles(paths), function(spec) spec$display_name, "")
-    expect_false(any(grepl("CCA Panels|RUV Grid Optimization", labels())))
+    expect_false(any(grepl("CCA Panels|RUV Grid Optimisation", labels())))
     file.create(file.path(graphs, c("canonical_correlation_panels.png", "canonical_correlation_optimization_summary.xlsx")))
     expect_true("CCA Panels .png" %in% labels())
-    expect_true("RUV Grid Optimization Workbook" %in% labels())
+    expect_true("RUV Grid Optimisation Workbook" %in% labels())
     expect_false("CCA Panels .pdf" %in% labels())
 })
 

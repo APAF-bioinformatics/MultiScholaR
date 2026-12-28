@@ -122,7 +122,7 @@ module_ci_prot_da_contrasts <- function(kind = "two_group") {
       contrasts = "groupB-groupA",
       stringsAsFactors = FALSE
     ),
-    stop(sprintf("Unknown proteomics DA contrast fixture kind: %s", kind), call. = FALSE)
+    stop(sprintf("Unknown proteomics differential analysis contrast fixture kind: %s", kind), call. = FALSE)
   )
 }
 

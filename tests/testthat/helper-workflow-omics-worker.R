@@ -85,7 +85,7 @@ omicsWorkerJourney <- function(fixture, binding, ruv) {
   out <- list()
   out$intensity <- commit(omicsIntensityFilterStep(binding, 1, 0.5))
   out$duplicates <- commit(omicsDuplicateResolutionStep(binding))
-  commitWorkflowOmicsStoreStep(owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"), config, "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"), config, "QC processing complete - ready for normalisation")
   out$itsd <- commit(omicsItsdNormalisationStep(binding, "median", NULL))
   out$log2 <- commit(omicsLog2Step(binding, 1))
   out$between <- commit(omicsBetweenSampleNormalisationStep(binding, "cyclicloess"))
@@ -249,7 +249,7 @@ omicsTabJourney <- function(session, omic, selections = NULL) {
   session$setInputs(`duplicates-resolve_duplicates` = 1)
   session$flushReact()
   commitWorkflowOmicsStoreStep(session$userData$probe_owner, paste0(if (identical(omic, "metabolomics")) "metab" else "lipid", "_qc_finalize"),
-    paste0(if (identical(omic, "metabolomics")) "metab" else "lipid", "_qc_complete"), list(), "QC processing complete - ready for normalization")
+    paste0(if (identical(omic, "metabolomics")) "metab" else "lipid", "_qc_complete"), list(), "QC processing complete - ready for normalisation")
   if (!is.null(selections)) {
     norm <- session$userData$probe_norm
     norm$itsd_selections <- selections$rows

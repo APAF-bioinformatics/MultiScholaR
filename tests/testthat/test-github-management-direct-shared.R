@@ -171,7 +171,7 @@ test_that("github management helpers preserve directory extraction, validation, 
       project_id = project_id,
       github_org = "your_organization_here"
     ),
-    "Please specify your GitHub organization or username",
+    "Please specify your GitHub organisation or username",
     fixed = TRUE
   )
 

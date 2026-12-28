@@ -102,7 +102,7 @@ test_that("KIT-136: with RUV applied the input is the accepted RUVIII export (IN
         return.info = TRUE)$newY
     expect_equal(unname(again), unname(export$value$newY), tolerance = 1e-10)
     # KIT-184 K4 (gate G1): the written factors are what RUV-III removed: they span RUV-III's own W, recomputed here from
-    # its `fullalpha` (the RUVSeq factors of the state's design are the DA model's, another method's).
+    # its `fullalpha` (the RUVSeq factors of the state's design are the differential expression model's, another method's).
     factors <- expectIntegrationRemovedFactors(run$dir, "transcriptomics", export$value$k, input = input)
     info <- ruv::RUVIII(Y = t(uncorrected), M = export$value$M, ctl = export$value$ctl_mask, k = export$value$k,
         return.info = TRUE)
@@ -111,7 +111,7 @@ test_that("KIT-136: with RUV applied the input is the accepted RUVIII export (IN
     w <- t(uncorrected)[, export$value$ctl_mask, drop = FALSE] %*% t(ac) %*% solve(ac %*% t(ac))
     w <- scale(w[input$samples$Run, , drop = FALSE], scale = FALSE)
     expect_lt(max(abs(w - factors %*% crossprod(factors, w))) / max(abs(w)), 1e-8)
-    # The samples: the state's design without the RUVs factors (the DA model's, not the export's).
+    # The samples: the state's design without the RUVs factors (the differential expression model's, not the export's).
     expect_false(any(startsWith(names(input$samples), "W_")))
     expect_true(manifest$biological_sample_column %in% names(input$samples))
     # The features: the gene id and its name from the count table.

@@ -49,7 +49,7 @@ test_that("automatic RUV failures preserve GUI holders and release transient plo
       separation_metric = "max_difference", k_penalty_weight = 0.1,
       adaptive_k_penalty = TRUE, color_variable = "group", shape_variable = NULL)
     reference <- getDIAStateReference(manager)
-    run <- function() runDIAReferenceNormalization(settings, workflow, norm,
+    run <- function() runDIAReferenceNormalisation(settings, workflow, norm,
       list(source_dir = root), "proteomics", "fixture", function(...) NULL,
       function(...) NULL, function() "group")
     for (stage in c("validation", "correction")) {
@@ -398,8 +398,8 @@ test_that("the normalisation module edge writes the config_list method and RUV a
       color_variable = "group", shape_variable = NULL)
     notified <- character()
     for (pass in 1:2) {
-      completed <- shiny::isolate(runProtNormNormalizationWorkflow(settings, workflow, norm, paths, "proteomics",
-        "audit", generatePostNormalizationQcFn = function(...) NULL,
+      completed <- shiny::isolate(runProtNormNormalisationWorkflow(settings, workflow, norm, paths, "proteomics",
+        "audit", generatePostNormalisationQcFn = function(...) NULL,
         generateRuvCorrectedQcFn = function(...) NULL, getRuvGroupingVariableFn = function() "group",
         showNotificationFn = function(message, ...) notified <<- c(notified, message),
         handleErrorFn = function(error, ...) stop(error), messageFn = function(...) NULL))

@@ -51,23 +51,20 @@ mod_proteomics_server <- function(id, project_dirs, omic_type, experiment_label,
 }
 
 # ------------------------------------------------------------------------------------------------
-# The shell's proteomics extras (component `peptide_checkpoint`, omicGuiComponents): the DIA peptide-checkpoint panel
-# with its save and open, the native-restore QC trigger and the aa_seq_tbl_final resume, moved unchanged from the
+# The shell's proteomics extras (component `peptide_checkpoint`, omicGuiComponents): the DIA peptide checkpoint's
+# open and save, the native-restore QC trigger and the aa_seq_tbl_final resume, moved unchanged from the
 # pre-KIT-102 mod_proteomics_ui/server. They live in the shell's namespace.
 # ------------------------------------------------------------------------------------------------
 
-#' The peptide-checkpoint panel.
+#' The peptide-checkpoint parts, named by the tab they belong to: a saved checkpoint is opened on Import, under
+#' "Optional", and saved on Quality control, under "More". The ids and the one server are those of the former panel.
 #' @param ns The shell's namespace function.
 #' @noRd
 protPeptideCheckpointUi <- function(ns) {
-  shiny::wellPanel(
-    id = ns("peptide_checkpoint_panel"), # KIT-370: the server hides the whole panel on a non-DIA route
-    shiny::h4("DIA peptide checkpoints"),
-    # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
-    shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
-    # G3-10: opening is folded, so that another route's page does not start with DIA controls.
-    shiny::tags$details(
-      shiny::tags$summary("Resume a DIA project"),
+  # KIT-370: the server hides each part on a non-DIA route.
+  fold <- function(id, title, ...) shiny::div(id = ns(id), shiny::tags$details(shiny::tags$summary(title), ...))
+  list(
+    setup_import = fold("peptide_checkpoint_panel", "Optional: open a saved peptide checkpoint (DIA)",
       if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
         shiny::tagList(
           shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
@@ -78,9 +75,15 @@ protPeptideCheckpointUi <- function(ns) {
         shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
       },
       shiny::actionButton(ns("open_peptide_checkpoint"), "Open peptide checkpoint"),
-      shiny::helpText("Save the selected peptide stage and its history. Open a checkpoint to resume peptide QC.")
+      shiny::helpText("Open a checkpoint to resume peptide QC from a saved peptide stage and its history."),
+      shiny::verbatimTextOutput(ns("peptide_checkpoint_status"))
     ),
-    shiny::verbatimTextOutput(ns("peptide_checkpoint_status"))
+    quality_control = fold("peptide_checkpoint_save_panel", "More: save a peptide checkpoint (DIA)",
+      # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
+      shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
+      shiny::helpText("Saves the selected peptide stage and its history."),
+      shiny::verbatimTextOutput(ns("peptide_checkpoint_save_status"))
+    )
   )
 }
 
@@ -108,8 +111,10 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     on_dia <- imported && identical(route, "DIA")
     if (imported && !is.null(route) && !on_dia) {
       shinyjs::hide("peptide_checkpoint_panel")
+      shinyjs::hide("peptide_checkpoint_save_panel")
     } else {
       shinyjs::show("peptide_checkpoint_panel")
+      shinyjs::show("peptide_checkpoint_save_panel")
     }
     if (on_dia && identical(status$design_matrix, "complete")) {
       shinyjs::show("save_peptide_checkpoint")
@@ -120,6 +125,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
 
   checkpoint_status <- shiny::reactiveVal("")
   output$peptide_checkpoint_status <- shiny::renderText(checkpoint_status())
+  output$peptide_checkpoint_save_status <- shiny::renderText(checkpoint_status())
   checkpoint_chooser <- NULL
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
     # KIT-380: the user's home folder leads the places; Browse and the path box set one chosen file.

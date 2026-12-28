@@ -714,7 +714,7 @@ omicsDesignImportText <- function(which) {
         no_design = paste("The selected folder has no design file. It needs design_matrix.tab, or another file whose",
             "name starts with 'design' and ends in '.tab'."),
         no_data = paste("This folder has a design file but no saved analysis data, and no data has been imported in",
-            "this session. Import your data first (Setup & Import tab), then import the design file again."),
+            "this session. Import your data first (Import tab), then import the design file again."),
         saved_design_name = paste("This folder holds saved analysis data and a design file that is not called",
             "design_matrix.tab. To restore the folder as it was saved, rename the design file to design_matrix.tab."))
 }

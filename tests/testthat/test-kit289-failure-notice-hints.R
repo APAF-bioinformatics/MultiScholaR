@@ -13,7 +13,7 @@ k289CliError <- function(class = "k289_error", ...) {
 k289Normalisation <- function(error) {
     notice <- NULL
     logs <- character()
-    handleProtNormNormalizationError(error,
+    handleProtNormNormalisationError(error,
         showNotificationFn = function(message, type, duration) notice <<- list(message = message, type = type, duration = duration),
         messageFn = function(text) logs <<- c(logs, text))
     list(notice = notice, logs = logs)
@@ -41,7 +41,7 @@ k289Covariates <- function(error) {
 test_that("KIT-289 N1: the normalisation notice shows the hint lines", {
     error <- k289CliError()
     shown <- k289Normalisation(error)
-    expect_identical(shown$notice$message, paste("Error in normalization:", conditionMessage(error)))
+    expect_identical(shown$notice$message, paste("Error in normalisation:", conditionMessage(error)))
     expect_match(shown$notice$message, k289Hint, fixed = TRUE)
     expect_identical(c(shown$notice$type, shown$notice$duration), c("error", 10))
 })
@@ -68,7 +68,7 @@ test_that("KIT-289 N4: the removed-files sentence stays on the first line and th
     sentence <- omicNormGuardTexts()$removed_then_stopped
     shown <- k289Normalisation(error)
     lines <- strsplit(shown$notice$message, "\n", fixed = TRUE)[[1L]]
-    expect_match(lines[[1L]], paste0("^Error in normalization: ", k289First), perl = TRUE)
+    expect_match(lines[[1L]], paste0("^Error in normalisation: ", k289First), perl = TRUE)
     expect_true(grepl(sentence, lines[[1L]], fixed = TRUE))
     expect_true(length(lines) > 1L)
     expect_match(paste(lines[-1L], collapse = "\n"), k289Hint, fixed = TRUE)
@@ -76,11 +76,11 @@ test_that("KIT-289 N4: the removed-files sentence stays on the first line and th
 
 test_that("KIT-289 N5: guards: plain errors, single-line aborts and the log lines are unchanged", {
     plain <- tryCatch(stop("boom"), error = identity)
-    expect_identical(k289Normalisation(plain)$notice$message, "Error in normalization: boom")
+    expect_identical(k289Normalisation(plain)$notice$message, "Error in normalisation: boom")
     expect_identical(k289Normalisation(structure(list(message = "boom"), class = c("simpleError", "error", "condition")))$notice$message,
-        "Error in normalization: boom")
+        "Error in normalisation: boom")
     one <- tryCatch(rlang::abort("one line only"), error = identity)
-    expect_identical(k289Normalisation(one)$notice$message, "Error in normalization: one line only")
+    expect_identical(k289Normalisation(one)$notice$message, "Error in normalisation: one line only")
     expect_identical(k289Correlation(one)$notice$message, "Error in correlation filtering: one line only")
     error <- k289CliError()
     expect_identical(k289Normalisation(error)$logs, paste("Error in normalization workflow:", error$message))
@@ -91,14 +91,14 @@ test_that("KIT-289 N5: guards: plain errors, single-line aborts and the log line
 test_that("KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does", {
     error <- tryCatch(cli::cli_abort(k289First, parent = simpleError("the cause"), class = "k289_error"), error = identity)
     shown <- k289Normalisation(error)
-    expect_identical(shown$notice$message, paste("Error in normalization:", conditionMessage(error)))
+    expect_identical(shown$notice$message, paste("Error in normalisation:", conditionMessage(error)))
     expect_match(shown$notice$message, "Caused by", fixed = TRUE)
     expect_match(shown$notice$message, "the cause", fixed = TRUE)
 })
 
 test_that("KIT-289 N7: colour codes are stripped from the notice", {
     coloured <- simpleError(paste0("\033[1mbold\033[22m ", "first line"))
-    expect_identical(k289Normalisation(coloured)$notice$message, "Error in normalization: bold first line")
+    expect_identical(k289Normalisation(coloured)$notice$message, "Error in normalisation: bold first line")
     expect_identical(k289Correlation(coloured)$notice$message, "Error in correlation filtering: bold first line")
     expect_identical(k289Covariates(coloured)$notice$message, "Error computing the RUV-III covariates: bold first line")
 })

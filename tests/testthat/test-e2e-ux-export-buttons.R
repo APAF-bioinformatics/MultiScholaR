@@ -195,7 +195,7 @@ library(testthat)
       e2e_wait_for_idle(driver, timeout = 240000L)
       # until the load has ended, either way
       loaded <- e2e_read_until(function() .uxf_notes(driver),
-        function(x) grepl("Next: press 'Run DA Analysis'|Error loading session", x), 240000L)
+        function(x) grepl("Next: press 'Run differential abundance'|Error loading session", x), 240000L)
       cat("UXF after load:", loaded, "\n")
       expect_false(grepl("Error loading session", loaded, fixed = TRUE))
       e2e_switch_workflow_tab(driver, "proteomics", "session_summary")

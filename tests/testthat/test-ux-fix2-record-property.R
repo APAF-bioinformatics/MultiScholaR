@@ -31,7 +31,7 @@ propertyEntry <- function(owner, settings = list()) {
 }
 
 # `made[[table]]`: the presses that made the table, oldest first; `start`: the table a Reset would bring back.
-# The transcriptomics project has run the expression filter and Finalize QC when it is handed over: each of its three
+# The transcriptomics project has run the expression filter and Finalise QC when it is handed over: each of its three
 # tables is known, so that Undo to one of them has an answer.
 propertyModel <- function(owner) {
     if (!identical(owner$current_state, "trx_qc_complete")) {
@@ -151,7 +151,7 @@ propertyOmicAct <- function(project, model, action) {
     if (!is.null(done)) model
 }
 
-# Transcriptomics' steps: the expression filter, Duplicate Genes, Finalize QC, a normalisation run, Reset, Undo, a design save.
+# Transcriptomics' steps: the expression filter, Duplicate Genes, Finalise QC, a normalisation run, Reset, Undo, a design save.
 propertyTrxAct <- function(project, model, action) {
     owner <- project$owner
     data <- project$data

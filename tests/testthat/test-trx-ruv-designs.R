@@ -46,7 +46,7 @@ trxDesignTestData <- function(seed = 129L, genes = 1500L, per_group = 6L, groups
 }
 
 # The simulator's upper-quartile counts and first-pass p-values (s3_trx.R, the shared preparation of every arm).
-trxDesignTestUq <- function(y) EDASeq::betweenLaneNormalization(y, which = "upper", round = TRUE)
+trxDesignTestUq <- function(y) EDASeq::betweenLaneNormalisation(y, which = "upper", round = TRUE)
 
 trxDesignTestFirstPass <- function(y, design) {
     model <- stats::model.matrix(~ group, data = design)
@@ -488,7 +488,7 @@ trxDesignTestOwner <- function(env = parent.frame(), protected = NULL) {
     fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), reference$dir)
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
     suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(fixture$owner, list(), protected_features = protected)))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     fixture
 }
 

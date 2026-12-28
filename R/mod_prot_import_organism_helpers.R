@@ -143,7 +143,7 @@ analyzeProtImportMixedSpeciesData <- function(
     , taxonId = NULL
 ) {
   tryCatch({
-    updateStatus("Analyzing organism distribution...")
+    updateStatus("Analysing organism distribution...")
     messageFn("[mod_prot_import] Mixed species FASTA - analyzing organism distribution")
     logInfo("Mixed species FASTA detected - analyzing organism distribution...")
 

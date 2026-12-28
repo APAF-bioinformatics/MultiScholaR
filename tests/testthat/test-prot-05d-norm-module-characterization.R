@@ -737,8 +737,8 @@ test_that("prot norm shared helper builders preserve QC contracts", {
 
 test_that("prot norm shared normalization workflow preserves orchestration", {
   skip("quarantined: Q-22 (KIT-048) the normalisation module on an in-memory manager and the legacy RDS export is retired; the owner is the one path")
-  skipIfMissingMultiScholaRBindings("runProtNormNormalizationWorkflow")
-  run_normalization_workflow <- getMultiScholaRBinding("runProtNormNormalizationWorkflow")
+  skipIfMissingMultiScholaRBindings("runProtNormNormalisationWorkflow")
+  run_normalization_workflow <- getMultiScholaRBinding("runProtNormNormalisationWorkflow")
 
   workflow_data <- new.env(parent = emptyenv())
   workflow_data$state_manager <- "state_manager"
@@ -757,14 +757,14 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
     checkMemoryUsageFn = function(threshold_gb, context) {
       calls$memory <<- list(threshold_gb = threshold_gb, context = context)
     },
-    generatePostNormalizationQcFn = function(object) {
+    generatePostNormalisationQcFn = function(object) {
       calls$post_qc_generated <<- object
     },
     generateRuvCorrectedQcFn = function(object) {
       calls$ruv_qc_generated <<- object
     },
     getRuvGroupingVariableFn = function() "group",
-    prepareNormalizationRunFn = function(stateManager, normData) {
+    prepareNormalisationRunFn = function(stateManager, normData) {
       calls$prepare <<- list(stateManager = stateManager, normData = normData)
       list(currentS4 = "current_obj")
     },
@@ -772,9 +772,9 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
       calls$between <<- list(currentS4 = currentS4, normMethod = normMethod, normData = normData, proteinQcDir = proteinQcDir)
       "normalized_obj"
     },
-    runPostNormalizationQcStepFn = function(normalizedS4, normData, generatePostNormalizationQcFn) {
+    runPostNormalisationQcStepFn = function(normalizedS4, normData, generatePostNormalisationQcFn) {
       calls$post_step <<- list(normalizedS4 = normalizedS4, normData = normData)
-      generatePostNormalizationQcFn(normalizedS4)
+      generatePostNormalisationQcFn(normalizedS4)
     },
     resolveRuvParametersFn = function(normalizedS4, input, normData, workflowData, sourceDir, getRuvGroupingVariableFn) {
       calls$resolve_ruv <<- list(normalizedS4 = normalizedS4, sourceDir = sourceDir, grouping = getRuvGroupingVariableFn())
@@ -816,7 +816,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
   )
 
   expect_true(isTRUE(result))
-  expect_equal(calls$memory$context, "Normalization Start")
+  expect_equal(calls$memory$context, "Normalisation Start")
   expect_identical(calls$prepare$stateManager, "state_manager")
   expect_equal(calls$between$normMethod, "cyclicloess")
   expect_equal(calls$post_qc_generated, "normalized_obj")
@@ -833,7 +833,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
     progress,
     c(
       "Normalizing between samples...",
-      "Generating post-normalization QC plots...",
+      "Generating post-normalisation QC plots...",
       "Determining RUV parameters...",
       "Applying RUV-III batch correction...",
       "Generating RUV-corrected QC plots..."
@@ -995,16 +995,16 @@ test_that("prot norm shared export helpers preserve summary and artifact workflo
 test_that("prot norm shared QC generation helpers preserve artifact recording", {
   skip("quarantined: Q-22 (KIT-048) the normalisation module on an in-memory manager and the legacy RDS export is retired; the owner is the one path")
   skipIfMissingMultiScholaRBindings(
-    "generateProtNormPreNormalizationQcArtifacts",
-    "generateProtNormPostNormalizationQcArtifacts",
+    "generateProtNormPreNormalisationQcArtifacts",
+    "generateProtNormPostNormalisationQcArtifacts",
     "generateProtNormRuvCorrectedQcArtifacts",
     "regenerateProtNormQcForAestheticChange",
     "initializeProtNormQcPlotPaths",
     "recordProtNormQcPlotPath",
     "saveProtNormQcPlotArtifact"
   )
-  generate_pre_qc <- getMultiScholaRBinding("generateProtNormPreNormalizationQcArtifacts")
-  generate_post_qc <- getMultiScholaRBinding("generateProtNormPostNormalizationQcArtifacts")
+  generate_pre_qc <- getMultiScholaRBinding("generateProtNormPreNormalisationQcArtifacts")
+  generate_post_qc <- getMultiScholaRBinding("generateProtNormPostNormalisationQcArtifacts")
   generate_ruv_qc <- getMultiScholaRBinding("generateProtNormRuvCorrectedQcArtifacts")
   regenerate_qc <- getMultiScholaRBinding("regenerateProtNormQcForAestheticChange")
   initialize_paths <- getMultiScholaRBinding("initializeProtNormQcPlotPaths")
@@ -1087,8 +1087,8 @@ test_that("prot norm shared QC generation helpers preserve artifact recording", 
       ruv_complete = TRUE,
       ruv_normalized_obj = "ruv_obj"
     ),
-    generatePreNormalizationQcFn = function() calls <<- c(calls, "pre"),
-    generatePostNormalizationQcFn = function(x) calls <<- c(calls, paste("post", x)),
+    generatePreNormalisationQcFn = function() calls <<- c(calls, "pre"),
+    generatePostNormalisationQcFn = function(x) calls <<- c(calls, paste("post", x)),
     generateRuvCorrectedQcFn = function(x) calls <<- c(calls, paste("ruv", x)),
     messageFn = function(...) NULL
   )
@@ -1248,7 +1248,7 @@ test_that("prot norm shared plotting and choice helpers preserve defaults and ar
   expect_s3_class(missing_plot, "ggplot")
 })
 
-test_that("prot norm shared normalization and RUV helpers preserve workflow building blocks", {
+test_that("prot norm shared normalisation and RUV helpers preserve workflow building blocks", {
   skipIfMissingMultiScholaRBindings(
     "runProtNormBetweenSamplesStep",
     "buildProtNormSkippedRuvResult",
@@ -1257,9 +1257,9 @@ test_that("prot norm shared normalization and RUV helpers preserve workflow buil
     "persistProtNormRuvResult"
   )
 
-  # KIT-122 (Q-188): prepareProtNormNormalizationRun, runProtNormPostNormalizationQcStep and
+  # KIT-122 (Q-188): prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep and
   # applyProtNormSkippedRuvState are deleted (unreferenced since before KIT-120; the run is the reference declaration,
-  # runDIAReferenceNormalization); their assertions are removed here.
+  # runDIAReferenceNormalisation); their assertions are removed here.
   run_between_samples <- getMultiScholaRBinding("runProtNormBetweenSamplesStep")
   build_skipped_result <- getMultiScholaRBinding("buildProtNormSkippedRuvResult")
   build_manual_result <- getMultiScholaRBinding("buildProtNormManualRuvResult")
@@ -1475,7 +1475,7 @@ test_that("prot norm shared RUV cleanup and composite helpers preserve orchestra
   )
   expect_true(isTRUE(fallback_norm_data$ruv_complete))
   expect_match(build_completion_notification("skip"), "RUV skipped", fixed = TRUE)
-  expect_match(build_completion_notification("automatic"), "Normalization and RUV correction completed", fixed = TRUE)
+  expect_match(build_completion_notification("automatic"), "Normalisation and RUV correction completed", fixed = TRUE)
 })
 
 test_that("prot norm shared export and reset helpers preserve session handoff", {
@@ -1484,16 +1484,16 @@ test_that("prot norm shared export and reset helpers preserve session handoff", 
     "canProtNormExportFilteredSession",
     "resolveProtNormExportSourceDir",
     "collectProtNormExportSessionData",
-    "resolveProtNormPreNormalizationState",
-    "revertProtNormStateManagerToPreNormalization",
+    "resolveProtNormPreNormalisationState",
+    "revertProtNormStateManagerToPreNormalisation",
     "resetProtNormOutputs"
   )
 
   can_export_session <- getMultiScholaRBinding("canProtNormExportFilteredSession")
   resolve_source_dir <- getMultiScholaRBinding("resolveProtNormExportSourceDir")
   collect_session_data <- getMultiScholaRBinding("collectProtNormExportSessionData")
-  resolve_pre_state <- getMultiScholaRBinding("resolveProtNormPreNormalizationState")
-  revert_pre_state <- getMultiScholaRBinding("revertProtNormStateManagerToPreNormalization")
+  resolve_pre_state <- getMultiScholaRBinding("resolveProtNormPreNormalisationState")
+  revert_pre_state <- getMultiScholaRBinding("revertProtNormStateManagerToPreNormalisation")
   reset_outputs <- getMultiScholaRBinding("resetProtNormOutputs")
 
   expect_true(can_export_session(TRUE, "obj"))
@@ -1560,5 +1560,5 @@ test_that("prot norm shared export and reset helpers preserve session handoff", 
   )
   expect_match(output$correlation_filter_summary, "No correlation filtering applied yet", fixed = TRUE)
   expect_match(output$filtering_summary_text, "Filtering summary will be available", fixed = TRUE)
-  expect_match(output$ruv_optimization_summary, "Run normalization to see RUV optimization results", fixed = TRUE)
+  expect_match(output$ruv_optimization_summary, "Run normalisation to see RUV optimisation results", fixed = TRUE)
 })

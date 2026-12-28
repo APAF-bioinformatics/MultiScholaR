@@ -147,7 +147,7 @@ for (ruv in c(TRUE, FALSE)) {
     expect_identical(actual$before, done_before)
     # The desktop window's shared "exported" signal, where the application has it.
     if (!is.null(get0("markSessionExported", mode = "function"))) expect_identical(actual$marked, 1L)
-    expect_match(actual$message, "loaded. Next: press 'Run Differential Expression'")
+    expect_match(actual$message, "loaded. Next: press 'Run differential abundance'")
     expect_identical(actual$tab_status$normalization, "complete")
     expect_identical(actual$tab_status$differential_analysis, "pending")
     expect_true("design_matrix.tab" %in% actual$sources)

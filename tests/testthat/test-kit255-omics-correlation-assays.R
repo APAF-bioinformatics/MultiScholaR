@@ -861,7 +861,7 @@ test_that("KIT-255 E16: the saved study parameters carry the samples set missing
         design_matrix = data.frame(Sample_ID = c("S1", "S2"), group = c("A", "B"), stringsAsFactors = FALSE),
         lipid_id_column = "database_identifier", annotation_id_column = "lipid_identification", sample_id = "Sample_ID",
         group_id = "group", database_identifier_type = "LipidMaps", internal_standard_regex = "^ISTD",
-        args = c(list(ITSDNormalization = list(applied = FALSE), log_transformed = FALSE, normalisation_method = "median"), args))
+        args = c(list(ITSDNormalisation = list(applied = FALSE), log_transformed = FALSE, normalisation_method = "median"), args))
     lines <- function(object) {
         dir <- withr::local_tempdir(pattern = "kit255-writer-")
         had <- exists("config_list", envir = .GlobalEnv, inherits = FALSE)

@@ -378,8 +378,8 @@ test_that("KIT-153: classic proteomics: the data set's matrix is the normalised 
         grouping = "group")
     run <- NULL
     utils::capture.output(run <- suppressWarnings(suppressMessages(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalizationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalisationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run
     }))))
@@ -430,8 +430,8 @@ integrationRuvStep <- function(manager, protein, k) {
         grouping = "group")
     run <- NULL
     utils::capture.output(run <- suppressWarnings(suppressMessages(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalizationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalisationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         run
     }))))

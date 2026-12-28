@@ -261,7 +261,7 @@ k236RuvResults <- function(name, ...) k236Case(name, ...)$ruv_results
 test_that("KIT-236 T3: with RUV applied the caption describes the panels and draws no conclusion", {
     findings <- c("demonstrate the effectiveness of batch effect removal", "Initial log2 data showed notable batch effects",
         "batches merged effectively", "show progressive improvement in data quality",
-        "high and consistent across all normalization methods", "Cyclic loess normalization (centre column")
+        "high and consistent across all normalisation methods", "Cyclic loess normalization (centre column")
     for (name in k236Omics) {
         text <- k236RuvResults(name)
         for (phrase in findings) expect_false(k236Has(text, phrase), info = paste(name, phrase))
@@ -288,7 +288,7 @@ test_that("KIT-236 T4: with RUV not applied the caption describes the panels and
     for (name in k236Omics) {
         got <- k236Case(name)
         expect_false(k236Has(got$norm$results, "After cyclic loess normalization, technical variation was reduced"), info = name)
-        expect_false(k236Has(got$norm$results, "Normalized data shows more consistent median values near zero"), info = name)
+        expect_false(k236Has(got$norm$results, "Normalised data shows more consistent median values near zero"), info = name)
         expect_true(k236Has(got$norm$results, "RUV-III correction was not applied to this dataset."), info = name)
         expect_true(k236Has(got$norm$results, "after cyclic loess normalisation (normalizeCyclicLoess) (right)"), info = name)
     }
@@ -596,7 +596,7 @@ test_that("KIT-236 B4: the proteomics TREAT sentence as tested; DIA with limpa f
         expect_false(k236Has(got$de, "test for any deviation from zero log-fold-change"), info = name)
         expect_true(k236Has(got$de, "log2 fold-change threshold of 0.5"), info = name)
         # The significance definition is KIT-220's and stays.
-        expect_true(k236Has(got$de, "Significant differentially expressed proteins were defined as those with q-values less than"),
+        expect_true(k236Has(got$de, "Significant differentially abundant proteins were defined as those with q-values less than"),
             info = name)
     }
     limpa <- k236Prot("DIANN_limpa", record = k236Record(NULL, lfc = 0.5, treat_applied = NULL, contrasts = k236ProtContrasts))

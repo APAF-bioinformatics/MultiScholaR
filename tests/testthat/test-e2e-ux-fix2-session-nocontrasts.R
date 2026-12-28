@@ -62,14 +62,14 @@ library(testthat)
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 300
     said <- ""
-    while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+    while (!grepl("Next: press 'Run differential abundance'", said, fixed = TRUE) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       said <- as.character(driver$get_js("window.__seen.join(' | ')"))
     }
     message(sprintf("---- %s load said: %s", case_id, said))
-    expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
+    expect_match(said, "Next: press 'Run differential abundance'", fixed = TRUE)
     expect_match(said, "Contrasts: 0", fixed = TRUE)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }

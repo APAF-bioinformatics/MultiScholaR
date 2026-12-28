@@ -1187,7 +1187,7 @@ test_that("Revigo enrichment helpers preserve filtering, clustering, and file ou
       ),
       added_columns = "Analysis_Type"
     ),
-    "Revigo summarizatio"
+    "Revigo summarisatio"
   )
 
   heatmap_tbl <- data.frame(

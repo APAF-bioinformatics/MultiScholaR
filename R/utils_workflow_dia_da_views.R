@@ -296,7 +296,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                 }
             } else {
                 # No DA results available
-                DT::datatable(data.frame(Message = "No DE analysis results available"))
+                DT::datatable(data.frame(Message = "No differential abundance results available"))
             }
         },
         error = function(e) {
@@ -384,7 +384,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     "No results available for selected contrast"
                 }
             } else {
-                "No DE analysis results available"
+                "No differential abundance results available"
             }
         },
         error = function(e) {

@@ -418,7 +418,7 @@ outputMetabDaResultsAllContrasts <- function(
                     ) +
                         ggplot2::geom_bar(stat = "identity", position = "dodge") +
                         ggplot2::labs(
-                            title = "Number of Significant DE Metabolites",
+                            title = "Number of Significant Differentially Abundant Metabolites",
                             x = "Contrast",
                             y = "Number of Significant Metabolites",
                             fill = "Assay"

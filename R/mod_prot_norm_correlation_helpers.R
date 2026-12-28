@@ -105,7 +105,7 @@ buildProtNormCorrelationSummaryText <- function(
         "Proteins remaining: %d",
         "Samples remaining: %d",
         "",
-        "Ready for differential expression analysis.",
+        "Ready for differential abundance analysis.",
         sep = "\n"
       ),
       finalProteinCount,
@@ -121,7 +121,7 @@ buildProtNormCorrelationSummaryText <- function(
       "Proteins remaining: %d",
       "Samples remaining: %d",
       "",
-      "Ready for differential expression analysis.",
+      "Ready for differential abundance analysis.",
       sep = "\n"
     ),
     correlationThreshold,
@@ -418,15 +418,15 @@ completeProtNormCorrelationWorkflow <- function(
   # KIT-306 (VAL-498): the "Ready" sentence and notice are replaced while a RUV covariates request stands failed.
   ruvFailed <- protNormRuvFailed(workflowData)
   if (ruvFailed) {
-    correlation_summary <- sub("Ready for differential expression analysis.", protNormRuvFailedTexts()$correlation,
+    correlation_summary <- sub("Ready for differential abundance analysis.", protNormRuvFailedTexts()$correlation,
       correlation_summary, fixed = TRUE)
     successNotification <- protNormRuvFailedTexts()$correlation
   }
   # A3: on DIA with limpa, while the chosen RUV step is still to be done, the step says so instead of "Ready".
   nextStep <- if (!ruvFailed) protNormRuvNextStepText(workflowData)
   if (!is.null(nextStep)) {
-    correlation_summary <- sub("Ready for differential expression analysis.", nextStep, correlation_summary, fixed = TRUE)
-    successNotification <- sub("Ready for differential expression analysis.", nextStep, successNotification, fixed = TRUE)
+    correlation_summary <- sub("Ready for differential abundance analysis.", nextStep, correlation_summary, fixed = TRUE)
+    successNotification <- sub("Ready for differential abundance analysis.", nextStep, successNotification, fixed = TRUE)
   }
   output$correlation_filter_summary <- renderTextFn(correlation_summary)
   # Kept for the RUV-III step, which ends what the summary says is still to be done.

@@ -1644,7 +1644,7 @@ test_that("metabolomics metabolite-id status helper preserves success and missin
   )
 
   expect_identical(req_calls, list(list(assay_data, "feature_id")))
-  expect_identical(success_ui[[1]], list(name = "check-circle", style = "color: green;"))
+  expect_identical(success_ui[[1]], list(name = "check-circle", style = "colour: green;"))
   expect_identical(success_ui[[2]], " 3 unique IDs")
 
   missing_ui <- buildMetabImportMetaboliteIdStatus(
@@ -1723,7 +1723,7 @@ test_that("metabolomics custom metabolite-id status helper preserves prompt, res
     resolve_calls,
     list(list(headers = c("Peak ID", "intensity"), columnName = "peak id"))
   )
-  expect_identical(success_ui[[1]], list(name = "check-circle", style = "color: green;"))
+  expect_identical(success_ui[[1]], list(name = "check-circle", style = "colour: green;"))
   expect_identical(success_ui[[2]], " Found: 3 unique IDs")
 
   missing_ui <- buildMetabImportCustomMetaboliteIdStatus(
@@ -1796,7 +1796,7 @@ test_that("metabolomics custom annotation status helper preserves optional, reso
     resolve_calls,
     list(list(headers = c("Annotation", "intensity"), columnName = "annotation"))
   )
-  expect_identical(found_ui[[1]], list(name = "check-circle", style = "color: green;"))
+  expect_identical(found_ui[[1]], list(name = "check-circle", style = "colour: green;"))
   expect_identical(found_ui[[2]], " Found")
 
   missing_ui <- buildMetabImportCustomAnnotationStatus(
@@ -1848,7 +1848,7 @@ test_that("metabolomics annotation status helper preserves found, missing, and o
   )
 
   expect_identical(req_calls, list(assay_data))
-  expect_identical(found_ui[[1]], list(name = "check-circle", style = "color: green;"))
+  expect_identical(found_ui[[1]], list(name = "check-circle", style = "colour: green;"))
   expect_identical(found_ui[[2]], " OK")
 
   missing_ui <- buildMetabImportAnnotationStatus(
@@ -2249,7 +2249,7 @@ test_that("metabolomics process-import helper preserves accessor delegation and 
         id = "metab_import_working"
       ),
       list(
-        message = "Sample names sanitized for R compatibility.",
+        message = "Sample names sanitised for R compatibility.",
         type = "message",
         duration = NULL,
         id = NULL

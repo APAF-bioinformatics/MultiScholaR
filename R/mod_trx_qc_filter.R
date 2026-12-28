@@ -132,7 +132,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
                 return(invisible(NULL))
             }
             if (omicQcFinalising(session, transcriptomicsDeclarationBinding$prefix)) {
-                return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
+                return(workflowShowRefusal(workflowPressRefusalText("Finalise QC step")))
             }
             if (workflowPressRefused(session, own = "expression_filter")) return(invisible(NULL))
             if (omicQcFilterAlreadyDone(transcriptomicsDeclarationBinding, workflow_data$state_manager,

@@ -23,7 +23,7 @@ uxnOwner <- function(route, envir = parent.frame()) {
     fixture
 }
 
-# Every pair of groups, as the Differential Analysis page offers them where the design names no comparison.
+# Every pair of groups, as the Differential abundance page offers them where the design names no comparison.
 uxnPairs <- function(design) {
     utils::combn(paste0("group", unique(design$group)), 2L, function(x) paste0(x[[1L]], "-", x[[2L]]))
 }

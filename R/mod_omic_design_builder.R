@@ -82,7 +82,7 @@ omicsDesignBatchControls <- function(ns) {
         shiny::helpText("Give the selected samples the batch, plate or plex they were run in. Either every sample has one",
             "or none does. Assign with the box empty to remove it from the selected samples."),
         shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
-            "Normalization tab."),
+            "Normalisation tab."),
         shiny::actionButton(ns("assign_batch"), "Assign batch"))
 }
 
@@ -686,7 +686,7 @@ runOmicsDesignGuardedEdit <- function(state, adapter, action, operation, formula
         shiny::removeModal()
         # DRAFT wording for the owner.
         shiny::showNotification(if (no_data) paste("Nothing was changed. This session holds no imported data. Import",
-            "the data on the Setup & Import tab first.") else sprintf(paste("The %s did not finish, so the design is as",
+            "the data on the Import tab first.") else sprintf(paste("The %s did not finish, so the design is as",
             "it was before. Try again; if it fails again, restart the app. The details are in the log."), action),
             type = "error", duration = NULL)
         invisible(NULL)
@@ -725,7 +725,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::removeModal()
             # DRAFT wording for the owner.
             shiny::showNotification(paste("Nothing was reset. This session holds no imported data. Import the data on",
-                "the Setup & Import tab first."), type = "error", duration = NULL)
+                "the Import tab first."), type = "error", duration = NULL)
             return(invisible(NULL))
         }
         refused <- adapter$scope(function() resetOmicsDesignBuilder(scope,
@@ -751,7 +751,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         if (is.null(adapter$read_data(state$data_cln))) {
             # DRAFT wording for the owner.
             showOmicsDesignRefusal(omicsDesignRefusedText(paste("Nothing was changed.",
-                "This session holds no imported data. Import the data on the Setup & Import tab first, then make your changes and save the design: changes made here now",
+                "This session holds no imported data. Import the data on the Import tab first, then make your changes and save the design: changes made here now",
                 "are not kept through the import.")))
             return(NULL)
         }

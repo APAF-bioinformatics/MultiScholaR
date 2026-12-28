@@ -20,7 +20,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_da_ui("metab-da-direct"),
     c(
-      "Differential Abundance Analysis",
+      "Differential abundance analysis",
       "metab-da-direct-formula_string",
       "metab-da-direct-run_da_analysis",
       "metab-da-direct-heatmap_plot"
@@ -30,7 +30,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_enrich_ui("prot-enrich-direct"),
     c(
-      "Enrichment Analysis Settings",
+      "Enrichment abundance settings",
       "prot-enrich-direct-selected_contrast",
       "prot-enrich-direct-run_enrichment_analysis",
       "prot-enrich-direct-gprofiler_results_table"

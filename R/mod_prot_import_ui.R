@@ -97,12 +97,12 @@ protImportPanelUi <- function(ns, config) {
             # Sanitization and FASTA options
             shiny::wellPanel(
               shiny::checkboxInput(ns("sanitize_names"),
-                           "Sanitize Sample Names",
+                           "Sanitise Sample Names",
                            value = TRUE),
               shiny::helpText("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better compatibility with downstream analysis."),
               
               shiny::checkboxInput(ns("mixed_species_fasta"),
-                           "Mixed species FASTA (analyze organism distribution)",
+                           "Mixed species FASTA (analyse organism distribution)",
                            value = FALSE),
               shiny::helpText("Check this if your FASTA contains proteins from multiple species (e.g., spiked-in standards, contaminants)")
             ),

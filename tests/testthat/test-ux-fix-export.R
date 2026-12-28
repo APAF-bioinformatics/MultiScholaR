@@ -17,8 +17,8 @@ uxfNormalise <- function(fixture, norm) {
     args <- list(settings = uxfSettings, workflow = fixture$workflow, norm_data = norm, paths = fixture$paths,
         omic_type = "proteomics", experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group", pre_qc = NULL)
-    protNormCoreQuiet(do.call(runDIAReferenceNormalization,
-        args[intersect(names(args), names(formals(runDIAReferenceNormalization)))]))
+    protNormCoreQuiet(do.call(runDIAReferenceNormalisation,
+        args[intersect(names(args), names(formals(runDIAReferenceNormalisation)))]))
     norm$normalization_complete <- TRUE
 }
 
@@ -57,7 +57,7 @@ uxfHead <- function(fixture) {
 }
 
 uxfStepText <- paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the",
-    "Normalization tab first, then export.")
+    "Normalisation tab first, then export.")
 
 # `copyToResultsSummary` on a project double: its files under `root`, its warnings muffled.
 uxfCopy <- function(omic, paths) {
@@ -173,7 +173,7 @@ uxfSessionCopy <- function(fixture, ensure = TRUE) {
 }
 
 uxfSessionText <- function(why) sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
-    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
+    "Session' on the Normalisation tab, then 'Copy to Publication Directory' again)"), why)
 
 test_that("the copy of a finished analysis makes the session file itself", {
     uxfShiny()

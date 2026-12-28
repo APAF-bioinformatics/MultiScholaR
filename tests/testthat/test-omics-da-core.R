@@ -7,7 +7,7 @@
 #     (test-omic-da-module.R: lipid_main, lipid_mismatch, lipid_reordered, lipid_refusals and the metab twins);
 #   - the D4 equivalence: `runWorkflowOmicsPublicationInProcess(..., "<prefix>_da_publication")` makes the export's
 #     per-assay volcano and heatmap calls and writes the file set and tables of W1's lipid_main and metab_main run
-#     step, with the "DA results saved to disk" notice. Its comparison side (the in-process writers of the start
+#     step, with the "differential abundance results saved to disk" notice. Its comparison side (the in-process writers of the start
 #     commit, `outputLipidDaResultsAllContrasts` on `lipidDaResultsWithSource` and `writeMetabDaResultsArtifacts`
 #     on `metabDaResultsWithSource`) is one block per omic, quarantined when W3 (lipid) and W4 (metab) delete those
 #     mod_ helpers; the core-side block stays live.
@@ -109,7 +109,7 @@ test_that("(W2, D4) the session load restores W1 (b)'s bus, tab values and choic
         fixture <- omicsDaCoreFeature(omic)
         out <- omicsDaCoreLoad(fixture)
         expect_identical(out$status, "success", info = omic)
-        expect_identical(out$message, "Session loaded. Next: press 'Run Differential Abundance'.", info = omic)
+        expect_identical(out$message, "Session loaded. Next: press 'Run differential abundance'.", info = omic)
         expect_identical(out$notes, "reading", info = omic)
         expect_identical(out$contrast_choices, c("KO_vs_WT", "RES_vs_WT"), info = omic)
         expect_identical(out$assay_choices, c("Combined", "LCMS_Pos", "GCMS"), info = omic)
@@ -386,7 +386,7 @@ test_that("(W2, D4) the in-process DA publication makes W1 (b)'s export calls, f
         expect_identical(vapply(acc$calls, guiEntryMask, "", USE.NAMES = FALSE), omicsDaCoreExportCalls(omic), info = omic)
         expect_identical(omicsDaCoreFiles(file.path(fixture$root, "core"), fixture$root), omicsDaCoreExportFiles(omic),
             info = omic)
-        expect_identical(omicsDaCoreNotice(display), "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)",
+        expect_identical(omicsDaCoreNotice(display), "[message 5 -] Differential abundance results saved to disk (tables, volcano plots, heatmaps)",
             info = omic)
     }
 })
@@ -423,7 +423,7 @@ test_that("(W2, D4; comparison side) lipid: the in-process publication equals th
             da_output_dir = paths$da_output_dir, publication_graphs_dir = paths$publication_graphs_dir,
             da_q_val_thresh = 0.05, lfc_threshold = 0, heatmap_top_n = 50, heatmap_clustering = "both",
             heatmap_color_scheme = "RdBu")
-        if (isTRUE(written)) notify("DA results saved to disk (tables, volcano plots, heatmaps)", type = "message", duration = 5)
+        if (isTRUE(written)) notify("Differential abundance results saved to disk (tables, volcano plots, heatmaps)", type = "message", duration = 5)
     })
 })
 

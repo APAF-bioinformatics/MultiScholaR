@@ -42,7 +42,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
 
         if (!file.exists(latest_session_file)) {
-          stop("No exported session data found. Please export session data from the Normalization tab first.")
+          stop("No exported session data found. Please export session data from the Normalisation tab first.")
         }
 
         shiny::withProgress(message = "Loading filtered session data...", value = 0, {
@@ -167,7 +167,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             controlList = shiny::isolate(workflow_data$ruv_control_list))
 
           # Step 4: Update DA module state
-          shiny::incProgress(0.15, detail = "Updating DA module...")
+          shiny::incProgress(0.15, detail = "Updating the differential abundance page...")
 
           da_data$current_s4_object <- session_data$current_s4_object
 
@@ -361,7 +361,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           notifyProtDesignEarlierTransform(manager)
           if (!is.null(manager$.context$snapshot$da_results)) {
             results <- resolveDIAStateValue(manager$.context, manager$.context$snapshot$da_results)
-            if (!isDIAResultManifest(results)) stop("Native DA result metadata is invalid")
+            if (!isDIAResultManifest(results)) stop("Native differential abundance results metadata is invalid")
             current_components <- readDIAStateMetadata(manager)$data$components
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],
@@ -440,7 +440,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
         # Create summary message
         summary_msg <- sprintf(
-          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: press 'Run DA Analysis'.",
+          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: press 'Run differential abundance'.",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
           session_data$final_protein_count,
           session_data$final_sample_count,

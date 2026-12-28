@@ -103,7 +103,7 @@ test_that("MCI-032.2 a design with technical replicates offers M = technical_rep
   expect_identical(record$analyses$trx_ruviii_export$outcomes$ruviii_m_source, "technical_replicate")
   value <- module_ci_trx_ruviii_value(owner)
   expect_identical(value$m_source, "technical_replicate")
-  # The DA results are those the tab accepted: the manifest on the head is unchanged by either export.
+  # The differential abundance results are those the tab accepted: the manifest on the head is unchanged by either export.
   expect_false(is.null(out$da_reference))
   expect_identical(owner$.context$snapshot$da_results$entity_id, out$da_reference)
   expect_identical(record$analyses$differential_abundance$source_state, "trx_ruvs")
@@ -159,7 +159,7 @@ test_that("KIT-186 T7 the report of a run without RUV (design none) says that no
   text <- if (length(report)) module_ci_trx_docx_text(report[[1L]]) else ""
   for (statement in c(
     "No correction for unwanted variation was applied: the analysis was run without RUV, as chosen on the normalisation tab.",
-    "The differential expression model held the experimental groups alone (~ 0 + group).",
+    "The differential abundance model held the experimental groups alone (~ 0 + group).",
     "so the third column shows the TMM logCPM again")) expect_true(grepl(statement, text, fixed = TRUE), info = statement)
   for (statement in c("RUVs factors W_1", "inferred empirical negative control")) {
     expect_false(grepl(statement, text, fixed = TRUE), info = statement)
@@ -200,7 +200,7 @@ test_that("KIT-192 T7b the report of a declared design whose k is 0 names the ap
     paste("(k = 0; recorded reason: the estimated count found no unwanted factor (no component above the permutation",
       "null))"),
     "This means the rule found no factor it could separate from noise, not that no unwanted variation is present.",
-    "The differential expression model held the experimental groups alone (~ 0 + group).",
+    "The differential abundance model held the experimental groups alone (~ 0 + group).",
     "so the third column shows the TMM logCPM again")) {
     expect_true(grepl(squash(statement), squash(text), fixed = TRUE), info = paste(statement, "| rendered:", shown))
   }

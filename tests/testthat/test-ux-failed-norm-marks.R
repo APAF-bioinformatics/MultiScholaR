@@ -165,7 +165,7 @@ for (managed in c(FALSE, TRUE)) local({
             testthat::with_mocked_bindings({
                 click("run_normalization", norm_method = "cyclicloess")(session)
                 answered()
-            }, resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"), .package = "MultiScholaR")
+            }, resolveProtLimmaNormaliser = function(name) function(...) stop("normfail boom"), .package = "MultiScholaR")
         })))
         cat("NORMFAIL proteomics", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"),
             "same table", identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table), "marks",
@@ -179,7 +179,7 @@ for (managed in c(FALSE, TRUE)) local({
     })
 })
 
-# "Reset to Pre-Normalization" moves the table as a rerun does: the finished later steps follow it at Reset's own end.
+# "Reset to Pre-Normalisation" moves the table as a rerun does: the finished later steps follow it at Reset's own end.
 # `how`: a finished analysis, nothing analysed, a Reset that fails in its save, a refused press.
 resetMarksJourney <- function(fx, root, hows = c("analysed", "nothing", "failed", "refused"), good = normFailInputs()) {
     log <- new.env(parent = emptyenv())
@@ -226,7 +226,7 @@ resetMarksJourney <- function(fx, root, hows = c("analysed", "nothing", "failed"
                 press("export_session")
                 rows[[how]]$fallback <- omicDaHeadFallbackAllowed(fx$workflow, list(omic_type = fx$omic))
                 rows[[how]]$next_step <- output$`norm-norm_next_step`
-                rows[[how]]$export <- grep("complete normalization before exporting", log$notes, value = TRUE)
+                rows[[how]]$export <- grep("complete normalisation before exporting", log$notes, value = TRUE)
             }
         }
     }))))

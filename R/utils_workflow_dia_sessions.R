@@ -734,7 +734,7 @@ protSessionAfterEnrichmentTexts <- function() list(
     export_design = paste("A session file cannot yet be made for a project started with 'Import Existing Design'. The",
         "study parameters, the analysis record and the integration input were saved."),
     not_a_table = paste("the current step '%s' is not a protein table, so it cannot be saved as a session file. Go back",
-        "to the normalisation tab's result (press \"Undo last step\" in the Quality Control tab), then export."),
+        "to the normalisation tab's result (press \"Undo last step\" in the Quality control tab), then export."),
     enrichment_da_stale = paste("The differential analysis these comparisons come from was run on an earlier step of the",
         "table: the table was changed or reverted, or the differential analysis was run again. Run the differential",
         "analysis on the current table, then run the enrichment."))
@@ -1523,7 +1523,7 @@ ingestDIANativeLegacySession <- function(value, workflow_data, session, source_d
         # is refused by name; adoption carries peptide and protein states only.
         if (is.list(record) && isS4(record$data) && !methods::is(record$data, "PeptideQuantitativeData") &&
             !methods::is(record$data, "ProteinQuantitativeData")) {
-            cli::cli_abort("state {.val {name}} holds results that are not a peptide or protein table; a session saved after enrichment cannot be adopted (export the session from the Normalization tab, before enrichment)",
+            cli::cli_abort("state {.val {name}} holds results that are not a peptide or protein table; a session saved after enrichment cannot be adopted (export the session from the Normalisation tab, before enrichment)",
                 class = "workflow_session_unsupported")
         }
         if (!is.list(record) || isSavedWorkflowReference(record$data) ||
@@ -1684,7 +1684,7 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     manager$setWorkflowType(workflow_type)
     # The owner's saveState on a declared class is the reference commit (KIT-070).
     manager$saveState(state_name, object, list(loaded_from = path %||% NA_character_, adopted = TRUE),
-        "Loaded from filtered session for DA analysis")
+        "Loaded from filtered session for differential abundance analysis")
     context <- manager$.context
     snapshot <- context$snapshot
     # KIT-042 audit F-01: the adopted state's provenance is `legacy`, marked `adopted` (the adopting build did not run the step).

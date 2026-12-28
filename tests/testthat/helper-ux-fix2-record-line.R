@@ -78,7 +78,7 @@ lineRun <- function(project, settings) {
             step("Correlation", "group", 0.5, config, hydrate = FALSE)
         } else {
             complete <- paste0(project$prefix, "_norm_complete")
-            commitWorkflowOmicsStoreStep(owner, complete, complete, config, "Normalization complete (correlation filtering skipped)")
+            commitWorkflowOmicsStoreStep(owner, complete, complete, config, "Normalisation complete (correlation filtering skipped)")
         }
         da <- step("DaAnalysis", getWorkflowStateReference(owner),
             list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), project$workflow$contrasts_tbl)

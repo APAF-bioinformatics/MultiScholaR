@@ -216,7 +216,7 @@ test_that("buildProtImportStatusUi reports processing and success states", {
   expect_match(successHtml, "\\[OK\\] Data imported successfully!")
   expect_match(successHtml, "Format: diann \\| Type: peptide")
   # KIT-385: the finished-import box names the next step; no other state does.
-  expect_match(successHtml, "the next step is the Design Matrix tab", fixed = TRUE)
+  expect_match(successHtml, "the next step is the Design tab", fixed = TRUE)
   expect_false(grepl("Design Matrix", processingHtml, fixed = TRUE))
   expect_null(buildProtImportStatusUi(FALSE, NULL, NULL, NULL))
 })
@@ -805,7 +805,7 @@ test_that("updateProtImportProcessingStatus logs and updates the processing labe
   messages <- character()
 
   updateProtImportProcessingStatus(
-    "Finalizing import...",
+    "Finalising import...",
     updateHtml = function(id, html) {
       updateCalls[[length(updateCalls) + 1]] <<- list(id = id, html = html)
     },
@@ -816,8 +816,8 @@ test_that("updateProtImportProcessingStatus logs and updates the processing labe
 
   expect_length(updateCalls, 1)
   expect_identical(updateCalls[[1]]$id, "processing_status_text")
-  expect_identical(updateCalls[[1]]$html, "Finalizing import...")
-  expect_identical(messages, "[mod_prot_import] Finalizing import...")
+  expect_identical(updateCalls[[1]]$html, "Finalising import...")
+  expect_identical(messages, "[mod_prot_import] Finalising import...")
 })
 
 test_that("importProtImportDataByFormat dispatches DIANN options and wraps import errors", {
@@ -1199,7 +1199,7 @@ test_that("analyzeProtImportMixedSpeciesData populates distribution state and op
   )
 
   expect_true(result)
-  expect_identical(statusUpdates, "Analyzing organism distribution...")
+  expect_identical(statusUpdates, "Analysing organism distribution...")
   expect_true(any(grepl("Mixed species FASTA - analyzing organism distribution", messages, fixed = TRUE)))
   expect_true(any(grepl("Found 2 organisms in data", logMessages, fixed = TRUE)))
   expect_equal(nrow(localData$organism_mapping), 2)
@@ -1633,7 +1633,7 @@ test_that("finalizeProtImportProcessing updates status and delegates success com
     }
   )
 
-  expect_identical(statusMessages, "Finalizing import...")
+  expect_identical(statusMessages, "Finalising import...")
   expect_identical(messages, c("[mod_prot_import] Finalizing import", "inner-success"))
   expect_length(completionCalls, 1)
   expect_identical(completionCalls[[1]]$rows, 2L)

@@ -1,4 +1,4 @@
-test_that("MCI-015.1 normalization method matrix preserves assay names, samples, and edge values", {
+test_that("MCI-015.1 normalisation method matrix preserves assay names, samples, and edge values", {
   raw_object <- module_ci_metab_norm_object(layout = "combined", positive_only = FALSE)
   logged <- suppressWarnings(suppressMessages(logTransformAssays(raw_object, offset = 1)))
   logged_mat <- module_ci_metab_norm_matrix(logged, "LCMS_Pos")
@@ -64,10 +64,10 @@ test_that("MCI-015.2 ITSD matrix serializes regex, manual, absent, and invalid I
 
   expect_false(any(grepl("^IS_", module_ci_metab_norm_feature_ids(regex_norm, "LCMS_Pos"))))
   expect_false(any(grepl("^IS_", module_ci_metab_norm_feature_ids(regex_norm, "GCMS"))))
-  expect_true(isTRUE(regex_norm@args$ITSDNormalization$applied))
-  expect_identical(regex_norm@args$ITSDNormalization$itsd_aggregation, "median")
-  expect_identical(regex_norm@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 2L)
-  expect_identical(regex_norm@args$ITSDNormalization$itsd_counts_per_assay$GCMS, 2L)
+  expect_true(isTRUE(regex_norm@args$ITSDNormalisation$applied))
+  expect_identical(regex_norm@args$ITSDNormalisation$itsd_aggregation, "median")
+  expect_identical(regex_norm@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 2L)
+  expect_identical(regex_norm@args$ITSDNormalisation$itsd_counts_per_assay$GCMS, 2L)
 
   manual_indices <- lapply(object@metabolite_data, function(assay) {
     match(c("IS_A", "IS_B"), assay$database_identifier)
@@ -94,10 +94,10 @@ test_that("MCI-015.2 ITSD matrix serializes regex, manual, absent, and invalid I
   expect_identical(manual_ids$GCMS, c("IS_A", "IS_B"))
 
   expect_true(itsd_state$result)
-  expect_true("ITSD normalization complete" %in% itsd_state$logs)
+  expect_true("ITSD normalisation complete" %in% itsd_state$logs)
   expect_true(isSavedWorkflowReference(norm_data$post_itsd_obj)) # KIT-075: the state's reference
   expect_true("metab_itsd_norm" %in% workflow$state_manager$getHistory())
-  expect_identical(module_ci_metab_norm_state(workflow, norm_data$post_itsd_obj)@args$ITSDNormalization$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
+  expect_identical(module_ci_metab_norm_state(workflow, norm_data$post_itsd_obj)@args$ITSDNormalisation$itsd_features_per_assay$LCMS_Pos, c("IS_A", "IS_B"))
 
   no_itsd <- module_ci_metab_norm_object(layout = "gc", include_itsd = FALSE, positive_only = TRUE)
   no_itsd_warnings <- character()
@@ -326,7 +326,7 @@ test_that("MCI-015.5 session export matrix preserves metabolomics, RUV, ITSD, an
   expect_identical(session_data$ruv_mode, "automatic")
   expect_true(isTRUE(session_data$itsd_applied))
   expect_identical(session_data$itsd_aggregation, "median")
-  expect_identical(session_data$current_s4_object@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 2L)
+  expect_identical(session_data$current_s4_object@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 2L)
   expect_identical(session_data$ruv_optimization_results$LCMS_Pos$best_k, 1L)
   expect_equal(session_data$feature_counts$LCMS_Pos$features, nrow(session_data$current_s4_object@metabolite_data$LCMS_Pos))
 
@@ -358,7 +358,7 @@ test_that("MCI-015.5 session export matrix preserves metabolomics, RUV, ITSD, an
   expect_true(file.exists(file.path(source_dir, "metab_itsd_selections.RDS")))
   expect_true(file.exists(file.path(source_dir, "metab_qc_params.RDS")))
   expect_true(file.exists(summary$summaryFilepath))
-  expect_match(summary$summaryContent, "Metabolomics Normalized Session Data Export Summary", fixed = TRUE)
+  expect_match(summary$summaryContent, "Metabolomics Normalised Session Data Export Summary", fixed = TRUE)
   expect_match(summary$summaryContent, "- Method: quantile", fixed = TRUE)
   expect_match(summary$summaryContent, "- RUV mode: automatic", fixed = TRUE)
   expect_match(summary$summaryContent, "LCMS_Pos: k=1", fixed = TRUE)

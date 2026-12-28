@@ -18,7 +18,7 @@ test_that("G5-12: a volcano's text counts the points as they are coloured", {
 
 test_that("G5-12: a heat map's text names the comparison and where the values are", {
     expect_identical(omicsHeatmapAlt("B_vs_A", 50, "proteins"),
-        "Heatmap of up to 50 proteins, B_vs_A. The values are in the Results Table tab.")
+        "Heatmap of up to 50 proteins, B_vs_A. The values are in the abundance results tab.")
 })
 
 test_that("G5-12: no result figure is drawn without a text", {

@@ -167,7 +167,7 @@ test_that("the DA publication is a registered worker operation with its own comp
     expect_null(validateWorkflowDaPublicationParameters(list(), NULL))
 })
 
-test_that("the enrichment declaration refuses worker dispatch (KIT-024); the normalisation tab's four and the DA contrast run on the omics role (KIT-111 D11, KIT-112 D11)", {
+test_that("the enrichment declaration refuses worker dispatch (KIT-024); the normalisation tab's four and the differential analysis contrast run on the omics role (KIT-111 D11, KIT-112 D11)", {
     for (name in c("enrichment")) {
         entry <- workflowActionSpec(name)
         expect_identical(entry$compute, "in_process")
@@ -177,10 +177,10 @@ test_that("the enrichment declaration refuses worker dispatch (KIT-024); the nor
         expect_error(assertWorkflowOperationDispatchable(name), class = "workflow_execution_unsupported")
     }
     # KIT-111 D11, a deliberate contract change: the four move to the managed worker's omics role with their handlers.
-    handlers <- c(`normalization-ruv` = "computeWorkflowDiaNormalizationAction", `pearson-pairs` = "computeWorkflowDiaPearsonPairsAction",
+    handlers <- c(`normalization-ruv` = "computeWorkflowDiaNormalisationAction", `pearson-pairs` = "computeWorkflowDiaPearsonPairsAction",
         `pearson-selection` = "computeWorkflowDiaPearsonSelectionAction", protein_ruv_covariates = "computeWorkflowDiaRuvCovariatesAction",
         `DA-contrast-output` = "computeWorkflowDiaContrastAction")
-    # KIT-112 D3: the DA contrast takes a named input and, by the omics loop's rule, no `@args` section.
+    # KIT-112 D3: the differential analysis contrast takes a named input and, by the omics loop's rule, no `@args` section.
     expect_true(isTRUE(workflowActionSpec("DA-contrast-output")$named_input))
     expect_true("section" %in% names(workflowActionSpec("DA-contrast-output")))
     expect_null(workflowActionSpec("DA-contrast-output")$section)
@@ -341,7 +341,7 @@ test_that("the RUV covariates step's ruv_mode is the tab's choice with no shippe
   expect_true("ruv_mode" %in% workflowActionSpec("protein_ruv_covariates")$parameters)
 })
 
-test_that("KIT-111 F111-03, KIT-112 D11: only the normalisation tab's four and the DA contrast take a named input that is not the head; every other operation keeps the head rule", {
+test_that("KIT-111 F111-03, KIT-112 D11: only the normalisation tab's four and the differential analysis contrast take a named input that is not the head; every other operation keeps the head rule", {
     # KIT-122: and the normalisation tab's QC figures (a normalised state, a correlation result: not the head).
     named <- c("normalization-ruv", "pearson-pairs", "pearson-selection", "protein_ruv_covariates", "DA-contrast-output",
         "normalization-qc-figures")

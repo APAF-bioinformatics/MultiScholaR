@@ -1,5 +1,5 @@
 # KIT-071: the lipidomics and metabolomics sessions on the owner. The normalisation export is the owner's
-# publication (the files named as every build before, with the journal and completion record); the DE tab's Open
+# publication (the files named as every build before, with the journal and completion record); the Differential abundance tab's Open
 # reopens the owner on its own export and adopts a legacy RDS from an older build into a fresh owner with `adopted`
 # provenance; a session of another shape is refused by name; the summary's final state is the head's. The owner
 # fixtures are in helper-workflow-omics-owner.R.
@@ -116,7 +116,7 @@ omicsSessionLegacyList <- function(case, object = case$object, omic = case$omic,
 for (omic in c("lipidomics", "metabolomics")) {
   case <- omicsSessionCase(omic)
 
-  test_that(sprintf("KIT-071: the %s export is the owner's publication and the DE tab's Open reopens the owner", omic), {
+  test_that(sprintf("KIT-071: the %s export is the owner's publication and the Differential abundance tab's Open reopens the owner", omic), {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
     source_dir <- file.path(root, "source"); dir.create(source_dir)

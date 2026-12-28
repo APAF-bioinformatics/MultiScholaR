@@ -433,7 +433,7 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
         "cannot write DA_results_metabolomics.xlsx")
     reads <- of_type("da_excel_read")
     expect_identical(lapply(reads, `[[`, "source"), list(unreadable))
-    expect_true(any(grepl("Failed to save DA results workbook", warned, fixed = TRUE)))
+    expect_true(any(grepl("Failed to save differential abundance results workbook", warned, fixed = TRUE)))
     expect_false(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
     expect_false(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "DA_results_metabolomics.xlsx")))
 })
@@ -591,7 +591,7 @@ test_that("(W3) the report ensures its template in order: the project's copy, th
         within = function(message, code) started <<- TRUE, renderFn = render)
     expect_null(out$path)
     expect_false(started)
-    expect_identical(notes$shown, "[error 10] Error: Project directories not properly initialized")
+    expect_identical(notes$shown, "[error 10] Error: Project directories not properly initialised")
 })
 
 test_that("(W3, F108-03) a save the integration gate refuses shows the gate's warning and no \"Saved Integration\" notice; an accepted export writes and says so", {

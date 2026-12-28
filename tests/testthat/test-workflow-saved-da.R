@@ -1078,7 +1078,7 @@ savedDaW1Frozen <- function() list(
         display = c(da_results_list = "18511b857d5e425f", analysis_complete = "TRUE", current_s4_object = "a07561a4f6ed3129", 
             da_analysis_results_list = "18511b857d5e425f", tab_status = "2bce5494a485e1c6", da_ui_params = "55dee18b660fca71"
             ),
-        error = "Invalid DA formula: object 'absent_factor' not found",
+        error = "Invalid differential abundance formula: object 'absent_factor' not found",
         calls = c(runSavedOperation = 0L, commitDIAReferenceState = 0L, saveDIAStateValue = 0L, publishDIAActionOutputs = 0L
             )),
     dia_failure = list(

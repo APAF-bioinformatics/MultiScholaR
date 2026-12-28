@@ -138,7 +138,7 @@ newMetabItsdObject <- function() {
   )
 }
 
-test_that("metabolomics S4 ITSD normalization preserves the current average-centered contract", {
+test_that("metabolomics S4 ITSD normalisation preserves the current average-centered contract", {
   normalized <- normaliseUntransformedData(newMetabItsdObject(), method = "ITSD")
   normalized_assay <- normalized@metabolite_data$LCMS_Pos
 
@@ -147,17 +147,17 @@ test_that("metabolomics S4 ITSD normalization preserves the current average-cent
   expect_equal(normalized_assay$Sample_1, c(7.5, 22.5))
   expect_equal(normalized_assay$Sample_2, c(22.5, 45))
   expect_identical(normalized_assay$qc_score, c(200, 300))
-  expect_true(normalized@args$ITSDNormalization$applied)
-  expect_identical(normalized@args$ITSDNormalization$method_type, "average_centered")
-  expect_identical(normalized@args$ITSDNormalization$itsd_aggregation, "sum")
-  expect_identical(normalized@args$ITSDNormalization$itsd_pattern_columns, "annotation")
-  expect_identical(normalized@args$ITSDNormalization$removed_itsd, TRUE)
-  expect_identical(normalized@args$ITSDNormalization$itsd_features_per_assay$LCMS_Pos, "ITSD_1")
-  expect_identical(normalized@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 1L)
-  expect_s3_class(normalized@args$ITSDNormalization$timestamp, "POSIXct")
+  expect_true(normalized@args$ITSDNormalisation$applied)
+  expect_identical(normalized@args$ITSDNormalisation$method_type, "average_centered")
+  expect_identical(normalized@args$ITSDNormalisation$itsd_aggregation, "sum")
+  expect_identical(normalized@args$ITSDNormalisation$itsd_pattern_columns, "annotation")
+  expect_identical(normalized@args$ITSDNormalisation$removed_itsd, TRUE)
+  expect_identical(normalized@args$ITSDNormalisation$itsd_features_per_assay$LCMS_Pos, "ITSD_1")
+  expect_identical(normalized@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 1L)
+  expect_s3_class(normalized@args$ITSDNormalisation$timestamp, "POSIXct")
 })
 
-test_that("metabolomics S4 ITSD normalization rejects unsupported methods", {
+test_that("metabolomics S4 ITSD normalisation rejects unsupported methods", {
   expect_error(
     normaliseUntransformedData(newMetabItsdObject(), method = "PQN"),
     "This method currently only supports method = 'ITSD'.",
@@ -165,7 +165,7 @@ test_that("metabolomics S4 ITSD normalization rejects unsupported methods", {
   )
 })
 
-test_that("metabolomics S4 ITSD normalization source retains default-pattern fallback and average-centered scaling", {
+test_that("metabolomics S4 ITSD normalisation source retains default-pattern fallback and average-centered scaling", {
   target_expr <- findSelectedExpression(
     paths = target_paths,
     matcher = function(expr) {
@@ -184,6 +184,6 @@ test_that("metabolomics S4 ITSD normalization source retains default-pattern fal
   )
   expect_match(
     target_text,
-    "theObject@args\\$ITSDNormalization\\$itsd_features_per_assay <- as.list\\(itsd_collector\\$features_per_assay\\)"
+    "theObject@args\\$ITSDNormalisation\\$itsd_features_per_assay <- as.list\\(itsd_collector\\$features_per_assay\\)"
   )
 })

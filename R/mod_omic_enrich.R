@@ -158,7 +158,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
           "Filter to target organism only",
           value = FALSE
         ),
-        shiny::helpText("Enable if using mixed-species FASTA (e.g., with contaminants). Filters DE results to target organism before enrichment analysis.")
+        shiny::helpText("Enable if using mixed-species FASTA (e.g., with contaminants). Filters differential abundance results to target organism before enrichment analysis.")
       ),
 
       # Analysis method display
@@ -171,7 +171,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
       # Available contrasts display
       shiny::h5("Available Contrasts"),
       shiny::verbatimTextOutput(ns("contrasts_display")),
-      shiny::helpText("Contrasts from DE analysis"),
+      shiny::helpText("Contrasts from differential abundance analysis"),
 
       shiny::br(),
 
@@ -743,7 +743,7 @@ selectOmicEnrichTab <- function(session, selected, tab, workflowData, config) {
     cat("*** workflow_data$state_manager is NULL - cannot check state ***\n")
   } else if (is.null(workflowData$da_analysis_results_list)) {
     cat("*** No DE analysis results found. User needs to complete differential expression analysis first. ***\n")
-    shiny::showNotification("Please complete the differential expression analysis before accessing enrichment analysis.",
+    shiny::showNotification("Please complete the differential abundance analysis before accessing enrichment analysis.",
       type = "warning", duration = 5)
   }
   invisible(FALSE)
@@ -1022,10 +1022,10 @@ omicEnrichNoDaText <- function(source_dir = NULL, held_way = NULL) {
   way <- if (!is.null(held_way)) {
     held_way
   } else if (saved) {
-    paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
-      "'Run DA Analysis'. Loading brings the data back as saved at the last export from the Normalization tab,",
+    paste("On the Differential abundance tab, press 'Load Filtered Session', and if no results appear there,",
+      "'Run differential abundance'. Loading brings the data back as saved at the last export from the Normalisation tab,",
       "without changes made since. If loading stops with an error, run the analysis again from the import.")
-  } else "Run the analysis up to the differential analysis (Differential Expression tab)."
+  } else "Run the analysis up to the differential analysis (Differential abundance tab)."
   paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
 }
@@ -1040,20 +1040,20 @@ omicEnrichHeldWay <- function(workflowData) {
   manager <- tryCatch(shiny::isolate(workflowData$state_manager), error = function(e) NULL)
   if (!isTRUE(tryCatch(manager$current_state %in% c("ruv_covariates", "normalized", "ruv_corrected",
     "correlation_filtered"), error = function(e) FALSE))) return(NULL)
-  run <- "press 'Run DA Analysis' on the Differential Expression tab."
+  run <- "press 'Run differential abundance' on the Differential abundance tab."
   empty <- protDaNoSamplesText(manager)
   if (!is.null(empty)) return(paste(empty, "After that,", run))
   correlation <- protDaCorrelationPending(manager)
   failed <- protNormRuvFailed(workflowData)
   ruv <- failed || protNormRuvPendingForDa(workflowData)
-  if (!correlation && !ruv) return("On the Differential Expression tab, press 'Run DA Analysis'.")
+  if (!correlation && !ruv) return("On the Differential abundance tab, press 'Run differential abundance'.")
   steps <- c(
     if (correlation) "press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)'",
     if (failed) {
       paste0("press 'Compute RUV-III Covariates' again (with other settings if needed), or choose ",
         protNormNoRuvPhrase(), " and press 'Compute RUV-III Covariates' to confirm that you go on without the correction")
     } else if (ruv) paste0("press 'Compute RUV-III Covariates', or choose ", protNormNoRuvPhrase()))
-  paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalization tab, ",
+  paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalisation tab, ",
     paste(steps, collapse = "; then "), ". After that, ", run)
 }
 

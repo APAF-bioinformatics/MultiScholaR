@@ -649,7 +649,7 @@ workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
     "Upregulated processes included cellular stress response",
     # lipidomics and metabolomics: findings that were never filled in
-    "Key findings from the pathway enrichment analysis are summarized",
+    "Key findings from the pathway enrichment analysis are summarised",
     # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
     "Duplicate protein entries were removed to prevent redundancy",
     "were identified and removed to ensure data quality",
@@ -990,7 +990,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
     downloadFileFn = utils::download.file, catFn = cat, description = "") {
     paths <- projectDirs[[omicType]]
     if (!omicType %in% names(projectDirs) || is.null(paths$base_dir)) {
-        notify("Error: Project directories not properly initialized", "error", 10)
+        notify("Error: Project directories not properly initialised", "error", 10)
         return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
     }
     # KIT-207 (SD-2 (b)): refused, before the template is looked up, when the head is not the normalisation's result.
@@ -1422,7 +1422,7 @@ trxHeadHasTechnicalReplicates <- function(manager) {
 #' The status text of an accepted export.
 #' @noRd
 trxRuviiiStatusText <- function(value) {
-    paste(c("RUVIII export complete (integration only; DA results unchanged).", sprintf("M = %s", value$m_source),
+    paste(c("RUVIII export complete (integration only; differential expression results unchanged).", sprintf("M = %s", value$m_source),
         sprintf("k = %d, %d inferred negative controls", as.integer(value$k), as.integer(value$control_count %||% sum(value$ctl_mask)))), collapse = "\n")
 }
 

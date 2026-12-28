@@ -151,14 +151,14 @@ protNormCoreNormState <- function(norm, manager) {
 }
 
 test_that("back-references #10 to #22, their callees and the pass-through are defined in the proteomics norm core", {
-    if (is.null(utils::getSrcref(runDIAReferenceNormalization))) {
+    if (is.null(utils::getSrcref(runDIAReferenceNormalisation))) {
         testthat::skip("source references are kept under load_all only")
     }
     found <- vapply(protNormCoreMoved, protNormCoreSourceFile, character(1))
     expect_identical(found, stats::setNames(rep("utils_workflow_dia_norm.R", length(protNormCoreMoved)), protNormCoreMoved))
     # The module keeps its adapters and readers in its own files.
     expect_identical(protNormCoreSourceFile("resolveProtNormRuvParameters"), "mod_prot_norm_ruv_helpers.R")
-    expect_identical(protNormCoreSourceFile("runProtNormNormalizationWorkflow"), "mod_prot_norm_workflow_helpers.R")
+    expect_identical(protNormCoreSourceFile("runProtNormNormalisationWorkflow"), "mod_prot_norm_workflow_helpers.R")
 })
 
 test_that("the moved definitions are the module files' definitions, in the namespace and not exported", {
@@ -185,7 +185,7 @@ test_that("the normalisation action and the correlation action give the recorded
         protNormCoreCountCalls(c("buildProtNormSkippedRuvResult", "resolveProtRuvParameters", "stripProtNormQcPlotOwners",
             "generateProtNormCompositeQcFigure", "resolveProtNormCompositeFigureInputs",
             "generateProtNormCompositeFromFiles", "finalizeProtNormWorkflowState"),
-            protNormCoreQuiet(runDIAReferenceNormalization(protNormCoreSettings(mode), workflow, norm, fixture$paths,
+            protNormCoreQuiet(runDIAReferenceNormalisation(protNormCoreSettings(mode), workflow, norm, fixture$paths,
                 "proteomics", "core", post, post, function() "group")))
     }
 
@@ -315,7 +315,7 @@ protNormCoreOmicsRuv <- function(omic) {
     counted <- protNormCoreQuiet(if (omic == "lipid") {
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -324,7 +324,7 @@ protNormCoreOmicsRuv <- function(omic) {
     } else {
         runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
+        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalisation")
         runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
         runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -352,7 +352,7 @@ test_that("the lipid and metab RUV declaration give the recorded result through 
 })
 
 # ------------------------------------------------------------------------------------------------
-# KIT-111 W1 (a): the three normalisation-tab runners (runDIAReferenceNormalization, runDIAReferenceCorrelation,
+# KIT-111 W1 (a): the three normalisation-tab runners (runDIAReferenceNormalisation, runDIAReferenceCorrelation,
 # runDIAReferenceRuvCovariates) and the DIA_LIMPA pass-through, in process at core level, captured on the start
 # commit (7c7c599e) before the split (W2) and the dispatch (W3), and frozen from two byte-identical dumps made in
 # separate processes (docs/qa/workflow-execution/kit/kit-111/w1/test-first.txt). They pass before and after; W2 and
@@ -550,7 +550,7 @@ protNormW1Clicks <- function(fixture) {
         norm = norm,
         normalization = function(mode, ...) {
             settings <- utils::modifyList(protNormCoreSettings(mode), list(...))
-            capture(protNormW1Run(runDIAReferenceNormalization(settings, fixture$workflow, norm, fixture$paths,
+            capture(protNormW1Run(runDIAReferenceNormalisation(settings, fixture$workflow, norm, fixture$paths,
                 "proteomics", "core", callback("post"), callback("ruv"), function() "group")))
         },
         correlation = function(threshold, skipped = FALSE) {
@@ -1121,17 +1121,17 @@ test_that("KIT-111 W1 (a): the DIA_LIMPA pass-through, correlation and RUV covar
 # ------------------------------------------------------------------------------------------------
 
 #' The managed normalisation click: the gate and the request in the controller, the worker, the publication half.
-protNormW2Normalization <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
+protNormW2Normalisation <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
     manager <- fixture$manager
     request <- withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "normalization")
-        diaNormalizationRequest(manager, settings, norm, "group")
+        diaNormalisationRequest(manager, settings, norm, "group")
     })
-    # KIT-257 (AUDIT-KIT-257-impl I03): as dispatchProtNormNormalization's actions start (where the function exists).
+    # KIT-257 (AUDIT-KIT-257-impl I03): as dispatchProtNormNormalisation's actions start (where the function exists).
     if (exists("removeProtNormOwnFiles", mode = "function")) removeProtNormOwnFiles(fixture$paths, "normalization")
     state <- if (identical(settings$ruv_mode, "skip")) "normalized" else "ruv_corrected"
     result <- dispatch("normalization-ruv", request$parameters, request$source, state)
-    withDIAStateScope(manager, function() publishDIAReferenceNormalization(manager, settings, result[c("value", "reference")],
+    withDIAStateScope(manager, function() publishDIAReferenceNormalisation(manager, settings, result[c("value", "reference")],
         fixture$workflow, norm, fixture$paths, "proteomics", "core", post_qc, ruv_qc))
 }
 
@@ -1197,7 +1197,7 @@ protNormW2Clicks <- function(fixture) {
     list(norm = norm, results = function() results,
         normalization = function(mode, ...) {
             settings <- utils::modifyList(protNormCoreSettings(mode), list(...))
-            capture(protNormW1Run(protNormW2Normalization(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
+            capture(protNormW1Run(protNormW2Normalisation(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
         },
         correlation = function(threshold, skipped = FALSE) {
             capture(protNormW1Run(if (skipped) runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, threshold,
@@ -1251,7 +1251,7 @@ test_that("KIT-111 W2 (W1 (b)): the DIA normalisation and correlation clicks thr
         "pearson-pairs", "pearson-selection", "pearson-pairs", "pearson-selection", "normalization-ruv"))
     expect_null(results[[2L]]$commit)
     expect_true("commit" %in% results[[2L]]$names)
-    expect_identical(results[[1L]]$commit$description, "Post-normalization complete: RUV-III skipped by user")
+    expect_identical(results[[1L]]$commit$description, "Post-normalisation complete: RUV-III skipped by user")
     # The reapply's input is the normalisation's final, as the first apply's was; neither is the head.
     expect_identical(results[[6L]]$input, results[[4L]]$input)
     # R4: the values cross the boundary as references and the commit description.
@@ -1289,7 +1289,7 @@ test_that("KIT-111 W2: a DIA worker value whose commit description is NULL commi
     clicks <- protNormW2Clicks(fixture)
     clicks$normalization("skip")
     record <- readDIAStateMetadata(manager)
-    expect_identical(record$description, "Post-normalization complete: RUV-III skipped by user")
+    expect_identical(record$description, "Post-normalisation complete: RUV-III skipped by user")
     expect_identical(record$config$ruv_applied, FALSE)
     head <- withDIAStateScope(manager, function() manager$.context$snapshot$states$normalized)
     counted <- protNormCoreCountCalls("commitWorkflowReferenceState", clicks$normalization("skip"))
@@ -1323,7 +1323,7 @@ test_that("KIT-111 W2 (R7): a managed publication that fails is completed by the
 test_that("KIT-111 W2: a managed action names its input; without one its input is the head (extension 2)", {
     fixture <- protNormCoreOwner()
     manager <- fixture$manager
-    protNormCoreQuiet(runDIAReferenceNormalization(protNormCoreSettings("skip"), fixture$workflow, new.env(), fixture$paths,
+    protNormCoreQuiet(runDIAReferenceNormalisation(protNormCoreSettings("skip"), fixture$workflow, new.env(), fixture$paths,
         "proteomics", "core", function(reference) NULL, function(reference) NULL, function() "group"))
     source <- getDIAStateReference(manager, "protein_replicate_filtered")
     head <- getDIAStateReference(manager)
@@ -1364,7 +1364,7 @@ test_that("KIT-111 W2: the DIA adaptor's norm entries name registered omics oper
         expect_identical(entry$compute, "omics", info = operation)
         expect_true(exists(entry$handler %||% "", envir = asNamespace("MultiScholaR"), mode = "function"), info = operation)
     }
-    calls <- c(run = "runDIAReferenceNormalization", run_publish = "publishDIAReferenceNormalization",
+    calls <- c(run = "runDIAReferenceNormalisation", run_publish = "publishDIAReferenceNormalisation",
         pass_through = "runDIAReferenceLimpaNormalisationPassThrough", correlation = "runDIAReferenceCorrelation",
         correlation_publish = "publishDIAReferenceCorrelation", ruv_covariates = "runDIAReferenceRuvCovariates",
         ruv_covariates_publish = "publishDIAReferenceRuvCovariates")
@@ -1559,11 +1559,11 @@ test_that("KIT-111 W3: unmanaged, the tab's run, apply, skip and refusal give W1
     expect_identical(captures$dia_normalization_skip$notes, paste("[message 10]", buildProtNormCompletionNotification("skip")))
     expect_identical(captures$dia_normalization_manual$notes, paste("[message 10]", buildProtNormCompletionNotification("manual")))
     expect_identical(captures$dia_correlation_apply$notes,
-        "[message 5] Correlation filtering completed! Ready for differential expression analysis.")
+        "[message 5] Correlation filtering completed! Ready for differential abundance analysis.")
     expect_identical(captures$dia_correlation_skip$notes,
-        "[message 5] Correlation filtering skipped! Ready for differential expression analysis.")
+        "[message 5] Correlation filtering skipped! Ready for differential abundance analysis.")
     expect_length(captures$dia_normalization_refused$notes, 1L)
-    expect_match(captures$dia_normalization_refused$notes, "^\\[error 10\\] Error in normalization: ")
+    expect_match(captures$dia_normalization_refused$notes, "^\\[error 10\\] Error in normalisation: ")
     for (case in names(captures)) expect_length(captures[[case]]$actions, 0L)
 })
 
@@ -1611,12 +1611,12 @@ test_that("KIT-111 W3: managed, the tab's run, apply and refusal run on the work
     expect_identical(managed$dia_normalization_skip$notes, c(working, working, working, paste("[message 10]", buildProtNormCompletionNotification("skip"))))
     expect_identical(managed$dia_normalization_manual$notes, c(working, working, working, working, paste("[message 10]", buildProtNormCompletionNotification("manual"))))
     expect_identical(managed$dia_correlation_apply$notes, c(working, working, working,
-        "[message 5] Correlation filtering completed! Ready for differential expression analysis."))
+        "[message 5] Correlation filtering completed! Ready for differential abundance analysis."))
     # The worker's failure: the runner's error, then the tab's; nothing committed (W1 (a)'s states, above); the retry completes.
     refused <- managed$dia_normalization_refused$notes
     expect_length(refused, 3L)
     expect_match(refused[[2L]], "^\\[error 15\\] Error applying proteomics step: ")
-    expect_match(refused[[3L]], "^\\[error 10\\] Error in normalization: ")
+    expect_match(refused[[3L]], "^\\[error 10\\] Error in normalisation: ")
     # Each action's input: the normalisation's recorded source; the normalisation's final for the pairs and the selection,
     # on the reapply too, when the head is correlation_filtered.
     # KIT-122: the figures' actions are set aside here (their inputs are the states the step produced, below).
@@ -1720,7 +1720,7 @@ test_that("KIT-111 W3 (R5): a click while the tab's action runs is refused; a cl
         }, beginWorkflowGUIAction = function(application, manager, operation, publication)
             cli::cli_abort("another heavy action is active", class = "workflow_execution_busy"), .package = "MultiScholaR")
         refused <- "Another step is still running, so nothing was done. Press the button again when it has finished."
-        expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalization:", refused)))
+        expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalisation:", refused)))
         expect_identical(fixture$manager$current_state, "normalized")
         expect_length(probe$actions, 3L)
     })))
@@ -1879,14 +1879,14 @@ test_that("GUI audit A111-03: a managed worker failure shows the worker's reason
         }, runWorkflowAction = function(...) "wfx-not-run", pollWorkflowAction = function(owner) receipt, .package = "MultiScholaR")
         click(1, list(status = "worker_failed", error = "No valid percentage found"))
         expect_identical(log$notes, c(working, "[error 15] Error applying proteomics step: No valid percentage found",
-            "[error 10] Error in normalization: No valid percentage found"))
+            "[error 10] Error in normalisation: No valid percentage found"))
         # KIT-252: a failure that is not the worker's own error is told in plain words (draft WP-1, the memory limit).
         click(2, list(status = "memory_guard", error = NULL))
         memory_limit <- paste("the step needed more memory than the application allows for one step (at most 16 GB, less",
             "when the computer has less free memory), so it was stopped before it finished. Its result was not saved.",
             "Closing other programs may help; if it stops again, this data set is too large for this step on this computer.")
         expect_identical(log$notes, c(working, paste("[error 15] Error applying proteomics step:", memory_limit),
-            paste("[error 10] Error in normalization:", memory_limit)))
+            paste("[error 10] Error in normalisation:", memory_limit)))
         expect_identical(fixture$manager$current_state, "protein_replicate_filtered")
     })
 })

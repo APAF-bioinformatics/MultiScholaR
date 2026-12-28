@@ -143,7 +143,7 @@ trxNormCoreRunLog <- function(mode) {
     c(sprintf("Running TMM, the RUV grid (%s) and RUVs", mode), "RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')",
         "PCA and RLE (raw) generated", "PCA and RLE (tmm) generated", "PCA and RLE (ruvs) generated",
         "CCA panels, grid workbook and the normalisation comparison grid saved",
-        "Normalization complete - ready for differential expression")
+        "Normalisation complete - ready for differential abundance")
 }
 trxNormCoreCompleted <- c(normalization_complete = "TRUE", ruv_complete = "TRUE", plot_refresh_trigger = "1",
     post_filter_obj = "trx_qc_complete", ruv_corrected_obj = "trx_ruvs")
@@ -154,9 +154,9 @@ test_that("the handlers outside a session: an automatic run, then a reset, as W1
         run = function(ctx) ctx$run(list(ruv_mode = "automatic")),
         reset = function(ctx) ctx$reset()))
     expect_identical(seen$run, list(log = trxNormCoreRunLog("automatic"),
-        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", norm = trxNormCoreCompleted,
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.", norm = trxNormCoreCompleted,
         history = c(trxNormCoreHistory, "trx_ruvs"), normalization = "complete"))
-    expect_identical(seen$reset, list(log = "Reset to pre-normalization state", notes = "[message 5] Reset to pre-normalization state",
+    expect_identical(seen$reset, list(log = "Reset to pre-normalisation state", notes = "[message 5] Reset to pre-normalisation state",
         norm = c(normalization_complete = "FALSE", ruv_complete = "FALSE", plot_refresh_trigger = "1",
             post_filter_obj = "trx_qc_complete", ruv_corrected_obj = "<NULL>"),
         history = c(trxNormCoreHistory, "trx_ruvs", "trx_reset"), normalization = "pending"))
@@ -166,7 +166,7 @@ test_that("the handlers outside a session: a manual run (k 2, 10 %), as W1 (b-tr
     skip_if_not_installed("edgeR")
     seen <- trxNormCoreDrive(list(run = function(ctx) ctx$run(list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10))))
     expect_identical(seen$run, list(log = trxNormCoreRunLog("manual"),
-        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", norm = trxNormCoreCompleted,
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.", norm = trxNormCoreCompleted,
         history = c(trxNormCoreHistory, "trx_ruvs"), normalization = "complete"))
 })
 
@@ -175,12 +175,12 @@ test_that("the handlers outside a session: a reset before any run, then a manual
     seen <- trxNormCoreDrive(list(
         reset_before_run = function(ctx) ctx$reset(),
         refused = function(ctx) ctx$run(list(ruv_mode = "manual", ruv_k = 4L, ruv_percentage = 10))))
-    expect_identical(seen$reset_before_run, list(log = "Reset to pre-normalization state",
-        notes = "[message 5] Reset to pre-normalization state",
+    expect_identical(seen$reset_before_run, list(log = "Reset to pre-normalisation state",
+        notes = "[message 5] Reset to pre-normalisation state",
         norm = c(normalization_complete = "FALSE", ruv_complete = "FALSE", plot_refresh_trigger = "0",
             post_filter_obj = "<NULL>", ruv_corrected_obj = "<NULL>"),
         history = trxNormCoreHistory, normalization = "pending"))
-    refusal <- "Normalization error: manual k 4 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    refusal <- "Normalisation error: manual k 4 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
     expect_identical(seen$refused, list(log = c("Running TMM, the RUV grid (manual) and RUVs", refusal),
         notes = paste("[error 15]", refusal),
         norm = c(normalization_complete = "FALSE", ruv_complete = "FALSE", plot_refresh_trigger = "0",

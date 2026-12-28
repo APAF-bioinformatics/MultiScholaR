@@ -119,7 +119,7 @@ checkTrxSessionExportFiles <- function(specs) {
         }
         if (!is.null(problem)) {
             rlang::abort(sprintf("The session was not saved. The file %s cannot be saved because %s, then press %s again.",
-                spec$source, problem, "'Export Normalized Data'"), class = "trx_session_export_refused")
+                spec$source, problem, "'Export Normalised Data'"), class = "trx_session_export_refused")
         }
     }
     invisible(TRUE)
@@ -235,11 +235,11 @@ trxSessionSummaryText <- function(metadata, archive_name) {
     contrasts <- metadata$bus$contrasts_tbl
     state <- if (isTRUE(metadata$da_run)) "The differential expression analysis had been run when this was saved." else
         "This data is ready for differential expression analysis."
-    sprintf(paste("Transcriptomics Normalized Session Data Export Summary",
+    sprintf(paste("Transcriptomics Normalised Session Data Export Summary",
         "===================================================", "", "Export Timestamp: %s", "Session File: %s",
         "Samples in the design: %d", "", "Contrasts:", "%s", "",
         "%s",
-        "Use 'Load Filtered Session' on the Differential Expression tab to open it.",
+        "Use 'Load Filtered Session' on the Differential expression tab to open it.",
         "The copy of the files as they were imported (the import_sources folder) does not travel with the session.", "",
         sep = "\n"),
         format(metadata$export_timestamp, "%Y-%m-%d %H:%M:%S"), archive_name, NROW(metadata$bus$design_matrix),
@@ -421,7 +421,7 @@ exportOmicsSessionArchive <- function(omic_type, workflowData, normData, experim
         logger::log_error(logger::skip_formatter(paste("*** ERROR in session export:", message, "***")))
         addLog(paste("Export error:", message))
         notify(paste("The .rds session files were saved, but the complete session file (ending .msdia.tar) was not, so",
-            "a session loaded from this export will not keep the earlier steps in its record. Press 'Export Normalized",
+            "a session loaded from this export will not keep the earlier steps in its record. Press 'Export Normalised",
             "Data' again. Reason:", message), type = "error", duration = NULL)
         invisible(FALSE)
     })
@@ -445,7 +445,7 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
     tryCatch({
         runner <- workflowOmicsManagedActions("transcriptomics")
         if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
-            stop("A step is still running. Press 'Export Normalized Data' again when it has finished.", call. = FALSE)
+            stop("A step is still running. Press 'Export Normalised Data' again when it has finished.", call. = FALSE)
         }
         source_dir <- omicNormExportDir(experimentPaths)
         result <- writeOmicsSessionArchive("transcriptomics", workflowData, experimentPaths, experimentLabel, source_dir,
@@ -550,12 +550,12 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
 #' @param project For a session saved in another project, that project's name (`""` when the file records none).
 #' @noRd
 omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE, project = NULL) {
-    run <- if (identical(omic_type, "transcriptomics")) "Run Differential Expression" else "Run Differential Abundance"
+    run <- if (identical(omic_type, "transcriptomics")) "Run differential expression" else "Run differential abundance"
     when <- if (inherits(saved, "POSIXt")) format(saved, "%Y-%m-%d %H:%M")
     from <- if (!is.null(project) && !is.null(when)) sprintf("Session of %s, saved %s, loaded.",
         if (nzchar(project)) sprintf("project '%s'", project) else "another project", when)
     paste(from %||% if (!is.null(when)) sprintf("Session of %s loaded.", when) else "Session loaded.", if (normalised) sprintf("Next: press '%s'.", run) else
-        "Next: apply or skip the correlation filter on the Normalization tab.")
+        "Next: apply or skip the correlation filter on the Normalisation tab.")
 }
 
 #' The step bar after a load: the steps the session holds are ticked and the differential step waits.
@@ -578,8 +578,8 @@ trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
     endings <- if (identical(omic_type, "transcriptomics")) ".msdia.tar)" else ".msdia.tar or .rds)"
     bare <- sub(")$", "", endings)
     list(
-        none = paste0("No exported session was found in this project folder. Press 'Export Normalized Data' on the ",
-            "Normalization tab first, or choose a saved session file above (ending ", bare, ")."),
+        none = paste0("No exported session was found in this project folder. Press 'Export Normalised Data' on the ",
+            "Normalisation tab first, or choose a saved session file above (ending ", bare, ")."),
         damaged = paste("The session file could not be read as a complete MultiScholaR session, so it was not loaded. The",
             "open project is unchanged. Check the free disk space. Then choose another file ending", bare,
             "or export the session again."),

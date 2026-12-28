@@ -366,7 +366,7 @@ test_that("lipidomics project path and filtered-session assertions validate mult
     ),
     file.path(paths$source_dir, "lipid_filtered_session_data_latest.rds")
   )
-  writeLines("Lipidomics Normalized Session Data Export Summary", file.path(paths$source_dir, "lipid_filtered_session_summary.txt"))
+  writeLines("Lipidomics Normalised Session Data Export Summary", file.path(paths$source_dir, "lipid_filtered_session_summary.txt"))
 
   expect_no_error(e2e_assert_lipid_filtered_session_artifacts(
     paths$base_dir,

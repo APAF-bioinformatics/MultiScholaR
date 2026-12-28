@@ -376,7 +376,7 @@ test_that("a Copy whose held report settings cannot be put back still ends with 
     expect_false(grepl("cannot open", paste(result$error, collapse = ""), fixed = TRUE))
 })
 
-test_that("the limpa normalisation line is the protein QC step's method, not the Normalization tab's", {
+test_that("the limpa normalisation line is the protein QC step's method, not the Normalisation tab's", {
     sections <- list(normaliseBetweenSamples = list(method = "cyclicloess"),
         limpaProteinNormalisation = list(method = "none"))
     for (pair in list(c(step = "none", tab = "quantile"), c(step = "quantile", tab = "none"))) {

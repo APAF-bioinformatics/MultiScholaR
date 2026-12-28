@@ -21,7 +21,7 @@ test_that("the closing text of the shared quality control names the filters and 
   expect_match(text, "Not applied in this analysis: Intensity Filter, Duplicate Resolution.", fixed = TRUE)
 })
 
-test_that("Finalize QC without a filter asks before it finishes", {
+test_that("Finalise QC without a filter asks before it finishes", {
   ran <- 0L
   testthat::local_mocked_bindings(runOmicQcFinalize = function(...) ran <<- ran + 1L)
   history <- "initial"

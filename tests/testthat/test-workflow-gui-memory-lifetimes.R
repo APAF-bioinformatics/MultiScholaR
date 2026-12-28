@@ -681,9 +681,9 @@ test_that("DIA normalization releases obsolete inputs before QC delivery", {
         expect_length(frames, 1L)
         frames[[1L]]
     }
-    result <- runProtNormNormalizationWorkflow(list(norm_method = "cyclicloess", ruv_mode = "skip"),
+    result <- runProtNormNormalisationWorkflow(list(norm_method = "cyclicloess", ruv_mode = "skip"),
         workflow, norm, paths, "proteomics", "fixture", checkMemoryUsageFn = function(...) NULL,
-        generatePostNormalizationQcFn = function(...) {
+        generatePostNormalisationQcFn = function(...) {
             frame <- action_frame()
             expect_null(get("run_context", frame, inherits = FALSE))
             expect_null(get("current_s4", frame, inherits = FALSE))

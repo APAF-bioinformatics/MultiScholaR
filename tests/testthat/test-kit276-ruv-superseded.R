@@ -26,7 +26,7 @@ k276TextRunDa <- " Run the differential analysis again."
 k276TextAgain <- paste0("The correlation filter was applied again, so the table no longer carries the RUV-III result. ",
     "Compute the RUV-III covariates again to use them.")
 k276TextBusy <- "A step is still running. Press \"Compute RUV-III Covariates\" again when it has finished."
-k276TextOldSkip <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
+k276TextOldSkip <- "RUV-III covariates skipped by the user; the differential abundance model carries no W terms."
 
 # ---- fixtures ----
 
@@ -743,7 +743,7 @@ test_that("KIT-276 T16: the classic route's history (RUV skipped, correlation, n
     settings <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1,
         color_variable = "group", shape_variable = NULL)
-    normalise <- function() protNormCoreQuiet(runDIAReferenceNormalization(settings, fixture$workflow, norm, fixture$paths,
+    normalise <- function() protNormCoreQuiet(runDIAReferenceNormalisation(settings, fixture$workflow, norm, fixture$paths,
         "proteomics", "core", k276Noop, k276Noop, function() "group"))
     normalise()
     protNormCoreQuiet(runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, 0.5, FALSE, "proteomics", "core",

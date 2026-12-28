@@ -330,9 +330,9 @@ test_that("proteomics DA table render handler preserves empty and error fallback
   )
   expect_identical(
     missing_results_output$da_results_table$data$Message,
-    "No DE analysis results available"
+    "No differential abundance results available"
   )
-  expect_identical(missing_results_output$da_summary_stats, "No DE analysis results available")
+  expect_identical(missing_results_output$da_summary_stats, "No differential abundance results available")
 
   error_results_output <- new.env(parent = emptyenv())
   error_results_data <- new.env(parent = emptyenv())

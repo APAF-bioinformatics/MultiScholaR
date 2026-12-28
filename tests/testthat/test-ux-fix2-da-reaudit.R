@@ -13,10 +13,10 @@ test_that("proteomics with no sample left: Run names the correlation filter and 
 
 test_that("the proteomics status says why Run is grey, beside finished results and instead of 'no data'", {
   texts <- c(status_waiting = "Waiting.", status_not_ready = "[NOT READY] No data is loaded yet.", contrasts_none = "None.")
-  blocker <- "Not ready yet: finish the Normalization tab first."
+  blocker <- "Not ready yet: finish the Normalisation tab first."
   done <- diaDaStatusView(TRUE, c("B-A"), texts, TRUE, blocker)
   expect_match(done, "Analysis Complete", fixed = TRUE)
-  expect_match(done, "[NOT READY] Finish the Normalization tab first.", fixed = TRUE)
+  expect_match(done, "[NOT READY] Finish the Normalisation tab first.", fixed = TRUE)
   pending <- protDaCorrelationPendingText()
   expect_identical(diaDaStatusView(FALSE, c("B-A"), texts, FALSE, pending), sub("^Not ready yet: finish", "[NOT READY] Finish", pending))
   # before the import, a step's own blocker does not hide that there is no data
@@ -67,7 +67,7 @@ test_that("an older proteomics state with numbers as identifiers is normalised w
   parameters <- list(norm_method = "cyclicloess", ruv_mode = "skip", auto_percentage_min = 1, auto_percentage_max = 20,
     separation_metric = "max_difference", k_penalty_weight = 0.5, adaptive_k_penalty = TRUE, ruv_percentage = 10,
     ruv_k = 1L, grouping = "group")
-  value <- suppressWarnings(suppressMessages(diaNormalizationOperation()$kernel(object, parameters,
+  value <- suppressWarnings(suppressMessages(diaNormalisationOperation()$kernel(object, parameters,
     list(checkpoint = function(x, name, from = NULL) x))))
   ids <- value$normalized@protein_quant_table$Protein.Ids
   expect_true(is.character(ids))
@@ -81,8 +81,8 @@ test_that("lipids and metabolites: a press before the correlation filter step na
   testthat::local_mocked_bindings(omicDaRunData = function(...) list(refusal = "no_data"),
     omicDaFilterPending = function(...) TRUE)
   testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui), .package = "shiny")
-  da <- list(model = list(editable = FALSE), texts = c(status_waiting = "Finish the Normalization tab."),
+  da <- list(model = list(editable = FALSE), texts = c(status_waiting = "Finish the Normalisation tab."),
     source = list(no_data = "No data loaded."))
   suppressMessages(runOmicDaAnalysis(list(), NULL, list(), list(), list(), da, list()))
-  expect_identical(notes, "Finish the Normalization tab.")
+  expect_identical(notes, "Finish the Normalisation tab.")
 })

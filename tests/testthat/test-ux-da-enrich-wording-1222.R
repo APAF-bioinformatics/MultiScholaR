@@ -138,10 +138,10 @@ test_that("A42 runtime check: the exported session state cannot be reopened, and
     expect_error(validateProtDaFilteredSession(payload$sessionState, source_dir = dir), "ProteinQuantitativeData")
     expect_match(omicSummarySessionStateNote(), "cannot reopen it", fixed = TRUE)
     expect_match(omicSummarySessionStateNote("proteomics"), "'Export Filtered Data Session'", fixed = TRUE)
-    expect_match(omicSummarySessionStateNote("lipidomics"), "'Export Normalized Data'", fixed = TRUE)
-    expect_match(omicSummarySessionStateNote("metabolomics"), "'Export Normalized Data'", fixed = TRUE)
+    expect_match(omicSummarySessionStateNote("lipidomics"), "'Export Normalised Data'", fixed = TRUE)
+    expect_match(omicSummarySessionStateNote("metabolomics"), "'Export Normalised Data'", fixed = TRUE)
     # VAL-1254: transcriptomics has a session export too.
-    expect_match(omicSummarySessionStateNote("transcriptomics"), "'Export Normalized Data'", fixed = TRUE)
+    expect_match(omicSummarySessionStateNote("transcriptomics"), "'Export Normalised Data'", fixed = TRUE)
 })
 
 test_that("A45 the out-of-date enrichment notice has no DRAFT prefix", {
@@ -173,7 +173,8 @@ test_that("F2 the DA status and Run button hold back on limpa while the RUV-III 
     tab$current_s4_object <- structure(list(), class = "fake")
     wf <- shiny::reactiveValues(state_manager = manager, ruv_correction_selected = TRUE, ruv_run_failed = FALSE)
     manager$current_state <- "correlation_filtered"
-    shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) registerOmicDaPluginRunGate(session, tab, wf)), {
+    shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) registerOmicDaPage(session, output, input, tab, wf,
+        omicGuiConfig("proteomics")$da, NULL)), {
         session$flushReact()
         expect_false(states[["run_da_analysis"]])
         manager$current_state <- "ruv_covariates"

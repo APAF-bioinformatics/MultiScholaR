@@ -138,7 +138,7 @@ for (class in c("metab", "lipid")) for (route in c("in_process", "managed")) {
     expect_s3_class(applied, "shiny.silent.error")
     expect_length(kit305Seen(notes, "stopped before the correction for unwanted variation was applied"), 2L)
     expect_false(isTRUE(kit305Export(fixture, class, run$normData)))
-    expect_length(kit305Seen(notes, "complete normalization before exporting"), 1L)
+    expect_length(kit305Seen(notes, "complete normalisation before exporting"), 1L)
     expect_identical(fixture$owner$current_state, paste0(prefix, "_normalized"))
   })
 }
@@ -275,7 +275,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_identical(seen$head, paste0(prefix, "_normalized"))
     expect_identical(unname(seen$flags), c(FALSE, FALSE))
     expect_identical(seen$status, "pending")
-    # the head is the normalisation's own result, so the press names the unfinished Normalization tab, as the status does
+    # the head is the normalisation's own result, so the press names the unfinished Normalisation tab, as the status does
     unfinished <- omicGuiConfig(omic)$da$texts[["status_waiting"]]
     expect_length(kit305Seen(notes, unfinished), 1L)
   })
@@ -314,7 +314,7 @@ test_that("KIT-305 T9: the managed lipidomics tab, RUV action stopped: one sente
     session$flushReact()
     session$setInputs(`duplicates-resolve_duplicates` = 1)
     session$flushReact()
-    commitWorkflowOmicsStoreStep(fixture$owner, "lipid_qc_finalize", "lipid_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "lipid_qc_finalize", "lipid_qc_complete", list(), "QC processing complete - ready for normalisation")
     norm <- session$userData$probe_norm
     norm$itsd_selections <- stats::setNames(lapply(assays, function(assay) 1:2), assays)
     norm$itsd_candidate_ids <- ids

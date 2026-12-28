@@ -1,5 +1,5 @@
 # KIT-314 Part B, classic proteomics: the two batch designs (`batch_in_model`, `groups_all_features_batch`). The batch is the
-# design's `batch` column, carried in the DA model as a fixed term beside the groups, never as a W column; the factors of the
+# design's `batch` column, carried in the differential expression model as a fixed term beside the groups, never as a W column; the factors of the
 # combined design are limited by the rank of [groups, batch]. Today's designs are untouched.
 
 kit314ClassicFixture <- function(seed = 20261204L, proteins = 200L, per_group = 6L) {
@@ -123,7 +123,7 @@ test_that("T6 the request selects the variant that declares ruv_batch_column for
     expect_true("ruv_batch_column" %in% chosen("groups_all_features_batch"))
     expect_false("ruv_batch_column" %in% chosen("groups_all_features"))
     expect_false("ruv_batch_column" %in% chosen("none"))
-    expect_false("ruv_batch_column" %in% diaNormalizationOperation()$parameters)
+    expect_false("ruv_batch_column" %in% diaNormalisationOperation()$parameters)
 })
 
 test_that("T6 the record fields: NA for an existing option, a 0.9.1 record reads with the new field NA", {

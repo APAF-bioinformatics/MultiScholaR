@@ -789,7 +789,7 @@ test_that("buildLipidDaStatusText keeps the waiting, ready, and plain-complete g
             daResultsList = NULL,
             currentS4Object = NULL
         ),
-        "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+        "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
     )
 
     expect_identical(
@@ -1460,7 +1460,7 @@ test_that("restoreLipidDaCurrentS4FromSession keeps the S4/state-manager restore
     expect_identical(result$currentS4Object, current_s4_object)
     expect_identical(result$stateName, "loaded_for_de")
     expect_identical(result$sessionFile, "/tmp/lipid_filtered_session_data_latest.rds")
-    expect_identical(result$description, "Loaded from filtered session for DA analysis")
+    expect_identical(result$description, "Loaded from filtered session for differential abundance analysis")
     # KIT-030: the holder keeps the state name; the object lives in the state manager only.
     expect_identical(da_data$current_state_name, "loaded_for_de")
     expect_false(exists("current_s4_object", envir = da_data, inherits = FALSE))
@@ -2337,7 +2337,7 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
             id = NULL
         ),
         list(
-            message = "DA results saved to disk (tables, volcano plots, heatmaps)",
+            message = "Differential abundance results saved to disk (tables, volcano plots, heatmaps)",
             type = "message",
             duration = 5,
             id = NULL
@@ -2382,12 +2382,12 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
         )
     ))
     expect_identical(info_messages, c(
-        "   DA analysis completed successfully",
+        "   differential abundance analysis completed successfully",
         "   Updated dropdowns: 2 contrasts, 2 assays",
-        "   Writing DA results to disk...",
+        "   Writing differential abundance results to disk...",
         "   da_output_dir = /tmp/da-output",
         "   publication_graphs_dir = /tmp/publication-graphs",
-        "   All DA results written to disk successfully"
+        "   All differential abundance results written to disk successfully"
     ))
     expect_identical(warn_messages, character())
     expect_identical(write_call$da_results_list, results)
@@ -2471,12 +2471,12 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the disk-write warning contra
         )
     ))
     expect_identical(info_messages, c(
-        "   DA analysis completed successfully",
-        "   Writing DA results to disk...",
+        "   differential abundance analysis completed successfully",
+        "   Writing differential abundance results to disk...",
         "   da_output_dir = /tmp/da-output",
         "   publication_graphs_dir = /tmp/publication-graphs"
     ))
-    expect_identical(warn_messages, "   Could not write DA results to disk: disk full")
+    expect_identical(warn_messages, "   Could not write differential abundance results to disk: disk full")
     expect_identical(result$updatedStatus, workflow_data$tab_status)
     expect_null(result$contrastChoices)
     expect_null(result$assayChoices)
@@ -2511,7 +2511,7 @@ test_that("finalizeLipidDaRunAnalysisError keeps the error-finalizer contract st
         }
     )
 
-    expect_identical(logged_messages, "   DA analysis error: boom")
+    expect_identical(logged_messages, "   differential abundance analysis error: boom")
     expect_identical(removed_ids, "da_running")
     expect_identical(notifications, list(
         list(
@@ -2523,7 +2523,7 @@ test_that("finalizeLipidDaRunAnalysisError keeps the error-finalizer contract st
     ))
     expect_identical(result, list(
         errorMessage = "boom",
-        loggedMessage = "   DA analysis error: boom",
+        loggedMessage = "   differential abundance analysis error: boom",
         removedNotificationId = "da_running",
         notificationMessage = "Analysis error: boom",
         notificationType = "error",
@@ -2788,7 +2788,7 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
     expect_identical(table_widget$styleCall$backgroundColor, style_equal_calls)
 })
 
-test_that("buildLipidDaResultsDownloadHandler keeps the DA results export contract stable", {
+test_that("buildLipidDaResultsDownloadHandler keeps the differential abundance results export contract stable", {
     handler_calls <- list()
     csv_call <- NULL
 

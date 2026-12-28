@@ -25,7 +25,7 @@ expect_method_defined_in_current_layout <- function(method_name, wrapper_path, h
     }
 }
 
-test_that("normaliseUntransformedData records ITSD normalization outputs", {
+test_that("normaliseUntransformedData records ITSD normalisation outputs", {
     assay_data <- tibble::tibble(
         Name = c("ITSD_1", "L1", "L2"),
         Annotation = c("ITSD_1", "Alpha", "Beta"),
@@ -59,11 +59,11 @@ test_that("normaliseUntransformedData records ITSD normalization outputs", {
     expect_equal(normalized_assay$Name, c("L1", "L2"))
     expect_equal(normalized_assay$S1, c(150, 60))
     expect_equal(normalized_assay$S2, c(75, 60))
-    expect_true(isTRUE(normalized_object@args$ITSDNormalization$applied))
-    expect_identical(normalized_object@args$ITSDNormalization$itsd_aggregation, "sum")
-    expect_identical(normalized_object@args$ITSDNormalization$itsd_pattern_columns, "Annotation")
-    expect_equal(normalized_object@args$ITSDNormalization$itsd_counts_per_assay$Assay1, 1)
-    expect_identical(normalized_object@args$ITSDNormalization$itsd_features_per_assay$Assay1, "ITSD_1")
+    expect_true(isTRUE(normalized_object@args$ITSDNormalisation$applied))
+    expect_identical(normalized_object@args$ITSDNormalisation$itsd_aggregation, "sum")
+    expect_identical(normalized_object@args$ITSDNormalisation$itsd_pattern_columns, "Annotation")
+    expect_equal(normalized_object@args$ITSDNormalisation$itsd_counts_per_assay$Assay1, 1)
+    expect_identical(normalized_object@args$ITSDNormalisation$itsd_features_per_assay$Assay1, "ITSD_1")
 })
 
 test_that("lipidIntensityFiltering resolves through the live lipid S4 normalization helper", {

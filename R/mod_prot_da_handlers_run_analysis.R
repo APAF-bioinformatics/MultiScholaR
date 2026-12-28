@@ -94,11 +94,11 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
 
     if (is.null(da_data$current_s4_object)) {
       shiny::showNotification(
-        "Error in DA analysis: no filtered protein data is loaded.",
+        "Error in differential abundance analysis: no filtered protein data is loaded.",
         type = "error",
         duration = 10
       )
-      noteDaRunRefusal(da_data, workflow_data, "Error in DA analysis: no filtered protein data is loaded.")
+      noteDaRunRefusal(da_data, workflow_data, "Error in differential abundance analysis: no filtered protein data is loaded.")
       return(invisible(NULL))
     }
 
@@ -115,7 +115,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       }
       reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string))
       shiny::showNotification(
-        paste("Error in DA analysis:", reason),
+        paste("Error in differential abundance analysis:", reason),
         type = "error",
         duration = 10
       )

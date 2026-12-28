@@ -42,7 +42,7 @@ test_that("VAL-1203: no between-sample menu offers scale, and each offers None",
     expect_identical(omicGuiConfig(omic)$norm$panels$between_sample$default, "cyclicloess", info = omic)
   }
   # Transcriptomics has no between-sample choice today. Offering None there is not built: an open scope decision under
-  # VAL-1203 (1), because TMM is used by the filter, the logCPM, the RUV steps and the differential expression.
+  # VAL-1203 (1), because TMM is used by the filter, the logCPM, the RUV steps and the differential abundance.
   expect_null(omicGuiConfig("transcriptomics")$norm$panels$between_sample)
 })
 
@@ -105,7 +105,7 @@ test_that("VAL-1203 correction: the ITSD checkbox help, the estimand help and th
   expect_match(panels, "are not affected by your groups", fixed = TRUE)
   for (omic in c("lipidomics", "metabolomics")) {
     text <- omicGuiConfig(omic)$norm$panels$between_sample$help
-    expect_match(text, "Apply ITSD normalization", fixed = TRUE)
+    expect_match(text, "Apply ITSD normalisation", fixed = TRUE)
     expect_match(text, "worse at 0.10", fixed = TRUE)
     expect_match(text, "None without internal standards ranked last", fixed = TRUE)
     expect_match(text, "extra false findings among the findings", fixed = TRUE)

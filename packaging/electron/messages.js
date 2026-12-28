@@ -20,8 +20,8 @@ function startFailure(kind, detail, files) {
 
 // What is true after a stop, in the words of the page's own banner (disconnectNoticeText).
 const STOPPED = 'Result files already written are in your project folder, but the open analysis cannot be continued: '
-  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it with "Load Filtered '
-  + 'Session" on the Differential Expression tab (Differential Analysis for lipids and metabolites). If you saved a DIA '
+  + 'MultiScholaR starts empty. If you exported a session on the Normalisation tab, you can load it with "Load Filtered '
+  + 'Session" on the Differential expression tab (Differential abundance for lipids and metabolites). If you saved a DIA '
   + 'peptide checkpoint, you can open it on the Proteomics page with "Open peptide checkpoint".';
 
 // G6-03: R ends after the first page.
@@ -106,4 +106,67 @@ async function stateWhenFree(open, read) {
   }
 }
 
-module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING };
+// G6-08: "Open results folder" without a folder to open, and a folder the system would not open.
+function noResultsFolder({ missing }) {
+  if (!missing) {
+    return { title: 'No results folder yet', message: 'No project is open yet. Start an analysis on the Home page first.' };
+  }
+  return {
+    title: 'Results folder not found',
+    message: 'The project folder is not there any more.',
+    detail: `${missing}\n\nIt may have been moved or deleted, or its drive is not connected.`,
+  };
+}
+
+function resultsFolderNotOpened(folder, reason) {
+  return {
+    title: 'Results folder not opened',
+    message: 'The folder could not be opened. You can open it yourself in your file manager.',
+    detail: `${folder}\n\n${reason}`,
+  };
+}
+
+// G6-10: Help > How to cite. The citation is the package's own (inst/CITATION), as R reports it.
+function citeBox(citation) {
+  return {
+    title: 'How to cite MultiScholaR',
+    message: 'How to cite MultiScholaR',
+    detail: citation || 'The citation is not known yet. Try again when MultiScholaR has finished starting.',
+  };
+}
+
+// G6-10: Help > About. `facts`: release, built (ISO date or none), project ({ folder, missing }), newProjects (the folder
+// a new project is suggested in, or none), logs, launcher, memoryEnforced, citation, technical (lines).
+function aboutBox(facts) {
+  let project = `No project is open.${facts.newProjects ? ` New projects are suggested in ${facts.newProjects}` : ''}`;
+  if (facts.project.folder) project = `This project is in ${facts.project.folder}`;
+  else if (facts.project.missing) project = `This project's folder is not there any more: ${facts.project.missing}`;
+  const steps = { systemd: 'run separately from the application', process: 'run separately from the application',
+    'in-process': 'run inside the application' }[facts.launcher] || 'not known yet';
+  const detail = [
+    ...(facts.built ? [`Built: ${String(facts.built).slice(0, 10)}`] : []),
+    'Licence: GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later)',
+    '',
+    `Project folder: ${project}`,
+    `Log folder: ${facts.logs}`,
+    `Analysis steps: ${steps}`,
+    // DRAFT wording (KIT-431). The state decides, not the operating system.
+    `Memory limit: ${facts.memoryEnforced ? 'enforced by the system'
+      : 'applied when steps are planned, not enforced by the system'}`,
+    '',
+    'How to cite:',
+    citeBox(facts.citation).detail,
+    '',
+    'Technical details',
+    ...facts.technical,
+  ];
+  return { title: 'About MultiScholaR', message: `MultiScholaR ${facts.release}`, detail: detail.join('\n') };
+}
+
+// G6-03: the notice when steps run inside the application for a reason other than little memory.
+const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separately on this computer, so they run inside '
+  + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
+  + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
+
+module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING,
+  IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };

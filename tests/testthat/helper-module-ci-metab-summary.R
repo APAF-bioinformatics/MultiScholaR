@@ -29,7 +29,7 @@ module_ci_metab_summary_args <- function(config = module_ci_metab_summary_config
       normalisation_method = config$normalization_method,
       log_offset = 2
     ),
-    itsdNormalizationParameters = list(
+    itsdNormalisationParameters = list(
       method = config$itsd_method,
       aggregation = "sum",
       regex = "^IS_"
@@ -82,7 +82,7 @@ module_ci_metab_summary_workflow <- function(config = module_ci_metab_summary_co
     normalisation_method = config$normalization_method,
     log_offset = 2
   )
-  workflow$itsd_ui_params <- module_ci_metab_summary_args(config)$itsdNormalizationParameters
+  workflow$itsd_ui_params <- module_ci_metab_summary_args(config)$itsdNormalisationParameters
   workflow$ruv_optimization_result <- module_ci_metab_summary_args(config)$ruv
   module_ci_metab_summary_owner(workflow, object,
     if (identical(config$ruv_mode, "skip")) "metab_normalized" else "metab_correlation_filtered")

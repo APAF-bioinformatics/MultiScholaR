@@ -1,7 +1,7 @@
 # A correlation filter or Skip that stops after the table has moved leaves no earlier filter for the next step to use
 # (fault-injection audit of 27 December 2026).
 
-# A project driven through the Normalization tab. `steps(press, seen)` presses the buttons; `press(button, ...)`
+# A project driven through the Normalisation tab. `steps(press, seen)` presses the buttons; `press(button, ...)`
 # answers them. `seen$break_figures()` makes the filter's or the covariates' figures fail until `seen$mend()`.
 usfDrive <- function(steps, make = protNormW1LimpaOwner, type = NULL, managed = TRUE, env = parent.frame()) {
   fixture <- make(env)
@@ -205,7 +205,7 @@ test_that("the not-finished sentence of a refused RUV-III press goes once the co
   expect_match(result$before, "the RUV-III step did not run")
   expect_no_match(result$after, "did not run|is not finished|Next: press")
   expect_match(result$after, "Samples remaining: [0-9]+")
-  expect_match(result$after, "Ready for differential expression analysis.", fixed = TRUE)
+  expect_match(result$after, "Ready for differential abundance analysis.", fixed = TRUE)
 })
 
 for (type in c("DIA", "LFQ")) local({
@@ -222,7 +222,7 @@ for (type in c("DIA", "LFQ")) local({
         "allowed"
       }, saved_entity_outputs_pending = function(error) conditionMessage(error))
     })
-    expect_match(result$refusal, "Apply or skip the correlation filter again on the Normalization tab", fixed = TRUE)
+    expect_match(result$refusal, "Apply or skip the correlation filter again on the Normalisation tab", fixed = TRUE)
   })
 })
 

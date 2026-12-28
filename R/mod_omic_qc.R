@@ -180,10 +180,10 @@ omicQcRouteGroups <- function(qc, route) {
 omicQcGuide <- function(omic_type) {
     switch(omic_type,
         proteomics = "Work from left to right. Apply or skip each step; a step you leave out is named at the end.",
-        lipidomics = , metabolomics = paste("Work from left to right. Only the last tab, Finalize QC, is required; the others",
+        lipidomics = , metabolomics = paste("Work from left to right. Only the last tab, Finalise QC, is required; the others",
             "are recommended checks."),
         transcriptomics = paste("1 Duplicate Genes (if a gene ID occurs twice). 2 Expression Filter (recommended).",
-            "3 Sample Quality and Before and After: optional checks. 4 Finalize QC: press it to continue."),
+            "3 Sample Quality and Before and After: optional checks. 4 Finalise QC: press it to continue."),
         "")
 }
 
@@ -367,7 +367,7 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
             waiting$for_data <- !there
             if (!there) {
                 return(shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
-                    " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
+                    " Please complete the 'Design' step first. QC tabs will appear here once data is available."))
             }
         }
         shiny::tagList(shiny::tags$p(omicQcGuide(config$shell$omic_type)),

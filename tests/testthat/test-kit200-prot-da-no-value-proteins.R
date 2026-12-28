@@ -165,8 +165,8 @@ kit200Qc <- function(fixture, m, g, default_chain = FALSE, normalise = FALSE, th
     kit200Quiet(withDIAStateScope(manager, function() {
         source <- getDIAStateReference(manager)
         if (normalise) {
-            run <- computeDIAReferenceNormalization(manager, source, kit200SkipParameters)
-            commit <- diaNormalizationCommit(manager, kit200SkipParameters, run)
+            run <- computeDIAReferenceNormalisation(manager, source, kit200SkipParameters)
+            commit <- diaNormalisationCommit(manager, kit200SkipParameters, run)
             commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
             source <- run$value$final
         }
@@ -648,7 +648,7 @@ test_that("KIT-200 T8: the declared designs (factors in the model, and none) com
     manager <- kit200ProtStore(object)
     none <- c(kit200ProtParameters("skip"), list(ruv_design = "none", ruv_k_rule = NULL, ruv_k_seed = NULL))
     declared <- kit200Quiet(withDIAStateScope(manager, function() {
-        new <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), none)
+        new <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), none)
         list(final = new$value$final, state = readDIAExecutionComponents(manager, new$value$final))
     }))
     input <- declared$state@protein_quant_table

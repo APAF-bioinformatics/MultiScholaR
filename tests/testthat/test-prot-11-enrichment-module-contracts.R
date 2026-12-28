@@ -4026,7 +4026,7 @@ test_that("registerProtEnrichDaResultsObserver refreshes DE-backed contrast choi
   expect_identical(recorded$update$session, "mock_session")
   expect_equal(recorded$update$inputId, "selected_contrast")
   expect_identical(recorded$update$choices, contrast_choices)
-  expect_true(any(grepl("DE results detected - updating contrasts", recorded$messages, fixed = TRUE)))
+  expect_true(any(grepl("differential abundance results detected - updating contrasts", recorded$messages, fixed = TRUE)))
   expect_true(any(grepl("Using friendly names", recorded$messages, fixed = TRUE)))
   expect_true(any(grepl("Updated contrasts dropdown with 1 contrasts", recorded$messages, fixed = TRUE)))
 })
@@ -4472,8 +4472,8 @@ test_that("runProtEnrichAnalysisBody delegates the extracted enrichment runner s
   expect_equal(
     recorded$progress,
     c(
-      "0.2|Transforming DE data...",
-      "0.3|Creating DE results S4 object...",
+      "0.2|Transforming differential abundance data...",
+      "0.3|Creating differential abundance results S4 object...",
       "0.5|Running enrichment analysis...",
       "0.8|Storing results..."
     )
@@ -4998,7 +4998,7 @@ test_that("runProtEnrichAnalysisBody stops when the selected contrast cannot be 
       catFn = function(...) invisible(NULL),
       globalEnv = new.env(parent = emptyenv())
     ),
-    "Could not find DE results for contrast 'A vs B'. Available contrasts: other_contrast"
+    "Could not find differential abundance results for contrast 'A vs B'. Available contrasts: other_contrast"
   )
 })
 
@@ -6198,7 +6198,7 @@ test_that("formatProtEnrichStatusText reports waiting instructions before analys
   status_text <- formatProtEnrichStatusText(analysisComplete = FALSE)
 
   expect_match(status_text, "\\[WAITING\\] Ready for analysis", perl = TRUE)
-  expect_match(status_text, "1\\. Select contrast from DE results", perl = TRUE)
+  expect_match(status_text, "1\\. Select contrast from differential abundance results", perl = TRUE)
   expect_match(status_text, "4\\. Click 'Run Enrichment Analysis'", perl = TRUE)
   expect_match(status_text, "Method automatically determined by organism\\.", perl = TRUE)
 })
@@ -6240,7 +6240,7 @@ test_that("formatProtEnrichContrastsText reports the pre-analysis fallback", {
 
   expect_identical(
     display_text,
-    "No contrasts available.\nComplete differential expression\nanalysis first."
+    "No contrasts available.\nComplete differential abundance\nanalysis first."
   )
 })
 
@@ -6663,7 +6663,7 @@ test_that("formatProtEnrichStringDbSummaryText reports placeholder feature summa
   expect_match(summary_text, "STRING-DB Network Analysis", perl = TRUE)
   expect_match(summary_text, "Status: Implementation pending", perl = TRUE)
   expect_match(summary_text, "\\* Protein-protein interaction networks", perl = TRUE)
-  expect_match(summary_text, "\\* Interactive network visualization", perl = TRUE)
+  expect_match(summary_text, "\\* Interactive network visualisation", perl = TRUE)
 })
 
 test_that("renderProtEnrichStringDbResultsTable returns placeholder table before analysis", {

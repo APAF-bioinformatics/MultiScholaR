@@ -173,7 +173,7 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
     } else {
       plotNewFn()
       textFn(0.5, 0.5, protNormRuvNoSearchText(normData$ruv_optimization_result) %||%
-        "Run normalization to generate RUV canonical correlation plot", cex = 1.2)
+        "Run normalisation to generate RUV canonical correlation plot", cex = 1.2)
     }
   })
 }

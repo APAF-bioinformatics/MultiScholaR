@@ -1786,7 +1786,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     # KIT-107 D5 (F-16): a recorded enrichment step replays after the DA, on the replayed DA's manifest.
     enrichment_steps <- Filter(function(step) identical(step$operation, "enrichment"), record$steps)
     if (length(enrichment_steps) && is.null(record$analyses$differential_abundance)) {
-        cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's DA analysis",
+        cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's differential abundance analysis",
             class = "workflow_replay_unsupported")
     }
     withr::local_options(MultiScholaR.replay_said = new.env(parent = emptyenv()))
@@ -1904,8 +1904,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 if (skipped) config$ruv_applied <- FALSE
                 final$products$normalization_science <- run$reference
                 commitWorkflowReferenceState(manager, if (skipped) "normalized" else "ruv_corrected", final, config,
-                    if (skipped) "Post-normalization complete: RUV-III skipped by user" else
-                        "Post-normalization complete: RUV-III correction and missing value cleanup completed")
+                    if (skipped) "Post-normalisation complete: RUV-III skipped by user" else
+                        "Post-normalisation complete: RUV-III correction and missing value cleanup completed")
                 normalization_final <<- saved$final
             } else if (identical(operation, "pearson-selection")) {
                 # As `runDIAReferenceCorrelation` commits: pairs, then selection, on the normalisation's final checkpoint

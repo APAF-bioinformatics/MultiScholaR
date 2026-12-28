@@ -35,7 +35,7 @@
 #' @noRd
 mod_omic_da_ui <- function(id, config) {
     ns <- shiny::NS(id)
-    shiny::tagList(omicDaRenderNode(ns, omicDaLayout(config)))
+    shiny::tagList(omicDaActionBar(ns, config), omicDaRenderNode(ns, omicDaLayout(config)))
 }
 
 #' The DA tab's server.
@@ -193,7 +193,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
-    registerOmicDaBusyGate(session, binding$omic_type)
+    registerOmicDaPage(session, output, input, tab, workflowData, da, binding)
     if ("load_session" %in% names(da$testids)) {
         registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experimentLabel)
     }
@@ -434,6 +434,8 @@ omicDaVolcanoPageFrame <- function(page) {
 #' Glimma's "Save All" first asks with `confirm()`. A frame without `allow-modals` (`omicDaVolcanoPageFrame`) shows no
 #' question and answers "no", so nothing was saved. In such a frame the script answers that one question "yes"; the
 #' frame's sandbox stays as it is. A frame without a sandbox asks as before.
+#' Glimma's "Save Data" and "Save Plot" menus open to the right of their button and were cut off at the frame's edge in a
+#' narrow window. An opened menu is moved sideways until it is inside the frame.
 #' @param page The page's HTML.
 #' @return The HTML with the script before `</body>`, or at the end when there is none.
 #' @noRd
@@ -463,6 +465,13 @@ daVolcanoPageDocument <- function(page) {
         " if (sandbox && sandbox.indexOf('modals') < 0) { var ask = window.confirm;",
         " window.confirm = function(text) {",
         " return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }",
+        " function place() { var open = document.querySelectorAll('.dropdown-content.show');",
+        " Array.prototype.forEach.call(open, function(menu) { menu.style.transform = '';",
+        " var box = menu.getBoundingClientRect(), width = document.documentElement.clientWidth;",
+        " var shift = Math.max(Math.min(0, width - box.right), -box.left);",
+        " if (shift) menu.style.transform = 'translateX(' + shift + 'px)'; }); }",
+        " document.addEventListener('click', function() { setTimeout(place, 0); }, true);",
+        " window.addEventListener('resize', place);",
         " })();</script>")
     found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
     at <- found[[length(found)]]
@@ -688,7 +697,7 @@ protDaNoSampleColumns <- function(current, design) {
 #' @noRd
 omicDaNoSamplesText <- function(state) {
     if (isTRUE(grepl("correlation_filtered$", state))) {
-        return(paste("No samples are left: the correlation filter removed all of them. On the Normalization tab, apply the",
+        return(paste("No samples are left: the correlation filter removed all of them. On the Normalisation tab, apply the",
             "filter again with a lower threshold, or skip it."))
     }
     "No samples are left: an earlier step removed all of them. Go back to that step and keep some samples."
@@ -810,7 +819,7 @@ omicDaNoSourceText <- function(workflowData, source) {
         tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character())
     if (identical(source$class, "TranscriptomicsAssayData") || !length(setdiff(held, "initial"))) return(source$no_data)
     paste("There is no normalised table to analyse: normalisation has not been run, or Quality Control was changed after it.",
-        "On the Normalization tab press 'Run Normalization Pipeline', then apply or skip the correlation filter, then run",
+        "On the Normalisation tab press 'Run Normalisation Pipeline', then apply or skip the correlation filter, then run",
         "the analysis.")
 }
 
@@ -1084,6 +1093,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     }
     tab$da_results_list <- results
     tab$analysis_complete <- TRUE
+    omicResultsChanged(workflowData)
     setDaRunState(tab, "shown", shown)
     setDaRunState(tab, "refusal", NULL)
     status <- workflowData$tab_status
@@ -1435,7 +1445,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
-    registerOmicDaPluginRunGate(session, tab, workflowData)
+    registerOmicDaPage(session, output, input, tab, workflowData, da, NULL)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
     registerOmicDaSessionReset(input, session, workflowData, tab)
     # the box holds the design's formula before there is anything to run, as it does for lipidomics and metabolomics
@@ -1478,7 +1488,7 @@ protDaNotNormalised <- function(manager) {
 
 #' What a press says then; the status says the same.
 #' @noRd
-protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalization tab, then come back here."
+protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalisation tab, then come back here."
 
 #' Whether the proteomics table is still the one before the correlation filter was applied or skipped. A normalised table
 #' is, on every route; a RUV-corrected one too, except on DIA with limpa, where RUV follows the filter.
@@ -1493,7 +1503,7 @@ protDaCorrelationPending <- function(manager) {
 #' that has the filter; the omics' `status_waiting` says the same).
 #' @noRd
 protDaCorrelationPendingText <- function() {
-    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+    "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
 }
 
 #' The sentence when the proteomics table the tab would test has no sample left (a correlation filter that removed all
@@ -1582,33 +1592,6 @@ omicDaHoldingStep <- function(session, omic_type) {
         return(NULL)
     }
     running
-}
-
-#' Run is disabled while a step holds the application and enabled again when none does (the wide omics; proteomics' own
-#' gate reads the same). Sent only on a change.
-#' @noRd
-registerOmicDaBusyGate <- function(session, omic_type) {
-    shown <- new.env(parent = emptyenv())
-    shown$open <- TRUE
-    shiny::observe({
-        open <- is.null(omicDaHoldingStep(session, omic_type))
-        if (identical(open, shown$open)) return()
-        shown$open <- open
-        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = open), error = function(e) NULL)
-    })
-    invisible(NULL)
-}
-
-#' Run is disabled while the data is not loaded or the RUV step blocks it (A26); the status says why.
-#' @noRd
-registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
-    shiny::observe({
-        # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
-        session$input$run_da_analysis
-        ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
-        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
-    })
-    invisible(NULL)
 }
 
 #' The volcano (mod_prot_da_render_volcano.R at fe97aac1): the opt-in CP08 capture, the interactive volcano built when

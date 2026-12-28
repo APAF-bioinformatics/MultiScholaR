@@ -161,14 +161,14 @@ qcCoreFrozenByName <- list(metrics = "50faadfc7b8c2918de38efd7eadd55fcb990f3b35a
 qcCoreFrozenNoneText <- function(assays, column, pattern) {
     paste(c(sprintf("No internal standards found in %s.", paste(assays, collapse = ", ")),
         sprintf("No internal standards were found in %s. Searched the column %s for %s.", assays, column, pattern),
-        paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalization' on the Normalization",
+        paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalisation' on the Normalisation",
             "tab. If it has, type how their names start, for example ^SPLASH, to see them here; to use them, tick them in",
-            "'ITSD Selection' on the Normalization tab.")), collapse = "\n")
+            "'ITSD Selection' on the Normalisation tab.")), collapse = "\n")
 }
 qcCoreFrozenLipidItsd <- list(
     metrics = "2c2e01f2989192be3902d1ba0286ab8e2b7da9352dc789f1ec51de985ccebdab",
     long = "652c396da3b82cb719203b2854ddaadbf64de2992c6eda22a4ef60c2da542f22",
-    refusal_no_pattern = paste("[error] Error analyzing internal standards: No internal standard pattern provided.",
+    refusal_no_pattern = paste("[error] Error analysing internal standards: No internal standard pattern provided.",
         "Please enter a regex pattern to identify IS."))
 
 test_that("analyzeWorkflowOmicsItsd for lipid: values, text and refusals (S-5)", {
@@ -195,13 +195,13 @@ test_that("analyzeWorkflowOmicsItsd for lipid: values, text and refusals (S-5)",
     expect_match(none, "No internal standards found in ", fixed = TRUE)
     expect_match(none, "Searched the column lipid for ^IS_.", fixed = TRUE)
     message <- qcCoreError(analyze("", module_ci_lipid_qc_object(layout = "gc", internal_standard_regex = NA_character_)))
-    expect_identical(paste("[error] Error analyzing internal standards:", message), qcCoreFrozenLipidItsd$refusal_no_pattern)
+    expect_identical(paste("[error] Error analysing internal standards:", message), qcCoreFrozenLipidItsd$refusal_no_pattern)
 })
 
 test_that("F104 (W2): a NULL pattern is read as an empty one, as metab reads it (lipid's inline analysis errors) (frozen from 7b99e7e8, KIT-116)", {
     itsd <- omicGuiConfig("lipidomics")$qc$itsd
     workflow <- module_ci_lipid_qc_workflow(module_ci_lipid_qc_object(layout = "combined"))
-    # Lipid's inline analysis failed on a NULL input (nzchar(NULL)), notifying "[error] Error analyzing internal
+    # Lipid's inline analysis failed on a NULL input (nzchar(NULL)), notifying "[error] Error analysing internal
     # standards: argument is of length zero" (checked by q64-qc.R at 7b99e7e8); only a test session leaves the input
     # NULL. The core reads it as an empty pattern.
     expect_identical(analyzeWorkflowOmicsItsd(lipidomicsDeclarationBinding, workflow$state_manager, NULL, itsd),
@@ -282,9 +282,9 @@ test_that("omicsItsdCvPlot and omicsItsdIntensityPlot are today's ITSD figures (
 qcCoreFrozenLipidFinalise <- list(
     misaligned = paste("Current LipidomicsAssayData object has assay/design mismatch:",
         "Design matrix group column 'group' contains blank assignments."),
-    zero_rows = "Current LipidomicsAssayData object has no assay data to finalize.",
-    no_design = "Current LipidomicsAssayData object has no design matrix rows to finalize.",
-    no_assays = "Current LipidomicsAssayData object has no assay data to finalize.",
+    zero_rows = "Current LipidomicsAssayData object has no assay data to finalise.",
+    no_design = "Current LipidomicsAssayData object has no design matrix rows to finalise.",
+    no_assays = "Current LipidomicsAssayData object has no assay data to finalise.",
     other_class = "Current state is not a LipidomicsAssayData object")
 
 test_that("validateWorkflowOmicsQcFinalize is lipid's finalise validation: passes, refusals and their texts (frozen from 7b99e7e8, KIT-116)", {
@@ -315,8 +315,8 @@ test_that("validateWorkflowOmicsQcFinalize is lipid's finalise validation: passe
 # frozen value is that identity, not a digest of the shell); the three refusals' texts; and a blank group passed
 # (a MetaboliteAssayData was returned).
 qcCoreFrozenMetabFinalise <- list(
-    no_design = "Current MetaboliteAssayData object has no design matrix rows to finalize.",
-    no_assays = "Current MetaboliteAssayData object has no assay data to finalize.",
+    no_design = "Current MetaboliteAssayData object has no design matrix rows to finalise.",
+    no_assays = "Current MetaboliteAssayData object has no assay data to finalise.",
     other_class = "Current state is not a MetaboliteAssayData object")
 
 test_that("validateWorkflowOmicsQcFinalize for metab: today's passes and refusals, and the alignment (parity) (frozen from 827f2328, KIT-116)", {
@@ -391,7 +391,7 @@ test_that("trxDesignAlignment passes on the trx_screen shell and refuses what va
     zero_rows <- shell
     attr(zero_rows, "assay_rows")[[1L]] <- 0L
     expect_identical(qcCoreError(validateWorkflowOmicsQcFinalize(zero_rows, qc, transcriptomicsDeclarationBinding)),
-        "Current TranscriptomicsAssayData object has no genes or no design rows to finalize.")
+        "Current TranscriptomicsAssayData object has no genes or no design rows to finalise.")
     expect_identical(qcCoreError(validateWorkflowOmicsQcFinalize(blank, qc, transcriptomicsDeclarationBinding)),
         paste("Current TranscriptomicsAssayData object has assay/design mismatch:", trxDesignAlignment(blank)$errors))
 })

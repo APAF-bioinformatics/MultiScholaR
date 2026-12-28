@@ -265,7 +265,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 .uxb_without_results <- function(project, app) {
   said <- .uxb_load(app)
   expect_match(said, .uxb_loaded)
-  expect_match(said, "opened without differential analysis results", fixed = TRUE)
+  expect_match(said, "opened without differential abundance results", fixed = TRUE)
   expect_identical(.uxr_box(app), .uxb_last)
   .uxr_go_da(app)
   expect_false(grepl("Analysis Complete", .uxr_js(app, "document.body.innerText"), fixed = TRUE))
@@ -318,7 +318,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     .uxb_session(project, function(app) {
       said <- .uxb_load(app)
       expect_match(said, .uxb_loaded)
-      expect_false(grepl("opened without differential analysis results", said, fixed = TRUE))
+      expect_false(grepl("opened without differential abundance results", said, fixed = TRUE))
       .uxb_copy(project, app)
     })
   })

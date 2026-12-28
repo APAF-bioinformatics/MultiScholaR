@@ -81,7 +81,7 @@ metabDeclarationsJourney <- function(fixture, ruv = metabDeclarationsRuvParamete
   out <- list()
   out$intensity <- runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
   out$duplicates <- runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-  commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalisation")
   out$itsd <- runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
   out$log2 <- runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
   out$between <- runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)

@@ -335,7 +335,7 @@ test_that("a run without RUV-III, normalisation, imputation or filters prints no
 ux3_da_claims <- c("Differential (abundance|expression)[^.]*(was|were) (tested|performed)", "lmFit", "edgeR quasi",
     "adjusted p-value", "[Vv]olcano", "[Ee]nrichment", "[Ss]ignificant(ly)? (differentially|terms|proteins|lipids|metabolites)", "called significant",
     "empirical Bayes", "fold-change threshold",
-    "contrast table", "differential expression model", "differential expression results")
+    "contrast table", "differential abundance model", "differential abundance results")
 
 for (kind in names(ux3_templates)) for (record in c(TRUE, FALSE)) {
     if (kind == "trx" && !record) next
@@ -389,7 +389,7 @@ test_that("internal standards whose removal is not recorded are not reported as 
 })
 
 test_that("the settings writer does not turn an unknown ITSD removal into No", {
-    args <- list(ITSDNormalization = list(applied = TRUE))
+    args <- list(ITSDNormalisation = list(applied = TRUE))
     object <- methods::new("MetaboliteAssayData", metabolite_data = list(a = data.frame(id = "m1", S1 = 1)),
         metabolite_id_column = "id", annotation_id_column = "id", database_identifier_type = "x",
         internal_standard_regex = "IS", design_matrix = data.frame(Run = "S1", group = "A"), sample_id = "Run",
@@ -439,7 +439,7 @@ ux3_limpa_steps <- function(mode) c(ux3_steps("limpa"), list(ux3_step("protein_d
     ux3_step("protein_ruv_covariates", list(k = 2L, percentage_as_neg_ctrl = 10, control_count = 30L,
         replicate_structure = "group", ruv_mode = mode))))
 
-ux3_no_da_claims <- c("processed and tested for differential", "differential abundance model", "differential expression model",
+ux3_no_da_claims <- c("processed and tested for differential", "differential abundance model", "differential abundance model",
     "differential model", "modelled as a block", "replicates were averaged", "lmFit", "dpcDE")
 
 test_that("without a differential analysis, two assays, technical replicates and RUV claim none", {

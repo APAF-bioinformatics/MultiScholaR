@@ -39,7 +39,7 @@ test_that("stored line, lipidomics in the app: the record and report list the st
     press("Intensity Filter", "intensity-apply_filter")
     press("Duplicate Resolution", "duplicates-resolve_duplicates")
     press("Intensity Filter", "intensity-apply_filter")
-    press("Finalize QC", "s4_finalize-undo_last")
+    press("Finalise QC", "s4_finalize-undo_last")
     message("---- page after Undo: ", text_of(qc("s4_finalize-finalize_results")), " | ",
       text_of(qc("s4_finalize-state_history")))
     e2e_run_lipid_qc_finalize(driver, timeout = 180000L)

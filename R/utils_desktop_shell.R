@@ -22,6 +22,12 @@ desktopShellScript <- function() {
     "    });",
     "  }",
     "  if (window.Shiny) arm(); else document.addEventListener('DOMContentLoaded', arm);",
+    # G6-08. "Open results folder" sends no path: the window opens the folder R wrote (writeDesktopProjectFolder).
+    "  document.addEventListener('click', function(event) {",
+    "    if (!event.target || !event.target.closest || !event.target.closest('.msr-open-results')) return;",
+    "    event.preventDefault();",
+    "    if (window.msrShell && window.msrShell.openResultsFolder) window.msrShell.openResultsFolder();",
+    "  });",
     # G6-08. A table's CSV or Excel button names the file after the page title: every table was "MultiScholaR".
     "  var title = null;",
     "  document.addEventListener('click', function(event) {",
@@ -37,6 +43,42 @@ desktopShellScript <- function() {
     "})();",
     sep = "\n"
   )
+}
+
+#' The "Open results folder" button (G6-08). It opens the present project's folder, which holds the results. Only the
+#' installed application (`MSR_BUNDLE`) has a window that can do that: elsewhere there is no button.
+#' @param class The button's CSS classes.
+#' @return A button, or NULL outside the installed application.
+#' @noRd
+desktopResultsFolderButton <- function(class = "btn btn-default") {
+  if (!nzchar(Sys.getenv("MSR_BUNDLE"))) return(NULL)
+  shiny::tags$button(type = "button", class = paste(class, "msr-open-results"),
+    shiny::icon("folder-open"), "Open results folder") # DRAFT wording
+}
+
+#' The same button as an item of `shinydashboard::dashboardHeader()`, which takes `li.dropdown` items only. Outside the
+#' installed application the item is empty and hidden.
+#' @noRd
+desktopResultsFolderHeaderItem <- function() {
+  button <- desktopResultsFolderButton("btn btn-default btn-sm")
+  shiny::tags$li(class = "dropdown", style = if (is.null(button)) "display: none;" else "padding: 10px 8px 0 0;",
+    button)
+}
+
+#' Tell the window which folder is the present project's: `project-folder.json` in this start's run folder. The window
+#' reads this file, never a path held by the page. Nothing is written outside the installed application.
+#' @param folder The project's folder, or NULL while there is none.
+#' @return NULL invisibly.
+#' @noRd
+writeDesktopProjectFolder <- function(folder) {
+  run_folder <- Sys.getenv("MSR_RUN_FOLDER")
+  if (!nzchar(Sys.getenv("MSR_BUNDLE")) || !dir.exists(run_folder)) return(invisible(NULL))
+  if (!is.null(folder)) folder <- enc2utf8(normalizePath(folder, winslash = "/", mustWork = FALSE))
+  target <- file.path(run_folder, "project-folder.json")
+  draft <- paste0(target, ".new")
+  writeLines(jsonlite::toJSON(list(projectDir = folder), auto_unbox = TRUE, null = "null"), draft, useBytes = TRUE)
+  if (!file.rename(draft, target)) logger::log_warn("The project folder could not be told to the window")
+  invisible(NULL)
 }
 
 #' Say that a step running outside a busy R process (a worker or a background task) started or ended.
@@ -103,6 +145,8 @@ sessionWorkFingerprint <- function(workflow_data) {
 #' @param session The session.
 #' @noRd
 markSessionExported <- function(workflow_data, session = shiny::getDefaultReactiveDomain()) {
+  # what the file holds, for `omicOutdated()`
+  if (shiny::is.reactivevalues(workflow_data)) noteOmicMade(workflow_data, "session_export")
   if (is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
   fingerprint <- tryCatch(sessionWorkFingerprint(workflow_data), error = function(error) NULL)
   if (!is.null(fingerprint)) {
@@ -132,7 +176,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     if (!omic %in% c("proteomics", "lipidomics", "metabolomics")) {
       return(paste0(name, ": this analysis has no session export; result files in the project folder are all that stays."))
     }
-    export <- "Export Normalized Data"
+    export <- "Export Normalised Data"
   }
   normalised <- identical(shiny::isolate(workflow_data$tab_status)$normalization, "complete")
   # G1-36: on the DIA peptide states the checkpoint is what keeps the work; its button shows once the design is saved.
@@ -141,7 +185,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     isTRUE(tryCatch(shiny::isolate(isDIAPeptideCheckpoint(workflow_data$state_manager)), error = function(e) FALSE))) {
     return(paste0(name, ": press \"Save peptide checkpoint\" to keep the peptide data."))
   }
-  paste0(name, ": press \"", export, "\" on the Normalization tab",
+  paste0(name, ": press \"", export, "\" on the Normalisation tab",
     if (normalised) "." else " after normalisation; before that it cannot be exported.")
 }
 
@@ -200,6 +244,7 @@ registerDesktopState <- function(session, values) {
         projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
       ))
       if (!identical(state, sent)) {
+        writeDesktopProjectFolder(state$projectDir)
         sent <<- state
         session$sendCustomMessage("msr-desktop-state", state)
       }

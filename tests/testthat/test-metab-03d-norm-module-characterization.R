@@ -414,8 +414,8 @@ test_that("metab norm shared render and plotting helpers preserve current contra
   omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
   skipIfMissingMultiScholaRBindings(
     "getPlotAesthetics",
-    "appendMetabNormNormalizationLog",
-    "renderMetabNormNormalizationLog",
+    "appendMetabNormNormalisationLog",
+    "renderMetabNormNormalisationLog",
     "buildMetabNormCorrelationFilterSummary",
     "resolveMetabNormFinalQcRenderState",
     "buildMetabNormFinalQcPcaPlot",
@@ -431,8 +431,8 @@ test_that("metab norm shared render and plotting helpers preserve current contra
   skip_if_not_installed("png")
 
   get_plot_aesthetics <- getMultiScholaRBinding("getPlotAesthetics")
-  append_log <- getMultiScholaRBinding("appendMetabNormNormalizationLog")
-  render_log <- getMultiScholaRBinding("renderMetabNormNormalizationLog")
+  append_log <- getMultiScholaRBinding("appendMetabNormNormalisationLog")
+  render_log <- getMultiScholaRBinding("renderMetabNormNormalisationLog")
   build_corr_summary <- getMultiScholaRBinding("buildMetabNormCorrelationFilterSummary")
   resolve_render_state <- getMultiScholaRBinding("resolveMetabNormFinalQcRenderState")
   build_final_qc_pca <- getMultiScholaRBinding("buildMetabNormFinalQcPcaPlot")
@@ -712,7 +712,7 @@ test_that("metab norm shared export helpers preserve session and file workflows"
     logInfoFn = function(...) NULL
   )
   expect_true(grepl("metab_filtered_session_summary.txt$", summary_result$summaryFilepath))
-  expect_match(summary_capture$text, "Metabolomics Normalized Session Data Export Summary", fixed = TRUE)
+  expect_match(summary_capture$text, "Metabolomics Normalised Session Data Export Summary", fixed = TRUE)
   expect_match(summary_capture$text, "Plasma: 2 features, 2 samples", fixed = TRUE)
 
   # KIT-071: the export workflow is the owner's publication; a manager that is not an owner is refused by name
@@ -733,12 +733,12 @@ test_that("metab norm shared export helpers preserve session and file workflows"
 test_that("metab norm shared normalization helpers preserve pipeline building blocks", {
   testthat::skip("quarantined: Q-107 (KIT-105 W5) it drives the metab norm helper functions W5 deleted with mod_metab_norm_{session,pipeline,render,binding,entry}_helpers.R (its binding check would skip it silently); the tab is the shared frame mod_omic_norm.R and panel library mod_omic_norm_panels.R over the W2 core, covered by test-omic-norm-module.R (a) to (c), MCI-015, test-omics-norm-core.R and the metab_lc, metab_gc and metab_combined norm steps; blocks 1-8 stay live")
   skipIfMissingMultiScholaRBindings(
-    "runMetabNormPreNormalizationQcStep",
+    "runMetabNormPreNormalisationQcStep",
     "runMetabNormItsdProgressApplyShell",
-    "runMetabNormItsdNormalizationStep",
+    "runMetabNormItsdNormalisationStep",
     "runMetabNormLog2TransformationStep",
-    "runMetabNormBetweenSampleNormalizationStep",
-    "runMetabNormPostNormalizationQcStep",
+    "runMetabNormBetweenSampleNormalisationStep",
+    "runMetabNormPostNormalisationQcStep",
     "runMetabNormRuvOptimizationStep",
     "runMetabNormRuvCorrectionStep",
     "runMetabNormRuvQcStep",
@@ -749,12 +749,12 @@ test_that("metab norm shared normalization helpers preserve pipeline building bl
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("png")
 
-  run_pre_qc_step <- getMultiScholaRBinding("runMetabNormPreNormalizationQcStep")
+  run_pre_qc_step <- getMultiScholaRBinding("runMetabNormPreNormalisationQcStep")
   run_itsd_progress <- getMultiScholaRBinding("runMetabNormItsdProgressApplyShell")
-  run_itsd_step <- getMultiScholaRBinding("runMetabNormItsdNormalizationStep")
+  run_itsd_step <- getMultiScholaRBinding("runMetabNormItsdNormalisationStep")
   run_log2_step <- getMultiScholaRBinding("runMetabNormLog2TransformationStep")
-  run_between_sample_step <- getMultiScholaRBinding("runMetabNormBetweenSampleNormalizationStep")
-  run_post_qc_step <- getMultiScholaRBinding("runMetabNormPostNormalizationQcStep")
+  run_between_sample_step <- getMultiScholaRBinding("runMetabNormBetweenSampleNormalisationStep")
+  run_post_qc_step <- getMultiScholaRBinding("runMetabNormPostNormalisationQcStep")
   run_ruv_optimization_step <- getMultiScholaRBinding("runMetabNormRuvOptimizationStep")
   run_ruv_correction_step <- getMultiScholaRBinding("runMetabNormRuvCorrectionStep")
   run_ruv_qc_step <- getMultiScholaRBinding("runMetabNormRuvQcStep")

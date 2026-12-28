@@ -218,12 +218,12 @@ omicImportColumnRow <- function(input, status) {
 omicImportAuxInputs <- function(ns, import) {
     inputs <- list(
         exclude_norm = shiny::tagList(
-            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalized Columns", value = TRUE),
+            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalised Columns", value = TRUE),
             shiny::helpText("Excludes columns ending in _Norm, _Normalized, etc.")
         ),
         sanitize_names = shiny::tagList(
             omicImportTestid(
-                shiny::checkboxInput(ns("sanitize_names"), "Sanitize Sample Names", value = TRUE),
+                shiny::checkboxInput(ns("sanitize_names"), "Sanitise Sample Names", value = TRUE),
                 import, "sanitize_names"
             ),
             # M11 (owner 2026-12-09; draft wording): the default stays on.
@@ -524,7 +524,7 @@ OMIC_IMPORT_NO_SAMPLE_TEXT <- "No sample column is ticked. Tick at least one sam
 
 # KIT-385 (DRAFT): the line under the finished-import boxes (all omics); the owner sets the final wording.
 OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
-    "After the import, the next step is the Design Matrix tab.",
+    "After the import, the next step is the Design tab.",
     "You import the data once; each later step has its own button."
 )
 
@@ -614,7 +614,7 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
         payload <- config$import$process(request, config)
         if (isTRUE(payload$sanitized)) {
             logInfo(sprintf("Sanitized %d sample column names.", length(payload$sample_columns)))
-            showNotification("Sample names sanitized for R compatibility.", type = "message")
+            showNotification("Sample names sanitised for R compatibility.", type = "message")
         }
         if (length(payload$zeros_as_missing)) {
             zero_notice <- sprintf("Assay '%s': %d zero value(s) read as missing (not detected).",
