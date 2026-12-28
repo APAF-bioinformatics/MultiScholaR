@@ -424,8 +424,15 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         if (!is.na(at)) return(omicQcAlreadyDoneText(length(history()) - at + 1L))
         omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group, input$min_groups)$problem
     }, "Apply Filter", output)
-    output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
-        "Check the settings, then press Apply Filter.", !is.null(workflow_data$state_manager), !is.null(failure())))
+    output$bar_status <- shiny::renderUI({
+        ready <- !running() && !done() && is.null(failure()) && !is.null(workflow_data$state_manager)
+        if (ready && !is.null(omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group,
+            input$min_groups)$problem)) {
+            return(omicBarStatusUi("not_ready", "Correct the number, then press Apply Filter."))
+        }
+        omicQcBarStatus(title, running(), done(), "Check the settings, then press Apply Filter.",
+            !is.null(workflow_data$state_manager), !is.null(failure()))
+    })
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
