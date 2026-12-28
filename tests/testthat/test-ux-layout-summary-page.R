@@ -363,3 +363,17 @@ test_that("an incomplete report is said to be this session's, with what is missi
             as.character(output$bar_status$html), fixed = TRUE))
     })
 })
+
+test_that("a copy that works after a refused one leaves no word of the refused copy on the report", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        working <- copyWorkflowSummaryResults
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "the disk is full"))
+        session$setInputs(copy_to_publication = 2)
+        expect_match(as.character(output$part_report$html), "The copy after it did not finish", fixed = TRUE)
+        testthat::local_mocked_bindings(copyWorkflowSummaryResults = working)
+        session$setInputs(copy_to_publication = 3)
+        expect_match(as.character(output$part_report$html), "Only the earlier report was moved", fixed = TRUE)
+        expect_match(as.character(output$bar_status$html), "Only the earlier report was moved", fixed = TRUE)
+    })
+})

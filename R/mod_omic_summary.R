@@ -470,6 +470,8 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     retired <- omicSummaryRetireReport(output, values)
     marks <- attr(values, "marks")
     if (!is.null(marks) && !is.null(retired)) marks$retired <- if (is.null(copied$error)) "moved" else "kept"
+    # a copy that works after one that did not takes that report away too
+    if (!is.null(marks) && is.null(copied$error) && identical(shiny::isolate(marks$retired), "kept")) marks$retired <- "moved"
     if (!is.null(marks) && is.null(copied$error)) marks$report_incomplete <- NULL # the file went to the backup folder
     if (!is.null(copied$error)) {
         if (!is.null(retired) && file.exists(earlier)) retired <- paste(retired, "The earlier report is still in the results folder.")
@@ -1188,6 +1190,9 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         if (now$owed && value$step == "save") {
             return(omicBarStatusUi("attention", "The integration file is not written yet. Save again.", "Save again"))
         }
+        if (value$ruviii) {
+            return(omicBarStatusUi("ready", "The integration file needs the RUVIII export before the settings are saved."))
+        }
         # the sentence is about the step the next line names, and gives its own cause
         if (now$states[[value$step]] == "outdated") {
             why <- if (value$step == "save") {
@@ -1224,7 +1229,8 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
                 if (done) c(paste0("Settings saved. Analysis record: ", marks$record_file, "."),
                     if (isTRUE(marks$integration_written)) paste("Saved for integration. To combine this omic with others,",
                         "save at least one more omic, then open Integration in the menu on the left."))),
-            refused = refusedOf("save"), warnings = marks$save_notes)
+            # once the export exists, the warning that asked for it is past
+            refused = refusedOf("save"), warnings = if (!value$owed) marks$save_notes)
     })
     output$part_copy <- shiny::renderUI({
         now <- parts()
@@ -1244,6 +1250,7 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         }
         done <- state == "done" && !is.null(values$report_path)
         omicSummaryPartNodes(state, marks$report_at, omicSummaryWrites("report", paths, omicType),
+            cause = if (now$comparisons && !now$since_copy) "the comparisons changed" else "the analysis changed",
             note = if (done) c(paste("Report created:", values$report_path),
                 if (!workflowSummaryHasDaResults(paths, omicType)) "Report made without differential results.")
             else if (state == "earlier") paste("A report from an earlier session is in the folder. Generate it again if",
