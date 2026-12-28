@@ -42,9 +42,13 @@ test_that("UXY metabolomics: choices made after a load stay through a new import
     environment(upload) <- list2env(list(e2e_lane_seed_path = function(...) family$seed), parent = environment(upload))
     upload(driver, lane)
     e2e_click_process_import(driver, omic)
-    e2e_answer_start_again(driver)
-    # At once, while the import is running.
-    driver$get_js(sprintf("window.jQuery('#%s').val('0.3').trigger('change'); true", cutoff))
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    # One script answers the import's question and, at once, makes the choice: the import is then running.
+    asked <- driver$get_js(sprintf(paste0("(function(){var b=document.querySelector('[id$=\"reimport_confirm\"]'); ",
+      "if(!b) return false; b.click(); window.jQuery('#%s').val('0.3').trigger('change'); return true;})()"), cutoff))
+    expect_true(isTRUE(asked))
+    Sys.sleep(3)
     e2e_wait_for_idle(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
     e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
