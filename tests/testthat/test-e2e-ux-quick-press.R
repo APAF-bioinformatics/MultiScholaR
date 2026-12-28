@@ -1,4 +1,6 @@
 library(testthat)
+# Audit only: Chrome is started before the first test, which was skipped twice when it was slow.
+for (i in 1:4) if (!inherits(try(chromote::default_chromote_object(), silent = TRUE), "try-error")) break
 
 # Run, Skip and Export on the Normalisation tab pressed at once, without waiting for anything between them. The presses
 # are carried out in turn: the export file is written after the run and the page says so. Made-up data only.

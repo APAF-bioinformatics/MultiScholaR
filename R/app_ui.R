@@ -66,7 +66,7 @@ pressGuardScript <- function() {
     "    if (!step.test(button.id) && test.indexOf('integration-') !== 0) return;",
     "    var lostExport = /export_filtered_session$/.test(button.id), lostSkip = /skip_correlation_filter$/.test(button.id) &&",
     "      !document.getElementById(button.id.replace('skip_correlation_filter', 'export_filtered_session'));",
-    "    if (lostExport || lostSkip) { event.preventDefault(); event.stopImmediatePropagation(); return; }",
+    "    if (lostSkip) { event.preventDefault(); event.stopImmediatePropagation(); return; }",
     "    if (button.classList.contains('msr-pressed')) {",
     "      event.preventDefault();",
     "      event.stopImmediatePropagation();",
