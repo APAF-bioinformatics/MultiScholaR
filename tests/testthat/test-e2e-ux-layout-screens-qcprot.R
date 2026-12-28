@@ -143,9 +143,9 @@ screensWorkerDriver <- function(case_id) {
 
 # What the bar of the open step shows: its own words, or the browser's while the app cannot redraw.
 screensBar <- function(driver) {
-    as.character(driver$get_js(paste0("(function() { var e = document.querySelector('.omic-substeps .tab-pane.active ",
-        ".tab-pane.active [id$=bar_status], .omic-substeps .tab-pane.active > .omic-bar [id$=bar_status]'); ",
-        "if (!e) { return 'absent'; } var b = getComputedStyle(e, '::before').content; ",
+    as.character(driver$get_js(paste0("(function() { var e = Array.from(document.querySelectorAll(",
+        "'.omic-substeps .omic-bar [id$=bar_status]')).filter(function(x) { return x.closest('.omic-bar').offsetParent ",
+        "!== null; })[0]; if (!e) { return 'absent'; } var b = getComputedStyle(e, '::before').content; ",
         "return (b && b !== 'none' ? b + ' ' : '') + e.innerText; })()")))
 }
 
