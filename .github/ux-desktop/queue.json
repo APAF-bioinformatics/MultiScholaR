@@ -121,6 +121,9 @@
    [
     "a-lfq"
    ],
+   [
+    "n-metab-odd"
+   ],
    "end"
   ],
   "trx": [
@@ -306,6 +309,9 @@
    [
     "h-metab"
    ],
+   [
+    "n-metab-odd"
+   ],
    "end"
   ],
   "trx": [
@@ -329,7 +335,9 @@
    [
     "h-trx"
    ],
-   "end"
+   [
+    "r-trx-stop100"
+   ]
   ],
   "misc": [
    [
