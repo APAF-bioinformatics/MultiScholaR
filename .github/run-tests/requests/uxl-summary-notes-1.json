@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-notes-1",
+  "package_commit": "fe31e7c1b49e5e8ff19af2d8a302d8bfb78241a8",
+  "base_commit": "3534db84cada7b16991d8425a1d9a2979a728566",
+  "tests": [
+    "test-ux-layout-summary-page.R",
+    "test-kit212-da-current.R",
+    "test-kit339-ux-quick-fixes.R",
+    "test-kit274-trx-no-ruv-export.R",
+    "test-omic-summary-module.R",
+    "test-ux-fix-export.R"
+  ],
+  "shards": 6,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
