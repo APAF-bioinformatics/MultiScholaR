@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-formula-merge, synthetic data",
+ "label": "later-formula-merge",
+ "package_commit": "262979b986b01909015213111a0ac3e73c02ef08",
+ "base_commit": "ba21ddf6023c4718f4ba0425fdd20ba1c733f68e",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-formula-spelling.R",
+  "test-ux-fix2-later-ambiguous-names.R",
+  "test-ux-fix2-later-comparison-grid.R",
+  "test-ux-fix2-later-group-digits.R",
+  "test-ux-correlation-removed.R",
+  "test-ux-stopped-filter.R",
+  "test-omic-da-module.R",
+  "test-workflow-saved-da.R",
+  "test-module-ci-lipid-da.R",
+  "test-module-ci-metab-da.R",
+  "test-module-ci-trx-da.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
