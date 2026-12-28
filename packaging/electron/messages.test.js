@@ -76,3 +76,8 @@ test('nothing about e-mail is shown while no address is given', () => {
   assert.doesNotMatch(texts.reportText({ ...report, email: '' }, FILES), /mail|undefined/i);
   assert.match(texts.reportText({ ...report, email: 'someone@example.org' }, FILES), /by e-mail to someone@example\.org\.$/);
 });
+
+test('the theme is the one chosen, else the computer\'s', () => {
+  assert.deepStrictEqual([texts.darkTheme(null, false), texts.darkTheme(null, true), texts.darkTheme('true', false),
+    texts.darkTheme('false', true)], [false, true, true, false]);
+});

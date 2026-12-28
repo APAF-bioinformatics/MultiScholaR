@@ -198,5 +198,12 @@ const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separat
   + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
   + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
 
+// D5: dark or light before the page is there: the user's choice (the page's cookie) else the computer's setting.
+function darkTheme(chosen, systemDark) {
+  if (chosen === 'true') return true;
+  if (chosen === 'false') return false;
+  return systemDark;
+}
+
 module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, notAnswering,
-  IN_PROCESS_NOTICE, reportText, reportBox, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
+  IN_PROCESS_NOTICE, reportText, reportBox, darkTheme, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };

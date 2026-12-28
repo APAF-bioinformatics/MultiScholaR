@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerMonitor, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -988,7 +988,7 @@ function createWindow() {
   lastFolder = folder;
   mainWindow = new BrowserWindow({
     ...bounds,
-    backgroundColor: DARK,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? DARK : LIGHT,
     title: title(),
     show: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
@@ -1064,20 +1064,21 @@ function createWindow() {
   showWaitingPage();
 }
 
-// G6-04: what is shown until the application answers, in the theme last chosen.
+// G6-04: what is shown until the application answers, in the theme last chosen, else the computer's (D5).
 const DARK = '#1a1a2e';
+const LIGHT = '#ecf0f5';
 
 async function showWaitingPage() {
   const window = mainWindow;
   const chosen = await session.defaultSession.cookies.get({ name: 'msrDarkMode' }).catch(() => []);
-  const light = chosen.length > 0 && chosen[chosen.length - 1].value === 'false';
-  if (light) window.setBackgroundColor('#ecf0f5');
+  const light = !texts.darkTheme(chosen.length > 0 ? chosen[chosen.length - 1].value : null, nativeTheme.shouldUseDarkColors);
+  window.setBackgroundColor(light ? LIGHT : DARK);
   // Scaled down: the icon at full size makes the page's address too long for Chromium to load.
   const icon = nativeImage.createFromPath(path.join(resources, 'icon.png')); // empty in an unpackaged start
   const logo = icon.isEmpty() ? '' : `<img alt="" width="96" height="96" src="${icon.resize({ width: 192, height: 192, quality: 'best' }).toDataURL()}">`;
   const waiting = `<!doctype html><meta charset="utf-8"><title>MultiScholaR</title><style>
 body{font:15px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;margin:0;
-padding:0 24px;text-align:center;background:${light ? '#ecf0f5' : DARK};color:${light ? '#333' : '#e4e4e4'}}
+padding:0 24px;text-align:center;background:${light ? LIGHT : DARK};color:${light ? '#333' : '#e4e4e4'}}
 .spin{width:32px;height:32px;margin:20px;border:4px solid #8886;border-top-color:#3c8dbc;border-radius:50%;animation:turn 1s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 .late{visibility:hidden;animation:show 0s 60s forwards}@keyframes show{to{visibility:visible}}

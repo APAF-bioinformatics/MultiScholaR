@@ -1,5 +1,5 @@
 # P-7: every message that asks to report something leads to the issue page, says what to attach, that logs can hold
-# sample names and file paths, and that the page is public.
+# sample names and file paths, and that the page is public. D5: at first start the theme is the computer's.
 
 issuesUrl <- "https://github.com/APAF-bioinformatics/MultiScholaR/issues"
 
@@ -45,4 +45,40 @@ test_that("no message of the package asks to send something without saying where
     found <- unlist(lapply(mget(ls(namespace, all.names = TRUE), envir = namespace), strings), use.names = FALSE)
     asking <- grep("to support\\.|send (the|us|them|these)\\b[^.]*(file|log)", found, value = TRUE, ignore.case = TRUE)
     expect_identical(asking[!grepl(issuesUrl, asking, fixed = TRUE)], character())
+})
+
+# The application's page as a browser draws it, on a computer set to `scheme`, with `stored` as the browser's choice.
+themeOfThePage <- function(scheme, stored = NULL, envir = parent.frame()) {
+    page <- htmltools::renderTags(app_ui(NULL))
+    probe <- "<script>window.darkAtFirstScript = document.body.classList.contains('dark-mode');</script>"
+    html <- sub("(<body[^>]*>)", paste0("\\1", probe), as.character(page$html))
+    setup <- if (is.null(stored)) "localStorage.clear();" else sprintf("localStorage.setItem('darkMode', '%s');", stored)
+    file <- withr::local_tempfile(fileext = ".html", .local_envir = envir)
+    writeLines(paste0("<!doctype html><html><head><meta charset=\"utf-8\"><script>", setup, "</script>",
+        as.character(page$head), "</head>", html, "</html>"), file, useBytes = TRUE)
+    browser <- chromote::ChromoteSession$new()
+    withr::defer(browser$close(), envir = envir)
+    browser$Emulation$setEmulatedMedia(features = list(list(name = "prefers-color-scheme", value = scheme)))
+    browser$Page$navigate(paste0("file://", file))
+    Sys.sleep(3)
+    evaluate <- function(script) browser$Runtime$evaluate(script, returnByValue = TRUE)$result$value
+    list(first = evaluate("window.darkAtFirstScript"), dark = evaluate("document.body.classList.contains('dark-mode')"),
+        stored = evaluate("localStorage.getItem('darkMode')"))
+}
+
+test_that("D5: at first start the page follows the computer, and nothing is stored as a choice", {
+    skip_if_not_installed("chromote")
+    light <- themeOfThePage("light")
+    expect_false(light$dark)
+    expect_null(light$stored)
+    dark <- themeOfThePage("dark")
+    expect_true(dark$dark)
+    expect_true(dark$first) # before the page's first script, so no flash of the light theme
+    expect_null(dark$stored)
+})
+
+test_that("D5: a choice the user made is kept over the computer's setting", {
+    skip_if_not_installed("chromote")
+    expect_true(themeOfThePage("light", "true")$dark)
+    expect_false(themeOfThePage("dark", "false")$dark)
 })

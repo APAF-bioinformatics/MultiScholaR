@@ -230,6 +230,26 @@ disconnectNoticeScript <- function() {
   )
 }
 
+#' D5. Light or dark before the page is first drawn: the user's choice (the switch's cookie, else the browser's store),
+#' else the computer's setting. Nothing is stored here, so that the computer's setting is followed until the switch is
+#' used. It runs from the head, so it waits for the body to appear.
+#' @noRd
+themeStartScript <- function() {
+  paste(
+    "(function() {",
+    "  var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);",
+    "  var chosen = cookie ? cookie[1] : localStorage.getItem('darkMode');",
+    "  var dark = chosen === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : chosen === 'true';",
+    "  if (!dark) return;",
+    "  var set = function() { if (document.body) document.body.classList.add('dark-mode'); return !!document.body; };",
+    "  if (set()) return;",
+    "  new MutationObserver(function(changes, observer) { if (set()) observer.disconnect(); })",
+    "    .observe(document.documentElement, { childList: true });",
+    "})();",
+    sep = "\n"
+  )
+}
+
 #' The application User-Interface
 #'
 #' @param request Internal parameter for `{shiny}`.
@@ -281,6 +301,7 @@ app_ui <- function(request) {
       setupInProgressNoticeUi(),
 
       shiny::tags$head(
+        shiny::tags$script(shiny::HTML(themeStartScript())), # D5
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
@@ -1079,16 +1100,11 @@ app_ui <- function(request) {
         document.cookie = 'msrDarkMode=' + (isDark ? 'true' : 'false') + '; max-age=31536000; path=/; SameSite=Strict';
       }
 
-      // Apply saved preference on page load
+      // The theme itself is set before the page is drawn (themeStartScript); only the switch's icon is left.
       document.addEventListener('DOMContentLoaded', function() {
-        var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);
-        var savedMode = cookie ? cookie[1] : localStorage.getItem('darkMode');
-        // Default to dark mode if no preference saved (user prefers dark)
-        if (savedMode === 'true' || savedMode === null) {
-          document.body.classList.add('dark-mode');
+        if (document.body.classList.contains('dark-mode')) {
           var icon = document.querySelector('#dark_mode_toggle i');
           if (icon) icon.className = 'fa fa-sun';
-          if (savedMode === null) saveDarkMode(true);
         }
       });
 
