@@ -412,6 +412,10 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             tab$current_state_name <- state_name
         }
         if (!owned) workflow_data$ruv_control_list <- NULL
+        # Settings of steps this analysis has not run are not the replaced one's.
+        if (!owned) for (field in c("da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+            workflow_data[[field]] <- session_data[[field]]
+        }
         restoreWorkflowOmicsControlList(workflow_data, session_data)
         # The session is the whole analysis: what an `.rds` records is set, and what it does not record is not taken from
         # the analysis that was open before.

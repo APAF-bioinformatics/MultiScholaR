@@ -193,6 +193,10 @@ collectProtNormExportSessionData <- function(
   )
   # Which imported sample each saved name is; absent for a design with no record.
   session_data$design_renames <- workflowData$design_renames
+  # What a load of this file gives back; only what there is.
+  for (field in c("organism_name", "taxon_id", "column_mapping", "ruv_control_list")) {
+    if (length(workflowData[[field]])) session_data[[field]] <- workflowData[[field]]
+  }
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))

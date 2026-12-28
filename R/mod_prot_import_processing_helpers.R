@@ -230,6 +230,7 @@ completeProtImportSuccessState <- function(
   waiting <- isTRUE(localData$waiting_for_organism_selection)
   workflowData$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
   if (waiting) {
+    localData$design_saved <- isTRUE(designSaved) # for the sentence said after the organism is confirmed
     updated_status <- workflowData$tab_status
     updated_status$setup_import <- "incomplete"
     workflowData$tab_status <- updated_status

@@ -347,7 +347,11 @@ confirmProtImportOrganismSelection <- function(
     , type = "message"
   )
 
-  showNotification("Data import successful!", type = "message")
+  if (isTRUE(shiny::isolate(localData$design_saved))) {
+    showNotification(paste("Data import successful!", OMIC_SAVED_DESIGN_KEPT_TEXT), type = "message", duration = 15)
+  } else {
+    showNotification("Data import successful!", type = "message")
+  }
 
   TRUE
 }

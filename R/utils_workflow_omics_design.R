@@ -1398,6 +1398,21 @@ setOmicsDesignFormula <- function(configList, formula) {
     configList
 }
 
+#' Replace a text file with `lines`, or leave it as it is: they are written beside it, read back, and renamed over it,
+#' so that a full disk cannot leave a cut file. An error when the file was not replaced.
+#' @noRd
+replaceOmicsTextFile <- function(path, lines) {
+    if (file.exists(path) && file.access(path, 2L) != 0L) stop("the file is read-only")
+    # A name shorter than config.ini, so that a path at Windows' limit still takes it.
+    beside <- file.path(dirname(path), "cfg.tmp")
+    on.exit(unlink(path.expand(beside), expand = FALSE))
+    writeLines(lines, beside)
+    if (!identical(readLines(beside, warn = FALSE), lines) || !omicsDesignFileComplete(beside)) stop("the file was cut short")
+    if (file.exists(path)) Sys.chmod(beside, file.mode(path), use_umask = FALSE)
+    if (!suppressWarnings(file.rename(beside, path))) stop("the file could not be replaced")
+    invisible(NULL)
+}
+
 #' Write the configuration's model formula into the project's `config.ini`: only the formula line changes. With
 #' `create` (a design import: a new project may have no file yet) a missing file is written from the configuration.
 #' A failed write is a warning.
@@ -1409,7 +1424,10 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
     if (!file.exists(path) && !create) return(invisible(FALSE))
     tryCatch({
         if (!file.exists(path)) {
-            ini::write.ini(configList, path)
+            written <- tempfile("config-")
+            ini::write.ini(configList, written)
+            replaceOmicsTextFile(path, readLines(written, warn = FALSE))
+            unlink(path.expand(written), expand = FALSE)
         } else if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) {
             lines <- readLines(path, warn = FALSE)
             entry <- paste("formula_string =", formula)
@@ -1417,12 +1435,18 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
             section <- grep("^\\s*\\[deAnalysisParameters\\]", lines)
             lines <- if (length(at)) replace(lines, at, entry) else if (length(section))
                 append(lines, entry, after = section[[1L]]) else c(lines, "[deAnalysisParameters]", entry)
-            writeLines(lines, path)
+            replaceOmicsTextFile(path, lines)
         }
         stampOmicsDaFormulaTime(path)
         invisible(TRUE)
     }, error = function(error) {
         logger::log_warn(paste("Could not record the model formula in config.ini:", conditionMessage(error)))
+        # With `create` the caller is a Save or an import, which says its own.
+        if (!create && !is.null(shiny::getDefaultReactiveDomain())) {
+            shiny::showNotification(paste("The model formula could not be written to config.ini in the project folder, so",
+                "the earlier config.ini is unchanged. Check that the disk is not full, the folder is not read-only and the",
+                "file is not open in another program, then run the analysis again."), type = "warning", duration = NULL)
+        }
         invisible(FALSE)
     })
 }

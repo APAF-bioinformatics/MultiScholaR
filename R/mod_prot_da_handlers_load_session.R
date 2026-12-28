@@ -157,6 +157,15 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # The counts the report states are the file's own: without this, those of the analysis held before stay (a
           # session archive's are restored as it is adopted).
           if (!native_requested) workflow_data$protein_counts <- session_data$protein_counts
+          # An `.rds` records none of these unless it was written to: what it does not hold is as in a new window, never the
+          # replaced analysis's (annotation and sequences are read again from the project's own files; a session archive's
+          # are restored as it is adopted).
+          if (!native_requested && !own_export) {
+            for (field in c("organism_name", "taxon_id", "aa_seq_tbl_final", "uniprot_dat_cln", "column_mapping",
+                "ruv_control_list", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+              workflow_data[[field]] <- session_data[[field]]
+            }
+          }
           # What study_parameters.txt states of the analysis: assigned also when the session holds none, so that the
           # replaced analysis's clean-up, RUV, QC, FASTA and species settings do not stay.
           for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result", "qc_params",
@@ -254,9 +263,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 logger::log_info("No UniProt annotations file found - enrichment analysis may have limited functionality")
 
                 shiny::showNotification(
-                  "No UniProt annotations found in session. Enrichment analysis may be limited.",
+                  if (is.null(shiny::isolate(workflow_data$uniprot_dat_cln)))
+                    paste("This session holds no protein annotation and the project folder has none, so gene names are not",
+                      "shown and enrichment analysis is limited.") else
+                    "No UniProt annotations found in session. Enrichment analysis may be limited.",
                   type = "warning",
-                  duration = 5
+                  duration = 10
                 )
               }
             },

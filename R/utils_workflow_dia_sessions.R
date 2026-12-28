@@ -1467,7 +1467,7 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     for (field in c("data_tbl", "data_cln")) workflow_data[[field]] <- imported$extra_references[[field]]
     # KIT-312 (section C): the design tab's supplied RUV control list is saved with the session
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list",
-        "design_renames")) {
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
@@ -2813,7 +2813,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         "contrasts_tbl", "qc_params", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
         "data_type", "column_mapping", "fasta_metadata", "accession_cleanup_results",
         "native_session_restored", "state_update_trigger",
-        "design_renames")
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")
     previous_values <- stats::setNames(lapply(fields, function(field) workflow_data[[field]]), fields)
     previous_session_owner <- session$userData$dia_capacity_manager
     restored_files <- character()
@@ -2839,7 +2839,8 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     # The design and annotation payloads are owned by the bus only (KIT-013 item 1).
     for (field in c("config_list", "design_matrix", "contrasts_tbl", "qc_params",
         "aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping",
-        "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
+        "fasta_metadata", "accession_cleanup_results", "design_renames", "da_ui_params", "enrichment_ui_params",
+        "enrichment_organism_filter")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
     recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
