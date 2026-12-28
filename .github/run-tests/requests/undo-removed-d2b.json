@@ -1,0 +1,35 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "undo-removed-d2b",
+ "package_commit": "5453140c0b5e357b3f0ce7c1a87bb5ef5a091c8e",
+ "base_commit": "e32275cd2af06c10cca11e47198fb2cb301a5c67",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-omic-norm-module.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
