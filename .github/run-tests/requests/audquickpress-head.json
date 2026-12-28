@@ -1,0 +1,27 @@
+{
+ "requested_by": "independent audit of the RUV rule repair; synthetic data",
+ "label": "audquickpress-head",
+ "package_commit": "6d0f44c4f3346ad8babfb53348e5844a04f6f60d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-audit-quick-press-probe.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
