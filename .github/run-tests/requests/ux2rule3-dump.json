@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2: a RUV rule chosen before the app answered the design stays; synthetic data",
+  "label": "ux2rule3-dump",
+  "package_commit": "a21bf768d09790d3b2881fccb02caa10ec18ea7b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_KIT105_W1_DUMP": "/home/runner/work/_temp/out/norm-dump.R"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
