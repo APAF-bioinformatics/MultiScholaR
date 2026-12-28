@@ -951,8 +951,7 @@ FormatGOEnrichment <- function(numbers, findings = "") {
     enrichment_tool_text <- glue::glue("The enrichment analysis was performed with g:Profiler (Kolberg et al., 2023) ",
       "through the gprofiler2 R package (Kolberg et al., 2020). Gene Ontology biological process, molecular function ",
       "and cellular component terms, KEGG pathways and Reactome pathways were tested, each data source as its own ",
-      "family, {correction_text}. On g:Profiler, a list for which no term is significant cannot be told apart from ",
-      "a list in which the service recognised none of the gene names.") # KIT-215 (VAL-170 (6))
+      "family, {correction_text}. {MultiScholaR:::reportGprofilerListsText(numbers)}") # KIT-215 (VAL-170 (6)), G3-39
   }
   # KIT-215 (VAL-170): the lists the run recorded as not tested, with the route's reason (each route has one); printed
   # only when the record holds the outcome (the report map turns an absent outcome into "not recorded").

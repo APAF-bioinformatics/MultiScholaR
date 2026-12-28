@@ -2456,12 +2456,38 @@ workflowRecordReportSources <- list(
     # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
     # without it ("not recorded") was made with every list tested or before KIT-215.
     enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # G3-39: the g:Profiler lists answered with no term, and the directions with no protein to test ("none" when there is
+    # no such list); a record without them ("not recorded") was made before they were recorded.
+    enrichment_lists_without_terms = list(record = c("outcomes", "enrichment", "enrichment_lists_without_terms")),
+    enrichment_lists_no_proteins = list(record = c("outcomes", "enrichment", "enrichment_lists_no_proteins")),
     # KIT-429 (FD-4): the lists of 1 to 4 proteins, tested as they are ("<comparison>: <direction> (<proteins>)", joined
     # by "; "); a record without it ("not recorded") had no such list or was made before KIT-429.
     enrichment_lists_small = list(record = c("outcomes", "enrichment", "enrichment_lists_small")),
     # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
+
+#' What a report says about the g:Profiler lists of a run (G3-39; DRAFT wording): which were answered with no
+#' significant term, which held no protein. A record without the two outcomes keeps the earlier sentence.
+#' @param numbers The report's numbers.
+#' @return A string.
+#' @noRd
+reportGprofilerListsText <- function(numbers) {
+    recorded <- function(value) is.character(value) && length(value) == 1L && !is.na(value) && nzchar(value) &&
+        !identical(value, "not recorded")
+    without <- numbers$enrichment_lists_without_terms
+    empty <- numbers$enrichment_lists_no_proteins
+    if (!recorded(without) || !recorded(empty)) {
+        return(paste("On g:Profiler, a list for which no term is significant cannot be told apart from a list in which",
+            "the service recognised none of the gene names."))
+    }
+    shown <- function(value) gsub("([^;]+): (up|down)(?=;|$)", "\\1 (\\2-regulated)", value, perl = TRUE)
+    paste(c("g:Profiler answered every list sent to it; a run in which a list gets no answer stops and saves nothing.",
+        if (identical(without, "none")) "Every list it answered has at least one significant term." else
+            paste0("Answered with no significant term (or with none of its gene names recognised): ", shown(without), "."),
+        if (!identical(empty, "none")) paste0("Not run, because no protein passed the cut-offs: ", shown(empty), ".")),
+        collapse = " ")
+}
 
 #' What a report says when a design holds technical replicates and the results do not record how they were modelled.
 #' @param ids The design's technical replicate id of each run, NULL when it records none.

@@ -1363,6 +1363,28 @@ archiveEarlierEnrichmentFiles <- function(pathway_dir, results, comparisons = ch
     if (any(moved)) folder
 }
 
+#' The g:Profiler lists of a saved run that were answered with no significant term, and the directions with no list
+#' (G3-39). A list the service does not answer stops the run, so a saved run holds only answered lists.
+#' @param results The run's `EnrichmentResults`. @param not_tested,no_list The kernel's rows, or NULL.
+#' @return `list(enrichment_lists_without_terms, enrichment_lists_no_proteins)`, each the lists as
+#'   "<comparison>: <direction>" joined by "; ", or "none"; an empty list without stored results.
+#' @noRd
+workflowEnrichmentListOutcomes <- function(results, contrasts_tbl, not_tested = NULL, no_list = NULL) {
+    stored <- tryCatch(results@enrichment_data, error = function(e) NULL)
+    if (!length(stored) || is.null(names(stored))) return(list())
+    named <- function(contrast, direction) if (length(contrast)) paste(contrast, direction, sep = ": ")
+    lists <- expand.grid(direction = c("up", "down"), contrast = names(stored), stringsAsFactors = FALSE)
+    found <- vapply(seq_len(nrow(lists)), function(i) {
+        result <- stored[[lists$contrast[[i]]]][[lists$direction[[i]]]]
+        !is.null(result) && NROW(if (is.list(result)) result$result else result) > 0L
+    }, logical(1))
+    every <- named(enrichmentContrastDisplayNames(contrasts_tbl, lists$contrast), lists$direction)
+    empty <- named(no_list$comparison, no_list$direction)
+    without <- setdiff(every[!found], c(empty, named(not_tested$comparison, not_tested$direction)))
+    said <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
+    list(enrichment_lists_without_terms = said(without), enrichment_lists_no_proteins = said(empty))
+}
+
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
 #' product, record rows), the display tables, the state save and the returned list. Always in the main process.
 #' @param context What `workflowEnrichmentPrepare` returned.
@@ -1403,6 +1425,11 @@ workflowEnrichmentFinish <- function(context, process_fn) {
             not_tested$comparison, not_tested$direction, not_tested$proteins), collapse = " "), "warning", NULL)
         outcomes$enrichment_lists_not_tested <- paste(not_tested$comparison, not_tested$direction, sep = ": ",
             collapse = "; ")
+    }
+    # G3-39: which g:Profiler lists were answered with no term and which held no protein, so the report can say so.
+    if (identical(method$method, "gprofiler2")) {
+        outcomes <- c(outcomes, workflowEnrichmentListOutcomes(declared$results, contrasts_tbl, not_tested,
+            declared$no_list))
     }
     # KIT-429 (FD-4): a list of 1 to 4 proteins was tested as it is; the run records which lists were that small.
     small_list <- declared$small_list

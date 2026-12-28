@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics reports with g:Profiler name the lists that were answered with no significant term and the lists not run because no protein passed the cut-offs; results made before this keep the earlier sentence.
 * Lipidomics and metabolomics reports no longer print an empty "Pathway Enrichment Analysis" section; the application runs no pathway enrichment for them.
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: a repeated Copy to Publication Directory says "Copied again", with the number of files and the folder the earlier copy was moved to.
 * DRAFT WORDING FOR THE OWNER. Lipidomics, metabolomics and transcriptomics: Copy to Publication Directory looks for the comparisons, the design matrix and the settings before it writes anything, and a refusal names what is missing; before, it moved the earlier copy and wrote files, then refused.
