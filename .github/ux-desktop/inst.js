@@ -1789,7 +1789,16 @@ S.m = async () => {
       row.box = boxesNow(n); row.saysStopped = row.box.length === 1 && /engine stopped/.test(row.box[0]);
       row.rLivesAtTheBox = lives(); if (k === 1) shot(`m-${ms}-box`);
       row.disk = diff(good, sums()); row.sameAfterTheEnd = same(row.disk);
-      if (row.box.length) { await answer(`m-${t}`, 0); row.restarted = await again().then(() => true, (e) => e.message); }
+      if (row.box.length) {
+        const ends = () => events('end').length; const e0 = ends(); await answer(`m-${t}`, 0); row.answeredBy = 'Enter';
+        if (WIN && !await waitUntil(() => ends() > e0, 4000)) { // the box did not have the keyboard: brought to the front, then the mouse
+          const w = boxWindow(); shot(`m-${t}-enter-lost`); log('Enter did not reach the box', JSON.stringify(L.windows().map((x) => [x.title, x.x, x.y, x.w, x.h])));
+          if (w) { L.ps('front', String(w.id)); await sleep(500); key('enter'); row.answeredBy = 'Enter after bringing the box to the front';
+            if (!await waitUntil(() => ends() > e0, 4000)) { L.ps('lclick', String(Math.round(w.x + 0.31 * w.w)), String(w.y + w.h - 21)); row.answeredBy = 'mouse'; } }
+        }
+        if (!await waitUntil(() => ends() > e0, 5000)) row.answeredBy = 'nothing worked';
+        row.oldRAliveAtTheEnd = lives(); row.restarted = await again().then(() => true, (e) => e.message);
+      }
       row.rLivesAfterRestart = lives(); row.enginesAfterRestart = L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => `${p.pid}<${p.ppid}`);
       if (row.restarted === true) {
         await setup(); row.opens = await page.eval(`!!document.querySelector('[data-testid="${short}-tab-import"]')`); row.after = diff(good, sums()); row.sameAfterReopening = same(row.after);
@@ -1804,7 +1813,7 @@ S.m = async () => {
   for (const ms of [500, 1000, 2000, 4000]) {
     const x = rows.filter((v) => v.ms === ms); const c = (f) => x.filter((v) => v[f] === true).length;
     check(`forced end of ${child ? 'R itself' : 'Rscript.exe only'} ${ms} ms after Use Existing Project`, ['saysStopped', 'restarted', 'opens', 'sameAfterTheEnd', 'sameAfterReopening'].every((f) => c(f) === tries),
-      { tries: x.length, saysStopped: c('saysStopped'), restarted: c('restarted'), opens: c('opens'), sameAfterTheEnd: c('sameAfterTheEnd'), sameAfterReopening: c('sameAfterReopening'), firstTrySession: x[0].sessionLoads, rLivesAtTheBox: c('rLivesAtTheBox'), rLivesAfterRestart: c('rLivesAfterRestart'), rLivesWithTheProjectOpenAgain: c('rLivesWithTheProjectOpenAgain'), oldREndedWithinSeconds: x.map((v) => v.oldREndedWithinSeconds), endedAfterMs: x.map((v) => v.endedAfterMs), failed: x.map((v) => v.failed).filter(Boolean) });
+      { tries: x.length, saysStopped: c('saysStopped'), restarted: c('restarted'), opens: c('opens'), sameAfterTheEnd: c('sameAfterTheEnd'), sameAfterReopening: c('sameAfterReopening'), firstTrySession: x[0].sessionLoads, rLivesAtTheBox: c('rLivesAtTheBox'), rLivesAfterRestart: c('rLivesAfterRestart'), answeredBy: x.map((v) => v.answeredBy), rLivesWithTheProjectOpenAgain: c('rLivesWithTheProjectOpenAgain'), oldREndedWithinSeconds: x.map((v) => v.oldREndedWithinSeconds), endedAfterMs: x.map((v) => v.endedAfterMs), failed: x.map((v) => v.failed).filter(Boolean) });
   }
 };
 
