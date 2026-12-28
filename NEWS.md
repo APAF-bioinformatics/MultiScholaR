@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Transcriptomics now has the heat map on the Differential expression page and the sample-correlation tab on the Normalisation page, as the other omics. Both draw log2 counts per million (the heat map the values of ruv_normalised_log_values.tsv); no result changes and no sample is removed.
 * DRAFT WORDING FOR THE OWNER. After a normalisation, filter or RUV step is applied again, the earlier differential results read "Out of date" in the step list, on the result card, in the next line and in the message after loading a saved session, with the reason and what to press.
 * DRAFT WORDING FOR THE OWNER. Integration: after a new model the Record page says when the earlier record and report were saved and that they belong to an earlier model; the summary table of the factors scrolls sideways on a narrow screen.
 * DRAFT WORDING FOR THE OWNER. Proteomics enrichment: the line about a saved comparison that was not analysed yet now names the button and page as they are called ("Run differential abundance", "Differential abundance").

@@ -112,6 +112,48 @@ trxRlePlot <- function(stats, title, group_col = "group") {
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5))
 }
 
+#' The Pearson correlation of every two samples of the same group on one stage's values, pooled and quality control
+#' samples left out: the pairs and the correlation of the other omics' tab (`getPairsOfSamplesTable`,
+#' `calculateSamplePairCorrelations`).
+#' @param mat A genes-by-runs matrix. @param design The validated design (`Run`, `group`).
+#' @return The pairs with `pearson_correlation`; no row when no group has two samples.
+#' @noRd
+trxPearsonPairs <- function(mat, design) {
+    design <- as.data.frame(design)
+    runs <- intersect(colnames(mat), as.character(design$Run))
+    runs <- setdiff(runs, omicsExcludedRuns(design, "Run"))
+    # A design without sample types: groups named as pools are left out by name, as the other omics' figure does.
+    if (!omicsDesignDeclaresRoles(design)) {
+        runs <- runs[!grepl("pool", as.character(design$group)[match(runs, as.character(design$Run))])]
+    }
+    subset <- data.frame(Run = runs, group = as.character(design$group)[match(runs, as.character(design$Run))])
+    if (!any(duplicated(subset$group))) return(data.frame(Run.x = character(), Run.y = character(), pearson_correlation = numeric()))
+    pairs <- as.data.frame(getPairsOfSamplesTable(subset, run_id_column = "Run", replicate_group_column = "group"))
+    table <- data.frame(GeneID = rownames(mat), mat[, runs, drop = FALSE], check.names = FALSE)
+    pairs$pearson_correlation <- calculateSamplePairCorrelations(table, "GeneID", runs, as.character(pairs$Run.x),
+        as.character(pairs$Run.y))
+    pairs
+}
+
+#' The histogram of `trxPearsonPairs()`, drawn as lipidomics' and metabolomics' (`plotPearson`).
+#' @noRd
+trxPearsonPlot <- function(pairs, title) {
+    values <- pairs$pearson_correlation[is.finite(pairs$pearson_correlation)]
+    if (!length(values)) {
+        return(ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 0, size = 5,
+            label = "No group has two samples with a correlation, so there is nothing to draw.") +
+            ggplot2::labs(title = title) + ggplot2::theme_void())
+    }
+    lower <- min(floor(min(values) * 100) / 100, 0.99)
+    ggplot2::ggplot(data.frame(pearson_correlation = values), ggplot2::aes(x = .data$pearson_correlation)) +
+        ggplot2::geom_histogram(breaks = seq(lower, 1, length.out = 101)) +
+        ggplot2::scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
+        ggplot2::labs(title = title, x = "Pearson Correlation", y = "Counts",
+            caption = sprintf("Lowest correlation: %.3f.", min(values))) +
+        ggplot2::theme_bw() +
+        ggplot2::theme(panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank())
+}
+
 #' PCA and RLE panels of named stages, as figures named `pca_<stage>` then `rle_<stage>`.
 #' @noRd
 trxStagePanels <- function(mats, titles, design) {

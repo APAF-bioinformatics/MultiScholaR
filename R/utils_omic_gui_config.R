@@ -3638,7 +3638,7 @@ omicGuiTrxRuviiiExportStep <- function() {
 }
 
 #' The trx DA tab at b75561de: lipid's tab under the profile's DA entries (mod_transcriptomics.R:49-53, mod_trx_da.R).
-#' No load section (mod_lipid_da_ui.R:60) and no heatmap (:176); the test ids by the profile's prefix (:11). The model
+#' No load section (mod_lipid_da_ui.R:60); the heat map tab (P-10); the test ids by the profile's prefix (:11). The model
 #' shown in place of the formula input, its text and the realised formula of the managed settings (mod_trx_da.R:24-39;
 #' mod_lipid_da_analysis_helpers.R:197); the threshold and display-only fold-change labels (mod_transcriptomics.R:49-50;
 #' the binding's `da_fixed`, utils_workflow_trx_declarations.R:722); the columns (mod_transcriptomics.R:51); the
@@ -3670,10 +3670,15 @@ omicGuiTrxDa <- function() {
         columns = list(id = "GeneID", label = "GeneName", fold_change = "logFC", pvalue = "PValue", significance = "FDR",
             significance_label = "FDR (BH)"),
         summary = list(noun = "genes", significance_label = "FDR (BH)"),
-        tabs = c(volcano = "Volcano Plot", table = "Results Table"),
+        nouns = c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels", cluster = "genes"),
+        tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Results Table"),
         assays = "single", table_filter = "all_only",
         views = list(static_volcano = list(output = "volcano_static", plot = trxDaStaticVolcano, show_labels = TRUE,
             n_labels = 15),
+            # P-10: the shared heat map tab; saved with 'Save Heatmap' only, as proteomics' (no `save_note`).
+            heatmap = list(kernel = generateTrxDAHeatmap, labels_argument = "show_gene_names",
+                tree_cut = list(default = "none", n_clusters = 4, cut_height = 10, min_cluster_size = 5),
+                save_prefix = "trx_", note = trxDaHeatmapValuesNote()),
             table = list(significance = "significant", max_rows = 1000)),
         contrast_entries = trxDaContrastEntries, contrast_entry = trxDaContrastEntry,
         run = list(managed = runWorkflowOmicsManagedDa, in_process = runTrxReferenceDaAnalysis,
@@ -3708,7 +3713,11 @@ omicGuiTrxNorm <- function() {
             actions = list(),
             # VAL-1254 (P-1): the session export of the other omics, at the same place.
             export = list(button = "export_session", label = "Export Normalised Data")),
-        plot_tabs = c("ruv", "pca", "rle", "log"),
+        plot_tabs = c("ruv", "pca", "rle", "correlation", "log"),
+        # P-10: the tab shows the correlation only; RNA has no correlation filter (DRAFT wording for the owner).
+        correlation_help = paste("Pearson correlation between every two samples of the same group (pooled and quality control",
+            "samples left out), on the log2 counts per million (logCPM) of each step: raw, after TMM, and after the RUV",
+            "correction (the table 'ruv_normalised_log_values.tsv'). No sample is removed by this figure."),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
         # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.

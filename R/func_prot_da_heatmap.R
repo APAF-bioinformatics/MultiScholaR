@@ -170,6 +170,18 @@ computeProtDAHeatmapProduct <- function(
 
   logger::log_info(sprintf("   Expression matrix: %d x %d", nrow(expr_matrix), ncol(expr_matrix)))
 
+  daHeatmapProduct(expr_matrix, top_proteins, protein_id_col, theObject@design_matrix, theObject@sample_id,
+    theObject@group_id, selected_contrast, scale_data, distance_method, clustering_method, cluster_rows, cluster_cols,
+    tree_cut_method, n_clusters, cut_height, min_cluster_size)
+}
+
+#' The part of the differential heat map that does not depend on the omic's object: scaling, clustering and tree cut of
+#' the chosen rows' values (proteomics' and transcriptomics'), as `renderProtDAHeatmapProduct` draws it.
+#' @param expr_matrix Chosen rows by samples.
+#' @param top_rows The chosen rows of the results table.
+#' @noRd
+daHeatmapProduct <- function(expr_matrix, top_rows, id_column, design, sample_id, group_id, selected_contrast, scale_data,
+  distance_method, clustering_method, cluster_rows, cluster_cols, tree_cut_method, n_clusters, cut_height, min_cluster_size) {
   # Apply scaling
   if (scale_data == "row") {
     expr_matrix <- t(scale(t(expr_matrix)))
@@ -240,9 +252,9 @@ computeProtDAHeatmapProduct <- function(
     )
   }
 
-  product <- list(expr_matrix = expr_matrix, top_proteins = top_proteins,
-    protein_id_col = protein_id_col, design = theObject@design_matrix,
-    sample_id = theObject@sample_id, group_id = theObject@group_id,
+  product <- list(expr_matrix = expr_matrix, top_proteins = top_rows,
+    protein_id_col = id_column, design = design,
+    sample_id = sample_id, group_id = group_id,
     row_clust = row_clust, col_clust = col_clust, row_clusters = row_clusters,
     cluster_rows = cluster_rows, cluster_cols = cluster_cols, selected_contrast = selected_contrast)
   product
@@ -321,7 +333,8 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
     {
       hm <- ComplexHeatmap::Heatmap(
         expr_matrix,
-        name = protDaHeatmapLegendName(scale_data),
+        name = if (identical(scale_data, "none") && !is.null(product$values_name)) product$values_name else
+          protDaHeatmapLegendName(scale_data, product$noun %||% "protein"),
         col = color_fn,
         cluster_rows = if (is.null(row_clust)) cluster_rows else row_clust,
         cluster_columns = if (is.null(col_clust)) cluster_cols else col_clust,
@@ -330,9 +343,9 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
         show_row_names = show_gene_names,
         row_labels = row_labels,
         show_column_names = TRUE,
-        column_title = paste("Top", nrow(expr_matrix), "differentially abundant proteins:", daComparisonTitle(selected_contrast, product$contrast_expression %||%
+        column_title = paste("Top", nrow(expr_matrix), product$title_words %||% "differentially abundant proteins:", daComparisonTitle(selected_contrast, product$contrast_expression %||%
           daComparisonExpression(top_proteins, sub("=.*$", "", selected_contrast)))),
-        row_title = "Proteins",
+        row_title = product$row_title %||% "Proteins",
         top_annotation = ComplexHeatmap::HeatmapAnnotation(
           Group = col_groups,
           col = list(Group = group_colors)

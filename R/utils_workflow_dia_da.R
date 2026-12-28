@@ -171,7 +171,7 @@ workflowDaCandidateFiles <- function(paths, omicType) {
             found(graphs("NumSigDeMolecules"), "^lipids_num_sig_(de_molecules\\.(tab|xlsx)|barplot\\.png)$")),
         metabolomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"), saved_heatmaps),
         transcriptomics = c(found(graphs("Volcano_Plots"), "^volcano_plot_.+\\.(png|pdf)$"),
-            found(graphs("NumSigDeMolecules"), "^summary_barplot_.+\\.(png|pdf)$")),
+            found(graphs("NumSigDeMolecules"), "^summary_barplot_.+\\.(png|pdf)$"), saved_heatmaps),
         character())
     c(tables, figures)
 }
@@ -207,11 +207,11 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
     }
     if (identical(omicType, "transcriptomics")) {
         names_of <- unlist(lapply(manifest$results, function(entry) if (!is.null(entry$products$da_contrast)) entry$comparison))
-        return(unlist(lapply(as.character(names_of), function(name) {
+        return(c(savedHeatmaps("trx_"), unlist(lapply(as.character(names_of), function(name) {
             files <- trxDaPublicationNames(name)
             c(file.path(da, files$table), file.path(graphs("Volcano_Plots"), paste0(files$volcano, c(".png", ".pdf"))),
                 file.path(graphs("NumSigDeMolecules"), paste0(files$bar, c(".png", ".pdf"))))
-        })))
+        }))))
     }
     noun <- c(lipidomics = "lipids", metabolomics = "metabolites")[[omicType]]
     per_contrast <- unlist(lapply(names(manifest$results), function(contrast) {

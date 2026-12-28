@@ -95,6 +95,7 @@ Collate:
     'func_trx_da.R'
     'func_trx_qc_plots.R'
     'func_trx_publication.R'
+    'func_trx_da_heatmap.R'
     'func_omics_da_list_methods.R'
     'func_general_design.R'
     'func_general_enrichment_core.R'

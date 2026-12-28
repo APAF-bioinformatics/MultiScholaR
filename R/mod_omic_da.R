@@ -1258,10 +1258,10 @@ omicDaCompleteText <- function(da) sprintf("%s analysis complete!", omicDaTerm(d
 #' @noRd
 omicDaRunningText <- function(da) sprintf("Running %s analysis...", omicDaTerm(da))
 
-#' Whether the omic's DA export writes heatmaps with the results: the omics with a heatmap tab do (lipidomics,
-#' metabolomics: `Heatmaps/` and the combined PDF); transcriptomics, with no heatmap tab, does not.
+#' Whether the omic's DA export writes heatmaps with the results: the omics whose heatmap tab carries the save note do
+#' (lipidomics, metabolomics: `Heatmaps/` and the combined PDF); transcriptomics' are saved with 'Save Heatmap' only.
 #' @noRd
-omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs)
+omicDaSavesHeatmaps <- function(da) isTRUE(da$views$heatmap$save_note)
 
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.
 #' Unset output directories skip it (mod_lipid_da_analysis_helpers.R:347-349 at 2269a45f).

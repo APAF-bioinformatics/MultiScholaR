@@ -275,7 +275,9 @@ omicDaFeatureHeatmapTab <- function(da) {
                     id = "heatmap_cut_height")),
                 when("dynamic", node("numericInput", "Min Cluster Size:", value = cut$min_cluster_size, min = 2, max = 20,
                     step = 1, id = "heatmap_min_cluster_size"))))))
-    node("tabPanel", da$tabs[["heatmap"]], children = list(node("br"),
+    # An omic whose heat map draws other values than its test says which (`note`; transcriptomics).
+    note <- da$views$heatmap$note
+    node("tabPanel", da$tabs[["heatmap"]], children = c(list(node("br")), if (!is.null(note)) list(node("helpText", note)), list(
         omicDaRow(list(3, omicDaSelect("heatmap_contrast", "Select Contrast:", NULL, width = "100%")),
             list(3, omicDaNumberBox(node("numericInput", nouns[["top_n"]], value = 50, min = 10, max = 500, step = 10, id = "heatmap_top_n"), "heatmap_top_n")),
             list(3, omicDaSelect("heatmap_clustering", "Apply Clustering:", list("Both rows & columns" = "both",
@@ -289,7 +291,7 @@ omicDaFeatureHeatmapTab <- function(da) {
             node("actionButton", "Save Heatmap", icon = "download", class = "btn-primary", id = "save_heatmap"))),
         node("conditionalPanel", condition = "input.heatmap_tree_cut_method != 'none'", children = list(
             node("wellPanel", children = list(node("h4", "Cluster Information"),
-                node("verbatimTextOutput", id = "cluster_summary")))))))
+                node("verbatimTextOutput", id = "cluster_summary"))))))))
 }
 
 #' A number box with the place for its line under it (registerOmicDaBoxLines()).
