@@ -820,7 +820,8 @@ S.n = async () => {
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
   const long = { groups: 58, far: 105, len30: 30, len97: 97, len105: 105, len112: 112 }[name]; // folder and label together; groups and far: with long group names too
   if (long) {
-    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, long - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
+    const two = ({ dia: 'd', lipid: 'l', metab: 'm', trx: 'r', tmt: 't', lfq: 'q', limpa: 'p' }[KEY] || 'x') + { groups: 'g', far: 'f', len30: 'a', len97: 'b', len105: 'c', len112: 'e' }[name]; // a folder of its own for each case
+    const lead = WIN ? `D:/${two}/` : path.join(L.WORK, `${two}/`); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, long - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
     if (name === 'groups' || name === 'far') GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
   }
   log('project folder', BASE, String(BASE.length));
