@@ -744,7 +744,8 @@ omicEnrichRecordedFastaGeneNames <- function(workflowData, config) {
 registerOmicEnrichBusObservers <- function(session, workflowData, config) {
   shiny::observeEvent(workflowData[[config$taxon$prefill_from]], {
     taxon <- workflowData[[config$taxon$prefill_from]]
-    if (!is.null(taxon)) shiny::updateTextInput(session, "organism_taxid", value = taxon)
+    if (!is.null(taxon)) shiny::updateTextInput(session, "organism_taxid",
+      value = if (protOrganismTaxonUnset(taxon)) "" else taxon)
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
   if (is.null(config$organism_filter)) return(invisible(NULL))
   shiny::observeEvent(workflowData[[config$organism_filter$mixed_species_from]], {

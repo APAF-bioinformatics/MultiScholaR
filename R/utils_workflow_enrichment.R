@@ -1173,6 +1173,13 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         if (is.null(reference)) workflow$uniprot_dat_cln <- annotations
     }
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
+    # VAL-1263: annotations looked up under every organism are cut to the organism entered.
+    if (is.null(reference) && is.null(user_annotation) && !is.null(annotations)) {
+        scoped <- protEnrichOrganismScope(annotations, da_results, parameters$organism_taxid,
+            source_object@protein_id_column, workflow$aa_seq_tbl_final)
+        annotations <- scoped$annotations
+        da_results <- scoped$da_results
+    }
     if (if (is.null(annotations)) !is_test_mode() else nrow(annotations) == 0L) {
         if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
         outcome <- attr(annotations, "annotation_outcome")

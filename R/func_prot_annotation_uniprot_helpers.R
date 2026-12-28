@@ -62,6 +62,9 @@ getUniprotAnnotations <- function(input_tbl,
   # KIT-412: the test is `uniprotCacheStatus`, the one the Save Design router also applies.
   if (!force_download && file.exists(cache_file)) {
     cache <- uniprotCacheStatus(cache_file, organism_filter)
+    # VAL-1263: a table without each entry's organism does not serve an empty organism box.
+    if (identical(cache$status, "hit") && protOrganismTaxonUnset(taxon_id) &&
+        !UNIPROT_OWN_ORGANISM_COLUMN %in% names(cache$table)) cache$status <- "other_filter"
     if (identical(cache$status, "hit")) {
       message("   DEBUG66: Cache hit, loading from cache")
       message("Loading cached UniProt annotations...")
@@ -274,7 +277,15 @@ directUniprotDownload <- function(input_tbl,
     query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
       if (isTRUE(organism_filter)) paste0(" AND ", UNIPROT_ORGANISM_TERM, ":", taxon_id))
 
-    response <- httr2::req_perform(buildUniprotSearchRequest(query, size = batch_size))
+    # VAL-1263: with no organism number entered, each entry's organism is asked for, so that the enrichment can later keep
+    # the entries of the organism entered.
+    request <- if (!isTRUE(organism_filter) && protOrganismTaxonUnset(taxon_id)) {
+      buildUniprotSearchRequest(query, size = batch_size,
+        fields = paste(UNIPROT_SEARCH_FIELDS_DEFAULT, UNIPROT_ORGANISM_FIELDS, sep = ","))
+    } else {
+      buildUniprotSearchRequest(query, size = batch_size)
+    }
+    response <- httr2::req_perform(request)
 
     # Be nice to the API
     if (api_delay > 0) Sys.sleep(api_delay)
