@@ -265,3 +265,71 @@ daComparisonTitle <- function(name, expression = NULL) {
 #' `daComparisonTitle` over a vector: the label function of a comparison axis or facet strip.
 #' @noRd
 daComparisonLabels <- function(values) unname(vapply(as.character(values), daComparisonTitle, character(1)))
+
+# G5-12: what a screen reader is told about the RUV and normalisation figures. Numbers come from the figure's own data
+# only; without them the text says what is drawn and no more. DRAFT wording for the owner (T-7).
+
+#' The canonical-correlation plot's text.
+#' @param plot The ggplot of `ruv::ruv_cancorplot` (data `featureset`, `K`, `cc`), a grob of it, or NULL.
+#' @noRd
+omicsRuvCancorAlt <- function(plot) {
+    text <- paste("Canonical correlation plot: how strongly the groups are correlated with the first k unwanted factors,",
+        "estimated from all features and from the control features only.")
+    data <- if (inherits(plot, "ggplot")) plot$data
+    if (!is.data.frame(data) || !all(c("featureset", "K", "cc") %in% names(data))) return(text)
+    data <- data[is.finite(data$cc), , drop = FALSE]
+    at <- function(k) {
+        rows <- data[data$K == k, , drop = FALSE]
+        value <- function(set) rows$cc[as.character(rows$featureset) == set]
+        all <- value("All")
+        control <- value("Control")
+        if (length(all) != 1L || length(control) != 1L) return(NULL)
+        sprintf("At k = %d the squared correlation is %.2f for all features and %.2f for the control features.",
+            as.integer(k), all, control)
+    }
+    ks <- if (nrow(data)) unique(range(data$K))
+    paste(c(text, unlist(lapply(ks, at))), collapse = " ")
+}
+
+#' The estimated number of factors' plot.
+#' @param estimate The value of `estimateRuvFactorCount()`, the data `plotRuvFactorCount` draws.
+#' @noRd
+omicsRuvFactorCountAlt <- function(estimate) {
+    if (!is.list(estimate) || is.null(estimate$k)) return("")
+    share <- estimate$components$observed_share
+    paste(c("Share of residual variance of each component, observed and in permuted data.",
+        sprintf("Estimated number of factors: %d.", as.integer(estimate$k)),
+        if (length(share) && is.finite(share[[1L]])) sprintf("The first component holds %.1f%% of the residual variance.",
+            100 * share[[1L]])), collapse = " ")
+}
+
+#' A saved normalisation picture's text: "PCA after normalisation, proteins".
+#' @param plot_type The picture's kind. @param stage The stage's file prefix. @param assay The assay's name.
+#' @noRd
+omicsNormPictureAlt <- function(plot_type, stage, assay) {
+    kinds <- c(pca = "PCA", density = "PC1 and PC2 box plots", rle = "Relative log expression (RLE) plot",
+        correlation = "Sample correlation plot")
+    stages <- c(pre_norm = "before normalisation", raw = "before normalisation", post_norm = "after normalisation",
+        tmm = "after TMM normalisation", ruv_corrected = "after RUV-III", ruvs = "after RUVs")
+    word <- function(table, key) if (key %in% names(table)) table[[key]] else key
+    sprintf("%s %s, %s", word(kinds, unname(plot_type)), word(stages, unname(stage)), assay)
+}
+
+#' The text of proteomics' final QC picture, for what `resolveProtNormFinalQcRenderState` draws.
+#' @param state That function's value.
+#' @noRd
+omicsProtFinalQcAlt <- function(state) {
+    if (identical(state$mode, "placeholder")) return("Apply correlation filter to generate final QC plot")
+    data <- if (inherits(state$finalQcPlot, "ggplot")) state$finalQcPlot$data
+    label <- function(axis) {
+        value <- if (inherits(state$finalQcPlot, "ggplot")) state$finalQcPlot$labels[[axis]]
+        if (is.character(value) && length(value) == 1L && startsWith(value, "PC")) value
+    }
+    axes <- c(label("x"), label("y"))
+    pca <- if (state$mode %in% c("combined", "pca_only")) paste(c(
+        if (is.data.frame(data) && nrow(data)) sprintf("PCA of %d samples after the correlation filter.", nrow(data))
+        else "PCA of the samples after the correlation filter.",
+        if (length(axes)) paste0(paste(axes, collapse = "; "), ".")), collapse = " ")
+    steps <- if (state$mode %in% c("combined", "filtering_only")) "Charts of what remains after each filtering step."
+    paste(c(pca, steps), collapse = " ")
+}

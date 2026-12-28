@@ -51,3 +51,25 @@ test_that("enrichment plot titles and comparison axes name the comparison", {
     built <- buildEnrichmentGgplot(terms, "KO_vs_WT", "up")
     expect_identical(built$labels$title, "Enrichment for KO compared with WT (up-regulated)")
 })
+
+test_that("G5-12: the RUV and normalisation figures say what is drawn, with numbers from their own data only", {
+    cancor <- ggplot2::ggplot(data.frame(featureset = factor(rep(c("All", "Control"), each = 3L)), K = rep(1:3, 2L),
+        cc = c(0.9, 0.95, 1, 0.1, 0.2, 0.3)))
+    expect_match(omicsRuvCancorAlt(cancor),
+        "At k = 1 the squared correlation is 0.90 for all features and 0.10 for the control features.", fixed = TRUE)
+    expect_match(omicsRuvCancorAlt(cancor), "At k = 3 the squared correlation is 1.00", fixed = TRUE)
+    # No data (a drawn grob, or nothing): what is drawn, and no number.
+    expect_false(grepl("[0-9]", omicsRuvCancorAlt(NULL)))
+    estimate <- list(k = 2L, components = data.frame(observed_share = c(0.4, 0.2)))
+    expect_identical(omicsRuvFactorCountAlt(estimate), paste("Share of residual variance of each component, observed and",
+        "in permuted data. Estimated number of factors: 2. The first component holds 40.0% of the residual variance."))
+    expect_identical(omicsRuvFactorCountAlt(NULL), "")
+    expect_identical(omicsNormPictureAlt("pca", "post_norm", "proteins"), "PCA after normalisation, proteins")
+    expect_identical(omicsNormPictureAlt("rle", "tmm", "counts"),
+        "Relative log expression (RLE) plot after TMM normalisation, counts")
+    pca <- ggplot2::ggplot(data.frame(PC1 = 1:4, PC2 = 4:1)) + ggplot2::labs(x = "PC1 (60%)", y = "PC2 (20%)")
+    expect_identical(omicsProtFinalQcAlt(list(mode = "pca_only", finalQcPlot = pca)),
+        "PCA of 4 samples after the correlation filter. PC1 (60%); PC2 (20%).")
+    expect_identical(omicsProtFinalQcAlt(list(mode = "placeholder")),
+        "Apply correlation filter to generate final QC plot")
+})

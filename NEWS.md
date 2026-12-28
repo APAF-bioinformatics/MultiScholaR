@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Screen readers: the RUV and normalisation figures now say what is drawn, with numbers from the figure itself where it holds them (before, "Plot object" or "pca - proteins").
 * DRAFT WORDING FOR THE OWNER. Heat map, enrichment and p-value histogram titles and the axes and panels of the "number significant" charts name comparisons the same way ("A compared with B"). Plotted values are unchanged.
 * DRAFT WORDING FOR THE OWNER. Volcano plot titles, on the page, in saved files and so in the report, read "Volcano Plot: A compared with B" instead of "A_vs_B" or "groupA-groupB". Comparison keys, file names and plotted values are unchanged.
 * DRAFT WORDING FOR THE OWNER. Proteomics: the quality control progress figures name each step as its page does (for example "Intensity Filter" instead of "5_intensity_filtered"). Stored step names, file names and tables are unchanged.

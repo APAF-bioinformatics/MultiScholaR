@@ -110,7 +110,7 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
   table <- prepareProtNormOptimizationResultsTable(skipped)
   expect_match(table$results$Message, "No RUV was used in this run", fixed = TRUE)
   drawn <- character()
-  renderer <- renderProtNormRuvCanonicalCorrelationPlot(list(ruv_optimization_result = skipped), renderPlotFn = function(expr) eval(substitute(expr), parent.frame()),
+  renderer <- renderProtNormRuvCanonicalCorrelationPlot(list(ruv_optimization_result = skipped), renderPlotFn = function(expr, ...) eval(substitute(expr), parent.frame()),
     plotNewFn = function() NULL, textFn = function(x, y, label, ...) drawn <<- label)
   expect_match(drawn, "No RUV was used in this run", fixed = TRUE)
   for (mode in c("skip", "automatic", "covariates"))

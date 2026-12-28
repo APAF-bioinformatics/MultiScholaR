@@ -16,7 +16,7 @@ test_that("F-1: after a failed RUV request the no-RUV notice says the press is n
 wrapupPlaceholders <- function(result) {
   plotted <- NULL
   data <- list(ruv_optimization_result = result, normalization_complete = TRUE)
-  renderProtNormRuvCanonicalCorrelationPlot(data, renderPlotFn = function(expr) eval(substitute(expr), parent.frame()),
+  renderProtNormRuvCanonicalCorrelationPlot(data, renderPlotFn = function(expr, ...) eval(substitute(expr), parent.frame()),
     plotNewFn = function() NULL, textFn = function(x, y, labels, ...) plotted <<- labels)
   list(plot = plotted, table = prepareProtNormOptimizationResultsTable(result)$results$Message)
 }

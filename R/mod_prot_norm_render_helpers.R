@@ -5,18 +5,17 @@ renderProtNormPostNormFilteringSummary <- function(
   plotNewFn = graphics::plot.new,
   textFn = graphics::text
 ) {
-  renderPlotFn({
+  emptyText <- function() if (isTRUE(normData$normalization_complete)) "No proteins were removed in this step." else
+    "The filtering summary appears here after the normalisation."
+  renderPlotFn(alt = function() {
+    if (is.null(normData$post_norm_filtering_plot)) emptyText() else
+      "Charts of the proteins and peptides that remain after each filtering step."
+  }, expr = {
     if (!is.null(normData$post_norm_filtering_plot)) {
       gridDrawFn(normData$post_norm_filtering_plot)
     } else {
       plotNewFn()
-      textFn(
-        0.5,
-        0.5,
-        if (isTRUE(normData$normalization_complete)) "No proteins were removed in this step." else
-          "The filtering summary appears here after the normalisation.",
-        cex = 1.2
-      )
+      textFn(0.5, 0.5, emptyText(), cex = 1.2)
     }
   })
 }
@@ -109,7 +108,10 @@ renderProtNormFinalQcPlot <- function(
   textFn = graphics::text,
   messageFn = message
 ) {
-  renderPlotFn({
+  renderPlotFn(alt = function() {
+    omicsProtFinalQcAlt(resolveFinalQcRenderStateFn(finalQcPlot = normData$final_qc_plot,
+      finalFilteringPlot = normData$final_filtering_plot))
+  }, expr = {
     messageFn("--- DEBUG66 [final_qc_plot]: Rendering ---")
 
     final_qc_state <- resolveFinalQcRenderStateFn(
@@ -155,7 +157,17 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
   plotNewFn = graphics::plot.new,
   textFn = graphics::text
 ) {
-  renderPlotFn({
+  renderPlotFn(alt = function() {
+    # The same states as below: a text drawn in the plot's place is the text read.
+    result <- normData$ruv_optimization_result
+    plot <- getCanonicalCorrelationPlotFn(result)
+    if (is.null(plot) && is.null(result) && isTRUE(normData$normalization_complete)) return("No RUV result yet")
+    if (isTRUE(result$ruv_skipped)) {
+      return("No RUV was used in this run ('No removal of unwanted variation' was selected). Nothing to show here.")
+    }
+    if (!is.null(plot)) return(omicsRuvCancorAlt(plot))
+    protNormRuvNoSearchText(result) %||% "Run normalization to generate RUV canonical correlation plot"
+  }, expr = {
     cancor_plot <- getCanonicalCorrelationPlotFn(normData$ruv_optimization_result)
     if (is.null(cancor_plot) && is.null(normData$ruv_optimization_result) && isTRUE(normData$normalization_complete)) {
       plotNewFn()

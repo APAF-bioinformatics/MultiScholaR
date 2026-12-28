@@ -2116,9 +2116,9 @@ test_that("KIT-120 W3: with its own server, the frame registers the state and th
         # The stage grid: the fixed assay, the files `<stage prefix>_<kind>.png` in the group's QC directory.
         expect_identical(shiny::isolate(session$returned$assay_names), "proteins")
         # (a slot whose file exists shows it, with the alt `<kind> - <assay>`; one without names the file it looks for)
-        expect_identical(output$pca_post_filter_assay1$alt, "pca - proteins")
+        expect_identical(output$pca_post_filter_assay1$alt, "PCA before normalisation, proteins")
         expect_match(output$pca_post_filter_assay1$src, "^data:image/png")
-        expect_identical(output$correlation_ruv_corrected_assay1$alt, "correlation - proteins")
+        expect_identical(output$correlation_ruv_corrected_assay1$alt, "Sample correlation plot after RUV-III, proteins")
         expect_identical(output$density_post_norm_assay1$alt, "Plot not generated yet: post_norm_density.png")
         expect_identical(output$rle_post_filter_assay1$alt, "Plot not generated yet: pre_norm_rle.png")
     })))

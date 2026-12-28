@@ -713,13 +713,16 @@ registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1
             estimate <- if (length(result$assays) >= slot) result$assays[[slot]]$estimate
             shiny::req(is.list(estimate))
             plotRuvFactorCount(estimate)
+        }, alt = function() {
+            result <- normData$ruv_design_result
+            omicsRuvFactorCountAlt(if (length(result$assays) >= slot) result$assays[[slot]]$estimate)
         })
     })
     output$ruv_k_separation_plot <- shiny::renderPlot({
         plot <- normData$ruv_design_result$separation_plot
         shiny::req(!is.null(plot))
         if (inherits(plot, "grob")) grid::grid.draw(plot) else print(plot)
-    })
+    }, alt = function() omicsRuvCancorAlt(normData$ruv_design_result$separation_plot))
     # KIT-129 fifth pass item 4: per assay row, the separation rule's plot of a lipid/metab run that computed it
     if ((slots %||% 1L) > 1L) for (n in seq_len(slots)) local({
         slot <- n
@@ -728,6 +731,9 @@ registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1
             plot <- if (length(result$assays) >= slot) result$assays[[slot]]$separation_plot
             shiny::req(!is.null(plot))
             if (inherits(plot, "grob")) grid::grid.draw(plot) else print(plot)
+        }, alt = function() {
+            result <- normData$ruv_design_result
+            omicsRuvCancorAlt(if (length(result$assays) >= slot) result$assays[[slot]]$separation_plot)
         })
     })
     invisible(NULL)
@@ -1566,7 +1572,7 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
                 if (noRuvNote && identical(reason, "Plot not produced for this route:")) return(noImage("No RUV in this run, so there is no RUV view."))
                 return(noImage(paste(reason, filename)))
             }
-            list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
+            list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = omicsNormPictureAlt(plotType, stagePrefix, assay_name))
         }, deleteFile = FALSE)
     }
 }
@@ -1700,6 +1706,10 @@ registerOmicNormRuvCancorOutputs <- function(output, normData) {
                 result <- normData$ruv_optimization_results[[assay_name]]
                 if (!is.null(result) && isTRUE(result$success) && !is.null(result$cancor_plot)) return(result$cancor_plot)
                 omicNormTextPlot("No data", 6)
+            }, alt = function() {
+                result <- normData$ruv_optimization_results[[assay_name]]
+                if (!is.null(result) && isTRUE(result$success) && !is.null(result$cancor_plot))
+                    omicsRuvCancorAlt(result$cancor_plot) else "No data"
             })
             output[[paste0("ruv_summary_", safe_name)]] <- shiny::renderText(omicNormRuvSummary(normData$ruv_optimization_results[[assay_name]]))
             output[[paste0("ruv_table_", safe_name)]] <- DT::renderDataTable({
