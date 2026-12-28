@@ -68,7 +68,7 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
     e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     # Normalisation and DA.
     e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
-    e2e_choose_ruv_design(driver, "transcriptomics", "legacy", timeout = timeout)
+    e2e_choose_ruv_design(driver, "transcriptomics", "groups_all_features", timeout = timeout)
     e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)

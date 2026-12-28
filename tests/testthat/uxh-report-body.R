@@ -175,8 +175,8 @@ plr_journey <- function(lane_id) {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
         e2e_run_prot_protein_qc(driver, timeout = 120000L)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-      # With RUV, by the approach of earlier versions, which the run had before the design section.
-      e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "legacy")
+      # With RUV. The approach of earlier versions is no longer offered on the page; this is the recommended one.
+      e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "groups_all_features")
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
     without <<- finish(driver, "a")

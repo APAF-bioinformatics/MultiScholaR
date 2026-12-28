@@ -129,7 +129,7 @@ test_that("G1-41: Start Analysis pressed while metabolomics quality control and 
   e2e_wait_for_selector(driver, "metab-tab-norm", timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("norm_method"), "median", timeout = 60000L)
-  e2e_choose_ruv_design(driver, "metabolomics", "legacy", timeout = 60000L)
+  e2e_choose_ruv_design(driver, "metabolomics", "groups_all_features", timeout = 60000L)
   run <- driver$get_js("(document.querySelector('[data-testid=\"metab-norm-run\"]') || {}).id || ''")
   expect_true(nzchar(run))
   uxf6AskDuring(driver, "metabolomics normalisation", run)

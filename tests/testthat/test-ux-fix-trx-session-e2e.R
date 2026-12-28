@@ -71,7 +71,7 @@ library(testthat)
     if (choose_test) e2e_set_input_and_idle(driver, h$.e2e_trx("da", "da_test"), "limma_voom", timeout = timeout)
     e2e_click_testid(driver, "trx-da-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
-    report <- h$.e2e_trx_summary(driver, label, label, timeout)
+    report <- h$.e2e_trx_summary(driver, label, label, timeout, ruv = !shipped)
     e2e_assert_file_nonempty(report)
     cat("\n---- summary page,", label, "----\n", .trx_session_text(driver, ".shiny-text-output"), "\n")
     report

@@ -1519,7 +1519,7 @@ e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_D
 }
 
 e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
-    ruv_design = "legacy") {
+    ruv_design = "groups_all_features") {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
   # defaults (the route sets the RUV mode to covariates), the correlation filter at 0.5, the RUV-III covariates, then
   # the session export, waited on its notification.

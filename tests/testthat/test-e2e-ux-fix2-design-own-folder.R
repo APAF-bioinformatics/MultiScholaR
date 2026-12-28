@@ -240,7 +240,7 @@ test_that("UXO RNA: the project's own design folder keeps every sample", {
     .e2e_trx_qc(app$driver, timeout)
     e2e_wait_for_step_status(app$driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(app$driver, "transcriptomics", "norm", timeout = timeout)
-    e2e_choose_ruv_design(app$driver, "transcriptomics", "legacy", timeout = timeout)
+    e2e_choose_ruv_design(app$driver, "transcriptomics", "groups_all_features", timeout = timeout)
     e2e_click_testid(app$driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(app$driver, "transcriptomics", "normalization", "complete", timeout = timeout)
   })

@@ -26,8 +26,8 @@ library(testthat)
   paths <- e2e_proteomics_project_paths(root, case_id)
   base <- e2e_project_base_dir(root, case_id)
   limpa <- identical(lane_id, "prot_dia_limpa")
-  # DIA with limpa runs RUV as covariates by the approach of earlier versions; the other routes run none.
-  ruv_design <- if (shipped) NULL else if (limpa) "legacy" else "none"
+  # DIA with limpa runs RUV (factors as covariates, all proteins as controls); the other routes run none.
+  ruv_design <- if (shipped) NULL else if (limpa) "groups_all_features" else "none"
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   da <- function(input) e2e_input_id("proteomics", "da", input)
   start <- function(reopen = FALSE) {
@@ -146,9 +146,8 @@ library(testthat)
     # its own newest session: no question about files, nothing moved. DIA with limpa asks: its three RUV tables are not
     # in the session file. Nothing is said to come from a later analysis.
     ruv_tables <- file.path(paths$results_dir, "protein_qc",
-      c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv",
-        # The shipped design takes its number of factors from a declared rule, which has no search table to write.
-        if (!shipped) "ruv_covariates_optimization.tsv"))
+      # A declared rule gives the number of factors, so there is no search table (ruv_covariates_optimization.tsv).
+      c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv"))
     if (limpa) {
       expect_true(all(file.exists(ruv_tables)))
       expect_match(question, "not part of the data saved .*Load it\\?")
