@@ -83,6 +83,11 @@ test_that("E2E lipidomics: pages and Copy describe the run after the comparisons
     Sys.sleep(3)
     e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 600000L)
     e2e_wait_for_idle(driver, timeout = 600000L)
+    # the step was already "complete" before this press, so the new run's end is what takes the heading away
+    end <- Sys.time() + 180
+    while (grepl("For the next run:", page("contrasts_display"), fixed = TRUE) && Sys.time() < end) Sys.sleep(5)
+    message("---- after the new run:\n", page("contrasts_display"), "\n", page("da_status"), "\n",
+      paste(readLines(file.path(paths$source_dir, "contrast_strings.tab"), warn = FALSE), collapse = " "))
     expect_false(grepl("For the next run:", page("contrasts_display"), fixed = TRUE))
     expect_false(grepl("comparisons were changed", page("da_status"), fixed = TRUE))
 
@@ -129,7 +134,7 @@ test_that("E2E DIA limpa: the cleanup record, the correlation figure and the rep
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 600000L)
     e2e_run_prot_da(driver, timeout = 600000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
-    report <- e2e_run_prot_summary_report(driver, lane = lane,
+    e2e_run_prot_summary_report(driver, lane = lane,
       project_base_dir = e2e_project_base_dir(root, case_id), experiment_label = case_id, case_id = paste0(case_id, "-r"),
       description = "cleanup record and correlation figure", timeout = 600000L)
 
@@ -142,8 +147,12 @@ test_that("E2E DIA limpa: the cleanup record, the correlation figure and the rep
     figures <- list.files(paths$results_summary_dir, "_filtered_combined_plots[.]png$", recursive = TRUE)
     message("---- copied: ", paste(figures, collapse = " | "))
     expect_true("12_samplecorr_filtered_combined_plots.png" %in% basename(figures))
+    # the report as the run left it in the results folder
+    written <- list.files(paths$results_summary_dir, pattern = "^DIANN_limpa_report_proteomics_.*[.]docx$",
+      recursive = TRUE, full.names = TRUE)
+    expect_gt(length(written), 0L)
     folder <- tempfile("docx")
-    utils::unzip(report, exdir = folder)
+    utils::unzip(utils::tail(written, 1L), exdir = folder)
     text <- gsub("<[^>]+>", "", paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE), collapse = ""))
     expect_match(text, "no enrichment run of that analysis is recorded", fixed = TRUE)
   }), finally = e2e_stop_driver(driver))
