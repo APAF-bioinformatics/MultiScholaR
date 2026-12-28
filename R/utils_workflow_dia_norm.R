@@ -1262,7 +1262,8 @@ buildProtNormExportSummaryContent <- function(
     sessionData$normalization_method,
     sessionData$ruv_mode,
     ifelse(is.null(sessionData$ruv_k), "NA", sessionData$ruv_k),
-    ifelse(is.null(sessionData$correlation_threshold), "NA", sessionData$correlation_threshold),
+    if (isTRUE(sessionData$correlation_skipped)) "not applied (the filter was skipped)" else
+      ifelse(is.null(sessionData$correlation_threshold), "NA", sessionData$correlation_threshold),
     ifelse(is.null(sessionData$workflow_type), "NA", sessionData$workflow_type),
     ifelse(is.null(sessionData$report_template), "NA", sessionData$report_template),
     ifelse(isTRUE(sessionData$limpa_applied), "yes", "no"),
