@@ -314,7 +314,7 @@ omicDaW1FrozenUi <- list(
             "de-da_summary_stats", "de-da_test_notice", "de-formula_display", "de-ruv_association_warning",
             "de-volcano_glimma", "de-volcano_static"),
         testids = c("trx-da-download", "trx-da-load-session", "trx-da-results-tabs", "trx-da-run"),
-        tabs = c("Volcano Plot", "abundance results"),
+        tabs = c("Volcano Plot", "Results Table"),
         labels = c(
             `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-da_test` = "Test:",
             `de-session_archive_standard` = "Saved session (optional):", `de-table_assay` = "Select Assay:",

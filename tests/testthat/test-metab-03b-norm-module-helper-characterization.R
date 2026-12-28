@@ -1859,7 +1859,7 @@ test_that("metabolomics normalization module RUV QC render seam preserves assay 
   )
   expect_identical(
     rendered_ui$children[[1]]$children[[2]]$children[[2]]$children[[1]]$children[[4]],
-    list(tag = "h6", text = "abundance results")
+    list(tag = "h6", text = "Results Table")
   )
   expect_identical(
     rendered_ui$children[[2]]$children[[2]]$children[[2]]$children[[1]]$children[[5]],
