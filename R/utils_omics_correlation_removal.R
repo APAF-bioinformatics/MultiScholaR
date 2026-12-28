@@ -61,6 +61,8 @@ omicsCorrelationGroupModal <- function(removal, threshold, ns) {
 #' @noRd
 omicsCorrelationGroupAllowed <- function(normData, removal, threshold) {
     if (!length(removal$lost) && !length(removal$blanked)) return(TRUE)
+    # nothing left at all is the filter's own refusal, not this question
+    if (length(removal$left) && !any(removal$left > 0L)) return(TRUE)
     key <- list(threshold, removal$removed, removal$blanked)
     if (identical(shiny::isolate(normData$correlation_confirmed), key)) {
         normData$correlation_confirmed <- NULL
@@ -87,24 +89,4 @@ omicsCorrelationGroupCancelled <- function(normData) {
     normData$correlation_pending <- NULL
     shiny::removeModal()
     invisible(NULL)
-}
-
-#' The refusal of a comparison whose group has no sample left (DRAFT wording); NULL when every group of the comparisons
-#' is there.
-#' @param design The design of the table to test.
-#' @param group_column Its group column.
-#' @param contrasts The comparisons as written (`groupA-groupB`, with or without a name before `=`).
-#' @noRd
-omicsDaGoneGroupsText <- function(design, group_column, contrasts) {
-    if (!length(group_column) == 1L || !group_column %in% names(design)) return(NULL)
-    present <- as.character(asOmicsDesignLabels(design)[[group_column]])
-    for (contrast in as.character(contrasts)) {
-        terms <- omicsDesignContrastTerms(sub("^[^=]*=", "", contrast))
-        gone <- setdiff(substring(terms[startsWith(terms, "group")], 6L), c(present, ""))
-        if (length(gone)) return(sprintf(paste("No sample of group %s is left in the data, so the comparison %s cannot be",
-            "tested. If the correlation filter removed them, apply it again with a lower threshold or skip it; otherwise",
-            "remove the comparison on the Design tab. Then run the differential analysis again."),
-            paste(gone, collapse = " and "), gsub("\\bgroup", "", sub("^[^=]*=", "", contrast))))
-    }
-    NULL
 }

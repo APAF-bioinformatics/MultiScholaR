@@ -84,8 +84,6 @@ metabolomicsDeclarationBinding <- list(
     },
     # KIT-076: the kernel's halves and steps, for one declaration per contrast.
     da_preflight = function(object, contrasts, formula) {
-        gone <- omicsDaGoneGroupsText(object@design_matrix, object@group_id, contrasts$contrasts)
-        if (!is.null(gone)) stop(gone, call. = FALSE)
         assertOmicsDaDesignValues(object@design_matrix, formula,
             unlist(lapply(object@metabolite_data, names), use.names = FALSE), object@sample_id)
     },
