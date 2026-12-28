@@ -1466,7 +1466,7 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
             # T-4: the third caption follows the run (`omicNormRuvStageHeading`), so it cannot name a correction that did not run
             shiny::tags$small(if (i == 3L) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)), inline = TRUE) else
-                labels[[i]], style = "display: block; text-align: center;"),
+                labels[[i]], style = "display: block; text-align: center; white-space: pre-line;"),
             shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
     shiny::tagList(rows)
 }
@@ -1482,7 +1482,12 @@ omicNormRuvStageHeading <- function(label, result, complete) {
     if (!isTRUE(complete) || is.null(result)) return("RUV step")
     if (identical(result$design, "none") || (length(result$assays) && !any(vapply(result$assays, function(assay)
         isTRUE(assay$applied), logical(1))))) return("No RUV applied")
-    if (identical(result$route, "dia_limpa") && !isTRUE(result$corrected)) return("With RUV factors in the model")
+    # DIA with limpa's covariates: the data analysed are not corrected, and the figures draw the adjusted matrix
+    if (identical(result$route, "dia_limpa") && !isTRUE(result$corrected)) {
+        return("With RUV factors in the model\nValues shown: adjusted for quality control only")
+    }
+    # RNA: the factors are in the test, and the figures draw the values corrected for display
+    if (identical(label, "With RUV factors in the model")) return(paste0(label, "\nValues shown: corrected for display only"))
     label
 }
 
