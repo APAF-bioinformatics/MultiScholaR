@@ -103,6 +103,8 @@ sessionWorkFingerprint <- function(workflow_data) {
 #' @param session The session.
 #' @noRd
 markSessionExported <- function(workflow_data, session = shiny::getDefaultReactiveDomain()) {
+  # what the file holds, for `omicOutdated()`
+  if (shiny::is.reactivevalues(workflow_data)) noteOmicMade(workflow_data, "session_export")
   if (is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
   fingerprint <- tryCatch(sessionWorkFingerprint(workflow_data), error = function(error) NULL)
   if (!is.null(fingerprint)) {
