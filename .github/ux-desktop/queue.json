@@ -1,0 +1,23 @@
+{
+ "linux": {},
+ "windows": {
+  "stop": [
+   [
+    "r-trx-stop20"
+   ],
+   [
+    "r-limpa-stop10"
+   ],
+   "end"
+  ],
+  "done": [
+   [
+    "r-trx-done20"
+   ],
+   [
+    "g-limpa-20"
+   ],
+   "end"
+  ]
+ }
+}
