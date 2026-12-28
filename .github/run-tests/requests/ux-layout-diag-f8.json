@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux layout: audit fault 8 diagnostic, Copy and Report after Load Filtered Session; synthetic data",
+  "label": "ux-layout-diag-f8",
+  "package_commit": "3c521b70705720487d047496c672e3a87975f2cc",
+  "base_commit": "5258d1ad8f1e03bfbc822c43c73ee2379ab620a3",
+  "tools_ref": "",
+  "tests": [
+    "test-diag-fault8.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
