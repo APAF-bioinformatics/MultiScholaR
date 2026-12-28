@@ -919,7 +919,12 @@ completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$analysis_complete <- TRUE
     # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
     # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
-    da_data$listed_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl)) manifest
+    # Kept on the owner, not on the tab or the bus: a session load makes another owner.
+    manager <- workflow$state_manager
+    if (inherits(manager, "DIAStateAdapter")) {
+        manager$.context$listed_da_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl))
+            manager$.context$snapshot$da_results
+    }
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"
