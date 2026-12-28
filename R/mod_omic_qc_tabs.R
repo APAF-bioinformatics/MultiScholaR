@@ -604,8 +604,11 @@ omicQcFinalising <- function(session, prefix) {
 #' @noRd
 omicQcSetFinalising <- function(session, prefix, value) {
     session$userData[[paste0(prefix, "_finalising")]] <- value
-    tick <- omicQcShared(session, prefix, "finalising_tick")
-    tick((shiny::isolate(tick()) %||% 0L) + 1L)
+    # the finish may arrive after the module has ended, and must still go on
+    tryCatch({
+        tick <- omicQcShared(session, prefix, "finalising_tick")
+        tick((shiny::isolate(tick()) %||% 0L) + 1L)
+    }, error = function(e) NULL)
 }
 
 #' A managed QC action's failure (the step has reported it): the working notice removed; a refusal of KIT-194's QC guard

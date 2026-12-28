@@ -192,7 +192,10 @@ omicQcFailureRecorder <- function(session, workflow_data, omic_type, title) {
     function(message) {
         history <- tryCatch(as.character(unlist(shiny::isolate(workflow_data$state_manager)$getHistory())),
             error = function(e) character(0))
-        failed(if (!is.null(message)) list(title = title, message = message, history = history))
+        # a queued step may be refused after the module has ended: nobody reads the card then, and the step's own
+        # refusal notice, which follows this call, must still be given
+        tryCatch(failed(if (!is.null(message)) list(title = title, message = message, history = history)),
+            error = function(e) logger::log_debug("QC failure not kept, the session has ended: {conditionMessage(e)}"))
     }
 }
 
