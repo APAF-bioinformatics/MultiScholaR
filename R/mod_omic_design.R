@@ -74,7 +74,7 @@ omicsDesignControlListUi <- function(ns, config) {
 #' @noRd
 omicsDesignRdsLoadedText <- function() {
     paste("This analysis was opened from a saved .rds file, which holds no imported tables, so the design cannot be",
-        "changed here. To change it, import the data again on the Setup & Import tab.")
+        "changed here. To change it, import the data again on the Import tab.")
 }
 
 #' The design tab's UI: the heading with the import button (with an import plugin), the help, the

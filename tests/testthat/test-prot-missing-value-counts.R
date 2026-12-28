@@ -255,8 +255,8 @@ k187ReplayOwner <- function(root, legacy_filter, normalisation = c("none", "ship
         commitDIAReferenceState(manager, value$state_name, value$checkpoint, value$config, value$description)
     })
     normalise <- function() withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), k187RuvParameters)
-        commit <- diaNormalisationCommit(manager, k187RuvParameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), k187RuvParameters)
+        commit <- diaNormalizationCommit(manager, k187RuvParameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     })
     utils::capture.output(suppressWarnings(suppressMessages({

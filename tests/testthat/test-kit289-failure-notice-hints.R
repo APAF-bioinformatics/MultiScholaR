@@ -13,7 +13,7 @@ k289CliError <- function(class = "k289_error", ...) {
 k289Normalisation <- function(error) {
     notice <- NULL
     logs <- character()
-    handleProtNormNormalisationError(error,
+    handleProtNormNormalizationError(error,
         showNotificationFn = function(message, type, duration) notice <<- list(message = message, type = type, duration = duration),
         messageFn = function(text) logs <<- c(logs, text))
     list(notice = notice, logs = logs)

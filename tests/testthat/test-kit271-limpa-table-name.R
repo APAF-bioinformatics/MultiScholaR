@@ -329,7 +329,7 @@ k271ProtSettings <- function(mode = "skip") list(norm_method = "quantile", ruv_m
     auto_percentage_max = NULL, separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL,
     ruv_percentage = 50, ruv_k = 1, color_variable = "group", shape_variable = NULL)
 k271ProtClick <- function(fixture, norm, mode = "skip") {
-    protNormCoreQuiet(runDIAReferenceNormalisation(k271ProtSettings(mode), fixture$workflow, norm, fixture$paths,
+    protNormCoreQuiet(runDIAReferenceNormalization(k271ProtSettings(mode), fixture$workflow, norm, fixture$paths,
         "proteomics", "core", function(reference) invisible(NULL), function(reference) invisible(NULL),
         function() "group", pre_qc = NULL))
 }

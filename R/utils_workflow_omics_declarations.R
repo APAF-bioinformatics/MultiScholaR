@@ -1152,7 +1152,7 @@ omicsRuvSearchOutcomes <- function(ruv_results, ruv_mode, search_object) {
             list(action = "stop", reason = "search_error", text = paste0(sprintf(paste("RUV-III was not run: the",
                 "control-feature search found no control features for assay %s, because it could not read the assay."), assay_name),
                 if (length(duplicated_ids)) sprintf(paste(" The assay has %d duplicated feature identifiers (%s). Run 'Resolve",
-                    "Duplicates' in the Quality Control tab, then run the normalisation again."), length(duplicated_ids),
+                    "Duplicates' in the Quality control tab, then run the normalisation again."), length(duplicated_ids),
                     paste(utils::head(duplicated_ids, 3L), collapse = ", ")) else ""))
         }
         # KIT-242 (VAL-373 Q-A, option (b)): the control selection skipped the assay. A group left with fewer than two

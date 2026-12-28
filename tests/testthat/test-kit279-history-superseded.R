@@ -38,7 +38,7 @@ k279TextQc <- paste0("quality-control steps cannot be applied to a table that ha
     "that step and the later steps again, and press \"Run Normalisation & RUV\" again.")
 k279TextRun <- paste0("this normalisation would start from a table that has already been normalised (quality-control ",
     "steps were applied after normalisation, or the project recorded a normalised table as its starting table), so it ",
-    "cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step before the one you want to ",
+    "cannot be normalised again. In the Quality control tab press \"Undo last step\" until the step before the one you want to ",
     "change is current, apply that step and the later steps again, then press \"Run Normalisation & RUV\" again.")
 
 # ---- the classic owner of the route (test-kit248's) ----
@@ -87,7 +87,7 @@ k279Owner <- function(route, envir = parent.frame()) {
     fixture
 }
 
-k279Click <- function(fixture, norm, mode, norm_method = "quantile") k279Quiet(runDIAReferenceNormalisation(k279Settings(mode, norm_method), fixture$workflow, norm,
+k279Click <- function(fixture, norm, mode, norm_method = "quantile") k279Quiet(runDIAReferenceNormalization(k279Settings(mode, norm_method), fixture$workflow, norm,
     fixture$paths, "proteomics", "core", k279Noop, k279Noop, function() "group"))
 k279Correlation <- function(fixture, norm, threshold = 0.5) k279Quiet(runDIAReferenceCorrelation(fixture$workflow, norm,
     fixture$paths, threshold, FALSE, "proteomics", "core", function() "group", k279Aesthetics))
@@ -229,11 +229,11 @@ k279ManagedClicks <- function(fixture) {
             settings <- k279Settings(mode)
             request <- withDIAStateScope(manager, function() {
                 assertDIAExportReady(manager, allow_action = "normalization")
-                diaNormalisationRequest(manager, settings, norm, "group")
+                diaNormalizationRequest(manager, settings, norm, "group")
             })
             result <- dispatch("normalization-ruv", request$parameters, request$source,
                 if (identical(mode, "skip")) "normalized" else "ruv_corrected")
-            k279Quiet(withDIAStateScope(manager, function() publishDIAReferenceNormalisation(manager, settings,
+            k279Quiet(withDIAStateScope(manager, function() publishDIAReferenceNormalization(manager, settings,
                 result[c("value", "reference")], fixture$workflow, norm, fixture$paths, "proteomics", "core", k279Noop, k279Noop)))
         },
         correlation = function(threshold) {

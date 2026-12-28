@@ -712,12 +712,12 @@ test_that("ten native normalization revert style export cycles release GUI-owned
               selectDIAStateReference(manager, "protein_replicate_filtered")
               resetProtNormReactiveState(norm, workflow)
               aesthetics <- function() list(color_var = "group", shape_var = NULL)
-              generateProtNormPreNormalisationQcArtifacts(manager, paths$protein_qc_dir, aesthetics())
+              generateProtNormPreNormalizationQcArtifacts(manager, paths$protein_qc_dir, aesthetics())
               ruv_mode <- if (input$cycle == 10L) "manual" else "skip"
               settings <- list(norm_method = input$method, ruv_mode = ruv_mode, ruv_k = 1,
                 ruv_percentage = 50, color_variable = "group", shape_variable = NULL)
               post <- function(reference) {
-                norm$qc_plot_paths <- generateProtNormPostNormalisationQcArtifacts(reference,
+                norm$qc_plot_paths <- generateProtNormPostNormalizationQcArtifacts(reference,
                   norm$publication_paths$protein_qc_dir %||% paths$protein_qc_dir,
                   aesthetics(), norm$qc_plot_paths)
               }
@@ -726,7 +726,7 @@ test_that("ten native normalization revert style export cycles release GUI-owned
                   norm$publication_paths$protein_qc_dir %||% paths$protein_qc_dir,
                   aesthetics(), norm$qc_plot_paths)
               }
-              expect_true(runDIAReferenceNormalisation(settings, workflow, norm, paths,
+              expect_true(runDIAReferenceNormalization(settings, workflow, norm, paths,
                 "proteomics", "cycles", post, ruv, function() "group"))
             }, materializeDIAStateRecord = function(...) stop("GUI lifecycle hydrated an S4 state"))
           })

@@ -389,7 +389,7 @@ test_that("internal standards whose removal is not recorded are not reported as 
 })
 
 test_that("the settings writer does not turn an unknown ITSD removal into No", {
-    args <- list(ITSDNormalisation = list(applied = TRUE))
+    args <- list(ITSDNormalization = list(applied = TRUE))
     object <- methods::new("MetaboliteAssayData", metabolite_data = list(a = data.frame(id = "m1", S1 = 1)),
         metabolite_id_column = "id", annotation_id_column = "id", database_identifier_type = "x",
         internal_standard_regex = "IS", design_matrix = data.frame(Run = "S1", group = "A"), sample_id = "Run",

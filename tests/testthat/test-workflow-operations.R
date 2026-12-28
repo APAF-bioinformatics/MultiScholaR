@@ -47,12 +47,12 @@ test_that("operation declarations are validated against the class registry", {
     expect_error(newWorkflowOperation("op", "ProteinQuantitativeData", fields = proteinFields, unit = "feature_group",
         kernel = kernel, parameters = "a", product_type = "p", merge = c(design_matrix = "average")),
         class = "workflow_operation_invalid")
-    for (declaration in list(diaNormalisationOperation(), diaPearsonPairsOperation(), diaPearsonSelectionOperation(),
+    for (declaration in list(diaNormalizationOperation(), diaPearsonPairsOperation(), diaPearsonSelectionOperation(),
         diaContrastOperation())) {
         expect_identical(validateWorkflowOperation(declaration), declaration)
         expect_identical(declaration$unit, "whole_matrix")
     }
-    expect_identical(diaNormalisationOperation()$name, "normalization-ruv")
+    expect_identical(diaNormalizationOperation()$name, "normalization-ruv")
     expect_identical(diaContrastOperation()$factors, list(route = "iq", layer = "contrast_references"))
     expect_identical(diaContrastOperation()$parameters, c("formula", "qvalue", "lfc", "weights", "contrast", "annotations", "significance_method"))
 })
@@ -199,7 +199,7 @@ test_that("the three DIA declarations run in a fresh R session with no Shiny ses
             parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL,
                 auto_percentage_max = NULL, separation_metric = NULL, k_penalty_weight = NULL,
                 adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group")
-            normalization <- runSavedOperation(manager, diaNormalisationOperation(), source, parameters)
+            normalization <- runSavedOperation(manager, diaNormalizationOperation(), source, parameters)
             final <- normalization$value$final
             pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), final,
                 list(group = "group", tech_rep_remove_regex = "pool"))

@@ -30,6 +30,12 @@ if (identical(Sys.getenv("MULTISCHOLAR_TEST_FEATURES"), "1")) {
     flush(stdout())
 }
 namespace <- asNamespace("MultiScholaR")
+# G6-10: what Help > About and How to cite show. A failure leaves them without it and does not stop the start.
+tryCatch(cat(sprintf("MSR-ABOUT %s\n", jsonlite::toJSON(list(
+    citation = gsub("[_<>]", "", paste(format(utils::citation("MultiScholaR"), style = "text"), collapse = " ")),
+    newProjects = get("setupDefaultProjectDir", envir = namespace)()), auto_unbox = TRUE))),
+    error = function(error) message("About facts not read: ", conditionMessage(error)))
+flush(stdout())
 if (exists("runPackagedApplication", envir = namespace, mode = "function", inherits = FALSE)) {
     get("runPackagedApplication", envir = namespace)(arguments)
     quit(save = "no", status = 0L)

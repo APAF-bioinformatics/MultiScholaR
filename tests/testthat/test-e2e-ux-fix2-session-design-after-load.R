@@ -117,7 +117,7 @@ library(testthat)
     heard <- said()
     cat("\n---- save after the load said: ", heard, "\n")
     expect_match(heard, paste("The design was not saved. Nothing was changed. This session holds no imported data.",
-      "Import the data on the Setup & Import tab first"), fixed = TRUE)
+      "Import the data on the Import tab first"), fixed = TRUE)
     expect_identical(written(), before)
     log <- as.character(as.data.frame(driver$get_logs())$message)
     expect_false(any(grepl("invalid hydration reference", log, fixed = TRUE)),
