@@ -40,7 +40,8 @@ mod_prot_qc_peptide_sample_ui <- function(id) {
     undo = shiny::actionButton(ns("revert_sample"), "Undo last step", class = "btn-warning"),
     settings = shiny::tagList(
       shiny::h4("Sample Quality"),
-      shiny::p("Samples below this number are removed from the rest of the analysis. Undo restores them."),
+      shiny::p("Samples below this number are removed from the rest of the analysis.",
+        shiny::textOutput(ns("undo_note"), inline = TRUE)),
       shiny::numericInput(ns("min_peptides_per_sample"), "Min Peptides per Sample",
         value = 500, min = 100, max = 5000, step = 100, width = "100%"),
       shiny::uiOutput(ns("preview")),

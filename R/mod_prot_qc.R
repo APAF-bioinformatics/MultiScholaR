@@ -341,8 +341,13 @@ protQcCounts <- function(progress, step, earlier = character()) {
   before <- utils::tail(intersect(c("1_Raw_Data", earlier), progress@steps), 1L)
   had <- if (length(before)) protQcCount(progress, before, step$unit)
   words <- omicNumberWords
+  # these steps join rows: a lower count after them is not a removal
+  merges <- step$key %in% c("peptide_qc-rollup", "peptide_qc-accession_cleanup", "protein_qc-cleanup",
+    "protein_qc-duplicate_removal")
   text <- if (is.null(had) || had < kept) {
     sprintf("%s %s", words(kept), step$unit)
+  } else if (merges) {
+    sprintf("%s %s (%s before)", words(kept), step$unit, words(had))
   } else {
     sprintf("%s of %s %s kept (%s removed)", words(kept), words(had), step$unit, words(had - kept))
   }
@@ -617,6 +622,9 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           return(omicBarStatusUi("not_ready", paste("This step needs Imputation first. To keep the missing values,",
             "tick 'Skip imputation' there and apply it.")))
         }
+        if (step$key == "protein_qc-dpc_quant" && !length(limpaDpcEngineChoices())) {
+          return(omicBarStatusUi("not_ready", "Neither fastlimpadpc nor limpa is installed."))
+        }
         if (step$key == "protein_qc-dpc_quant" && !all_steps[["peptide_qc-log2_matrix"]]$state %in% now) {
           return(omicBarStatusUi("not_ready", "This step needs the Log2 Matrix step first."))
         }
@@ -652,13 +660,21 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           at <- match(step$saved, workflow_data$filtering_progress@steps)
           if (!is.na(at)) protQcSmallGroupText(design(), workflow_data$filtering_progress@proteins_per_run[[at]]$Run)
         }
-        lines <- list(protQcSettingsLine(step, used()[[step$state]]),
+        # a skipped step used none of its settings
+        lines <- list(if (!step$state %in% skipped()) protQcSettingsLine(step, used()[[step$state]]),
           if (length(counts$left_out)) paste0("Samples left out: ", paste(counts$left_out, collapse = ", "), "."),
           small,
           if (last) "This was the last step of Quality control.",
           if (last) qcNotAppliedSentence(now, "proteomics", route(), skipped()))
         shiny::tagList(shiny::tags$h3(headline), lapply(Filter(Negate(is.null), lines), shiny::tags$p))
       })
+    })
+
+    # "Undo last step" restores the samples only while this filter is the last step applied.
+    output[["peptide_qc-sample_filter-undo_note"]] <- shiny::renderText({
+      now <- history()
+      state <- all_steps[["peptide_qc-sample_filter"]]$state
+      if (!state %in% now || identical(utils::tail(now, 1L), state)) "Undo restores them." else ""
     })
 
     # The lines that depend on what is entered and on the design.
@@ -756,6 +772,19 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       refused <- Filter(\(step) identical(step$title, open_tabs()) && identical(said_of(step)$state, "refused"), steps)
       if (length(refused) && is.null(busy())) {
         facts <- list(state = "refused", variant = "failed", button = refused[[1L]]$button, step = refused[[1L]]$title)
+      }
+      # A rollup refused for want of Imputation is not to be pressed again: the line names Imputation.
+      rollup <- steps[["protein_qc-rollup"]]
+      imputation <- steps[["peptide_qc-imputation"]]
+      if (!is.null(rollup) && is.null(busy()) && identical(said_of(rollup)$state, "refused") &&
+          !imputation$state %in% history()) {
+        facts <- if (identical(open_tabs(), imputation$title)) {
+          list(state = "ready", button = imputation$button, step = imputation$title)
+        } else {
+          # "done" sends the reader to the step after the one handed over
+          before <- steps[[match("peptide_qc-imputation", names(steps)) - 1L]]
+          list(state = "done", button = before$button, step = before$title)
+        }
       }
       setOmicPageState(workflow_data, "quality_control", facts)
     })
