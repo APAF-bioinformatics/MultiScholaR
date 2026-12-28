@@ -1,0 +1,27 @@
+{
+  "requested_by": "Reports: features that do not vary and the replicate correlation",
+  "label": "uxfix149-replicate-estimate2",
+  "package_commit": "cc09149e31ef64fd38509435d9c3e4825e1d83a9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-replicate-correlation-rows.R",
+    "test-sample-order-invariance.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
