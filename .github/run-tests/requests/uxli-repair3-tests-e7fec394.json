@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-layout-integration lane: repair round",
+  "label": "integration repair round: button-name test and the second-project browser file",
+  "package_commit": "e7fec394adffb5c89eeebd6c093a17949473c432",
+  "base_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-button-names.R",
+    "test-ux-fix2-shell-second-project.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
