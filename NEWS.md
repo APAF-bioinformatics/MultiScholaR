@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics DIA: a peptide checkpoint that could not be opened because the load could not be recorded no longer empties the summaries of the analysis that stays open.
 * DRAFT WORDING FOR THE OWNER. Proteomics DIA: Protein Evidence, Precursor Rollup, Imputation or Log2 Matrix pressed after the protein rollup answered in internal words. Each now says that the step belongs before the rollup and how to go back.
 * DRAFT WORDING FOR THE OWNER. Proteomics: with samples of only one group left, the differential analysis said to remove "group" from the formula. It now says that only one group has samples, names it, and says how to get a second one.
 * DRAFT WORDING FOR THE OWNER. Normalization page, every omic: saving a changed design put the RUV grouping variable, "Color by" and "Shape by" back to "group" without a word. Each choice now stays while its column is in the design; where the column is gone, "group" is selected and a message says so.
