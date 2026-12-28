@@ -1,0 +1,18 @@
+{
+  "requested_by": "audit: the proteomics interactive volcano page with and without its menu script, both trees; synthetic data",
+  "label": "audit-da-volcano-page",
+  "package_commit": "9a05d1d9a0dd8d5236e2e6e7734c70191e6d0564",
+  "base_commit": "64f32a4e95633380841e63d7d0f97ffafa799963",
+  "tools_ref": "",
+  "tests": ["test-audit-da-volcano-page.R"],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
