@@ -522,7 +522,9 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # Also a Save pressed again while the runner retries a failed publication (VAL-393, audit C01 and C02): the runner
         # reports a retry for ANY step of the omic with a publication pending, and a resumed request can be dropped as
         # superseded, so the input is removed here as on every Save; the retry path says so (below).
-        if (!is.null(inputFolder)) {
+        # A loaded analysis that cannot have integration files leaves the earlier ones as they are.
+        refusal <- omicsSummaryInputRefusal(workflowData, omicType)
+        if (!is.null(inputFolder) && is.null(refusal)) {
             earlier <- dir.exists(inputFolder)
             tryCatch(removeOmicIntegrationInput(earlierDir, omicType),
                 error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
@@ -559,7 +561,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         stateName <- state$dataStateUsed
         state <- NULL # KIT-075: the object leaves this frame once written
         startWorkflowSummaryIntegrationExport(config, workflowData, omicType, file.path(integrationDir, filename),
-            stateName, object, notify = notify, saveRDSFn = saveRDSFn,
+            stateName, object, notify = notify, saveRDSFn = saveRDSFn, refusal = refusal,
             failed = function(error) {
                 reasonShown <<- TRUE # the managed step's own notice names the reason
                 summaryFailed(error)
@@ -593,9 +595,11 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
 #'   the Save's notice names the missing export), else TRUE, or a route writer's notice.
 #' @param sourceDir The project's source directory, for a route writer (KIT-108 W4: proteomics' native archive).
 #' @param inputRemoved Whether this Save removed the omic's earlier integration input at its start (KIT-228).
+#' @param refusal Why this analysis cannot have integration files (`omicsSummaryInputRefusal`), or NULL: nothing is
+#'   written and the reason is shown after the Save.
 #' @noRd
 startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType, path, stateName, object, notify, done,
-    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE) {
+    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE, refusal = NULL) {
     integration <- config$integration
     requires <- integration$requires
     # KIT-136: a requirement that depends on the session (transcriptomics: the RUVIII export only when RUV was applied).
@@ -603,6 +607,10 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
     if (!is.null(requires) && is.null(workflowData$state_manager$.context$snapshot$exports[[requires]])) {
         notify(integration$missing_message, "warning", 10)
         return(done(structure(FALSE, gate = TRUE)))
+    }
+    if (!is.null(refusal)) {
+        return(done(structure(FALSE, notice_after = paste("The files for combining with other omics were not written:",
+            refusal, "Files from an earlier save are unchanged."))))
     }
     # KIT-082: the integration object is the whole state, so a managed session's worker writes it.
     runner <- if (!is.null(integration$operation)) workflowOmicsManagedActions(omicType)
