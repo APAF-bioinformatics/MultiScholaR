@@ -1,0 +1,37 @@
+{
+  "requested_by": "ux layout screenshots of the trial page; synthetic data",
+  "label": "ux-layout-screens-7",
+  "package_commit": "bf5314f12800fb8a4bdcdc277610a2548cc27021",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "tests/testthat/ux-layout-home-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
