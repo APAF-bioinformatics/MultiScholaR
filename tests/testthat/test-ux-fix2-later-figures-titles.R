@@ -171,6 +171,20 @@ test_that("a table named WT_vs_KO for groupKO-groupWT is titled by its name in e
         FDR = c(0.01, 0.02))
     trx <- trxVolcano(genes, "WT_vs_KO=groupKO-groupWT")$plot
     for (plot in list(lipid, metab, prot, trx)) expect_identical(plot$labels$title, "Volcano Plot: WT_vs_KO")
-    # A hand-written name that is not reversed keeps the user's words.
-    expect_identical(daComparisonTitle("Mutant_vs_Control=groupKO-groupWT"), "Mutant compared with Control")
+    # A name the user gave is shown as it is: the expression does not say what its words mean.
+    for (name in c("Mutant_vs_Control", "Control_vs_Mutant", "wt_vs_ko")) {
+        expect_identical(daComparisonTitle(name, "groupKO-groupWT"), name)
+        expect_identical(daComparisonTitle(paste0(name, "=groupKO-groupWT")), name)
+    }
+})
+
+test_that("the proteomics volcano of a saved DIA result is titled from the result's contrasts", {
+    product <- data.frame(comparison = "KO_vs_WT", Protein.Ids = c("P1", "P2"), log2FC = c(2, -2),
+        raw_pvalue = c(0.001, 0.002), fdr_qvalue = c(0.01, 0.02), fdr_value_bh = c(0.01, 0.02))
+    testthat::local_mocked_bindings(isDIAResultManifest = function(x) TRUE,
+        generateDIAReferenceVolcanoProduct = function(...) list(data = product))
+    manifest <- list(contrasts = data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT",
+        full_format = "KO_vs_WT=groupKO-groupWT"), da_significance_method = "bh")
+    plot <- suppressMessages(generateProtDAVolcanoStatic(manifest, "KO_vs_WT", show_labels = FALSE))
+    expect_identical(plot$labels$title, "Volcano Plot: KO compared with WT")
 })

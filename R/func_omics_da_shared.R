@@ -238,9 +238,9 @@ omicsHeatmapAlt <- function(contrast, top_n, noun) {
 
 #' A comparison as a figure names it: "A compared with B", the first group being the one a positive fold change means
 #' higher in. That is a claim about direction, so it is made only where the contrast expression is held: in `name`
-#' (`name=expression`, or the expression itself) or in `expression`. A name alone, a name in the reverse order of its
-#' expression, a name the user gave that is not two groups, and an expression that is not two groups and does not give
-#' this name, are all shown as they are. For drawing only: stored names, keys and file names keep their present form.
+#' (`name=expression`, or the expression itself) or in `expression`, and the name is one the app gives that
+#' expression. A name alone, a name the user gave, and an expression that does not give this name, are all shown as
+#' they are. For drawing only: stored names, keys and file names keep their present form.
 #' DRAFT wording for the owner.
 #' @param name The comparison's name as listed, its expression, or `name=expression`.
 #' @param expression The contrast expression (`daComparisonExpression`), when the name does not carry it.
@@ -261,13 +261,10 @@ daComparisonTitle <- function(name, expression = NULL) {
     expression <- gsub("\\s+", "", sub("^[^=]*=", "", if (known) as.character(expression) else name))
     groups <- regmatches(expression, regexec(two, expression))[[1L]][-1L]
     if (length(groups) == 2L) {
-        listed <- gsub(".", "_", paste0(groups, collapse = "_vs_"), fixed = TRUE)
-        if (!identical(gsub("\\s+", "", name), expression) && !identical(name, listed)) {
-            named <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
-            if (length(named) != 2L || !all(nzchar(named)) ||
-                identical(named, gsub(".", "_", rev(groups), fixed = TRUE))) return(name)
-            groups <- named
-        }
+        # The names the app gives this expression (with a dot in a group name kept, or as `_`).
+        listed <- paste0(groups, collapse = "_vs_")
+        listed <- c(listed, gsub(".", "_", listed, fixed = TRUE))
+        if (!identical(gsub("\\s+", "", name), expression) && !name %in% listed) return(name)
     } else {
         if (!known || !identical(name, omicsDesignFriendlyContrastName(expression))) return(name)
         groups <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
