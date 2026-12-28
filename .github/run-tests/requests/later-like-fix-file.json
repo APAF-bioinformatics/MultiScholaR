@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-like-fix-file, synthetic data",
+ "label": "later-like-fix-file",
+ "package_commit": "3d46eda02598e316828450d01a0c4702c7cc71f9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-likeforlike.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
