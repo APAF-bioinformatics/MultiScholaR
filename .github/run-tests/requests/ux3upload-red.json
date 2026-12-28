@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2: a session file chosen in an ordinary browser loads; synthetic data",
+  "label": "ux3upload-red",
+  "package_commit": "a794b89a7f413b573e3d073d07d9f70b22274376",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-upload-name.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
