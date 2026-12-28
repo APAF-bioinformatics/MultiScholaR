@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics, interactive volcano: 'Save All' saves the whole table without the browser's yes/no question, as lipids, metabolites and RNA already do. Left open, that question stopped the application, and the installed application then offered to restart it and lose the open analysis.
 * DRAFT WORDING FOR THE OWNER. Export of the normalised data before it can be made (also in a project opened again), every omic: a line under the Export button says what to press first and stays until the export is possible; before, a notice showed for 5 seconds.
 * DRAFT WORDING FOR THE OWNER. Internal texts replaced by sentences that say what happened and what to do: a search-results file that is not a table (also a PDF or Excel file under a text ending), a MaxQuant file without intensity columns, repeated peptide rows, a copy with required files missing, data that changed while differential results were written, and the note under Load session.
 * DRAFT WORDING FOR THE OWNER. Proteomics: a cut, changed or wrong session file or peptide checkpoint is refused as not being a complete MultiScholaR file (it was blamed on the disk, or answered with internal text), and nothing of it stays in the project.
