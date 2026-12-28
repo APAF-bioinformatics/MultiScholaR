@@ -703,7 +703,11 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
 #' @noRd
 registerOmicSummaryExportStep <- function(input, output, session, step, workflowData, experimentPaths, omicType) {
     shown <- shiny::reactiveVal(NULL)
-    onOmicAnalysisRestart(workflowData, function() shown(NULL), "session_summary") # G1-07, G3-01
+    refused <- shiny::reactiveVal(NULL) # why the last press wrote nothing, kept on the page
+    onOmicAnalysisRestart(workflowData, function() {
+        shown(NULL)
+        refused(NULL)
+    }, "session_summary") # G1-07, G3-01
     choice <- step$choice
     output[[choice$output]] <- shiny::renderUI({
         workflowData$tab_status
@@ -715,13 +719,20 @@ registerOmicSummaryExportStep <- function(input, output, session, step, workflow
         if (workflowPressRefused(session, own = "_export$")) return(invisible(NULL))
         shiny::req(workflowData$state_manager)
         runWorkflowSummaryExportStep(step, workflowData, experimentPaths, input[[choice$input]] %||% choice$selected,
-            done = shown, binding = omicGuiConfig(omicType)$binding$binding, failed = function(error) {
-                message <- paste(step$error$prefix, trxConditionText(error))
-                logger::log_error(message)
+            done = function(result) {
+                refused(NULL)
+                shown(result)
+            }, binding = omicGuiConfig(omicType)$binding$binding, failed = function(error) {
+                # an export with nothing to correct is told in plain words, without the condition's code
+                unneeded <- if (inherits(error, "trx_ruviii_no_ruv")) omicSummaryNoRuvText(workflowData)
+                message <- paste(step$error$prefix, if (is.null(unneeded)) trxConditionText(error) else
+                    cli::ansi_strip(conditionMessage(error)))
+                logger::log_error(logger::skip_formatter(message))
+                refused(unneeded %||% paste("No export was written.", message))
                 shiny::showNotification(message, type = step$error$type, duration = step$error$duration)
             })
     })
-    output[[step$status$output]] <- shiny::renderText(if (is.null(shown())) step$status$idle else
+    output[[step$status$output]] <- shiny::renderText(if (is.null(shown())) refused() %||% step$status$idle else
         omicSummaryExportWords(shown()$text))
     shiny::observe(shinyjs::toggle(paste0(step$figure$output, "_box"), condition = !is.null(shown())))
     output[[step$figure$output]] <- shiny::renderImage({
@@ -945,8 +956,8 @@ omicSummaryNoRuvText <- function(workflowData) {
     reason <- state$ruvs$outcomes$ruv_not_applied_reason
     if (!checkmate::test_string(reason, min.chars = 1L)) reason <- "no reason was recorded"
     sprintf(paste("No RUVIII export is made here: this analysis applied no correction for unwanted variation (k = 0; %s),",
-        "so RUVIII would return the TMM logCPM unchanged; the integration uses the TMM logCPM. The report does not need",
-        "this export."), reason)
+        "so RUVIII would return the TMM logCPM unchanged. Nothing is lost: the integration uses the TMM logCPM and does",
+        "not need this file, and neither does the report."), reason)
 }
 
 #' Why a press would be turned away because a step is running, or NULL.
