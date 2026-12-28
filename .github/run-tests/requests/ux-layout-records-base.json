@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout: records to show that only text differs; synthetic data",
+  "label": "ux-layout-records-base",
+  "package_commit": "5709c92f4eb1228b308d1b396aa9e068120c83a1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-records-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-records",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
