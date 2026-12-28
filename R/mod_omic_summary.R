@@ -102,7 +102,7 @@ mod_omic_summary_ui <- function(id, config) {
                     omicSummaryWhyLine(ns("push_to_github")),
                     shiny::uiOutput(ns("part_github"))
                 )),
-            shiny::tags$details(shiny::tags$summary("Details"),
+            shiny::tags$details(shiny::tags$summary(style = "display: list-item;", "Details"),
                 omicSummaryWrappedText(shiny::verbatimTextOutput(ns("session_summary"))))
         )
     )
@@ -119,7 +119,7 @@ omicSummaryExportStepUi <- function(step, ns) {
     shiny::fluidRow(shiny::column(12, shiny::wellPanel(
         shiny::h4(step$title),
         shiny::helpText(first),
-        if (nzchar(rest)) shiny::tags$details(shiny::tags$summary("Why these defaults?"), shiny::helpText(rest)),
+        if (nzchar(rest)) shiny::tags$details(shiny::tags$summary(style = "display: list-item;", "Why these defaults?"), shiny::helpText(rest)),
         shiny::uiOutput(ns(step$choice$output)),
         # outlined until the next line asks for it: one filled button at a time
         testid(shiny::actionButton(ns(step$button$input), step$button$label, class = "btn-default",
@@ -732,7 +732,7 @@ omicSummaryPartUi <- function(ns, key, title, ...) {
 #' An optional part, closed until the user opens it.
 #' @noRd
 omicSummaryOptionalUi <- function(title, ...) {
-    shiny::wellPanel(shiny::tags$details(shiny::tags$summary(shiny::strong(title)), ...))
+    shiny::wellPanel(shiny::tags$details(shiny::tags$summary(style = "display: list-item;", shiny::strong(title)), ...))
 }
 
 #' The sentence beside a button outside the bar that says why it is off.
