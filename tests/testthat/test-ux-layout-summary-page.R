@@ -150,6 +150,19 @@ test_that("an empty label turns the buttons off with the reason, and a refusal s
     })
 })
 
+test_that("a report from an earlier session is not shown as done", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        dir.create(paths$results_summary_dir, recursive = TRUE, showWarnings = FALSE)
+        file.create(file.path(paths$results_summary_dir, "earlier.docx"))
+        workflow$state_update_trigger <- Sys.time() # an opened project tells the page to look again
+        session$setInputs(experiment_label = "demo")
+        card <- as.character(output$part_report$html)
+        expect_match(card, "Not done in this session", fixed = TRUE)
+        expect_match(card, "A report from an earlier session is in the folder.", fixed = TRUE)
+        expect_false(grepl(">Done<", card, fixed = TRUE))
+    })
+})
+
 test_that("C3: an outdated optional enrichment does not hold the report back", {
     facts <- list(tab_status = summaryStatus("proteomics"), ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE,
         filter_open = FALSE, normalised = TRUE, no_samples = FALSE, comparisons = 1L,

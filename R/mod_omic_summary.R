@@ -159,7 +159,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
         values$report_path <- NULL
         copied$da <- copied$error <- copied$status <- copied$unmade <- NULL
-        marks$refused <- NULL
+        marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
+        marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$generation <- shiny::isolate(marks$generation) + 1L
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
         output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
@@ -894,7 +895,8 @@ omicSummaryPartNodes <- function(state, at, writes, note = NULL, refused = NULL,
         done = c("done", "Done", if (is.null(when)) "Done in an earlier session." else paste0("Done ", when, ".")),
         outdated = c("attention", "Out of date", paste0(if (is.null(when)) "Done in an earlier session" else
             paste("Done", when), ", before the analysis changed. Do it again.")),
-        open = c("not_ready", "Not done", NA))
+        open = c("not_ready", "Not done", NA),
+        earlier = c("not_ready", "Not done in this session", NA))
     shiny::tagList(
         shiny::tags$p(shiny::tags$span(class = paste("omic-tag", paste0("omic-tag-", words[[1L]])), words[[2L]]),
             if (!is.na(words[[3L]])) paste0(" ", words[[3L]])),
@@ -933,7 +935,9 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         list(states = states, record = record, out = out,
             da_done = any(vapply(c("differential_expression", "differential_analysis"),
                 function(key) identical(status[[key]], "complete"), logical(1))),
-            since_copy = isTRUE(values$files_copied) && !files)
+            since_copy = isTRUE(values$files_copied) && !files,
+            # a report in the folder that was not made in this session
+            earlier = is.null(marks$report_of) && isTRUE(omicEarlierReport(workflowData, status, paths)))
     })
     page <- shiny::reactive({
         value <- parts()
@@ -1058,11 +1062,13 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             refused = refusedOf("copy"))
     })
     output$part_report <- shiny::renderUI({
-        state <- parts()$states[["report"]]
+        state <- if (parts()$earlier) "earlier" else parts()$states[["report"]]
         done <- state == "done" && !is.null(values$report_path)
         omicSummaryPartNodes(state, marks$report_at, omicSummaryWrites("report", paths, omicType),
             note = if (done) c(paste("Report created:", values$report_path),
-                if (!workflowSummaryHasDaResults(paths, omicType)) "Report made without differential results."),
+                if (!workflowSummaryHasDaResults(paths, omicType)) "Report made without differential results.")
+            else if (state == "earlier") paste("A report from an earlier session is in the folder. Generate it again if",
+                "the analysis has changed since."),
             refused = refusedOf("report"), warnings = marks$report_notes)
     })
     output$part_export <- shiny::renderUI({
