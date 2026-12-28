@@ -1,0 +1,29 @@
+{
+  "requested_by": "Loaded threshold and protein counts: independent audit",
+  "label": "audittc-summary",
+  "package_commit": "49edac47bfccfe22b4b81c682f328e8b11350c0a",
+  "base_commit": "b10220f98b074669f8c1ff46aaba03fd4cd8edd6",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-summary-core.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
