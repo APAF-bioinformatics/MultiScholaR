@@ -523,9 +523,15 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
     if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
-        if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
-        if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
-        return(invisible(TRUE))
+        # The session holds the design by now: a file that cannot be written is said, not thrown.
+        return(invisible(tryCatch({
+            updateOmicsOwnDesignFolder(sourceDir, configList, contrasts)
+            TRUE
+        }, error = function(error) {
+            notifyOmicsDesignNotWritten(error, "The design was imported into this session.",
+                "Import the folder again to update them.")
+            FALSE
+        })))
     }
     manifest <- file.path(from, "assay_manifest.txt")
     data <- if (file.exists(manifest)) {
@@ -559,6 +565,69 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
     })
 }
 
+#' The model formula written to `config.ini`, or an error: the writer itself only warns.
+#' @noRd
+requireOmicsDaFormulaIni <- function(sourceDir, configList) {
+    if (omicsDesignScalarString(configList[["deAnalysisParameters"]][["formula_string"]]) &&
+            !isTRUE(writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE))) {
+        stop("config.ini could not be written")
+    }
+    invisible(NULL)
+}
+
+#' A design folder that is the project's own: its formula recorded and, for a design without comparisons, the earlier
+#' comparisons file removed. An error when either did not happen.
+#' @noRd
+updateOmicsOwnDesignFolder <- function(sourceDir, configList, contrasts) {
+    if (!is.null(configList)) requireOmicsDaFormulaIni(sourceDir, configList)
+    if (!NROW(contrasts)) {
+        writeOmicsDesignContrastsFile(sourceDir, contrasts)
+        if (file.exists(file.path(sourceDir, "contrast_strings.tab"))) stop("contrast_strings.tab could not be removed")
+    }
+    invisible(NULL)
+}
+
+#' The copy of the imported files and the import summary that an import over a saved design keeps aside, put into the
+#' project with the design they belong to.
+#' @param pending The folder they wait in, or NULL.
+#' @return A function that puts the project's earlier files back.
+#' @noRd
+promoteOmicsPendingImport <- function(pending, sourceDir) {
+    if (!length(pending) || !dir.exists(pending)) return(function() invisible(NULL))
+    files <- list.files(pending, recursive = TRUE)
+    targets <- file.path(sourceDir, files)
+    backups <- vapply(targets, function(target) {
+        if (!file.exists(target)) return(NA_character_)
+        backup <- tempfile("import-earlier-")
+        if (!file.copy(target, backup)) stop("could not keep ", basename(target))
+        backup
+    }, character(1))
+    undo <- function() {
+        for (i in seq_along(targets)) {
+            if (is.na(backups[[i]])) unlink(path.expand(targets[[i]]), expand = FALSE) else
+                file.copy(backups[[i]], targets[[i]], overwrite = TRUE)
+        }
+        invisible(NULL)
+    }
+    for (i in seq_along(files)) {
+        dir.create(dirname(targets[[i]]), recursive = TRUE, showWarnings = FALSE)
+        if (!file.copy(file.path(pending, files[[i]]), targets[[i]], overwrite = TRUE)) {
+            undo()
+            stop("could not copy ", files[[i]])
+        }
+    }
+    undo
+}
+
+#' The files kept aside by an import are dropped: saved with their design, or the session now holds other data.
+#' @noRd
+dropOmicsPendingImport <- function(workflowData) {
+    read <- function(field) shiny::withReactiveDomain(NULL, shiny::isolate(workflowData[[field]]))
+    pending <- read("processing_log")$setup_import$artifacts$pending
+    if (length(pending)) unlink(path.expand(pending), recursive = TRUE, expand = FALSE)
+    invisible(NULL)
+}
+
 #' A design file that could not be written: logged, and told to the user in plain words.
 #' @noRd
 notifyOmicsDesignNotWritten <- function(error, before = NULL, after = NULL) {
@@ -578,7 +647,7 @@ writeOmicsImportedConfig <- function(sourceDir, folder, configList, workflowType
     path <- file.path(folder, "config.ini")
     current <- file.path(sourceDir, "config.ini")
     if (file.exists(current) && !file.copy(current, path)) stop("could not copy config.ini")
-    writeOmicsDaFormulaIni(folder, configList, create = TRUE)
+    requireOmicsDaFormulaIni(folder, configList)
     if (length(workflowType) == 1L && file.exists(path)) {
         lines <- readLines(path, warn = FALSE)
         entry <- paste("workflow_type =", workflowType)
@@ -640,6 +709,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
     # A failure from here on puts the bus and the files back as they were: the earlier design stays in use.
     kept <- keepOmicsDesignSave(workflowData, sourceDir)
     on.exit(kept$drop(), add = TRUE)
+    earlierImport <- function() invisible(NULL)
     tryCatch({
         workflowData$design_renames <- omicsDesignRenameRecord(columnMapping)
         workflowData$design_matrix <- results$design_matrix
@@ -652,6 +722,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         # KIT-030: contrasts_tbl and config_list live on workflow_data only (no global copies).
         workflowData$config_list <- results$config_list
         paths <- writeOmicsDesignArtifacts(sourceDir, results, columnMapping, workflowData$config_list)
+        earlierImport <- promoteOmicsPendingImport(workflowData$processing_log$setup_import$artifacts$pending, sourceDir)
         object <- design$build_object(results, columnMapping)
         # KIT-070: the session owner is bound to the omic's route here (the import wrote files only).
         bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
@@ -664,9 +735,11 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         workflowData$state_manager$saveState(state_name = design$state_name, s4_data_object = object,
             config_object = results$config_list, description = design$state_description)
         replaceOmicsDesignFormula(workflowData)
+        dropOmicsPendingImport(workflowData)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
+        earlierImport()
         back <- kept$restore()
         rlang::abort(conditionMessage(error), class = "omics_design_save_failed", original = error,
             files_not_restored = if (!isTRUE(back)) attr(back, "folder"))
@@ -1161,6 +1234,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
     held <- TRUE
+    dropOmicsPendingImport(workflowData)
     writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
     replaceOmicsDesignFormula(workflowData)
     tryCatch({

@@ -106,7 +106,9 @@ protImportPanelServer <- function(input, output, session, workflow_data, experim
       systemFileFn = system.file,
       resolveFilenameFn = resolveProtImportInputFilename,
       finalizeSetupStateFn = finalizeProtImportSetupState,
-      completeSuccessStateFn = function(...) completeProtImportSuccessState(..., complete = complete),
+      completeSuccessStateFn = function(...) completeProtImportSuccessState(..., complete = complete,
+        designSaved = length(experiment_paths$source_dir) == 1L &&
+          file.exists(file.path(experiment_paths$source_dir, "design_matrix.tab"))),
       logInfo = log_info,
       logError = log_error,
       logWarn = log_warn,
