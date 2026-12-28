@@ -1,66 +1,7 @@
 {
- "linux": {
-  "small": [
-   [
-    "j-trx-small",
-    "j-tmt-small"
-   ],
-   [
-    "j-lipid-small",
-    "i-int-small"
-   ],
-   [
-    "j-metab-small",
-    "a-lfq"
-   ],
-   "end"
-  ],
-  "wide": [
-   [
-    "j-dia"
-   ],
-   [
-    "j-lfq",
-    "j-limpa"
-   ],
-   [
-    "q-metab-held",
-    "u-lipid"
-   ],
-   "end"
-  ]
- },
+ "linux": {},
  "windows": {
-  "small": [
-   [
-    "j-trx-small",
-    "j-tmt-small"
-   ],
-   [
-    "j-lipid-small",
-    "i-int-small"
-   ],
-   [
-    "j-metab-small",
-    "j-tmt-small"
-   ],
-   "end"
-  ],
-  "wide": [
-   [
-    "j-dia"
-   ],
-   [
-    "j-lfq",
-    "j-limpa"
-   ],
-   [
-    "q-dia"
-   ],
-   [
-    "s-dia"
-   ],
-   "end"
-  ]
+  "a": [["hm-limpa-test"]],
+  "b": [["hm-limpa-test"]]
  }
 }
