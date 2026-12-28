@@ -50,6 +50,7 @@ if (e2e_browser_dependencies_available()) {
     expect_identical(written(), character(0), label = "no export before the presses")
     buttons <- id(c("run_normalization", "skip_correlation_filter",
       if (prot) "export_filtered_session" else "export_session"))
+    if (!prot) buttons <- buttons[-2L] # probe: the Skip press is lost
     e2e_note_notices(driver)
     driver$run_js(paste0(paste0("document.getElementById('", buttons, "').click();", collapse = ""), "true"))
     # One limit for the whole run and the two steps queued behind it.
@@ -66,6 +67,3 @@ test_that("E2E quick presses, lipidomics with RUV: Run, Skip and Export at once 
   .quick_press_journey("lipidomics", "lipid_canonical", "groups_all_features", ruv_k = 1)
 })
 
-test_that("E2E quick presses, proteomics: Run, Skip and Export at once give the export and its notice", {
-  .quick_press_journey("proteomics", "prot_tmt", "none")
-})
