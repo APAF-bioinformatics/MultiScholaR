@@ -941,11 +941,10 @@ omicNormNotNormalisedText <- function(label) sprintf(paste("Run the normalisatio
 #' @noRd
 omicNormCorrelationReady <- function(normData, config) {
     if (isTRUE(normData$ruv_complete) || isTRUE(normData$normalization_complete)) return(TRUE)
-    # A run stopped before the correction has its own notice (`omicNormStoppedNotice`).
-    if (!isTRUE(normData$ruv_run_stopped)) {
-        shiny::showNotification(omicNormNotNormalisedText(config$norm$panels$actions$run_label %||%
-            "Run Normalization Pipeline"), type = "warning", duration = 10)
-    }
+    # A run stopped before the correction has its own notice (`omicNormStoppedNotice`): the press stops as before.
+    if (isTRUE(normData$ruv_run_stopped)) shiny::req(FALSE)
+    shiny::showNotification(omicNormNotNormalisedText(config$norm$panels$actions$run_label %||% "Run Normalization Pipeline"),
+        type = "warning", duration = 10)
     FALSE
 }
 
