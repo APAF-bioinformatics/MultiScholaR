@@ -736,11 +736,11 @@ test_that("KIT-102 W4: the shared shell builds the bus, the statuses, the regist
     expect_identical(session$userData$omics_workflow_data$lipidomics, workflow_data)
     expect_null(session$userData$workflow_data)
     markup <- renderSharedOutput(output$workflow_progress)
-    # the step frame names the three configured tabs, in order
-    at <- vapply(c("Import", "Design", "Quality control"), function(name)
+    # the step frame names the omic's pages, in order (it reads them from the omic's configuration, which is what every
+    # caller passes to the server, not from the shortened one given here)
+    at <- vapply(trimws(vapply(omicPageTabs("lipidomics"), `[[`, character(1), "title")), function(name)
       as.integer(regexpr(paste0("&quot;name&quot;:&quot;", name), markup, fixed = TRUE)), integer(1))
-    expect_true(all(at > 0L) && !is.unsorted(at, strictly = TRUE), info = paste(at, collapse = ", "))
-    expect_no_match(markup, "&quot;name&quot;:&quot;Normalisation", fixed = TRUE)
+    expect_true(length(at) > 3L && all(at > 0L) && !is.unsorted(at, strictly = TRUE), info = paste(at, collapse = ", "))
     status <- workflow_data$tab_status
     status$design_matrix <- "complete"
     workflow_data$tab_status <- status
