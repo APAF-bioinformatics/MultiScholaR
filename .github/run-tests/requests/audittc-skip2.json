@@ -1,0 +1,30 @@
+{
+  "requested_by": "Loaded threshold and protein counts: independent audit",
+  "label": "audittc-skip2",
+  "package_commit": "9d6b4bff26e36088844c2616737f7e83c24d9218",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-tc-skip-lipid.R",
+    "test-e2e-aud-tc-skip-metab.R",
+    "test-e2e-aud-tc-thr-lipid.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
