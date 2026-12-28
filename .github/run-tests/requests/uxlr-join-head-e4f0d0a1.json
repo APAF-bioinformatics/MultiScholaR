@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX later round, Summary/report lane: held report, audit repair",
+  "label": "uxlr-join-head-e4f0d0a1",
+  "package_commit": "e4f0d0a162bcdadb0ca8e13e762bd23809c08751",
+  "base_commit": "61baa43cd7037f94b3c757be1d690c3ec4b78de3",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-long-project-paths.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
