@@ -239,14 +239,14 @@ omicQcEmptyOf <- function(empty, history) {
 
 #' The bar's word and sentence, and the card, of a filter that left nothing.
 #' @noRd
-omicQcEmptyBar <- function() {
-    omicBarStatusUi("attention", "Press Revert, then change the settings.", "Nothing left")
+omicQcEmptyBar <- function(title) {
+    omicBarStatusUi("attention", sprintf("Press Revert (%s), then change the settings.", title), "Nothing left")
 }
 
 #' @noRd
 omicQcEmptyHead <- function(title, noun) {
     omicQcCardHead(sprintf("%s removed every %s", title, noun),
-        "No result to carry on with. Press Revert, change the settings, then press Apply Filter again.")
+        sprintf("No result to carry on with. Press Revert (%s), change the settings, then press Apply Filter again.", title))
 }
 
 #' The quality-control tabs of an omic with what each saves and what its main button is called.
@@ -294,6 +294,10 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
     } else {
         open <- which(wanted & !done & seq_len(last) > applied)
         now <- if (length(open)) open[[1L]] else last
+        # RNA's duplicate genes are looked for before the Expression Filter, until a search finds none
+        duplicates <- match("omic_qc_duplicates", steps$component)
+        if ("trx_qc_filter" %in% steps$component && !is.na(duplicates) && applied == 0L && !done[[duplicates]] &&
+            !"omic_qc_duplicates" %in% nothing) now <- duplicates
         if (length(first)) now <- match(first, steps$component)
         status[wanted & !done & seq_len(last) < applied] <- "not_done"
         status[[last]] <- "needed"
@@ -310,11 +314,12 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
 #' @param list `omicQcStepList()`. @param open The open tab's title. @param running Whether a step of this page runs.
 #' @param box The label of a number box that holds an entry the filter refuses, or NULL.
 #' @param failed Whether the open tab's step failed on the present table.
+#' @param remove The words of the removal button now.
 #' @param empty The filter that left nothing (`omicQcEmptyOf()`), or NULL.
 #' @param found `omicQcDuplicatesFound()`. @param none Whether a search that still holds found no duplicate.
 #' @noRd
 omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, failed = FALSE, found = NULL,
-    none = FALSE, empty = NULL) {
+    none = FALSE, empty = NULL, remove = "Remove Selected Samples") {
     at <- match(open %||% list$title[[1L]], list$title, nomatch = 1L)
     now <- attr(list, "now")
     value <- function(state, step, ...) c(base::list(state = state, button = list$button[[step]]),
@@ -322,16 +327,25 @@ omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, f
     if (!has_data) return(value("not_ready", at))
     if (running) return(value("running", at))
     component <- list$component[[at]]
-    if (!is.null(empty)) return(value("refused", match(empty, list$title), variant = "empty", from = list$title[[at]]))
+    named <- function(value, button) {
+        value$button <- button
+        value
+    }
+    if (!is.null(empty)) {
+        return(named(value("refused", match(empty, list$title), variant = "empty", from = list$title[[at]]),
+            sprintf("Revert (%s)", empty)))
+    }
     # a refused removal is mended by another choice of samples, so its sentence names Remove, not Check Samples
-    if (failed) return(value("refused", at, variant = if (component == "omic_qc_samples") "removal" else "failed"))
+    if (failed && component == "omic_qc_samples") return(named(value("refused", at, variant = "removal"), remove))
+    if (failed) return(value("refused", at, variant = "failed"))
     if (is.na(now)) return(value("done", nrow(list)))
     # What the app knows about duplicate IDs: on their own tab, the search or the resolution is named until it is done.
     filtered <- any(list$component == "trx_qc_filter" & list$status == "done")
     duplicates <- match("omic_qc_duplicates", list$component)
     if (!is.na(duplicates) && list$status[[duplicates]] != "done" && (!filtered || !is.null(found)) && !none &&
         list$component[[now]] != "omic_qc_finalize" &&
-        (component == "omic_qc_duplicates" || (!is.null(found) && now == duplicates))) {
+        (component == "omic_qc_duplicates" ||
+            (now == duplicates && (!is.null(found) || any(list$component == "trx_qc_filter"))))) {
         button <- if (is.null(found)) "Detect Duplicates" else "Resolve Duplicates"
         return(c(base::list(state = "ready", button = button, step = list$title[[duplicates]],
             variant = if (is.null(found)) "detect" else "found", from = list$title[[at]]),
@@ -634,8 +648,9 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         }
         found <- searched()
         none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
+        chosen <- length(session$input[["samples-samples_to_remove"]])
         omicQcPageValue(list, open, has_data, running, box, !is.null(omicQcFailureOf(failed(), open, history())),
-            omicQcDuplicatesFound(found, history()), none, omicQcEmptyOf(empty(), history()))
+            omicQcDuplicatesFound(found, history()), none, omicQcEmptyOf(empty(), history()), omicQcRemoveLabel(chosen))
     })
     shiny::observe(setOmicPageState(workflow_data, "quality_control", page()))
     shiny::observeEvent(workflow_data$omic_page_go, {

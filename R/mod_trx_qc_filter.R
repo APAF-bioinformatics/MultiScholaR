@@ -226,7 +226,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             }
         })
         gone <- shiny::reactive(identical(omicQcEmptyOf(omicQcShared(session, "transcriptomics", "empty")(), history()), title))
-        output$bar_status <- shiny::renderUI(if (gone()) omicQcEmptyBar() else
+        output$bar_status <- shiny::renderUI(if (gone()) omicQcEmptyBar(title) else
             omicQcBarStatus(title, running(), done(), "Recommended. Press Apply Filter.",
                 !is.null(workflow_data$state_manager), !is.null(failure())))
         output$card <- shiny::renderUI({

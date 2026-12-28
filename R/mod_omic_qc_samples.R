@@ -91,6 +91,12 @@ omicQcSamplesGroupWarning <- function(design, sample_id, group_id, chosen) {
             group), "", USE.NAMES = FALSE)
 }
 
+#' The words of the removal button with `chosen` samples chosen.
+#' @noRd
+omicQcRemoveLabel <- function(chosen) {
+    if (!chosen) "Remove Selected Samples" else sprintf("Remove %d sample%s", chosen, if (chosen == 1L) "" else "s")
+}
+
 #' The removal's result text.
 #' @noRd
 omicQcSamplesResultText <- function(removed, remaining) {
@@ -127,8 +133,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         chosen <- length(input$samples_to_remove)
         shinyjs::toggleClass(id = "check_samples-slot", class = "omic-main", condition = is.null(shown()))
         shinyjs::toggleClass(id = "remove_samples-slot", class = "omic-main", condition = chosen > 0L)
-        shiny::updateActionButton(session, "remove_samples", label = if (!chosen) "Remove Selected Samples" else
-            sprintf("Remove %d sample%s", chosen, if (chosen == 1L) "" else "s"))
+        shiny::updateActionButton(session, "remove_samples", label = omicQcRemoveLabel(chosen))
     })
     shiny::observe(shinyjs::toggle(id = "heatmap_box", condition = !is.null(shown())))
     output$group_warning <- shiny::renderUI({
