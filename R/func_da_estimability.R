@@ -136,3 +136,18 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
 #' Sentences joined with "; ", without a full stop before the semicolon.
 #' @noRd
 joinDaReasons <- function(reasons) gsub(".;", ";", paste(reasons, collapse = "; "), fixed = TRUE)
+
+#' Comparisons with the safe names of the groups that start with a digit (`grp_<name>`), with or without the `group`
+#' prefix. Whole names only, each replaced once: `1` is not part of `10`, of `WT1` or of `1h`.
+#' @param contrasts Comparison strings. @param group_mapping The original names, named by their safe names.
+#' @return The strings.
+#' @noRd
+daSafeGroupContrasts <- function(contrasts, group_mapping) {
+    renamed <- group_mapping[names(group_mapping) != group_mapping]
+    if (!length(renamed)) return(as.character(contrasts))
+    names_in_pattern <- renamed[order(-nchar(renamed))]
+    names_in_pattern <- gsub("([][{}()+*^$.|?\\\\-])", "\\\\\\1", names_in_pattern)
+    pattern <- paste0("(?<![A-Za-z0-9._])(group|(?<![*/]))(", paste(names_in_pattern, collapse = "|"),
+        ")(?![A-Za-z0-9._])")
+    gsub(pattern, "\\1grp_\\2", as.character(contrasts), perl = TRUE)
+}

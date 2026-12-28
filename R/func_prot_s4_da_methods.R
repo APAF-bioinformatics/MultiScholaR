@@ -113,13 +113,7 @@
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- purrr::map_chr(contrasts_tbl[[1]], \(x) {
-              result <- x
-              for (orig in names(group_mapping)) {
-                result <- gsub(group_mapping[orig], orig, result, fixed = TRUE)
-              }
-              result
-            })
+            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
