@@ -677,6 +677,10 @@ async function saveAll() {
   await sleep(1500);
   const button = await centre("f.contentDocument.querySelector('.saveSubset')");
   await mouse('mouseMoved', button); await sleep(300); await mouse('mousePressed', button); await mouse('mouseReleased', button); await sleep(1500);
+  const seen = await page.eval(`(()=>{const f=${doc};const a=Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All');const r=a.getBoundingClientRect();const g=f.contentDocument.createRange();g.selectNodeContents(a);const x=g.getBoundingClientRect();return {textRight:Math.round(x.right),itemRight:Math.round(r.right),frameWidth:f.contentDocument.documentElement.clientWidth,window:[window.innerWidth,window.innerHeight]}})()`);
+  shot('save-all-menu');
+  check('volcano: the save menu can be read', seen.textRight <= seen.frameWidth, seen);
+  if (seen.textRight > seen.frameWidth) { await page.eval(`(()=>{const f=${doc};Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All').scrollIntoView({block:'center',inline:'end'})})()`); await sleep(1000); }
   const link = await centre("Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All')");
   await mouse('mouseMoved', link); await sleep(800);
   const known = new Set(L.windows().map((w) => w.id)); const before = snapshot(); const boxes = events('box').length;
@@ -1439,7 +1443,7 @@ S.y = async () => {
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
-  if (WIN && !VARIANT.endsWith('.small')) log('screen', L.ps('resolution', 1920, 1080)); // the runner's own is 1024x768
+  if (WIN) log('screen', L.ps('resolution', ...(/small$/.test(VARIANT) ? [1024, 768] : [1920, 1080])));
   project(KEY);
   wide();
   await S[KIND]();

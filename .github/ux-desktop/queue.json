@@ -127,6 +127,11 @@
    ],
    [
     "k-dia"
+   ],
+   [
+    "j-trx-small",
+    "j-tmt-small",
+    "i-int-small"
    ]
   ]
  },
@@ -253,6 +258,11 @@
    [
     "b-lfq",
     "k-dia"
+   ],
+   [
+    "j-trx-small",
+    "j-tmt-small",
+    "i-int-small"
    ]
   ]
  }
