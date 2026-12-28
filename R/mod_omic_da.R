@@ -1686,8 +1686,10 @@ omicDaComparisonsChanged <- function(tab, workflowData) {
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
         # no comparisons now: proteomics says "removed" only of a run seen here to have had them
-        if (!NROW(design) && isTRUE(attr(analysed, "proteomics")) &&
-            !(!is.null(tab$listed_run) && identical(tab$listed_run, tab$da_results_list))) return(FALSE)
+        if (!NROW(design) && isTRUE(attr(analysed, "proteomics"))) {
+            context <- workflowData$state_manager$.context
+            if (is.null(context$listed_da_run) || !identical(context$listed_da_run, context$snapshot$da_results)) return(FALSE)
+        }
         !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))
