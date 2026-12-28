@@ -415,6 +415,7 @@ test_that("a loaded session takes the files notice away only where the files hol
         utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
         writeLines(contrasts, file.path(folder, "contrast_strings.tab"))
         writeLines(c("[deAnalysisParameters]", paste("formula_string =", formula)), file.path(folder, "config.ini"))
+        unlink(file.path(folder, OMICS_DESIGN_CONTROL_LIST_FILE))
     }
     workflow <- shiny::reactiveValues(data_tbl = data.frame(x = 1), design_matrix = design, contrasts_tbl = contrasts,
         config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
@@ -430,6 +431,7 @@ test_that("a loaded session takes the files notice away only where the files hol
         differing <- list(design = function() write(other, contrasts$contrasts),
             comparisons = function() write(design, "groupWT-groupKO"),
             formula = function() write(design, contrasts$contrasts, "~ group"),
+            controls = function() writeLines("L1", file.path(folder, OMICS_DESIGN_CONTROL_LIST_FILE)),
             missing = function() unlink(file.path(folder, "design_matrix.tab")))
         for (load in loads) {
             for (name in names(differing)) {

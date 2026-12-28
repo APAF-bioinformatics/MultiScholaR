@@ -619,7 +619,8 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     page
 }
 
-#' Whether the project's design, comparisons and formula files hold what the window holds.
+#' Whether the project's design, comparisons, formula and control list files hold what the window holds
+#' (`data_cln.tab` is not compared).
 #' @noRd
 omicsDesignFilesHold <- function(workflowData, sourceDir) {
     if (length(sourceDir) != 1L) return(FALSE)
@@ -629,7 +630,9 @@ omicsDesignFilesHold <- function(workflowData, sourceDir) {
         (diaNativeHoldsSessionComparisons(view, sourceDir) ||
             !length(view$contrasts_tbl$contrasts) && !diaProjectHoldsComparisons(sourceDir)) &&
         identical(readOmicsDesignFolderFormula(sourceDir) %||% "~ 0 + group",
-            trimws(resolveOmicsDesignFormula(workflowData$config_list))), error = function(e) FALSE)
+            trimws(resolveOmicsDesignFormula(workflowData$config_list))) &&
+        identical(omicsDesignCanonicalControlList(readOmicsDesignControlList(sourceDir)),
+            omicsDesignCanonicalControlList(workflowData$ruv_control_list)), error = function(e) FALSE)
 }
 
 #' The frame's side of the page: what it hands the shell for the next line, and the note on several files.
