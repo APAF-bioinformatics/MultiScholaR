@@ -1821,7 +1821,7 @@ S.m = async () => {
 S.l = async () => {
   const { spawnSync } = require('child_process');
   const commit = process.env.MSR_PACKAGE_COMMIT || '';
-  for (const t of ['choose-path', 'messages', 'results-folder', 'hang-watch']) {
+  for (const t of [...new Set(['choose-path', 'messages', 'results-folder', 'hang-watch', ...fs.readdirSync(path.join(process.env.GITHUB_WORKSPACE, 'packaging', 'electron')).filter((f) => /\.test\.js$/.test(f)).map((f) => f.replace(/\.test\.js$/, ''))])]) {
     const f = path.join('packaging', 'electron', `${t}.test.js`); if (!fs.existsSync(path.join(process.env.GITHUB_WORKSPACE, f))) { check(`unit test ${t}`, null, 'not in this version'); continue; }
     const r = spawnSync(process.execPath, ['--test', f], { encoding: 'utf8', timeout: 300000, cwd: process.env.GITHUB_WORKSPACE, maxBuffer: 3e7 });
     const out = `${r.stdout || ''}${r.stderr || ''}\nexit ${r.status}\n`; fs.writeFileSync(path.join(L.OUT, `unit-${t}.txt`), out);
@@ -1952,6 +1952,22 @@ S.fd = async () => {
   check('engine: no channel is a pipe', e.length === 1 && !/PIPE|not read|unknown/.test(e[0]), e);
   check('step workers: seen, and no channel is a pipe', w.length > 0 && !/PIPE|not read|unknown/.test(w.join('\n')), w);
   rErrors('channels');
+  // the engine's log: complete, both streams, the last lines there when R itself ends without warning; then Restart, closing, a second start
+  const lines = rlogLines(); const has = (re) => lines.some((l) => re.test(l));
+  check('engine log: MSR-LAUNCHER and MSR-ABOUT lines', has(/^MSR-LAUNCHER \{/) && has(/MSR-ABOUT/), lines.filter((l) => /MSR-(LAUNCHER|ABOUT)/.test(l)).slice(0, 4));
+  check('shell log: launcher read, no log failure', events('launcher').length === 1 && events('application-answered').length === 1 && !events('r-log-failed').length, events().map((v) => v.event).filter((v, i, a) => a.indexOf(v) === i));
+  const names = () => fs.readdirSync(L.logsDir()).filter((f) => /^r-/.test(f)); const first = names(); const n0 = events('box').length;
+  const line = engineLine(events('r-started').pop().pid); const inner = WIN ? line && line[0].pid : L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => p.pid).pop();
+  const lastBefore = lines.filter(Boolean).slice(-3);
+  if (inner) L.kill(inner); await waitUntil(() => events('box').length > n0, 60000); await sleep(1500); shot('fd-box');
+  const after = rlogLines(); const box = events('box').slice(n0);
+  check('R itself ended: one box, it names the two logs, and the last lines are in the log', box.length === 1 && /engine stopped/.test(box[0].message || '') && lastBefore.every((l) => after.includes(l)), { box: box.map((b) => [b.title, b.message, b.detail]), lastBefore, linesBefore: lines.length, linesAfter: after.length });
+  await answer('fd', 0); let ok = await again().then(() => true, (x) => x.message);
+  check('Restart: the application answers, a new engine log is written', ok === true && names().length === first.length + 1 && rlogLines().some((l) => /^MSR-LAUNCHER \{/.test(l)), { ok, logs: names() });
+  if (ok === true) { seen.clear(); const e2 = note(); check('after Restart: no channel of the engine is a pipe', e2.length === 1 && !/PIPE|not read|unknown/.test(seen.get(e2[0])), [...seen.values()]); await setup(); }
+  await closeApp('fd-close'); check('closed: no R left', L.rProcs().length === 0, L.shortProcs());
+  await startAgain('fd-second'); check('second start: the project opens', await page.eval(`!!document.querySelector('[id^="${W}"]')`), await screenNow());
+  await closeApp('fd-second-close');
 };
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
