@@ -192,6 +192,10 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     values <- vapply(shell$tabs, `[[`, character(1), "value")
     open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
     page <- pages[[open]]
+    # On the Import page, a choice not yet imported: step list and next line both point here. Display only.
+    if (identical(open, "setup_import") && isTRUE(pages$setup_import_changed)) {
+        facts$outdated <- union(facts$outdated, "setup_import")
+    }
     states <- tryCatch(omicFactStates(omic, facts), error = function(error) NULL)
     next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
         error = function(error) omicNextLineFailed(conditionMessage(error)))
@@ -223,6 +227,11 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
     earlier <- isTRUE(facts$report_earlier) && (summary_page || identical(omicWorkStep(omic, states), "session_summary"))
     if (earlier && summary_page && identical(page$state, "done")) page$state <- "ready"
     line <- omicWorkflowStepLine(omic, route, open, facts, states, page)
+    if (isTRUE(facts$comparisons_changed) && open %in% c("design_matrix", "differential_expression",
+            "differential_analysis")) {
+        line$text <- paste(paste("The comparisons on Design have changed since the analysis was run; its results are for",
+            "the comparisons it tested."), line$text)
+    }
     if (!earlier) return(line)
     said <- paste("A report from an earlier session is in the folder. Generate it again if the analysis has changed",
         "since.")
@@ -234,7 +243,7 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
 #' @noRd
 omicWorkflowStepLine <- function(omic, route, open, facts, states, page) {
     # the frame's own fact: the sentence table does not know it
-    facts$report_earlier <- NULL
+    facts$report_earlier <- facts$comparisons_changed <- NULL
     keys <- states$key
     if (!is.null(page)) {
         own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])

@@ -11,7 +11,7 @@ k235Templates <- list(
     metab = list(dir = "metabolomics", file = "metabolomics_report.rmd", extract = "ExtractStudyParametersNew"))
 
 k235Chunks <- c("Hierarchical Parser", "Format Sample Details", "Method Section", "Result Section", "Comment Section",
-    "Opinions Section", "Differential abundance Section", "Pathway Enrichment Section", "Sample Analysis Functions",
+    "Opinions Section", "Differential Abundance Section", "Pathway Enrichment Section", "Sample Analysis Functions",
     "Main Execution Function")
 
 #' A template file: the package's (head) or the base copy of its chunks

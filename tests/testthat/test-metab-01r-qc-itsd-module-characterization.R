@@ -221,7 +221,7 @@ test_that("metabolomics ITSD summary UI seam assembles placeholder and assay sta
   expect_identical(summary_ui$children[[1]]$items[[1]]$children[[1]]$name, "check-circle")
   expect_identical(summary_ui$children[[1]]$items[[2]]$children[[1]]$name, "exclamation-circle")
   expect_identical(summary_ui$children[[1]]$items[[3]]$children[[1]]$name, "times-circle")
-  expect_identical(summary_ui$children[[1]]$items[[1]]$children[[1]]$style, "colour: green")
+  expect_identical(summary_ui$children[[1]]$items[[1]]$children[[1]]$style, "color: green")
   expect_identical(summary_ui$children[[1]]$items[[2]]$children[[1]]$style, "color: orange")
   expect_identical(summary_ui$children[[1]]$items[[3]]$children[[1]]$style, "color: red")
   expect_identical(summary_ui$children[[1]]$items[[1]]$children[[2]], " Plasma: 1 IS (median CV: 10.0%)")

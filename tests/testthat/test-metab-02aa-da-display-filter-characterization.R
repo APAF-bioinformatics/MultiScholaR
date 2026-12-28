@@ -1923,7 +1923,7 @@ test_that("metabolomics differential abundance analysis-input seam preserves mis
   expect_null(no_data$contrastsTbl)
   expect_identical(
     no_data$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   wrong_class <- resolveMetabDaAnalysisInputs(
@@ -1935,7 +1935,7 @@ test_that("metabolomics differential abundance analysis-input seam preserves mis
   expect_false(isTRUE(wrong_class$ok))
   expect_identical(
     wrong_class$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   missing_contrasts <- resolveMetabDaAnalysisInputs(
@@ -1977,7 +1977,7 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
         ok = FALSE,
         currentS4 = NULL,
         contrastsTbl = NULL,
-        errorMessage = "No metabolomics data loaded. Please load a filtered session first."
+        errorMessage = "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
       )
     },
     runAnalysisShell = function(...) stop("shell should not run when validation fails"),
@@ -1991,13 +1991,13 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
   expect_identical(analysis_state$stage, "resolve_analysis_inputs")
   expect_identical(
     analysis_state$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
   expect_identical(
     captured_notifications,
     list(
       list(
-        "No metabolomics data loaded. Please load a filtered session first.",
+        "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5
       )
@@ -2171,7 +2171,7 @@ test_that("metabolomics DA run-analysis shell preserves success-path state, noti
       )
     )
   )
-  expect_identical(captured_info_logs, "   differential abundance analysis completed successfully")
+  expect_identical(captured_info_logs, "   DA analysis completed successfully")
   expect_length(captured_error_logs, 0)
 })
 
@@ -2243,7 +2243,7 @@ test_that("metabolomics DA run-analysis shell preserves error-path notification 
       )
     )
   )
-  expect_identical(captured_error_logs, "   differential abundance analysis error: model matrix singular")
+  expect_identical(captured_error_logs, "   DA analysis error: model matrix singular")
 })
 
 test_that("metabolomics DA load-session path seam preserves fallback resolution and error branches", {
@@ -2829,10 +2829,10 @@ test_that("metabolomics differential abundance results-disk seam preserves succe
   expect_identical(
     captured_logs,
     c(
-      "   Writing differential abundance results to disk...",
+      "   Writing DA results to disk...",
       "   da_output_dir = /tmp/metab-da-output",
       "   publication_graphs_dir = /tmp/metab-publication-graphs",
-      "   All differential abundance results written to disk successfully"
+      "   All DA results written to disk successfully"
     )
   )
 
@@ -2866,7 +2866,7 @@ test_that("metabolomics differential abundance results-disk seam preserves succe
   expect_identical(
     captured_logs,
     c(
-      "   Writing differential abundance results to disk...",
+      "   Writing DA results to disk...",
       "   da_output_dir = NULL",
       "   publication_graphs_dir = /tmp/metab-publication-graphs",
       "   Output directories not configured, skipping file output"
@@ -2908,7 +2908,7 @@ test_that("metabolomics differential abundance results-disk seam preserves succe
   )
   expect_identical(
     tail(captured_logs, 1),
-    "   Could not write differential abundance results to disk: disk full"
+    "   Could not write DA results to disk: disk full"
   )
 })
 
