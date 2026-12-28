@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2-later-enrich-notes-1228: integration record follow-ups",
+  "label": "later-enrich notes, record tab",
+  "package_commit": "d345fa72c1ef21ead0ba51e725069089614df250",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-integration-record-page.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-record-report.R",
+    "test-integration-record-replay.R",
+    "test-val1206-integration-record-fields.R",
+    "test-kit-ids-record-text-1220.R",
+    "test-ux-fix2-integration-buttons.R",
+    "test-kit348-integration-output-defects.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
