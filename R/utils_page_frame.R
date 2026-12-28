@@ -243,8 +243,6 @@ omicNextStepTexts <- function() {
         design_matrix.incomplete = say("Next: give {samples} a group."),
         design_matrix.ready = say("Next: check the groups, add at least one comparison, then press {button}."),
         design_matrix.ready.compared = say("Next: check the groups and comparisons, then press {button}."),
-        design_matrix.ready.proteomics = say(paste("Next: check the groups and comparisons, then press {button}. Without",
-            "comparisons, every pair of groups is compared.")),
         design_matrix.done = say("Next: open Quality control and work from left to right.", "quality_control"),
         design_matrix.refused = say("Next: close {file}, then press {button} again."),
 
@@ -467,7 +465,6 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "normalization.refused" && identical(variant, "empty") && !isTRUE(!is.na(facts$threshold))) {
         variant <- "empty_none"
     }
-    if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"

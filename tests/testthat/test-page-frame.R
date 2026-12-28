@@ -91,9 +91,7 @@ test_that("import and design say the design table's sentences in every omic and 
             "Next: choose report.tsv, then press Import data.")
         expect_identical(save("not_ready"), "Next: go to Import and import your data.")
         expect_identical(save("incomplete", samples = c("WT_2", "WT_3")), "Next: give WT_2, WT_3 a group.")
-        expect_identical(save("ready"), if (omic == "proteomics") paste("Next: check the groups and comparisons, then",
-            "press Save Design. Without comparisons, every pair of groups is compared.") else
-            "Next: check the groups, add at least one comparison, then press Save Design.")
+        expect_identical(save("ready"), "Next: check the groups, add at least one comparison, then press Save Design.")
         expect_identical(save("done"), "Next: open Quality control and work from left to right.")
         expect_identical(save("refused", file = "design_matrix.tab"),
             "Next: close design_matrix.tab, then press Save Design again.")
