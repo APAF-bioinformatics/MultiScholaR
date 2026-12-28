@@ -885,7 +885,7 @@ S.u = async () => {
     const dia = lane.workflow_type === 'DIA';
     if (dia) {
       await page.set(qcId('qc_tabs_lfq'), 'Peptide QC');
-      for (const [t, a, c] of DIA_PEPTIDE.slice(0, 3)) { await page.set(qcId('peptide_qc-peptide_filter_tabs'), t); await sleep(700); await apply(a, c); }
+      for (const [t, a, c] of DIA_PEPTIDE.slice(0, lane.use_limpa ? 1 : 3)) { await page.set(qcId('peptide_qc-peptide_filter_tabs'), t); await sleep(700); await apply(a, c); }
     } else { await page.set(qcId('qc_tabs_tmt'), 'Protein QC'); await proteinSteps(PROTEIN_STEPS.slice(0, 3)); }
     const undo = await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('button')).find(e=>e.offsetParent&&/^\\s*Undo last step/.test(e.innerText));return b?b.id:null})()`);
     await watchNotes(); await repeated(I(undo), 'double'); await settle(300000, 5000);
