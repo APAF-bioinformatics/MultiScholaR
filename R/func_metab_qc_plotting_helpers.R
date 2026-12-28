@@ -9,7 +9,19 @@
 #' @noRd
 qcStepDisplayLabels <- function(steps) {
     known <- c("1_Raw_Data" = "Imported", "2_Intensity_Filtered" = "After intensity filter",
-        "3_Duplicates_Resolved" = "After duplicates", "4_QC_Complete" = "Final")
+        "3_Duplicates_Resolved" = "After duplicates", "4_QC_Complete" = "Final",
+        # proteomics: the names of the tabs that wrote the step
+        "2_qval_filtered" = "Q-Value Filter", "3_protein_peptide_filtered" = "Protein Evidence",
+        "4_precursor_rollup" = "Precursor Rollup", "4_log2_matrix" = "Log2 Matrix",
+        "5_intensity_filtered" = "Intensity Filter", "6_sample_filtered" = "Sample Quality",
+        "7_replicate_filtered" = "Replicate Filter", "7_annotation_cleanup" = "Peptide Accession Cleanup",
+        "8_imputed" = "Imputation", "9_protein_s4_created" = "IQ Protein Rollup",
+        "9_protein_dpc_quant" = "DPC Quantification", "10_protein_accession_cleaned" = "Accession Cleanup",
+        "10_protein_normalised" = "Between-Sample Normalisation",
+        "11_protein_intensity_filtered" = "Protein Intensity Filter",
+        "11_peptide_count_filtered" = "Peptide Count Filter", "11_RUV_filtered" = "After RUV",
+        "12_duplicates_removed" = "Duplicate Removal", "12_correlation_filtered" = "Correlation filter",
+        "13_protein_replicate_filtered" = "Protein Replicate Filter")
     out <- gsub("_", " ", sub("^[0-9]+_", "", steps))
     hit <- steps %in% names(known)
     out[hit] <- unname(known[steps[hit]])

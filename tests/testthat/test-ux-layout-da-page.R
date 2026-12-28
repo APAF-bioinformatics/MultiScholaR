@@ -23,6 +23,8 @@ test_that("each button of the action bar has exactly one sentence, and no old bu
         }
         expect_identical(lengths(regmatches(html, gregexpr("class=\"omic-bar\"", html, fixed = TRUE))), 1L, info = omic)
         expect_match(html, "<summary>Details</summary>", fixed = TRUE, info = omic)
+        # the element the server shows once there are results
+        expect_match(html, "id=\"da-da_result_tabs\"", fixed = TRUE, info = omic)
     }
 })
 
@@ -37,7 +39,8 @@ test_that("C3: an outdated step is the work to do, in the step list and in the n
     tabs <- omicPageTabs("proteomics")
     status <- stats::setNames(as.list(c(rep("complete", 6L), "pending")), vapply(tabs, `[[`, character(1), "status_key"))
     states <- omicStepStates(tabs, status, "enrichment_analysis", outdated = "enrichment_analysis")
-    expect_identical(states$word, c(rep("Done", 5L), "Out of date", "Not ready yet"))
+    # enrichment is optional: it holds nothing back
+    expect_identical(states$word, c(rep("Done", 5L), "Out of date", "Do this now"))
     expect_true("outdated" %in% omicRequiredFacts("proteomics", "differential_expression", list(state = "done")))
     expect_true("outdated" %in% names(omicSavedFacts(list(tab_status = status))))
 })

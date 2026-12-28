@@ -365,6 +365,7 @@ updateProteinFiltering <- function(data, step_name,
       vjust = -0.5,
       size = 4
     ) +
+    scale_x_discrete(labels = qcStepDisplayLabels) +
     labs(
       title = "Number of Proteins",
       x = "Filtering Step",
@@ -414,7 +415,8 @@ updateProteinFiltering <- function(data, step_name,
       axis.text.x = element_text(angle = 45, hjust = 1),
       panel.grid.major.x = element_blank()
     ) +
-    scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "steelblue"))
+    scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "steelblue"),
+      labels = qcStepDisplayLabels)
 
   message("   [updateProteinFiltering] P4 Generated.")
 
@@ -439,6 +441,7 @@ updateProteinFiltering <- function(data, step_name,
           vjust = -0.5,
           size = 4
         ) +
+        scale_x_discrete(labels = qcStepDisplayLabels) +
         labs(
           title = "Total Unique Peptides (from last peptide data)",
           x = "Filtering Step",
@@ -471,6 +474,7 @@ updateProteinFiltering <- function(data, step_name,
           alpha = 0.5,
           outlier.shape = NA
         ) +
+        scale_x_discrete(labels = qcStepDisplayLabels) +
         labs(
           title = "Peptides per Protein Distribution (from last peptide data)",
           x = "Filtering Step",
@@ -522,7 +526,8 @@ updateProteinFiltering <- function(data, step_name,
           axis.text.x = element_text(angle = 45, hjust = 1),
           panel.grid.major.x = element_blank()
         ) +
-        scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"))
+        scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"),
+          labels = qcStepDisplayLabels)
     }
   } else {
     # For peptide data, create normal plots
@@ -535,6 +540,7 @@ updateProteinFiltering <- function(data, step_name,
         vjust = -0.5,
         size = 4
       ) +
+      scale_x_discrete(labels = qcStepDisplayLabels) +
       labs(
         title = "Total Unique Peptides",
         x = "Filtering Step",
@@ -567,6 +573,7 @@ updateProteinFiltering <- function(data, step_name,
         alpha = 0.5,
         outlier.shape = NA
       ) +
+      scale_x_discrete(labels = qcStepDisplayLabels) +
       labs(
         title = "Peptides per Protein Distribution",
         x = "Filtering Step",
@@ -618,7 +625,8 @@ updateProteinFiltering <- function(data, step_name,
         axis.text.x = element_text(angle = 45, hjust = 1),
         panel.grid.major.x = element_blank()
       ) +
-      scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"))
+      scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"),
+          labels = qcStepDisplayLabels)
   }
 
   # Create plot list based on data type

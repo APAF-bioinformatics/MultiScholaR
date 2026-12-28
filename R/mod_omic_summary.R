@@ -452,6 +452,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         return(invisible(copied))
     }
     values$files_copied <- TRUE
+    noteOmicMade(workflowData, "copy")
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
     status <- paste(c(omicSummaryCopyStatusText(copied, projectDirs[[omicType]]$results_summary_dir),
@@ -589,6 +590,7 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         return(invisible(report))
     }
     values$report_generated <- TRUE
+    noteOmicMade(workflowData, "report")
     values$report_path <- report$path
     omicSummaryRecord(values, "report", workflowData)
     if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
