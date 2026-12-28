@@ -931,6 +931,10 @@ e2e_upload_lane_inputs <- function(driver, lane) {
     }
 
     if (identical(lane$import_tool, "custom")) {
+      # The upload is over before the file is read: a column set before the list holds it is silently dropped.
+      e2e_wait_for_js(driver, script = sprintf(
+        "(function(){var s=document.getElementById(%s); return !!(s && s.selectize && s.selectize.options['Feature.Name']);})()",
+        jsonlite::toJSON(metab_import("metabolite_id_col_custom"), auto_unbox = TRUE)), timeout = 120000L)
       e2e_set_input_and_idle(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
       e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), "")
       e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO)_")

@@ -36,3 +36,42 @@ test_that("lipidomics: the good file chosen again after an unreadable one is imp
     cat("\nUXR imported after the unreadable file\n")
   })
 })
+
+# The custom format: no ID column is chosen for the user. The button says so, and a choice from the list holds.
+test_that("metabolomics: a custom table imports once its ID column is chosen from the list", {
+  skip_if_no_e2e_browser()
+  seed <- e2e_lane_seed_path(read_e2e_manifest()[["metab_gc"]])
+  root <- withr::local_tempdir()
+  driver <- e2e_new_app_driver(case_id = "UXR-metab", launch_surface = "run_app", timeout = 90000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver))
+  e2e_with_failure_artifacts(driver, "UXR-metab", {
+    e2e_wait_for_selector(driver, "tile-metabolomics", timeout = 60000L)
+    e2e_select_omics(driver, "metabolomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, "uxm", root, timeout = 60000L)
+    input <- function(id) e2e_input_id("metabolomics", "import", id)
+    quoted <- function(id) jsonlite::toJSON(input(id), auto_unbox = TRUE)
+    off <- function() driver$get_js(sprintf("document.getElementById(%s).disabled", quoted("process_import")))
+    why <- function() driver$get_js(sprintf(
+      "(function(){var w=document.querySelector('[data-omic-why=\"' + %s + '\"]'); return w ? w.textContent : '';})()",
+      quoted("process_import")))
+    e2e_set_input_and_idle(driver, input("vendor_format"), "custom")
+    e2e_upload_file(driver, input("assay1_file_std"), seed)
+    e2e_wait_for_js(driver, script = sprintf(
+      "(function(){var s=document.getElementById(%s); return !!(s && s.selectize && s.selectize.options['Feature.Name']);})()",
+      quoted("metabolite_id_col_custom")), timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_true(off())
+    expect_match(e2e_read_until(why, "ID column", 60000L), "Type or choose the ID column first", fixed = TRUE)
+    # Chosen as soon as the list holds it.
+    driver$run_js(sprintf("document.getElementById(%s).selectize.setValue('Feature.Name');",
+      quoted("metabolite_id_col_custom")))
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_identical(driver$get_js(sprintf("document.getElementById(%s).value", quoted("metabolite_id_col_custom"))),
+      "Feature.Name")
+    expect_false(off())
+    e2e_click_process_import(driver, "metabolomics")
+    e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 300000L)
+  })
+})
