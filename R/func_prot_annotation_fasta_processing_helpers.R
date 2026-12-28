@@ -280,6 +280,8 @@ processProtImportFastaData <- function(
     , showNotification = shiny::showNotification
 ) {
   logInfo("Processing FASTA file...")
+  # The notice of an earlier file that could not be read says nothing about this one.
+  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("fasta_unread")
 
   uniprot_mapping <- if (!is.null(workflowData$uniprot_mapping)) {
     workflowData$uniprot_mapping
