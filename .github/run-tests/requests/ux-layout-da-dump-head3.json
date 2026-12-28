@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout: every DA characterisation difference accounted for; synthetic data",
+  "label": "ux-layout-da-dump-head3",
+  "package_commit": "965228353029a35851671e1f40ffa051c7a850ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/diag/da-dump.R",
+      "args": [],
+      "env": {},
+      "out": "diag-da",
+      "out_pattern": "\\.bin$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
