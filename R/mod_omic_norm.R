@@ -237,12 +237,13 @@ omicNormDetectAssays <- function(workflowData, normData, config) {
 #' session start from the default (a session's saved values follow, `registerOmicNormRuvDesign`).
 #' @noRd
 omicNormDesignChoices <- function(session, workflowData) {
-    # Read first, so that new data and a session load are seen even while there is no design.
     source <- list(workflowData$new_data_at, workflowData$native_session_restored)
+    # An import empties the design as it arrives: the source is kept only with a design, so that the design saved for
+    # new data is seen as such, whatever came between.
+    if (is.null(workflowData$design_matrix)) return(invisible(NULL))
     memory <- paste0(session$ns("design_choices"), "_source")
     same <- identical(shiny::isolate(session$userData[[memory]]), source)
     session$userData[[memory]] <- source
-    if (is.null(workflowData$design_matrix)) return(invisible(NULL))
     design_cols <- colnames(workflowData$design_matrix)
     offer <- function(id, label, vars) {
         if (!length(vars)) return(invisible(NULL))

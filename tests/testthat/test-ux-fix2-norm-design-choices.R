@@ -62,3 +62,44 @@ test_that("new data and a loaded session start from the default, without a notic
         })
     }
 })
+
+# The real order of an import: the design is emptied and the arrival told in one step; the new design comes later.
+test_that("the design saved after a new import starts from the default", {
+    for (imports in 1:2) {
+        ndcRun(function(session, bus, sent, said) {
+            ndcPick(session, bus, ndcDesign(batch = c(1, 2)), "batch")
+            for (i in seq_len(imports)) {
+                bus$design_matrix <- NULL
+                bus$new_data_at <- Sys.time() + i
+                session$flushReact()
+            }
+            bus$design_matrix <- ndcDesign(batch = c(1, 2))
+            session$flushReact()
+            for (id in ndcIds) expect_identical(sent[[id]], "group", info = paste(imports, id))
+            expect_identical(said$text, character())
+        })
+    }
+})
+
+test_that("the design saved after a new import that has no such column says nothing about the earlier choice", {
+    ndcRun(function(session, bus, sent, said) {
+        ndcPick(session, bus, ndcDesign(batch = c(1, 2)), "batch")
+        bus$design_matrix <- NULL
+        bus$new_data_at <- Sys.time()
+        session$flushReact()
+        bus$design_matrix <- ndcDesign()
+        session$flushReact()
+        for (id in ndcIds) expect_identical(sent[[id]], "group", info = id)
+        expect_identical(said$text, character())
+    })
+})
+
+test_that("an import that was refused or failed leaves the choice", {
+    ndcRun(function(session, bus, sent, said) {
+        ndcPick(session, bus, ndcDesign(batch = c(1, 2)), "batch")
+        # nothing is told: a later save of the design is an ordinary change
+        bus$design_matrix <- ndcDesign(batch = c(2, 1))
+        session$flushReact()
+        for (id in ndcIds) expect_identical(sent[[id]], "batch", info = id)
+    })
+})
