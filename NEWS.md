@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Integration, Record: after the results are saved again, or the factors are enriched again, the earlier report and methods text are no longer offered; save the record again.
 * Proteomics enrichment: it runs on the comparisons the differential analysis tested, and names each comparison saved on Design that it leaves out, with the reason. Before, one comparison that the model could not test, or one saved after the analysis, stopped the run for all of them, and after other comparisons were saved the page and the downloads could say that a comparison with terms had none.
 * Enrichment and co-regulation: the interactive figures have a name for screen readers, which says that the values are in the table below.
 * Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
