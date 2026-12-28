@@ -43,16 +43,15 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
     dir.create(input_dir)
     writeLines("{\"earlier\": true}", file.path(input_dir, INTEGRATION_INPUT_MANIFEST))
     writeLines("the study parameters of the finished project", file.path(dirs$source_dir, "study_parameters.txt"))
-    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "cg1", if (omic == "proteomics") "DIA" else omic),
-        WorkflowState$new(audit_enabled = FALSE))
-    withr::defer(closeDIAStateAdapter(manager))
-    bus <- shiny::reactiveValues(state_manager = manager, tab_status = list(session_summary = "pending"))
+    bus <- shiny::reactiveValues(tab_status = list(session_summary = "pending"))
     seen <- cg1Said()
     testthat::local_mocked_bindings(omicSummaryNotify = function(message, type = "message", duration = NULL)
         seen$text <- c(seen$text, paste0("[", type, "] ", message)))
     result <- try(utils::capture.output(suppressMessages(suppressWarnings(shiny::testServer(mod_omic_summary_server,
         args = list(project_dirs = stats::setNames(list(dirs), omic), omic_type = omic, experiment_label = "cg1",
             workflow_data = bus, config = omicGuiConfig(omic)$summary), {
+            # The state owner of the app itself at the start of a session, before any import.
+            workflow_data$state_manager <- createWorkflowSessionOwner(workflow_data, dirs, session, omic_type = omic)
             session$setInputs(experiment_label = "cg1", description = "")
             session$setInputs(save_workflow_args = 1L)
         })))), silent = TRUE)
@@ -63,6 +62,14 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
     expect_true(dir.exists(input_dir))
 })
 
+cg1Paths <- function() {
+    root <- tempfile("cg1-paths-")
+    names <- c("source_dir", "results_dir", "peptide_qc_dir", "protein_qc_dir", "time_dir", "qc_dir", "publication_graphs_dir")
+    paths <- stats::setNames(as.list(file.path(root, names)), names)
+    for (path in paths) dir.create(path, recursive = TRUE)
+    paths
+}
+
 cg1Press <- function(server, workflow, inputs, press) {
     seen <- cg1Said()
     testthat::local_mocked_bindings(showModal = function(ui, ...) seen$text <- c(seen$text, paste("ASKED:", cg1Text(ui))),
@@ -72,7 +79,7 @@ cg1Press <- function(server, workflow, inputs, press) {
         }, .package = "shiny")
     bus <- do.call(shiny::reactiveValues, c(as.list(workflow), list(tab_status = list(quality_control = "pending"))))
     args <- list(workflow_data = bus, omic_type = "proteomics", experiment_label = "cg1")
-    if ("experiment_paths" %in% names(formals(server))) args["experiment_paths"] <- list(NULL)
+    if ("experiment_paths" %in% names(formals(server))) args$experiment_paths <- cg1Paths()
     before <- g132bHistory(workflow)
     result <- try(utils::capture.output(suppressMessages(suppressWarnings(shiny::testServer(server, args = args, {
         do.call(session$setInputs, inputs)
@@ -86,6 +93,11 @@ cg1Steps <- list(
     DIA = list(
         `Intensity Filter` = list("mod_prot_qc_peptide_intensity_server", list(use_strict_mode = FALSE, min_reps_per_group = 1,
             min_groups = 1, intensity_cutoff_percentile = 1), "apply_intensity_filter"),
+        `Sample Quality` = list("mod_prot_qc_peptide_sample_server", list(min_peptides_per_sample = 1), "apply_sample_filter"),
+        `Replicate Filter` = list("mod_prot_qc_peptide_replicate_server", list(replicate_group_column = "group"),
+            "apply_replicate_filter"),
+        Imputation = list("mod_prot_qc_peptide_impute_server", list(proportion_missing_values = 0.5, skip_imputation = TRUE),
+            "apply_imputation"),
         `IQ Protein Rollup` = list("mod_prot_qc_protein_rollup_server", list(), "apply_iq_rollup")),
     DIA_LIMPA = list(
         `Log2 Matrix` = list("mod_prot_qc_peptide_log2_server", list(), "apply_log2_matrix"),
