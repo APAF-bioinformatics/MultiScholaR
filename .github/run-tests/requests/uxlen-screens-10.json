@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-screens-10",
+  "package_commit": "dcd2ee2da4a5c2a9358fbb039211526cc0bc6152",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-enrich-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
