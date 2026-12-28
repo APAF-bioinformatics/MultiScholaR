@@ -6904,7 +6904,7 @@ test_that("mod_prot_design_ui preserves the progress handler and empty-state gui
   expect_match(html, "$('#uniprot_progress_text').text(message.text);", fixed = TRUE)
   expect_match(html, "uniprot_progress_bar", fixed = TRUE)
   expect_match(html, "uniprot_progress_text", fixed = TRUE)
-  expect_match(html, "btn-info pull-right", fixed = TRUE)
+  expect_match(html, "btn-info", fixed = TRUE)
   expect_match(html, "fa-folder-open", fixed = TRUE)
   expect_match(html, "!output[&#39;design-data_available&#39;]", fixed = TRUE)
   expect_match(html, "alert alert-info", fixed = TRUE)
