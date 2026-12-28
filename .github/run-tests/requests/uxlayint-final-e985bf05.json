@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX layout, Integration pages lane: affected tests and screenshots",
+  "label": "Integration layout: final head, affected files and check, base ux-layout-1228 e4bdfdd6",
+  "package_commit": "e985bf05418353cdba6cc363980f5e78a57c6921",
+  "base_commit": "e4bdfdd682e67c675fd4f6b12b1d787b415b3f27",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-integration.R",
+    "test-ux-fix2-shell-colours.R",
+    "test-page-frame.R",
+    "test-integration-gui.R",
+    "test-integration-results.R",
+    "test-integration-record-page.R",
+    "test-ux-fix2-integration-buttons.R",
+    "test-ux-fix2-integration-cancel.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-ux-layout-earlier-report.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
