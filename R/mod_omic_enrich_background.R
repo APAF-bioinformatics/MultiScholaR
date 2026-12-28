@@ -116,6 +116,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   state$serial <- state$serial + 1L
   serial <- state$serial
   state$active <- TRUE
+  state$cancelled <- FALSE
   omicEnrichBackgroundChanged(state)
   state$task <- NULL
   run <- new.env(parent = emptyenv())
@@ -161,10 +162,11 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", conditionMessage(e)))
     omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s",
       conditionMessage(e)), type = "error", duration = NULL, session = session))
-    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
+    unfinished(omicEnrichUnfinishedText(e)) # G3-41
     conclude(FALSE)
   }
   cancelled <- function() {
+    state$cancelled <- TRUE
     teardown()
     omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = NULL,
       id = "enrichment_cancelled", session = session))

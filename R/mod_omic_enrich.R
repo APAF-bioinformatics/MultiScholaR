@@ -46,7 +46,7 @@ mod_omic_enrich_ui <- function(id, config) {
       class = "btn-success")))
 
   shiny::tagList(
-    omicEnrichOptionalLine(), bar,
+    omicEnrichCss(), omicEnrichOptionalLine(), bar,
     shiny::fluidRow(
       omicEnrichSettingsColumn(ns, config),
       shiny::column(8, omicEnrichCardColumn(ns, config))
@@ -132,8 +132,9 @@ omicEnrichSettingsColumn <- function(ns, config) {
         step = cutoffs$q$step
       ),
       # KIT-325 (VAL-714): the lists follow the column that decided significance. DRAFT WORDING FOR THE OWNER.
-      shiny::helpText(paste("Features with a differential-abundance value below this value (on the column that decided significance)",
+      shiny::helpText(paste("Proteins with a differential-abundance value below this value (on the column that decided significance)",
         "form the up and down lists; a term is called significant when its adjusted value (below) is below it.")),
+      shiny::uiOutput(ns("da_threshold_note")),
 
       shiny::hr(),
       shiny::h5("3 Method"),
@@ -155,6 +156,9 @@ omicEnrichSettingsColumn <- function(ns, config) {
       # two choices, the file label, both column labels and the help text.
       if (isTRUE(config$annotation_table$supported)) shiny::tags$details(
         shiny::tags$summary("Optional: use my own annotation file"),
+        shiny::uiOutput(ns("annotation_note")),
+        shiny::helpText(paste("One row per protein: a column with the protein accession and a column with its GO terms,",
+          "for example P04637 and GO:0006915; GO:0007049.")),
         shiny::radioButtons(ns("annotation_source"), "Gene Ontology annotation:",
           choices = c(`UniProt (default)` = "uniprot", `My own file` = "file"),
           selected = config$annotation_table$default),
@@ -196,31 +200,30 @@ omicEnrichSettingsColumn <- function(ns, config) {
   )
 }
 
-#' The result card: what was done or why nothing was, then the comparison to show and the results; the status text and
-#' the comparisons under "Details".
+#' The result card: what was done or why nothing was, then the comparison to show and the results; the status text
+#' under "Details".
 #' @noRd
 omicEnrichCardColumn <- function(ns, config) {
   shiny::div(class = "omic-enrich-results",
     shiny::uiOutput(ns("enrich_card")),
-    # Contrast selector
-    shiny::selectInput(
-      ns("selected_contrast"),
-      "Comparison to display:",
-      choices = NULL,
-      width = "100%"
+    # Shown once a run has results (the card says before that what will appear).
+    shiny::div(id = ns("results_box"),
+      # Contrast selector
+      shiny::selectInput(
+        ns("selected_contrast"),
+        "Comparison to display:",
+        choices = NULL,
+        width = "100%"
+      ),
+      shiny::helpText("Every comparison is analysed when you press Run. This choice only sets which one is shown."),
+      do.call(shiny::tabsetPanel, c(list(id = ns("enrichment_method_tabs")),
+        lapply(config$services, omicEnrichServiceTab, ns = ns)))
     ),
-    shiny::helpText("Every comparison is analysed when you press Run. This choice only sets which one is shown."),
-    do.call(shiny::tabsetPanel, c(list(id = ns("enrichment_method_tabs")),
-      lapply(config$services, omicEnrichServiceTab, ns = ns))),
     shiny::tags$details(
       shiny::tags$summary("Details"),
       # Status display
       shiny::h5("Analysis Status"),
-      shiny::verbatimTextOutput(ns("enrichment_status")),
-      # Available contrasts display
-      shiny::h5("Available Contrasts"),
-      shiny::verbatimTextOutput(ns("contrasts_display")),
-      shiny::helpText("Contrasts from differential abundance analysis")
+      shiny::verbatimTextOutput(ns("enrichment_status"))
     )
   )
 }
@@ -264,15 +267,15 @@ omicEnrichServiceTab <- function(service, ns) {
   switch(service,
     gprofiler2 =
         shiny::tabPanel(
-          "gprofiler2 Analysis",
+          "g:Profiler Analysis",
           value = "gprofiler2",
           icon = shiny::icon("globe"),
           shiny::br(),
           
           shiny::div(
             style = "background-color: #e8f4fd; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("gprofiler2 Enrichment", style = "color: #2c5282 !important; margin-top: 0;"),
-            shiny::p("Comprehensive functional enrichment using gprofiler2 for well-supported model organisms. 
+            shiny::h5("g:Profiler Enrichment", style = "color: #2c5282 !important; margin-top: 0;"),
+            shiny::p("Comprehensive functional enrichment using g:Profiler for well-supported model organisms. 
                      Includes GO terms, KEGG pathways, Reactome pathways, and more.", 
                      style = "margin-bottom: 0; color: #2c5282 !important;")
           ),
@@ -309,9 +312,15 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
+                shiny::div(role = "figure", `aria-labelledby` = ns("gprofiler_plot_about"),
+                  shiny::span(class = "sr-only", shiny::textOutput(ns("gprofiler_plot_about"), inline = TRUE)),
                 shinyjqui::jqui_resizable(
                   plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%")
+                )
                 ),
+                shiny::helpText(paste("Each dot is a term; larger dots are larger terms. BP: biological process, MF: molecular",
+                  "function, CC: cellular component, REAC: Reactome. Terms above the dashed line pass your cutoff. Hover over",
+                  "a dot for its name.")),
                 shiny::br()
               )
             ),
@@ -325,23 +334,23 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # gprofiler2 summary stats
             shiny::wellPanel(
-              shiny::h5("gprofiler2 Enrichment Summary"),
+              shiny::h5("g:Profiler Enrichment Summary"),
               shiny::verbatimTextOutput(ns("gprofiler_summary_stats"))
             )
           )
         ),
     clusterprofiler =
         shiny::tabPanel(
-          "clusterProfileR Analysis",
+          "clusterProfiler Analysis",
           value = "clusterprofiler",
           icon = shiny::icon("project-diagram"),
           shiny::br(),
           
           shiny::div(
             style = "background-color: #f0fff4; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("clusterProfileR Enrichment", style = "color: #22543d !important; margin-top: 0;"),
-            shiny::p("Custom enrichment analysis using UniProt GO annotations via clusterProfileR. 
-                     Ideal for organisms not supported by gprofiler2.", 
+            shiny::h5("clusterProfiler Enrichment", style = "color: #22543d !important; margin-top: 0;"),
+            shiny::p("Custom enrichment analysis using UniProt GO annotations via clusterProfiler. 
+                     Ideal for organisms not supported by g:Profiler.", 
                      style = "margin-bottom: 0; color: #22543d !important;")
           ),
           
@@ -377,9 +386,15 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
+                shiny::div(role = "figure", `aria-labelledby` = ns("clusterprofiler_plot_about"),
+                  shiny::span(class = "sr-only", shiny::textOutput(ns("clusterprofiler_plot_about"), inline = TRUE)),
                 shinyjqui::jqui_resizable(
                   plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%")
+                )
                 ),
+                shiny::helpText(paste("Each dot is a Gene Ontology term; larger dots hold more of your listed proteins; the colour",
+                  "shows the same value as the height. Terms above the dashed line pass your cutoff. Hover over a dot for its",
+                  "name.")),
                 shiny::br()
               )
             ),
@@ -397,7 +412,7 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # clusterProfileR summary stats
             shiny::wellPanel(
-              shiny::h5("clusterProfileR Enrichment Summary"),
+              shiny::h5("clusterProfiler Enrichment Summary"),
               shiny::verbatimTextOutput(ns("clusterprofiler_summary_stats"))
             )
           )
@@ -587,7 +602,9 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   registerOmicEnrichPage(session, output, input, tab, workflowData, config, method, ran, stale, run_method,
     unfinished, background, selectedTab,
     function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
-    function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
+    function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()),
+    fastaGeneNames = function() omicEnrichRecordedFastaGeneNames(workflowData, config),
+    folder = experimentPaths$pathway_dir)
   shiny::observeEvent(input$run_enrichment_analysis,
     runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
       background = background, unfinished = unfinished))
@@ -874,7 +891,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", e$message))
     omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message),
       type = "error", duration = NULL))
-    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
+    unfinished(omicEnrichUnfinishedText(e)) # G3-41
     FALSE
   })
   # The tab holds the source reference after the run, success or failure (the start commit's `on.exit`).
@@ -969,7 +986,7 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
                                             stale = function() FALSE, runMethod = function(used) NULL,
                                             unfinished = function() NULL, fastaGeneNames = function() NULL,
                                             earlierRun = function() NULL, noDa = function() NULL) {
-  output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
+  output$analysis_method_display <- shiny::renderText(omicEnrichPlainWords(formatProtEnrichAnalysisMethodText(method())))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
     used <- ran() # KIT-115 (A107-09)
@@ -1000,7 +1017,7 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")
     }
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
-    if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
+    omicEnrichPlainWords(if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text)
   })
   invisible(output)
 }
