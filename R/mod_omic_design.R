@@ -622,10 +622,12 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
     # the bar has a place for a reason beside each button; one with none still needs a value, or it shows a busy circle
     output$show_import_modal_why <- shiny::renderText("")
     output$multi_assay_note <- shiny::renderUI({
-        files <- names(workflow_data$data_tbl)
-        if (length(files) > 1L && !is.data.frame(workflow_data$data_tbl)) shiny::div(class = "alert alert-info",
+        if (!isTRUE(config$design$multi_assay_banner) || is.null(workflow_data$data_tbl)) return(NULL)
+        # the bus holds the tables by reference (KIT-075): the assay names are the tables'
+        tables <- getWorkflowOmicsBusTables(workflow_data, "data_tbl")
+        if (!is.data.frame(tables) && length(tables) > 1L) shiny::div(class = "alert alert-info",
             sprintf("This design is used for all your files: %s. Groups and comparisons are shared.",
-                paste(files, collapse = " and ")))
+                paste(names(tables), collapse = " and ")))
     })
     invisible(page)
 }

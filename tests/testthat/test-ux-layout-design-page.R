@@ -191,3 +191,33 @@ test_that("a press that lacks something is answered beside the button, and the b
     html <- as.character(htmltools::renderTags(mod_prot_design_builder_ui("d"))$html)
     expect_false(grepl("data-omic-why=\"d-assign_metadata\"", html, fixed = TRUE))
 })
+
+# The frame's page over a bus of its own, as the app registers it.
+design_page_frame <- function(workflow, omic, run, facts = design_page_facts(omic = omic)) {
+    shiny::testServer(function(input, output, session) {
+        user <- session$userData
+        user[[paste0("omics_design_progress_", omic)]] <- function() facts
+        registerOmicsDesignFrame(session, output, workflow, list(), omicGuiConfig(omic))
+    }, {
+        session$flushReact()
+        run(session, output)
+    })
+}
+
+test_that("the note on several files names the assays the app holds by reference, and is absent with one", {
+    note <- function(tables) {
+        root <- withr::local_tempdir()
+        workflow <- omicsTestOwner(experiment_paths = list(source_dir = root))
+        session <- shiny::MockShinySession$new()
+        shiny::withReactiveDomain(session, setWorkflowOmicsBusTables(workflow, "data_tbl", tables))
+        expect_true(isSavedWorkflowReference(workflow$data_tbl))
+        seen <- new.env(parent = emptyenv())
+        design_page_frame(workflow, "lipidomics", function(session, output) {
+            seen$note <- paste(as.character(output$multi_assay_note$html), collapse = "")
+        })
+        seen$note
+    }
+    assay <- data.frame(lipid_id = c("L1", "L2"), S1 = c(1, 2))
+    expect_match(note(list(pos = assay, neg = assay)), "all your files: pos and neg.", fixed = TRUE)
+    expect_identical(note(list(pos = assay)), "")
+})
