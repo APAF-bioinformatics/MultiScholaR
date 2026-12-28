@@ -55,7 +55,10 @@ laterRdsRun <- function(omic, ruv, env = parent.frame(), strip = identity) {
         normalization_complete = TRUE, correlation_filtering_complete = TRUE), file.path(session_dir, load$file))
     bus <- list2env(list(config_list = config, contrasts_tbl = NULL, state_manager = NULL,
         tab_status = list(quality_control = "pending", normalization = "pending")), parent = emptyenv())
-    loaded <- laterRdsQuiet(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(binding, bus,
+    # The window the file is loaded into: its state owner, holding nothing yet.
+    window <- omicsOwnerSession()
+    bus$state_manager <- createDIASessionOwner(bus, list(source_dir = session_dir), window, omic_type = omic)
+    loaded <- laterRdsQuiet(shiny::withReactiveDomain(window, loadWorkflowOmicsDaSession(binding, bus,
         new.env(parent = emptyenv()), list(source_dir = session_dir, da_output_dir = file.path(root, "da-loaded"),
             publication_graphs_dir = file.path(root, "pub-loaded")), load, replace = TRUE)))
     stopifnot(identical(loaded$status, "success"))
