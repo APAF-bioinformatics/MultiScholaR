@@ -1,0 +1,36 @@
+{
+  "requested_by": "ux layout: a 6fec0c6c project opened on the layout branch gets the current report template; synthetic data",
+  "label": "ux-layout-oldproject-lipid",
+  "package_commit": "a39013cd1577942278de484c601791ece1559146",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "lipid_canonical",
+        "session-panel-wide-dups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/ux-layout-oldproject-lipid"
+      },
+      "out": "ux-out/ux-layout-oldproject-lipid",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
