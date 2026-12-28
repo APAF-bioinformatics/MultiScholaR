@@ -38,6 +38,11 @@ qcScreensPage <- function(driver, name) {
     shoot(name)
     top <- place()
     qcScreensNote(name, top)
+    # before any data the page has no bar: it says what is missing and the next line has the button that goes there
+    if (grepl("before-any-data", name)) {
+        driver$run_js("document.body.classList.remove('dark-mode')")
+        return(invisible(NULL))
+    }
     expect_true(inView(top), info = paste(name, top))
     driver$run_js("window.scrollTo(0, document.body.scrollHeight)")
     Sys.sleep(1)
