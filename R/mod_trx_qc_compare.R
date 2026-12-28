@@ -112,7 +112,7 @@ mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_l
             history()
             manager <- workflow_data$state_manager
             if (is.null(manager) || !length(trxQcCompareSteps(manager))) {
-                "There is no step to compare yet. Apply the Expression Filter first."
+                "Nothing to compare yet. Apply the Expression Filter first."
             }
         }, "Show Figures", output)
         shiny::observe(shinyjs::toggle(id = "figure_box", condition = !is.null(shown())))

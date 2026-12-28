@@ -856,6 +856,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
     working <- config$qc$notification_ids[["itsd"]]
     metrics <- shiny::reactiveVal(NULL)
     long <- shiny::reactiveVal(NULL)
+    none_found <- shiny::reactiveVal(FALSE)
     dropOmicQcOnRestart(workflow_data, output, "itsd", list(metrics, long), "is_results") # G1-07
     title <- omicQcTabTitle(config, "omic_qc_itsd")
     registerOmicAction(session, "analyze_is", function()
@@ -864,7 +865,8 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
         "An optional check. It changes no data.", !is.null(workflow_data$state_manager)))
     output$card <- shiny::renderUI({
         found <- metrics()
-        if (is.null(found)) return(omicQcCardHead(title, "Press Analyse Internal Standards to look at them."))
+        if (is.null(found)) return(if (none_found()) omicQcCardHead("No internal standards found", "What was searched is said below.") else
+            omicQcCardHead(title, "Press Analyse Internal Standards to look at them."))
         omicQcCardHead(sprintf("%d internal standards found", nrow(found)))
     })
 
@@ -877,6 +879,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
         tryCatch({
             # KIT-082: only the rows the kernel can use are read; the tab keeps the metrics and the long table.
             found <- analyzeWorkflowOmicsItsd(binding, workflow_data$state_manager, input$is_pattern, config$qc$itsd)
+            none_found(FALSE)
             metrics(found$metrics)
             # With no intensities to read the figure is cleared (metab's handling; lipid's kept the previous one).
             long(found$long_data)
@@ -886,6 +889,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
             shiny::showNotification(sprintf("Found %d internal standards", found$total), type = "message")
         }, omics_itsd_none_found = function(e) {
             # G3-29: none found is not an error; the text stays, and no earlier search is left on the page.
+            none_found(TRUE)
             metrics(NULL)
             long(NULL)
             text <- conditionMessage(e)
