@@ -250,6 +250,11 @@ protIntegrationInputLineage <- function(manager, until) {
     # A Reset (lipidomics, metabolomics, transcriptomics) is not a step: the walk goes on from the table it brought back.
     if (isTRUE(grepl("_reset$", next_state))) next_state <- workflowResetSource(manager, next_state) %||% next_state
     omics <- toupper(vapply(omicsDeclarationBindings(), function(binding) binding$omic_type, character(1)))
+    # The head can be the Reset itself (after "Undo last step"): the steps it undid did not make its table.
+    if (grepl("_reset$", state) && isTRUE(manager$.context$snapshot$workflow_type %in% omics)) {
+      state <- workflowResetSource(manager, state)
+      next
+    }
     if (identical(record$previous_state, state) && isTRUE(manager$.context$snapshot$workflow_type %in% omics)) {
       state <- workflowParentState(manager, state, record)
       next

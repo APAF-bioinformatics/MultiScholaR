@@ -26,6 +26,7 @@
       "choose-path.js",
       "temp-folder.js",
       "messages.js",
+      "results-folder.js",
       "preload.js",
       "package.json"
     ],

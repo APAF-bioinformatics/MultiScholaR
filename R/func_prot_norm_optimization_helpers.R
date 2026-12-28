@@ -526,6 +526,69 @@ averageReplicatesPerUnit <- function(data, design, block) {
     unit_of_sample = unit_of_sample, n_units = length(unique(unit_of_sample)), n_measurements = length(unit_of_sample))
 }
 
+#' Which features enter the estimate of the correlation between technical replicates (VAL-1262): a feature that does not
+#' vary at all around the fitted model (residual SD at most 10000 rounding errors of its own largest value) is left out,
+#' because its correlation is rounding noise, which changes with the order of the samples. It stays in the fit, the
+#' moderation and the results. A feature whose residual SD cannot be computed is kept, as before.
+#' @param data Feature-by-sample matrix. @param design The model matrix of its columns.
+#' @return One logical per row.
+#' @noRd
+replicateCorrelationRows <- function(data, design) {
+  data <- as.matrix(data)
+  sigma <- suppressWarnings(limma::lmFit(data, design))$sigma
+  size <- abs(data)
+  size[!is.finite(size)] <- NA
+  largest <- suppressWarnings(apply(size, 1L, max, na.rm = TRUE))
+  !(is.finite(sigma) & sigma <= 1e4 * .Machine$double.eps * largest)
+}
+
+#' `limma::duplicateCorrelation` on the features that vary (VAL-1262). Where the features left give no estimate (none, or
+#' too few), the estimate is made from all of them, as before, so this stops no analysis that ran before. Under the rule of
+#' a record made earlier, all features are used.
+#' @return `duplicateCorrelationFn`'s result, with `n_invariant_left_out` when features were left out.
+#' @noRd
+estimateReplicateCorrelation <- function(data, design, block, duplicateCorrelationFn = limma::duplicateCorrelation) {
+  keep <- if (workflowReplicateEstimateCurrent()) replicateCorrelationRows(data, design) else rep(TRUE, nrow(data))
+  if (!all(keep) && any(keep)) {
+    estimate <- duplicateCorrelationFn(data[keep, , drop = FALSE], design = design, block = block)
+    if (length(estimate$consensus.correlation) == 1L && is.finite(estimate$consensus.correlation)) {
+      estimate$n_invariant_left_out <- sum(!keep)
+      return(estimate)
+    }
+  }
+  duplicateCorrelationFn(data, design = design, block = block)
+}
+
+#' The count of features left out as a field of the replicate record: an empty list when none was.
+#' @noRd
+replicateEstimateRecord <- function(estimate) {
+  if (is.null(estimate$n_invariant_left_out)) list() else list(n_invariant_left_out = estimate$n_invariant_left_out)
+}
+
+#' The numbers of features left out, from a DA model record's `replicate_averaging` (one record, or one per assay).
+#' @return Named integers, only the fits that left features out.
+#' @noRd
+daReplicateLeftOutCounts <- function(records) {
+  if (!is.list(records) || !length(records)) return(integer())
+  if (!is.null(records[["replicates_averaged", exact = TRUE]])) records <- list(all = records)
+  counts <- vapply(records, function(record) sum(as.integer(unlist(as.list(record)[["n_invariant_left_out", exact = TRUE]]))),
+    integer(1L))
+  counts[counts > 0L]
+}
+
+#' The sentence the report and study_parameters.txt state when features were left out of the replicate correlation
+#' (VAL-1262). DRAFT: the owner sets the final wording.
+#' @return One string; empty when no feature was left out.
+#' @noRd
+daReplicateLeftOutText <- function(records) {
+  counts <- daReplicateLeftOutCounts(records)
+  if (!length(counts)) return("")
+  paste(sprintf(paste("%s%d feature%s did not vary at all around the fitted model and %s not used to estimate the correlation",
+    "between technical replicates; %s in the analysis and the results."),
+    ifelse(names(counts) == "all", "", paste0(names(counts), ": ")), counts, ifelse(counts == 1L, "", "s"),
+    ifelse(counts == 1L, "was", "were"), ifelse(counts == 1L, "it stays", "they stay")), collapse = " ")
+}
+
 #' The decision record without the unit map and the feature ids (what the DA model record and the result carry); the
 #' features the unit-level gate left out are counted (`n_unit_not_tested_w`, `n_unit_not_tested_batch`).
 #' @noRd
