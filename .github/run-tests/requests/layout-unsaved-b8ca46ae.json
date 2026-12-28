@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux layout, refused run and empty label; synthetic data",
+ "label": "layout-unsaved-b8ca46ae",
+ "package_commit": "b8ca46aeffe25a67c9e5cb13053a5062d2affeb2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-unsaved-load.R",
+  "test-ux-layout-unsaved-reset.R",
+  "test-e2e-ux-fix2-loaded-threshold.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
