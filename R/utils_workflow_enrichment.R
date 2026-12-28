@@ -1054,7 +1054,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     selected <- parameters$selected_contrast
     progress(0.2, "Transforming DE data...")
     progress(0.3, "Creating DE results S4 object...")
-    contrasts_tbl <- resolveProtEnrichContrastsTable(workflow) %||% manifest$contrasts
+    contrasts_tbl <- manifest$contrasts %||% resolveProtEnrichContrastsTable(workflow)
     selection <- resolveProtEnrichSelectedDaResults(selected, manifest$results, contrasts_tbl)
     if (is.null(selection$selectedDaResults)) {
         rlang::abort(sprintf("Could not find DE results for contrast '%s'. Available contrasts: %s", selected,

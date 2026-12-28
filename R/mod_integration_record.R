@@ -67,7 +67,12 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             saved$unsaved <- FALSE
             workflow_data$integration_record <- NULL
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
-        shiny::observeEvent(workflow_data$integration_results, saved$unsaved <- FALSE, ignoreInit = TRUE)
+        # Results saved again: the earlier record, report and text no longer describe them.
+        shiny::observeEvent(workflow_data$integration_results, {
+            saved$bundle <- NULL
+            saved$unsaved <- FALSE
+            workflow_data$integration_record <- NULL
+        }, ignoreInit = TRUE)
 
         shiny::observeEvent(input$save, {
             if (workflowPressRefused(session)) return(invisible(NULL))

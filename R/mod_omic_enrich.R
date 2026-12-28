@@ -307,9 +307,8 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
-                    plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%"))
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by g:Profiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(plotly::plotlyOutput(ns("gprofiler_plot"), height = "500px", width = "100%"))
                 ),
                 shiny::br()
               )
@@ -376,9 +375,8 @@ omicEnrichServiceTab <- function(service, ns) {
             shiny::fluidRow(
               shiny::column(12,
                 shiny::h5("Enrichment Plot"),
-                shinyjqui::jqui_resizable(
-                  shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
-                    plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%"))
+                shiny::div(role = "group", `aria-label` = "Figure: enriched terms found by clusterProfiler. The values are in the table below the figure.",
+                  shinyjqui::jqui_resizable(plotly::plotlyOutput(ns("clusterprofiler_plot"), height = "500px", width = "100%"))
                 ),
                 shiny::br()
               )
@@ -653,7 +651,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     content = function(file) {
       refuse_download()
       writeOmicEnrichAllComparisons(file, as.character(tab$da_results_data$contrasts$friendly_names),
-        tab$all_enrichment_results, resolveProtEnrichContrastsTable(workflowData), write_archive)
+        tab$all_enrichment_results, tab$da_results_data$contrasts, write_archive)
     })
 
   tab
@@ -755,7 +753,7 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     shiny::req(tab$all_enrichment_results)
     cat(sprintf("*** CONTRAST CHANGED: User selected '%s' ***\n", input$selected_contrast))
     shown <- resolveProtEnrichSelectedContrastResults(input$selected_contrast, tab$all_enrichment_results,
-      resolveProtEnrichContrastsTable(workflowData))
+      shiny::isolate(tab$da_results_data)$contrasts %||% resolveProtEnrichContrastsTable(workflowData))
     showOmicEnrichContrast(tab, shown)
   })
 }

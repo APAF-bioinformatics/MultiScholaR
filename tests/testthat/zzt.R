@@ -76,7 +76,7 @@ ztLater <- function(lane, tag, kinds = c("saved", "none")) { three <- list(c("WT
     show <- function(f, what) if (length(f)) for (n in names(f)[grepl("summary.txt$", names(f))]) { z <- readLines(f[[n]], warn = FALSE); i <- grep("Results Summary", z); say("      ", what, ", ", n, ": ", paste(z[grepl("^Contrast", z)], collapse = " "), "; ", paste(z[i + 1:6][nzchar(z[i + 1:6])], collapse = " / "), "; files: ", paste(basename(names(f)[dirname(names(f)) == dirname(n)]), collapse = ", ")) }
     show(unpack(fetch(d, "download_enrichment_results")), "Download"); if (gj(d, sprintf("String(!!document.getElementById(%s))", q(en("download_all_comparisons")))) == "true") show(unpack(fetch(d, "download_all_comparisons")), "Download all") }
   d <- start("ZALABbefore"); fam$analyse(d, fam$seed, p); say("\nZV ", kind, ": DA page {", substr(compared(d), 1, 250), "}; file {", paste(file(), collapse = " / "), "}")
-  ztPart("1", { runs(d, "999999", "1. enrichment"); words(d, "1. after the run") })
+  ztPart("1", { runs(d, "999999", "1. enrichment"); words(d, "1. after the run"); resize(d, "clusterprofiler", "clusterProfiler") })
   ztPart("2", { lists(d, list(c("KO", "WT")), "2. the other direction saved, no new analysis"); words(d, "2. before a new analysis"); runs(d, "999999", "2. Run pressed"); go(d, "summary"); act(d, "save"); act(d, "copy") })
   ztPart("3", { lists(d, three, "3. the first comparisons saved back"); words(d, "3. before a new analysis") })
   ztPart("4", { lists(d, three[1:2], "4. one of the three removed"); words(d, "4. before a new analysis"); pick(d, "KO_vs_HT"); say("   the removed comparison on the page: {", substr(sub("^.*?(\\[OK\\]|\\[WARNING\\])", "\\1", txt(d, en("enrichment_status")), perl = TRUE), 1, 700), "}") })
