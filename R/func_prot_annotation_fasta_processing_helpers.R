@@ -260,6 +260,11 @@ processFastaFile <- function(fasta_file_path, uniprot_search_results = NULL, uni
   }
 }
 
+# DRAFT wording for the owner.
+PROT_IMPORT_FASTA_UNREAD_TEXT <- paste("The FASTA file could not be read, so the import went on without it: gene names",
+  "and annotation from the FASTA file are missing. Check that the file is a FASTA file (each entry starts with a line",
+  "beginning '>'), then import again.")
+
 processProtImportFastaData <- function(
     workflowData
     , fastaPath
@@ -272,6 +277,7 @@ processProtImportFastaData <- function(
     , dirExists = dir.exists
     , dirCreate = dir.create
     , tempdirFn = tempdir
+    , showNotification = shiny::showNotification
 ) {
   logInfo("Processing FASTA file...")
 
@@ -341,6 +347,10 @@ processProtImportFastaData <- function(
   }, error = function(e) {
     logWarn(paste("Error processing FASTA file:", e$message))
     logWarn("Continuing without FASTA processing - protein ID conversion will be skipped")
+    # The import goes on, so the page says what is missing (only for a chosen file, and only in the app).
+    if (length(fastaPath) && !is.null(shiny::getDefaultReactiveDomain())) {
+      showNotification(PROT_IMPORT_FASTA_UNREAD_TEXT, id = "fasta_unread", type = "warning", duration = NULL)
+    }
     workflowData$aa_seq_tbl_final <- NULL
     workflowData$fasta_metadata <- NULL
 
