@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout Summary and report: gui-entry records to show that results are equal; synthetic data",
+  "label": "uxl-summary-records-head-2",
+  "package_commit": "8dc9daaaef776a09635214336e2d85dc1a520985",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-summary-records-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-records",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

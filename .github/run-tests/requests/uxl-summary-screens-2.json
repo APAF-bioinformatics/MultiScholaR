@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout Summary and report: screenshots of each state; synthetic data",
+  "label": "uxl-summary-screens-2",
+  "package_commit": "8dc9daaaef776a09635214336e2d85dc1a520985",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-summary-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
