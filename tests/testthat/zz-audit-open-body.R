@@ -38,10 +38,13 @@
     da(); open["analysis"] <- load("first analysis after the export", first)
     second <- export(); open["second"] <- load("exported again with results", second)
     da(); open["again"] <- load("the same analysis run again", second)
+    ini <- file.path(app$source_dir, "config.ini"); say("config.ini as the app wrote it:", paste(readLines(ini), collapse = " / "))
+    cat("\n[myParameters]\nmy_threshold = 5\n", file = ini, append = TRUE) # a file that holds a number, before the export
     third <- export(); open["third"] <- load("exported a third time", third)
     config <- file.path(app$source_dir, "config.ini"); kept <- readLines(config)
     edit <- function(what, file, change) { b <- readBin(file, "raw", file.size(file)); change(file); r <- load(what); writeBin(b, file); r }
     set <- grep("^[^;\\[][^=]*=[[:space:]]*[0-9.]+[[:space:]]*$", kept)[1L]
+    say("numeric line edited:", kept[set])
     edits <- c(
       setting = edit("a setting of config.ini edited", config, function(f) writeLines(replace(kept, set, sub("=.*$", "= 777", kept[set])), f)),
       formula = edit("the formula of config.ini edited", config, function(f) writeLines(sub("^formula_string.*$", "formula_string = ~ 0 + group + batch", kept), f)),
