@@ -1,0 +1,28 @@
+{
+ "requested_by": "layout Home lane: the repair tests on 498cb253, which they must fail",
+ "label": "layhome13-failfirst-839d5432",
+ "package_commit": "839d54327496b0f8ef22e8c3847d73135db6d3af",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-home.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
