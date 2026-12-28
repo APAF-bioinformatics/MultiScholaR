@@ -154,7 +154,6 @@ applyProtImportResultToWorkflow <- function(
   workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format, dataImportResult$data_type)
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
-  endSessionFilledOptions(workflowData)
   showOmicsDesignDataPending(workflowData, showNotification)
 
   invisible(workflowType)
@@ -235,6 +234,7 @@ completeProtImportSuccessState <- function(
     workflowData$tab_status <- updated_status
   } else {
     updated_status <- complete(notify = FALSE)
+    endSessionFilledOptions(workflowData) # only a completed import: a failed one leaves the loaded options
   }
 
   messageFn("========================================")

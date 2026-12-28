@@ -28,8 +28,12 @@ uxdNorm <- function(omic, filled, shown, import) {
 uxdFeatureImport <- function(omic) function(bus) {
   config <- omicGuiConfig(omic)
   table <- data.frame(id = c("g1", "g2"), s1 = c(1, 2))
-  commitOmicImportFeatureTable(bus, list(assays = list(a = table), data_format = "csv", column_mapping = list(),
-    processing_log = list()), config, logInfo = function(...) NULL)
+  # The whole import, the reader stubbed: the loaded options end only when it is complete.
+  config$import$process <- function(request, config) list(assays = list(a = table), data_format = "csv",
+    column_mapping = list(), processing_log = list())
+  processOmicImportFeatureTable(bus, list(), config, function(...) invisible(NULL),
+    showNotification = function(...) NULL, removeNotification = function(...) NULL,
+    logInfo = function(...) NULL)
 }
 
 filled <- list(ruv_k_rule = "user", ruv_k_user = 2, norm_method = "quantile")
@@ -66,9 +70,12 @@ test_that("RNA-seq: a new import puts the loaded run's options and test back to 
 test_that("proteomics: a new import puts the loaded run's options back to the defaults", {
   after <- uxdNorm("proteomics", filled, shown, function(bus) {
     bus$state_manager <- list(workflow_type = "DIA", setWorkflowType = function(type) invisible(NULL))
-    applyProtImportResultToWorkflow(bus, list(data = data.frame(Run = "s1", Protein.Group = "p1"),
-      data_type = "peptide", column_mapping = list(run_col = "Run")), "diann", "x.fasta",
-      logInfo = function(...) NULL, showNotification = function(...) NULL)
+    result <- list(data = data.frame(Run = "s1", Protein.Group = "p1"), data_type = "peptide",
+      column_mapping = list(run_col = "Run"))
+    applyProtImportResultToWorkflow(bus, result, "diann", "x.fasta", logInfo = function(...) NULL,
+      showNotification = function(...) NULL)
+    completeProtImportSuccessState(bus, new.env(), result, "diann", complete = function(notify) NULL,
+      removeModal = function() NULL, showNotification = function(...) NULL, messageFn = function(...) NULL)
   })
   expect_setequal(after$reset, c("ruv_k_rule", "ruv_k_user"))
   expect_null(after$list)
