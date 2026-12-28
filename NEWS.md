@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* An import button is off while a chosen file is still uploading, with the reason under it, and comes on by itself when the file has arrived; before, a press at that moment was read before the file was there.
 * After a loaded session, an option you choose while the next import is running, or change and put back to the loaded value, stays yours; before, the import could put it back to the page's default.
 * Proteomics, "Import Existing Design": what was read and filled in is said in one message at the end; warnings and refusals stay separate.
 * Design page: a script that sends no factor or an unknown technical-replicate numbering mode no longer ends the session.

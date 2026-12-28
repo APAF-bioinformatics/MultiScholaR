@@ -23,6 +23,60 @@ disconnectNoticeText <- function() {
     "Normalization tab, you can load it on the differential analysis tab.")
 }
 
+#' Plain JavaScript: while a file chosen in an import form is still uploading, that form's import button is off with the
+#' reason under it, and a press is stopped. The `disabled` attribute is left to whoever else sets it.
+#' @noRd
+uploadGateScript <- function() {
+  paste(
+    "(function() {",
+    "  if (window.msrUploadGate) return;",
+    "  window.msrUploadGate = true;",
+    "  var gated = 'button[id$=\\'process_data\\'], button[id$=\\'process_import\\'], button[id$=\\'psm_confirm\\']';",
+    "  var loading = function(button) {",
+    "    var prefix = button.id.replace(/(process_data|process_import|psm_confirm)$/, '');",
+    "    var bars = document.querySelectorAll('.shiny-file-input-progress.active');",
+    "    return Array.prototype.some.call(bars, function(bar) {",
+    "      return bar.style.visibility === 'visible' && bar.id.indexOf(prefix) === 0;",
+    "    });",
+    "  };",
+    "  var show = function(button) {",
+    "    var on = loading(button);",
+    "    var note = document.getElementById(button.id + '-loading');",
+    "    if (on === button.classList.contains('msr-loading') && on === !!note) return;",
+    "    button.classList.toggle('msr-loading', on);",
+    "    if (!on) {",
+    "      button.removeAttribute('aria-disabled');",
+    "      if (note) note.remove();",
+    "      return;",
+    "    }",
+    "    button.setAttribute('aria-disabled', 'true');",
+    "    if (note) return;",
+    "    note = document.createElement('div');",
+    "    note.id = button.id + '-loading';",
+    "    note.className = 'help-block';",
+    "    note.setAttribute('role', 'status');",
+    "    note.textContent = 'The file is still loading. This button comes on when it has arrived.';",
+    "    button.insertAdjacentElement('afterend', note);",
+    "  };",
+    "  new MutationObserver(function(changes) {",
+    "    var relevant = changes.some(function(c) {",
+    "      return c.type === 'childList' || c.target.classList.contains('shiny-file-input-progress');",
+    "    });",
+    "    if (relevant) document.querySelectorAll(gated).forEach(show);",
+    "  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true,",
+    "    attributeFilter: ['class', 'style'] });",
+    "  document.addEventListener('click', function(event) {",
+    "    var button = event.target && event.target.closest && event.target.closest(gated);",
+    "    if (!button || !loading(button)) return;",
+    "    event.preventDefault();",
+    "    event.stopImmediatePropagation();",
+    "    show(button);",
+    "  }, true);",
+    "})();",
+    sep = "\n"
+  )
+}
+
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
 #' further clicks do not reach the server until the application has been idle again. After a press made while it was idle,
 #' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click) and
@@ -181,6 +235,10 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(chooserShellScript())),
         # VAL-1254: Load waits for a chosen session file to arrive.
         shiny::tags$script(shiny::HTML(sessionUploadWatchScript())),
+        # A press on an import button while its file is uploading would be read before the file is there. Before the
+        # press guard, so that a stopped press is not held.
+        shiny::tags$script(shiny::HTML(uploadGateScript())),
+        shiny::tags$style(shiny::HTML(".msr-loading { opacity: 0.65; cursor: not-allowed; }")),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
         shiny::tags$script(shiny::HTML(pressGuardScript())),
         shiny::tags$style(shiny::HTML(".msr-pressed { opacity: 0.65; cursor: wait; }"))

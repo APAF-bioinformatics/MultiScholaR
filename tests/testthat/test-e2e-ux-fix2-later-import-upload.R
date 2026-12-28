@@ -1,0 +1,131 @@
+library(testthat)
+
+# In the running app, with the upload slowed by the browser: while a chosen file is uploading the import button is off
+# with the reason, and a press sends nothing; it comes on by itself. Lines starting `UXU` are what was found.
+
+.uxu_state <- function(driver, button, input) driver$get_js(sprintf(paste0(
+  "(function(){var b=document.getElementById(%s), i=document.getElementById(%s), p=document.getElementById(%s), ",
+  "n=document.getElementById(%s);",
+  "return {off: !!b && b.classList.contains('msr-loading'), disabled: !!b && b.disabled, ",
+  "presses: b ? Number(window.jQuery(b).data('val') || 0) : -1, note: n ? n.innerText : '', ",
+  "uploading: !!p && p.classList.contains('active') && p.style.visibility === 'visible', ",
+  "bar: p ? p.innerText : '', said: Array.from(document.querySelectorAll('.shiny-notification-content-text'))",
+  ".map(function(e){return e.innerText;}).join(' | ')};})()"),
+  jsonlite::toJSON(button, auto_unbox = TRUE), jsonlite::toJSON(input, auto_unbox = TRUE),
+  jsonlite::toJSON(paste0(input, "_progress"), auto_unbox = TRUE),
+  jsonlite::toJSON(paste0(button, "-loading"), auto_unbox = TRUE)))
+
+.uxu_print <- function(label, state) cat("\nUXU", label, jsonlite::toJSON(state, auto_unbox = TRUE), "\n")
+
+.uxu_speed <- function(driver, bytes_per_second) driver$get_chromote_session()$Network$emulateNetworkConditions(
+  offline = FALSE, latency = 0, downloadThroughput = -1, uploadThroughput = bytes_per_second)
+
+.uxu_upload <- function(driver, input, path) {
+  do.call(driver$upload_file, c(stats::setNames(list(path), input), list(wait_ = FALSE)))
+}
+
+.uxu_until <- function(driver, button, input, uploading, seconds = 90) {
+  end <- Sys.time() + seconds
+  repeat {
+    state <- .uxu_state(driver, button, input)
+    if (identical(isTRUE(state$uploading), uploading) || Sys.time() > end) return(state)
+    Sys.sleep(0.2)
+  }
+}
+
+# One slow upload: the button's state during it, a press during it, and its state once the file has arrived.
+.uxu_slow <- function(driver, label, button, input, path) {
+  .uxu_speed(driver, 300000)
+  .uxu_upload(driver, input, path)
+  during <- .uxu_until(driver, button, input, TRUE)
+  .uxu_print(paste(label, "during"), during)
+  driver$run_js(sprintf("document.getElementById(%s).click();", jsonlite::toJSON(button, auto_unbox = TRUE)))
+  Sys.sleep(1)
+  pressed <- .uxu_state(driver, button, input)
+  .uxu_print(paste(label, "after a press"), pressed)
+  after <- .uxu_until(driver, button, input, FALSE)
+  .uxu_speed(driver, -1)
+  e2e_wait_for_idle(driver, timeout = 120000L)
+  .uxu_print(paste(label, "arrived"), .uxu_state(driver, button, input))
+  expect_true(during$uploading, label = label)
+  expect_true(during$off, label = label)
+  expect_match(during$note, "still loading", fixed = TRUE, label = label)
+  expect_true(pressed$uploading, label = label)
+  expect_identical(as.numeric(pressed$presses), as.numeric(during$presses), label = label)
+  expect_false(after$off, label = label)
+  expect_identical(after$note, "", label = label)
+}
+
+.uxu_file <- function(root, name, header, row, megabytes) {
+  path <- file.path(root, name)
+  writeLines(c(header, rep(row, ceiling(megabytes * 1e6 / (nchar(row) + 1)))), path)
+  path
+}
+
+.uxu_app <- function(omic, code) {
+  skip_if_no_e2e_browser()
+  root <- file.path(tempdir(), paste0("uxu-", omic, "-", Sys.getpid()))
+  dir.create(root)
+  driver <- e2e_new_app_driver(case_id = paste0("UXU-", omic), launch_surface = "run_app", timeout = 90000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver))
+  e2e_with_failure_artifacts(driver, paste0("UXU-", omic), {
+    e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+    e2e_select_omics(driver, omic, timeout = 60000L)
+    e2e_complete_project_setup(driver, "uxu", root, timeout = 60000L)
+    driver$get_chromote_session()$Network$enable()
+    code(driver, root)
+  })
+}
+
+test_that("UXU proteomics: the import button waits for a first, a second and a replaced file", {
+  .uxu_app("proteomics", function(driver, root) {
+    button <- e2e_input_id("proteomics", "import", "process_data")
+    report <- e2e_input_id("proteomics", "import", "search_results_standard")
+    fasta <- e2e_input_id("proteomics", "import", "fasta_file_standard")
+    e2e_wait_for_input_id(driver, report, timeout = 120000L)
+    e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "format_override"), "diann",
+      timeout = 60000L)
+    first <- .uxu_file(root, "report.tsv", "Run\tProtein.Group\tPrecursor.Id", "a\tP00001\tPEPTIDE2", 3)
+    sequences <- .uxu_file(root, "synthetic.fasta", ">sp|P00001|ONE_HUMAN One OS=Homo sapiens OX=9606 GN=ONE",
+      "MKWVTFISLLFLFSSAYSRGVFRRDAHKSEVAHRFKDLGEENFKALVLIA", 2)
+    .uxu_slow(driver, "first file", button, report, first)
+    before <- .uxu_state(driver, button, report)
+    driver$run_js(sprintf("document.getElementById(%s).click();", jsonlite::toJSON(button, auto_unbox = TRUE)))
+    said <- e2e_read_until(function() .uxu_state(driver, button, report)$said, "FASTA", 60000L)
+    cat("\nUXU press once the file has arrived:", said, "\n")
+    expect_identical(as.numeric(.uxu_state(driver, button, report)$presses), as.numeric(before$presses) + 1)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    .uxu_slow(driver, "second file", button, fasta, sequences)
+    second <- .uxu_file(root, "report2.tsv", "Run\tProtein.Group\tPrecursor.Id", "b\tP00001\tPEPTIDE2", 3)
+    .uxu_slow(driver, "replaced file", button, report, second)
+
+    # A broken upload: the button comes back and the file's own bar says that it failed.
+    driver$get_chromote_session()$Network$setBlockedURLs(urls = list("*/upload/*"))
+    .uxu_upload(driver, report, first)
+    Sys.sleep(5)
+    failed <- .uxu_state(driver, button, report)
+    .uxu_print("failed upload", failed)
+    driver$get_chromote_session()$Network$setBlockedURLs(urls = list())
+    expect_false(failed$uploading)
+    expect_false(failed$off)
+    expect_false(identical(failed$bar, "Upload complete"))
+  })
+})
+
+test_that("UXU metabolomics: the import button waits for a second assay file", {
+  .uxu_app("metabolomics", function(driver, root) {
+    button <- e2e_input_id("metabolomics", "import", "process_import")
+    assay1 <- e2e_input_id("metabolomics", "import", "assay1_file_std")
+    assay2 <- e2e_input_id("metabolomics", "import", "assay2_file_std")
+    e2e_wait_for_input_id(driver, assay1, timeout = 120000L)
+    small <- .uxu_file(root, "assay1.csv", "Name,s1,s2,s3", "compound,1,2,3", 1e-6)
+    .uxu_upload(driver, assay1, small)
+    .uxu_until(driver, button, assay1, FALSE)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    Sys.sleep(2)
+    .uxu_print("first assay read", .uxu_state(driver, button, assay1))
+    large <- .uxu_file(root, "assay2.csv", "Name,s1,s2,s3", "compound,1,2,3", 3)
+    .uxu_slow(driver, "second assay", button, assay2, large)
+  })
+})
