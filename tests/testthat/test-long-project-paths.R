@@ -372,3 +372,35 @@ test_that("the logs menu is named only in the desktop app", {
     withr::local_envvar(MSR_BUNDLE = "/bundle")
     expect_match(notice(), "Open the logs folder", fixed = TRUE)
 })
+
+# The installed app (run 52258813316): the notices around a publication that fails for the path advised pressing again.
+pathError <- paste("cannot stage the worker's files x the longest of these paths is 261 characters: the project folder's",
+    "path is too long for Windows with long paths disabled. x missing or empty: 'de_negmode_lipids_groupKO-groupWT_long_annot.xlsx'")
+
+test_that("a step whose files failed for the path does not advise pressing again, and keeps the worker's account", {
+    text <- workflowManagedFailureText(list(status = "publication_pending", error = pathError), NA_real_)
+    expect_match(text, "will not help", fixed = TRUE)
+    expect_match(text, "261 characters", fixed = TRUE)
+    expect_no_match(text, "Press the button again", fixed = TRUE)
+    expect_match(workflowManagedFailureText(list(status = "publication_pending", error = "disk full"), NA_real_),
+        "Press the button again to write them", fixed = TRUE)
+    report <- reportWorkflowOmicsDaExport(list(success = FALSE, message = text, detail = pathError),
+        notify = function(...) NULL, logInfo = function(...) NULL, logWarn = function(...) NULL)
+    expect_identical(report$detail, pathError)
+})
+
+test_that("a picture waiting behind a step that failed for the path does not advise pressing that step again", {
+    runner <- list(displays = list(), failures = list(), step = list(pending = function() "x"), unwritable = TRUE)
+    message <- workflowOmicsDisplay(runner, "k", "op", list())$message
+    expect_match(message, "too long for Windows", fixed = TRUE)
+    expect_no_match(message, "Press that step's button again", fixed = TRUE)
+})
+
+test_that("Save Workflow Arguments says a path failure in plain words", {
+    error <- structure(class = c("workflow_figure_unwritten", "error", "condition"), list(message = pathError, call = NULL))
+    text <- workflowSummarySaveFailureText(error)
+    expect_match(text, "too long for Windows", fixed = TRUE)
+    expect_no_match(text, "cannot stage", fixed = TRUE)
+    other <- structure(class = c("workflow_figure_unwritten", "error", "condition"), list(message = "a file is locked", call = NULL))
+    expect_match(workflowSummarySaveFailureText(other), "a file is locked", fixed = TRUE)
+})
