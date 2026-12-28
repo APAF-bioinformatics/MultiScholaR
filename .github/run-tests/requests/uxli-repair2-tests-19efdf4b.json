@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux-layout-integration lane: repair round",
+  "label": "integration repair round: the files with a changed expectation, and the lipid browser file again (Chrome did not start)",
+  "package_commit": "19efdf4bc41bd92542c945ac1c0497a56ac1c7ce",
+  "base_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-integration-workbook-api.R",
+    "test-page-frame.R",
+    "test-ux-fix2-shell-pages-lipid.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
