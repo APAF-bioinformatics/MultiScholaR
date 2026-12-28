@@ -1,0 +1,35 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-2: journeys and shell tests, RUV design on",
+  "package_commit": "a25ceb4d1ddd30ecba1eab0cb439724eee6d6fbd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-dia.R",
+    "test-e2e-audit-layout-lipid.R",
+    "test-e2e-audit-layout-limpa.R",
+    "test-ux-layout-outdated.R",
+    "test-ux-layout-da-page.R",
+    "test-ux-layout-messages.R",
+    "test-ux-layout-earlier-report.R",
+    "test-ux-layout-tables.R",
+    "test-ux-linux-installer.R",
+    "test-ux-desktop-results-folder.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
