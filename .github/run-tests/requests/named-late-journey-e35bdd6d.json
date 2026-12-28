@@ -1,0 +1,33 @@
+{
+  "requested_by": "named-comparison lane: late import and own folder (synthetic data)",
+  "label": "named-late-journey-e35bdd6d",
+  "package_commit": "e35bdd6d838089d145d57411de6bc6a2e131452a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "prot_dia-late",
+        "lipid_canonical-late"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
