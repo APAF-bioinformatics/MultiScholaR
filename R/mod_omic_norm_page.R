@@ -180,7 +180,8 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
             withDIAStateScope(manager, function() diaCorrelationSource(manager, shiny::isolate(shiny::reactiveValuesToList(normData))))
         } else normData$ruv_corrected_obj %||% normData$post_norm_obj, error = function(error) NULL)
     })
-    shiny::reactive({
+    # A preview that fails is only not shown: an error let through here would end the session.
+    shiny::reactive(tryCatch({
         table <- source()
         if (!isSavedWorkflowReference(table)) return(NULL)
         group <- getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
@@ -199,7 +200,7 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
             } else workflowOmicsDisplay(runner, key, omicsFilterPreviewOperation(omic), list(state = table, group = group))
         }
         if (is.null(value$message)) value
-    })
+    }, error = function(error) NULL))
 }
 
 #' The registered name of an omic's preview action.
@@ -211,6 +212,18 @@ omicsFilterPreviewOperation <- function(omic) {
 # ------------------------------------------------------------------------------------------------
 # The server.
 # ------------------------------------------------------------------------------------------------
+
+#' An output that never gets a value keeps a turning circle, so each starts empty; the handlers replace these at their
+#' press. Proteomics' own server registers after this, so what it shows from the start is kept.
+#' @noRd
+registerOmicNormStartValues <- function(output, proteomics) {
+    output$correlation_removed_samples <- shiny::renderUI(NULL)
+    if (proteomics) {
+        output$final_qc_heading <- shiny::renderText("")
+        output$correlation_filter_summary <- shiny::renderText("")
+        output$ruv_covariates_summary <- shiny::renderText("")
+    } else output$norm_method_note <- shiny::renderUI(NULL)
+}
 
 #' The page's bar, button owners, card and what the shell's next line reads. Registered after the omic's own server, so
 #' that the omic's runner is installed.
@@ -321,14 +334,6 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         shiny::updateActionButton(session, "run_normalization",
             label = paste0(run_label, if (normalised()) " again"), icon = shiny::icon("play"))
     })
-
-    # An output that never gets a value keeps a turning circle; the handlers replace these at their press.
-    output$correlation_removed_samples <- shiny::renderUI(NULL)
-    if (proteomics) {
-        output$final_qc_heading <- shiny::renderText("")
-        output$correlation_filter_summary <- shiny::renderText("")
-        output$ruv_covariates_summary <- shiny::renderText("")
-    } else output$norm_method_note <- shiny::renderUI(NULL)
 
     # G4-12: a finished run opens on the PCA.
     shiny::observeEvent(normData$normalization_complete, {
