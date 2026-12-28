@@ -252,6 +252,9 @@ async function setup() {
   await page.set('project_dir', PROJECTS.replace(/\\/g, '/'));
   await page.testid('btn-confirm-setup');
   await sleep(2500);
+  // Windows, long paths off: the first Continue only warns; the second goes on.
+  const warned = await page.eval("(document.getElementById('shiny-notification-setup_long_path_warning')||{}).innerText||''");
+  if (warned) { log('LONG PATH WARNING', warned); shot('s01-long-path-warning'); await page.testid('btn-confirm-setup'); await sleep(2500); }
   if (await page.eval("!!document.querySelector('[data-testid=\"btn-reuse-project\"]')")) { log('Use Existing Project'); await page.testid('btn-reuse-project'); }
   await page.waitFor(`document.querySelector('[data-testid="${short}-tab-${omic === 'proteomics' ? 'setup' : 'import'}"]')`, 120000, 'the omic page');
   await settle(120000);
@@ -1244,6 +1247,86 @@ S.b = async () => {
   const want = ['clusterProfiler', 'gprofiler2', 'openxlsx', 'readxl', 'Glimma', 'limma', 'edgeR', 'fastduckdb', 'duckdb', 'shinyFiles', 'rmarkdown', 'officer', 'flextable', 'limpa'];
   const have = fs.existsSync(path.join(L.OUT, 'packages.tsv')) ? fs.readFileSync(path.join(L.OUT, 'packages.tsv'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')[0]) : [];
   check('packages the routes need are in the bundle', want.every((p) => have.includes(p)), want.filter((p) => !have.includes(p)));
+};
+
+// g: the S4 file made again and again in one session (G6-16: the engine crashed once on Windows, limpa).
+S.g = async () => {
+  project(`g-${KEY}`);
+  await upTo('norm');
+  const times = Number(VARIANT) || 15; const sizes = []; let done = 0;
+  for (let i = 1; i <= times; i++) {
+    const r = await s4(`round${i}`);
+    const dead = events('r-exited-unexpectedly');
+    sizes.push((r.changed || []).map((x) => x.bytes)[0] || r.result || 0);
+    if (dead.length) { check(`S4 export number ${i}: the engine is alive`, false, dead); break; }
+    if ((r.stashed || []).length === 1) done += 1;
+  }
+  if (WIN) log('WINDOWS CRASH RECORDS', L.sh('pwsh', ['-NoProfile', '-Command', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting'} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('o') + ' ' + ($_.Message -replace '\\s+',' ') }"], { quiet: true }));
+  check(`S4 export ${times} times in one session`, done === times, { done, sizes });
+  rErrors('repeated S4 export');
+};
+
+// x: the shell itself. Window size and theme after a restart; engine stopped; page stopped; page not answering; a start while closing.
+const mains = () => L.shortProcs().filter((p) => p.kind === 'main' && !/crashpad|chrome_/i.test(p.name));
+const waitUntil = async (f, ms) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) return v; await sleep(500); } };
+const again = async () => { await waitUntil(async () => !(await L.Page.targets()).length, 20000); page = await L.ready(180000); };
+const boxesNow = (from) => events('box').slice(from).map((e) => `${e.title}: ${e.message}`);
+S.x = async () => {
+  project(`x-${KEY}`); cacheFor(); await start();
+  // size and theme
+  const theme = () => page.eval("({cookie:(document.cookie.match(/msrDarkMode=(\\w+)/)||[])[1]||null,body:getComputedStyle(document.body).backgroundColor,cls:document.body.className})");
+  const size = () => page.eval('[window.outerWidth,window.outerHeight]');
+  const t0 = await theme();
+  await page.eval("(()=>{const e=document.getElementById('dark_mode_toggle');if(e)e.click();return e&&e.outerHTML.slice(0,200)})()").then((x) => log('theme control', String(x)));
+  await sleep(1500);
+  const w = L.appWindow();
+  if (WIN) L.ps('size', w.id, '1130x710'); else L.sh('wmctrl', ['-i', '-r', w.id, '-e', '0,40,40,1130,710']);
+  await sleep(2000);
+  const before = { size: await size(), theme: await theme() };
+  await closeApp('x-size'); await start();
+  const after = { size: await size(), theme: await theme() }; shot('x-after-restart');
+  check('window size kept after a restart', Math.abs(before.size[0] - after.size[0]) < 12 && Math.abs(before.size[1] - after.size[1]) < 45, { before: before.size, after: after.size });
+  check('theme kept after a restart', before.theme.cookie !== null && before.theme.body !== t0.body && before.theme.body === after.theme.body, { t0, before: before.theme, after: after.theme });
+  // engine stopped: box, Restart
+  let n = events('box').length;
+  await step('setup', setup); await step('import', importData);
+  const engine = L.rProcs().filter((p) => /entry\.R/.test(p.cmd));
+  for (const p of engine) L.kill(p.pid);
+  await waitUntil(() => events('box').length > n, 30000);
+  await sleep(1500);
+  check('engine stopped: one box', boxesNow(n).length === 1 && /engine stopped/.test(boxesNow(n)[0]), { boxes: boxesNow(n), killed: engine.length });
+  await answer('x-engine', 0);
+  let ok = true; try { await again(); } catch (e) { ok = e.message; }
+  await sleep(3000); shot('x-engine-restarted');
+  check('engine stopped: Restart brings an empty application', ok === true && mains().length === 1, { ok, procs: L.shortProcs() });
+  // page stopped: box, Close
+  n = events('box').length;
+  for (const p of L.rendererProcs()) L.kill(p.pid);
+  await waitUntil(() => events('box').length > n, 30000); await sleep(1500);
+  check('page stopped: one box', boxesNow(n).length === 1 && /page stopped working/.test(boxesNow(n)[0]), boxesNow(n));
+  await answer('x-page', 1); await waitUntil(() => !L.procs().length, 40000);
+  check('page stopped: Close ends everything', L.procs().length === 0, L.shortProcs()); L.killAll();
+  // not answering: the box comes and goes by itself; then Restart
+  await start(); n = events('box').length;
+  const hang = (ms) => page.eval(`setTimeout(()=>{const e=Date.now()+${ms};while(Date.now()<e);},200)&&1`);
+  await hang(75000);
+  await waitUntil(() => events('box').length > n, 60000); await sleep(1500); shot('x-hang-box');
+  check('page busy for 75 s: the "not answering" box', boxesNow(n).length === 1 && /not answering/.test(boxesNow(n)[0]), boxesNow(n));
+  const shown = L.windows().length; await sleep(50000); shot('x-hang-over');
+  check('page answers again: the box is gone, the page works', L.windows().length < shown && await page.eval('1+1').catch(() => 0) === 2, { shown, now: L.windows().map((x) => x.title) });
+  n = events('box').length; await hang(120000);
+  await waitUntil(() => events('box').length > n, 60000); await answer('x-hang', 2);
+  ok = true; try { await again(); } catch (e) { ok = e.message; }
+  shot('x-hang-restarted'); check('not answering: Restart works', ok === true && mains().length === 1, { ok, procs: L.shortProcs() });
+  // a start while the application is closing
+  for (const wait of [0, 300, 1000]) {
+    L.closeWindow(); await sleep(wait); L.launch();
+    await sleep(15000); ok = true; try { page = await L.ready(120000); } catch (e) { ok = e.message; }
+    shot(`x-start-while-closing-${wait}`);
+    check(`started ${wait} ms after closing: one application opens`, ok === true && mains().length === 1, { ok, procs: L.shortProcs() });
+    if (ok !== true) { L.killAll(); await sleep(2000); await start(); }
+  }
+  await closeApp('x-end');
 };
 
 L.scenario(ROUTE, async () => {

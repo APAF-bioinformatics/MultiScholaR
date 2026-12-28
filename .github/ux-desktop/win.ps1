@@ -16,6 +16,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
@@ -52,6 +53,7 @@ switch ($Action) {
   'front' { $h = [IntPtr][int64]$A; [W]::keybd_event(0x12, 0, 0, [IntPtr]::Zero); [void][W]::SetForegroundWindow($h); [W]::keybd_event(0x12, 0, 2, [IntPtr]::Zero) }
   'close' { [void][W]::PostMessage([IntPtr][int64]$A, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
   'alt' { [W]::keybd_event(0x12, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::keybd_event(0x12, 0, 2, [IntPtr]::Zero) }
+  'size' { $wh = $B -split 'x'; [void][W]::SetWindowPos([IntPtr][int64]$A, [IntPtr]::Zero, 40, 40, [int]$wh[0], [int]$wh[1], 0x0014) }
   'keys' { [System.Windows.Forms.SendKeys]::SendWait($A) }
   'rclick' { [void][W]::SetCursorPos([int]$A, [int]$B); [W]::mouse_event(0x0008, 0, 0, 0, [IntPtr]::Zero); [W]::mouse_event(0x0010, 0, 0, 0, [IntPtr]::Zero) }
   'lclick' { [void][W]::SetCursorPos([int]$A, [int]$B); [W]::mouse_event(0x0002, 0, 0, 0, [IntPtr]::Zero); [W]::mouse_event(0x0004, 0, 0, 0, [IntPtr]::Zero) }
