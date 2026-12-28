@@ -1,0 +1,34 @@
+{
+  "requested_by": "audit of the Import page layout; synthetic data",
+  "label": "audit-layout-import-journeys-1",
+  "package_commit": "f75f6c8a96e7eb7c7cb311ffa9a94c5201971c01",
+  "base_commit": "e4bdfdd682e67c675fd4f6b12b1d787b415b3f27",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-import-journeys.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 75
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
