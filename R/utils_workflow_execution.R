@@ -1230,6 +1230,12 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         action$ack_started <- proc.time()[["elapsed"]]
         action$phase <- "awaiting_browser"
         managed_action(action)
+        # The browser can only confirm what it is sent: the awaited outputs are drawn also where the page does not show
+        # them (a closed "Details", a tab not open). A figure needs room as well: no page may remove it (display: none).
+        if (!is.null(ui$ack)) for (name in c(ui$text, ui$plot)) {
+            tryCatch(shiny::outputOptions(session$output, name, suspendWhenHidden = FALSE),
+                error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
+        }
         session$onFlushed(function() ready_message(action), once = TRUE)
         invisible(NULL)
     }
