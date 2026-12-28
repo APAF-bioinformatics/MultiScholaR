@@ -1127,6 +1127,14 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     object <- buildImportedOmicsDesignObject(function() design$build_object(omicsDesignImportedLevels(design,
         list(data_cln = imported$assay_list, design_matrix = designMatrix, config_list = imported$config_list),
         imported$column_mapping, imported$group_order), imported$column_mapping), design$label_lower)
+    # A failure before the session holds the design puts the bus back, as a Save's does.
+    kept <- keepOmicsDesignSave(workflowData, NULL)
+    earlierTables <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$data_tbl))
+    held <- FALSE
+    on.exit(if (!held) {
+        kept$restore()
+        workflowData$data_tbl <- earlierTables
+    }, add = TRUE)
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
@@ -1152,6 +1160,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
+    held <- TRUE
     writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
     replaceOmicsDesignFormula(workflowData)
     tryCatch({

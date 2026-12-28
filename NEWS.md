@@ -1,6 +1,15 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* All omics: Load Filtered Session now asks first when it cannot check which project the saved data belongs to, and reads that check in folders with accented or Greek letters on Windows; transcriptomics now also asks before loading another project's saved data.
+* All omics: in a project opened with "Use Existing Project" that already holds results, importing data now asks first and names the results folder; before, the import and the later steps replaced those files without a question.
+* Loading a session now says that unsaved Design page entries will be lost when you have added a group or factor label that no sample carries yet.
+* Proteomics: the notice that a session was saved by an earlier version is no longer shown again when you export and load your own session in the same window.
+* Load Filtered Session (lipidomics, metabolomics and transcriptomics): after the differential analysis has been run again with another significance threshold, fold-change cutoff or method, loading the exported session no longer answers that it is already open.
+* Loading a session no longer says that unsaved Design page entries will be lost when the only difference from the saved design is a pooled, QC, blank or ungrouped sample that the save had recorded or left out.
+* Lipidomics, metabolomics and transcriptomics: importing data into a project with a saved design no longer replaces the data tables of that design; they are replaced when you save the design again.
+* Lipidomics, metabolomics and transcriptomics: importing a saved design folder that fails part-way now leaves the session as it was before the import.
+* Proteomics: after a session is loaded, study_parameters.txt no longer names the accession clean-up, RUV, FASTA or mixed-species settings of the analysis that was open before, where the session holds none.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.
 * DRAFT WORDING FOR THE OWNER. Load Filtered Session, lipidomics, metabolomics and transcriptomics: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched; proteomics loads its own latest export as before and keeps the entries. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.
 * DRAFT WORDING FOR THE OWNER. Design page: the same table imported again keeps the entries that are not saved; a changed table, or other sample columns chosen at the import, starts the page again.

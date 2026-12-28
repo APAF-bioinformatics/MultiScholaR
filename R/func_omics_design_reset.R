@@ -249,7 +249,18 @@ omicsDesignUnsavedEntries <- function(state, saved) {
   typed <- if (is.function(state$formula)) state$formula()
   formula <- saved$config_list[["deAnalysisParameters"]][["formula_string"]]
   plain <- function(x) gsub("[[:space:]]", "", x)
-  !omicsDesignSameTable(design[!design$Run %in% removed, , drop = FALSE], saved$design_matrix) ||
+  # Both as the Save writes them: blank, empty and ungrouped samples are left out, and a sample without a type is an
+  # ordinary one.
+  as_saved <- function(table) {
+    table <- settleOmicsSampleRoles(table)$design
+    if (omicsDesignDeclaresRoles(table)) table[[OMICS_SAMPLE_ROLE_COLUMN]] <- omicsDesignSampleRoles(table)
+    table[!is.na(table$group) & table$group != "", , drop = FALSE]
+  }
+  # A label added on the Factors tab that no sample carries yet is typed work too.
+  used <- function(table) unlist(lapply(intersect(c("group", "factor1", "factor2", "factor3"), names(table)),
+    function(column) as.character(table[[column]])))
+  length(setdiff(state$factors(), c(used(design), used(saved$design_matrix)))) > 0L ||
+    !omicsDesignSameTable(as_saved(design[!design$Run %in% removed, , drop = FALSE]), as_saved(saved$design_matrix)) ||
     !identical(pairs(contrasts), pairs(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))) ||
     length(typed) == 1L && nzchar(typed) && length(formula) == 1L && !identical(plain(typed), plain(formula))
 }

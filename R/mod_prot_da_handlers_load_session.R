@@ -157,6 +157,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # The counts the report states are the file's own: without this, those of the analysis held before stay (a
           # session archive's are restored as it is adopted).
           if (!native_requested) workflow_data$protein_counts <- session_data$protein_counts
+          # What study_parameters.txt states of the analysis: assigned also when the session holds none, so that the
+          # replaced analysis's clean-up, RUV, QC, FASTA and species settings do not stay.
+          for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result", "qc_params",
+              "mixed_species_analysis")) {
+            workflow_data[[field]] <- session_data[[field]]
+          }
           # The session's design and data are what a later design save is compared with: without this, data imported
           # after the load would be compared with itself. A file without its data counts any import as new.
           session_table <- session_data$data_cln
@@ -269,7 +275,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore FASTA metadata for complete audit trail
           cat("*** LOAD: Restoring FASTA metadata ***\n")
           if (!is.null(session_data$fasta_metadata)) {
-            workflow_data$fasta_metadata <- session_data$fasta_metadata
             cat(sprintf(
               "*** LOAD: FASTA metadata restored (format: %s, sequences: %d) ***\n",
               session_data$fasta_metadata$fasta_format,
@@ -282,7 +287,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore accession cleanup results
           cat("*** LOAD: Restoring accession cleanup results ***\n")
           if (!is.null(session_data$accession_cleanup_results)) {
-            workflow_data$accession_cleanup_results <- session_data$accession_cleanup_results
             cat(sprintf(
               "*** LOAD: Accession cleanup results restored (applied: %s, method: %s) ***\n",
               session_data$accession_cleanup_results$cleanup_applied,
@@ -295,7 +299,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore complete RUV optimization results
           cat("*** LOAD: Restoring complete RUV optimization results ***\n")
           if (!is.null(session_data$ruv_optimization_result)) {
-            workflow_data$ruv_optimization_result <- session_data$ruv_optimization_result
             cat(sprintf(
               "*** LOAD: RUV optimization results restored (k: %d, percentage: %.1f%%) ***\n",
               session_data$ruv_optimization_result$best_k,
@@ -308,7 +311,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore QC parameters
           cat("*** LOAD: Restoring QC parameters ***\n")
           if (!is.null(session_data$qc_params)) {
-            workflow_data$qc_params <- session_data$qc_params
             param_count <- length(unlist(session_data$qc_params, recursive = FALSE))
             cat(sprintf("*** LOAD: QC parameters restored (%d parameter groups) ***\n", param_count))
           } else {
@@ -318,8 +320,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore mixed species FASTA analysis metadata for enrichment filtering
           cat("*** LOAD: Restoring mixed species analysis metadata ***\n")
           if (!is.null(session_data$mixed_species_analysis)) {
-            workflow_data$mixed_species_analysis <- session_data$mixed_species_analysis
-
             if (isTRUE(session_data$mixed_species_analysis$enabled)) {
               cat(sprintf(
                 "*** LOAD: Mixed species analysis restored (enabled: TRUE, organism: %s, taxon: %s) ***\n",
@@ -425,6 +425,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           for (notice in manager$.context$session_notices) {
             shiny::showNotification(notice, type = "warning", duration = NULL)
           }
+          # Told once: loading this window's own export later is not that older file.
+          context <- manager$.context
+          if (is.environment(context)) context$session_notices <- NULL
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           setDaRunState(da_data, "refusal", NULL)
