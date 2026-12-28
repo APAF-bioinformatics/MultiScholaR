@@ -221,7 +221,7 @@ trxSignificanceBar <- function(de_df, title, fdr_thresh = 0.05) {
         ggplot2::geom_bar(stat = "identity", width = 0.55) +
         ggplot2::geom_text(ggplot2::aes(label = n), vjust = -0.5, fontface = "bold", size = 3.5) +
         ggplot2::scale_fill_manual(values = TRX_SIGNIFICANCE_COLOURS) +
-        ggplot2::labs(title = paste("Significance Summary:", title), x = "Class", y = "Gene Count") +
+        ggplot2::labs(title = paste("Significance Summary:", daComparisonTitle(title)), x = "Class", y = "Gene Count") +
         ggplot2::theme_bw(base_size = 11) +
         ggplot2::theme(legend.position = "none")
     trxFigure(p)
