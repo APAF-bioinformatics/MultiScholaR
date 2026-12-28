@@ -383,7 +383,7 @@ peptideIntensityFilteringHelper <- function(input_table = NULL,
     if (length(percentages) != 2L || any(!is.finite(percentages)) ||
         any(percentages < 0 | percentages > 100)) {
       stop(
-        "peptideIntensityFilteringHelper: legacy percentage cutoffs must be finite values from 0 to 100.",
+        "The peptide intensity filter needs its percentage cutoffs to be numbers from 0 to 100. Nothing was filtered.",
         call. = FALSE
       )
     }

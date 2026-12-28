@@ -22,6 +22,27 @@
 # Recorded, not fixed here: the cluster summary prints "NULL" after its no-cluster text (F106-03) and the download
 # writes a placeholder (F106-04, P-26).
 
+#' The comparisons tested in the results on the tab, by the names the result views take, or NULL with no results. Result
+#' views offer these, whatever the design says now.
+#' @noRd
+daTestedComparisons <- function(results) {
+    tested <- if (isDIAResultManifest(results)) results$contrasts$friendly_names else {
+        long <- results$da_proteins_long
+        unique(long$friendly_name %||% long$comparison)
+    }
+    if (length(tested)) as.character(tested)
+}
+
+#' Stop a result view quietly when the chosen comparison is not one of the saved result's: the list is about to be
+#' replaced.
+#' @noRd
+diaDaRequireTested <- function(results, contrast) {
+    if (isDIAResultManifest(results)) {
+        shiny::req(tryCatch(!is.null(selectDIAContrastReference(results, contrast)),
+            saved_entity_invalid = function(error) FALSE))
+    }
+}
+
 #' The contrasts text (mod_prot_da_handlers_init.R:319-326 at fe97aac1).
 #' @param texts The group's `texts`.
 #' @noRd
@@ -64,7 +85,8 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
 #' @noRd
 diaDaVolcanoGlimmaView <- function(daResultsList, selectedContrast, daQValThresh, s4Object, outputDir, lfcCutoff = NULL) {
     shiny::req(selectedContrast, daResultsList)
-    generateProtDAVolcanoPlotGlimma(
+    diaDaRequireTested(daResultsList, selectedContrast)
+    page <- generateProtDAVolcanoPlotGlimma(
         da_results_list = daResultsList,
         selected_contrast = selectedContrast,
         da_q_val_thresh = daQValThresh,
@@ -72,12 +94,20 @@ diaDaVolcanoGlimmaView <- function(daResultsList, selectedContrast, daQValThresh
         output_dir = outputDir,
         lfc_thresh = diaRunLfcCutoff(daResultsList, lfcCutoff)
     ) %||% shiny::p(diaInteractiveVolcanoUnavailableText(selectedContrast)) # KIT-101 F-08: say why it is absent
+    # "Save All" asked the browser's confirm(), which stops the whole application until it is answered. As in the other
+    # omics the saved page goes into a frame that opens no dialog; a page built here has no frame, so it answers Glimma's
+    # own question.
+    if (inherits(page, "htmlwidget")) return(htmlwidgets::onRender(page, paste(
+        "function() { if (window.glimmaSaveAnswered) return; window.glimmaSaveAnswered = true; var ask = window.confirm;",
+        "window.confirm = function(text) { return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }")))
+    omicDaVolcanoPageFrame(page)
 }
 
 #' The static volcano with its label inputs (mod_prot_da_render_volcano.R:32-44 at fe97aac1).
 #' @noRd
 diaDaStaticVolcanoView <- function(daResultsList, selectedContrast, daQValThresh, lfcThreshold, showLabels, labelTopN) {
     shiny::req(selectedContrast, daResultsList)
+    diaDaRequireTested(daResultsList, selectedContrast)
     generateProtDAVolcanoStatic(
         da_results_list = daResultsList,
         selected_contrast = selectedContrast,
@@ -95,6 +125,7 @@ diaDaStaticVolcanoView <- function(daResultsList, selectedContrast, daQValThresh
 diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, distanceMethod, clustering, scaling, colorScheme,
     showLabels, daQValThresh, treeCutMethod, nClusters, cutHeight, minClusterSize, showDendro) {
     shiny::req(selectedContrast, daData$da_results_list)
+    diaDaRequireTested(daData$da_results_list, selectedContrast)
 
     tryCatch(
         {
@@ -141,7 +172,8 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
                     heatmap_result
                 }
             } else {
-                # No significant genes found
+                # No significant genes found: Save Heatmap must not save an earlier comparison's map
+                omicDaForgetHeatmap(daData)
                 plot(1, 1,
                     type = "n", axes = FALSE, xlab = "", ylab = "",
                     main = paste("No significant genes found for contrast:", selectedContrast)
@@ -150,6 +182,7 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
             }
         },
         error = function(e) {
+            omicDaForgetHeatmap(daData)
             cat(paste("*** ERROR in heatmap generation:", e$message, "\n"))
             plot(1, 1,
                 type = "n", axes = FALSE, xlab = "", ylab = "",
@@ -209,6 +242,7 @@ diaDaFormatTable <- function(widget, shown) {
 diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificance, daQValThresh, lfcCutoff, tableMaxRows, pager) {
     shiny::req(tableContrast, daResultsList)
     pager$read <- NULL
+    diaDaRequireTested(daResultsList, tableContrast)
 
     tryCatch(
         {
@@ -323,6 +357,7 @@ diaDaRuvReason <- function(model) {
 #' @noRd
 diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lfcCutoff) {
     shiny::req(tableContrast, daResultsList)
+    diaDaRequireTested(daResultsList, tableContrast)
 
     tryCatch(
         {
