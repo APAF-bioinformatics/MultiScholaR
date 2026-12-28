@@ -146,3 +146,75 @@ test_that("E2E DIA limpa: the cleanup record, the correlation figure and the rep
     expect_match(text, "no enrichment run of that analysis is recorded", fixed = TRUE)
   }), finally = e2e_stop_driver(driver))
 })
+
+test_that("E2E lipidomics: Copy and Generate Report ask first before a differential analysis", {
+  skip_if_no_e2e_browser()
+  omic <- "lipidomics"
+  family <- .uxn_wide(omic)
+  label <- "UXL-noda"
+  root <- file.path(tempdir(), paste0("E2E-", label, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- family$paths(root, label)
+  driver <- .uxn_start(omic, label, root)
+  text_of <- function(selector) as.character(driver$get_js(sprintf(
+    "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
+    jsonlite::toJSON(selector, auto_unbox = TRUE))))
+  settle <- function() {
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    Sys.sleep(2)
+  }
+  click <- function(testid) {
+    e2e_click_testid(driver, testid, timeout = 300000L)
+    settle()
+  }
+  answer <- function(part, times = 1L) {
+    for (i in seq_len(times)) driver$get_js(sprintf("var b=document.querySelector('[id$=%s]'); if (b) b.click(); true", part))
+    settle()
+  }
+  tryCatch(e2e_with_failure_artifacts(driver, label, {
+    # the project up to the normalised table, without the differential analysis
+    stop_before_da <- family$analyse
+    environment(stop_before_da) <- list2env(list(e2e_click_da_run = function(...) NULL,
+      e2e_wait_for_step_status = function(driver, omic, step, ...) if (step != "differential_analysis")
+        e2e_wait_for_step_status(driver, omic, step, ...)), parent = environment(family$analyse))
+    stop_before_da(driver, family$seed, paths)
+    e2e_switch_workflow_tab(driver, omic, "summary", timeout = 300000L)
+    # an empty experiment label: said under the field, nothing done
+    label_box <- e2e_input_id(omic, "summary", "experiment_label")
+    e2e_set_input_and_idle(driver, label_box, "", timeout = 60000L)
+    # a page that greys the buttons without a label says so itself: there is no press to answer then
+    off <- isTRUE(driver$get_js(sprintf("!!document.querySelector(%s).disabled",
+      jsonlite::toJSON(e2e_selector("lipid-summary-save-args"), auto_unbox = TRUE))))
+    presses <- if (off) list() else list(c("lipid-summary-save-args", "saved"), c("lipid-summary-copy-publication", "copied"))
+    for (press in presses) {
+      click(press[[1L]])
+      said <- text_of("[id$='experiment_label_missing']")
+      message("---- empty label: ", said)
+      expect_match(said, paste0("Enter an experiment label first. Nothing was ", press[[2L]], "."), fixed = TRUE)
+    }
+    e2e_set_input_and_idle(driver, label_box, label, timeout = 60000L)
+    expect_identical(trimws(text_of("[id$='experiment_label_missing']")), "")
+    click("lipid-summary-copy-publication")
+    asked <- text_of(".modal-content")
+    message("---- Copy asked:\n", asked)
+    expect_match(asked, "so the copied results will have no differential results", fixed = TRUE)
+    answer("without_da_cancel")
+    expect_identical(trimws(text_of("[id$='copy_status']")), "")
+    click("lipid-summary-copy-publication")
+    answer("without_da_go", 2L)
+    status <- text_of("[id$='copy_status']")
+    message("---- copy status:\n", status)
+    expect_match(status, "No differential analysis has been run", fixed = TRUE)
+    expect_identical(trimws(text_of(".modal-content")), "")
+    click("lipid-summary-generate-report")
+    asked <- text_of(".modal-content")
+    message("---- Report asked:\n", asked)
+    expect_match(asked, "so the report will have no differential results", fixed = TRUE)
+    .uxn_watch(driver)
+    answer("without_da_go")
+    said <- paste(unlist(driver$get_js("window.__seen")), collapse = " | ")
+    message("---- said: ", said)
+    expect_match(said, "made without differential results", fixed = TRUE)
+  }), finally = e2e_stop_driver(driver))
+})
