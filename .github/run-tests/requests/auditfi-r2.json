@@ -1,0 +1,32 @@
+{
+  "requested_by": "Failed import after a load: independent audit",
+  "label": "auditfi-r2",
+  "package_commit": "1edbd3896a604b7790ee298de9937903fe91f0e3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-fi-dia.R",
+    "test-e2e-aud-fi-limpa.R",
+    "test-e2e-aud-fi-lfq.R",
+    "test-e2e-aud-fi-tmt.R",
+    "test-e2e-aud-fi-diaf.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
