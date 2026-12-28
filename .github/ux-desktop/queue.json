@@ -303,6 +303,11 @@
     "x-lipid"
    ],
    [
+    "i-int-odd",
+    "n-lipid-mid.off",
+    "n-lipid-long.off"
+   ],
+   [
     "f-lipid",
     "e-lfq-ecoli"
    ],
