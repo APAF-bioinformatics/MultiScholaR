@@ -1068,7 +1068,7 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NUL
     # when the design declares an estimable batch; it comes before the technical-replicate default. A supplied control
     # list closes it (`omicNormRuvMarkBatchOptions()`) and still selects `supplied_controls` below.
     with_batch <- table$selected_with_batch
-    use_batch <- !is.null(with_batch) && with_batch %in% ids[open]
+    use_batch <- FALSE # audit probe: the batch is no longer pre-selected
     table$selected <- if (use_batch) with_batch else if (!is.null(preferred) && preferred %in% ids[open]) preferred else
         if (table$selected %in% ids[open]) table$selected else table$recommended
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
