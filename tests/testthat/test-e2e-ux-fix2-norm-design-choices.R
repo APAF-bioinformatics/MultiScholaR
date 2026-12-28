@@ -56,10 +56,15 @@ test_that("E2E-NDC: the RUV grouping variable stays after the design is saved ag
     e2e_wait_for_idle(driver, timeout = 240000L)
     saved <- utils::read.delim(list.files(root, pattern = "^design_matrix[.]tab$",
       recursive = TRUE, full.names = TRUE)[1L])
-    message(sprintf("%s saved design columns: %s", case_id, paste(names(saved), collapse = ",")))
+    message(sprintf("%s saved design: %s; factor2: %s", case_id, paste(names(saved), collapse = ","),
+      paste(saved$factor2, collapse = ",")))
+    # The design really changed.
+    expect_true(all(saved$factor2 == "second"))
 
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_idle(driver, timeout = 120000L)
+    Sys.sleep(3)
+    message(sprintf("%s after the save: grouping=%s colour=%s", case_id, value(driver, grouping), value(driver, colour)))
     expect_identical(value(driver, grouping), "factor1")
     expect_identical(value(driver, colour), "factor1")
   })
