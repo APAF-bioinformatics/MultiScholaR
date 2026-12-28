@@ -38,12 +38,25 @@ workerDriver <- function(case_id) {
 # With the worker a step holds the buttons until it is confirmed: wait for the button before each press.
 patient <- function() {
     env <- environment(e2e_run_prot_dia_qc)
-    old <- list(id = env$e2e_click_input_id, testid = env$e2e_click_testid)
+    old <- list(id = env$e2e_click_input_id, testid = env$e2e_click_testid, state = env$e2e_wait_for_r6_state,
+        idle = env$e2e_wait_for_idle)
+    ack <- "window.MultiScholaRPerf107AckState"
+    seen <- 0
+    # figures are drawn by the worker after the last step: the app may need longer to go quiet
+    env$e2e_wait_for_idle <- function(driver, duration = 200L, timeout = 30000L) old$idle(driver, duration, max(timeout, 240000L))
+    # stay on the step until the browser has confirmed its result, as a user who looks at it does
+    env$e2e_wait_for_r6_state <- function(driver, omic, state, ...) {
+        out <- old$state(driver, omic, state, ...)
+        tryCatch(driver$wait_for_js(sprintf("%s && %s.received > %d && %s.sent === true", ack, ack, as.integer(seen), ack),
+            timeout = 45000L), error = function(e) note("step not confirmed by the browser within 45 s", state))
+        out
+    }
     ready <- function(driver, selector) tryCatch(driver$wait_for_js(sprintf(paste0("(function() { var e = ",
         "document.querySelector('%s'); return !!e && !e.disabled && !e.classList.contains('disabled'); })()"), selector),
         timeout = 120000L), error = function(e) note("button still off after 120 s", selector))
     env$e2e_click_input_id <- function(driver, id, ...) {
-        Sys.sleep(2); ready(driver, paste0("[id=\"", id, "\"]")); old$id(driver, id, ...)
+        Sys.sleep(2); seen <<- driver$get_js(sprintf("(%s || {received: 0}).received", ack))
+        ready(driver, paste0("[id=\"", id, "\"]")); old$id(driver, id, ...)
     }
     env$e2e_click_testid <- function(driver, id, ...) {
         Sys.sleep(2); ready(driver, paste0("[data-testid=\"", id, "\"]")); old$testid(driver, id, ...)
@@ -61,17 +74,13 @@ test_that("Enrichment through the worker", {
     driver <- workerDriver(case_id)
     on.exit(e2e_stop_driver(driver), add = TRUE)
     shoot <- function(name) driver$get_screenshot(file.path(dirOut(), paste0(name, ".png")), selector = "viewport")
-    seen <- 0L
-    fresh <- function() {
-        log <- utils::capture.output(print(driver$get_logs()))
-        new <- if (length(log) > seen) log[(seen + 1L):length(log)] else character()
-        seen <<- length(log)
-        new
-    }
+    told <- character()
+    fresh <- function() NULL
     unconfirmed <- function(name) {
-        new <- fresh()
-        note(paste(name, "'did not confirm' lines"), sum(grepl("did not confirm", new, fixed = TRUE)),
-            unique(sub(".*(.{60}did not confirm.{60}).*", "\\1", grep("did not confirm", new, value = TRUE))))
+        lines <- grep("did not confirm", utils::capture.output(print(driver$get_logs())), value = TRUE, fixed = TRUE)
+        new <- setdiff(lines, told); told <<- lines
+        note(paste(name, "'did not confirm' lines"), length(new), new)
+        length(new)
     }
     enrich <- function(id) e2e_input_id("proteomics", "enrich", id)
     js <- function(code) as.character(driver$get_js(code))
@@ -105,7 +114,7 @@ test_that("Enrichment through the worker", {
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
     e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis", timeout = 120000L)
-    Sys.sleep(3); note("before any analysis", state()); shoot("w1-not-ready")
+    Sys.sleep(3); note("before any analysis", state()); expect_match(state(), "results box hidden"); shoot("w1-not-ready")
     e2e_run_prot_dia_qc(driver, timeout = 300000L)
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 300000L)
     unconfirmed("quality control")
@@ -118,7 +127,7 @@ test_that("Enrichment through the worker", {
     watch("differential analysis on the other tab", 150, "Run on")
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
     unconfirmed("differential analysis")
-    driver$run_js("window.scrollTo(0, 0)"); note("ready", state()); shoot("w2-ready")
+    driver$run_js("window.scrollTo(0, 0)"); note("ready", state()); expect_match(state(), "Run on, results box hidden"); shoot("w2-ready")
 
     # labels, names and what keyboard focus reaches
     note("inputs without a label", js(sprintf(paste0("Array.from(document.querySelectorAll('input, select, textarea, button'))",
@@ -137,7 +146,7 @@ test_that("Enrichment through the worker", {
     first <- watch("run 1 (Enter)", 120, "Done [0-9]")
     expect_match(first, "Run on")
     expect_match(first, "Done")
-    Sys.sleep(3); note("run 1 end", state()); unconfirmed("enrichment run 1"); shoot("w3-done")
+    Sys.sleep(3); note("run 1 end", state()); expect_match(state(), "results box shown"); expect_identical(unconfirmed("enrichment run 1"), 0L); shoot("w3-done")
     for (size in list(c(1024L, 768L), c(1440L, 900L), c(640L, 700L))) {
         driver$set_window_size(size[1L], size[2L], wait = FALSE); Sys.sleep(5)
         name <- paste0("w4-", size[1L])
@@ -153,7 +162,7 @@ test_that("Enrichment through the worker", {
     focus(enrich("run_enrichment_analysis")); key(" ", "Space", " ")
     watch("run 2 (Space)", 8); shoot("w5-running-again")
     driver$run_js(sprintf("document.getElementById('%s').click()", enrich("enrichment_cancel")))
-    Sys.sleep(4); note("cancelled with an earlier result", state()); shoot("w6-cancelled")
+    Sys.sleep(4); note("cancelled with an earlier result", state()); expect_match(state(), "Run on.*The last run was cancelled. The results are from [0-9]"); shoot("w6-cancelled")
 
     # refused twice: the message must come again
     e2e_set_input_and_idle(driver, enrich("organism_taxid"), "abc", timeout = 120000L)
@@ -162,14 +171,18 @@ test_that("Enrichment through the worker", {
         driver$run_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e) { e.click(); })"); Sys.sleep(2)
         focus(enrich("run_enrichment_analysis")); key("Enter", "Enter", "\r")
         Sys.sleep(5); note(paste("refused", i), state(), "MESSAGES", messages())
+        expect_match(messages(), "The organism must be a positive whole NCBI taxonomy number"); expect_match(state(), "Run on")
     }
     driver$run_js("window.scrollTo(0, 0)"); shoot("w7-refused")
     # then the differential analysis is run again: what is said now
     e2e_set_input_and_idle(driver, enrich("organism_taxid"), "9606", timeout = 120000L)
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression", timeout = 120000L)
-    e2e_click_da_run(driver, "proteomics"); Sys.sleep(60)
+    e2e_click_da_run(driver, "proteomics"); Sys.sleep(60); unconfirmed("second differential analysis")
     e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis", timeout = 120000L); Sys.sleep(4)
     card <- "Array.from(document.querySelectorAll('.omic-card')).filter(function(e) { return e.offsetParent !== null; }).map(function(e) { return e.innerText; }).join(' ')"
-    note("failed run, then a new differential analysis", state(), "CARD", js(card)); shoot("w8-refused-then-new-da")
+    note("failed run, then a new differential analysis", state(), "CARD", js(card))
+    expect_match(js(card), "Out of date"); expect_match(state(), "Run on.*Out of date"); expect_no_match(js(card), "Not done")
+    expect_identical(unconfirmed("the rest of the Enrichment page"), 0L); shoot("w8-refused-then-new-da")
+    writeLines(utils::capture.output(print(driver$get_logs())), file.path(dirOut(), "app.log"))
     done <- TRUE
 })
