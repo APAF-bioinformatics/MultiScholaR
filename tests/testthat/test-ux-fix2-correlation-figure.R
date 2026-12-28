@@ -41,7 +41,7 @@ uxcReopened <- function(paths, run = "reopened") {
 }
 
 # "Copy to Publication Directory" as the Session Summary runs it; the figure it delivered (md5, or NA) and its notices.
-uxcCopy <- function(workflow, paths) {
+uxcCopy <- function(workflow, paths, name = uxcName) {
   root <- dirname(paths$protein_qc_dir)
   full <- utils::modifyList(list(results_dir = root, results_summary_dir = file.path(root, "summary"),
     da_output_dir = file.path(root, "da"), pathway_dir = file.path(root, "pathway"), qc_dir = paths$protein_qc_dir,
@@ -51,7 +51,7 @@ uxcCopy <- function(workflow, paths) {
   protNormCoreQuiet(utils::capture.output(result <- copyWorkflowSummaryResults(list(copy = list(required = character(), inherits = TRUE)), workflow,
     list(proteomics = full), "proteomics", "core", "d", FALSE, function(text, ...) notes <<- c(notes, text))))
   if (!is.null(result$error)) stop(result$error)
-  figure <- file.path(full$results_summary_dir, "QC_figures", uxcName)
+  figure <- file.path(full$results_summary_dir, "QC_figures", name)
   list(md5 = if (file.exists(figure)) unname(tools::md5sum(figure)) else NA_character_,
     notes = paste(notes, collapse = " | "))
 }
@@ -178,4 +178,17 @@ test_that("a filter figure that cannot be found is named with what to do", {
   expect_identical(omicSummaryNotCopiedText(list(missing)),
     paste("1 file could not be copied: Correlation Filtered Plots.", advice))
   expect_identical(omicSummaryNotCopiedText(list(unwritten)), "1 file could not be copied: Correlation Filtered Plots.")
+})
+
+test_that("DIA with limpa: the Copy holds the figure its filter drew, also in a reopened project", {
+  skip_if_not(workflowOwnerCapable())
+  uxcDrive(type = "DIA_LIMPA", after = function(press, fixture, paths) {
+    figure <- file.path(paths$time_dir, "12_samplecorr_filtered_combined_plots.png")
+    expect_true(file.exists(figure))
+    drawn <- unname(tools::md5sum(figure))
+    for (run in list(paths, uxcReopened(paths))) {
+      copied <- uxcCopy(fixture$workflow, run, "12_samplecorr_filtered_combined_plots.png")
+      expect_identical(copied$md5, drawn, info = copied$notes)
+    }
+  })
 })
