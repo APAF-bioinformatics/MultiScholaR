@@ -31,9 +31,9 @@ test_that("a refused run after a successful one says which results are shown, un
     e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
 
     status_id <- e2e_input_id("lipidomics", "da", "da_status")
-    status <- function() driver$get_js(sprintf("document.getElementById('%s').innerText", status_id))
+    status <- function() driver$get_js(sprintf("document.getElementById('%s').textContent", status_id))
     wait_status <- function(condition) e2e_wait_for_js(driver,
-      sprintf("(function(){var t = document.getElementById('%s').innerText; return %s;})()", status_id, condition), timeout = 240000L)
+      sprintf("(function(){var t = document.getElementById('%s').textContent; return %s;})()", status_id, condition), timeout = 240000L)
     line <- "The last run was refused:"
     wait_status("t.indexOf('Analysis Complete') >= 0")
     first <- status()

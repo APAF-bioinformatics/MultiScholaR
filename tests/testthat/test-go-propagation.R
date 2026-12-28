@@ -576,6 +576,8 @@ test_that("KIT-173 T11(e): N/A and an absent method print the base paragraph byt
             text <- function(x) trimws(gsub("\n{2,}", "\n\n", paste(as.character(x), collapse = "\n")))
             expected <- sub("Key findings from the GO enrichment analysis(.|\n)*?Publication_tables[ \n]*folder[.]", "",
                 paste(as.character(base(numbers)), collapse = "\n"), perl = TRUE)
+            # proteins are now called differentially abundant; the record of the base text is not rewritten
+            expected <- gsub("differentially expressed proteins", "differentially abundant proteins", expected, fixed = TRUE)
             expect_identical(text(head(numbers)), text(expected), info = template)
         }
     }

@@ -6912,7 +6912,7 @@ test_that("mod_prot_design_ui preserves the progress handler and empty-state gui
   expect_match(html, "alert alert-info", fixed = TRUE)
   expect_match(
     html,
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     fixed = TRUE
   )
 })
@@ -6957,13 +6957,13 @@ test_that("mod_prot_design_ui keeps the default empty-state guidance single-inst
     fixed = TRUE
   ))
   guidance_pos <- as.integer(regexpr(
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     html,
     fixed = TRUE
   ))
 
   expect_identical(
-    count_occurrences("Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available."),
+    count_occurrences("Please complete the 'Import' step first. The builder will appear here once data is available."),
     1L
   )
   expect_identical(count_occurrences("alert alert-info"), 1L)
@@ -7014,13 +7014,13 @@ test_that("mod_prot_design_ui keeps the non-default empty-state guidance single-
     fixed = TRUE
   ))
   guidance_pos <- as.integer(regexpr(
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     html,
     fixed = TRUE
   ))
 
   expect_identical(
-    count_occurrences("Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available."),
+    count_occurrences("Please complete the 'Import' step first. The builder will appear here once data is available."),
     1L
   )
   expect_identical(count_occurrences("alert alert-info"), 1L)
@@ -9413,7 +9413,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview scaffold order
     fixed = TRUE
   ))
   empty_state_guidance_pos <- as.integer(regexpr(
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     html,
     fixed = TRUE
   ))
@@ -9524,7 +9524,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview scaffold ordered a
     fixed = TRUE
   ))
   empty_state_guidance_pos <- as.integer(regexpr(
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     html,
     fixed = TRUE
   ))
@@ -9628,7 +9628,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview scaff
     fixed = TRUE
   ))
   empty_state_guidance_pos <- as.integer(regexpr(
-    "Please complete the 'Setup &amp; Import' step first. The builder will appear here once data is available.",
+    "Please complete the 'Import' step first. The builder will appear here once data is available.",
     html,
     fixed = TRUE
   ))
