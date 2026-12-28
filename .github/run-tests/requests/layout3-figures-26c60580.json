@@ -1,0 +1,23 @@
+{
+  "requested_by": "lane D (figures): page texts",
+  "label": "layout3-figures-26c60580",
+  "package_commit": "26c605804bc25184c194b14fdcedce77c2173c61",
+  "base_commit": "a38b1b8ba51a8fa6b80ccdaf12adf975a95f16c5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-figures-ruv-heading.R",
+    "test-ux-layout3-figures-distance.R",
+    "test-omic-gui-config.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
