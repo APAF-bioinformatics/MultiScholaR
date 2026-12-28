@@ -1,0 +1,67 @@
+# Group names that start with a digit, one contained in another (1h beside 11h): Design, Save, Run through the page.
+
+.uxgd_run <- function(entry) {
+  skip_if_no_e2e_browser()
+  case_id <- paste0("UXGD-", entry)
+  lane <- read_e2e_manifest()[[entry]]
+  renamed <- c("11h", "1h", "21h", "31h")
+  groups <- unique(e2e_read_lane_design(lane)$group)
+  map <- stats::setNames(renamed[seq_along(groups)], groups)
+  parts <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
+  lane$expected_contrasts <- list(paste(map[parts], collapse = "_vs_"))
+  complete <- e2e_complete_prot_design_from_manifest
+  changed <- new.env(parent = environment(complete))
+  changed$e2e_read_lane_design <- function(lane) {
+    design <- e2e_read_lane_design(lane)
+    design$group <- unname(map[design$group])
+    design
+  }
+  environment(complete) <- changed
+
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+  on.exit(e2e_stop_driver(driver), add = TRUE)
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(driver, lane)
+    limpa <- identical(entry, "prot_dia_limpa")
+    if (limpa) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+    complete(driver, lane, timeout = 180000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+    if (limpa) {
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 240000L)
+      e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 300000L)
+    } else {
+      e2e_run_prot_dia_qc(driver, timeout = 240000L)
+      e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 240000L)
+      e2e_run_prot_normalization_export(driver, timeout = 900000L)
+    }
+    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+    driver$run_js(paste0("window.__uxgd = []; new MutationObserver(function(){document.querySelectorAll(",
+      "'.shiny-notification').forEach(function(e){var t = e.innerText; if (window.__uxgd.indexOf(t) < 0) ",
+      "window.__uxgd.push(t);});}).observe(document.body, {childList: true, subtree: true, characterData: true});"))
+    said <- function() {
+      message("UXGD ", entry, " | notices: ", gsub("\\s+", " ", as.character(driver$get_js("window.__uxgd.join(' // ')"))))
+      message("UXGD ", entry, " | status line: ", gsub("\\s+", " ", as.character(driver$get_js(sprintf(
+        "(document.getElementById('%s') || {}).innerText || 'absent'",
+        e2e_input_id("proteomics", "da", "da_status"))))))
+    }
+    on.exit(said(), add = TRUE)
+    e2e_run_prot_da(driver, timeout = 240000L)
+    e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
+    succeed()
+  })
+}
+
+test_that("DIA: groups 11h and 1h are analysed through the page", .uxgd_run("prot_dia"))
+
+test_that("DIA limpa: groups 11h and 1h are analysed through the page", .uxgd_run("prot_dia_limpa"))
