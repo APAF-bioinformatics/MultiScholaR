@@ -464,6 +464,7 @@ test_that("KIT-203 S10: the tab offers both rules before Run, each with its note
         "enrichment_analysis-clusterprofiler_plot_about",
         "enrichment_analysis-clusterprofiler_results_table", "enrichment_analysis-clusterprofiler_summary_stats",
         "enrichment_analysis-da_threshold_note", "enrichment_analysis-data_sent",
+        "enrichment_analysis-download_all_comparisons_why",
         "enrichment_analysis-download_enrichment_results_why", "enrichment_analysis-enrich_card",
         "enrichment_analysis-enrichment_status", "enrichment_analysis-gprofiler_plot",
         "enrichment_analysis-gprofiler_plot_about", "enrichment_analysis-gprofiler_results_table",
