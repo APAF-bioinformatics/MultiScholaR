@@ -161,6 +161,8 @@ screensBar <- function(driver) {
 # Press the IQ rollup while Imputation is not applied: the refusal stands in the bar.
 screensQcRefused <- function(driver, name) {
     id <- e2e_input_id("proteomics", "qc", "protein_qc-rollup-apply_iq_rollup")
+    # with the worker the step before holds the app until the page has confirmed it, and the button is off till then
+    driver$wait_for_js(sprintf("!document.getElementById('%s').disabled", id), timeout = 120000L)
     driver$run_js(sprintf("document.getElementById('%s').click()", id))
     bar <- ""
     for (wait in seq_len(60L)) {
