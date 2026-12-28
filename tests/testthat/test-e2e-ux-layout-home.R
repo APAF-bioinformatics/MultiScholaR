@@ -100,7 +100,7 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     driver$run_js("document.querySelector('.sidebar-menu a[data-value=home]').click(); window.scrollTo(0, 0);")
     wait("document.querySelector('.omic-status').textContent.indexOf('Project open') > -1")
     expect_match(text(".omic-where"), "Project earlier", fixed = TRUE)
-    expect_match(text(".omic-next"), "open Proteomics or Lipidomics in the menu on the left", fixed = TRUE)
+    expect_match(text(".omic-next"), "open Proteomics, Lipidomics or Integration in the menu on the left", fixed = TRUE)
     expect_false(off("start_analysis"))
     expect_false(isTRUE(js("document.getElementById('start_analysis-slot').classList.contains('omic-main')")))
     shoot("home-8-project-open")
