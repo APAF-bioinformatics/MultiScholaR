@@ -1,0 +1,27 @@
+{
+  "requested_by": "Design page assign clear repair",
+  "label": "aclear5-session",
+  "package_commit": "3043bf80f8277c86fd984e67db944e239fad5416",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-assign-l1.R",
+    "test-e2e-aud-assign-l2.R",
+    "test-e2e-aud-assign-n1.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
