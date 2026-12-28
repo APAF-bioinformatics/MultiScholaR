@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2: export waits merged forward with a quick-press journey; synthetic data",
+  "label": "ux2wait3-base",
+  "package_commit": "a7c7ea64d8d69a4b86a86abca7569b1bd97b9e07",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-export-buttons.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
