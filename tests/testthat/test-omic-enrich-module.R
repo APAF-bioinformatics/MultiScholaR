@@ -3719,6 +3719,8 @@ omicEnrichW113DumpPath <- function() {
 
 # VAL-1204 re-freeze: the g:Profiler captures' `state$config$outcomes` gain `enrichment_fasta_gene_names` (digests changed; the
 #   `restore` and `gprofiler` digest 83c639e0603586f8 is now b0c897791d111f77); nothing else in these captures moved.
+# G3-39 re-freeze: the g:Profiler captures' outcomes gain `enrichment_lists_without_terms` and `enrichment_lists_no_proteins`
+#   (the `state$config$outcomes` digests changed; nothing else in these captures moved).
 # OMIC_ENRICH_W113_FROZEN_START
 omicEnrichW113Frozen <- list()
 omicEnrichW113Frozen[["gprofiler"]] <- list(
@@ -3728,7 +3730,7 @@ omicEnrichW113Frozen[["gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> b0c897791d111f77",
+        `config$outcomes` = "<digest> 5066105ea67da91b",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3804,7 +3806,7 @@ omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 57b669f4d150e8ba",
+        `config$outcomes` = "<digest> 7a16d829469a1a3c",
         `config$small_list` = "<digest> 41ae304f26cbeec6",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
@@ -3881,7 +3883,7 @@ omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 4307fb47450a1ae8",
+        `config$outcomes` = "<digest> 65778a9accd5803c",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3920,7 +3922,7 @@ omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 01df0e61fbbe282c",
+        `config$outcomes` = "<digest> 0be7132d657145ae",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3983,7 +3985,7 @@ omicEnrichW113Frozen[["restore"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> b0c897791d111f77",
+        `config$outcomes` = "<digest> 5066105ea67da91b",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4142,7 +4144,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     # KIT-119 (2), A107-06: every run records its inputs' identities beside the outcomes every step has (it recorded
     # `rows` and `columns` only); the organism filter's outcomes are still absent from an unfiltered run.
     expect_identical(names(r3$step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256",
-        "enrichment_fasta_gene_names")) # VAL-1204
+        "enrichment_lists_without_terms", "enrichment_lists_no_proteins", "enrichment_fasta_gene_names")) # VAL-1204, G3-39
     expect_identical(r3$d6, omicEnrichW113Frozen$gprofiler)
 })
 

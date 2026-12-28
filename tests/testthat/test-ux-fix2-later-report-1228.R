@@ -218,7 +218,8 @@ test_that("RNA: a run's comparisons are the design's; a changed list is reported
         commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete")
         runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))
         runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
-            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), fixture$workflow$contrasts_tbl)
+            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1),
+            trxDaContrastEntries(fixture$workflow$contrasts_tbl))  # the entries the tab hands the run
     }))
     uxlRunComparisons(owner, fixture$workflow$contrasts_tbl)
 })
@@ -289,4 +290,24 @@ test_that("proteomics: a comparison the run could not estimate is no change; rem
     removed <- run$contrasts[1L, ]
     expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
         list(state_manager = run$manager, contrasts_tbl = removed)))
+})
+
+# Audit of e95b2e2c: after a second run the heading goes, although analysis_complete stays TRUE.
+test_that("the comparisons box is drawn again when a second run delivers its results", {
+    state <- new.env()
+    state$changed <- TRUE
+    testthat::local_mocked_bindings(omicDaContrastsText = function(...) "WT_vs_KO",
+        omicDaComparisonsChanged = function(...) state$changed, omicsDaSampleRoleNote = function(text, ...) text,
+        registerDaRunRefusalReset = function(...) NULL, .package = "MultiScholaR")
+    server <- function(input, output, session) {
+        tab <- shiny::reactiveValues(analysis_complete = TRUE, da_results_list = list(run = 1L))
+        registerOmicDaTextOutputs(output, list(), tab, list(model = list(editable = TRUE)), list(omic_type = "lipidomics"))
+    }
+    shiny::testServer(server, {
+        expect_match(output$contrasts_display, "For the next run:", fixed = TRUE)
+        state$changed <- FALSE
+        tab$da_results_list <- list(run = 2L)
+        session$flushReact()
+        expect_no_match(output$contrasts_display, "For the next run:", fixed = TRUE)
+    })
 })

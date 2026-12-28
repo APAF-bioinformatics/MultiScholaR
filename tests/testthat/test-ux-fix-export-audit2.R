@@ -326,8 +326,12 @@ test_that("a Copy with no enrichment list and no file that was never due reaches
         uxfGlobalDirs()
         called <- FALSE
         out <- NULL
+        paths <- uxfPaths()
+        # G3-16: the files a lipid or metabolite copy requires are there
+        for (name in c("design_matrix.tab", "contrasts_tbl.tab", "study_parameters.txt")) writeLines("a",
+            file.path(paths$source_dir, name))
         utils::capture.output(suppressWarnings(suppressMessages(out <- copyWorkflowSummaryResults(config, list(),
-            stats::setNames(list(uxfPaths()), omic), omic, "uxa", "d", argsSaved = TRUE,
+            stats::setNames(list(paths), omic), omic, "uxa", "d", argsSaved = TRUE,
             notify = function(...) NULL, copyFn = function(...) {
                 called <<- TRUE
                 list()

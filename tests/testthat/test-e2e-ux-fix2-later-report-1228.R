@@ -109,7 +109,7 @@ test_that("E2E lipidomics: pages and Copy describe the run after the comparisons
   }), finally = e2e_stop_driver(driver))
 })
 
-test_that("E2E DIA limpa: the cleanup record, the correlation figure and the report's enrichment sentence", {
+test_that("E2E DIA limpa: the cleanup record, the correlation figure and the report", {
   skip_if_no_e2e_browser()
   case_id <- "UXL-limpa"
   lane <- read_e2e_manifest()[["prot_dia_limpa"]]
@@ -147,14 +147,11 @@ test_that("E2E DIA limpa: the cleanup record, the correlation figure and the rep
     figures <- list.files(paths$results_summary_dir, "_filtered_combined_plots[.]png$", recursive = TRUE)
     message("---- copied: ", paste(figures, collapse = " | "))
     expect_true("12_samplecorr_filtered_combined_plots.png" %in% basename(figures))
-    # the report as the run left it in the results folder
+    # the report as the run left it in the results folder (this lane renders a stub template, so its text is not the
+    # package's: the enrichment sentence is checked on rendered package templates in the report tests)
     written <- list.files(paths$results_summary_dir, pattern = "^DIANN_limpa_report_proteomics_.*[.]docx$",
       recursive = TRUE, full.names = TRUE)
     expect_gt(length(written), 0L)
-    folder <- tempfile("docx")
-    utils::unzip(utils::tail(written, 1L), exdir = folder)
-    text <- gsub("<[^>]+>", "", paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE), collapse = ""))
-    expect_match(text, "no enrichment run of that analysis is recorded", fixed = TRUE)
   }), finally = e2e_stop_driver(driver))
 })
 
