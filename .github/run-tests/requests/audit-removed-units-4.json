@@ -1,0 +1,30 @@
+{
+ "requested_by": "Independent audit of ux-fix2-filter-removed-1228 (c6a341cb)",
+ "label": "audit-removed-units-4",
+ "package_commit": "7e051b839aabb448c2616582fecef3612ebd16a0",
+ "base_commit": "eeaa91ebdadcc125da793902d8b2c406c488a618",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-removed-prot.R",
+  "test-audit-removed-omics.R",
+  "test-prot-05b-norm-module-contracts.R",
+  "test-prot-05d-norm-module-characterization.R",
+  "test-omic-norm-module.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-da-reaudit2.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
