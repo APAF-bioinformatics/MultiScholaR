@@ -1,0 +1,23 @@
+{
+  "requested_by": "audit: saved folders and odd group names, own script repaired",
+  "label": "audit-formula-saved-2",
+  "package_commit": "6192f0a7f8536c417cac2b73158baf68fa89b163",
+  "base_commit": "dd7f6a7ce6554b99e5107f182631430501a314b1",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-spelling-saved.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
