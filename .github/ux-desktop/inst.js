@@ -1345,7 +1345,7 @@ S.x = async () => {
 const MENU_AT = WIN ? { file: 22, help: 125, y: 42 } : { file: 16, help: 137, y: 13 };
 async function menuItem(tag, menu, item) { // item: 1 for the first
   L.focusApp(); await sleep(800);
-  const w = L.appWindow(); const x = w.x + MENU_AT[menu]; const y = w.y + MENU_AT.y;
+  const at = await page.eval('[screenX, screenY]'); const x = at[0] + MENU_AT[menu]; const y = at[1] + MENU_AT.y;
   if (WIN) L.ps('lclick', x, y); else { L.xdo('mousemove', String(x), String(y)); L.xdo('click', '1'); }
   await sleep(900); shot(`o-${tag}-menu`);
   for (let i = 0; i < item; i++) { key('down'); await sleep(250); }
