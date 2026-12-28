@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux layout, worker journey red and green; synthetic data",
+ "label": "layout-worker-red-97a5174c",
+ "package_commit": "763e64271ea073edcdf5b296543a84a0f340e9ba",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-worker-free.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "MULTISCHOLAR_SCREENS_DIR": "/tmp/screens"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
