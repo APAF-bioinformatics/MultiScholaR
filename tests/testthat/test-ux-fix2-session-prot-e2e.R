@@ -105,7 +105,7 @@ library(testthat)
       for (button in c("confirm_load_session", "confirm_replace_session")) first$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       loaded <- isTRUE(first$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
-        "function(n){return (n.textContent||'').indexOf(\"Next: press 'Run differential abundance'.\")!==-1;})")))
+        "function(n){return /Next: (press 'Run differential abundance'|open 'Summary and report')/.test(n.textContent||'');})")))
     }
     expect_true(loaded)
     e2e_wait_for_idle(first, timeout = 600000L)
@@ -133,7 +133,7 @@ library(testthat)
       ".join(' | ')")))
     until <- Sys.time() + 600
     question <- state()
-    while (!grepl("Next: press 'Run differential abundance'.|Load it\\?|Load error", question) && Sys.time() < until) {
+    while (!grepl("Next: (press 'Run differential abundance'|open 'Summary and report')|Load it\\?|Load error", question) && Sys.time() < until) {
       Sys.sleep(2)
       question <- state()
     }
@@ -151,7 +151,7 @@ library(testthat)
     } else expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
     second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(da("confirm_replace_session"), auto_unbox = TRUE)))
-    .uxp_wait_note(second, "Next: press 'Run differential abundance'.")
+    .uxp_wait_note(second, "Data Summary:")
     e2e_wait_for_idle(second, timeout = 600000L)
     e2e_click_da_run(second, "proteomics")
     e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)

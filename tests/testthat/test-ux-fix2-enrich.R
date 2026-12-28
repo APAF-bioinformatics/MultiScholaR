@@ -246,7 +246,7 @@ test_that("a project opened again says where the earlier run's tables are; a new
   expect_match(note, "Run the analysis up to the differential analysis (Differential abundance tab).", fixed = TRUE)
   expect_match(note, "press 'Run Enrichment Analysis'", fixed = TRUE)
   expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE, da_results_data = list()), dir),
-    "Press 'Run Enrichment abundance' to run again", fixed = TRUE)
+    "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
   expect_null(omicEnrichEarlierRunNote(list(analysis_complete = TRUE), dir))
 })
 

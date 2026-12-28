@@ -811,6 +811,14 @@ test_that("N2: results are shown only with the formula, comparisons and threshol
   other <- session
   other$da_ui_params$q_value_threshold <- 0.01
   expect_false(diaSessionResultsBelong(results, other, "~ 0 + group"))
+  # results that do not record the limits they were fitted with are not taken to agree; a session without its own
+  # setting takes the results' limits
+  unrecorded <- results
+  unrecorded$parameters$lfc <- NULL
+  expect_false(diaSessionResultsBelong(unrecorded, session, "~ 0 + group"))
+  unset <- session
+  unset$da_ui_params <- NULL
+  expect_true(diaSessionResultsBelong(results, unset, "~ 0 + group"))
   other <- session
   other$contrasts_tbl <- data.frame(contrasts = "WT-KO")
   expect_false(diaSessionResultsBelong(results, other, "~ 0 + group"))

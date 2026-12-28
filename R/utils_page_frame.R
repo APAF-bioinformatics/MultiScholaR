@@ -110,7 +110,16 @@ omicSavedFacts <- function(workflowData) {
         omicDaFilterPending(workflowData, metabolomicsDeclarationBinding)
     failed <- protNormRuvFailed(workflowData)
     contrasts <- workflowData$contrasts_tbl
-    list(tab_status = status, ruv = selected, ruv_failed = failed,
+    # A change of the comparisons alone: the finished analysis stays Done, its results valid for what it tested.
+    tested <- workflowData$comparisons_tested
+    recompare <- FALSE
+    daKeys <- c("differential_expression", "differential_analysis")
+    waiting <- daKeys[vapply(daKeys, \(key) identical(status[[key]], "pending"), logical(1))]
+    if (!is.null(tested) && length(waiting) && identical(workflowDaResultStatus(manager), "current")) {
+        for (key in waiting) status[[key]] <- "complete"
+        recompare <- omicsDesignContrastsChanged(contrasts, tested)
+    }
+    list(tab_status = status, ruv = selected, ruv_failed = failed, comparisons_changed = recompare,
         ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
         filter_open = filter_open, normalised = normalised,
         no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
@@ -236,6 +245,7 @@ omicNextStepTexts <- function() {
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
+        setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
         setup_import.refused = say("Next: choose {file}, then press {button}."),
 
@@ -467,6 +477,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
+    if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
@@ -520,7 +531,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
@@ -1049,6 +1060,8 @@ pageFrameCss <- function() {
   .wrapper:has(.omic-bar) { height: auto; min-height: 100%; overflow-x: clip; overflow-y: visible; }
   .omic-card summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
   body.dark-mode .omic-card summary { color: #7fc4ff; }
+  /* A card's amber or red advisory has its own ground: its summary takes the advisory's ink. */
+  body div.omic-card div.alert summary { color: inherit; }
   /* Quality-control steps in rows of equal widths: up to 5 in one row, then 3, 4, 5 or 6 to a row. */
   .omic-substeps > .tabbable > .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .omic-substeps > .tabbable > .nav::before, .omic-substeps > .tabbable > .nav::after { display: none; }
@@ -1076,6 +1089,19 @@ pageFrameCss <- function() {
   .omic-bar .omic-main .btn.btn.disabled { background: #e3e6ea; color: #4a5057 !important; border: 1px dashed #767e88;
     font-weight: 400; opacity: 1; }
   .omic-status { flex: 1 1 100%; }
+  /* Running, while R computes in the application's own process and cannot redraw: the press guard marks an accepted
+     press of Run (.msr-pressed) and takes the mark off when the server has answered (done, refused, failed or a lost
+     connection), so these words go with it and the server's own page shows again. */
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .omic-next { visibility: hidden; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card] > *,
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status] > * { display: none; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=da_card]::before {
+    content: 'Running. The results appear here when it has finished.'; display: block; font-size: 20px; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) [id$=bar_status]::before {
+    content: 'Running. Other buttons are paused until it has finished.'; font-weight: 700; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word { font-size: 0; }
+  .tab-pane:has([id$=run_da_analysis].msr-pressed) .nav li.active > a .omic-step-word::after {
+    content: 'Running'; font-size: 12px; }
   /* after a finished run the next line holds the filled button */
   .omic-bar:has(.omic-tag-done) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }

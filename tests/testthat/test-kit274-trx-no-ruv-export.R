@@ -444,7 +444,7 @@ test_that("KIT-274 T9 (guard): after a legacy run the export is accepted, listed
     text <- k274Chunk(env, "ruviii-text")$out
     shown <- k274Chunk(env, "ruviii-figure")
     expect_identical(text, paste0("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the RUVs inferred negative controls and k = ", k,
-        ", for the integration export only, with the replicate structure M taken from the group. The differential abundance ",
+        ", for the integration export only, with the replicate structure M taken from the group. The differential expression ",
         "results do not use it."))
     expect_true(inherits(shown$value, "knit_image_paths"))
     run <- k274Save(fixture, root)
