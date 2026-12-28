@@ -542,6 +542,8 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
     shiny::observeEvent(input$show_import_modal, {
         shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode, dirValue = dirState$path() %||% ""))
     })
+    shiny::observeEvent(list(input$import_dir, input$import_dir_typed), clearOmicsDesignNoFolder(session),
+        ignoreInit = TRUE)
     output$import_dir_path <- shiny::renderText({
         if (testMode) shiny::req(input$import_dir) else shiny::req(importDir())
         importDir()
@@ -550,8 +552,10 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
     shiny::observeEvent(input$confirm_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
-        if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
-        importPath <- importDir()
+        if (!testMode && !isTRUE(syncTypedDir())) return(invisible(NULL))
+        importPath <- if (testMode) input$import_dir else importDir()
+        if (length(importPath) == 0L || identical(importPath, "")) return(showOmicsDesignNoFolder(session))
+        if (testMode) importPath <- importDir()
         shiny::req(importPath)
         askBeforeForeign(importPath, function() runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger,
             config, designImported = design_imported))
@@ -751,6 +755,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             committed$n_assays, committed$n_samples), type = "message")
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
+        noteOmicsDesignOtherFolderData(importPath, experimentPaths$source_dir)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
     }, error = failed)
     imported <- NULL

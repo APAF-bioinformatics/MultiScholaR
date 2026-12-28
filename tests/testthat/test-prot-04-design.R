@@ -770,6 +770,8 @@ test_that("runProtDesignImportConfirmationFlow orchestrates imported sidecars an
     qc_trigger_calls <<- c(qc_trigger_calls, value)
   }
   session_obj <- structure(list(user = "test-session"), class = "test_session")
+  # The folder is not the project's own, which the page says; this session is no real one.
+  testthat::local_mocked_bindings(noteOmicsDesignOtherFolderData = function(...) invisible(NULL), .package = "MultiScholaR")
 
   result <- runProtDesignImportConfirmationFlow(
     workflowData = workflow_data,

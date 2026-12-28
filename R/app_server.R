@@ -893,14 +893,13 @@ app_server <- function(input, output, session) {
       },
       add = TRUE
     )
-    req(input$experiment_label)
-    req(input$project_dir)
-    project_dir <- setupCleanPath(input$project_dir)
-    req(nzchar(project_dir))
-
-    label <- input$experiment_label
-    if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
-    req(nzchar(label))
+    project_dir <- setupCleanPath(input$project_dir %||% "")
+    label <- input$experiment_label %||% ""
+    if (!nzchar(trimws(label)) || !dir.exists(file.path(project_dir, label))) label <- trimws(label)
+    # A press with a box left empty says so under that box; nothing else changes. DRAFT wording.
+    if (!nzchar(label)) label_problem("Type an experiment label. It names the project's folder.")
+    if (!nzchar(project_dir)) showFolderProblem("Type or choose the folder to save the project in.")
+    if (!nzchar(label) || !nzchar(project_dir)) return()
     # G4-06: a new project's label must be a folder name. An existing folder, from any earlier version, opens as it is
     # when it is a project.
     if (is.null(earlierProjectParts(file.path(project_dir, label)))) {
