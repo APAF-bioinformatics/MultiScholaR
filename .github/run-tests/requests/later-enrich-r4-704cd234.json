@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: captures with the named figures moved outside the resizable plot; button-state journey against the base",
+  "label": "later-enrich r4, captures and button-state journey",
+  "package_commit": "704cd234c4574903f423e9f734c8c1d19971b14b",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-button-state.R",
+    "test-ux-fix2-enrich-figure-names.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
