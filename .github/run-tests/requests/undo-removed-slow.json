@@ -1,0 +1,45 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "undo-removed-slow",
+ "package_commit": "202ea4e15841dca15029872146ae135b941c21b4",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-ux-fix2-record-undo.R",
+  "test-ux-fix-export-audit2.R",
+  "test-ux-fix-trx-session.R",
+  "test-ux-norm-stop-marks.R",
+  "test-ux-stopped-filter.R",
+  "test-workflow-metab-declarations.R",
+  "test-workflow-omics-application-reads.R",
+  "test-workflow-omics-da-contrasts.R",
+  "test-workflow-omics-worker.R",
+  "test-workflow-ruv-pearson-diagnostic.R",
+  "test-workflow-trx-declarations.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
