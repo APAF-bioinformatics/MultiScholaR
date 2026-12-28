@@ -683,7 +683,7 @@ async function noSession(what) {
   log('NO SESSION BUTTON', what); return true;
 }
 // Glimma's "Save All" in the interactive volcano: real mouse in the frame, the system's Save window, the file.
-async function saveAll(leave = 0) {
+async function saveAll(leave = 0, stay = false) { // stay: the Save window is left open and returned
   await goTab('da');
   log('volcano tab', String(await innerTab('/volcano/i')));
   await sleep(8000); await settle(300000);
@@ -724,6 +724,7 @@ async function saveAll(leave = 0) {
   }
   if (leave && !asked) check('Save All asked a question', null, 'no: the Save window came at once, so the question left open was NOT tested');
   shot('save-all-window');
+  if (stay) return dialog;
   if (dialog) { await sleep(1500); if (WIN) await enterIn(dialog); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
   await sleep(6000);
   const said = await answerSaved(boxes, 'sa', 'save-all');
@@ -1835,6 +1836,42 @@ function dumpsOn() {
   L.sh('reg', ['add', k, '/v', 'DumpType', '/t', 'REG_DWORD', '/d', '1', '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpCount', '/t', 'REG_DWORD', '/d', '30', '/f']);
 }
+// hm-<route>-<n>: the engine crash of 28 December (DIA with limpa: Save All's window open, then the heat map). n times: the
+// application is started, the saved session loaded, the analysis run, and twice the volcano's Save window is left open
+// while the heat map is drawn. The first crash with a dump that could be read ends it.
+S.hm = async () => {
+  const times = Number(VARIANT);
+  project(`hm-${KEY}`);
+  await upTo('da', { exportToo: true });
+  const good = daTables('before'); check('hm: tables before', good.length > 0, good.length);
+  await closeApp('made');
+  const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep);
+  const t0 = Date.now(); let sessions = 0; let passes = 0; let read = 0; const crashed = [];
+  for (let k = 1; k <= times && Date.now() - t0 < 66 * 60000; k++) {
+    fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
+    const dead = () => events('r-exited-unexpectedly'); let where = 'start'; let dialog = null; const t1 = Date.now();
+    const work = (async () => {
+      await start(); where = 'setup'; await setup();
+      where = 'load'; await loadSession(`t${k}`);
+      where = 'analysis'; await runDa(`t${k}`, false); sessions += 1;
+      for (let j = 1; j <= 2; j++) {
+        where = `volcano ${j}`; dialog = await saveAll(0, true);
+        where = `heat map ${j}`; await innerTab('/heat ?map/i'); await sleep(12000); if (dead().length) return;
+        if (dialog) { L.ps('front', String(dialog.id)); await sleep(500); key('esc'); await sleep(1500); }
+        await settle(60000, 2000); passes += 1;
+      }
+    })().catch((e) => log('session', String(k), where, e.message));
+    await Promise.race([work, waitUntil(() => dead().length > 0, 15 * 60000)]);
+    log('TRY', String(k), dead().length ? `CRASH at ${where} ${JSON.stringify(dead()[0])}` : `alive, last at ${where}`, `${Math.round((Date.now() - t1) / 1000)} s`);
+    if (dead().length) {
+      crashed.push({ try: k, where, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart }); shot(`hm-crash-${k}`); await sleep(8000); read = crashRecords(`hm-${k}`);
+      L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`); await work;
+      if (read) break;
+    } else { await closeApp(`try-${k}`); L.killAll(); await sleep(1000); }
+    fs.rmSync(L.logsDir(), { recursive: true, force: true });
+  }
+  check('hm: crashes out of sessions', crashed.length === 0, { crashes: crashed.length, sessions, passes, dumpRead: read > 0, crashed });
+};
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
 $ErrorActionPreference = 'SilentlyContinue'
@@ -1922,7 +1959,7 @@ L.scenario(ROUTE, async () => {
   wide();
   // an engine that crashes by itself: Windows' own record and the dump are read at once, whatever the journey does next
   let read = false;
-  const look = WIN && !['r', 'm', 'x', 's'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
+  const look = WIN && !['r', 'm', 'x', 's', 'hm'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
   await S[KIND]();
   if (look) clearInterval(look);
   if (L.procs().length) await closeApp('end');
