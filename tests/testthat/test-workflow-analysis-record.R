@@ -511,8 +511,8 @@ test_that("KIT-180 T5 (VAL-26): an LFQ record made without the protein QC steps 
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = NULL, ruv_k = NULL,
         grouping = "group")
     utils::capture.output(suppressWarnings(suppressMessages(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         correlation <- computeDIAReferenceCorrelation(manager, run$value$final, "group", 0.5)
         commit <- diaCorrelationCommit(manager, correlation$final, 0.5, FALSE)
@@ -587,8 +587,8 @@ test_that("KIT-177 T5: an LFQ record made with log2(x + 1) replays state by stat
         parameters <- list(norm_method = "cyclicloess", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
             separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = NULL, ruv_k = NULL,
             grouping = "group")
-        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalisationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         correlation <- computeDIAReferenceCorrelation(manager, run$value$final, "group", 0.5)
         commit <- diaCorrelationCommit(manager, correlation$final, 0.5, FALSE)

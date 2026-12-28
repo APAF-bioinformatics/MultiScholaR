@@ -674,7 +674,7 @@ omicNormRuvBatchUseNote <- function(table, selected, formula = TRUE) {
     }
     # Only the TMT table opens on the batch.
     if (is.null(table$selected_with_batch) || !omicGuiRuvBatchOptionsEnabled()) return(NULL)
-    paste("Did you measure more than one TMT plex? Enter the plex of each sample in Design Matrix, Assign Metadata,",
+    paste("Did you measure more than one TMT plex? Enter the plex of each sample in Design, Assign Metadata,",
         "'Batch, plate or plex', and save the design again. Quality control and normalisation then have to be applied",
         "again. The plex can then be put in the statistical model. With a single plex you do not need it.")
 }
@@ -1438,7 +1438,7 @@ omicNormCorrelationHelp <- function(route) {
 #' @noRd
 protNormMethodRouteNote <- function(route, method) {
     if (identical(route, "DIA_LIMPA")) {
-        return("This is the method you chose in Quality Control > Between-Sample Normalisation. To change it, use that step.")
+        return("This is the method you chose in Quality control > Between-Sample Normalisation. To change it, use that step.")
     }
     if (identical(route, "TMT") && identical(method, "none")) {
         return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",

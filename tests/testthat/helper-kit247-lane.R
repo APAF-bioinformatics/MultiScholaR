@@ -128,8 +128,8 @@ kit247Lane <- function(lane_id, until, actions) {
     guiEntryInstallBrowserDouble(log)
     notices <- new.env(parent = emptyenv())
     notices$count <- 0L
-    original_request <- get("diaNormalisationRequest", asNamespace("MultiScholaR"))
-    testthat::local_mocked_bindings(diaNormalisationRequest = function(manager, settings, norm_data, grouping) {
+    original_request <- get("diaNormalizationRequest", asNamespace("MultiScholaR"))
+    testthat::local_mocked_bindings(diaNormalizationRequest = function(manager, settings, norm_data, grouping) {
         withCallingHandlers(original_request(manager, settings, norm_data, grouping),
             prot_norm_input_current = function(m) notices$count <- notices$count + 1L)
     }, .package = "MultiScholaR")

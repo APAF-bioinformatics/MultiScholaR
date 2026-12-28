@@ -191,8 +191,8 @@ test_that("normaliseUntransformedData preserves regex and manual ITSD normalisat
   expect_equal(regex_assay$Name, c("M1", "M2"))
   expect_equal(regex_assay$Sample_2[1], 7.5)
   expect_equal(regex_assay$Sample_4[2], 37.5)
-  expect_true(isTRUE(regex_norm@args$ITSDNormalisation$applied))
-  expect_identical(regex_norm@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 1L)
+  expect_true(isTRUE(regex_norm@args$ITSDNormalization$applied))
+  expect_identical(regex_norm@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 1L)
 
   manual_norm <- suppressWarnings(
     normaliseUntransformedData(
@@ -206,8 +206,8 @@ test_that("normaliseUntransformedData preserves regex and manual ITSD normalisat
   manual_assay <- manual_norm@metabolite_data$LCMS_Pos
 
   expect_equal(sort(manual_assay$Name), c("ISTD1", "M1", "M2"))
-  expect_identical(manual_norm@args$ITSDNormalisation$itsd_aggregation, "mean")
-  expect_false(isTRUE(manual_norm@args$ITSDNormalisation$removed_itsd))
+  expect_identical(manual_norm@args$ITSDNormalization$itsd_aggregation, "mean")
+  expect_false(isTRUE(manual_norm@args$ITSDNormalization$removed_itsd))
 
   expect_error(
     normaliseUntransformedData(the_object, method = "PQN"),

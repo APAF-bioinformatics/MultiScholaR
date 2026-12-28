@@ -133,6 +133,7 @@ app_ui <- function(request) {
   page <- dashboardPage(
     dashboardHeader(
       title = "MultiScholaR",
+      desktopResultsFolderHeaderItem(),
       # Dark mode toggle in header
       tags$li(
         class = "dropdown",
@@ -822,14 +823,7 @@ app_ui <- function(request) {
         # Home tab with omics selection
         shinydashboard::tabItem(
           tabName = "home",
-          fluidRow(
-            column(
-              12,
-              h2("Welcome to MultiScholaR Interactive Workflow"),
-              p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
-              br()
-            )
-          ),
+          homeTopUi(),
           fluidRow(
             column(
               4,
@@ -900,29 +894,6 @@ app_ui <- function(request) {
               )
             )
           ),
-          br(),
-          fluidRow(
-            column(
-              12,
-              testid(
-                actionButton(
-                  "start_analysis",
-                  "Start Analysis",
-                  class = "btn-primary btn-lg",
-                  width = "100%",
-                  icon = shiny::icon("play")
-                ),
-                "btn-start-analysis"
-              ),
-              testid(
-                actionButton("use_earlier_project", "Use the folder of an earlier project", width = "100%",
-                  icon = shiny::icon("folder-open"), style = "margin-top: 8px;"),
-                "btn-use-earlier-project"
-              ),
-              shiny::uiOutput("home_project")
-            )
-          ),
-
           # Hidden inputs to track selections
           shinyjs::hidden(
             shiny::div(

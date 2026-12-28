@@ -734,7 +734,7 @@ protSessionAfterEnrichmentTexts <- function() list(
     export_design = paste("A session file cannot yet be made for a project started with 'Import Existing Design'. The",
         "study parameters, the analysis record and the integration input were saved."),
     not_a_table = paste("the current step '%s' is not a protein table, so it cannot be saved as a session file. Go back",
-        "to the normalisation tab's result (press \"Undo last step\" in the Quality Control tab), then export."),
+        "to the normalisation tab's result (press \"Undo last step\" in the Quality control tab), then export."),
     enrichment_da_stale = paste("The differential analysis these comparisons come from was run on an earlier step of the",
         "table: the table was changed or reverted, or the differential analysis was run again. Run the differential",
         "analysis on the current table, then run the enrichment."))

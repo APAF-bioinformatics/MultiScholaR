@@ -1366,7 +1366,7 @@ omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
     if (!length(runs)) return(NULL)
     sprintf(if (isTRUE(adopted)) {
         paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample. This saved",
-            "session holds no imported data: import your data again on the Setup & Import tab, give each run its replicate",
+            "session holds no imported data: import your data again on the Import tab, give each run its replicate",
             "number on the Design page, save the design, and run Quality Control,",
             "Normalisation and the later steps.")
     } else {

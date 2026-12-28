@@ -210,7 +210,7 @@ test_that("lipidomics QC orchestrator preserves the unavailable-state info panel
   expect_identical(captured$module_id, "qc")
   expect_match(
     as.character(htmltools::renderTags(captured$output$dynamic_qc_tabs)$html),
-    "Please complete the 'Design Matrix' step first",
+    "Please complete the 'Design' step first",
     fixed = TRUE
   )
   expect_length(captured$server_calls, 0L)

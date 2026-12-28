@@ -45,7 +45,7 @@ module_ci_lipid_summary_args <- function(config = module_ci_lipid_summary_config
         report_template = config$report_template,
         assay_layout = config$layout
       ),
-      ITSDNormalisation = list(
+      ITSDNormalization = list(
         applied = !identical(config$itsd_method, "skip"),
         method_type = config$itsd_method,
         itsd_aggregation = "sum",
@@ -109,7 +109,7 @@ module_ci_lipid_summary_workflow <- function(config = module_ci_lipid_summary_co
     normalisation_method = config$normalization_method,
     log_offset = 2
   )
-  workflow$itsd_ui_params <- module_ci_lipid_summary_args(config)$ITSDNormalisation
+  workflow$itsd_ui_params <- module_ci_lipid_summary_args(config)$ITSDNormalization
   workflow$ruv_optimization_result <- ruv_result
   module_ci_lipid_summary_owner(workflow, object,
     if (identical(config$ruv_mode, "skip")) "lipid_normalized" else "lipid_correlation_filtered")
