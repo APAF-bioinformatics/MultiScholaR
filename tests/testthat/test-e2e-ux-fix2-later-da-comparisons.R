@@ -22,6 +22,13 @@ library(testthat)
   ".map(function(e){return e.id.replace(/^.*-/, '') + ': ' + e.innerText;}).filter(function(t){return !/: $/.test(t);}).join(' | ')")),
   collapse = ""))
 
+# What the interactive volcano has drawn: its page sits in a frame, whose text is empty, so the drawn marks are counted.
+.uxc_drawn <- function(driver) as.integer(.uxc_js(driver, paste(
+  "(function(){var b=document.querySelector('[id$=\"-volcano_glimma\"]'); if (!b) return -1;",
+  "var count=function(root){var n=root.querySelectorAll('canvas, svg path, svg circle').length;",
+  "root.querySelectorAll('iframe').forEach(function(f){if (f.contentDocument) n+=count(f.contentDocument);}); return n;};",
+  "return count(b);})()")))
+
 .uxc_settle <- function(driver) {
   e2e_wait_for_idle(driver, timeout = 240000L)
   Sys.sleep(3)
@@ -41,6 +48,11 @@ library(testthat)
     shown <- switch(view, volcano = .uxc_text(driver, "-volcano_glimma"), heatmap = .uxc_text(driver, "-heatmap_plot"),
       table = paste(.uxc_text(driver, "-da_summary_stats"), "//", substr(.uxc_text(driver, "-da_results_table"), 1L, 200L)))
     errors <- .uxc_errors(driver)
+    if (identical(view, "volcano")) {
+      drawn <- e2e_read_until(function() .uxc_drawn(driver), function(n) n > 0L, 60000L)
+      cat("UXC", app$omic, state, "volcano marks drawn:", drawn, "\n")
+      expect_gt(drawn, 0L)
+    }
     cat("UXC", app$omic, state, view, "| offered:", seen[[view]], "| errors:", errors, "| shows:", substr(shown, 1L, 260L), "\n")
     expect_identical(errors, "", info = paste(app$omic, state, view))
     expect_false(grepl("Error|absent or ambiguous", shown), info = paste(app$omic, state, view, shown))
