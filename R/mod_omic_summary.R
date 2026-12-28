@@ -242,7 +242,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     shiny::observeEvent(input$copy_to_publication, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         if (omicSummaryLabelMissing(output, input$experiment_label, "copied")) return(invisible(NULL))
-        if (omicSummaryAsksWithoutDa("copy", workflowData, omicType, projectDirs[[omicType]])) {
+        if (omicSummaryAsksWithoutDa("copy", workflowData, omicType, projectDirs[[omicType]], config$copy$required)) {
             return(omicSummaryAskWithoutDa(session, copied, "copy", omicType))
         }
         omicSummaryCopyPress(input, output, session, values, projectDirs, omicType, workflowData, config)
@@ -431,11 +431,17 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
 #' @param workflowData The workflow bus.
 #' @param omicType The omic.
 #' @param paths The omic's project paths.
+#' @param required `config$copy$required`: a copy that would lack its design matrix is refused, so nothing is asked.
 #' @return TRUE or FALSE.
 #' @noRd
-omicSummaryAsksWithoutDa <- function(action, workflowData, omicType, paths) {
+omicSummaryAsksWithoutDa <- function(action, workflowData, omicType, paths, required = NULL) {
     manager <- workflowData$state_manager
     if (!usesWorkflowReferenceStates(manager) || !identical(workflowDaResultStatus(manager), "none")) return(FALSE)
+    if (identical(action, "copy") && "Design Matrix" %in% required &&
+        !file.exists(file.path(paths$source_dir, "design_matrix.tab")) &&
+        length(workflowSummaryMissingRequired("Design Matrix", paths, NULL, workflowData$design_matrix, FALSE, FALSE))) {
+        return(FALSE)
+    }
     !inherits(tryCatch({
         if (identical(action, "report")) assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
