@@ -1,0 +1,44 @@
+name: isatty on a pipe (plain R on Windows)
+on:
+  push:
+    branches: [crash-hunt-1228]
+    paths: [hunt/tty-plan.json]
+env: { PYTHONUTF8: "1" }
+permissions: { contents: read }
+jobs:
+  tty:
+    name: "R ${{ matrix.r }}"
+    strategy: { fail-fast: false, matrix: { r: ["4.6.1", "4.6.2"] } }
+    runs-on: windows-2025
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: { r-version: "${{ matrix.r }}", use-public-rspm: false }
+      - name: Packages
+        shell: pwsh
+        run: Rscript --vanilla -e "install.packages(c('cli','processx'), repos='https://packagemanager.posit.co/cran/2026-07-30', type='binary'); for (p in c('cli','processx')) cat('PKG', p, as.character(packageVersion(p)), '\n'); cat(R.version.string, '\n')" *>&1 | Select-String 'PKG|R version|rror'
+      - name: Page heap on
+        shell: pwsh
+        run: |
+          pwsh hunt/dump.ps1 on
+          foreach ($n in 'Rscript.exe','Rterm.exe') {
+            $i = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$n"
+            New-Item -Force $i | Out-Null
+            New-ItemProperty -Force $i GlobalFlag -Value 0x02000000 -PropertyType DWord | Out-Null
+            New-ItemProperty -Force $i PageHeapFlags -Value 3 -PropertyType DWord | Out-Null
+          }
+          $env:RSCRIPT = (Get-Command Rscript).Source; "RSCRIPT $env:RSCRIPT"; node --version
+          node hunt/tty.js hunt/cells-pageheap.json
+          Start-Sleep 5
+          foreach ($n in 'Rscript.exe','Rterm.exe') { Remove-Item -Recurse "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$n" }
+      - name: Normal heap
+        if: always()
+        shell: pwsh
+        run: |
+          $env:RSCRIPT = (Get-Command Rscript).Source
+          node hunt/tty.js hunt/cells-normal.json
+      - name: Crash records
+        if: always()
+        shell: pwsh
+        run: pwsh hunt/dump.ps1 read

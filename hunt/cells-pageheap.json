@@ -1,0 +1,160 @@
+[
+ {
+  "name": "page heap, stdout pipe",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 1,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stderr pipe",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 2,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdin pipe (node)",
+  "stdio": [
+   "pipe",
+   "file",
+   "file"
+  ],
+  "fd": 0,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdin pipe (processx)",
+  "stdio": [
+   "ignore",
+   "file",
+   "file"
+  ],
+  "fd": 0,
+  "mode": "processx",
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdout file",
+  "stdio": [
+   "ignore",
+   "file",
+   "file"
+  ],
+  "fd": 1,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stderr file",
+  "stdio": [
+   "ignore",
+   "file",
+   "file"
+  ],
+  "fd": 2,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdout NUL",
+  "stdio": [
+   "ignore",
+   "ignore",
+   "ignore"
+  ],
+  "fd": 1,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdin NUL",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 0,
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, loading cli, stdout pipe",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 1,
+  "mode": "cli",
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, loading cli, stdout file",
+  "stdio": [
+   "ignore",
+   "file",
+   "file"
+  ],
+  "fd": 1,
+  "mode": "cli",
+  "minutes": 8,
+  "runs": 20,
+  "stop": 20,
+  "calls": 1000,
+  "par": 4
+ },
+ {
+  "name": "page heap, stdout pipe, with crash record",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 1,
+  "record": true,
+  "minutes": 8,
+  "runs": 2,
+  "stop": 20,
+  "calls": 1000,
+  "par": 1
+ }
+]

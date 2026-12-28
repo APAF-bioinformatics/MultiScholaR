@@ -1,0 +1,30 @@
+[
+ {
+  "name": "normal heap, stdout pipe",
+  "stdio": [
+   "ignore",
+   "pipe",
+   "pipe"
+  ],
+  "fd": 1,
+  "minutes": 16,
+  "runs": 100000,
+  "stop": 5,
+  "calls": 2000000,
+  "par": 4
+ },
+ {
+  "name": "normal heap, stdout file",
+  "stdio": [
+   "ignore",
+   "file",
+   "file"
+  ],
+  "fd": 1,
+  "minutes": 12,
+  "runs": 100000,
+  "stop": 5,
+  "calls": 2000000,
+  "par": 4
+ }
+]
