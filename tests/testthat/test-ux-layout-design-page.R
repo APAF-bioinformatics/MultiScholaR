@@ -38,7 +38,8 @@ test_that("Save Design is off for what a save would refuse, and only for that", 
     some <- omicsDesignProgress(design_page_facts(c("KO", NA, "WT", NA)))
     expect_identical(some$missing, c("KO_2", "WT_2"))
     expect_match(some$blocker, "2 samples have no group: KO_2, WT_2", fixed = TRUE)
-    expect_null(omicsDesignProgress(design_page_facts(c("KO", NA, "WT", NA), omic = "transcriptomics"))$blocker)
+    expect_identical(omicsDesignProgress(design_page_facts(c("KO", NA, "WT", NA), omic = "transcriptomics"))$blocker,
+        some$blocker)
     expect_null(omicsDesignProgress(design_page_facts())$blocker)
     expect_match(omicsDesignProgress(design_page_facts(formula_box = " "))$blocker, "formula is empty", fixed = TRUE)
 })

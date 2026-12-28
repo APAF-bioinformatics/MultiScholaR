@@ -426,7 +426,7 @@ omicsDesignProgress <- function(facts) {
     unbatched <- omicsDesignBatchMissingRuns(design, outside)
     blocker <- if (!any(assigned)) {
         "No sample has a group yet."
-    } else if (length(missing) && !identical(facts$omic, "transcriptomics")) {
+    } else if (length(missing)) {
         sprintf("%d %s no group: %s. Give each one a group, or remove it from the design.", length(missing),
             if (length(missing) == 1L) "sample has" else "samples have", omicsDesignNameList(missing, 10L))
     } else if (length(unbatched)) {
