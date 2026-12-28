@@ -248,10 +248,6 @@ protNormFrameServer <- function(input, output, session, context) {
   output$export_s4_compatibility <- protNormS4DownloadHandler(workflowData, normData, experimentPaths, omicType, experimentLabel)
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)
-    # The summaries on the page are of the analysis before the load; a reopened project shows the boxes empty.
-    normData$correlation_summary_ready <- NULL
-    output$correlation_filter_summary <- shiny::renderText("")
-    output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
   workflowData$export_session_for_copy <- function() {
