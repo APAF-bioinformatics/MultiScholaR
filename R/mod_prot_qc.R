@@ -173,9 +173,11 @@ protQcStepGroupUi <- function(ns, tabset) {
       # The line of steps done and not done repeats the step boxes: it is shown once the last step has run.
       "body:not(.msr-prot-qc-ended) [id^='proteomics-'][id$='-qc_step_status'] .help-block { display: none; }",
       # Running, while R computes in the application's own process and cannot redraw: the shared rule of the DA page
-      # (`pageFrameCss`) for the Apply buttons of these steps.
+      # (`pageFrameCss`) for the Apply buttons of these steps. The card's content is made unseen, not removed: with the
+      # worker the press lasts until the browser has confirmed the new figure and report, which Shiny draws only in a
+      # box that takes up room.
       "body:has(.omic-substeps [id*='-apply_'].msr-pressed) .omic-next { visibility: hidden; }",
-      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) .omic-card > *,",
+      ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) .omic-card > * { visibility: hidden; }",
       ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) [id$=bar_status] > * { display: none; }",
       ".omic-substeps .tab-pane:has(> .omic-bar [id*='-apply_'].msr-pressed) .omic-card::before {",
       "content: 'Running. The result appears here when it has finished.'; display: block; font-size: 20px; }",
@@ -576,6 +578,11 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         quiet <- !identical(table$state[match(step$key, table$key)], "now")
         shinyjs::toggleClass(id = full(step$apply), class = "omic-quiet", condition = quiet)
         shinyjs::toggle(id = full("figure"), condition = step$state %in% history())
+        # today's text is drawn although "Details" is closed: with the worker the step is over only once it is on the page
+        if (step$state %in% history()) {
+          tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
+            error = function(e) shiny::invalidateLater(500, session))
+        }
         # the button's own words already say there is nothing to undo: the sentence is left to screen readers
         shinyjs::toggleClass(id = full(paste0(step$undo, "_why")), class = "sr-only",
           condition = is.null(busy()) && is.null(qcUndoPlan(shiny::isolate(workflow_data$state_manager), step$target)))
@@ -642,9 +649,6 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           at <- match(step$saved, workflow_data$filtering_progress@steps)
           if (!is.na(at)) protQcSmallGroupText(design(), workflow_data$filtering_progress@proteins_per_run[[at]]$Run)
         }
-        # today's text is read where "Details" is closed too
-        tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
-          error = function(e) NULL)
         lines <- list(protQcSettingsLine(step, used()[[step$state]]),
           if (length(counts$left_out)) paste0("Samples left out: ", paste(counts$left_out, collapse = ", "), "."),
           small,
@@ -709,7 +713,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       table <- design()
       for (key in c("peptide_qc-replicate_filter-replicate_group_column",
         "protein_qc-replicate_filter-protein_grouping_variable", "peptide_qc-imputation-exclusion_column")) {
-        current <- input[[key]]
+        current <- shiny::isolate(input[[key]])
         if (is.null(table) || is.null(current)) next
         optional <- grepl("exclusion_column$", key)
         choices <- unique(c(if (optional) c("None" = "") else current, names(table)))

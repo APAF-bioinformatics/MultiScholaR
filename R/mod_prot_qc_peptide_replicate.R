@@ -37,7 +37,7 @@ mod_prot_qc_peptide_replicate_ui <- function(id) {
       shiny::p(paste("With the column 'replicates', runs with the same replicate number form one group, also when",
         "they belong to different conditions.")),
       shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
-        choices = "replicates", selected = "replicates", width = "100%"),
+        choices = "replicates", selected = "replicates", width = "100%", selectize = FALSE),
       protQcFold(
         shiny::helpText("The peptide is counted per protein group and stripped sequence."),
         shiny::helpText("Singleton observations in other groups remain when the feature is supported in at least one group (default column: 'replicates')."))
