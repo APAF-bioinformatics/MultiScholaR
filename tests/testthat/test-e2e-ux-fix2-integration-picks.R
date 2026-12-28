@@ -58,7 +58,10 @@ test_that("integration Results: a factor picked while the settings are recompute
     expect_gt(length(factors), 1L)
     top <- 10L
     lost <- character()
-    for (delay in c(0L, 20L, 60L, 150L, 300L, 600L, 1000L)) {
+    # Control: the same pick with nothing sent stays.
+    value <- setdiff(factors, uipValue(app, "r-weights_factor"))[[1L]]
+    expect_identical(uipPick(app, "0", "r-weights_factor", value, 0L), value)
+    for (delay in c(0L, 20L, 60L, 150L, 300L, 600L, 1000L, 8000L)) {
         top <- top + 1L
         value <- setdiff(factors, uipValue(app, "r-weights_factor"))[[1L]]
         got <- uipPick(app, sprintf("Shiny.setInputValue('r-param_top_features', %d, {priority:'event'})", top),
@@ -92,7 +95,7 @@ test_that("co-regulation: a factor picked while a model is taken in stays picked
         "}",
         "shiny::shinyApp(ui, server)")), "uip-coregulation")
     withr::defer(app$stop())
-    app$wait_for_js("Object.keys((document.getElementById('co-factor')||{selectize:{options:{}}}).selectize.options).length>2",
+    app$wait_for_js("Object.keys((document.getElementById('co-factor')||{selectize:{options:{}}}).selectize.options).length>=2",
         timeout = 180000L)
     app$wait_for_idle(3000)
     factors <- setdiff(uipChoices(app, "co-factor"), "")
