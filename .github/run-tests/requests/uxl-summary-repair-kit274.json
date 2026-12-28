@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-repair-kit274",
+  "package_commit": "6672e02547affa14f18245d24ca96944fd9daf5b",
+  "base_commit": "987c27b672584141ca8d201b3851514030936369",
+  "tests": [
+    "test-kit274-trx-no-ruv-export.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
