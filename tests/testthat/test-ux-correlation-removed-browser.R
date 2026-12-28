@@ -78,6 +78,9 @@ test_that("UCR: proteomics with RUV, the question, the list and Reset in a brows
   expect_identical(state[[1L]], "ruv_corrected")
   threshold <- as.numeric(state[[2L]])
   expect_false(is.na(threshold))
+  # the filter's controls and results are on their own tab; Shiny draws them when it is open
+  app$run_js("document.querySelector('a[data-value=\"Correlation Filtering\"]').click()")
+  settle()
   app$set_inputs(`norm-min_pearson_correlation_threshold` = threshold, allow_no_input_binding_ = TRUE, wait_ = FALSE)
   settle()
   click("norm-apply_correlation_filter")
