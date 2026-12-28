@@ -1,0 +1,28 @@
+{
+  "requested_by": "coordinator: step row after a comparison-only change, synthetic data",
+  "label": "layout-steprow-987c27b6",
+  "package_commit": "987c27b672584141ca8d201b3851514030936369",
+  "base_commit": "3b2bcb2cbaac3675262d0b36ff5828dd229b240c",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-comparisons-done.R",
+    "test-page-frame.R",
+    "test-page-frame-browser.R",
+    "test-kit247-design-resave.R",
+    "test-kit247-import-config.R",
+    "test-kit247-resave-no-session.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 170,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
