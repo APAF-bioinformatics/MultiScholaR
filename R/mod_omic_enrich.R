@@ -565,7 +565,9 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     showOmicEnrichLoadedSession(session, tab, workflowData, config, ran)
   }, ignoreInit = TRUE)
   # another differential analysis: what was said of the last run is not of this one (its results become out of date)
-  shiny::observeEvent(workflowData$da_analysis_results_list, forget_run(), ignoreInit = TRUE, ignoreNULL = FALSE)
+  # results_made: the same settings again give the same list, which does not say that the analysis was repeated
+  shiny::observeEvent(list(workflowData$da_analysis_results_list, workflowData$results_made), forget_run(),
+    ignoreInit = TRUE, ignoreNULL = FALSE)
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,
     supportedOrganismsFn = supported, resolveAnalysisMethodFn = config[["organism"]]$method)
@@ -953,8 +955,8 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   }, error = function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", e$message))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", e$message))
-    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message),
-      type = "error", duration = NULL))
+    omicEnrichRememberNotice(session,
+      shiny::showNotification(omicEnrichErrorNotice(e$message), type = "error", duration = NULL))
     unfinished(omicEnrichUnfinishedText(e)) # G3-41
     FALSE
   })
@@ -1043,6 +1045,13 @@ omicEnrichRunMethod <- function(used, config, supported) {
 #' @noRd
 omicEnrichOrganismChangedNotice <- function() {
   "You changed the organism after this run. Press 'Run Enrichment Analysis' to use it."
+}
+
+#' DRAFT wording: the line shown while the cutoff boxes no longer hold the run's cutoffs. True also after a session
+#' load, where nobody changed them.
+#' @noRd
+omicEnrichCutoffsChangedNotice <- function() {
+  "The cutoffs on the page are not those of this run. Press 'Run Enrichment Analysis' to use them."
 }
 
 #' The method, contrasts and status texts (mod_prot_enrich_registration_helpers.R at 6129b546).

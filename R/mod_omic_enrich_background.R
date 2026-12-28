@@ -161,8 +161,8 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   failed <- function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", conditionMessage(e)))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", conditionMessage(e)))
-    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s",
-      conditionMessage(e)), type = "error", duration = NULL, session = session))
+    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichErrorNotice(conditionMessage(e)),
+      type = "error", duration = NULL, session = session))
     unfinished(omicEnrichUnfinishedText(e)) # G3-41
     conclude(FALSE)
   }

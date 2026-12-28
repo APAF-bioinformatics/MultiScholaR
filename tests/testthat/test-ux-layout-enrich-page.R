@@ -407,3 +407,227 @@ test_that("during a first run the downloads do not ask for a run, and a failed r
     expect_match(card, "organism_taxid must be a single positive integer", fixed = TRUE)
   })
 })
+
+# ------------------------------------------------------------------------------------------------
+# Audit of 71e17452.
+# ------------------------------------------------------------------------------------------------
+
+# A background state the test moves: active, cancelled and the value that says it changed.
+enrichPageBackground <- function() {
+  background <- new.env()
+  background$active <- FALSE
+  background$cancelled <- FALSE
+  background
+}
+
+enrichPageMockBackground <- function(background, env = parent.frame()) {
+  testthat::local_mocked_bindings(omicEnrichBackgroundState = function(session) {
+    shiny::withReactiveDomain(session, background$changed <- shiny::reactiveVal(0L))
+    background
+  }, .env = asNamespace("MultiScholaR"), .local_envir = env)
+}
+
+enrichPageCounted <- function(tab) {
+  tab$da_results_data <- list()
+  tab$contrasts_available <- "B_vs_A"
+  tab$all_enrichment_results <- list(B_vs_A = list(gprofiler_results =
+    enrichPageTable(c("positive", "positive", "negative"))))
+  tab$analysis_complete <- TRUE
+}
+
+enrichPageLine <- function(workflow) {
+  page <- shiny::isolate(workflow$page_states)$enrichment_analysis
+  omicNextStep("proteomics", "DIA", c(enrichPageFacts(), list(page = "enrichment_analysis"), page))$text
+}
+
+test_that("the same differential analysis repeated takes the failed and the cancelled run's words away", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE, holdOmicEnrichManifest = function(...) FALSE,
+    runOmicEnrichAnalysis = function(..., unfinished) unfinished("Not finished: OLD FAILURE. No results were saved."))
+  background <- enrichPageBackground()
+  enrichPageMockBackground(background)
+  same <- list(made = "as before")
+  workflow <- shiny::reactiveValues(da_analysis_results_list = same, results_made = 1L)
+  shiny::testServer(enrichPageServer(workflow), {
+    enrichPageInputs(session)
+    tab$da_results_data <- list()
+    tab$contrasts_available <- "B_vs_A"
+    session$setInputs(run_enrichment_analysis = 1L)
+    expect_match(enrichPageWords(output), "OLD FAILURE", fixed = TRUE)
+    workflow$da_analysis_results_list <- same
+    workflow$results_made <- 2L
+    session$flushReact()
+    expect_no_match(enrichPageWords(output), "OLD FAILURE|Nothing was saved")
+
+    background$cancelled <- TRUE
+    background$changed(1L)
+    session$flushReact()
+    expect_match(enrichPageWords(output), "was cancelled", fixed = TRUE)
+    workflow$results_made <- 3L
+    session$flushReact()
+    expect_no_match(enrichPageWords(output), "was cancelled", fixed = TRUE)
+  })
+})
+
+test_that("a cancelled run over an earlier result says so, and when the results are from", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE)
+  background <- enrichPageBackground()
+  enrichPageMockBackground(background)
+  shiny::testServer(enrichPageServer(shiny::reactiveValues()), {
+    enrichPageInputs(session)
+    enrichPageCounted(tab)
+    session$userData$omicEnrichDoneAt <- "28 Dec 2026, 13:27"
+    session$flushReact()
+    background$cancelled <- TRUE
+    background$changed(1L)
+    session$flushReact()
+    expect_match(paste(output$bar_status$html, collapse = ""),
+      "The last run was cancelled. The results are from 28 Dec 2026, 13:27.", fixed = TRUE)
+  })
+})
+
+test_that("results made on an earlier table: the state, the reason and the next line say so", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE, omicEnrichPageEarlierTable = function(...) TRUE)
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(enrichPageServer(workflow), {
+    enrichPageInputs(session)
+    enrichPageCounted(tab)
+    session$flushReact()
+    expect_match(enrichPageWords(output), "Out of date", fixed = TRUE)
+    expect_match(output$run_enrichment_analysis_why, "made on an earlier table", fixed = TRUE)
+    state <- shiny::isolate(workflow$page_states)$enrichment_analysis
+    expect_identical(state[c("state", "variant")], list(state = "not_ready", variant = "table"))
+    expect_match(enrichPageLine(workflow), "run it on the current table", fixed = TRUE)
+  })
+})
+
+test_that("another running step and a missing annotation file each turn Run off with their reason", {
+  enabled <- NULL
+  busy <- shiny::reactiveVal(NULL)
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) enabled <<- on,
+    omicEnrichResultsStale = function(...) FALSE, workflowSessionRunningStep = function(session) busy())
+  shiny::testServer(enrichPageServer(shiny::reactiveValues()), {
+    enrichPageInputs(session)
+    tab$da_results_data <- list()
+    tab$contrasts_available <- "B_vs_A"
+    session$flushReact()
+    expect_true(enabled)
+    step <- list(label = "Normalisation", operation = "normalise")
+    busy(step)
+    session$flushReact()
+    expect_false(enabled)
+    expect_match(output$run_enrichment_analysis_why, omicDaReasonWords(workflowDaBusyText(step)), fixed = TRUE)
+    busy(NULL)
+    session$setInputs(annotation_source = "file")
+    session$flushReact()
+    expect_false(enabled)
+    expect_match(output$run_enrichment_analysis_why, "Choose your annotation file", fixed = TRUE)
+  })
+})
+
+test_that("the results box and the method's two boxes are shown and hidden, also again when a tab is opened", {
+  sent <- list()
+  testthat::local_mocked_bindings(toggle = function(id = NULL, condition = NULL, ...) sent[[id]] <<- c(sent[[id]], condition),
+    .package = "shinyjs")
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE, selectOmicEnrichTab = function(...) NULL)
+  opened <- shiny::reactiveVal("differential_analysis")
+  tool <- "gprofiler2"
+  testthat::local_mocked_bindings(createProtEnrichCurrentAnalysisMethodReactive = function(input, ...) {
+    shiny::reactive(list(method = if (identical(input$organism_taxid, "9606")) "gprofiler2" else "clusterprofiler",
+      species_name = "a species", supported = TRUE))
+  })
+  shiny::testServer(function(input, output, session) {
+    tab <<- runOmicEnrichServer(input, output, session, "x", shiny::reactiveValues(),
+      list(source_dir = tempdir(), pathway_dir = "/p"), enrichPageConfig(), opened)
+  }, {
+    last <- function(id) utils::tail(sent[[id]], 1L)
+    enrichPageInputs(session)
+    session$flushReact()
+    expect_false(last("results_box"))
+    expect_true(last("correction_box"))
+    expect_false(last("rule_box"))
+    times <- length(sent$results_box)
+    opened("enrichment_analysis")
+    session$flushReact()
+    expect_gt(length(sent$results_box), times)
+    expect_false(last("results_box"))
+    session$setInputs(organism_taxid = "4932")
+    expect_false(last("correction_box"))
+    expect_true(last("rule_box"))
+    enrichPageCounted(tab)
+    session$flushReact()
+    expect_true(last("results_box"))
+  })
+})
+
+test_that("the card: up and down, the run's cutoffs, what was changed since, and the tab of the tool that ran", {
+  opened <- NULL
+  testthat::local_mocked_bindings(updateTabsetPanel = function(session, inputId, selected = NULL) opened <<- selected,
+    .package = "shiny")
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE, omicEnrichRunMethod = function(used, config, supported) {
+      list(method = "gprofiler2", species_name = "Homo sapiens")
+    }, runOmicEnrichAnalysis = function(input, tab, workflowData, experimentPaths, config, ran, ...) {
+      enrichPageCounted(tab)
+      ran(list(organism_taxid = "9606", up_cutoff = 0, down_cutoff = 0, q_cutoff = 0.01, correction_method = "gSCS"))
+    })
+  shiny::testServer(enrichPageServer(shiny::reactiveValues()), {
+    enrichPageInputs(session)
+    session$setInputs(q_cutoff = 0.01)
+    session$setInputs(run_enrichment_analysis = 1L)
+    card <- function() paste(output$enrich_card$html, collapse = "")
+    expect_identical(opened, "gprofiler2")
+    expect_match(card(), "3 significant terms, 2 for the up list and 1 for the down list", fixed = TRUE)
+    expect_match(card(), "cutoff 0.01", fixed = TRUE)
+    expect_no_match(card(), "You changed the organism|not those of this run")
+    session$setInputs(q_cutoff = 0.05)
+    expect_match(card(), "The cutoffs on the page are not those of this run.", fixed = TRUE)
+    expect_match(card(), "cutoff 0.01", fixed = TRUE)
+    session$setInputs(q_cutoff = 0.01, up_cutoff = 1)
+    expect_match(card(), "not those of this run", fixed = TRUE)
+    session$setInputs(up_cutoff = 0, organism_taxid = "4932")
+    expect_match(card(), "You changed the organism after this run.", fixed = TRUE)
+  })
+})
+
+test_that("when nothing could be tested the card does not say Finished", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) FALSE)
+  shiny::testServer(enrichPageServer(shiny::reactiveValues()), {
+    enrichPageInputs(session)
+    enrichPageCounted(tab)
+    session$flushReact()
+    expect_match(enrichPageWords(output), "Finished. Tables and plots are in /p.", fixed = TRUE)
+    tab$all_enrichment_results <- list(B_vs_A = list())
+    tab$enrichment_no_list <- expand.grid(comparison = "B_vs_A", direction = c("up", "down"), stringsAsFactors = FALSE)
+    session$flushReact()
+    expect_match(enrichPageWords(output), "nothing could be tested", fixed = TRUE)
+    expect_no_match(enrichPageWords(output), "Tables and plots are in", fixed = TRUE)
+  })
+})
+
+test_that("out of date with an empty organism box: the next line asks for the organism", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL,
+    omicEnrichResultsStale = function(...) TRUE)
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(enrichPageServer(workflow), {
+    enrichPageInputs(session)
+    enrichPageCounted(tab)
+    session$setInputs(organism_taxid = "")
+    session$flushReact()
+    expect_match(enrichPageWords(output), "Out of date", fixed = TRUE)
+    expect_match(enrichPageLine(workflow), "enter the taxonomy number", fixed = TRUE)
+    session$setInputs(organism_taxid = "9606")
+    session$flushReact()
+    expect_match(enrichPageLine(workflow), "use the new differential analysis", fixed = TRUE)
+  })
+})
+
+test_that("the error notice names the organism in plain words", {
+  expect_identical(omicEnrichErrorNotice("organism_taxid must be a single positive integer NCBI taxonomy ID."),
+    "Error in enrichment analysis: The organism must be a positive whole NCBI taxonomy number, for example 9606.")
+  expect_identical(omicEnrichErrorNotice("boom"), "Error in enrichment analysis: boom")
+})

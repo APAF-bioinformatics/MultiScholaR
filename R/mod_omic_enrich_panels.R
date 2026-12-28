@@ -1067,6 +1067,15 @@ omicEnrichUnfinishedText <- function(error) {
   paste0("Not finished: ", sub("[. ]+$", "", conditionMessage(error)), ". No results were saved.")
 }
 
+#' The notice of a run that failed; an organism number the engine refused is said in plain words.
+#' @noRd
+omicEnrichErrorNotice <- function(message) {
+  if (grepl("organism_taxid", message, fixed = TRUE)) {
+    message <- "The organism must be a positive whole NCBI taxonomy number, for example 9606."
+  }
+  sprintf("Error in enrichment analysis: %s", message)
+}
+
 #' The status texts without their bracketed labels.
 #' @noRd
 omicEnrichPlainWords <- function(text) gsub("\\[(OK|WAITING|WARNING|NOT READY)\\] ?", "", text)
@@ -1193,7 +1202,11 @@ omicEnrichPageState <- function(input, tab, workflowData, background, reason, st
   if (omicEnrichPageUnsaved(tab)) return(page("refused", "unsaved"))
   earlier_table <- !is.null(tab$da_results_data) && omicEnrichPageEarlierTable(tab, workflowData)
   if (earlier_table) return(page("not_ready", if (isTRUE(tab$analysis_complete)) "outdated" else "not_ready", "table"))
-  if (stale) return(page("ready", "outdated", "stale"))
+  if (stale) {
+    # a new run needs the organism first
+    if (omicEnrichPageNoOrganism(input$organism_taxid)) return(page("not_ready", "outdated", "organism"))
+    return(page("ready", "outdated", "stale"))
+  }
   if (isTRUE(tab$analysis_complete)) {
     if (length(counts) && all(vapply(counts, `[[`, logical(1), "nothing_tested"))) {
       return(page("done", "nothing", "nothing_tested"))
@@ -1337,6 +1350,8 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   })
   # The results have a place once there are results; the tool that ran opens its tab.
   shiny::observe({
+    # sent again when a tab is opened, as the method's boxes are
+    if (!is.null(selectedTab)) selectedTab()
     shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
     tryCatch(shiny::withReactiveDomain(session, shinyjs::toggle(id = "results_box", condition = shown)),
       error = function(e) logger::log_warn(paste("The results could not be shown or hidden:", conditionMessage(e))))
@@ -1382,6 +1397,11 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     if (state$look == "ready" && isTRUE(background$cancelled)) {
       return(omicBarStatusUi("undone", "The run was cancelled. No result was kept.", "Cancelled"))
     }
+    if (state$look %in% c("done", "nothing") && isTRUE(background$cancelled)) {
+      at <- session$userData$omicEnrichDoneAt
+      return(omicBarStatusUi("undone", sprintf("The last run was cancelled. The results are from %s.",
+        if (length(at)) at else "an earlier run"), "Cancelled"))
+    }
     omicEnrichBarStatus(state$look, comparisons(), session$userData$omicEnrichDoneAt)
   })
   output$enrich_card <- shiny::renderUI({
@@ -1413,10 +1433,14 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
         used <- ran()
         changed <- !is.null(used$organism_taxid) &&
           !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))
-        extra <- c(if (changed) omicEnrichOrganismChangedNotice(),
+        cutoffs <- c("up_cutoff", "down_cutoff", "q_cutoff")
+        cutoffs_changed <- any(vapply(cutoffs, function(name) !is.null(used[[name]]) &&
+          !isTRUE(all.equal(as.numeric(input[[name]]), as.numeric(used[[name]]))), logical(1)))
+        extra <- c(if (changed) omicEnrichOrganismChangedNotice(), if (cutoffs_changed) omicEnrichCutoffsChangedNotice(),
           protEnrichSmallListNotes(tab$enrichment_small_list, shown_name, c(up = "Up list", down = "Down list")),
           omicEnrichFastaStatusLine(fastaGeneNames(), shown_name),
-          if (length(folder)) sprintf("Finished. Tables and plots are in %s.", folder))
+          if (length(folder) && !isTRUE(counts()[[shown_name]]$nothing_tested))
+            sprintf("Finished. Tables and plots are in %s.", folder))
         omicEnrichDoneCard(shown_name, counts(), used, run_method(used), extra)
       })
   })
