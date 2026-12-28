@@ -1,0 +1,27 @@
+{
+  "requested_by": "Audit of the report lane: RNA comparisons after a run, and projects without comparisons",
+  "label": "audlr-app-7b8a7f1d",
+  "package_commit": "87580e67cff676eac28cdaede1dc13310c295d9c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-lreport-rna.R",
+    "test-e2e-aud-lreport-nocontrasts.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
