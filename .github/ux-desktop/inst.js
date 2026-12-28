@@ -337,7 +337,7 @@ async function apply(action, config) {
     await sleep(1500);
     await settle(600000, 3000);
     await page.notes(action);
-    if (again) { const said = [].concat(await readNotes()); check(`second Apply: ${action.replace(/^.*apply_/, '')}`, !said.some((t) => /error|fail|could not|cannot|too long|not (saved|written)/i.test(t)), said); }
+    if (again) { const said = [].concat(await readNotes()).filter((t) => !/folder's path is too long for Windows by/.test(t)); /* the notice about the folder stays from before */ check(`second Apply: ${action.replace(/^.*apply_/, '')}`, !said.some((t) => /error|fail|could not|cannot|too long|not (saved|written)/i.test(t)), said); }
   }
 }
 const PROTEIN_STEPS = [['Accession Cleanup', 'protein_qc-cleanup-apply_accession_cleanup'],
