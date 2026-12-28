@@ -39,3 +39,12 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
     jsonlite::toJSON("Filtered session data exported successfully!", auto_unbox = TRUE)), timeout = timeout)
   invisible(driver)
 }
+e2e_wait_for_element <- function(driver, selector, condition, what, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  script <- sprintf("(function(){var el=document.querySelector(%s); return !!(el && (%s));})()",
+    jsonlite::toJSON(selector, auto_unbox = TRUE), condition)
+  tryCatch(e2e_wait_for_js(driver, script = script, timeout = timeout), error = function(e) {
+    stop(sprintf("Timed out waiting for %s to be %s. Page: %s", selector, what, e2e_page_state(driver, selector)),
+      call. = FALSE)
+  })
+}
+e2e_page_state <- function(driver, selector) "not read (probe)"
