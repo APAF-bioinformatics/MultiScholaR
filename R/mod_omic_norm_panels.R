@@ -591,7 +591,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
     }, priority = -10)
     if (!is.null(normData)) shiny::observeEvent(workflowData$new_data_at, {
-        resetSessionFilledInputs(input, normData$session_filled)
+        resetOmicNormFilledOptions(input, session, workflowData, design, shown_table()$table, normData$session_filled)
         normData$session_filled <- NULL
         normData$ruv_restore <- NULL
         normData$itsd_restore <- NULL
@@ -621,6 +621,43 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         if (identical(restore$ruv_design, input$ruv_design)) normData$ruv_restore <- NULL
     })
     invisible(NULL)
+}
+
+#' At a new import, put each option a session load filled back to what the page shows for this data and route, unless it
+#' has since been changed by hand. `shinyjs::reset` restores the value a control was first built with, so the controls
+#' the page sets again itself (the approach and its rule for k; on DIA with limpa the RUV mode and the between-sample
+#' method) are set the way the page sets them; the others are reset.
+#' @param input,session The module's.
+#' @param workflowData The bus.
+#' @param design The norm group's `ruv_design`.
+#' @param table The marked table shown.
+#' @param filled The values the load sent, named by input id.
+#' @noRd
+resetOmicNormFilledOptions <- function(input, session, workflowData, design, table, filled) {
+    untouched <- function(id) !is.null(filled[[id]]) &&
+        identical(as.character(shiny::isolate(input[[id]])), as.character(filled[[id]]))
+    manager <- shiny::isolate(workflowData$state_manager)
+    limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
+    set <- character()
+    if (untouched("ruv_design")) {
+        shiny::updateRadioButtons(session, "ruv_design", selected = table$selected)
+        set <- "ruv_design"
+    }
+    # A design without a k of its own leaves the rule's choice as the tab was built: that one is reset.
+    approach <- if (length(set)) table$selected else shiny::isolate(input$ruv_design)
+    if (untouched("ruv_k_rule") && length(Find(\(option) identical(option$id, approach), table$options)$k_rules)) {
+        omicNormRuvShowKRules(session, design, table, approach)
+        set <- c(set, "ruv_k_rule")
+    }
+    if (limpa && untouched("ruv_mode")) {
+        shiny::updateRadioButtons(session, "ruv_mode", choices = protNormRuvModeChoices("DIA_LIMPA"), selected = "covariates")
+        set <- c(set, "ruv_mode")
+    }
+    if (limpa && !is.null(filled[["norm_method"]])) {
+        updateProtNormMethodSelector(session, manager)
+        set <- c(set, "norm_method")
+    }
+    resetSessionFilledInputs(input, filled[setdiff(names(filled), set)])
 }
 
 #' G3-07. What the Normalization tab says about the batch for the approach selected: a batch entered and not used, or,

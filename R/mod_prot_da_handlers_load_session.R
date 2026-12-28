@@ -463,7 +463,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       },
       prot_session_confirm = function(condition) {
         file <- asked
-        askOmicDaSessionReplace(session, conditionMessage(condition), function() load_session(TRUE, file))
+        message <- conditionMessage(condition)
+        unsaved <- daSessionUnsavedText(session, "proteomics")
+        if (!is.null(unsaved)) message <- sub("Load it[?]$", paste(unsaved, "Load it?"), message)
+        askOmicDaSessionReplace(session, message, function() load_session(TRUE, file))
       },
       error = function(e) {
         # CRITICAL FIX: Use paste() for logger calls in error handlers to avoid interpolation bug
@@ -494,16 +497,37 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     source_dir <- experiment_paths$source_dir
     origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
-    replaces <- !is.null(da_data$da_results_list)
+    results <- !is.null(da_data$da_results_list)
+    # The window's own latest export keeps the entries of this window, so only its results are asked about.
+    replaces <- results || !protDaSessionIsOwnLatest(workflow_data$state_manager, chosen_file(), source_dir) &&
+      daSessionWindowHoldsWork(session, workflow_data, NULL, "proteomics")
     if (!replaces && is.null(origin)) return(load_session())
     shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
-      "Loading the saved data replaces the analysis that is open.",
+      "Loading the saved data replaces the analysis that is open.", if (results) paste(
       "Differential results that the saved data does not hold are cleared from this page; the files already saved in the",
-      "project folder stay."), "Load it?"), collapse = " ")))
+      "project folder stay.") else "The files already saved in the project folder stay."),
+      if (!protDaSessionIsOwnLatest(workflow_data$state_manager, chosen_file(), source_dir))
+        daSessionUnsavedText(session, "proteomics"), "Load it?"), collapse = " ")))
   })
   shiny::observeEvent(input$confirm_load_session, {
     shiny::removeModal()
     if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
     load_session()
   })
+}
+
+#' Whether the chosen file (none: the project's latest session) is the session this window last exported, with its
+#' analysis not moved on since: loading it keeps the window's own entries.
+#' @noRd
+protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
+  if (!inherits(manager, "DIAStateAdapter") || !length(source_dir)) return(FALSE)
+  tryCatch({
+    context <- manager$.context
+    owned <- context$owned_export
+    if (is.null(owned) || !identical(owned$generation, context$head$entity_id)) return(FALSE)
+    file <- if (is.null(path) || identical(basename(path), "filtered_session_latest.json"))
+      readDIANativeLatestPath(file.path(source_dir, "filtered_session_latest.json")) else path
+    normalizePath(file, mustWork = FALSE) %in%
+      normalizePath(as.character(c(owned$archive_path, owned$path)), mustWork = FALSE)
+  }, error = function(e) FALSE)
 }
