@@ -1,7 +1,7 @@
 {
  "linux": {},
  "windows": {
-  "a": [["hm-limpa-test"]],
-  "b": [["hm-limpa-test"]]
+  "a": [["hm-limpa-test"], ["hm-limpa-12"], "end"],
+  "b": [["hm-limpa-test"], ["hm-limpa-12"], "end"]
  }
 }
