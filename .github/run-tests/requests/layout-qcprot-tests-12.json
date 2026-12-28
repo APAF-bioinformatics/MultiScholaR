@@ -1,0 +1,40 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics layout: affected files after the confirmation repair",
+  "package_commit": "a1949ea0e5fec8af7decd0ef4731344a2f3d7799",
+  "base_commit": "0d8fbae6fb077f9281ed96257fdf0beda35e0531",
+  "tools_ref": "",
+  "tests": [
+    "test-kit280-prot-threshold-values.R",
+    "test-module-ci-prot-dia-limpa.R",
+    "test-omic-qc-module.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-02f-qc-protein-rollup-shared.R",
+    "test-prot-02q-qc-peptide-orchestrator-shared.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-qc-stuck-browser.R",
+    "test-ux-qc-text-1222.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-e2e-proteomics-tmt-lfq.R": 90,
+    "test-e2e-proteomics-dia.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
