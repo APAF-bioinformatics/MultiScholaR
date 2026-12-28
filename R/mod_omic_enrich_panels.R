@@ -1038,7 +1038,7 @@ restoreProtEnrichResultsFromState <- function(enrichmentData, workflowData,
 #' The clock time of an event of this session (the run's end, the arrival of a differential analysis), for the card.
 #' @noRd
 omicEnrichNoteTime <- function(session, name) {
-  if (!is.null(session) && is.environment(session$userData)) session$userData[[name]] <- format(Sys.time(), "%H:%M")
+  if (!is.null(session) && is.environment(session$userData)) session$userData[[name]] <- sub("^0", "", format(Sys.time(), "%d %b %Y, %H:%M"))
   invisible(NULL)
 }
 
