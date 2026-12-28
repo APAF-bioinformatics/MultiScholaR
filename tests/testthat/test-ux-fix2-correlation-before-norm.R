@@ -1,10 +1,10 @@
 library(testthat)
 
 # "Apply Correlation Filter" and "Skip" pressed before the normalisation did nothing and said nothing (lipidomics,
-# metabolomics, transcriptomics); proteomics answered in internal words.
+# metabolomics); proteomics answered in internal words. RNA has no correlation filter.
 
 test_that("before the normalisation, Apply and Skip say to run it first and change nothing", {
-    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    for (omic in c("lipidomics", "metabolomics")) {
         config <- omicGuiConfig(omic)
         said <- new.env()
         said$text <- character()
