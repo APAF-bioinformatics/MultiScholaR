@@ -123,6 +123,7 @@ test_that("the stand-alone design window, opened and at Close without saving", {
             new.env(parent = emptyenv())))
     driver <- shinytest2::AppDriver$new(app, width = 1366L, height = 768L, timeout = 120000L, load_timeout = 180000L)
     on.exit(driver$stop(), add = TRUE)
+    driver$wait_for_idle(timeout = 120000L)
     designScreensState(driver, "designBuilder-save_results", "window-1-opened")
     driver$set_inputs(`designBuilder-new_factor` = "KO")
     driver$click("designBuilder-add_factor")

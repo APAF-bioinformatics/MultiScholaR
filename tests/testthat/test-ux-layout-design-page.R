@@ -189,7 +189,8 @@ test_that("Escape in a browser presses Cancel in the save-again question, and no
 test_that("a press that lacks something is answered beside the button, and the button stays usable", {
     held <- list(groups = shiny::reactiveVal(character()), design_matrix = shiny::reactiveVal(
         data.frame(Run = design_page_runs, group = NA_character_, replicates = NA_integer_)),
-        removed_samples = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL))
+        removed_samples = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL),
+        factors = shiny::reactiveVal(c("WT", "KO")))
     shiny::testServer(function(input, output, session) {
         registerOmicsDesignGuidance(input, output, session, held)
     }, {
@@ -202,4 +203,12 @@ test_that("a press that lacks something is answered beside the button, and the b
     })
     html <- as.character(htmltools::renderTags(mod_prot_design_builder_ui("d"))$html)
     expect_false(grepl("data-omic-why=\"d-assign_metadata\"", html, fixed = TRUE))
+})
+
+test_that("the group whose label was added first is the reference, whatever the table's order", {
+    expect_identical(omicsDesignOrderGroups(c("KO", "WT"), c("WT", "KO")), c("WT", "KO"))
+    expect_identical(omicsDesignPairs(c("WT", "KO")), cbind("KO", "WT"))
+    expect_identical(omicsDesignOrderGroups(c("KO_drug", "WT_drug", "KO_dmso", "WT_dmso"), c("WT", "KO", "dmso", "drug")),
+        c("WT_dmso", "WT_drug", "KO_dmso", "KO_drug"))
+    expect_identical(omicsDesignOrderGroups(c("b", "a"), character()), c("b", "a"))
 })

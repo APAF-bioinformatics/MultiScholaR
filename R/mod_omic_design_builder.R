@@ -157,7 +157,8 @@ omicsDesignComparisonControls <- function(ns, tag = function(control, id) contro
         tag(shiny::selectInput(ns("contrast_group1"), "Compare:", choices = c("")), "contrast-group1"),
         tag(shiny::selectInput(ns("contrast_group2"), "against (reference):", choices = c("")), "contrast-group2"),
         shiny::uiOutput(ns("contrast_direction")),
-        shiny::verbatimTextOutput(ns("contrast_factors_info")),
+        shiny::tags$details(shiny::tags$summary("How a comparison is written in the files"),
+            shiny::verbatimTextOutput(ns("contrast_factors_info"))),
         tag(shiny::actionButton(ns("add_contrast"), "Add Contrast"), "add-contrast"),
         shiny::hr(),
         shiny::actionButton(ns("add_every_pair"), "Add every pair"),
@@ -196,6 +197,17 @@ omicsDesignPairs <- function(groups, reference = NULL) {
     cbind(pairs[2L, ], pairs[1L, ])
 }
 
+#' `groups` in the order their labels were added: the whole group name, else its parts joined by "_", one factor after
+#' the other. A group that matches no label keeps its place behind those that do.
+#' @noRd
+omicsDesignOrderGroups <- function(groups, labels) {
+    if (length(groups) < 2L || !length(labels)) return(groups)
+    whole <- match(groups, labels)
+    parts <- strsplit(groups, "_", fixed = TRUE)
+    keys <- lapply(seq_len(max(lengths(parts))), function(i) match(vapply(parts, `[`, "", i), labels))
+    groups[do.call(order, c(list(whole), keys))]
+}
+
 #' Whether the replicate numbers in the table differ from the numbers that end the sample names.
 #' @noRd
 omicsDesignReplicateNamesDiffer <- function(design) {
@@ -212,8 +224,9 @@ omicsDesignReplicateNamesDiffer <- function(design) {
 #' @noRd
 registerOmicsDesignGuidance <- function(input, output, session, state) {
     filled <- function(value) length(value) > 0L && any(nzchar(trimws(as.character(value))))
-    comparable <- shiny::reactive(omicsComparableGroups(state$groups() %||% character(), state$design_matrix(),
-        state$removed_samples()))
+    # in the order the labels were added, so that the control entered first is the reference
+    comparable <- shiny::reactive(omicsDesignOrderGroups(omicsComparableGroups(state$groups() %||% character(),
+        state$design_matrix(), state$removed_samples()), state$factors()))
     needs <- function(button, ready, why) {
         said <- shiny::reactiveVal("")
         shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
@@ -1309,9 +1322,9 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         omic <- state$omic_type %||% ""
         design <- state$design_matrix()
         # a value from the start: an output that never had one keeps Shiny's busy circle
-        # nothing before a sample has a group: there is no model to count yet
+        # nothing before two groups have samples: there is no model to count yet
         if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% "") ||
-            !any(!is.na(design$group) & design$group != "")) return(NULL)
+            length(unique(design$group[!is.na(design$group) & design$group != ""])) < 2L) return(NULL)
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
             lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })

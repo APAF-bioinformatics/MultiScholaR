@@ -613,6 +613,8 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
         setOmicPageState(workflow_data, "design_matrix", c(list(state = state, button = "Save Design"),
             if (length(missing) && length(value$progress$groups)) list(samples = omicsDesignNameList(missing, 10L))))
     })
+    # the bar has a place for a reason beside each button; one with none still needs a value, or it shows a busy circle
+    output$show_import_modal_why <- shiny::renderText("")
     output$multi_assay_note <- shiny::renderUI({
         files <- names(workflow_data$data_tbl)
         if (length(files) > 1L && !is.data.frame(workflow_data$data_tbl)) shiny::div(class = "alert alert-info",

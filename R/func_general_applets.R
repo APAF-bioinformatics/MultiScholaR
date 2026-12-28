@@ -359,6 +359,8 @@ registerDesignAppletWindow <- function(input, output, session, page, finish) {
     }
     end(NULL)
   })
+  # no reason ever stands beside Close: a value, or the place shows a busy circle
+  output$close_window_why <- shiny::renderText("")
   output$applet_next <- shiny::renderUI({
     value <- page()
     state <- switch(value$state, done = "done", ready = "ready", refused = "ready", "not_ready")
