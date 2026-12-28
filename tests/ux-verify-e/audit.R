@@ -708,7 +708,7 @@ run_case <- function() {
                 here <- sprintf("%su%d", label, k)
                 step(paste(here, "undo"), { qc_tab(y, last_qc[[1L]], last_qc[[2L]]); undo(y, id("qc", last_qc[[3L]]), paste(here, "undo")) }); now <- probe(y, here)
                 if (identical(history(now), before)) break
-                before <- history(now); step(paste(here, "summary"), summarise(y, here, TRUE)); probe(y, paste0(here, "-saved"))
+                before <- history(now); step(paste(here, "da"), analyse(y, here)); step(paste(here, "summary"), summarise(y, here, TRUE)); try(tree(y, here)); step(paste(here, "page"), page(y, here)); probe(y, paste0(here, "-saved"))
               }
             }
             else if (token %in% c("S", "F")) step(paste(label, "correlation"), correlation(y, if (token == "S") "skip" else "apply", label))
