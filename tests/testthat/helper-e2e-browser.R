@@ -2204,13 +2204,35 @@ e2e_wait_for_step_status <- function(
   }
 
   testthat::fail(sprintf(
-    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s",
+    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s\n%s",
     omic,
     step,
     status,
     last_status %||% "<NULL>",
-    e2e_page_state(driver, "body")
+    e2e_page_state(driver, "body"),
+    e2e_app_state(driver)
   ))
+}
+
+# What the app itself shows and has logged when a step did not finish: the import button, the import tab's own message,
+# open windows, the end of the app's log, and the runner's memory, disk and R and browser processes.
+e2e_app_state <- function(driver, log_lines = 40L) {
+  read <- function(expr) tryCatch(paste(as.character(expr), collapse = "\n"), error = function(e) conditionMessage(e))
+  page <- read(e2e_call_driver_method(driver, "get_js", required = FALSE, script = paste0(
+    "(function(){var all=s=>Array.from(document.querySelectorAll(s));",
+    "var text=e=>e.innerText.replace(/\\s+/g,' ').slice(0,600);",
+    "return JSON.stringify({connected: !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()),",
+    " busy: document.documentElement.classList.contains('shiny-busy'),",
+    " buttons: all('[data-testid$=\"-import-process\"]').map(b=>({disabled: !!b.disabled,",
+    "  bound: b.classList.contains('shiny-bound-input'), pressed: window.jQuery ? jQuery(b).data('val') : null})),",
+    " import_status: all('[id$=\"-import_status\"]').map(text).filter(t=>t),",
+    " windows: all('.modal.in, .modal.show').map(text)});})()")))
+  logs <- read(utils::tail(utils::capture.output(print(e2e_call_driver_method(driver, "get_logs", required = FALSE))),
+    log_lines))
+  shell <- function(command) read(suppressWarnings(system(command, intern = TRUE)))
+  paste(c("App state:", page, "App log (end):", logs, "Memory (MiB):", shell("free -m"),
+    "Disk:", shell("df -h /tmp"), "R and browser processes (KiB):",
+    shell("ps -eo pid,rss,etime,comm --sort=-rss | grep -E 'RSS|R$|Rscript|hrom' | head -12")), collapse = "\n")
 }
 
 e2e_collect_console_errors <- function(driver, allow = character()) {
