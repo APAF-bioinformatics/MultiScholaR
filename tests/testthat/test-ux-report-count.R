@@ -121,3 +121,45 @@ test_that("the organism filter's counts are written only with the enrichment of 
     testthat::local_mocked_bindings(diaEnrichmentProduct = function(manager) list(state = "enrichment_completed"))
     expect_true("* Proteins After Filtering: 96" %in% section())
 })
+
+# The simulated table of the factors-in-the-model tests, on which RUV-III cannot correct every protein.
+for (expression in parse(testthat::test_path("test-prot-ruv-factors-in-model.R"))) {
+    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+}
+
+test_that("with the RUV factors in the model the count is the tested matrix's, before and after the analysis", {
+    skip_if_not(workflowOwnerCapable())
+    fixture <- kit225Owner("LFQ", envir = environment())
+    simulated <- ruvModelFixture(per_group = 3L)
+    fixture$original <- ruvModelObject(simulated$x, simulated$design)
+    kit225LabelFreeChain(fixture)
+    norm <- new.env(parent = emptyenv())
+    settings <- kit225Settings("manual")
+    settings[c("ruv_k", "ruv_design", "ruv_k_rule")] <- list(3, "groups_all_features", "user")
+    kit225Quiet(kit225Call(runDIAReferenceNormalization, list(settings = settings, workflow = fixture$workflow,
+        norm_data = norm, paths = fixture$paths, omic_type = "proteomics", experiment_label = "core",
+        post_qc = function(reference) invisible(NULL), ruv_qc = function(reference) invisible(NULL),
+        grouping = function() "group")))
+    rcFinish(fixture, norm)
+    corrected <- rcHead(fixture)
+    tested <- nrow(simulated$x)
+    expect_lt(corrected, tested)
+    lines <- c(paste("* Proteins after RUV filtering:", corrected), paste("* Final proteins for DE analysis:", tested))
+    expect_identical(grep("Final|RUV", rcWritten(fixture, "factors in the model, before the analysis"), value = TRUE), lines)
+
+    paths <- list(source_dir = fixture$paths$source_dir, da_output_dir = file.path(fixture$root, "da"),
+        publication_graphs_dir = fixture$paths$publication_graphs_dir)
+    dir.create(paths$da_output_dir)
+    contrasts <- data.frame(contrasts = "grouptreated-groupcontrol", friendly_names = "treated_vs_control",
+        full_format = "treated_vs_control=grouptreated-groupcontrol", stringsAsFactors = FALSE)
+    fixture$workflow$contrasts_tbl <- contrasts
+    da_data <- new.env(parent = emptyenv())
+    da_data$current_s4_object <- withDIAStateScope(fixture$manager, function() getDIAStateReference(fixture$manager))
+    da_data$contrasts_available <- contrasts$contrasts
+    manifest <- kit225Quiet(kit225Scope(fixture, function() runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group",
+        da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), da_data, fixture$workflow, paths, contrasts = contrasts,
+        publish = FALSE)))
+    expect_identical(as.integer(manifest$model$tested_proteins), tested)
+    expect_identical(as.integer(manifest$results[[1L]]$rows), tested)
+    expect_identical(grep("Final|RUV", rcWritten(fixture, "factors in the model, after the analysis"), value = TRUE), lines)
+})
