@@ -849,27 +849,33 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::updateSelectInput(session, "annotation_col_custom", choices = c("No annotation column" = "", headers),
             selected = keep("annotation_col_custom"))
     }
-    # The recognised format's lists: a column the user chose by hand stays chosen while the file read has it. `sent`
-    # is what the last read chose, `hand` what the user chose instead, kept over an unreadable file.
+    # The recognised format's lists: a column the user chose by hand stays chosen while the file read has it. A choice
+    # is the user's when the browser reports a value no read sent (`sent`: those not yet reported back); an emptied
+    # list reports nothing, so the value the server holds is never compared with what was last sent.
     sent <- list()
     hand <- list()
-    note_hand <- function(id) {
-        chosen <- shiny::isolate(input[[id]])
-        if (length(chosen) == 1L && nzchar(chosen) && !is.null(sent[[id]])) {
-            hand[[id]] <<- if (!identical(chosen, sent[[id]])) chosen
-        }
-    }
+    lapply(c(ids[["id_col"]], "annotation_col"), function(id) shiny::observeEvent(input[[id]], {
+        chosen <- input[[id]]
+        if (length(chosen) != 1L || !nzchar(chosen)) return()
+        echo <- match(chosen, sent[[id]])
+        hand[[id]] <<- if (is.na(echo)) chosen
+        sent[[id]] <<- if (is.na(echo)) character() else sent[[id]][-seq_len(echo)]
+    }))
     list_choice <- function(id, label, choices, selected) {
         offered <- as.character(unlist(choices, use.names = FALSE))
-        sent[[id]] <<- as.character(c(unlist(selected), offered))[1L]
+        # What the browser will show: with no `selected` the first name, with an empty one nothing.
+        detected <- if (is.null(selected)) offered[1L] else as.character(unlist(selected, use.names = FALSE))[1L]
+        named <- !is.na(detected) && nzchar(detected)
         kept <- hand[[id]]
         if (!is.null(kept)) {
             if (kept %in% offered) return(kept)
             hand[[id]] <<- NULL
             shown <- function(x) if (identical(x, OMICS_IMPORT_NO_COLUMN)) "no column" else sprintf('"%s"', x)
-            shiny::showNotification(sprintf("%s is now %s: this file has no column %s, which you had chosen.", label,
-                shown(sent[[id]]), shown(kept)), type = "warning", duration = 30)
+            gone <- sprintf("this file has no column %s, which you had chosen.", shown(kept))
+            shiny::showNotification(if (named) sprintf("%s is now %s: %s", label, shown(detected), gone) else
+                sprintf("%s: %s Choose one from the list.", label, gone), type = "warning", duration = 30)
         }
+        if (named) sent[[id]] <<- c(sent[[id]], detected)
         selected
     }
     # G2-07: the app's own refusals are shown; a reader's raw text goes neither into the page nor into the log.
@@ -889,7 +895,6 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         # Both reading paths send every list anew: the new names, or none after a file that was not read.
         lists <- c(ids[["id_col"]], "annotation_col")
         omicImportLockLists(session$ns(c(lists, ids[["id_col_custom"]], "annotation_col_custom")))
-        for (id in lists) note_hand(id)
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
         local_data$unticked <- character()

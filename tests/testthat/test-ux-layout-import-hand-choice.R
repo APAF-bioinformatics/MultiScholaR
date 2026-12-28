@@ -2,7 +2,8 @@
 # why not.
 library(testthat)
 
-test_that("metabolomics: a hand-chosen ID column stays over a later read, or a line says it changed", {
+# The browser's part is played here: after a read it reports the chosen name back; an emptied list reports nothing.
+hand_case <- function(body) {
   directory <- withr::local_tempdir()
   write <- function(name, columns) {
     x <- as.data.frame(stats::setNames(lapply(columns, function(column) paste0(column, "_", 1:4)), columns),
@@ -12,20 +13,18 @@ test_that("metabolomics: a hand-chosen ID column stays over a later read, or a l
     utils::write.table(x, path, sep = "\t", row.names = FALSE, quote = FALSE)
     path
   }
-  full <- write("full.tsv", c("Alignment ID", "Metabolite name"))
-  without <- write("without.tsv", "Alignment ID")
   bad <- file.path(directory, "bad.tsv")
   set.seed(1224)
   writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
-  upload <- function(path) data.frame(name = basename(path), size = file.size(path), type = "", datapath = path,
-    stringsAsFactors = FALSE)
+  files <- list(full = write("full.tsv", c("Alignment ID", "Metabolite name")),
+    without = write("without.tsv", "Alignment ID"), unknown = write("unknown.tsv", c("Code", "Remark")), bad = bad)
   config <- omicGuiConfig("metabolomics")
   id <- config$import$inputs[["id_col"]]
-  selected <- NULL
+  sent <- NULL
   notes <- character()
   testthat::local_mocked_bindings(
     updateSelectInput = function(session, inputId, ..., choices = NULL, selected = NULL) {
-      if (identical(inputId, id)) selected <<- c(selected, list(list(choices = unlist(choices), selected = selected)))
+      if (identical(inputId, id)) sent <<- list(choices = unlist(choices), selected = selected)
       invisible(NULL)
     },
     showNotification = function(ui, ...) {
@@ -37,28 +36,49 @@ test_that("metabolomics: a hand-chosen ID column stays over a later read, or a l
       experiment_paths = list(), volumes = character(), config = config, complete = function(...) invisible(NULL))
   })
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
-  last <- function() {
-    sent <- selected[[length(selected)]]
-    unname(as.character(c(unlist(sent$selected), sent$choices))[1L])
-  }
-  read <- function(session, path) {
-    session$setInputs(assay1_file_std = upload(path))
-    last()
-  }
   suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
     session$flushReact()
-    auto <- read(session, full)
+    choose <- function(value) do.call(session$setInputs, stats::setNames(list(value), id))
+    read <- function(name) {
+      sent <<- NULL
+      session$setInputs(assay1_file_std = data.frame(name = paste0(name, ".tsv"), size = file.size(files[[name]]),
+        type = "", datapath = files[[name]], stringsAsFactors = FALSE))
+      shown <- if (is.null(sent$selected)) unname(sent$choices[1L]) else unname(as.character(unlist(sent$selected))[1L])
+      if (length(shown) && !is.na(shown) && nzchar(shown)) choose(shown)
+      shown
+    }
+    body(read, choose, function() notes)
+  })))
+}
+
+test_that("metabolomics: a user who never chose a column is not told that one was chosen", {
+  hand_case(function(read, choose, notes) {
+    auto <- read("full")
+    read("unknown")
+    read("without")
+    expect_identical(read("full"), auto)
+    expect_length(notes(), 0L)
+  })
+})
+
+test_that("metabolomics: a hand-chosen ID column stays over a later read, or a line says why not", {
+  hand_case(function(read, choose, notes) {
+    auto <- read("full")
     hand <- "Metabolite name"
     expect_false(identical(auto, hand))
-    do.call(session$setInputs, stats::setNames(list(hand), id))
-    expect_identical(read(session, full), hand)
-    do.call(session$setInputs, stats::setNames(list(hand), id))
-    session$setInputs(assay1_file_std = upload(bad))
-    do.call(session$setInputs, stats::setNames(list(""), id))
-    expect_identical(read(session, full), hand)
-    expect_length(notes, 0L)
-    expect_identical(read(session, without), auto)
-    expect_length(notes, 1L)
-    expect_match(notes, hand, fixed = TRUE)
-  })))
+    choose(hand)
+    expect_identical(read("full"), hand)
+    read("bad")
+    expect_identical(read("full"), hand)
+    expect_length(notes(), 0L)
+    expect_identical(read("without"), auto)
+    expect_length(notes(), 1L)
+    expect_match(notes(), hand, fixed = TRUE)
+    read("full")
+    choose(hand)
+    read("unknown")
+    expect_length(notes(), 2L)
+    expect_match(notes()[2L], "Choose one from the list", fixed = TRUE)
+    expect_no_match(notes()[2L], "is now", fixed = TRUE)
+  })
 })
