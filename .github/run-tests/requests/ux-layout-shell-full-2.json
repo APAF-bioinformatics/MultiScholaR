@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux layout: rename round and trial page; synthetic data",
+  "label": "ux-layout-shell-full-2",
+  "package_commit": "bf5314f12800fb8a4bdcdc277610a2548cc27021",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
