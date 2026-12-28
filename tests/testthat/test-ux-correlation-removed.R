@@ -90,10 +90,17 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
             correlation_group = "group"), min_pearson_correlation_threshold = chosen$threshold))
         seen$record <- Filter(function(step) identical(step$state, "correlation_filtered"),
           withDIAStateScope(manager, function() buildWorkflowAnalysisRecord(manager))$steps)
+        # applied again over the earlier filter: it reads the normalisation's table again and replaces that filter
+        press("apply_correlation_filter")
+        press("confirm_correlation_loss")
+        seen$record_again <- Filter(function(step) identical(step$state, "correlation_filtered"),
+          withDIAStateScope(manager, function() buildWorkflowAnalysisRecord(manager))$steps)
         # none removed
         do.call(press, c(list("run_normalization"), if (!limpa) list(ruv_mode = "skip")))
         # the list is of the table the normalisation replaced
         seen$renormalised <- seen$removed_text()
+        seen$renormalised_summary <- seen$correlation_text()
+        seen$in_use <- omicsCorrelationInUse(manager)
         press("apply_correlation_filter", min_pearson_correlation_threshold = 0)
         seen$none <- seen$removed_text()
       })
@@ -110,7 +117,17 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
     expect_identical(as.data.frame(result$table@protein_quant_table), as.data.frame(result$expected@protein_quant_table))
     removed <- unlist(result$record[[length(result$record)]]$outcomes$correlation_removed_from_design)
     expect_true(length(removed) > 0L)
-    expect_no_match(result$renormalised, "Removed|Samples left")
+    again <- unlist(result$record_again[[length(result$record_again)]]$outcomes$correlation_removed_from_design)
+    expect_identical(sort(again), sort(removed))
+    # with limpa the filtered table stays in use after another normalisation; elsewhere the summary and the list go
+    if (limpa) {
+      expect_true(result$in_use)
+      expect_match(result$renormalised, "Samples left in each group")
+    } else {
+      expect_false(result$in_use)
+      expect_no_match(result$renormalised, "Removed|Samples left")
+      expect_no_match(result$renormalised_summary, "[0-9]")
+    }
     expect_match(result$none, "No sample was removed.", fixed = TRUE)
     # the differential analysis of the filtered table says why a comparison with that group cannot be tested
     groups <- unique(as.character(result$table@design_matrix$group))
@@ -181,6 +198,13 @@ for (omic in c("lipid", "metab")) local({
       expect_identical(manager$current_state, applied)
       expect_length(shown$html, 2L)
       expect_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed [0-9]+ samples?: ")
+      # once the table in use no longer comes through the filter, neither the list nor the summary is shown
+      testthat::local_mocked_bindings(workflowLineHistory = function(...) paste0(case$omic, "_normalized"),
+        .package = "MultiScholaR")
+      norm_data$normalisation_runs <- 1L
+      session$flushReact()
+      expect_no_match(paste(output$correlation_removed_samples$html, collapse = " "), "Removed")
+      expect_identical(output$correlation_filter_summary, "Apply correlation filter to see results...")
     })))
     steps <- buildWorkflowAnalysisRecord(manager)$steps
     selection <- steps[[length(steps)]]$outcomes
@@ -212,4 +236,55 @@ test_that("a group that loses its last values in one assay is found when its oth
   removal <- omicNormCorrelationRemoval(list(data_slot = "lipid_data"), NULL, "before", "after")
   expect_identical(removal$blanked, list(second = "B"))
   expect_identical(removal$lost, character())
+})
+
+test_that("with one group left the emptied group is named, for every omic, without advising to drop 'group'", {
+  design <- data.frame(Run = c("a1", "a2"), group = c("A", "A"))
+  contrasts <- data.frame(contrasts = "B_vs_A=groupB-groupA")
+  for (error in c(paste("DA formula variable 'group' has a single level in the design; a model term needs at least two.",
+    "Remove it from the formula."), paste("Lipidomics design: the model formula '~ 0 + group' cannot be used: contrasts",
+    "can be applied only to factors with 2 or more levels"))) {
+    text <- omicsDaPlainGroupErrors(error, design, "group", contrasts)
+    expect_match(text, "Group 'B' has no samples left, so the comparison 'groupB-groupA' cannot be made.", fixed = TRUE)
+    expect_no_match(text, "from the formula")
+  }
+})
+
+test_that("a comparison of a factor group with no sample says that the group has none left", {
+  design <- data.frame(Run = c("a1", "a2", "c1", "c2"), group = factor(c("A", "A", "C", "C"), levels = c("A", "B", "C")))
+  split <- daSplitEstimableDesign(design, "~ 0 + group", "B_vs_A=groupB-groupA")
+  expect_match(split$not_estimable[[1L]]$reason, "group B has no samples left", fixed = TRUE)
+})
+
+test_that("averaged technical replicates: the removed samples are the averaged ones, with their groups", {
+  values <- withr::with_seed(1L, matrix(stats::rnorm(200L * 8L, 10, 1), 200L))
+  # the two biological samples of group A agree with each other, those of group B do not
+  base <- withr::with_seed(2L, stats::rnorm(200L, 10, 3))
+  values[, 1:4] <- base + values[, 1:4] / 20
+  design <- data.frame(Run = paste0("r", 1:8), group = rep(c("A", "B"), each = 4L),
+    bio = rep(c("A1", "A2", "B1", "B2"), each = 2L))
+  table <- cbind(data.frame(Protein.Ids = paste0("p", 1:200)), stats::setNames(as.data.frame(values), design$Run))
+  object <- methods::new("ProteinQuantitativeData", protein_quant_table = table, protein_id_column = "Protein.Ids",
+    design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "bio")
+  averaged <- protNormCoreQuiet(averageTechReps(object))
+  pairs <- protNormCoreQuiet(pearsonCorForSamplePairs(averaged, tech_rep_remove_regex = "pool", correlation_group = "group"))
+  filtered <- protNormCoreQuiet(filterSamplesByProteinCorrelationThreshold(averaged, pearson_correlation_per_pair = pairs,
+    min_pearson_correlation_threshold = 0.5))
+  removal <- omicsCorrelationRemoval(averaged@design_matrix, "bio", "group",
+    setdiff(as.character(averaged@design_matrix$bio), as.character(filtered@design_matrix$bio)))
+  expect_identical(removal$removed, c(B1 = "B", B2 = "B"))
+  expect_identical(removal$lost, "B")
+})
+
+test_that("a group the filter leaves with one sample is listed with 1 and is not asked about", {
+  design <- data.frame(Run = c("a1", "a2", "b1", "b2"), group = c("A", "A", "B", "B"))
+  removal <- omicsCorrelationRemoval(design, "Run", "group", "b1")
+  expect_match(omicsCorrelationRemovalText(removal), "Samples left in each group: A 2, B 1.", fixed = TRUE)
+  expect_true(omicsCorrelationGroupAllowed(list(), removal, 0.5))
+  # the filter keeps a sample by a pair of its group, so both of that pair: it does not itself leave one sample
+  pairs <- data.frame(Run.x = c("a1", "a1", "a2"), Run.y = c("a2", "a3", "a3"), pearson_correlation = c(0.9, 0.1, 0.2))
+  kept <- protNormCoreQuiet(filterSamplesByProteinCorrelationThresholdHelper(pairs,
+    data.frame(Protein.Ids = "p1", a1 = 1, a2 = 1, a3 = 1), 0.5, Run.x, Run.y,
+    Protein.Ids, pearson_correlation))
+  expect_identical(sort(setdiff(names(kept), "Protein.Ids")), c("a1", "a2"))
 })
