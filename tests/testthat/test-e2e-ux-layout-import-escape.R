@@ -28,17 +28,23 @@ test_that("Escape and a click on Cancel send the same input in the browser", {
     windows <- importEscapeWindows()
     head <- appAccessibilityHead()
     app <- shiny::shinyApp(
-        ui = shiny::fluidPage(head),
+        ui = shiny::fluidPage(head, shiny::textOutput("pressed")),
         server = function(input, output, session) {
             shiny::observeEvent(input$open, shiny::showModal(windows[[input$open$name]]$modal))
+            # Each window draws a new button that counts from 0, so the presses are counted here.
+            presses <- shiny::reactiveVal(0L)
             for (button in c("cancel_organism", "tmt_cancel_channels")) local({
                 id <- button
-                shiny::observeEvent(input[[id]], shiny::removeModal())
+                shiny::observeEvent(input[[id]], {
+                    presses(presses() + 1L)
+                    shiny::removeModal()
+                })
             })
+            output$pressed <- shiny::renderText(paste(presses()))
         })
     driver <- shinytest2::AppDriver$new(app, timeout = 60000L, load_timeout = 120000L)
     on.exit(driver$stop(), add = TRUE)
-    presses <- c(cancel_organism = 0L, tmt_cancel_channels = 0L)
+    presses <- 0L
     for (name in names(windows)) {
         button <- windows[[name]]$button
         for (way in c("escape", "click")) {
@@ -48,9 +54,9 @@ test_that("Escape and a click on Cancel send the same input in the browser", {
             driver$run_js(if (way == "click") sprintf("document.getElementById('%s').click()", button) else
                 "document.getElementById('shiny-modal').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
             driver$wait_for_js("document.getElementById('shiny-modal') === null")
-            presses[[button]] <- presses[[button]] + 1L
+            presses <- presses + 1L
             driver$wait_for_idle()
-            expect_equal(as.integer(driver$get_value(input = button)), presses[[button]], info = paste(name, way))
+            expect_identical(driver$get_value(output = "pressed"), paste(presses), info = paste(name, way))
         }
     }
 })

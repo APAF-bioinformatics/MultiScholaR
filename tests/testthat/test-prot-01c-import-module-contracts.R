@@ -215,7 +215,7 @@ test_that("buildProtImportStatusUi reports processing and success states", {
 
   expect_match(successHtml, "Data imported successfully!", fixed = TRUE)
   expect_false(grepl("[OK]", successHtml, fixed = TRUE))
-  expect_match(successHtml, "Format: diann \\| Type: peptide")
+  expect_match(successHtml, "Format: DIA-NN \\| Type: peptide")
   # KIT-385: the finished-import box names the next step; no other state does.
   expect_match(successHtml, "the next step is the Design tab", fixed = TRUE)
   expect_false(grepl("Design Matrix", processingHtml, fixed = TRUE))
