@@ -1,0 +1,29 @@
+{
+  "requested_by": "later-figures agent: final head of the audit repairs, affected files and R CMD check",
+  "label": "later-figures-e85a6b89 vs e69c8b7a",
+  "package_commit": "e85a6b895839259c9540bf43e37e63908dfc5576",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-general-enrichment-shared.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-metab-02b-da-volcano-static-characterization.R",
+    "test-ux-fix2-later-figures-titles.R",
+    "test-ux-fix2-later-figures-steps.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-trx-publication.R",
+    "test-kit407-trx-da-test-choice.R",
+    "test-ux-fix2-da-trx-titles.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
