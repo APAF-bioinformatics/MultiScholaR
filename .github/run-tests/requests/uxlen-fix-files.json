@@ -1,0 +1,42 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-fix-files",
+  "package_commit": "71e1745284cd3d7604a98e58d00202f5428c09fe",
+  "base_commit": "b82d2eb614472b85a98f59f94fca9ecb653e94ed",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-enrich-page.R",
+    "test-omic-enrich-module.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-module-ci-prot-enrich.R",
+    "test-ux-fix2-enrich.R",
+    "test-ux-fix2-enrich-download-all.R",
+    "test-ux-fix2-enrich-figure-names.R",
+    "test-ux-fix2-enrich-settings.R",
+    "test-ux-fix2-enrich-nocomparisons.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-ux-fix2-import-1224.R",
+    "test-ux-layout-outdated.R",
+    "test-kit241-enrich-download-zip.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit432-user-annotation-run.R",
+    "test-omics-module-globals.R",
+    "test-e2e-browser-harness.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
