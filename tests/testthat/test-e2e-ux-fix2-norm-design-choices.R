@@ -35,31 +35,22 @@ test_that("E2E-NDC: the RUV grouping variable stays after the design is saved ag
     e2e_set_input_and_idle(driver, colour, "factor1", timeout = 120000L)
     expect_identical(value(driver, grouping), "factor1")
 
-    # The design changes (a second factor) and is saved again.
+    # The design changes (a batch for every sample) and is saved again.
     e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
-    e2e_set_input_and_idle(driver, design("main_tabs"), "Factors", timeout = 60000L)
-    e2e_set_input_and_idle(driver, design("new_factor"), "second", timeout = 60000L)
-    e2e_click_input_id(driver, design("add_factor"), timeout = 60000L)
     e2e_set_input_and_idle(driver, design("main_tabs"), "Assign Metadata", timeout = 60000L)
-    rows <- e2e_read_lane_design(lane)
     available <- e2e_selectize_option_values(driver, design("selected_runs"), timeout = 60000L)
-    for (group in unique(rows$group)) {
-      e2e_set_selectize_values(driver, design("selected_runs"),
-        e2e_match_available_values(rows$sample[rows$group == group], available), timeout = 60000L)
-      e2e_set_selectize_values(driver, design("factor1_select"), group, timeout = 60000L, multiple = FALSE)
-      e2e_set_selectize_values(driver, design("factor2_select"), "second", timeout = 60000L, multiple = FALSE)
-      e2e_click_input_id(driver, design("assign_metadata"), timeout = 60000L)
-      e2e_wait_for_idle(driver, timeout = 120000L)
-    }
+    e2e_set_selectize_values(driver, design("selected_runs"), available, timeout = 60000L)
+    e2e_set_input_and_idle(driver, design("batch_value"), "b1", timeout = 60000L)
+    e2e_click_input_id(driver, design("assign_batch"), timeout = 60000L)
+    e2e_wait_for_idle(driver, timeout = 120000L)
     e2e_click_input_id(driver, design("save_results"), timeout = 120000L)
     e2e_click_optional_input_id(driver, e2e_input_id("proteomics", "design", "confirm_design_resave"), timeout = 30000L)
     e2e_wait_for_idle(driver, timeout = 240000L)
-    saved <- utils::read.delim(list.files(root, pattern = "^design_matrix[.]tab$",
-      recursive = TRUE, full.names = TRUE)[1L])
-    message(sprintf("%s saved design: %s; factor2: %s", case_id, paste(names(saved), collapse = ","),
-      paste(saved$factor2, collapse = ",")))
+    files <- list.files(root, pattern = "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)
+    batches <- vapply(files, function(file) paste(utils::read.delim(file)$batch, collapse = ","), character(1))
+    message(sprintf("%s saved %s; batch: %s", case_id, files, batches))
     # The design really changed.
-    expect_true(all(saved$factor2 == "second"))
+    expect_true(any(grepl("^b1(,b1)*$", batches)))
 
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_idle(driver, timeout = 120000L)
