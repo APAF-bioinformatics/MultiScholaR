@@ -3,7 +3,8 @@
 library(testthat)
 
 routesEnv <- new.env(parent = globalenv())
-for (file in c("test-ux-fix2-record-line.R", "test-ux-fix2-record-undo.R")) {
+for (file in c("helper-ux-fix2-record-line.R", "test-ux-fix2-record-line-prot-trx.R",
+    "test-ux-fix2-record-undo.R")) {
     for (expression in parse(testthat::test_path(file))) {
         if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression, routesEnv)
     }

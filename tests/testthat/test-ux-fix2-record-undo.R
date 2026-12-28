@@ -1,9 +1,11 @@
-# The record around "Undo last step", "Run Normalisation" after it, and a design saved after a normalisation. The
-# projects and helpers are those of test-ux-fix2-record-line.R.
+# The record around "Undo last step", "Run Normalization" after it, and a design saved after a normalisation. The
+# projects and helpers are those of test-ux-fix2-record-line*.R.
 library(testthat)
 
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
-    if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+for (file in c("helper-ux-fix2-record-line.R", "test-ux-fix2-record-line-prot-trx.R")) {
+    for (expression in parse(testthat::test_path(file))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
+    }
 }
 
 # ---- "Undo last step" after a normalisation: one step back in the order things were done ------------------------------
@@ -180,7 +182,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-# ---- "Run Normalisation" after each Undo ------------------------------------------------------------------------------
+# ---- "Run Normalization" after each Undo ------------------------------------------------------------------------------
 
 # What the run rule says at the table in use, as the tab holds it after that run: NULL or the name of the start it takes,
 # else the refusal.
@@ -212,7 +214,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     for (case in list(list(name = "Reset", first = lineSettings(ruv = FALSE), correlation = TRUE),
         list(name = "Reset after Skip", first = lineSettings(ruv = FALSE, correlation = FALSE), correlation = TRUE),
         list(name = "Reset, then Skip", first = lineSettings(), correlation = FALSE))) {
-        test_that(sprintf("%s: Run Normalisation works after each Undo (%s)", omic, case$name), {
+        test_that(sprintf("%s: Run Normalization works after each Undo (%s)", omic, case$name), {
             skip_if_not(workflowOwnerCapable())
             # The projects live as long as the test, not the helper that makes them.
             test <- environment()
@@ -246,7 +248,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     }
 }
 
-test_that("transcriptomics: Run Normalisation works after each Undo of a second run", {
+test_that("transcriptomics: Run Normalization works after each Undo of a second run", {
     skip_if_not_installed("edgeR")
     corpus <- module_ci_trx_corpus()
     project <- module_ci_trx_project(corpus)

@@ -3,7 +3,7 @@
 # the record walks the state names, as for a project saved by an earlier version; no step is ever lost to it.
 library(testthat)
 
-for (expression in parse(testthat::test_path("test-ux-fix2-record-line.R"))) {
+for (expression in parse(testthat::test_path("helper-ux-fix2-record-line.R"))) {
     if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
 }
 

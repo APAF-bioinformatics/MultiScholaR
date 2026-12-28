@@ -1467,9 +1467,43 @@ test_that("older results files: a move that fails says what to do next", {
         on.exit(Sys.chmod(locked, "0755"), add = TRUE)
         skip_if(file.access(locked, 2L) == 0L)
         session$setInputs(set_aside_unmade = 1L)
+        info <- paste(seen$notes, collapse = " | ")
+        expect_match(info, "cannot be written", fixed = TRUE)
+        expect_match(info, "Allow writing to that folder, then press 'Copy to Publication Directory' again.", fixed = TRUE)
+        expect_no_match(info, "Close any program", fixed = TRUE)
+    })
+})
+
+test_that("older results files: a file that cannot be moved from a folder that can be written asks to close it", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        testthat::local_mocked_bindings(setAsideWorkflowDaFiles = function(...) rlang::abort("cannot set aside a file",
+            class = c("workflow_set_aside_file", "saved_entity_write")), .package = "MultiScholaR")
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_unmade = 1L)
         expect_match(paste(seen$notes, collapse = " | "),
             "Close any program that has it open, then press 'Copy to Publication Directory' again.", fixed = TRUE)
     })
+})
+
+test_that("a move that fails is told apart by whether the file's folder can be written", {
+    skip_on_os("windows")
+    root <- normalizePath(withr::local_tempdir(), winslash = "/")
+    dir.create(file.path(root, "locked"))
+    first <- file.path(root, "locked", "a.tsv")
+    second <- file.path(root, "b.tsv")
+    third <- file.path(root, "c.tsv")
+    for (path in c(first, second, third)) writeLines("x", path)
+    Sys.chmod(dirname(first), "0555")
+    on.exit(Sys.chmod(file.path(root, "locked"), "0755"), add = TRUE)
+    skip_if(file.access(dirname(first), 2L) == 0L)
+    expect_error(setAsideOmicsSessionFiles(stats::setNames("da/a.tsv", first), root), "cannot be written",
+        class = "workflow_set_aside_folder")
+    # the second file meets a folder of its own name, in a folder that can be written
+    expect_error(setAsideOmicsSessionFiles(stats::setNames(c("da/x/b.tsv", "da/x"), c(second, third)), root),
+        "cannot set aside", class = "workflow_set_aside_file")
+    expect_true(all(file.exists(c(first, second, third))))
 })
 
 test_that("older results files: a list that fails part-way leaves no folder behind", {

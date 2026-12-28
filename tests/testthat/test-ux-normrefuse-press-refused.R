@@ -93,9 +93,17 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
     notices <- character()
     testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
     touched$count <- 0L
+    # Nor may a question open: "Undo last step?" after the refusal would be a press that did something.
+    testthat::local_mocked_bindings(showModal = function(...) {
+        touched$count <- touched$count + 1L
+        invisible(NULL)
+    }, .package = "shiny")
+    # The button's label is read from the history again after any press, so reading it is no change; the rest still counts.
+    history <- function() list("a_design_matrix", "a_qc_filtered")
+    readable <- utils::modifyList(bus(), list(state_manager = list(getHistory = history)))
     server <- function(input, output, session) {
         runningStep(session)
-        registerOmicQcRevertObserver(input, output, "revert_filter", bus(), "filter_results", touch, "Reverted to")
+        registerOmicQcRevertObserver(input, output, "revert_filter", readable, "filter_results", touch, "Reverted to")
     }
     shiny::testServer(server, {
         session$setInputs(revert_filter = 0)
@@ -112,6 +120,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
         registerOmicsDesignEdits = function(...) NULL, registerOmicsSampleRoleObservers = function(...) NULL,
         runOmicsDesignGuardedSave = touch)
     notices <- character()
+    touched$count <- 0L
     server <- function(input, output, session) {
         runningStep(session)
         registerOmicsDesignFileChoice(input, session, bus(), list(), NULL, list())

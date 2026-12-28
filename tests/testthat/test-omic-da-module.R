@@ -5869,7 +5869,10 @@ test_that("starting the analysis again or an Undo leaves no line about a refused
     setDaRunState(tab, "shown", list(formula = "~ 0 + group", q = 0.05))
     shiny::isolate({
         tab$da_results_list <- list(schema = "dia.da_results.v1", comparisons_generated = TRUE)
+        tab$session_filled <- list(da_q_val_thresh = 0.1)
         restartOmicDaState(tab)
+        # the new import that started the analysis again still knows which boxes a session load filled
+        expect_identical(tab$session_filled, list(da_q_val_thresh = 0.1))
         expect_null(daRunState(tab)$refusal)
         expect_null(daRunState(tab)$shown)
         expect_null(tab$da_results_list)

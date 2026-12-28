@@ -167,7 +167,8 @@ test_that("metabolomics S4 plotPearson delegates correlation args and preserves 
   expect_s3_class(plots$LCMS_Pos, "ggplot")
   expect_identical(plots$LCMS_Pos$labels$x, "Pearson Correlation")
   expect_identical(plots$LCMS_Pos$labels$y, "Counts")
-  expect_equal(plots$LCMS_Pos$scales$get_scales("x")$limits, c(0, 1))
+  # G3-27: the axis starts at the lowest correlation (0.25 here, rounded down to 0.01), no longer at 0.
+  expect_equal(plots$LCMS_Pos$scales$get_scales("x")$limits, c(0.25, 1))
 })
 
 test_that("metabolomics S4 plotPearson keeps unnamed fallback names and drops invalid assays", {
