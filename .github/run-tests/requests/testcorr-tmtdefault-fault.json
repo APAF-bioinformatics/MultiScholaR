@@ -1,0 +1,26 @@
+{
+  "requested_by": "test corrections: the TMT journey leaves the shipped RUV choice, with the default removed from the app",
+  "label": "testcorr-tmtdefault-fault",
+  "package_commit": "61a0d9edab9135b13e24102707055492c2b656bf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
