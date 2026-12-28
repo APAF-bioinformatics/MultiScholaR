@@ -5,8 +5,21 @@
 // File names only: the system's box cuts a full path short; "Open the logs folder" leads there.
 const logLines = (files) => files.map((file) => file.split(/[\\/]/).pop()).join('\n');
 
+// P-7: where a problem is reported. `report` is inst/report-problem.json, the one place for the addresses; while its
+// e-mail address is empty nothing about e-mail is shown.
+function reportText(report, files) {
+  return `To report a problem, open an issue at ${report.issues} and attach these two files from the logs folder:\n${
+    logLines(files)}\nLogs can hold sample names and file paths, and the issue page is public: anyone can read what you attach.${
+    report.email ? ` You can also send them by e-mail to ${report.email}.` : ''}`;
+}
+
+// G6-10: Help > Report a problem.
+function reportBox(report, files) {
+  return { title: 'Report a problem', message: 'Report a problem', detail: reportText(report, files) };
+}
+
 // G6-03: one box when R ends, or does not answer, before the first page. `kind`: 'stopped', 'timeout' or 'other'.
-function startFailure(kind, detail, files) {
+function startFailure(kind, detail, files, report) {
   const first = {
     stopped: 'its analysis engine stopped while loading. Close other programs and try again.',
     timeout: 'its analysis engine did not answer within 5 minutes. Close other programs and try again.',
@@ -14,7 +27,7 @@ function startFailure(kind, detail, files) {
   return {
     title: 'MultiScholaR could not start',
     message: `MultiScholaR could not start: ${first}`,
-    detail: `If it happens again, keep these two files from the logs folder to report the problem:\n${logLines(files)}`,
+    detail: `If it happens again, keep the two files named below.\n${reportText(report, files)}`,
   };
 }
 
@@ -25,12 +38,11 @@ const STOPPED = 'Result files already written are in your project folder, but th
   + 'peptide checkpoint, you can open it on the Proteomics page with "Open peptide checkpoint".';
 
 // G6-03: R ends after the first page.
-function engineStopped(files) {
+function engineStopped(files, report) {
   return {
     title: 'MultiScholaR stopped',
     message: 'The analysis engine stopped, so MultiScholaR has to close.',
-    detail: `${STOPPED}\n\nIf this happens again, keep these two files from the logs folder to report the problem:\n${
-      logLines(files)}`,
+    detail: `${STOPPED}\n\nIf this happens again, keep the two files named below.\n${reportText(report, files)}`,
   };
 }
 
@@ -187,4 +199,4 @@ const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separat
   + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
 
 module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, notAnswering,
-  IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
+  IN_PROCESS_NOTICE, reportText, reportBox, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };

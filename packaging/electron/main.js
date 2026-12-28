@@ -34,6 +34,9 @@ const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
 const runtime = path.join(resources, 'runtime');
 const entryScript = path.join(resources, 'entry.R');
+// P-7: the one place for the addresses to report a problem to (packed beside the shell; in the repository under inst/).
+const report = readJson(app.isPackaged ? path.join(resources, 'report-problem.json')
+  : path.join(__dirname, '..', '..', 'inst', 'report-problem.json')) || {};
 const stamp = readJson(path.join(resources, 'VERSION.json')) || { release: app.getVersion() };
 const startedAt = new Date().toISOString().replace(/[:.]/g, '-');
 const KEEP_RUN_FOLDERS = 5;
@@ -637,7 +640,7 @@ const CLOSE = 'Close MultiScholaR';
 async function engineStoppedBox() {
   if (engineStoppedShown) return;
   engineStoppedShown = true;
-  const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS],
+  const choice = await askBox(texts.engineStopped(logFiles(), report), [RESTART, CLOSE, OPEN_LOGS],
     { cancelId: 1, kind: 'stopped' });
   if (choice !== DROPPED) endApplication(choice === RESTART);
 }
@@ -925,6 +928,15 @@ function launcherEnforcesMemory() {
 async function showText(box, extra = []) {
   const choice = await askBox(box, ['OK', 'Copy', ...extra], { type: 'info', cancelId: 0 });
   if (choice === 'Copy') clipboard.writeText(`${box.message}\n\n${box.detail}`);
+  return choice;
+}
+
+// P-7: the issue page opens only when this button is pressed.
+const OPEN_ISSUES = 'Open the issue page';
+
+async function reportProblem() {
+  const choice = await showText(texts.reportBox(report, logFiles()), [OPEN_ISSUES, OPEN_LOGS]);
+  if (choice === OPEN_ISSUES) shell.openExternal(report.issues);
 }
 
 function showAbout() {
@@ -946,6 +958,7 @@ function buildMenu() {
       submenu: [
         { label: 'About MultiScholaR', click: showAbout },
         { label: 'How to cite', click: () => showText(texts.citeBox(about.citation)) },
+        { label: 'Report a problem', click: reportProblem },
         { label: 'Open the logs folder', click: () => shell.openPath(app.getPath('logs')) },
         { label: 'Third-party notices', click: () => shell.openPath(path.join(resources, 'THIRD-PARTY-NOTICES.txt')) },
       ],
@@ -1146,7 +1159,7 @@ if (!app.requestSingleInstanceLock()) {
       let kind = 'other';
       if (error.message === 'R exited before the application answered') kind = 'stopped';
       else if (error.message === 'the application did not answer in time') kind = 'timeout';
-      await askBox(texts.startFailure(kind, error.message, logFiles()), ['Close', OPEN_LOGS], { type: 'error', cancelId: 0 });
+      await askBox(texts.startFailure(kind, error.message, logFiles(), report), ['Close', OPEN_LOGS], { type: 'error', cancelId: 0 });
       removeTempFolder();
       app.exit(1);
     }

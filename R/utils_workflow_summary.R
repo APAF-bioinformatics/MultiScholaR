@@ -1511,14 +1511,14 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             } else {
                 notify(paste("Report generation failed: the report could not be written. Error:",
                     cli::ansi_strip(conditionMessage(failure))), "error", NULL)
-                notify(workflowSummaryFailureHint(), "warning", 10)
+                notify(workflowSummaryFailureHint(), "warning", NULL) # read at the user's pace: it holds an address
             }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
     }, error = function(e) {
         notify(paste("Report generation failed:", conditionMessage(e)), "error", 15)
-        notify(workflowSummaryFailureHint(), "warning", 10)
+        notify(workflowSummaryFailureHint(), "warning", NULL)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
 }
@@ -1538,7 +1538,7 @@ workflowSummarySaveFailureText <- function(error) {
 #' @noRd
 workflowSummaryFailureHint <- function() {
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
-        "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
+        paste("If this keeps failing, report it.", reportProblemText())
     } else {
         "Debug info: Check R console for detailed error trace"
     }

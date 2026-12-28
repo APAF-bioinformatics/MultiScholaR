@@ -363,6 +363,7 @@ Collate:
     'utils_background_task.R'
     'utils_optional_packages.R'
     'utils_path_length.R'
+    'utils_report_problem.R'
     'utils_reference_mapping_texts.R'
     'utils_reference_engine.R'
     'utils_reference_organisms.R'
