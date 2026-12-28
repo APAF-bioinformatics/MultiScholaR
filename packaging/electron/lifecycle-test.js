@@ -382,8 +382,8 @@ async function runDialogCases(workDir, logsDir) {
   const isPath = (r) => Boolean(r) && r.status === 'resolved' && Boolean(r.value) && r.value.string === true && r.value.matchesStub === true;
 
   const exposure = (app && app.exposure) || {};
-  check('C1: window.msrShell exposes exactly choosePath; require, process and ipcRenderer are undefined',
-    exposure.present === true && JSON.stringify(exposure.keys) === '["choosePath"]'
+  check('C1: window.msrShell exposes exactly choosePath and openResultsFolder; require, process and ipcRenderer are undefined',
+    exposure.present === true && JSON.stringify(exposure.keys) === '["choosePath","openResultsFolder"]'
       && exposure.require === 'undefined' && exposure.process === 'undefined' && exposure.ipcRenderer === 'undefined', text(exposure));
 
   const stubs = run.shell().filter((event) => event.event === 'dialog-stub');
