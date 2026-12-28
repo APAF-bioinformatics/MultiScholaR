@@ -1,0 +1,42 @@
+{
+  "requested_by": "ux-layout-integration lane: finishing round",
+  "label": "integration finishing round: screenshot and base-against-head journeys",
+  "package_commit": "686b3407f6539df922a53e76a19fc0f0a9d45cd4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens-integration",
+      "out_pattern": "[.](png|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "tests/testthat/ux-layout-integration-hashes-run.R",
+      "args": [
+        "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+      ],
+      "env": {},
+      "out": "integration-hashes",
+      "out_pattern": ".*",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
