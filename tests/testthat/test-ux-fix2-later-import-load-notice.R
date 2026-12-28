@@ -88,7 +88,7 @@ test_that("proteomics: only a load that succeeds removes the other-folder notice
   object <- make_mock_protein_da_object(args = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
   saved <- list(export_timestamp = Sys.time(), r6_current_state_name = "correlation_filtered",
     r6_complete_states = list(raw_data_s4 = object, correlation_filtered = object),
-    r6_state_history = c("raw_data_s4", "correlation_filtered"),
+    r6_state_history = c("raw_data_s4", "correlation_filtered"), final_protein_count = 2L, final_sample_count = 2L,
     contrasts_tbl = data.frame(contrasts = "groupA-groupB", full_format = "A_vs_B=groupA-groupB"),
     design_matrix = object@design_matrix, config_list = list(globalParameters = list(workflow_type = "DIA")),
     current_s4_object = object)
