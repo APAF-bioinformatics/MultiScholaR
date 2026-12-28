@@ -21,7 +21,7 @@ omicNormActionBar <- function(ns, norm) {
         if (!is.null(norm$server)) button("apply_ruv_covariates", "Compute RUV-III Covariates", icon = shiny::icon("play")),
         if (filter) button("apply_correlation_filter", "Apply Correlation Filter", icon = shiny::icon("play")),
         if (filter) button("skip_correlation_filter", "Skip the correlation filter (keep all samples)",
-            icon = shiny::icon("forward")),
+            icon = shiny::icon("forward"), style = "white-space: normal;"),
         if ("actions" %in% names(norm$panels)) testId(button("run_normalization", omicNormRunLabel(norm),
             icon = shiny::icon("play")), "run"),
         if ("export" %in% names(norm$panels)) testId(button(norm$panels$export$button,
@@ -180,7 +180,8 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
             withDIAStateScope(manager, function() diaCorrelationSource(manager, shiny::isolate(shiny::reactiveValuesToList(normData))))
         } else normData$ruv_corrected_obj %||% normData$post_norm_obj, error = function(error) NULL)
     })
-    shiny::reactive({
+    # A preview that fails is only not shown: an error let through here would end the session.
+    shiny::reactive(tryCatch({
         table <- source()
         if (!isSavedWorkflowReference(table)) return(NULL)
         group <- getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
@@ -199,7 +200,7 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
             } else workflowOmicsDisplay(runner, key, omicsFilterPreviewOperation(omic), list(state = table, group = group))
         }
         if (is.null(value$message)) value
-    })
+    }, error = function(error) NULL))
 }
 
 #' The registered name of an omic's preview action.
@@ -211,6 +212,22 @@ omicsFilterPreviewOperation <- function(omic) {
 # ------------------------------------------------------------------------------------------------
 # The server.
 # ------------------------------------------------------------------------------------------------
+
+#' The operation of a runner's active step; empty when the step does not name one.
+#' @noRd
+omicNormStepOperation <- function(action) if (is.list(action)) action$operation %||% "" else ""
+
+#' An output that never gets a value keeps a turning circle, so each starts empty; the handlers replace these at their
+#' press. Proteomics' own server registers after this, so what it shows from the start is kept.
+#' @noRd
+registerOmicNormStartValues <- function(output, proteomics) {
+    output$correlation_removed_samples <- shiny::renderUI(NULL)
+    if (proteomics) {
+        output$final_qc_heading <- shiny::renderText("")
+        output$correlation_filter_summary <- shiny::renderText("")
+        output$ruv_covariates_summary <- shiny::renderText("")
+    } else output$norm_method_note <- shiny::renderUI(NULL)
+}
 
 #' The page's bar, button owners, card and what the shell's next line reads. Registered after the omic's own server, so
 #' that the omic's runner is installed.
@@ -237,7 +254,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     own_step <- shiny::reactive({
         runner <- workflowOmicsManagedActions(omic)
         action <- if (!is.null(runner) && is.function(runner$step$active)) runner$step$active()
-        if (is.null(action) || grepl("filter[-_]preview$", action$operation %||% "")) NULL else action$operation %||% ""
+        if (is.null(action)) return(NULL)
+        operation <- omicNormStepOperation(action)
+        if (!grepl("filter[-_]preview$", operation)) operation
     })
     busy <- shiny::reactive({
         running <- workflowSessionRunningStep(session)
@@ -322,14 +341,6 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             label = paste0(run_label, if (normalised()) " again"), icon = shiny::icon("play"))
     })
 
-    # An output that never gets a value keeps a turning circle; the handlers replace these at their press.
-    output$correlation_removed_samples <- shiny::renderUI(NULL)
-    if (proteomics) {
-        output$final_qc_heading <- shiny::renderText("")
-        output$correlation_filter_summary <- shiny::renderText("")
-        output$ruv_covariates_summary <- shiny::renderText("")
-    } else output$norm_method_note <- shiny::renderUI(NULL)
-
     # G4-12: a finished run opens on the PCA.
     shiny::observeEvent(normData$normalization_complete, {
         if (isTRUE(normData$normalization_complete)) shiny::updateTabsetPanel(session, "norm_qc_tabs", selected = "PCA")
@@ -341,8 +352,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     shiny::observeEvent(normData$normalization_complete, if (isTRUE(normData$normalization_complete)) undone(FALSE))
 
-    # Proteomics holds each table as its own saved copy, so only the threshold tells: Skip clears it, Apply sets it.
-    skipped <- shiny::reactive(filtered() && if (proteomics) is.null(normData$correlation_threshold) else
+    # Proteomics holds each table as its own saved copy, so only the threshold tells: Skip leaves none (in the
+    # application) or 0 (from the worker), Apply holds the slider's value.
+    skipped <- shiny::reactive(filtered() && if (proteomics) !isTRUE(normData$correlation_threshold > 0) else
         identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj))
     steps <- shiny::reactive(if (limpa() && (owed() || isTRUE(workflowData$ruv_correction_selected))) 3L else 2L)
 

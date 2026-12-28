@@ -115,6 +115,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
                 protNormRuvPendingForDa(workflowData)
             })
         registerProtNormNextStep(output, session, workflowData, normData) # G3-19
+        registerOmicNormStartValues(output, TRUE)
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
@@ -149,6 +150,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         shiny::removeModal()
         run_pipeline()
     })
+    registerOmicNormStartValues(output, identical(config$binding$binding$omic_type, "proteomics"))
     registerOmicNormPage(input, output, session, workflowData, normData, config$binding$binding$omic_type, norm)
     if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
         output$norm_next_step <- shiny::renderUI({
@@ -1432,7 +1434,7 @@ omicNormRunStart <- function(binding, manager, normData) {
     runner <- workflowOmicsManagedActions(binding$omic_type)
     active <- if (!is.null(runner)) shiny::isolate(runner$step$active())
     # The filter preview saves nothing, so a run is queued behind it rather than refused.
-    if (!is.null(active) && !grepl("filter[-_]preview$", active$operation %||% "")) {
+    if (!is.null(active) && !grepl("filter[-_]preview$", omicNormStepOperation(active))) {
         rlang::abort(texts$busy, class = "omic_norm_runner_busy")
     }
     head <- manager$current_state

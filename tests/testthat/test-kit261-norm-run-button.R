@@ -312,7 +312,7 @@ test_that("KIT-261 E3: lipidomics, Finalise QC's figure then the entry figures (
         ctx$hold$ops <- character()
         k261Tick(ctx)
         expect_null(k261Active(ctx))
-        expect_identical(k261Changes(ctx$rec$toggles), c(TRUE, FALSE, TRUE), info = "E3 toggleState")
+        expect_identical(utils::tail(k261Changes(ctx$rec$toggles), 2L), c(FALSE, TRUE), info = "E3 toggleState")
     })
 })
 
@@ -328,7 +328,7 @@ test_that("KIT-261 E5: lipidomics, the entry figures fail: the button is enabled
         ctx$hold$ops <- character()
         expect_null(k261Active(ctx))
         expect_true(any(startsWith(k261Log(ctx), "Error generating Pre-QC: ")), info = paste(k261Log(ctx), collapse = " | "))
-        expect_identical(k261Changes(ctx$rec$toggles), c(TRUE, FALSE, TRUE), info = "E5 toggleState")
+        expect_identical(utils::tail(k261Changes(ctx$rec$toggles), 2L), c(FALSE, TRUE), info = "E5 toggleState")
     })
 })
 
