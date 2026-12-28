@@ -365,7 +365,7 @@ setMethod(
       )
 
     # Add explicit fill scale to support >6 discrete levels
-    categorical_colors <- getCategoricalColourPalette()
+    categorical_colors <- omicsGroupColours(pca_data[[grouping_variable]])
     pc1_box <- pc1_box + scale_fill_manual(values = categorical_colors)
 
     # Create PC2 boxplot

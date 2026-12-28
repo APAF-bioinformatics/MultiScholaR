@@ -44,3 +44,23 @@ omicsDirectionColours <- function() c(Up = "#D55E00", Down = "#0072B2", NS = "gr
 omicsHeatmapColours <- function(limit = 2) {
     circlize::colorRamp2(c(-limit, 0, limit), c("#2166AC", "#F7F7F7", "#B2182B"))
 }
+
+#' The interactive volcano's colours for down, not significant and up, in Glimma's order.
+#' @noRd
+omicsGlimmaStatusColours <- function() c(omicsDirectionColours()[["Down"]], "silver", omicsDirectionColours()[["Up"]])
+
+#' A figure whose data name its colours `red` (higher) and `blue` (lower) draws them as the shared ones; the data stay.
+#' @noRd
+omicsSafeColourNames <- function(colours) {
+    colours[colours %in% "red"] <- omicsDirectionColours()[["Up"]]
+    colours[colours %in% "blue"] <- omicsDirectionColours()[["Down"]]
+    colours
+}
+
+#' The four marks of the fold-change volcano, whose data name them by colour: not significant (black), a large fold
+#' change that is not significant (orange), and significant with a small (blue) or large (purple) fold change.
+#' @noRd
+omicsSignificanceColours <- function(names) {
+    shared <- c(black = "grey40", orange = "#E69F00", blue = "#56B4E9", purple = "#CC79A7")
+    ifelse(names %in% names(shared), unname(shared[names]), names)
+}

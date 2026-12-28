@@ -64,7 +64,7 @@ trxTuningCurve <- function(summary_df, opt_res, panel_label = "B") {
         ggplot2::annotate("text", x = text_x, y = score_y,
             label = sprintf("Optimal: %d%% controls\nComposite Score = %.3f", best_pct_val, opt_res$composite_score),
             hjust = if (best_pct_val >= 20) 1 else 0, size = 3.2, fontface = "bold", color = "#DC2626") +
-        ggplot2::scale_color_brewer(palette = "Set1", name = "Selected k") +
+        ggplot2::scale_color_manual(values = OMICS_GROUP_COLOURS, name = "Selected k") +
         ggplot2::scale_x_continuous(breaks = summary_df$Percentage) +
         ggplot2::theme_bw(base_size = 11) +
         ggplot2::labs(title = sprintf("Panel %s: Control Percentage Optimization", panel_label),
@@ -176,7 +176,7 @@ trxSignificance <- function(de_df, fdr_thresh) {
             significance = factor(significance, levels = c("Upregulated", "Downregulated", "Not Significant")))
 }
 
-TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#EF4444", "Downregulated" = "#3B82F6", "Not Significant" = "#9CA3AF")
+TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#D55E00", "Downregulated" = "#0072B2", "Not Significant" = "#9CA3AF")
 
 #' The notebook's volcano (rmd:597-628): the top 20 significant genes by FDR labelled.
 #' @param de_df trxAnnotateDe's `de_annotated`.

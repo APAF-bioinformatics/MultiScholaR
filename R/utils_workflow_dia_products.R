@@ -121,7 +121,7 @@ rebuildWorkflowDiaQcPlot <- function(product) {
     ggplot2::theme(legend.title = ggplot2::element_blank()) +
     ggplot2::scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     ggplot2::scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
-    ggplot2::scale_color_manual(values = getCategoricalColourPalette()) +
+    ggplot2::scale_color_manual(values = omicsGroupColours(data[[parameters$color_variable]])) +
     ggplot2::coord_cartesian(xlim = metadata$x_limits, ylim = metadata$y_limits)
   if (!is.null(parameters$shape_variable) && nzchar(parameters$shape_variable)) {
     plot <- plot + ggplot2::scale_shape_manual(

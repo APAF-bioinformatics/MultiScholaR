@@ -238,13 +238,13 @@ generateMetabDAHeatmap <- function(
 
     # Color palette
     color_fn <- switch(color_scheme,
-        "RdBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red")),
+        "RdBu" = omicsHeatmapColours(),
         "RdYlBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "yellow", "red")),
         "coolwarm" = circlize::colorRamp2(c(-2, 0, 2), c("#3B4CC0", "white", "#B40426")),
         "viridis" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::viridis(256)),
         "plasma" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::plasma(256)),
         "inferno" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::inferno(256)),
-        circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red"))
+        omicsHeatmapColours()
     )
 
     # Get column annotations (groups)
@@ -254,23 +254,14 @@ generateMetabDAHeatmap <- function(
 
     # Dynamic group color mapping
     unique_groups <- sort(unique(col_groups))
-    group_colors <- if (length(unique_groups) <= 9) {
-        RColorBrewer::brewer.pal(max(3, length(unique_groups)), "Set1")[1:length(unique_groups)]
-    } else {
-        grDevices::rainbow(length(unique_groups))
-    }
-    names(group_colors) <- unique_groups
+    group_colors <- omicsGroupColours(dm[[theObject@group_id]])[as.character(unique_groups)]
 
     # Add cluster annotation if available
     left_annotation <- NULL
     if (!is.null(row_clusters)) {
         # Create a safe color palette for clusters
         n_clust <- length(unique(row_clusters))
-        if (n_clust <= 8) {
-            clust_colors <- RColorBrewer::brewer.pal(max(3, n_clust), "Dark2")[1:n_clust]
-        } else {
-            clust_colors <- grDevices::rainbow(n_clust)
-        }
+        clust_colors <- unname(omicsGroupColours(seq_len(n_clust)))
         names(clust_colors) <- unique(row_clusters)
 
         left_annotation <- ComplexHeatmap::HeatmapAnnotation(

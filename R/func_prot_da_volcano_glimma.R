@@ -379,7 +379,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     groups = groups_vec,
     transform.counts = "none",
     anno = clean_anno,
-    status.cols = c("#1052bd", "silver", "#cc212f"),
+    status.cols = omicsGlimmaStatusColours(),
     main = paste("Interactive Volcano Plot:", daComparisonTitle(comparison_to_search,
       daComparisonExpression(da_results_list$contrasts, comparison_to_search) %||%
         daComparisonExpression(contrast_data, comparison_to_search)))

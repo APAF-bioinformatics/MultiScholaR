@@ -39,3 +39,27 @@ test_that("any number of groups gets different colours", {
     for (n in c(9L, 23L, 24L, 40L)) expect_identical(length(unique(omicsGroupColours(seq_len(n)))), n)
     expect_length(omicsGroupColours(character()), 0L)
 })
+
+test_that("volcano plots draw the same points, in the shared up and down colours", {
+    long <- data.frame(comparison = "B_vs_A", Protein.Ids = paste0("P", 1:3), log2FC = c(2, -2, 0.1),
+        raw_pvalue = c(0.001, 0.002, 0.5), fdr_qvalue = c(0.01, 0.02, 0.6), fdr_value_bh = c(0.01, 0.02, 0.6))
+    plot <- suppressMessages(generateProtDAVolcanoStatic(list(da_proteins_long = long), "B_vs_A", show_labels = FALSE))
+    drawn <- ggplot2::layer_data(plot, 1L)
+    expect_identical(as.numeric(drawn$x), long$log2FC)
+    expect_identical(as.numeric(drawn$y), -log10(long$raw_pvalue))
+    expect_identical(drawn$colour, unname(omicsDirectionColours()[c("Up", "Down", "NS")]))
+})
+
+test_that("a PCA plot colours each group as every other figure does, and moves no point", {
+    scores <- data.frame(PC1 = 1:4, PC2 = 4:1, group = c("WT", "KO", "WT", "KO"))
+    shown <- omicsGroupColours(scores$group)
+    drawn <- ggplot2::layer_data(ggplot2::ggplot(scores, ggplot2::aes(PC1, PC2, color = group)) +
+        ggplot2::geom_point() + ggplot2::scale_color_manual(values = shown))
+    expect_identical(drawn$colour, unname(shown[scores$group]))
+})
+
+test_that("figures whose data name their colours are drawn in the shared ones without changing the data", {
+    expect_identical(unname(omicsSafeColourNames(c("red", "grey", "blue", "purple"))), c("#D55E00", "grey", "#0072B2", "purple"))
+    expect_identical(omicsSignificanceColours(c("black", "orange", "blue", "purple")), c("grey40", "#E69F00", "#56B4E9", "#CC79A7"))
+    expect_identical(omicsGlimmaStatusColours(), c("#0072B2", "silver", "#D55E00"))
+})

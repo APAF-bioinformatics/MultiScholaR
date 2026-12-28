@@ -276,7 +276,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 groups = groups,
                 transform.counts = "none",
                 anno = clean_anno,
-                status.cols = c("#1052bd", "silver", "#cc212f"),
+                status.cols = omicsGlimmaStatusColours(),
                 main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_data[["friendly_name"]][1L] %||% selected_contrast,
                     contrast_data[["comparison"]][1L]))
             )

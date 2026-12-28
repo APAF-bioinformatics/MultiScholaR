@@ -357,7 +357,7 @@ plotPcaHelper <- function(data,
 
   # Add explicit color and shape scales to support >6 discrete levels
   # Get color palette (supports many levels)
-  categorical_colors <- getCategoricalColourPalette()
+  categorical_colors <- omicsGroupColours(temp_tbl[[grouping_variable]])
 
   # Add explicit color scale
   output <- output + scale_color_manual(values = categorical_colors)

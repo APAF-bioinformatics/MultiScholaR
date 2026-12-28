@@ -155,7 +155,7 @@ setClass("MetabolomicsDifferentialAbundanceResults",
                         }
                         volcano +
                             scale_color_manual(
-                                values = volcano_colors,
+                                values = omicsSafeColourNames(volcano_colors),
                                 name = "Significance",
                                 limits = names(volcano_colors)
                             )
