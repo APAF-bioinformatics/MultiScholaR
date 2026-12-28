@@ -81,7 +81,7 @@ qcScreensJourney <- function(omic, short, prepare) {
         e2e_wait_for_selector(driver, paste0(short, "-tab-import"), timeout = 60000L)
         e2e_switch_workflow_tab(driver, omic, "qc", timeout = 120000L)
         look("before-any-data")
-        e2e_switch_workflow_tab(driver, omic, "setup_import", timeout = 120000L)
+        e2e_switch_workflow_tab(driver, omic, "import", timeout = 120000L)
         prepare(driver)
         e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
         e2e_switch_workflow_tab(driver, omic, "qc", timeout = 120000L)
