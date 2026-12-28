@@ -44,7 +44,8 @@ mod_integration_model_ui <- function(id) {
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
         omicActionBarUi(ns, main = testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary",
-            icon = shiny::icon("play")), "integration-model-run"),
+            icon = shiny::icon("play"), onclick = integrationTrainingScript(ns("run"), layout[["model_training_line"]])),
+            "integration-model-run"),
             others = list(shiny::tagAppendAttributes(testid(shiny::uiOutput(ns("cancel_area"), inline = TRUE),
                 "integration-model-cancel-area"), `data-button` = ns("cancel")))),
         integrationPageUi(shiny::tagList(
@@ -286,6 +287,13 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 !all(vapply(names(settings), function(name) identical(settings[[name]], result$parameters[[name]]), logical(1)))
             }, error = function(error) TRUE)
         })
+        standard <- shiny::reactive(identical(integrationModelSettings(settings_values(), spec, texts),
+            integrationModelSettings(lapply(spec[method], function(entry) entry$default), spec, texts)))
+        # The step list: a model of other settings than those shown is not Done, and nothing after it is while one trains.
+        shiny::observe({
+            workflow_data$integration_model_changed <- !is.null(workflow_data$integration_model) && changed()
+        })
+        shiny::observe(workflow_data$integration_training <- isTRUE(model$running))
         started <- NULL
         page <- shiny::reactive({
             confirmed <- !is.null(workflow_data$integration_alignment)
@@ -302,7 +310,11 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             started <<- NULL
             state <- if (!confirmed) "not_ready" else if (!is.null(remedy)) "refused" else
                 if (trained && !changed() && !isTRUE(workflow_data$integration_model_stale)) "done" else "ready"
-            list(state = state, button = texts[["run_button"]], remedy = if (state == "refused") remedy)
+            # "The standard settings are filled in" only where they are, and not after a training that failed.
+            variant <- if (state == "ready") {
+                if (trained && changed()) "changed" else if (!is.null(model$error) || !standard()) "own"
+            }
+            list(state = state, button = texts[["run_button"]], variant = variant, remedy = if (state == "refused") remedy)
         })
         summary <- shiny::reactive({
             result <- model$result

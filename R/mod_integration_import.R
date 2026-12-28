@@ -209,7 +209,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             found <- scan()
-            ready <- sum(found$omics$status == "ready")
+            ready <- sum(found$omics$status %in% c("ready", "changed"))
             if (ready < 2L) return(sprintf(layout[["import_off_omics"]], ready))
             tryCatch({
                 integrationImportRequest(found, input$views %||% character(), texts)
@@ -229,11 +229,14 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                 length(workflow_data$integration_import$views), texts[["import_button"]]))
         })
         refused <- shiny::reactive(identical(status()$type, "error"))
+        # An imported omic saved again since: the import is no longer of what the omics hold.
+        saved_again <- shiny::reactive(!is.null(workflow_data$integration_import) && any(scan()$omics$status == "changed"))
         page <- shiny::reactive({
             found <- scan()
-            ready <- sum(found$omics$status == "ready")
-            others <- found$omics$omic[found$omics$status != "ready"]
-            done <- !is.null(workflow_data$integration_import) && !changed()
+            usable <- found$omics$status %in% c("ready", "changed")
+            ready <- sum(usable)
+            others <- found$omics$omic[!usable]
+            done <- !is.null(workflow_data$integration_import) && !changed() && !saved_again()
             state <- if (done) "done" else if (ready >= 2L) "ready" else "not_ready"
             one <- state == "not_ready" && ready == 1L && length(others) > 0L
             list(state = state, button = texts[["import_button"]], variant = if (one) "one",
@@ -243,11 +246,12 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             state <- page()$state
             if (refused()) return(list(state = "refused", text = layout[["bar_refused"]]))
             list(state = state, text = if (state == "done") layout[["import_bar_done"]] else
+                if (saved_again()) layout[["import_bar_saved_again"]] else
                 if (changed()) layout[["import_bar_changed"]] else if (state == "ready") layout[["import_bar_ready"]])
         })
         head <- shiny::reactive({
             held <- workflow_data$integration_import
-            ready <- sum(scan()$omics$status == "ready")
+            ready <- sum(scan()$omics$status %in% c("ready", "changed"))
             if (!is.null(held)) return(sprintf(layout[["import_head_done"]], length(held$omics), length(held$views),
                 as.integer(held$biological_samples)))
             if (refused()) return(layout[["import_head_refused"]])

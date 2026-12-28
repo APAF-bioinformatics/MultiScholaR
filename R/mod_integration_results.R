@@ -74,7 +74,7 @@ mod_integration_results_ui <- function(id) {
             testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved"),
             testid(shiny::uiOutput(ns("advisories")), "integration-results-advisories"),
             testid(shiny::uiOutput(ns("summary")), "integration-results-summary")),
-        testid(shiny::div(id = ns("body"), links,
+        shinyjs::hidden(testid(shiny::div(id = ns("body"), links,
             # KIT-239 (INT-28): the limitations of the model, with this model's own numbers.
             section("limits", NULL, NULL,
                 testid(shiny::uiOutput(ns("limitations")), "integration-results-limitations")),
@@ -149,7 +149,7 @@ mod_integration_results_ui <- function(id) {
                 shiny::p(shiny::em(texts[["results_provisional"]])),
                 shiny::fluidRow(lapply(c("figure_format", "figure_width", "figure_height", "figure_dpi"), function(name) {
                     shiny::column(3, shiny::div(class = "integration-settings", settings(name)))
-                })))), "integration-results-settings"))
+                })))), "integration-results-settings")))
 }
 
 #' The Results tab's server (KIT-063).

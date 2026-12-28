@@ -314,13 +314,16 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             value <- preview()
             confirmed <- !is.null(workflow_data$integration_alignment)
             none <- inherits(value, "integration_alignment_refused") && isTRUE(value$no_shared)
-            state <- if (none) "ready" else if (!usable(value)) "not_ready" else if (confirmed) "done" else "ready"
-            list(state = state, button = texts[["confirm_button"]],
-                variant = if (none) "mismatch_none" else if (state == "ready" && mismatch()) "mismatch")
+            # An input that cannot be matched leaves Confirm off: the line must not ask for it.
+            input_refused <- !none && inherits(value, "integration_alignment_refused")
+            state <- if (none) "ready" else if (input_refused) "refused" else if (!usable(value)) "not_ready" else
+                if (confirmed) "done" else "ready"
+            list(state = state, button = texts[["confirm_button"]], variant = if (none) "mismatch_none" else
+                if (input_refused) "input" else if (state == "ready" && mismatch()) "mismatch")
         })
         bar <- shiny::reactive({
             now <- page()
-            if (!is.null(confirm_error()) || identical(now$variant, "mismatch_none")) {
+            if (!is.null(confirm_error()) || isTRUE(now$variant %in% c("mismatch_none", "input"))) {
                 return(list(state = "refused", text = layout[["bar_refused"]]))
             }
             if (identical(now$variant, "mismatch")) return(list(state = "attention", text = layout[["align_bar_mismatch"]]))
