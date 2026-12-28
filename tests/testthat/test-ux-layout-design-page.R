@@ -483,7 +483,13 @@ test_that("Assign answers with one line: how many samples and which group, for a
         # a press that assigns nothing takes the line away
         session$setInputs(factor1_select = "", assign_metadata = 3L)
         expect_identical(output$assign_metadata_done, "")
-        session$setInputs(factor1_select = "WT", assign_metadata = 4L)
+        # a successful Assign empties both boxes: a second press must not leave both lines standing
+        session$setInputs(selected_runs = "WT_2", factor1_select = "WT", assign_metadata = 4L)
+        session$setInputs(selected_runs = character(), factor1_select = "")
+        session$setInputs(assign_metadata = 5L)
+        expect_match(output$assign_metadata_why, "Nothing was assigned", fixed = TRUE)
+        expect_identical(output$assign_metadata_done, "")
+        session$setInputs(selected_runs = "WT_1", factor1_select = "WT", assign_metadata = 6L)
         design <- state$design_matrix()
         design$group <- NA_character_
         state$design_matrix(design)

@@ -206,8 +206,7 @@ registerOmicsDesignGuidance <- function(input, output, session, state) {
     needs("remove_samples", function() filled(input$samples_to_remove),
         "Nothing was removed: choose at least one sample.")
     # what the last Assign did, beside the button, for as long as those samples have that group (DRAFT wording)
-    shiny::observeEvent(input$assign_metadata, if (is.function(state$assigned) && filled(input$selected_runs))
-        state$assigned(NULL), priority = 10)
+    shiny::observeEvent(input$assign_metadata, if (is.function(state$assigned)) state$assigned(NULL), priority = 10)
     output$assign_metadata_done <- shiny::renderText({
         done <- if (is.function(state$assigned)) state$assigned()
         if (is.null(done)) return("")
