@@ -922,7 +922,7 @@ test_that("metabolomics normalization module pre-normalisation QC helper preserv
   )
   expect_identical(
     capture$log,
-    c("Post-filtering state captured", "Pre-normalisation QC plots generated")
+    c("Post-filtering state captured", "Pre-normalization QC plots generated")
   )
   expect_identical(
     visible$value,
@@ -931,7 +931,7 @@ test_that("metabolomics normalization module pre-normalisation QC helper preserv
       stage = "post_filter",
       progressDetail = "Capturing pre-normalisation state...",
       captureLogEntry = "Post-filtering state captured",
-      preQcLogEntry = "Pre-normalisation QC plots generated"
+      preQcLogEntry = "Pre-normalization QC plots generated"
     )
   )
 })
@@ -1031,7 +1031,7 @@ test_that("metabolomics normalization module auto pre-normalisation QC seam pres
     c(
       "=== GENERATING PRE-NORMALIZATION QC PLOTS ===",
       "Set assay names: Plasma, Urine",
-      "Pre-normalisation QC plots generated successfully"
+      "Pre-normalization QC plots generated successfully"
     )
   )
   expect_identical(capture$add_log, character())
@@ -1209,8 +1209,8 @@ test_that("metabolomics normalization module auto pre-normalisation QC observer 
   expect_identical(
     capture$info,
     c(
-      "Normalisation tab selected - checking if pre-QC needed",
-      "Auto-triggering pre-normalisation QC plots"
+      "Normalization tab selected - checking if pre-QC needed",
+      "Auto-triggering pre-normalization QC plots"
     )
   )
   expect_true(norm_data$pre_norm_qc_generated)
@@ -1263,7 +1263,7 @@ test_that("metabolomics normalization module auto pre-normalisation QC observer 
   expect_null(visible$value)
   expect_identical(
     capture$info,
-    "Normalisation tab selected - checking if pre-QC needed"
+    "Normalization tab selected - checking if pre-QC needed"
   )
   expect_null(capture$req)
   expect_null(capture$manager)
@@ -5450,7 +5450,7 @@ test_that("metabolomics normalization module run-normalization observer shell pr
       "ERROR: pipeline failed"
     )
   )
-  expect_identical(capture$error, "Normalisation pipeline error: pipeline failed")
+  expect_identical(capture$error, "Normalization pipeline error: pipeline failed")
   expect_identical(
     capture$notifications,
     list(list(

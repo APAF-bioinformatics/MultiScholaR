@@ -2380,7 +2380,7 @@ test_that("handleLipidNormRunNormalization keeps the skip-path contract stable",
     expect_identical(log_messages, c(
         "Starting normalisation pipeline...",
         "Post-filtering state captured",
-        "Pre-normalisation QC plots generated",
+        "Pre-normalization QC plots generated",
         "ITSD normalisation skipped",
         "Applying log2 transformation (offset: 1 )",
         "Log2 transformation complete",
@@ -2542,8 +2542,8 @@ test_that("handleLipidNormSelectedTabPreNormalisationTrigger keeps the auto-trig
         value = 0.5
     )))
     expect_identical(info_messages, c(
-        "Normalisation tab selected - checking if pre-QC needed",
-        "Auto-triggering pre-normalisation QC plots"
+        "Normalization tab selected - checking if pre-QC needed",
+        "Auto-triggering pre-normalization QC plots"
     ))
     expect_setequal(
         names(helper_call),
