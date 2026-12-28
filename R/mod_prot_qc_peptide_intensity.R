@@ -397,6 +397,9 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
         do.call(updatePeptideIntensityOutputs, arguments)
       })
 
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "intensity_without_qvalue", "^peptide_intensity_filter$")
+
     apply_arguments <- list(
       input = input,
       output = output,
@@ -405,14 +408,17 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
       omicType = omic_type,
       experimentLabel = experiment_label,
       runApplyObserverFn = function(...) {
-        if (!is.null(workflowSessionApplication(session))) {
-          if (!protQcManagedApplyAllowed(workflow_data, "peptide intensity filter", "intensity_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-          managed_step$apply(qcWithBusControls(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
-            min_groups = input$min_groups, peptides_intensity_cutoff_percentile = input$intensity_cutoff_percentile,
-            grouping_variable = "group"), workflow_data)) # KIT-312: the design tab's supplied controls
-          return(invisible(NULL))
-        }
-        runPeptideIntensityApplyObserver(...)
+        arguments <- list(...)
+        ask_qvalue(function() {
+          if (!is.null(workflowSessionApplication(session))) {
+            if (!protQcManagedApplyAllowed(workflow_data, "peptide intensity filter", "intensity_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+            managed_step$apply(qcWithBusControls(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
+              min_groups = input$min_groups, peptides_intensity_cutoff_percentile = input$intensity_cutoff_percentile,
+              grouping_variable = "group"), workflow_data)) # KIT-312: the design tab's supplied controls
+            return(invisible(NULL))
+          }
+          do.call(runPeptideIntensityApplyObserver, arguments)
+        })
       },
       runRevertObserverFn = function(...) {
         managed_step$cancel("reverted")
