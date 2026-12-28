@@ -187,10 +187,13 @@
     "n-limpa-odd"
    ],
    [
+    "g-limpa-20",
+    "r-limpa-10"
+   ],
+   [
     "a-dia"
    ],
    [
-    "g-limpa-20",
     "u-limpa"
    ],
    [
@@ -281,6 +284,10 @@
    [
     "u-trx",
     "d-trx"
+   ],
+   [
+    "r-trx-20",
+    "k-trx"
    ],
    [
     "n-trx-odd"

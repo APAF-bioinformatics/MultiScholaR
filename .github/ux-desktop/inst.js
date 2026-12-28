@@ -604,6 +604,7 @@ function rErrors(tag) {
   check(`${tag}: errors in the R log`, seen.size === 0, [...seen.values()].slice(0, 12));
   const ev = events().filter((e) => /r-exited-unexpectedly|render-process-gone|window-unresponsive|uncaught/.test(e.event || ''));
   check(`${tag}: engine and page alive`, ev.length === 0, ev.slice(0, 5));
+  if (ev.length) crashRecords('end');
 }
 // Closes the window as a user does; answers the question with "close". Returns what the box said.
 async function closeApp(tag, how = 'button') {
@@ -1540,10 +1541,47 @@ S.z = async () => {
   check('lifecycle-test.js --fault-cases', r.status === 0, { status: r.status, bad: out.split('\n').filter((l) => /FAIL|not ok|NOT VERIFIED/.test(l)).slice(0, 12), cases: out.split('\n').filter((l) => /case [46]/.test(l)).slice(0, 12) });
 };
 
+// Windows: a dump of every program that crashes, kept on the runner; only the text the debugger makes of it is saved with the logs.
+const DUMPS = path.join(process.env.RUNNER_TEMP || L.WORK, 'crash-dumps');
+function dumpsOn() {
+  if (!WIN) return;
+  fs.mkdirSync(DUMPS, { recursive: true });
+  const k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps';
+  L.sh('reg', ['add', k, '/v', 'DumpFolder', '/t', 'REG_EXPAND_SZ', '/d', DUMPS, '/f']);
+  L.sh('reg', ['add', k, '/v', 'DumpType', '/t', 'REG_DWORD', '/d', '1', '/f']);
+  L.sh('reg', ['add', k, '/v', 'DumpCount', '/t', 'REG_DWORD', '/d', '30', '/f']);
+}
+function crashRecords(tag) {
+  if (!WIN) return;
+  log('WINDOWS CRASH RECORDS', tag, L.sh('pwsh', ['-NoProfile', '-Command', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('o') + ' ' + ($_.Message -replace '\\s+',' ') }"], { quiet: true }));
+  const cdb = ['C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe', 'C:\\Program Files\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe'].find((p) => fs.existsSync(p));
+  const dumps = fs.existsSync(DUMPS) ? fs.readdirSync(DUMPS).filter((f) => /\.dmp$/.test(f)) : [];
+  log('dumps', dumps, 'debugger', String(cdb));
+  for (const d of dumps) {
+    const text = cdb ? L.sh(cdb, ['-z', path.join(DUMPS, d), '-c', '.ecxr; kn 60; lm; ~*kn 12; q'], { timeout: 180000, quiet: true }) : '';
+    fs.writeFileSync(path.join(L.OUT, `crash-${tag}-${d}.txt`), text.slice(0, 400000)); fs.rmSync(path.join(DUMPS, d), { force: true });
+  }
+}
+// r: a project opened again and again: after a differential analysis stopped by force, then after ordinary closing.
+S.r = async () => {
+  project(`r-${KEY}`); const times = Number(VARIANT) || 20;
+  await upTo('da', { exportToo: true });
+  await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(4000); L.killAll(); await sleep(3000); L.saveAppLogs('stopped');
+  const crashed = [];
+  for (let i = 1; i <= times; i++) {
+    if (i === Math.floor(times / 2)) log('from here on after ordinary closing with a finished analysis');
+    try { await startAgain(`again-${i}`); await sleep(4000); if (i >= times / 2 - 1) { await loadSession(`again-${i}`); } } catch (e) { log('round', String(i), e.message); }
+    const dead = events('r-exited-unexpectedly');
+    if (dead.length) { crashed.push([i, dead[0].code, dead[0].msSinceStart]); shot(`r-crash-${i}`); crashRecords(`r${i}`); L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${i}`); } else await closeApp(`again-${i}`);
+  }
+  check(`project opened ${times} times: the engine never stops`, crashed.length === 0, { crashed });
+};
+
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
   if (WIN) log('screen', L.ps('resolution', ...(/small$/.test(VARIANT) ? [1024, 768] : [1920, 1080])));
+  dumpsOn();
   project(KEY);
   wide();
   await S[KIND]();
