@@ -1,0 +1,4 @@
+[{"name":"load","dump":"on","args":"load.R 45 4 3000 5"},
+ {"name":"idle","dump":"on","args":"idle.R 45 4 3000 5"},
+ {"name":"load-pageheap","dump":"pageheap","args":"load.R 25 2 60 4"},
+ {"name":"idle-pageheap","dump":"pageheap","args":"idle.R 25 2 20 4 HUNT_ROUNDS=15"}]
