@@ -1,0 +1,36 @@
+{
+ "requested_by": "ux fix2 later-sessions: which versions mislabel the integration input after an .rds load, synthetic data",
+ "label": "latersess-m-base",
+ "package_commit": "6e7569369126077e0db5a184f146ca799261b9c4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-second",
+    "metab_lc",
+    "line-P,m.cyclicloess+d.groups_all_features.1+q.apply,D,E,B.e69c8b7a84b71e95be390673223f4f308355b40c,L,D,G-P,m.cyclicloess+d.groups_all_features.1+q.apply,G-panel-wide-dups-from.6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/latersess-m-base"
+   },
+   "out": "ux-out/latersess-m-base",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
