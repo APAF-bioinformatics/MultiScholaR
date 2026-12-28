@@ -1,0 +1,21 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, commits up to d41299c7; synthetic data",
+  "label": "audl-later-stag",
+  "package_commit": "c5cb3f7a5b3a53e13b1a1096a6f92699dc0b5cd8",
+  "tests": [
+    "test-zzv-later.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 150,
+  "env": {
+    "ZZ_REAL_KERNEL": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "ZZ_PART": "first"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
