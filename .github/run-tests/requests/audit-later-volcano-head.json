@@ -1,0 +1,28 @@
+{
+  "requested_by": "independent audit: every control of the proteomics interactive volcano, four routes; RUV skip",
+  "label": "audit-later-volcano-head",
+  "package_commit": "ac7a1655002d8d981c72e5ff7805d20ceda16c3e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-volcano-prot-dia.R",
+    "test-audit-volcano-prot-dia-limpa.R",
+    "test-audit-volcano-prot-tmt.R",
+    "test-audit-volcano-prot-lfq.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
