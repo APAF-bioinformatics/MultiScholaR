@@ -126,7 +126,8 @@ omicsDesignFormulaHelp <- function() {
 #' value, and the browser keeps what the box holds now where that is still offered (and empties it where it is not). A
 #' message with a value (a deliberate clear) is applied as sent, except after a press: the clear leaves when the server has
 #' finished the press, so `omicsDesignPressUsed()` names first what the press used, and only that is taken out of the box.
-#' The starting replicate number is drawn again with every change of the samples: one typed since the last Assign stays.
+#' The starting replicate number is drawn again with every change of the samples and then shows 1. One typed for samples
+#' chosen before the clear arrives stays: the clear changes the box, not what the user chose.
 #' @param ... The builder's UI.
 #' @noRd
 omicsDesignKeepChoices <- function(...) {
@@ -145,14 +146,23 @@ omicsDesignKeepChoices <- function(...) {
             var kept = [].concat(event.binding.getValue(this) || []).filter(function(value) {
                 return value !== '' && (!offered || offered.indexOf(value) >= 0) &&
                     (message.value === undefined || used.indexOf(value) < 0); });
+            if (used && this.msrNumber && this.msrNumber.runs === held(this)) this.msrNumber.runs = kept.join('\\n');
             message.value = this.multiple ? kept : (kept[0] || '');
         });
-        var typed = null;
-        $(document).on('input', '.msr-keep-choices input[id$=replicate_start]', function() { typed = this.value; });
-        $(document).on('click', '.msr-keep-choices [id$=assign_metadata]', function() { typed = null; });
+        var held = function(box) { return [].concat(box.selectize ? box.selectize.getValue() : $(box).val() || []).join('\\n'); };
+        var samples = function(id) { return document.getElementById(id.replace(/[^-]*$/, 'selected_runs')) || {}; };
+        $(document).on('input', '.msr-keep-choices input[id$=replicate_start]', function() {
+            var box = samples(this.id);
+            box.msrNumber = { value: this.value, runs: held(box) };
+        });
+        $(document).on('change', '.msr-keep-choices select[id$=selected_runs]', function() {
+            if (this.msrNumber && this.msrNumber.runs !== held(this)) delete this.msrNumber;
+        });
+        $(document).on('click', '[id$=assign_metadata], [id$=confirm_reset]', function() { delete samples(this.id).msrNumber; });
         $(document).on('shiny:value', '.msr-keep-choices [id$=replicate_inputs]', function(event) {
-            if (typed !== null && event.value && event.value.html)
-                event.value.html = event.value.html.replace(/value=\"[^\"]*\"/, 'value=\"' + typed + '\"');
+            var number = samples(this.id).msrNumber;
+            if (number && event.value && event.value.html)
+                event.value.html = event.value.html.replace(/value=\"[^\"]*\"/, 'value=\"' + number.value + '\"');
         });
         Shiny.addCustomMessageHandler('msr-press-used', function(message) {
             var box = document.getElementById(message.id);
