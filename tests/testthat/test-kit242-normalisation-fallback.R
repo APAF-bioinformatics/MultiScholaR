@@ -475,7 +475,7 @@ for (class in c("lipid", "metab")) {
       expect_identical(err$assay, "A2")
       expect_identical(err$reason, "malformed_assay")
       expect_match(conditionMessage(err), "2 duplicated feature identifiers \\(A2_F001, A2_F002\\)")
-      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     }
   })
 
@@ -1190,7 +1190,7 @@ for (class in c("lipid", "metab")) {
     expect_identical(outcome$A2$reason, "search_error")
     expect_match(outcome$A2$text, "found no control features for assay A2", fixed = TRUE)
     expect_match(outcome$A2$text, "2 duplicated feature identifiers (A2_F003, A2_F007)", fixed = TRUE)
-    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     expect_identical(outcome$A1$action, "correct")
   })
 

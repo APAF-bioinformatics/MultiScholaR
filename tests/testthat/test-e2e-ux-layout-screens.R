@@ -49,6 +49,16 @@ screensDaPage <- function(driver, omic, tab, name) {
     driver$run_js("window.scrollTo(0, 0)")
 }
 
+# After a run the figures and the table are on the page: the tabset is shown and holds something drawn.
+screensResults <- function(driver, omic, name) {
+    tabs <- e2e_input_id(omic, "da", "da_result_tabs")
+    found <- driver$get_js(sprintf(paste0("(function() { var e = document.getElementById('%s'); ",
+        "if (!e) { return 'absent'; } if (!e.offsetParent) { return 'hidden'; } ",
+        "return 'shown ' + e.querySelectorAll('img, table, svg, canvas').length; })()"), tabs))
+    screensNote(paste(name, "results"), found)
+    expect_match(as.character(found), "^shown [1-9]", info = name)
+}
+
 # The app's log, printed when a journey stops.
 screensWithLog <- function(driver, code) {
     done <- FALSE
@@ -107,6 +117,7 @@ test_that("proteomics: every state of the Differential abundance page", {
         e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
         Sys.sleep(15)
         screensDaPage(driver, "proteomics", "differential_expression", "prot-6-done")
+        screensResults(driver, "proteomics", "prot-6-done")
     }))
 })
 
@@ -137,5 +148,6 @@ test_that("lipidomics: ready and done", {
         e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
         Sys.sleep(15)
         screensDaPage(driver, "lipidomics", "de", "lipid-2-done")
+        screensResults(driver, "lipidomics", "lipid-2-done")
     }))
 })

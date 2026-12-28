@@ -2442,7 +2442,7 @@ omicGuiRuvTableTrx <- function() {
         technical_replicates = list(status = "unavailable",
             # KIT-401 (DRAFT): the reason only; the screen adds "Not available:". The note is KIT-400's.
             unavailable = paste("in this version the technical replicates of a biological sample are added together into",
-                "one sample before the analysis, so none are left for RUV to compare. See the Design Matrix tab for the",
+                "one sample before the analysis, so none are left for RUV to compare. See the Design tab for the",
                 "two kinds of technical replicate."),
             note = "Not offered in transcriptomics.",
             source = "KIT-129 1c, answer U3; KIT-128 (the sum at the design step)"),
@@ -2631,7 +2631,7 @@ validateTrxCountMapping <- function(data, id_column, sample_columns) {
     # G3-10: the shared check words its findings for lipids; on RNA data they name genes and where to resolve them.
     repeated <- if (!is.null(validation$summary$n_lipids)) length(unique(data[[id_column]][duplicated(data[[id_column]])])) else 0L
     validation$warnings[grepl("duplicate lipid IDs detected", validation$warnings, fixed = TRUE)] <- sprintf(
-        "%d gene %s on more than one row. You can keep one row for %s on Quality Control, Duplicate Genes.", repeated,
+        "%d gene %s on more than one row. You can keep one row for %s on Quality control, Duplicate Genes.", repeated,
         if (repeated == 1L) "ID appears" else "IDs appear", if (repeated == 1L) "it" else "each")
     validation$errors <- gsub("Lipid ID", "Gene ID", validation$errors, fixed = TRUE)
     validation
@@ -3058,7 +3058,7 @@ omicGuiProteomicsDesign <- function() {
         commit = "prot_hook", builder_ui = "proteomics", record_excluded_runs = FALSE,
         label_lower = "proteomics", multi_assay_banner = FALSE,
         # mod_prot_design.R:117, :98, :101-107
-        no_data_text = paste(" Please complete the 'Setup & Import' step first. The builder will",
+        no_data_text = paste(" Please complete the 'Import' step first. The builder will",
             "appear here once data is available."),
         preview_text = paste("This section shows the design matrix and contrasts that have been",
             "saved to the workflow."),

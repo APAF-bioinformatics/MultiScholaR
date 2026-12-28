@@ -248,7 +248,7 @@ readComponentMetadata <- function(manager, reference = NULL, classes = NULL) {
     if (!identical(reference$payload$codec, "rds") || reference$payload$bytes > 8388608) {
         # The empty state before a design is saved: after a new import every later step reads it.
         cli::cli_abort(if (identical(reference$identity$parameters, "initial")) paste("there is no table yet: press",
-            "'Save Design' on the Design Matrix tab and do the Quality Control steps first") else
+            "'Save Design' on the Design tab and do the Quality Control steps first") else
             "state requires explicit legacy conversion", class = "saved_entity_unsupported")
     }
     record <- resolveDIAStateValue(manager$.context, reference)

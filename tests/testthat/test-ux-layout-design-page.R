@@ -85,7 +85,7 @@ test_that("bar, list, card and the shell's page state name the same step, from n
             }
             now <- look()
             expect_identical(now$state, "not_ready", info = omic)
-            expect_identical(now$why, "Save Design is off. This session holds no imported data. Import the data on the Import page first.", info = omic)
+            expect_identical(now$why, "Save Design is off. This session holds no imported data. Import the data on the Import tab first.", info = omic)
 
             data(TRUE)
             now <- look()

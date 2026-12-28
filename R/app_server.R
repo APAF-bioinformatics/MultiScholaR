@@ -221,7 +221,7 @@ reopenedProjectText <- function(omic, paths) {
   }
   paste0(
     first, " No exported session was found in this project. Import your data to start again; a saved design can be ",
-    "reused with 'Import Existing Design' on the Design Matrix tab. Import the data first, then the design, and check ",
+    "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
     "the formula on the analysis tab. Earlier result files are kept in ", paths$results_dir, "."
   )
 }

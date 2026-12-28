@@ -68,9 +68,9 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     if (length(open)) state[[open[[1L]]]] <- "now"
     state[keys %in% outdated & state != "now"] <- "outdated"
     # C3: an outdated step is work to do, so no step after it is "Do this now".
-    if (any(state == "outdated")) {
-        state[state == "now" & seq_along(state) > min(which(state == "outdated"))] <- "wait"
-    }
+    # (an optional one never holds a later step back)
+    holds <- which(state == "outdated" & !keys %in% optional)
+    if (length(holds)) state[state == "now" & seq_along(state) > min(holds)] <- "wait"
     data.frame(key = keys, value = vapply(tabs, `[[`, character(1), "value"),
         name = trimws(vapply(tabs, `[[`, character(1), "title")), state = state,
         word = unname(omicStepWords()[state]))
@@ -118,13 +118,78 @@ omicSavedFacts <- function(workflowData) {
         outdated = omicSavedOutdated(workflowData, status))
 }
 
-#' The steps whose finished results no longer match the data: the enrichment, by its own currency rule.
+#' The identity of the present result: what a saved record holds (the steps to the analysed table and the
+#' differential analysis, `workflowSummarySaveIdentity()`), the present enrichment and the comparisons. NULL where the session cannot tell.
+#' @noRd
+omicResultIdentity <- function(workflowData) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    contrasts <- shiny::isolate(workflowData$contrasts_tbl)
+    if (!isTRUE(usesWorkflowReferenceStates(manager))) return(NULL)
+    tryCatch(list(record = workflowSummarySaveIdentity(withWorkflowStateScope(manager,
+        function() buildWorkflowAnalysisRecord(manager))),
+        enrichment = withWorkflowStateScope(manager, function() diaEnrichmentProduct(manager)),
+        comparisons = contrasts),
+        error = function(error) {
+            logger::log_warn(logger::skip_formatter(paste("What the present result was made from could not be read:",
+                conditionMessage(error))))
+            NULL
+        })
+}
+
+#' Says that something was just made from the present result (`what`: `report`, `copy`, `session_export`, or another
+#' name), so that `omicOutdated()` can tell when it no longer is.
+#' @noRd
+noteOmicMade <- function(workflowData, what) {
+    made <- shiny::isolate(workflowData$made_from)
+    made[[what]] <- omicResultIdentity(workflowData)
+    workflowData$made_from <- made
+    omicResultsChanged(workflowData)
+}
+
+#' Tells the shell to look again at what is out of date; called when a result is made or replaced.
+#' @noRd
+omicResultsChanged <- function(workflowData) {
+    workflowData$results_made <- (shiny::isolate(workflowData$results_made) %||% 0L) + 1L
+    invisible(NULL)
+}
+
+#' THE rule for "Out of date", for every page: something is out of date when what it was made from is no longer the
+#' present result. It compares identities and lists no events. Do not write a second rule.
+#' @param workflowData The workflow bus (read reactively).
+#' @param paths The omic's project paths, to judge the saved analysis settings (`save`); without them they are left out.
+#' @return A character vector: `differential`, `enrichment`, `save` and every name given to `noteOmicMade()` whose
+#'   identity has changed.
+#' @noRd
+omicOutdated <- function(workflowData, paths = NULL) {
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    workflowData$results_made
+    workflowData$contrasts_tbl
+    manager <- workflowData$state_manager
+    out <- character()
+    if (identical(workflowDaResultStatus(manager), "stale")) out <- "differential"
+    stale <- isTRUE(tryCatch(omicEnrichResultsStale(list(analysis_complete = TRUE), workflowData,
+        list(state_name = "enrichment_completed")), error = function(error) FALSE))
+    if (stale) out <- c(out, "enrichment")
+    if (!is.null(paths$source_dir) && identical(workflowSummarySaveStatus(manager, paths$source_dir), "changed")) {
+        out <- c(out, "save")
+    }
+    made <- workflowData$made_from
+    if (length(made)) {
+        present <- omicResultIdentity(workflowData)
+        if (!is.null(present)) out <- c(out, names(made)[!vapply(made, identical, logical(1), y = present)])
+    }
+    out
+}
+
+#' The finished steps that are out of date (`omicOutdated()`), as status keys.
 #' @noRd
 omicSavedOutdated <- function(workflowData, status) {
-    stale <- identical(status[["enrichment_analysis"]], "complete") && isTRUE(tryCatch(
-        omicEnrichResultsStale(list(analysis_complete = TRUE), workflowData, list(state_name = "enrichment_completed")),
-        error = function(error) FALSE))
-    if (stale) "enrichment_analysis" else character()
+    out <- omicOutdated(workflowData)
+    keys <- c(if ("differential" %in% out) c("differential_expression", "differential_analysis"),
+        if ("enrichment" %in% out) "enrichment_analysis",
+        if (any(c("report", "copy") %in% out)) "session_summary")
+    keys[vapply(keys, \(key) identical(status[[key]], "complete"), logical(1))]
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -247,6 +312,7 @@ omicNextStepTexts <- function() {
 
         session_summary.not_ready = say(paste("Next: go to {da} and run it. Without it the report has no differential",
             "results."), "differential"),
+        session_summary.done.stale = say("Next: the report holds earlier results. Save, collect and generate it again."),
         session_summary.ready = say("Next, step 1 of 3: press {button}."),
         session_summary.collect = say("Next, step 2 of 3: press {button}."),
         session_summary.report = say("Next, step 3 of 3: press {button}."),
@@ -453,6 +519,13 @@ omicCheckFacts <- function(omic, facts) {
     invisible(facts)
 }
 
+#' The step the work stands at: the first to do, or out of date; an optional one that is out of date does not count.
+#' @noRd
+omicWorkStep <- function(omic, states) {
+    utils::head(states$key[states$state == "now" |
+        (states$state == "outdated" & !states$key %in% omicPageOptional(omic))], 1L)
+}
+
 #' The next line: what the user does now, and where.
 #' @param omic `proteomics`, `lipidomics`, `metabolomics`, `transcriptomics` or `integration`.
 #' @param route The proteomics route, or NULL.
@@ -482,6 +555,16 @@ omicNextStep <- function(omic, route = NULL, facts) {
     keyOf <- \(go) if (identical(go, "differential")) status_keys[isDa(status_keys)][[1L]] else go
     step <- NULL
     elsewhere <- FALSE
+    # a finished page whose result is out of date is not finished
+    if (state == "done" && page %in% facts$outdated) {
+        if (isDa(page)) state <- "ready"
+        if (page == "enrichment_analysis") {
+            state <- "ready"
+            facts$variant <- "stale"
+        }
+        if (page == "session_summary") facts$variant <- "stale"
+        facts$state <- state
+    }
     owed <- if (state != "running") omicOwedKey(omic, route, key_page, facts)
     if (state == "running") {
         key <- "running"
@@ -504,7 +587,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
     # The step list and the next line name the same step.
     if (state != "running" && !is.null(facts$tab_status) && page %in% status_keys) {
         states <- omicFactStates(omic, facts)
-        work <- utils::head(states$key[states$state %in% c("now", "outdated")], 1L)
+        work <- omicWorkStep(omic, states)
         at <- match(page, status_keys)
         # an optional step that is out of date never holds the report back
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
@@ -542,6 +625,9 @@ omicNextStep <- function(omic, route = NULL, facts) {
     }
 
     text <- omicFillText(entry$text, values)
+    if (page == "session_summary" && "enrichment_analysis" %in% facts$outdated) {
+        text <- paste(text, "Enrichment is out of date; it is optional.")
+    }
     button <- if (!is.null(go) && go != page) {
         # The verb of the sentence, so that the two never differ.
         paste(if (grepl("[Gg]o to ", text)) "Go to" else "Open", pageName(go))

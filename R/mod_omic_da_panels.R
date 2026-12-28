@@ -145,7 +145,7 @@ omicDaFeatureLayout <- function(da) {
 omicDaCardNode <- function(tabset) {
     node <- omicDaNode
     node("div", class = "omic-card", `data-testid` = "omic-result-card", children = list(node("uiOutput", id = "da_card"),
-        node("div", id = "da_result_tabs", style = "display: none;", children = list(tabset)),
+        node("div", ns_id = "da_result_tabs", style = "display: none;", children = list(tabset)),
         node("details", children = list(node("summary", "Details"), node("verbatimTextOutput", id = "da_status")))))
 }
 
