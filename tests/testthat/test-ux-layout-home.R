@@ -33,9 +33,14 @@ test_that("Home: the state names the same next step in the line and the bar", {
   expect_identical(ready$state, "ready")
   expect_identical(ready$status, "Chosen: Proteomics, Lipidomics.")
   expect_match(ready$next_step, "press Start Analysis", fixed = TRUE)
-  open <- homePageState("proteomics", c("proteomics", "lipidomics", "integration"))
+  opened <- c("proteomics", "lipidomics", "integration")
+  open <- homePageState(opened, opened)
   expect_identical(c(open$state, open$word), c("done", "Project open"))
   expect_identical(open$next_step, "Next: open Proteomics, Lipidomics or Integration in the menu on the left.")
+  # only what the menu lists, which is what is ticked
+  expect_identical(homePageState("proteomics", opened)$next_step, "Next: open Proteomics in the menu on the left.")
+  expect_identical(homePageState(character(), opened, reopened = TRUE)$next_step,
+    "Next: tick an omic to add it to this project.")
   expect_match(homePageState("proteomics", "proteomics", reopened = TRUE)$next_step,
     "Your earlier steps do not open by themselves", fixed = TRUE)
   refused <- homePageState("proteomics", character(), problem = list(status = "Not made.", next_step = "Next: x."))
@@ -155,5 +160,71 @@ test_that("The earlier-project window says what is missing when Continue is pres
     session$setInputs(confirm_setup = 2)
     expect_match(homeText(output$earlier_project_problem), "holds no MultiScholaR project", fixed = TRUE)
     expect_null(values$project_base_dir)
+  }))
+})
+
+homeProjectFolder <- function(base, name) {
+  dir.create(file.path(base, name, "results"), recursive = TRUE)
+  dir.create(file.path(base, name, "scripts", "lipidomics"), recursive = TRUE)
+  file.path(base, name)
+}
+
+test_that("A reopened project: no text promises a question before files are replaced", {
+  base <- withr::local_tempdir()
+  project <- homeProjectFolder(base, "old")
+  texts <- c(overwriteChoiceText("lipidomics"),
+    reopenedProjectText("lipidomics", list(source_dir = file.path(project, "scripts", "lipidomics"),
+      results_dir = file.path(project, "results", "lipidomics"))))
+  for (text in texts) {
+    expect_no_match(text, "you are asked", fixed = TRUE)
+    expect_match(text, "Copy the project folder first to keep them.", fixed = TRUE)
+  }
+})
+
+test_that("The earlier-project window opens the folder in its box, also when Continue is pressed at once", {
+  homeHarness()
+  base <- withr::local_tempdir()
+  homeProjectFolder(base, "alpha")
+  beta <- homeProjectFolder(base, "beta")
+  empty <- file.path(base, "empty")
+  dir.create(empty)
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(use_earlier_project = 1)
+    # the hidden boxes still hold the folder typed before
+    session$setInputs(experiment_label = "alpha", project_dir = base)
+    session$setInputs(browse_earlier_typed = empty, confirm_setup = 1)
+    expect_match(homeText(output$earlier_project_problem), "holds no MultiScholaR project", fixed = TRUE)
+    expect_null(values$project_base_dir)
+    session$setInputs(experiment_label = "alpha", project_dir = base)
+    session$setInputs(browse_earlier_typed = beta, confirm_setup = 2)
+    expect_identical(basename(values$project_base_dir), "beta")
+  }))
+})
+
+test_that("The setup window says what is missing, and calls a folder that is no project a folder", {
+  homeHarness()
+  seen <- new.env()
+  testthat::local_mocked_bindings(showModal = function(ui, ...) {
+    seen$modal <- as.character(ui)
+    invisible(NULL)
+  })
+  base <- withr::local_tempdir()
+  dir.create(file.path(base, "photos"))
+  homeProjectFolder(base, "old")
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "  ", project_dir = "", confirm_setup = 1)
+    expect_match(homeText(output$experiment_label_problem), "type a name for the experiment", fixed = TRUE)
+    expect_match(homeText(output$project_dir_problem), "type or choose the folder", fixed = TRUE)
+    session$setInputs(experiment_label = "photos", project_dir = base)
+    expect_identical(output$project_path_preview,
+      paste("A folder with this name already exists:", file.path(base, "photos")))
+    session$setInputs(confirm_setup = 2)
+    expect_match(seen$modal, "Folder Already Exists", fixed = TRUE)
+    expect_match(seen$modal, "A folder named 'photos' already exists", fixed = TRUE)
+    session$setInputs(experiment_label = "old", confirm_setup = 3)
+    expect_match(seen$modal, "A project named 'old' already exists", fixed = TRUE)
   }))
 })
