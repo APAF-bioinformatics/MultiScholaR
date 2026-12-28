@@ -372,10 +372,10 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
-            if (isTRUE(tab$analysis_complete)) omicDaUnsavedStatus(omicDaCompleteStatus(
+            if (isTRUE(tab$analysis_complete)) omicDaOutdatedStatus(omicDaUnsavedStatus(omicDaCompleteStatus(
                 omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), omicDaComparisonsChanged(tab, workflowData),
                 omicDaRunLabel(da),
-                !NROW(workflowData$contrasts_tbl)), daRunState(tab)$unsaved) else
+                !NROW(workflowData$contrasts_tbl)), daRunState(tab)$unsaved), workflowData) else
                 omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -1674,8 +1674,8 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
         if (isTRUE(tab$analysis_complete)) {
-            shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), omicDaRunLabel(da),
-                !NROW(workflowData$contrasts_tbl))
+            shown <- omicDaOutdatedStatus(omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData),
+                omicDaRunLabel(da), !NROW(workflowData$contrasts_tbl)), workflowData)
         }
         view <- daRunRefusalView(shown, tab, workflowData, daRunShownSettings(tab$da_results_list))
         # A run of the proteomics plugin that could not be saved puts nothing on the page: what is there is the earlier one's.

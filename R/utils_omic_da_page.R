@@ -117,7 +117,7 @@ omicDaPageState <- function(tab, workflowData, reason) {
 #' Why differential results are out of date, for the card and the load message.
 #' @noRd
 omicDaOutdatedReason <- function() {
-    "the data changed after this analysis, for example because a normalisation, filter or RUV step was applied again"
+    "a normalisation, filter or RUV step was applied again, or the data changed, after this analysis"
 }
 
 #' Whether the state owner's stored differential results are of earlier data; read reactively, it follows the bus.
@@ -126,6 +126,13 @@ omicDaOutdated <- function(workflowData) {
     workflowData$state_update_trigger
     workflowData$tab_status
     identical(workflowDaResultStatus(shiny::isolate(workflowData$state_manager)), "stale")
+}
+
+#' The status under "Details" of results of earlier data: no "Analysis Complete".
+#' @noRd
+omicDaOutdatedStatus <- function(status, workflowData) {
+    if (is.null(workflowData) || !omicDaOutdated(workflowData)) return(status)
+    sub("(\\[OK\\] )?Analysis [Cc]omplete\\.?", "Out of date: results of the earlier run", status)
 }
 
 #' What was done, with the numbers, and the settings used. The counts of a proteomics run are those of the comparison
@@ -150,9 +157,15 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
             sub("[. ]+$", "", daRunState(tab)$refusal$reason), ".",
             if (!is.null(results)) " The results below are from the earlier run.")))
     }
+    refusal <- daRunState(tab)$refusal
+    refused <- if (!is.null(refusal) && identical(daRunSignature(workflowData), refusal$signature)) {
+        paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ".")
+    }
     if (omicDaOutdated(workflowData)) {
-        return(list(headline = "Out of date", settings = paste0("Out of date: ", omicDaOutdatedReason(), ". Press '",
-            omicDaRunLabel(da), "' again.", if (!is.null(results)) " The results below are from the earlier run.")))
+        # the press is named only where Run can be pressed: "not_ready" has its own next step
+        return(list(headline = "Out of date", settings = paste(c(paste0("Out of date: ", omicDaOutdatedReason(), "."),
+            if (state %in% c("done", "ready")) paste0("Press '", omicDaRunLabel(da), "' again."),
+            if (!is.null(results)) "The results below are from the earlier run.", refused), collapse = " ")))
     }
     if (is.null(results)) return(list(headline = "No result yet"))
     q <- results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
@@ -174,12 +187,9 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
             if (length(shown)) paste0(contrast, ": ", paste(shown, collapse = "; "))
         }
     }
-    refusal <- daRunState(tab)$refusal
-    refused <- if (!is.null(refusal) && identical(daRunSignature(workflowData), refusal$signature)) {
-        paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ". These results are from the run before it.")
-    }
     list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
-        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused,
+        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."),
+            if (!is.null(refused)) paste(refused, "These results are from the run before it."),
             omicDaComparisonsChangedText(tab, workflowData, da)), collapse = " "))
 }
 
