@@ -1,0 +1,38 @@
+{
+  "requested_by": "ux layout: three failures seen on 88151dcc, and the shell audit repairs; synthetic data",
+  "label": "ux-layout-three-6121d1e5",
+  "package_commit": "6121d1e5daba8d2b73a1e2ebfd69607fa2eec4f4",
+  "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-second-project.R",
+    "test-gui-entry-proteomics.R",
+    "test-workflow-ui-shared.R",
+    "test-e2e-trx-journey.R",
+    "test-ux-layout-running.R",
+    "test-ux-layout-tables.R",
+    "test-ux-layout-earlier-report.R",
+    "test-ux-layout-da-page.R",
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-ux-undo-1224b.R",
+    "test-lipid-02b-da-module-contracts.R",
+    "test-metab-02aa-da-display-filter-characterization.R",
+    "test-page-frame.R",
+    "test-ux-layout-messages.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
