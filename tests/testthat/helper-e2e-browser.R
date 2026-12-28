@@ -1107,7 +1107,10 @@ e2e_click_and_report_wait <- function(driver, test_id) {
     e2e_wait_for_idle(driver)
     NULL
   }, error = function(error) error)
-  if (is.null(failed)) return(invisible(driver))
+  if (is.null(failed)) {
+    cat("\nEXPORTWAIT ok after", round(as.numeric(difftime(Sys.time(), clicked, units = "secs")), 1), "s\n")
+    return(invisible(driver))
+  }
   e2e_report_stopped_wait(driver, test_id, clicked, failed)
   stop(failed)
 }
