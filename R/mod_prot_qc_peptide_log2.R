@@ -150,16 +150,21 @@ mod_prot_qc_peptide_log2_server <- function(id, workflow_data, omic_type, experi
         do.call(updatePeptideLog2Outputs, arguments)
       })
 
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "log2_without_qvalue",
+      "^peptide_log2_matrix$")
     shiny::observeEvent(input$apply_log2_matrix, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "log2 peptide matrix", "log2_matrix", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list())
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(workflowData = workflow_data, output = output, log2Plot = log2_plot,
-        omicType = omic_type, experimentLabel = experiment_label)
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideLog2ApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "log2 peptide matrix", "log2_matrix", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list())
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(workflowData = workflow_data, output = output, log2Plot = log2_plot,
+          omicType = omic_type, experimentLabel = experiment_label)
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideLog2ApplyObserver, apply_arguments)
+      })
     })
 
     installQcUndoGuard(input, "revert_log2_matrix", workflow_data, undo = function() {

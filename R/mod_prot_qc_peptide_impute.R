@@ -257,39 +257,44 @@ mod_prot_qc_peptide_impute_server <- function(id, workflow_data, omic_type, expe
       })
     
     # Step 7: Missing Value Imputation (chunk 16)
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "imputation_without_qvalue",
+      "^peptide_imputation$")
     shiny::observeEvent(input$apply_imputation, {
       shiny::req(workflow_data$state_manager)
       # a skipped imputation joins nothing
       if (!isTRUE(input$skip_imputation) && refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "missing value imputation", "imputed", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        parameters <- list(proportion_missing_values = input$proportion_missing_values)
-        exclusion <- input$exclusion_column
-        if (!is.null(exclusion) && length(exclusion) > 0L && !is.na(exclusion[[1L]]) &&
-            nzchar(trimws(as.character(exclusion[[1L]])))) parameters$exclusion_column <- trimws(as.character(exclusion[[1L]]))
-        if (isTRUE(input$skip_imputation)) parameters$skip <- TRUE
-        managed_step$apply(parameters)
-        return(invisible(NULL))
-      }
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "missing value imputation", "imputed", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          parameters <- list(proportion_missing_values = input$proportion_missing_values)
+          exclusion <- input$exclusion_column
+          if (!is.null(exclusion) && length(exclusion) > 0L && !is.na(exclusion[[1L]]) &&
+              nzchar(trimws(as.character(exclusion[[1L]])))) parameters$exclusion_column <- trimws(as.character(exclusion[[1L]]))
+          if (isTRUE(input$skip_imputation)) parameters$skip <- TRUE
+          managed_step$apply(parameters)
+          return(invisible(NULL))
+        }
 
-      apply_arguments <- list(
-        workflow_data = workflow_data,
-        proportionMissingValues = input$proportion_missing_values,
-        output = output,
-        imputationPlot = imputation_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label
-      )
-      if (!is.null(input$exclusion_column) && length(input$exclusion_column) > 0L &&
-          !is.na(input$exclusion_column[[1L]]) &&
-          nzchar(trimws(as.character(input$exclusion_column[[1L]])))) {
-        apply_arguments$exclusionColumn <- input$exclusion_column
-      }
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      if (isTRUE(input$skip_imputation)) apply_arguments$skipImputation <- TRUE
-      do.call(runPeptideImputationApplyObserver, apply_arguments)
+        apply_arguments <- list(
+          workflow_data = workflow_data,
+          proportionMissingValues = input$proportion_missing_values,
+          output = output,
+          imputationPlot = imputation_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label
+        )
+        if (!is.null(input$exclusion_column) && length(input$exclusion_column) > 0L &&
+            !is.na(input$exclusion_column[[1L]]) &&
+            nzchar(trimws(as.character(input$exclusion_column[[1L]])))) {
+          apply_arguments$exclusionColumn <- input$exclusion_column
+        }
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        if (isTRUE(input$skip_imputation)) apply_arguments$skipImputation <- TRUE
+        do.call(runPeptideImputationApplyObserver, apply_arguments)
+      })
     })
-    
+
     # Revert Imputation
     installQcUndoGuard(input, "revert_imputation", workflow_data, undo = function() {
       managed_step$cancel("reverted")

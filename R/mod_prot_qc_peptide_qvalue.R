@@ -300,6 +300,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     # Revert Q-Value Filter
     installQcUndoGuard(input, "revert_qvalue", workflow_data, target = function(history) "raw_data_s4", undo = function() {
       managed_step$cancel("reverted")
+      session$userData$qc_qvalue_declined <- NULL # G1-32: the question is asked again
       runPeptideQvalueRevertObserver(
         workflowData = workflow_data,
         output = output

@@ -269,14 +269,11 @@ mod_prot_qc_peptide_protein_server <- function(id, workflow_data, omic_type, exp
       do.call(runProteinPeptideApplyObserver, apply_arguments)
     }
     # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "protein_peptide_without_qvalue",
+      "^peptide_protein_evidence_filter$", evidence = TRUE)
     shiny::observeEvent(input$apply_protein_peptide_filter, {
       if (workflowPressRefused(session, own = "^peptide_protein_evidence_filter$")) return(invisible(NULL))
-      if (qcQvalueLimitApplied(session, workflow_data, "protein_peptide_without_qvalue", evidence = TRUE)) apply_protein_peptide()
-    })
-    shiny::observeEvent(input$protein_peptide_without_qvalue, {
-      if (workflowPressRefused(session, own = "^peptide_protein_evidence_filter$")) return(invisible(NULL))
-      shiny::removeModal()
-      apply_protein_peptide()
+      ask_qvalue(apply_protein_peptide)
     })
     
     # Revert Protein Peptide Filter

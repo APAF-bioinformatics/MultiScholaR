@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+- DIA: every quality-control step that carries the identifications on (not only Precursor Rollup and Protein Evidence) now asks before going on without the Q-value filter, once per import (draft).
 * Proteomics: after a correlation filter that failed, the next successful one is recorded with its own sample pairs only (they were listed twice).
 * Proteomics DIA with limpa: a normalisation run without RUV left the RUV covariates files of the earlier run (design, adjusted matrix, factor-number table and its figure) in the protein_qc folder. A new normalisation now removes them.
 * DRAFT WORDING FOR THE OWNER. Normalization page: "Apply Correlation Filter" and "Skip" pressed before the normalisation did nothing and said nothing (lipidomics, metabolomics, RNA-seq), or answered in internal words (proteomics). Each now says to run the normalisation first and that nothing was changed.

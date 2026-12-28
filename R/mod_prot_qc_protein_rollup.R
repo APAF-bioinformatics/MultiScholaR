@@ -264,25 +264,30 @@ mod_prot_qc_protein_rollup_server <- function(id, workflow_data, experiment_path
         omicType = omic_type, experimentLabel = experiment_label),
       read_result = readManagedProteinResult)
     # Step 1: Protein Rollup (chunk 17). KIT-046: the DIA route rolls up with IQ only; limpa is its own workflow type.
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "iq_rollup_without_qvalue",
+      "^protein_iq_rollup$")
     shiny::observeEvent(input$apply_iq_rollup, {
-      applyStepFn <- runProteinIqRollupApplyStep
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "IQ protein rollup", "protein_s4_created", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list())
-        return(invisible(NULL))
-      }
+      ask_qvalue(function() {
+        applyStepFn <- runProteinIqRollupApplyStep
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "IQ protein rollup", "protein_s4_created", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list())
+          return(invisible(NULL))
+        }
 
-      runProteinIqRollupApplyObserver(
-        workflowData = workflow_data,
-        experimentPaths = experiment_paths,
-        output = output,
-        iqRollupPlot = iq_rollup_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label,
-        runApplyStepFn = applyStepFn
-      )
+        runProteinIqRollupApplyObserver(
+          workflowData = workflow_data,
+          experimentPaths = experiment_paths,
+          output = output,
+          iqRollupPlot = iq_rollup_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label,
+          runApplyStepFn = applyStepFn
+        )
+      })
     })
-    
+
     # Revert IQ Rollup
     installQcUndoGuard(input, "revert_iq_rollup", workflow_data, target = iqRollupRevertTarget, undo = function() {
       managed_step$cancel("reverted")

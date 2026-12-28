@@ -242,25 +242,30 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
       })
     
     # Step 6: Replicate Filter (chunk 15)
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "replicate_without_qvalue",
+      "^peptide_replicate_filter$")
     shiny::observeEvent(input$apply_replicate_filter, {
       if (refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(qcWithBusControls(list(replicate_group_column = input$replicate_group_column), workflow_data)) # KIT-312
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(
-        workflowData = workflow_data,
-        replicateGroupColumn = input$replicate_group_column,
-        output = output,
-        replicatePlot = replicate_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label
-      )
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideReplicateApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(qcWithBusControls(list(replicate_group_column = input$replicate_group_column), workflow_data)) # KIT-312
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(
+          workflowData = workflow_data,
+          replicateGroupColumn = input$replicate_group_column,
+          output = output,
+          replicatePlot = replicate_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label
+        )
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideReplicateApplyObserver, apply_arguments)
+      })
     })
-    
+
     # Revert Replicate Filter
     installQcUndoGuard(input, "revert_replicate", workflow_data, undo = function() {
       managed_step$cancel("reverted")
