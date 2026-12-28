@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and screens; synthetic data",
+  "label": "uxlnm-screens-3",
+  "package_commit": "677b1c8b49e6a4917678cb4dc6b517c01a9d2d09",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-norm-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
