@@ -35,6 +35,15 @@ aujJourney <- function(omic, name, steps, expected) {
     if (step %in% c("run1", "run2")) {
       tab(d, "da")
       e2e_set_input_and_idle(d, input("da", "formula_string"), aujF[[if (step == "run1") "f1" else "f2"]], timeout = 240000L)
+      d$run_js(paste0("window.__aujn = []; var f = function(){document.querySelectorAll('.shiny-notification').forEach(",
+        "function(e){var t = e.innerText; if (window.__aujn.indexOf(t) < 0) window.__aujn.push(t);});}; ",
+        "new MutationObserver(f).observe(document.body, {childList: true, subtree: true, characterData: true});"))
+      heard <- function() {
+        tell("notices since the press: ", gsub("\\s+", " ", as.character(d$get_js("window.__aujn.join(' // ')"))))
+        tell("status line: ", gsub("\\s+", " ", as.character(d$get_js(sprintf(
+          "(document.getElementById('%s') || {}).innerText || 'absent'", input("da", "da_status"))))))
+      }
+      on.exit(heard(), add = TRUE)
       e2e_click_da_run(d, omic, timeout = 240000L)
       if (prot) e2e_click_optional_input_id(d, input("da", "acknowledge_qvalue_warning"), timeout = 240000L)
       e2e_wait_for_step_status(d, omic, da_step, "complete", timeout = 600000L)
