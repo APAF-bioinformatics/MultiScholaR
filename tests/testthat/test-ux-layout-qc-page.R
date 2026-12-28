@@ -156,3 +156,28 @@ test_that("a second Apply Filter is off with its reason before the press, and Re
         expect_identical(shiny::isolate(workflow$page_states$quality_control$box), "Groups required")
     }))
 })
+
+test_that("the reads per sample before the filter: one sentence, every sample under Details, pooled samples named", {
+    found <- base::list(reads = c(s1 = 1200, QC1 = 90000, s3 = 30000), pooled = "QC1",
+        table = "the imported count table")
+    expect_identical(trxQcReadsSentence(found), paste("Reads per sample before the filter: lowest 1,200 (s1),",
+        "median 30,000, highest 90,000 (QC1, pooled or QC). Counted in the imported count table."))
+    html <- as.character(trxQcReadsUi(found))
+    expect_match(html, "<summary>Reads of each sample</summary>", fixed = TRUE)
+    expect_match(html, "pooled or QC</td>", fixed = TRUE)
+    expect_null(trxQcReadsUi(NULL))
+})
+
+test_that("the reads before the filter are the imported counts' totals, before and after the filter alike", {
+    skip_if_not(workflowOwnerCapable())
+    skip_if_not_installed("edgeR")
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    owner <- fixture$owner
+    counts <- trxAssayInputs(fixture$object)$counts
+    first <- trxQcReadsBefore(owner, unlist(owner$getHistory()))
+    expect_equal(first$reads[colnames(counts)], colSums(counts))
+    expect_identical(first$table, "the imported count table")
+    runTrxReferenceExpressionFilter(owner, base::list())
+    expect_identical(trxQcReadsBefore(owner, unlist(owner$getHistory())), first)
+})

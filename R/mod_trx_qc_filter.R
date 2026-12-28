@@ -22,6 +22,77 @@
 # raw-logCPM PCA and RLE come from the worker on a managed session, or from the state read for one action in process.
 
 # ---------------------------------------------------------------------------------------------------------------
+# Reads per sample before the filter: a display of the count table the filter uses. No limit and no judgement.
+# ---------------------------------------------------------------------------------------------------------------
+
+#' Each design run's total count in the table the expression filter reads: the state before the filter when it is
+#' applied, else the present one. The table is read a page at a time.
+#' @param history State names. @return `list(reads, pooled, table)`: the totals by run, the pooled or QC runs among
+#'   them, and in words which table was counted; NULL when no table can be named.
+#' @noRd
+trxQcReadsBefore <- function(manager, history) {
+    binding <- transcriptomicsDeclarationBinding
+    at <- match(trxExpressionFilterStep()$state_name, history)
+    before <- if (is.na(at)) history else utils::head(history, at - 1L)
+    # a normalised table holds no counts
+    if (!length(before) || (is.na(at) && !is.null(tryCatch({
+        assertOmicQcHeadNotNormalised(binding, manager)
+        NULL
+    }, omic_qc_input_normalised = function(e) e)))) return(NULL)
+    state <- before[[length(before)]]
+    meta <- readWorkflowOmicsMetadata(binding, manager, state)
+    if (is.null(meta)) return(NULL)
+    design <- as.data.frame(meta$design_matrix)
+    sample_id <- meta$slots$sample_id
+    reads <- withWorkflowStateScope(manager, function() omicsVisitAssays(binding, manager, meta$reference,
+        function(assay, scope) {
+            runs <- intersect(as.character(design[[sample_id]]), scope$metadata$columns)
+            total <- stats::setNames(numeric(length(runs)), runs)
+            streamWorkflowTableRows(scope, runs, function(page, offset, row_names) {
+                total <<- total + vapply(runs, function(run) sum(page[[run]], na.rm = TRUE), numeric(1))
+                invisible(NULL)
+            })
+            total
+        }))[[1L]]
+    changes <- c(if (paste0(binding$prefix, "_duplicates_resolved") %in% before) "after duplicate genes were resolved",
+        if (paste0(binding$prefix, "_samples_removed") %in% before) "without the samples you removed")
+    list(reads = reads, pooled = intersect(names(reads), omicsExcludedRuns(design, sample_id)),
+        table = paste(c("the imported count table", changes), collapse = ", "))
+}
+
+#' The one sentence of the reads per sample: lowest, median and highest.
+#' @param found `trxQcReadsBefore()`.
+#' @noRd
+trxQcReadsSentence <- function(found) {
+    reads <- found$reads
+    number <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+    name <- function(run) if (run %in% found$pooled) paste0(run, ", pooled or QC") else run
+    low <- which.min(reads)
+    high <- which.max(reads)
+    sprintf("Reads per sample before the filter: lowest %s (%s), median %s, highest %s (%s). Counted in %s.",
+        number(reads[[low]]), name(names(reads)[[low]]), number(stats::median(reads)), number(reads[[high]]),
+        name(names(reads)[[high]]), found$table)
+}
+
+#' The sentence, with every sample's total folded under Details.
+#' @noRd
+trxQcReadsUi <- function(found) {
+    if (is.null(found) || !length(found$reads)) return(NULL)
+    number <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+    rows <- lapply(seq_along(found$reads), function(i) {
+        run <- names(found$reads)[[i]]
+        shiny::tags$tr(shiny::tags$td(run), shiny::tags$td(style = "text-align: right;", number(found$reads[[i]])),
+            shiny::tags$td(if (run %in% found$pooled) "pooled or QC"))
+    })
+    shiny::tagList(shiny::p(trxQcReadsSentence(found)),
+        shiny::tags$details(shiny::tags$summary("Reads of each sample"),
+            shiny::div(style = "max-height: 300px; overflow: auto;", shiny::tags$table(class = "table table-condensed",
+                shiny::tags$thead(shiny::tags$tr(shiny::tags$th("Sample"), shiny::tags$th("Reads"),
+                    shiny::tags$th("Type"))),
+                shiny::tags$tbody(rows)))))
+}
+
+# ---------------------------------------------------------------------------------------------------------------
 # The sub-tab.
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -40,6 +111,7 @@ mod_trx_qc_filter_ui <- function(id) {
             shiny::p("Removes genes with too few reads to be tested. A gene is kept when it has about 10 or more reads in",
                 "at least as many samples as your smallest group (for a smallest group above 10: 10 samples plus 70 % of the",
                 "rest). Genes with the same count in every sample are also removed."),
+            shiny::uiOutput(ns("reads_before")),
             shiny::tags$details(shiny::tags$summary("Details"), shiny::helpText("edgeR's filterByExpr on the TMM-scaled",
                 "library sizes of the design's groups, with its defaults: min.count 10, min.total.count 15, large.n 10,",
                 "min.prop 0.7.")))),
@@ -168,6 +240,15 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             if (!is.null(undone())) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", undone()))
             omicQcCardHead("No result yet", "Press Apply Filter above.")
         })
+        # Display only: a failure leaves the sentence out and never stands in the filter's way.
+        reads <- shiny::reactive({
+            states <- history()
+            tryCatch(trxQcReadsBefore(workflow_data$state_manager, states), error = function(e) {
+                logger::log_warn(paste("Reads per sample not shown:", conditionMessage(e)))
+                NULL
+            })
+        })
+        output$reads_before <- shiny::renderUI(tryCatch(trxQcReadsUi(reads()), error = function(e) NULL))
         shiny::observe(shinyjs::toggle(id = "plot_box", condition = !is.null(shown()$metrics)))
         # KIT-101 F-17: the server starts after the design; a click made before it started is not run then.
         clickAfterStart <- qcClickAfterStart(input, "apply_filter")
