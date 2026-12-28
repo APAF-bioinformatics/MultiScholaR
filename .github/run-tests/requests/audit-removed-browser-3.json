@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent audit of ux-fix2-filter-removed-1228 (e8a6a7569)",
+ "label": "audit-removed-browser-3",
+ "package_commit": "46b353b1f0604b53a0baa22f44f5f65309dac712",
+ "base_commit": "387fda369246d905ed742493cd51a06996a6c980",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-audit-removed-lipid-both.R",
+  "test-e2e-audit-removed-prot-none.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
