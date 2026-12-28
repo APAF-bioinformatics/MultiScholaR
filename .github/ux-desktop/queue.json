@@ -57,6 +57,10 @@
    ],
    [
     "w-tmt"
+   ],
+   [
+    "v-tmt",
+    "j-tmt"
    ]
   ],
   "lipid": [
@@ -139,6 +143,9 @@
     "j-trx-small",
     "j-tmt-small",
     "i-int-small"
+   ],
+   [
+    "f-lfq"
    ]
   ]
  },
@@ -201,6 +208,9 @@
    ],
    [
     "w-tmt"
+   ],
+   [
+    "v-tmt"
    ]
   ],
   "lipid": [
