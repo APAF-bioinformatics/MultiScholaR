@@ -1,0 +1,46 @@
+{
+  "requested_by": "UX later round, Summary/report lane: other app journeys that press Copy or Report",
+  "label": "uxlr-app-others-eb7a045d",
+  "package_commit": "eb7a045d47b33d16d5daca26a300dada5c1856a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-test-mode-integration.R",
+    "test-e2e-transcriptomics-screen.R",
+    "test-e2e-trx-journey.R",
+    "test-e2e-ux-copy-set-aside.R",
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-ux-fix2-record-stored.R",
+    "test-e2e-ux-fix2-session-nocontrasts.R",
+    "test-e2e-ux-fix2-session-refresh-omics.R",
+    "test-e2e-ux-fix-model.R",
+    "test-e2e-ux-no-comparisons.R",
+    "test-e2e-browser-harness.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 150,
+    "test-e2e-transcriptomics-screen.R": 150,
+    "test-e2e-trx-journey.R": 150,
+    "test-e2e-ux-copy-set-aside.R": 150,
+    "test-e2e-ux-export-buttons.R": 150,
+    "test-e2e-ux-fix2-record-stored.R": 150,
+    "test-e2e-ux-fix2-session-nocontrasts.R": 150,
+    "test-e2e-ux-fix2-session-refresh-omics.R": 150,
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-no-comparisons.R": 150,
+    "test-e2e-browser-harness.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
