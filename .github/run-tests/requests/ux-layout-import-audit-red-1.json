@@ -1,0 +1,18 @@
+{
+  "requested_by": "ux layout Import page lane; the new tests against the refused head, synthetic data",
+  "label": "ux-layout-import-audit-red-1",
+  "package_commit": "09532e90c7a0221b2612a3aeec8ecf1354f15fbf",
+  "base_commit": "none",
+  "tests": ["test-ux-layout-import-audit.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": ["chromote", "shinytest2", "sva"],
+  "env": {"MULTISCHOLAR_E2E_RUV_PANEL": "1"},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
