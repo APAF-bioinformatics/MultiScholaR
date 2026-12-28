@@ -25,9 +25,12 @@ protImportPanelUi <- function(ns, config) {
   use_shiny_files <- requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()
 
   shiny::tagList(
-        # Data import section
+        omicActionBarUi(ns, main = testid(
+            shiny::actionButton(ns("process_data"), "Process Imported Data", class = "btn-success"),
+            import$testids[["process"]])),
         shiny::fluidRow(
-          shiny::column(6,
+          shiny::column(7,
+            protImportFileHelpUi(),
             shiny::h4(import$help[["search"]]),
             shiny::div(
               `data-testid` = import$testids[["search_results_file"]],
@@ -60,6 +63,8 @@ protImportPanelUi <- function(ns, config) {
                         choices = import$formats,
                         selected = import$default_format,
                         inline = TRUE),
+            # The options of the recognised format stand directly under it.
+            shiny::uiOutput(ns("format_specific_options")),
             # KIT-049/KIT-046: the two DIA-NN workflows named at the entry point; the choice is the workflow type.
             # G3-10: hidden by the server when the file is of an LFQ or TMT format.
             shiny::div(id = ns("dia_route_panel"),
@@ -94,19 +99,10 @@ protImportPanelUi <- function(ns, config) {
               }
             ),
             
-            # Sanitization and FASTA options
-            shiny::wellPanel(
-              shiny::checkboxInput(ns("sanitize_names"),
-                           "Sanitise Sample Names",
-                           value = TRUE),
-              shiny::helpText("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better compatibility with downstream analysis."),
-              
-              shiny::checkboxInput(ns("mixed_species_fasta"),
-                           "Mixed species FASTA (analyse organism distribution)",
-                           value = FALSE),
-              shiny::helpText("Check this if your FASTA contains proteins from multiple species (e.g., spiked-in standards, contaminants)")
-            ),
-            
+            shiny::checkboxInput(ns("mixed_species_fasta"),
+                        "Mixed species FASTA (analyse organism distribution)",
+                        value = FALSE),
+            shiny::helpText("Check this if your FASTA contains proteins from multiple species (e.g., spiked-in standards, contaminants)"),
             shiny::h4(import$help[["organism"]]),
             shiny::div(
               id = ns("organism_inputs_container"),
@@ -114,7 +110,8 @@ protImportPanelUi <- function(ns, config) {
                           "Taxonomy ID:", 
                           value = 9606,  # Human default
                           min = 1),
-              shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human."),
+              shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human. A whole number of 1 or more."),
+              shiny::uiOutput(ns("taxon_note")),
               shiny::textInput(ns("organism_name"), 
                        "Organism Name:", 
                        value = "Homo sapiens")
@@ -127,10 +124,15 @@ protImportPanelUi <- function(ns, config) {
                 " Organism will be selected from the analysis popup after processing."
               ),
               class = "help-text-muted", style = "font-style: italic;"
-            )
-          ),
-          
-          shiny::column(6,
+            ),
+            shiny::tags$details(
+              class = "omic-import-optional", `data-testid` = "omic-import-optional",
+              shiny::tags$summary("Optional: ID mapping, configuration, sample names, earlier DIA project"),
+              shiny::checkboxInput(ns("sanitize_names"),
+                           "Sanitise Sample Names",
+                           value = TRUE),
+              shiny::helpText("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better compatibility with downstream analysis."),
+              
             shiny::h4("Optional: ID Mapping Files"),
             if (use_shiny_files) {
               shiny::tagList(
@@ -198,29 +200,13 @@ protImportPanelUi <- function(ns, config) {
               )
             },
             # --- END CHECKPOINT CAPTURE ---
-            
-            # Format-specific options will appear here
-            shiny::uiOutput(ns("format_specific_options"))
-          )
-        ),
-        
-        shiny::hr(),
-        
-        # Process button and status
-        shiny::fluidRow(
-          shiny::column(12,
-            testid(
-              shiny::actionButton(ns("process_data"),
-                          "Process Imported Data",
-                          class = "btn-success",
-                          width = "100%")
-              , import$testids[["process"]]
-            ),
-            shiny::br(),
-            shiny::br(),
+              # The shell puts "Resume a DIA project" (open a peptide checkpoint) here.
+              shiny::div(id = ns("optional_extra"))
+            )
+          ),
+          shiny::column(5, omicImportCardUi(ns,
             shiny::uiOutput(ns("import_status")),
-            shiny::uiOutput(ns("data_summary"))
-          )
+            shiny::uiOutput(ns("data_summary"))))
         )
   )
 }

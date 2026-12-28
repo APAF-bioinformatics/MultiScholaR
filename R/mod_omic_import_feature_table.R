@@ -111,32 +111,46 @@ omicImportTestid <- function(tag, import, key) {
     if (is.na(id)) tag else testid(tag, id)
 }
 
-#' The feature-table panel's UI (the frame's `ui(ns, config)`): the file import and column mapping
-#' columns, a rule and the process footer.
+#' The feature-table panel's UI (the frame's `ui(ns, config)`): the action bar, the file import and column mapping
+#' in one column, the result card beside it.
 #' @param ns The frame's namespace function.
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
 #' @noRd
 omicImportFeatureTableUi <- function(ns, config) {
     import <- config$import
-    shiny::tagList(
-        shiny::fluidRow(
-            shiny::column(6, omicImportFileSection(ns, import, omicImportUsesShinyFiles())),
-            shiny::column(6, omicImportMappingSection(ns, import))
-        ),
-        shiny::hr(),
-        shiny::fluidRow(shiny::column(
-            12,
-            omicImportTestid(
-                # Off from the start: the page is inserted after the server starts, so a message could not turn it off.
-                shiny::actionButton(ns("process_import"), "Process Imported Data", class = "btn-success",
-                    width = "100%", icon = shiny::icon("check"), disabled = TRUE),
-                import, "process"
-            ),
-            shiny::br(),
-            shiny::br(),
-            shiny::uiOutput(ns("import_status"))
-        ))
+    process <- omicImportTestid(
+        # Off from the start: the page is inserted after the server starts, so a message could not turn it off.
+        shiny::actionButton(ns("process_import"), "Process Imported Data", class = "btn-success",
+            icon = shiny::icon("check"), disabled = TRUE),
+        import, "process"
     )
+    shiny::tagList(
+        omicActionBarUi(ns, main = process),
+        shiny::fluidRow(
+            shiny::column(7,
+                omicImportFileHelp(config$shell$omic_type),
+                omicImportFileSection(ns, import, omicImportUsesShinyFiles()),
+                omicImportMappingSection(ns, import)),
+            shiny::column(5, omicImportCardUi(ns, shiny::uiOutput(ns("import_status"))))
+        )
+    )
+}
+
+#' Which table the omic's import reads.
+#' @param omic `lipidomics`, `metabolomics` or `transcriptomics`.
+#' @noRd
+omicImportFileHelp <- function(omic) {
+    if (identical(omic, "transcriptomics")) {
+        return(omicImportFileHelpUi(paste("Use a table of raw read counts (whole numbers), for example from",
+            "featureCounts, HTSeq or STAR: one row per gene, one column per sample, column names in the first row.",
+            "TPM, FPKM, CPM and log values are not raw counts.")))
+    }
+    one <- if (identical(omic, "lipidomics")) "lipid" else "metabolite"
+    omicImportFileHelpUi(
+        sprintf(paste("Your table needs one row per %s and one column per sample, column names in the first row, one",
+            "column with a unique ID for each %s, and peak areas or heights that are not log-transformed."), one, one),
+        paste("Import one or two files. Each file is one assay, for example positive and negative mode, or LC and GC.",
+            "Both files must use the same sample column names and the same ID column name."))
 }
 
 #' One assay's name and file inputs in a light well panel.
@@ -671,6 +685,51 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
     invisible(workflow_data)
 }
 
+#' The internal standards each imported table holds: the rows the table itself marks (KIT-326), else the rows that
+#' match the import's pattern in the annotation column, or in the ID column without one. NULL without either.
+#' @return A named integer vector per assay, with the attribute `by` (`flag` or `pattern`).
+#' @noRd
+omicImportStandardCounts <- function(assays, mapping, config) {
+    if (length(mapping$is_flag_ids)) {
+        counts <- vapply(mapping$is_flag_ids, length, integer(1))
+        return(structure(counts, by = "flag"))
+    }
+    pattern <- mapping$is_pattern
+    if (!omicsImportScalarString(pattern)) return(NULL)
+    column <- mapping$annotation_col %||% mapping[[1L]]
+    counts <- vapply(assays, function(assay) {
+        if (!column %in% names(assay)) return(0L)
+        hit <- tryCatch(stringr::str_detect(as.character(assay[[column]]), pattern), error = function(error) NA)
+        sum(hit, na.rm = TRUE)
+    }, integer(1))
+    structure(counts, by = "pattern")
+}
+
+#' What the card says was read from the imported file or files.
+#' @param read Held by this session's import: `stamp` and `standards`; NULL after a session load.
+#' @noRd
+omicImportFeatureTableFacts <- function(workflow_data, config, read = NULL) {
+    mapping <- workflow_data$column_mapping
+    if (is.null(mapping)) return(NULL)
+    log <- workflow_data$processing_log$setup_import
+    labels <- config$import$format_labels
+    format <- log$detected_format
+    features <- log[[config$import$count_key]]
+    if (!identical(read$stamp, workflow_data$import_stamp)) read <- NULL
+    standards <- read$standards
+    omicImportFactsUi(list(
+        "Format" = if (length(format)) if (format %in% names(labels)) labels[[format]] else toupper(format),
+        "Features per assay" = if (length(features)) sprintf("%s: %s", names(features), format(features, big.mark = ",", trim = TRUE)),
+        "ID column" = mapping[[1L]],
+        "Name column" = mapping$annotation_col,
+        "Samples" = omicImportSamplesFact(mapping$sample_columns),
+        "Internal standards" = if (length(standards)) {
+            sprintf("%s: %d %s", names(standards), standards,
+                if (identical(attr(standards, "by"), "flag")) "rows marked by the table itself" else "rows match the pattern")
+        }
+    ))
+}
+
 # ------------------------------------------------------------------------------------------------
 # The server.
 # ------------------------------------------------------------------------------------------------
@@ -705,7 +764,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL,
         assay1_shown = NULL, assay2_shown = NULL, assay1_error = NULL, assay2_error = NULL, unticked = character(),
         autofilled_name = "", imported_files = NULL, ticked_extra = character(), reads = 0L, choice = 0L,
-        imported_choice = NULL, assay1_signature = NULL, assay2_signature = NULL)
+        imported_choice = NULL, assay1_signature = NULL, assay2_signature = NULL, refused = NULL, read_facts = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
 
     # G1-02: nothing of an earlier file stays when a file cannot be read.
@@ -787,6 +846,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         local_data[[paste0(slot, "_file")]] <- path
         local_data[[paste0(slot, "_shown")]] <- shown
         local_data$choice <- shiny::isolate(local_data$choice) + 1L
+        local_data$refused <- NULL
         output[[paste0(slot, "_path")]] <- shiny::renderText(omicsImportPrintable(path))
         # KIT-380: the path box shows the chosen file, whichever way it was chosen.
         if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, paste0(slot, "_typed"), value = path)
@@ -1119,8 +1179,39 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         local_data$imported_files,
         !is.null(local_data$imported_choice) && local_data$choice != local_data$imported_choice,
         !is.null(local_data$assay1_data) && is.null(local_data$assay2_error)))
-    # G1-02: Process stays off until a table is loaded.
-    shiny::observe(shinyjs::toggleState("process_import", condition = !is.null(local_data$assay1_data)))
+    # G1-02: Process stays off until a table is loaded; the sentence in the bar says why.
+    process_reason <- function() {
+        busy <- workflowDaBusyText(workflowSessionRunningStep(session))
+        if (!is.null(busy)) return(busy)
+        if (is.null(local_data$assay1_data)) return("Choose a data file first.")
+        if (!isTRUE(nzchar(id_col()))) return(if (identical(input$vendor_format, "custom")) "Type or choose the ID column first." else
+            "Choose the ID column first.")
+        if (!length(sample_columns())) OMIC_IMPORT_NO_SAMPLE_TEXT
+    }
+    process_off <- registerOmicAction(session, "process_import", process_reason, "Process Imported Data", output)
+    pending <- shiny::reactive(!is.null(local_data$imported_choice) && local_data$choice != local_data$imported_choice)
+    imported <- shiny::reactive(identical(workflow_data$tab_status$setup_import, "complete") && !pending())
+    counted <- function() {
+        log <- workflow_data$processing_log$setup_import
+        features <- log[[import$count_key]]
+        if (!length(features)) return(NULL)
+        sprintf("%s %s in %d sample%s", format(sum(features), big.mark = ","), tolower(import$validation_noun),
+            log$n_samples, if (log$n_samples == 1L) "" else "s")
+    }
+    registerOmicImportPage(output, workflow_data, shiny::reactive(list(
+        state = omicImportPageState(FALSE, local_data$refused, imported(), process_off()),
+        button = "Process Imported Data",
+        done_text = if (!is.null(counted())) sprintf("Imported: %s.", counted()))))
+    output$card_head <- shiny::renderUI({
+        if (length(local_data$refused)) return(omicImportCardHead("Not done", local_data$refused))
+        if (pending()) return(omicImportCardHead("The files on this page are not imported yet"))
+        if (imported()) return(omicImportCardHead(paste(c("Import done", counted()), collapse = ": ")))
+        omicImportCardHead("No result yet", "Choose your file, check the columns, then press Process Imported Data.")
+    })
+    output$card_facts <- shiny::renderUI({
+        if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
+        omicImportFeatureTableFacts(workflow_data, config, local_data$read_facts)
+    })
 
     import_request <- function(paths) {
         list(assay1_name = input$assay1_name, assay1_data = local_data$assay1_data,
@@ -1137,7 +1228,10 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     askBeforeImport <- installReimportGuard(input, session, workflow_data, config) # G1-07
     shiny::observeEvent(input$process_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
+        stop_with <- function(text) {
+            local_data$refused <- text
+            shiny::showNotification(text, type = "error", duration = NULL)
+        }
         # Process never does nothing without saying why.
         if (is.null(local_data$assay1_data)) return(stop_with("Choose a file first."))
         if (!isTRUE(nzchar(id_col()))) return(stop_with(if (identical(input$vendor_format, "custom")) "Type or choose the ID column first." else
@@ -1167,10 +1261,17 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             return(stop_with(paste("The ticked boxes did not match the columns to be imported, so nothing was imported.",
                 "Check the boxes, then press Process Imported Data again.")))
         }
+        local_data$refused <- NULL
         askBeforeImport(function(restart) {
             outcome <- processOmicImportFeatureTable(workflow_data, import_request(experiment_paths), config, complete,
                 beforeCommit = restart)
+            if (identical(outcome$status, "error")) {
+                local_data$refused <- paste(omicImportShownMessage(conditionMessage(outcome$error)),
+                    "Nothing was changed.")
+            }
             if (identical(outcome$status, "success")) {
+                local_data$read_facts <- list(stamp = shiny::isolate(workflow_data$import_stamp),
+                    standards = omicImportStandardCounts(outcome$payload$assays, outcome$payload$column_mapping, config))
                 local_data$imported_choice <- local_data$choice
                 local_data$imported_files <- c(local_data$assay1_shown, local_data$assay2_shown)
             }

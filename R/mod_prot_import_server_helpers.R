@@ -311,6 +311,11 @@ registerProtImportObservers <- function(
   if (is.environment(tryCatch(session$userData, error = function(e) NULL))) {
     session$userData$prot_organism_window <- function() localData$waiting_for_organism_selection
   }
+  # A test that passes a stand-in session has no page to draw.
+  if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
+    registerProtImportPage(input, output, session, workflowData, localData, searchResultsPathReactive,
+      fastaPathReactive, activeFormatReactive)
+  }
   observeEventFn(input$capture_checkpoints, {
     updateCheckpointCaptureFn(
       captureCheckpoints = input$capture_checkpoints,
@@ -764,4 +769,66 @@ recordProtImportOrganismSource <- function(workflowData, organism) {
   recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
     publish = FALSE, source = source)
   invisible(NULL)
+}
+
+#' The Import page's action bar, number-box sentences, card head and state (shared page parts). One owner of the two
+#' buttons' grey state. ALL WORDING IS A PROPOSAL.
+#' @noRd
+registerProtImportPage <- function(input, output, session, workflowData, localData, searchResultsPathReactive,
+                                   fastaPathReactive, activeFormatReactive) {
+  path <- function(reactive) tryCatch(reactive(), shiny.silent.error = function(condition) NULL)
+  busy <- function() workflowDaBusyText(workflowSessionRunningStep(session))
+  taxon_problem <- function() protImportTaxonProblem(input$taxon_id, input$mixed_species_fasta)
+  psm <- function() !is.null(localData$psm_info) && identical(path(activeFormatReactive), "pd_tmt")
+  process_reason <- function() {
+    if (!is.null(busy())) return(busy())
+    missing <- c("a search results file", "a FASTA file")[!c(shiny::isTruthy(path(searchResultsPathReactive)),
+      shiny::isTruthy(path(fastaPathReactive)))]
+    if (length(missing)) return(sprintf("Choose %s first.", paste(missing, collapse = " and ")))
+    if (identical(input$format_override, "auto") && identical(path(activeFormatReactive), "unknown"))
+      return(PROT_IMPORT_UNKNOWN_FORMAT_TEXT)
+    if (psm()) return("This file lists peptide-spectrum matches: use 'Combine the matches and import' on this page.")
+    if (!is.null(taxon_problem())) paste("Correct the Taxonomy ID:", taxon_problem())
+  }
+  process_off <- registerOmicAction(session, "process_data", process_reason, "Process Imported Data", output)
+  registerOmicAction(session, "psm_confirm", function() {
+    if (!is.null(busy())) return(busy())
+    if (!is.null(protImportPsmCutoffProblem(input$psm_q_threshold))) "Correct the confidence cut-off."
+  }, "Combine the matches and import", output)
+  output$taxon_note <- shiny::renderUI({
+    problem <- taxon_problem()
+    if (!is.null(problem)) shiny::tags$p(class = "text-danger", problem)
+  })
+  output$psm_q_note <- shiny::renderUI({
+    problem <- protImportPsmCutoffProblem(input$psm_q_threshold)
+    if (!is.null(problem)) shiny::tags$p(class = "text-danger", problem)
+  })
+
+  refused <- function() localData$import_error
+  organismOpen <- function() isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
+  imported <- function() !is.null(workflowData$data_tbl) && !is.null(workflowData$data_format) && !organismOpen()
+  counted <- function() {
+    log <- workflowData$processing_log$setup_import
+    if (is.null(log$n_proteins)) return(NULL)
+    sprintf("%s protein groups in %s sample%s", format(log$n_proteins, big.mark = ","), log$n_runs,
+      if (identical(as.numeric(log$n_runs), 1)) "" else "s")
+  }
+  page <- shiny::reactive(list(
+    state = omicImportPageState(isTRUE(localData$processing), refused(), imported(), process_off()),
+    button = "Process Imported Data",
+    done_text = if (!is.null(counted())) sprintf("Imported: %s.", counted())))
+  registerOmicImportPage(output, workflowData, page)
+  output$card_head <- shiny::renderUI({
+    state <- page()$state
+    if (state == "running") return(omicImportCardHead("Running: import. Please wait..."))
+    if (state == "refused") return(omicImportCardHead("Not done", "The reason is below."))
+    if (organismOpen()) return(omicImportCardHead("Import not finished"))
+    if (state == "done") return(omicImportCardHead(paste(c("Import done", counted()), collapse = ": ")))
+    omicImportCardHead("No result yet", "Choose your two files, then press Process Imported Data.")
+  })
+  output$card_facts <- shiny::renderUI({
+    workflowData$tab_status
+    buildProtImportReadFactsUi(workflowData)
+  })
+  invisible(page)
 }

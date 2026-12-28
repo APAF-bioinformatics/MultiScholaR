@@ -371,6 +371,8 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
     )),
     shiny::numericInput(ns("psm_q_threshold"), "Confidence cut-off (largest q-value kept)",
       value = used$q_threshold %||% 0.01, min = 0.0001, max = 1, step = 0.001),
+    shiny::helpText("A number above 0 and at most 1. Usual value 0.01."),
+    shiny::uiOutput(ns("psm_q_note")),
     shiny::radioButtons(ns("psm_interference"), "Isolation interference",
       choices = c(
         "Do not leave out any matches" = "none",
@@ -387,6 +389,7 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
       "Proteins that are mostly seen at low abundance may have fewer matches or be missing."
     )),
     shiny::actionButton(ns("psm_confirm"), "Combine the matches and import", class = "btn-primary"),
+    omicActionWhyUi(ns("psm_confirm")),
     buildProtImportPsmCountsUi(psmRollup)
   )
 }
@@ -442,4 +445,54 @@ buildProtImportPsmCountsUi <- function(rollup) {
       }))
     )
   )
+}
+
+#' "Which file do I need?" for the proteomics routes. DRAFT wording.
+#' @noRd
+protImportFileHelpUi <- function() {
+  omicImportFileHelpUi(
+    paste("DIA-NN: choose the main report, report.parquet (DIA-NN 1.9 and later) or report.tsv, one row per precursor",
+      "and run. Do not choose report.pg_matrix.tsv or report.pr_matrix.tsv."),
+    paste("Proteome Discoverer TMT: export the Proteins table (one row per protein) with the columns 'Accession' and",
+      "'Abundance: ...'. The columns 'Abundances (Normalized)' and 'Abundances (Grouped)' are not used. One file per",
+      "plex: put the files in one .zip. The PSMs table also works; MultiScholaR then combines the matches into protein",
+      "values."),
+    paste("Label-free: MaxQuant proteinGroups.txt (from the combined/txt folder) or FragPipe combined_protein.tsv (from",
+      "the results folder). Not the peptide or evidence tables."))
+}
+
+#' The sample names of the imported table, as the import recorded them; NULL when it recorded none.
+#' @noRd
+protImportSampleNames <- function(workflowData) {
+  tryCatch({
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter")) as.character(getDIAImportMetadata(manager)$samples[[1L]])
+  }, error = function(error) NULL)
+}
+
+#' The words of a DIA-NN, TMT or label-free workflow type.
+#' @noRd
+protImportRouteWords <- function(type) {
+  if (length(type) != 1L) return(NULL)
+  switch(type, DIA = "DIA, iq MaxLFQ", DIA_LIMPA = "DIA with limpa", TMT = "TMT", LFQ = "Label-free (LFQ)", type)
+}
+
+#' What the card says was read from the imported file, beside the Data Summary.
+#' @noRd
+buildProtImportReadFactsUi <- function(workflowData) {
+  if (is.null(workflowData$data_tbl)) return(NULL)
+  mapping <- workflowData$column_mapping
+  columns <- unlist(mapping[grepl("_col$", names(mapping))], use.names = FALSE)
+  omicImportFactsUi(list(
+    "Workflow of this project" = protImportRouteWords(tryCatch(workflowData$state_manager$workflow_type,
+      error = function(error) NULL)),
+    "Columns read" = if (length(columns)) paste(unique(columns), collapse = ", "),
+    "Samples" = omicImportSamplesFact(protImportSampleNames(workflowData))
+  ))
+}
+
+#' Why the confidence cut-off of a peptide-spectrum match import cannot be used, or NULL.
+#' @noRd
+protImportPsmCutoffProblem <- function(value) {
+  if (!is.null(value)) omicNumberProblem(value, above = 0, at_most = 1)
 }

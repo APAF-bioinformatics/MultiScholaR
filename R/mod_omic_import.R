@@ -107,3 +107,76 @@ completeOmicImport <- function(workflow_data, config, design_status = "open_if_d
     if (isTRUE(notify)) showNotification(config$import$success_text, type = "message")
     invisible(status)
 }
+
+# ------------------------------------------------------------------------------------------------
+# The Import page's action bar, result card and state (shared page parts, utils_page_frame.R), used
+# by both source panels. ALL WORDING IS A PROPOSAL.
+# ------------------------------------------------------------------------------------------------
+
+#' "Which file do I need?": open when the page is first shown.
+#' @param ... The sentences, one paragraph each.
+#' @noRd
+omicImportFileHelpUi <- function(...) {
+    shiny::tags$details(open = NA, class = "omic-import-help",
+        shiny::tags$summary("Which file do I need?"), lapply(list(...), shiny::tags$p))
+}
+
+#' The result card: its head, the panel's own status boxes and what was read from the imported file.
+#' @param ns The import module's namespace function.
+#' @param ... The panel's outputs that belong to the result.
+#' @noRd
+omicImportCardUi <- function(ns, ...) {
+    testid(shiny::div(class = "omic-card", shiny::uiOutput(ns("card_head")), ..., shiny::uiOutput(ns("card_facts"))),
+        "omic-result-card")
+}
+
+#' The card's head.
+#' @noRd
+omicImportCardHead <- function(headline, text = NULL) {
+    shiny::tagList(shiny::tags$h3(headline), if (length(text)) shiny::tags$p(text))
+}
+
+#' What was read, as a table of name and value; NULL values are left out.
+#' @param rows A named list of texts.
+#' @noRd
+omicImportFactsUi <- function(rows) {
+    rows <- Filter(function(value) length(value) && any(nzchar(value)), rows)
+    if (!length(rows)) return(NULL)
+    shiny::tagList(shiny::tags$h4("Read from the file"), shiny::tags$table(class = "table table-condensed",
+        shiny::tags$tbody(lapply(names(rows), function(name) {
+            shiny::tags$tr(shiny::tags$th(scope = "row", name),
+                shiny::tags$td(style = "overflow-wrap: anywhere;", paste(rows[[name]], collapse = "; ")))
+        }))))
+}
+
+#' Every imported sample name, all of them (G1-28), with their number; NULL without names.
+#' @noRd
+omicImportSamplesFact <- function(samples) {
+    if (!length(samples)) return(NULL)
+    sprintf("%d: %s", length(samples), omicsImportPrintable(paste(samples, collapse = ", "), 20000L))
+}
+
+#' The page's state: `running`, `refused` (the last press, with its reason), `done`, `not_ready` or `ready`.
+#' @noRd
+omicImportPageState <- function(running, refused, imported, reason) {
+    if (isTRUE(running)) return("running")
+    if (length(refused)) return("refused")
+    if (isTRUE(imported)) return("done")
+    if (length(reason)) "not_ready" else "ready"
+}
+
+#' The bar's word and sentence, and what the shell's next line reads.
+#' @param page Reactive: `list(state, done_text, button)`.
+#' @noRd
+registerOmicImportPage <- function(output, workflow_data, page) {
+    output$bar_status <- shiny::renderUI({
+        value <- page()
+        omicBarStatusUi(value$state, switch(value$state, running = "Other buttons are paused until it has finished.",
+            refused = "The reason is below.", done = value$done_text, ready = "Nothing is imported yet.", NULL))
+    })
+    shiny::observe({
+        value <- page()
+        setOmicPageState(workflow_data, "setup_import", list(state = value$state, button = value$button))
+    })
+    invisible(page)
+}
