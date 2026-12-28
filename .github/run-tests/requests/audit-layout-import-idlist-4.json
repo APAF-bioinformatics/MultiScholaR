@@ -1,0 +1,30 @@
+{
+  "requested_by": "audit of the Import page layout; synthetic data",
+  "label": "audit-layout-import-idlist-4",
+  "package_commit": "896f86020625a8a2db12b3f5ca04a995adbbdc42",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-import-journeys.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 75
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
