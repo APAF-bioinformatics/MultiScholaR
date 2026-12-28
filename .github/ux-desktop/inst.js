@@ -1894,21 +1894,36 @@ S.hm = async () => {
 };
 // ks-<route>-<s|p><n>: the crash after a forced stop (twice in four on 28 December, RNA): the whole application is ended 4 s after Run
 // Analysis, started again 4 s later, and the project opened. s: the next try goes on from the saved session; p: all steps again.
+// Written down before the first run (28 December, 21:45 AEDT): expected are crashes in 20 to 50 % of the starts 4 s after the
+// stop. If the overlap with the stopped session is the cause: none in the starts 60 s after it. If those crash as well, it is
+// what the stop leaves behind, not the overlap. Stopped at rest: none if a running worker is needed for it.
+// If neither crashes, the pattern was chance.
+const LEFT = "$o=Get-CimInstance Win32_Process; $o | Where-Object { $_.Name -match '^(R|Rscript|Rterm|Rgui|MultiScholaR|python|pandoc|tar|cmd)(\\.exe)?$' } | ForEach-Object { $p=$_.ParentProcessId; '{0}<{1}{2} {3} {4} {5}' -f $_.ProcessId, $p, $(if ($o.ProcessId -contains $p) {''} else {'(gone)'}), $_.Name, $_.CreationDate.ToString('HH:mm:ss.f'), ([string]$_.CommandLine).Substring(0, [Math]::Min(160, ([string]$_.CommandLine).Length)) }";
+const leftProcs = () => (WIN ? L.sh('pwsh', ['-NoProfile', '-Command', LEFT], { quiet: true }).split(/\r?\n/).filter(Boolean) : L.shortProcs());
+const leftLater = (k, tk) => { if (WIN) require('child_process').execFile('pwsh', ['-NoProfile', '-Command', LEFT], { timeout: 60000 }, (e, out) => log('PROCESSES at the opening', String(k), `${Math.round((Date.now() - tk) / 1000)} s after the stop`, JSON.stringify(String(out).split(/\r?\n/).filter(Boolean)))); };
 S.ks = async () => {
   const [, how, n] = /^([sp])(\d+)$/.exec(VARIANT); const times = Number(n); const t0 = Date.now();
   project(`ks-${KEY}-1`); await upTo('da', { exportToo: how === 's' });
-  let tries = 0; let opened = 0; let read = 0; const crashed = [];
+  let tries = 0; let opened = 0; let read = 0; const crashed = []; const soon = { tries: 0, crashes: 0 }; const late = { tries: 0, crashes: 0 }; const rest = { tries: 0, crashes: 0 };
   for (let k = 1; k <= times && Date.now() - t0 < 70 * 60000; k++) {
     const dead = () => events('r-exited-unexpectedly');
-    await goTab('da'); await clickOnly(T(`${short}-da-run`)); await sleep(4000);
+    const atRest = how === 's' && k % 5 === 4; // the fourth of five: stopped while nothing runs
+    await goTab('da'); if (!atRest) await clickOnly(T(`${short}-da-run`)); await sleep(4000);
     const running = await page.eval("Object.keys((window.msrDesktop||{}).running||{})").catch((e) => e.message);
-    L.killAll(); await sleep(4000); L.saveAppLogs(`stopped-${k}`); fs.rmSync(L.logsDir(), { recursive: true, force: true });
-    let ok = false; await start(); letDump();
+    const at0 = files(PROJECTS); L.killAll(); const tk = Date.now(); const waited = how === 's' && k % 5 === 0; // every fifth quick try: 60 s until the new start
+    await sleep(500); const left1 = leftProcs(); const at1 = files(PROJECTS);
+    if (waited) await sleep(56000);
+    const left2 = waited ? leftProcs() : null; await sleep(Math.max(0, (waited ? 60000 : 4000) - (Date.now() - tk))); L.saveAppLogs(`stopped-${k}`); fs.rmSync(L.logsDir(), { recursive: true, force: true });
+    const at2 = files(PROJECTS); let ok = false; const pause = Math.round((Date.now() - tk) / 100) / 10; await start(); letDump(); leftLater(k, tk);
+    const moved = (a, b) => { const o = []; for (const [f, v] of b) if (a.get(f) !== v) o.push(`${rel(f)} ${a.get(f) || 'new'} -> ${v}`); for (const f of a.keys()) if (!b.has(f)) o.push(`${rel(f)} gone`); return { n: o.length, first: o.slice(0, 12) }; };
+    const at3 = files(PROJECTS); // the application is ready, the project is not open yet
+    log('AFTER THE STOP', JSON.stringify({ try: k, waited, secondsToTheNewStart: pause, processesLeft: left1, processesLeftBeforeTheStart: left2, filesDuringTheStop: moved(at0, at1), filesUntilTheNewStart: moved(at1, at2), filesUntilTheProjectIsOpened: moved(at2, at3), emptyFiles: [...at3].filter(([, v]) => /^0:/.test(v)).map(([f]) => rel(f)).slice(0, 12) }));
     const go = setup().then(() => { ok = true; }).catch((e) => log('setup', String(k), e.message));
     await Promise.race([go, waitUntil(() => dead().length > 0, 130000)]);
     if (ok) { opened += 1; await sleep(6000); }
     tries += 1;
-    log('TRY', String(k), dead().length ? `CRASH ${JSON.stringify(dead()[0])}` : 'alive', JSON.stringify({ running, served: served() }));
+    log('TRY', String(k), dead().length ? `CRASH ${JSON.stringify(dead()[0])}` : 'alive', JSON.stringify({ running, atRest, waited, served: served() }), 'files changed since the start', JSON.stringify(moved(at3, files(PROJECTS))));
+    { const g = atRest ? rest : waited ? late : soon; g.tries += 1; if (dead().length) g.crashes += 1; }
     if (dead().length) {
       crashed.push({ try: k, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart, serverCalled: served() }); shot(`ks-crash-${k}`); await sleep(8000); read = crashRecords(`ks-${k}`);
       L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`); if (read) break;
@@ -1918,7 +1933,7 @@ S.ks = async () => {
     if (how === 's') await loadSession(`t${k}`);
     else { await closeApp(`t${k}`); L.killAll(); await sleep(1000); project(`ks-${KEY}-${k + 1}`); await upTo('da'); }
   }
-  check('ks: crashes at the first start after a forced stop of the analysis', crashed.length === 0, { crashes: crashed.length, tries, opened, dumpRead: read > 0, crashed });
+  check('ks: crashes at the first start after a forced stop of the analysis', crashed.length === 0, { crashes: crashed.length, tries, startedAfter5s: soon, startedAfter60s: late, stoppedAtRest: rest, opened, dumpRead: read > 0, crashed });
 };
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
