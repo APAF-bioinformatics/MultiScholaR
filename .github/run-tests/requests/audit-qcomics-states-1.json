@@ -1,0 +1,34 @@
+{
+ "requested_by": "audit of ux-layout-qcomics-1228: running, refused, failed, reverted states in a browser; synthetic data",
+ "label": "audit-qcomics-states-1",
+ "package_commit": "7f3e4ca5f3fbcce9a51016c224ec3d6b2d8f8b61",
+ "base_commit": "e4bdfdd682e67c675fd4f6b12b1d787b415b3f27",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-qc-module.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qcomics-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
