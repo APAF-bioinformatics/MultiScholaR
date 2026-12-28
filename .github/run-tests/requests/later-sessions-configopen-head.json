@@ -1,0 +1,34 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-configopen-head, synthetic data",
+ "label": "later-sessions-configopen-head",
+ "package_commit": "1ee5f921d2165b6e729351b024a0675a1714db22",
+ "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-config-open.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-omics-session.R",
+  "test-ux-fix2-rna-session.R",
+  "test-ux-fix-trx-session.R",
+  "test-e2e-ux-fix-designio.R",
+  "test-ux-fix2-omics-session-e2e.R",
+  "test-ux-fix-trx-session-e2e.R",
+  "test-e2e-ux-fix2-session-entries-lipid.R",
+  "test-e2e-ux-fix2-session-entries-metab.R",
+  "test-e2e-ux-fix2-session-entries-rna.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
