@@ -941,6 +941,8 @@ app_server <- function(input, output, session) {
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
     exists <- !is.null(earlierProjectParts(folder))
     if (!exists && !is.null(experimentLabelProblem(trimws(input$experiment_label)))) return("")
+    # not under a refusal that stands
+    if (!exists && !is.null(folder_problem())) return("")
     # Not for a folder that Continue refuses; the default one is made by Continue where it is not there yet.
     base <- setupCleanPath(input$project_dir)
     path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
@@ -948,7 +950,14 @@ app_server <- function(input, output, session) {
           !identical(path_key(base), path_key(setupDefaultProjectDir(windows = setupOnWindows())))) {
       return("")
     }
-    paste(if (exists) "A project is already at:" else "The project will be created at:", folder)
+    # DRAFT
+    paste(if (exists) {
+      "A project is already at:"
+    } else if (dir.exists(folder)) {
+      "A folder with this name already exists:"
+    } else {
+      "The project will be created at:"
+    }, folder)
   })
   # Not under "A project is already at:".
   observe({
@@ -1159,10 +1168,12 @@ app_server <- function(input, output, session) {
       # The user is asked what to do next, so nothing is in progress.
       removeSetupInProgressNotice()
       window_open <- FALSE
+      is_project <- !is.null(earlierProjectParts(values$project_base_dir))
       # Show modal asking user what to do
       showModal(modalDialog(
-        title = "Project Already Exists",
-        paste0("A project named '", values$experiment_label, "' already exists at this location."),
+        title = if (is_project) "Project Already Exists" else "Folder Already Exists",
+        paste0("A ", if (is_project) "project" else "folder", " named '", values$experiment_label,
+          "' already exists at this location."),
         " ", overwriteChoiceText(values$selected_omics),
         footer = tagList(
           actionButton("cancel_reuse", "Cancel", class = "msr-cancel"),
