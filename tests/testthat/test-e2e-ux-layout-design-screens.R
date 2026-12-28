@@ -131,4 +131,5 @@ test_that("the stand-alone design window, opened and at Close without saving", {
     driver$click("close_window")
     Sys.sleep(2)
     designScreensShoot(driver, "window-3-close-question")
+    expect_next_line_made(driver)
 })
