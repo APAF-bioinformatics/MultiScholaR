@@ -1,0 +1,24 @@
+{
+ "requested_by": "audit designio: is the red lipid load question already red on the merged branch without the RUV test branch",
+ "label": "audit-designio-1225-rvd1",
+ "package_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-designio.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

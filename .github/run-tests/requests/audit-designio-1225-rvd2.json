@@ -1,0 +1,24 @@
+{
+ "requested_by": "audit designio: is the red lipid load question already red on the merged branch before the session-entries merge",
+ "label": "audit-designio-1225-rvd2",
+ "package_commit": "1f76fe68ffeb96b8897d1a2d2525871c5a44a6e3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-designio.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
