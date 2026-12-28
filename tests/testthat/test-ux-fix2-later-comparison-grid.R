@@ -18,7 +18,7 @@
 }
 
 .uxgrid_run <- function(case, formula, contrast) {
-  quant <- data.frame(uniprot_acc = rownames(case$values), case$values)
+  quant <- data.frame(uniprot_acc = rownames(case$values), case$values, row.names = NULL)
   object <- module_ci_prot_da_object(design = case$design, protein_quant_table = quant)
   tryCatch({
     suppressMessages(suppressWarnings(utils::capture.output(result <- differentialAbundanceAnalysis(object,
@@ -93,8 +93,8 @@ test_that("transcriptomics: groups whose names R writes alike are not mixed up",
     for (second in groups[-1L]) {
       contrast <- sprintf("x=group%s-groupKO", second)
       got <- tryCatch({
-        entries <- trxDaContrastEntries(data.frame(contrasts = contrast, full_format = contrast,
-          friendly_names = "x"), groups)$contrasts
+        arguments <- list(data.frame(contrasts = contrast, full_format = contrast, friendly_names = "x"), groups)
+        entries <- do.call(trxDaContrastEntries, arguments[seq_along(formals(trxDaContrastEntries))])$contrasts
         fit <- trxDaContrasts(shifted, pdata, entries)[[1L]]
         paste("ran, median logFC of the raised genes", format(stats::median(fit$top_table[paste0("g", 1:50), "logFC"],
           na.rm = TRUE)))
