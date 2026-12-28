@@ -300,10 +300,10 @@ test_that("T8 the report text is the same on the built record and on the record 
         read_back <- jsonlite::read_json(path, simplifyVector = FALSE)$analyses$differential_abundance$model
         built <- daResidualDfReportText(model, kit331Texts(), "proteins")
         expect_identical(daResidualDfReportText(read_back, kit331Texts(), "proteins"), built, info = level)
-        expect_true(grepl("^Residual degrees of freedom of the differential model: ", built), info = level)
+        expect_true(grepl("^Residual degrees of freedom: ", built), info = level)
     }
     low <- daResidualDfReportText(list(da_residual_df = cases$low), kit331Texts(), "proteins")
-    expect_match(low, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_match(low, "Residual degrees of freedom: 1 (12 samples minus 2 group means, 4 unwanted-variation factors and 5 batch terms). Higher is better; with very few, only large changes can be found.", fixed = TRUE)
     expect_match(low, "Only 1 residual degree of freedom is left. The variance of each protein is then poorly known: with 1 the true variance can lie anywhere from 0.20 to 1,018 times the estimate (95 % range)", fixed = TRUE)
     expect_match(daResidualDfReportText(list(da_residual_df = cases$none), kit331Texts(), "proteins"),
         "The model fits 2 values to 2 samples, so nothing is left to estimate the spread of the data. The fold changes are reported and no test is run for this model.", fixed = TRUE)
@@ -353,7 +353,7 @@ test_that("T8 the paragraph is read from the analysis record beside the report, 
     write_record(model)
     expect_identical(daResidualDfReportParagraph(dir, "proteins"), "")
     write_record(c(model, list(da_residual_df = daModelResidualDf(kit331Layout(), kit331Formula, "group", "batch"))))
-    expect_match(daResidualDfReportParagraph(dir, "proteins"), "^\n\nResidual degrees of freedom of the differential model: 1\\.")
+    expect_match(daResidualDfReportParagraph(dir, "proteins"), "^\n\nResidual degrees of freedom: 1 ")
     expect_identical(daResidualDfReportParagraph(NULL, "proteins"), "")
 })
 
@@ -434,15 +434,15 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     ok <- daModelResidualDf(layout, "~ 0 + group", "group", "batch")
     html <- function(entry, batch = FALSE) as.character(daResidualDfTags(list(all = entry), omicGuiRuvTexts("proteins"), "proteins", batch = batch))
     expect_false(grepl("ruv-design-warning", html(ok), fixed = TRUE))
-    expect_match(html(ok), "Residual degrees of freedom of the differential model: 10.", fixed = TRUE)
+    expect_match(html(ok), "Residual degrees of freedom: 10 (", fixed = TRUE)
     expect_match(html(low), "ruv-design-warning", fixed = TRUE)
     expect_match(html(low), "Only 1 residual degree of freedom is left.", fixed = TRUE)
     # the design tab: the plan for the formula as typed, before any factor (k = 0 reads correctly)
     plan <- as.character(daPlannedResidualDfTags(layout, "~ 0 + group + batch", "lipids", batch_column = "batch", lead = omicGuiRuvTexts("lipids")[["da_df_planned_lead"]]))
-    expect_match(plan, "Before any unwanted-variation factors are added: Residual degrees of freedom of the differential model: 5. 12 samples, minus 7 fitted values: 2 for the groups, 0 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_match(plan, "Before any unwanted-variation factors are added: Residual degrees of freedom: 5 (12 samples minus 2 group means and 5 batch terms).", fixed = TRUE)
     # the design tab passes no batch column: a six-level batch in the formula still counts under batch, not under other terms
     tab_plan <- as.character(daPlannedResidualDfTags(layout, "~ 0 + group + batch", "lipids"))
-    expect_match(tab_plan, "2 for the groups, 0 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_match(tab_plan, "2 group means and 5 batch terms", fixed = TRUE)
     expect_false(grepl("ruv-design-warning", plan, fixed = TRUE))
     expect_null(daPlannedResidualDfTags(layout, "", "lipids"))
     # no residual degree of freedom at k = 0: the words do not ask for fewer factors that are not there
@@ -452,7 +452,7 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     result <- list(design = "batch_in_model", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 4L)))
     head_design <- list(design = layout, group_id = "group") # the field the app's `omicNormRuvHeadDesign` returns
     tab <- as.character(omicNormRuvPlannedDfTags(result, head_design, omicGuiRuvTexts("features")))
-    expect_match(tab, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_match(tab, "Residual degrees of freedom: 1 (12 samples minus 2 group means, 4 unwanted-variation factors and 5 batch terms). Higher is better; with very few, only large changes can be found.", fixed = TRUE)
     expect_match(tab, "Only 1 residual degree of freedom is left.", fixed = TRUE)
     expect_null(omicNormRuvPlannedDfTags(result, NULL, omicGuiRuvTexts("features")))
     expect_null(omicNormRuvPlannedDfTags(modifyList(result, list(legacy = TRUE)), head_design, omicGuiRuvTexts("features")))

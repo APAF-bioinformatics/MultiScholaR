@@ -988,7 +988,7 @@ FormatDEDetails <- function(numbers) {
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
 Differential abundance of metabolites was tested separately within each assay, {matrix_text},
-for the comparisons defined in the contrast table{contrast_text}. The 'limma' R package (Ritchie et al., 2015) was
+for the comparisons defined in the contrast table{contrast_text}. The p-values were adjusted within each assay, not across assays. The 'limma' R package (Ritchie et al., 2015) was
 used. A linear model was fitted using the formula {formula_text} with the 'lmFit' function, and {pvalue_text}.{block_text}{failure_text}
 {trend_robust_text} {fdr_text}
 {treat_desc} {significance_text}{outputs_text}{residual_df_text}",

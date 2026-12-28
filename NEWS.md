@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Differential analysis and reports: one shorter sentence on the residual degrees of freedom for all omics (only the terms that are not 0, one line when all assays agree); lipid and metabolite pages and reports say that p-values are adjusted within each assay.
 * DRAFT WORDING FOR THE OWNER. PCA figures of a table with fewer than 200 features use all of them (before: the most variable 10 %); the caption says how many were used. Figures and stored PCA results of such tables differ from earlier versions.
 * DRAFT WORDING FOR THE OWNER. Where the RUV step applied no factor, the combined figure says "No RUV applied" instead of "RUV-Corrected", and the RNA display table is written as normalised_log_values.tsv ("TMM logCPM, no RUV applied"); Copy still finds the earlier name.
 * Copy to Publication Directory no longer takes an enrichment table that a later run, not held by the loaded session, wrote under the same name; the table is named as not copied and the report lists no term.

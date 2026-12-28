@@ -2072,10 +2072,10 @@ omicGuiRuvTexts <- function(features) {
         factors_design_omic_lipidomics = "lipidomics",
         factors_design_omic_metabolomics = "metabolomics",
         # KIT-331 (VAL-810): the residual degrees of freedom of the differential model. DRAFTS for the owner (VAL-41); one
-        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). Itemised line: the df, the
-        # samples, the fitted values, then the groups, the factors, the batch, other terms (their names).
-        da_df_itemised = paste("Residual degrees of freedom of the differential model: %s. %s samples, minus %s fitted",
-            "values: %s for the groups, %s for the unwanted-variation factors, %s for batch, %s for other terms."),
+        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). T-2 (approved 2026-12-29): one
+        # sentence for all omics: the df, the samples, the terms that are not 0; the second sentence where a test is run.
+        da_df_itemised = "Residual degrees of freedom: %s (%s samples minus %s).",
+        da_df_advice = "Higher is better; with very few, only large changes can be found.",
         # 1 to 3 left: the df, degree(s), is/are, the feature, the df, the 95 % range (low, high), the features.
         da_df_low = paste("Only %s residual %s of freedom %s left. The variance of each %s is then poorly known: with %s",
             "the true variance can lie anywhere from %s to %s times the estimate (95 %% range), so the test has little",
