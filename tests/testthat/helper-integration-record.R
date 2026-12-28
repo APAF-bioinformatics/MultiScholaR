@@ -131,7 +131,7 @@ intRecJourney <- function(project, renderFn = intRecRender, .local_envir = paren
     })
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths, trainer = trainer,
         probe = function() list(available = TRUE, reason = NA_character_),
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         do.call(session$setInputs, c(list(run = 1), model_inputs))
     })
     shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = paths), {
@@ -139,7 +139,7 @@ intRecJourney <- function(project, renderFn = intRecRender, .local_envir = paren
         session$setInputs(save = 1)
     })
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = paths, renderFn = renderFn,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(save = 1)
     })
     list(bus = bus, manager = manager, paths = paths, runs_moved = sum(rows))

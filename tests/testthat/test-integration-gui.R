@@ -532,7 +532,7 @@ intGuiTrainer <- function(seen = NULL) {
 }
 
 intGuiAvailable <- function() list(available = TRUE, reason = NA_character_)
-intGuiNoProgress <- function(message, value, expr) force(expr)
+intGuiNoProgress <- function(message, value, expr, ...) force(expr)
 
 # An import with its sample table confirmed through the Sample Matching tab.
 intGuiConfirmed <- function(paths, .local_envir = parent.frame()) {

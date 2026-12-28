@@ -54,6 +54,7 @@ test_that("Integration pages: each state", {
             driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
             Sys.sleep(1)
             driver$get_screenshot(file.path(out, paste0(name, "-", theme, ".png")), selector = "viewport")
+            note(paste(name, theme, "contrast"), js(r"---((function() { function rgb(c) { var m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? m.concat(1) : m; } function lum(c) { return [0,1,2].map(function(i) { var v = c[i]/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }).reduce(function(a,v,i) { return a + v*[0.2126,0.7152,0.0722][i]; }, 0); } function over(a,b) { return [0,1,2].map(function(i) { return a[i]*a[3] + b[i]*(1-a[3]); }).concat(1); } function bg(e) { var s = []; while (e) { var c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) s.push(c); if (c[3] === 1) break; e = e.parentElement; } var r = [255,255,255,1]; s.reverse().forEach(function(c) { r = over(c, r); }); return r; } var page = document.querySelector('.integration-page'); if (!page) return 'no page'; var n = 0, bad = {}; page.querySelectorAll('*').forEach(function(e) { if (!e.offsetParent || e.closest('svg')) return; var t = Array.from(e.childNodes).filter(function(x) { return x.nodeType === 3 && x.textContent.trim(); }).map(function(x) { return x.textContent.trim(); }).join(' '); if (!t) return; var b = bg(e), f = over(rgb(getComputedStyle(e).color), b), l = [lum(f), lum(b)].sort(function(x,y) { return y-x; }), k = (l[0]+0.05)/(l[1]+0.05); n++; if (k < 4.5) bad[k.toFixed(2) + (e.closest('[disabled]') ? ' off' : '') + ' ' + e.tagName + '.' + e.className + ' "' + t.slice(0,50) + '"'] = 1; }); var fill = Array.from(page.querySelectorAll('.btn, button')).filter(function(e) { return e.offsetParent && !e.disabled && rgb(getComputedStyle(e).backgroundColor).slice(0,3).join() !== rgb(getComputedStyle(page).color).slice(0,3).join(); }).map(function(e) { return e.innerText.trim().slice(0,40) + '=' + getComputedStyle(e).backgroundColor; }); return n + ' texts; under 4.5: ' + (Object.keys(bad).slice(0,15).join(' | ') || 'none') + '; buttons: ' + fill.join(' | '); })())---"))
         }
         driver$get_screenshot(file.path(out, paste0(name, "-whole-dark.png")), selector = "scrollable_area")
         driver$run_js("document.body.classList.remove('dark-mode')")
@@ -74,8 +75,8 @@ test_that("Integration pages: each state", {
     }
     # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
     widths <- function(name) {
-        for (size in list(c(1280L, 720L), c(640L, 360L))) {
-            driver$set_window_size(size[[1L]], size[[2L]])
+        for (size in list(c(1280L, 720L), c(1024L, 768L), c(640L, 360L))) {
+            driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
             Sys.sleep(3)
             note(paste(name, "width", size[[1L]]), js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
                 "if (!pane) return 'no page'; var wide = window.innerWidth; var out = Array.from(pane.querySelectorAll('.btn, .form-control, table, img')).filter(",
@@ -84,7 +85,7 @@ test_that("Integration pages: each state", {
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
             driver$get_screenshot(file.path(out, paste0(name, "-", size[[1L]], ".png")), selector = "viewport")
         }
-        driver$set_window_size(1366L, 768L)
+        driver$set_window_size(1366L, 768L, wait = FALSE)
         Sys.sleep(2)
     }
     # The keyboard: Tab from the open tab's name reaches the bar's main button; Enter on it is the press.
