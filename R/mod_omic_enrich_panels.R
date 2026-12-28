@@ -1159,6 +1159,12 @@ omicEnrichComparisonCounts <- function(shown, name, not_tested, no_list) {
     nothing_tested = total == 0 && length(notes) == 2L)
 }
 
+#' The contrasts table of the differential analysis the tab holds; Design's only where that holds none.
+#' @noRd
+omicEnrichRunContrasts <- function(tab, workflowData) {
+  tab$da_results_data$contrasts %||% resolveProtEnrichContrastsTable(workflowData)
+}
+
 #' "Both comparisons will be analysed: A, B." and its forms for one and for more.
 #' @noRd
 omicEnrichComparisonsText <- function(names, verb = "will be analysed") {
@@ -1166,6 +1172,13 @@ omicEnrichComparisonsText <- function(names, verb = "will be analysed") {
   lead <- if (length(names) == 1L) "1 comparison" else if (length(names) == 2L) "Both comparisons" else
     sprintf("All %d comparisons", length(names))
   sprintf("%s %s: %s.", lead, verb, paste(omicEnrichShownName(names), collapse = ", "))
+}
+
+#' TRUE when the tab shows results of a run that was not saved.
+#' @noRd
+omicEnrichPageUnsaved <- function(tab) {
+  !isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results) ||
+    length(tab$all_enrichment_results) > 0L)
 }
 
 #' The page's state, from what the tab holds.
@@ -1177,6 +1190,7 @@ omicEnrichPageState <- function(input, tab, workflowData, background, reason, st
   if (is.function(background$changed)) background$changed()
   if (isTRUE(background$active)) return(page("running"))
   if (!is.null(unfinished)) return(page("refused"))
+  if (omicEnrichPageUnsaved(tab)) return(page("refused", "unsaved"))
   earlier_table <- !is.null(tab$da_results_data) && omicEnrichPageEarlierTable(tab, workflowData)
   if (earlier_table) return(page("not_ready", if (isTRUE(tab$analysis_complete)) "outdated" else "not_ready", "table"))
   if (stale) return(page("ready", "outdated", "stale"))
@@ -1200,11 +1214,28 @@ omicEnrichBarStatus <- function(look, names, done_at) {
     running = omicBarStatusUi("running",
       "Running the enrichment analysis. To stop it, press Cancel in the message at the corner of the page."),
     refused = omicBarStatusUi("refused", "Nothing was saved. The reason is below."),
+    unsaved = omicBarStatusUi("attention", "The results below were not saved. Press 'Run Enrichment Analysis' again.",
+      "Not saved"),
     done = omicBarStatusUi("done", paste(c(paste0("Done", if (length(done_at)) paste0(" ", done_at), "."),
       omicEnrichComparisonsText(names, "analysed")), collapse = " ")),
     nothing = omicBarStatusUi("attention", "Finished, but nothing was tested."),
     outdated = omicBarStatusUi("attention", "The results below are out of date and cannot be downloaded.",
       "Out of date"))
+}
+
+#' The card of a run that did not finish: a plain sentence, with the engine's words under Details.
+#' @noRd
+omicEnrichRefusedCard <- function(text, earlier_results) {
+  plain <- if (identical(text, omicEnrichUnreachableText())) {
+    text
+  } else if (grepl("organism_taxid", text, fixed = TRUE)) {
+    paste("Not finished: nothing was saved. The organism must be a positive whole NCBI taxonomy number, for example",
+      "9606. Correct it, then press 'Run Enrichment Analysis'.")
+  } else paste("Not finished: nothing was saved. Check the settings, then press 'Run Enrichment Analysis' again.",
+    "Details says what went wrong.")
+  omicResultCard("refused", "Not done", body = shiny::tagList(shiny::tags$p(plain),
+    if (earlier_results) shiny::tags$p("The results below are from the earlier run.")),
+    details = if (!identical(plain, text)) shiny::tags$p(text))
 }
 
 #' What was done, for the comparison on screen, and the settings of that run.
@@ -1264,8 +1295,12 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   # off before there is a result, and for results that are out of date (a run that did not finish keeps its note)
   no_download <- function() {
     if (stale()) return("The results are out of date: run the enrichment again.")
-    if (!isTRUE(tab$analysis_complete) && is.null(unfinished()) && is.null(tab$gprofiler_results) &&
-        is.null(tab$clusterprofiler_results)) "There is no result yet: run the enrichment first."
+    if (is.function(background$changed)) background$changed()
+    if (omicEnrichPageUnsaved(tab)) return(omicEnrichUnsavedRunText())
+    if (!isTRUE(tab$analysis_complete) && is.null(unfinished())) {
+      if (isTRUE(background$active)) "There is no result yet: the enrichment is still running." else
+        "There is no result yet: run the enrichment first."
+    }
   }
   registerOmicAction(session, "download_enrichment_results", no_download, omicEnrichDownloadLabel(), output)
   registerOmicAction(session, "download_all_comparisons", no_download, omicEnrichDownloadAllLabel(), output)
@@ -1281,7 +1316,7 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   })
   counts <- shiny::reactive({
     if (!isTRUE(tab$analysis_complete)) return(list())
-    table <- resolveProtEnrichContrastsTable(workflowData)
+    table <- omicEnrichRunContrasts(tab, workflowData)
     names <- comparisons()
     stats::setNames(lapply(names, function(name) omicEnrichComparisonCounts(
       resolveProtEnrichSelectedContrastResults(name, tab$all_enrichment_results, table), name,
@@ -1363,8 +1398,9 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
         } else shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
       ready = omicResultCard("none", body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
       running = omicResultCard("running", "Running the enrichment analysis"),
-      refused = omicResultCard("refused", "Not done", body = shiny::tagList(shiny::tags$p(unfinished()),
-        if (isTRUE(tab$analysis_complete)) shiny::tags$p("The results below are from the earlier run."))),
+      refused = omicEnrichRefusedCard(unfinished(), isTRUE(tab$analysis_complete)),
+      unsaved = omicResultCard("attention", "Not saved: these results are only on this page",
+        body = shiny::tags$p(omicEnrichUnsavedRunText())),
       outdated = omicResultCard("attention", "Out of date: these results belong to an earlier differential analysis",
         body = shiny::tagList(
           if (length(session$userData$omicEnrichDoneAt)) shiny::tags$p(sprintf(

@@ -556,9 +556,16 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   # provenance); NULL before either. The status text and the download describe that run, not the current inputs.
   ran <- shiny::reactiveVal(NULL)
   # G1-07, G3-01: nothing of an earlier analysis is held.
-  onOmicAnalysisRestart(workflowData, function() restartOmicEnrichState(tab, ran), "enrichment_analysis")
-  shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded),
-    showOmicEnrichLoadedSession(session, tab, workflowData, config, ran), ignoreInit = TRUE)
+  onOmicAnalysisRestart(workflowData, function() {
+    forget_run(results = TRUE)
+    restartOmicEnrichState(tab, ran)
+  }, "enrichment_analysis")
+  shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded), {
+    forget_run(results = TRUE)
+    showOmicEnrichLoadedSession(session, tab, workflowData, config, ran)
+  }, ignoreInit = TRUE)
+  # another differential analysis: what was said of the last run is not of this one (its results become out of date)
+  shiny::observeEvent(workflowData$da_analysis_results_list, forget_run(), ignoreInit = TRUE, ignoreNULL = FALSE)
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,
     supportedOrganismsFn = supported, resolveAnalysisMethodFn = config[["organism"]]$method)
@@ -586,6 +593,15 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
   # G3-41: what the status says of a run that did not finish, until the next Run.
   unfinished <- shiny::reactiveVal(NULL)
+  # The words of a run that failed or was cancelled, and with `results` the time of the results, which are gone too.
+  forget_run <- function(results = FALSE) {
+    unfinished(NULL)
+    if (results) session$userData$omicEnrichDoneAt <- NULL
+    if (isTRUE(background$cancelled)) {
+      background$cancelled <- FALSE
+      omicEnrichBackgroundChanged(background)
+    }
+  }
   held_way <- function() {
     # read as dependencies, so the sentence follows the Normalization tab
     workflowData$state_update_trigger
@@ -664,7 +680,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     content = function(file) {
       refuse_download()
       writeOmicEnrichAllComparisons(file, as.character(tab$da_results_data$contrasts$friendly_names),
-        tab$all_enrichment_results, resolveProtEnrichContrastsTable(workflowData), write_archive)
+        tab$all_enrichment_results, omicEnrichRunContrasts(tab, workflowData), write_archive)
     })
 
   tab
@@ -766,7 +782,7 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     shiny::req(tab$all_enrichment_results)
     cat(sprintf("*** CONTRAST CHANGED: User selected '%s' ***\n", input$selected_contrast))
     shown <- resolveProtEnrichSelectedContrastResults(input$selected_contrast, tab$all_enrichment_results,
-      resolveProtEnrichContrastsTable(workflowData))
+      omicEnrichRunContrasts(tab, workflowData))
     showOmicEnrichContrast(tab, shown)
   })
 }
