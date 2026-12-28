@@ -1,0 +1,25 @@
+{
+  "requested_by": "independent audit: session and checkpoint refusals with the load question answered, full disk",
+  "label": "audit-later-da-probe-two",
+  "package_commit": "b57212b8d9a1c1c82e1541a4695e24b66805a1ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-later-da-probe-two.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "A": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
