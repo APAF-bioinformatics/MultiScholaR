@@ -192,20 +192,21 @@ screensQcRunning <- function(driver, button, state, name) {
     Sys.sleep(8)
 }
 
-# With the worker: the browser confirms the step's result at once, so the button comes back and nothing is waited out.
-screensQcConfirmed <- function(driver, button, state, name) {
+# The first run of a step with another place opened at once (`away` leaves it): the browser still confirms it.
+screensQcLeft <- function(driver, button, state, away, name) {
     ack <- "window.MultiScholaRPerf107AckState"
     seen <- driver$get_js(sprintf("(%s || {received: 0}).received", ack))
     id <- e2e_input_id("proteomics", "qc", button)
     driver$wait_for_js(sprintf("!document.getElementById('%s').disabled", id), timeout = 120000L)
     driver$run_js(sprintf("document.getElementById('%s').click()", id))
+    away()
+    screensShoot(driver, paste0(name, "-away"))
     e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L)
     driver$wait_for_js(sprintf("%s.received > %d && %s.sent === true && !document.getElementById('%s').disabled",
         ack, as.integer(seen), ack, id), timeout = 10000L)
     log <- utils::capture.output(print(driver$get_logs()))
     expect_false(any(grepl("did not confirm", log, fixed = TRUE)), info = name)
-    screensShoot(driver, name)
-    screensNote(name, c("confirmed; bar:", screensBar(driver)))
+    screensNote(name, "confirmed although left at once")
 }
 
 screensQcCase <- function(case_id, code, open = screensDriver) {
@@ -246,6 +247,9 @@ test_that("DIA: the states of the Quality control page", {
         screensShoot(driver, "dia-lists-before-first-step")
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-02-ready")
+        # before the first run the figure takes no room on the card
+        expect_identical(as.numeric(driver$get_js(sprintf("document.getElementById('%s').offsetHeight",
+            e2e_input_id("proteomics", "qc", "peptide_qc-qvalue_filter-figure")))), 0)
         for (step in protQcDiaTabs) {
             screensQcTab(driver, step[[1L]], step[[2L]])
             if (step[[2L]] == "Intensity Filter") screensCounts(driver, "peptide_qc-intensity_filter", "dia-counts-peptide")
@@ -326,14 +330,21 @@ test_that("DIA with the background worker: running and refused", {
     screensQcCase("ux-layout-qc-worker", function(driver) {
         screensQcStart(driver, "ux-layout-qc-worker", read_e2e_manifest()[["prot_dia"]])
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
-        screensQcRunning(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered", "worker-01-running")
+        screensQcLeft(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered",
+            function() screensQcTab(driver, "peptide_qc", "Protein Evidence"), "worker-01-qvalue")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
         screensQcRefused(driver, "worker-02-rollup-refused")
         screensQcTab(driver, "peptide_qc", "Precursor Rollup")
-        screensQcConfirmed(driver, "peptide_qc-rollup-apply_rollup", "precursor_rollup", "worker-03-rollup-done")
+        screensQcLeft(driver, "peptide_qc-rollup-apply_rollup", "precursor_rollup",
+            function() e2e_switch_workflow_tab(driver, "proteomics", "design_matrix", timeout = 120000L),
+            "worker-03-rollup")
+        e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
         screensQcTab(driver, "peptide_qc", "Imputation")
-        screensQcConfirmed(driver, "peptide_qc-imputation-apply_imputation", "imputed", "worker-04-imputation-done")
+        screensQcRunning(driver, "peptide_qc-imputation-apply_imputation", "imputed", "worker-04-running")
         screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
-        screensQcConfirmed(driver, "protein_qc-rollup-apply_iq_rollup", "protein_s4_created", "worker-05-protein-done")
+        screensQcLeft(driver, "protein_qc-rollup-apply_iq_rollup", "protein_s4_created",
+            function() screensQcTab(driver, "protein_qc", "Accession Cleanup"), "worker-05-protein")
+        screensQcTab(driver, "protein_qc", "IQ Protein Rollup")
+        screensQcPage(driver, "protein_qc-rollup-apply_iq_rollup", "worker-06-protein-done")
     }, open = screensWorkerDriver)
 })
