@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux layout trial page and shell, full suite and check; synthetic data",
+  "label": "ux-layout-trial",
+  "package_commit": "bf16cce235bd9ad0e41a6ccf1c3f0dbb6cd53bd9",
+  "base_commit": "3b938717216a9752aa662ef3a6d467e8a4a2cac1",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
