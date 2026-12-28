@@ -17,6 +17,11 @@ normHashProtDa <- function(driver) {
             ".map(function(n) { return n.innerText; }).join(' | ')")))
         message("NORMDA log: ", paste(grep("session|Error|xport", utils::capture.output(print(driver$get_logs())),
             value = TRUE), collapse = "\n"))
+        message("NORMDA seen: ", driver$get_js("window.__notes.join(' | ')"))
+        message("NORMDA saved line: ", driver$get_js(paste0("Array.from(document.querySelectorAll(",
+            "'[id$=session_saved]')).map(function(e) { return e.innerText; }).join(' | ')")))
+        message("NORMDA files: ", paste(list.files(getOption("multischolar.norm_hash_root"),
+            pattern = "session.*[.]rds$|filtered", recursive = TRUE), collapse = " | "))
         stop(e)
     })
 }
@@ -34,6 +39,12 @@ normHashJourney <- function(omic, lane_name, journey) {
         e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
         e2e_select_omics(driver, omic, timeout = 60000L)
         e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        # Every notice the page shows, also one that is taken away again.
+        driver$run_js(paste0("window.__notes = []; new MutationObserver(function() { ",
+            "document.querySelectorAll('.shiny-notification').forEach(function(n) { var t = n.innerText; ",
+            "if (window.__notes.indexOf(t) < 0) window.__notes.push(t); }); }).observe(document.body, ",
+            "{ childList: true, subtree: true });"))
+        options(multischolar.norm_hash_root = root)
         journey(driver, lane, case_id, root)
         normHashPrint(omic, root)
     })
