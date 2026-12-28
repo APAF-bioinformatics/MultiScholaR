@@ -1,0 +1,31 @@
+{
+ "requested_by": "later-norm audit: audlnorm1-head-0fd41c70",
+ "label": "audlnorm1-head-0fd41c70",
+ "package_commit": "0fd41c702a6eb370b9b943dafdf7d8534ad2c1d0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-aud-new-import.R",
+  "test-e2e-aud-qvalue-dia.R",
+  "test-e2e-aud-qvalue-limpa.R",
+  "test-e2e-aud-qvalue-running.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
