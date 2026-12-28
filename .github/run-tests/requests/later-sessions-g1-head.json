@@ -1,0 +1,37 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-g1-head, synthetic data",
+ "label": "later-sessions-g1-head",
+ "package_commit": "de5c38abbcc7e1a562e9425328e54a298a24d94a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-leftovers.R",
+  "test-prot-07b-da-handlers-compat.R",
+  "test-module-ci-prot-da.R",
+  "test-module-ci-prot-norm.R",
+  "test-ux-fix2-session-c.R",
+  "test-ux-fix2-session-audit.R",
+  "test-ux-fix-model.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-kit380-chooser-paths.R",
+  "test-prot-design-log2.R",
+  "test-omic-gui-config.R",
+  "test-workflow-omics-sessions.R",
+  "test-workflow-checkpoint-harness.R",
+  "test-workflow-kit-harness.R",
+  "test-e2e-ux-fix2-session-reopen.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
