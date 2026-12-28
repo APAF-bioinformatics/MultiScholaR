@@ -1,0 +1,24 @@
+{
+ "requested_by": "audit designio: a held-back FASTA upload; expected: old helper presses too early (UPL 1 red on the base), new one waits (all green on the head); made-up data",
+ "label": "audit-designio-1225-up",
+ "package_commit": "4c7b866c88a103a9933729f9b794f1d1c5c4ef8d",
+ "base_commit": "e3203cfd1691362a7909e5db11d65d5a6f8bec9d",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-audit-upload.R",
+  "test-e2e-browser-harness.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
