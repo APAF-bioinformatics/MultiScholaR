@@ -1,0 +1,24 @@
+{
+ "requested_by": "audit designio: deliberate fault (batch no longer pre-selected for TMT) with the import journey after the RUV test changes",
+ "label": "audit-designio-1225-rvh",
+ "package_commit": "b774b65e86d0c8eb76415c209a5c6852f98b06c2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
