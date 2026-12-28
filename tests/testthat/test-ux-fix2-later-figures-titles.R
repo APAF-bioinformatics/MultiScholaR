@@ -184,7 +184,7 @@ test_that("the proteomics volcano of a saved DIA result is titled from the resul
     testthat::local_mocked_bindings(isDIAResultManifest = function(x) TRUE,
         generateDIAReferenceVolcanoProduct = function(...) list(data = product))
     manifest <- list(contrasts = data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT",
-        full_format = "KO_vs_WT=groupKO-groupWT"), da_significance_method = "bh")
+        full_format = "KO_vs_WT=groupKO-groupWT"))
     plot <- suppressMessages(generateProtDAVolcanoStatic(manifest, "KO_vs_WT", show_labels = FALSE))
     expect_identical(plot$labels$title, "Volcano Plot: KO compared with WT")
 })
