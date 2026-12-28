@@ -143,7 +143,7 @@ library(testthat)
     cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
     if (grepl("Load it?", question, fixed = TRUE)) cat("\n", substr(grep("The session load asks first",
       as.character(unlist(second$get_logs()$message)), value = TRUE), 1L, 2000L), sep = "\n")
-    # its own newest session: no question about files, nothing moved. DIA with limpa asks: its three RUV tables are not
+    # its own newest session: no question about files, nothing moved. DIA with limpa asks: its two RUV tables are not
     # in the session file. Nothing is said to come from a later analysis.
     ruv_tables <- file.path(paths$results_dir, "protein_qc",
       # A declared rule gives the number of factors, so there is no search table (ruv_covariates_optimization.tsv).
