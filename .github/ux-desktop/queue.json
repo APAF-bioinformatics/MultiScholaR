@@ -6,17 +6,10 @@
     "w-lipid"
    ],
    [
-    "w-metab",
-    "w-trx"
-   ],
-   [
     "v-tmt",
     "j-tmt-small"
    ],
-   [
-    "n-trx-odd",
-    "n-lfq-odd"
-   ]
+   "end"
   ],
   "hang": [
    [
@@ -28,7 +21,8 @@
    ],
    [
     "x-lipid"
-   ]
+   ],
+   "end"
   ]
  },
  "windows": {
@@ -38,17 +32,10 @@
     "w-lipid"
    ],
    [
-    "w-metab",
-    "w-trx"
-   ],
-   [
     "v-tmt",
     "j-tmt-small"
    ],
-   [
-    "n-trx-odd",
-    "n-lfq-odd"
-   ]
+   "end"
   ],
   "hang": [
    [
@@ -60,7 +47,8 @@
    ],
    [
     "x-lipid"
-   ]
+   ],
+   "end"
   ]
  }
 }
