@@ -123,7 +123,7 @@ test_that("T6 the request selects the variant that declares ruv_batch_column for
     expect_true("ruv_batch_column" %in% chosen("groups_all_features_batch"))
     expect_false("ruv_batch_column" %in% chosen("groups_all_features"))
     expect_false("ruv_batch_column" %in% chosen("none"))
-    expect_false("ruv_batch_column" %in% diaNormalisationOperation()$parameters)
+    expect_false("ruv_batch_column" %in% diaNormalizationOperation()$parameters)
 })
 
 test_that("T6 the record fields: NA for an existing option, a 0.9.1 record reads with the new field NA", {

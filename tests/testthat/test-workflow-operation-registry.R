@@ -177,7 +177,7 @@ test_that("the enrichment declaration refuses worker dispatch (KIT-024); the nor
         expect_error(assertWorkflowOperationDispatchable(name), class = "workflow_execution_unsupported")
     }
     # KIT-111 D11, a deliberate contract change: the four move to the managed worker's omics role with their handlers.
-    handlers <- c(`normalization-ruv` = "computeWorkflowDiaNormalisationAction", `pearson-pairs` = "computeWorkflowDiaPearsonPairsAction",
+    handlers <- c(`normalization-ruv` = "computeWorkflowDiaNormalizationAction", `pearson-pairs` = "computeWorkflowDiaPearsonPairsAction",
         `pearson-selection` = "computeWorkflowDiaPearsonSelectionAction", protein_ruv_covariates = "computeWorkflowDiaRuvCovariatesAction",
         `DA-contrast-output` = "computeWorkflowDiaContrastAction")
     # KIT-112 D3: the differential analysis contrast takes a named input and, by the omics loop's rule, no `@args` section.

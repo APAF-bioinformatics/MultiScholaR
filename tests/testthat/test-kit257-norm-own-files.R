@@ -113,7 +113,7 @@ k257ProtTables <- c("ruv_normalised_results_cln_with_replicates.tsv", "normalise
 
 #' The tab's in-process normalisation click; `ruv_qc` is the tab's RUV figure generator (none by default).
 k257ProtClick <- function(fixture, norm, mode = "skip", ruv_qc = function(reference) invisible(NULL)) {
-    protNormCoreQuiet(runDIAReferenceNormalisation(k257ProtSettings(mode), fixture$workflow, norm, fixture$paths,
+    protNormCoreQuiet(runDIAReferenceNormalization(k257ProtSettings(mode), fixture$workflow, norm, fixture$paths,
         "proteomics", "core", function(reference) invisible(NULL), ruv_qc, function() "group", pre_qc = NULL))
 }
 
@@ -140,7 +140,7 @@ k257ProtCorrelation <- function(fixture, norm, threshold = 0.5, skipped = FALSE)
     final
 }
 
-#' "Run Normalisation & RUV": the tab's entry (`runProtNormNormalisationWorkflow`), in process (`runner` NULL) or
+#' "Run Normalisation & RUV": the tab's entry (`runProtNormNormalizationWorkflow`), in process (`runner` NULL) or
 #' managed, its notices and errors recorded.
 k257ProtTab <- function(fixture, norm, mode = "skip", runner = NULL, settings = k257ProtSettings(mode)) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -151,9 +151,9 @@ k257ProtTab <- function(fixture, norm, mode = "skip", runner = NULL, settings = 
         seen$notes <- c(seen$notes, sprintf("[%s] %s", type, paste(as.character(ui), collapse = " ")))
         invisible(NULL)
     }
-    protNormCoreQuiet(shiny::isolate(runProtNormNormalisationWorkflow(input = settings,
+    protNormCoreQuiet(shiny::isolate(runProtNormNormalizationWorkflow(input = settings,
         workflowData = fixture$workflow, normData = norm, experimentPaths = fixture$paths, omicType = "proteomics",
-        experimentLabel = "core", generatePostNormalisationQcFn = function(reference) invisible(NULL),
+        experimentLabel = "core", generatePostNormalizationQcFn = function(reference) invisible(NULL),
         generateRuvCorrectedQcFn = function(reference) invisible(NULL), getRuvGroupingVariableFn = function() "group",
         showNotificationFn = note, handleErrorFn = function(error) {
             seen$errors <- c(seen$errors, list(error))
@@ -416,7 +416,7 @@ test_that("KIT-257 E9: managed, a normalisation pressed while a correlation's ac
     k257ProtClick(fixture, norm, "skip")
     table <- file.path(qc, "normalised_results_cln_with_replicates.tsv")
     rec <- k257Recorder(table, busy = TRUE)
-    protNormCoreQuiet(dispatchProtNormNormalisation(rec$runner, k257ProtSettings("skip"), fixture$workflow, norm,
+    protNormCoreQuiet(dispatchProtNormNormalization(rec$runner, k257ProtSettings("skip"), fixture$workflow, norm,
         fixture$paths, "proteomics", "core", function(reference) invisible(NULL), function(reference) invisible(NULL),
         function() "group", function(completed) completed, function(error) stop(error)))
     expect_length(rec$queued, 1L)

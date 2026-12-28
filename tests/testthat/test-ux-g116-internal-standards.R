@@ -38,7 +38,7 @@ for (class in guxClasses) {
             withr::defer(try(closeDIAStateAdapter(fx$owner), silent = TRUE))
             binding <- kit172Binding(class)
             config <- omicGuiConfig(if (class == "lipid") "lipidomics" else "metabolomics")
-            used <- guxItsd(object)@args$ITSDNormalisation$itsd_features_per_assay[[1L]]
+            used <- guxItsd(object)@args$ITSDNormalization$itsd_features_per_assay[[1L]]
             expect_identical(sort(used), sprintf("IS_%d", 1:5), info = paste("run", annotation))
             nd <- omicNormReactiveState()
             shiny::isolate(nd$assay_names <- "LCMS_Pos")

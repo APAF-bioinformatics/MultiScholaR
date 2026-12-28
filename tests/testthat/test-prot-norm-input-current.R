@@ -32,7 +32,7 @@ k182Revert <- function(fixture, state) k182Scope(fixture, function() selectDIASt
 
 #' The tab's in-process normalisation click.
 k182Click <- function(fixture, norm, mode = "skip", ..., pre_qc = NULL) {
-    protNormCoreQuiet(k182Call(runDIAReferenceNormalisation, list(settings = k182Settings(mode, ...),
+    protNormCoreQuiet(k182Call(runDIAReferenceNormalization, list(settings = k182Settings(mode, ...),
         workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL),
         ruv_qc = function(reference) invisible(NULL), grouping = function() "group", pre_qc = pre_qc)))
@@ -47,7 +47,7 @@ k182ManagedClick <- function(fixture, norm, mode = "skip") {
         seen$actions <- c(seen$actions, actions)
         invisible(TRUE)
     })
-    protNormCoreQuiet(k182Call(dispatchProtNormNormalisation, list(runner = runner, settings = k182Settings(mode),
+    protNormCoreQuiet(k182Call(dispatchProtNormNormalization, list(runner = runner, settings = k182Settings(mode),
         workflowData = fixture$workflow, normData = norm, experimentPaths = fixture$paths, omicType = "proteomics",
         experimentLabel = "core", postQc = function(reference) invisible(NULL), ruvQc = function(reference) invisible(NULL),
         grouping = function() "group", finish = function(completed) completed, failed = function(error) stop(error))))
@@ -65,8 +65,8 @@ k182Correlation <- function(fixture, norm, threshold = 0.5, skipped = FALSE) {
         "core", if (skipped) function() NULL else function() "group", k182Aesthetics))
 }
 
-#' The tab's normalisation run (`runProtNormNormalisationWorkflow`), its notices and errors recorded.
-k182Tab <- function(fixture, norm, mode = "skip", generatePreNormalisationQcFn = NULL) {
+#' The tab's normalisation run (`runProtNormNormalizationWorkflow`), its notices and errors recorded.
+k182Tab <- function(fixture, norm, mode = "skip", generatePreNormalizationQcFn = NULL) {
     seen <- new.env(parent = emptyenv())
     seen$notes <- character()
     seen$errors <- list()
@@ -74,14 +74,14 @@ k182Tab <- function(fixture, norm, mode = "skip", generatePreNormalisationQcFn =
         seen$notes <- c(seen$notes, sprintf("[%s %s] %s", type, format(duration), paste(as.character(ui), collapse = " ")))
         invisible(NULL)
     }
-    protNormCoreQuiet(shiny::isolate(k182Call(runProtNormNormalisationWorkflow, list(input = k182Settings(mode),
+    protNormCoreQuiet(shiny::isolate(k182Call(runProtNormNormalizationWorkflow, list(input = k182Settings(mode),
         workflowData = fixture$workflow, normData = norm, experimentPaths = fixture$paths, omicType = "proteomics",
-        experimentLabel = "core", generatePostNormalisationQcFn = function(reference) invisible(NULL),
+        experimentLabel = "core", generatePostNormalizationQcFn = function(reference) invisible(NULL),
         generateRuvCorrectedQcFn = function(reference) invisible(NULL), getRuvGroupingVariableFn = function() "group",
         showNotificationFn = note, handleErrorFn = function(error) {
             seen$errors <- c(seen$errors, list(error))
             invisible(FALSE)
-        }, messageFn = function(...) NULL, generatePreNormalisationQcFn = generatePreNormalisationQcFn))))
+        }, messageFn = function(...) NULL, generatePreNormalizationQcFn = generatePreNormalizationQcFn))))
     as.list(seen)
 }
 

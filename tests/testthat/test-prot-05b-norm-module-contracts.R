@@ -12,11 +12,11 @@ skipIfMissingMultiScholaRBindings <- function(...) {
 skipIfMissingMultiScholaRBindings(
   "registerProtNormRenderOutputs",
   "protNormStateFields",
-  "runProtNormNormalisationWorkflow"
+  "runProtNormNormalizationWorkflow"
 )
 
-test_that("KIT-101 F-05: runProtNormNormalisationWorkflow takes no parameter its body never reads", {
-  fn <- runProtNormNormalisationWorkflow
+test_that("KIT-101 F-05: runProtNormNormalizationWorkflow takes no parameter its body never reads", {
+  fn <- runProtNormNormalizationWorkflow
   unused <- setdiff(names(formals(fn)), all.names(body(fn)))
   expect_identical(unused, character())
 })
@@ -351,7 +351,7 @@ test_that("getProtNormDefaultCorrelationFilterSummaryText returns the reset defa
 })
 
 test_that("updateProtNormDesignDrivenChoices updates plot and RUV choices from design matrix", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   calls <- list()
   capture_update <- function(session, inputId, choices, selected) {
     calls[[length(calls) + 1]] <<- list(
@@ -391,7 +391,7 @@ test_that("updateProtNormDesignDrivenChoices updates plot and RUV choices from d
 })
 
 test_that("updateProtNormDesignDrivenChoices is a no-op without design matrix", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   calls <- list()
   updateProtNormDesignDrivenChoices(
     session = "session",
@@ -456,11 +456,11 @@ test_that("shouldProtNormAutoGeneratePreQc matches the expected trigger conditio
   expect_false(shouldProtNormAutoGeneratePreQc("normalization", "protein_replicate_filtered", TRUE))
 })
 
-test_that("notifyProtNormNormalisationPrereqWarning logs and notifies consistently", {
+test_that("notifyProtNormNormalizationPrereqWarning logs and notifies consistently", {
   messages <- character()
   notification <- NULL
 
-  result <- notifyProtNormNormalisationPrereqWarning(
+  result <- notifyProtNormNormalizationPrereqWarning(
     currentState = "intensity_filtered",
     showNotificationFn = function(message, type, duration) {
       notification <<- list(message = message, type = type, duration = duration)
@@ -514,7 +514,7 @@ test_that("runProtNormTabEntryWorkflow auto-generates pre-normalisation QC when 
     selectedTab = "normalization",
     workflowData = workflow_data,
     normData = norm_data,
-    generatePreNormalisationQcFn = function() {
+    generatePreNormalizationQcFn = function() {
       generated <<- TRUE
     },
     messageFn = function(text) {
@@ -543,7 +543,7 @@ test_that("KIT-101 F-10: the normalisation tab warns that QC is incomplete only 
       selectedTab = "normalization",
       workflowData = workflow_data,
       normData = norm_data,
-      generatePreNormalisationQcFn = function() calls$generated <- calls$generated + 1L,
+      generatePreNormalizationQcFn = function() calls$generated <- calls$generated + 1L,
       notifyInvalidStateFn = function(currentState) {
         calls$warned <- calls$warned + 1L
         invisible(FALSE)
@@ -581,7 +581,7 @@ test_that("KIT-101 F-20 (KIT-105 W3): on the DIA_LIMPA route the tab recognises 
       selectedTab = "normalization",
       workflowData = workflow_data,
       normData = norm_data,
-      generatePreNormalisationQcFn = function() calls$generated <- calls$generated + 1L,
+      generatePreNormalizationQcFn = function() calls$generated <- calls$generated + 1L,
       notifyInvalidStateFn = function(currentState) {
         calls$warned <- calls$warned + 1L
         invisible(FALSE)
@@ -633,8 +633,8 @@ test_that("regenerateProtNormQcForAestheticChange runs only the available regene
 
   regenerateProtNormQcForAestheticChange(
     normData = norm_data,
-    generatePreNormalisationQcFn = pre_fn,
-    generatePostNormalisationQcFn = post_fn,
+    generatePreNormalizationQcFn = pre_fn,
+    generatePostNormalizationQcFn = post_fn,
     generateRuvCorrectedQcFn = ruv_fn,
     messageFn = capture_message
   )
@@ -659,7 +659,7 @@ test_that("KIT-122: with a figures dispatcher the tab entry and the aesthetics r
       selectedTab = "normalization",
       workflowData = workflow_data,
       normData = norm_data,
-      generatePreNormalisationQcFn = function() calls$generated <- calls$generated + 1L,
+      generatePreNormalizationQcFn = function() calls$generated <- calls$generated + 1L,
       handlePreQcErrorFn = function(error) calls$errors <- c(calls$errors, conditionMessage(error)),
       messageFn = function(...) invisible(NULL),
       dispatchFiguresFn = function(sources, then, failed) dispatch(calls, norm_data, then, failed)
@@ -685,8 +685,8 @@ test_that("KIT-122: with a figures dispatcher the tab entry and the aesthetics r
     dispatched <- 0L
     regenerateProtNormQcForAestheticChange(
       normData = norm_data,
-      generatePreNormalisationQcFn = function() calls <<- c(calls, "pre"),
-      generatePostNormalisationQcFn = function(x) calls <<- c(calls, paste("post", x)),
+      generatePreNormalizationQcFn = function() calls <<- c(calls, "pre"),
+      generatePostNormalizationQcFn = function(x) calls <<- c(calls, paste("post", x)),
       generateRuvCorrectedQcFn = function(x) calls <<- c(calls, paste("ruv", x)),
       messageFn = function(...) invisible(NULL),
       dispatchFiguresFn = function(sources, then, failed) {
@@ -855,7 +855,7 @@ test_that("resolveProtNormQcStateObject returns state info and errors on missing
   )
 })
 
-test_that("generateProtNormPostNormalisationQcArtifacts records post-normalization outputs", {
+test_that("generateProtNormPostNormalizationQcArtifacts records post-normalization outputs", {
   saved_files <- character()
   save_stub <- function(qcDir, filename, plotObject, width, height, dpi = 150, savePlotFn = NULL) {
     saved_files <<- c(saved_files, filename)
@@ -867,7 +867,7 @@ test_that("generateProtNormPostNormalisationQcArtifacts records post-normalizati
     qcPlotPaths
   }
 
-  result <- generateProtNormPostNormalisationQcArtifacts(
+  result <- generateProtNormPostNormalizationQcArtifacts(
     normalizedS4 = "norm_obj",
     qcDir = tempdir(),
     aesthetics = list(color_var = "group", shape_var = "batch"),
@@ -924,7 +924,7 @@ test_that("generateProtNormRuvCorrectedQcArtifacts records ruv-corrected outputs
   expect_equal(result$ruv_corrected$density, file.path(tempdir(), "ruv_corrected_density.png"))
 })
 
-test_that("generateProtNormPreNormalisationQcArtifacts records pre-normalization outputs", {
+test_that("generateProtNormPreNormalizationQcArtifacts records pre-normalization outputs", {
   skip("quarantined: Q-22 (KIT-048) the in-memory path this test exercised is retired; the step runs on the owner")
   if (!methods::isClass("MockProteinQcData")) {
     methods::setClass(
@@ -956,7 +956,7 @@ test_that("generateProtNormPreNormalisationQcArtifacts records pre-normalization
     qcPlotPaths
   }
 
-  result <- generateProtNormPreNormalisationQcArtifacts(
+  result <- generateProtNormPreNormalizationQcArtifacts(
     stateManager = state_manager,
     qcDir = tempdir(),
     aesthetics = list(color_var = "group", shape_var = "batch"),
@@ -980,7 +980,7 @@ test_that("generateProtNormPreNormalisationQcArtifacts records pre-normalization
 })
 
 test_that("prepareProtNormNormalisationRun returns current state and seeds the QC composite", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   state_manager <- new.env(parent = emptyenv())
   state_manager$current_state <- "protein_replicate_filtered"
   state_manager$getState <- function(state) {
@@ -1061,14 +1061,14 @@ test_that("runProtNormBetweenSamplesStep normalizes data and saves the pre-RUV m
 })
 
 test_that("runProtNormPostNormalisationQcStep marks normalisation complete after QC generation", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   norm_data <- new.env(parent = emptyenv())
   calls <- character()
 
   runProtNormPostNormalisationQcStep(
     normalizedS4 = "norm_obj",
     normData = norm_data,
-    generatePostNormalisationQcFn = function(object) {
+    generatePostNormalizationQcFn = function(object) {
       calls <<- c(calls, object)
     },
     messageFn = function(...) NULL
@@ -1088,7 +1088,7 @@ test_that("buildProtNormSkippedRuvResult returns the expected skip payload", {
 })
 
 test_that("applyProtNormSkippedRuvState stores skip results and saves normalized state", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   norm_data <- new.env(parent = emptyenv())
   workflow_data <- new.env(parent = emptyenv())
   saved_state <- NULL
@@ -1355,7 +1355,7 @@ test_that("finalizeProtNormRuvCleanupStep tracks protein counts and saves normal
 })
 
 test_that("resolveProtNormStep6QcObject prefers step5 output and falls back to norm_data", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   norm_data <- new.env(parent = emptyenv())
   norm_data$ruv_normalized_obj <- "fallback_obj"
 
@@ -1379,7 +1379,7 @@ test_that("resolveProtNormStep6QcObject prefers step5 output and falls back to n
 })
 
 test_that("runProtNormStep6RuvQc runs RUV QC generation and saves cancor plot", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   norm_data <- new.env(parent = emptyenv())
   norm_data$ruv_optimization_result <- list(best_cancor_plot = "plot_obj")
   norm_data$qc_plot_paths <- NULL
@@ -1407,7 +1407,7 @@ test_that("runProtNormStep6RuvQc runs RUV QC generation and saves cancor plot", 
 })
 
 test_that("runProtNormStep6RuvQc skips generation when RUV was skipped", {
-  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalisation), covered by test-omic-norm-module.R and test-prot-norm-core.R")
+  skip("quarantined: Q-187 (KIT-122) it calls a function KIT-122 deleted as unreferenced since before KIT-120 (updateProtNormDesignDrivenChoices, prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep, applyProtNormSkippedRuvState, resolveProtNormStep6QcObject or runProtNormStep6RuvQc); the design's choices are the shared frame's (omicNormDesignChoices) and the run is the reference declaration (runDIAReferenceNormalization), covered by test-omic-norm-module.R and test-prot-norm-core.R")
   norm_data <- new.env(parent = emptyenv())
   norm_data$ruv_optimization_result <- list(best_cancor_plot = "plot_obj")
   generated <- FALSE
@@ -1535,11 +1535,11 @@ test_that("buildProtNormCompletionNotification returns mode-specific text", {
   expect_match(buildProtNormCompletionNotification("correction"), "RUV-III correction", fixed = TRUE) # KIT-056
 })
 
-test_that("handleProtNormNormalisationError logs and notifies consistently", {
+test_that("handleProtNormNormalizationError logs and notifies consistently", {
   messages <- character()
   notification <- NULL
 
-  result <- handleProtNormNormalisationError(
+  result <- handleProtNormNormalizationError(
     error = structure(list(message = "boom"), class = c("simpleError", "error", "condition")),
     showNotificationFn = function(message, type, duration) {
       notification <<- list(message = message, type = type, duration = duration)
@@ -1556,7 +1556,7 @@ test_that("handleProtNormNormalisationError logs and notifies consistently", {
   expect_equal(notification$duration, 10)
 })
 
-test_that("runProtNormNormalisationWorkflow sequences the automatic normalization shell", {
+test_that("runProtNormNormalizationWorkflow sequences the automatic normalization shell", {
   skip("quarantined: Q-22 (KIT-048) the in-memory path this test exercised is retired; the step runs on the owner")
   workflow_data <- new.env(parent = emptyenv())
   workflow_data$state_manager <- "state_manager"
@@ -1565,7 +1565,7 @@ test_that("runProtNormNormalisationWorkflow sequences the automatic normalizatio
   progress <- character()
   notification <- NULL
 
-  result <- runProtNormNormalisationWorkflow(
+  result <- runProtNormNormalizationWorkflow(
     input = list(norm_method = "cyclicloess", ruv_mode = "automatic"),
     workflowData = workflow_data,
     normData = norm_data,
@@ -1575,7 +1575,7 @@ test_that("runProtNormNormalisationWorkflow sequences the automatic normalizatio
     checkMemoryUsageFn = function(threshold_gb, context) {
       calls$memory <<- list(threshold_gb = threshold_gb, context = context)
     },
-    generatePostNormalisationQcFn = function(object) {
+    generatePostNormalizationQcFn = function(object) {
       calls$post_qc_generated <<- object
     },
     generateRuvCorrectedQcFn = function(object) {
@@ -1595,9 +1595,9 @@ test_that("runProtNormNormalisationWorkflow sequences the automatic normalizatio
       )
       "normalized_obj"
     },
-    runPostNormalisationQcStepFn = function(normalizedS4, normData, generatePostNormalisationQcFn) {
+    runPostNormalisationQcStepFn = function(normalizedS4, normData, generatePostNormalizationQcFn) {
       calls$post_step <<- list(normalizedS4 = normalizedS4, normData = normData)
-      generatePostNormalisationQcFn(normalizedS4)
+      generatePostNormalizationQcFn(normalizedS4)
     },
     resolveRuvParametersFn = function(normalizedS4, input, normData, workflowData, sourceDir, getRuvGroupingVariableFn) {
       calls$resolve_ruv <<- list(
@@ -1882,7 +1882,7 @@ test_that("resolveProtNormCorrelationInputObject validates presence and logs dim
   messages <- character()
 
   result <- resolveProtNormCorrelationInputObject(
-    ruvNormalisedObj = mock_s4,
+    ruvNormalizedObj = mock_s4,
     startMessage = "Starting Correlation Filter Flow",
     missingObjectMessage = "missing",
     messageFn = function(text) {
@@ -1895,7 +1895,7 @@ test_that("resolveProtNormCorrelationInputObject validates presence and logs dim
   expect_true(any(grepl("2 proteins x 2 samples", messages, fixed = TRUE)))
   expect_error(
     resolveProtNormCorrelationInputObject(
-      ruvNormalisedObj = NULL,
+      ruvNormalizedObj = NULL,
       startMessage = "start",
       missingObjectMessage = "missing",
       messageFn = function(...) NULL
@@ -2278,9 +2278,9 @@ test_that("runProtNormApplyCorrelationObserver sequences the apply observer shel
     checkMemoryUsageFn = function(threshold_gb, context) {
       calls$memory <<- list(threshold_gb = threshold_gb, context = context)
     },
-    resolveCorrelationInputObjectFn = function(ruvNormalisedObj, startMessage, missingObjectMessage) {
+    resolveCorrelationInputObjectFn = function(ruvNormalizedObj, startMessage, missingObjectMessage) {
       calls$resolve <<- list(
-        ruvNormalisedObj = ruvNormalisedObj,
+        ruvNormalizedObj = ruvNormalizedObj,
         startMessage = startMessage,
         missingObjectMessage = missingObjectMessage
       )
@@ -2318,7 +2318,7 @@ test_that("runProtNormApplyCorrelationObserver sequences the apply observer shel
   )
 
   expect_equal(calls$memory$context, "Correlation Filtering Start")
-  expect_equal(calls$resolve$ruvNormalisedObj, "ruv_obj")
+  expect_equal(calls$resolve$ruvNormalizedObj, "ruv_obj")
   expect_equal(calls$apply$ruvS4, "resolved_ruv")
   expect_equal(calls$apply$correlationThreshold, 0.8)
   expect_equal(calls$apply$grouping, "group")
@@ -2347,9 +2347,9 @@ test_that("runProtNormSkipCorrelationObserver sequences the skip observer shell"
     checkMemoryUsageFn = function(threshold_gb, context) {
       calls$memory <<- list(threshold_gb = threshold_gb, context = context)
     },
-    resolveCorrelationInputObjectFn = function(ruvNormalisedObj, startMessage, missingObjectMessage) {
+    resolveCorrelationInputObjectFn = function(ruvNormalizedObj, startMessage, missingObjectMessage) {
       calls$resolve <<- list(
-        ruvNormalisedObj = ruvNormalisedObj,
+        ruvNormalizedObj = ruvNormalizedObj,
         startMessage = startMessage,
         missingObjectMessage = missingObjectMessage
       )
@@ -2385,7 +2385,7 @@ test_that("runProtNormSkipCorrelationObserver sequences the skip observer shell"
   )
 
   expect_equal(calls$memory$context, "Skip Correlation Filtering Start")
-  expect_equal(calls$resolve$ruvNormalisedObj, "ruv_obj")
+  expect_equal(calls$resolve$ruvNormalizedObj, "ruv_obj")
   expect_equal(calls$skip$ruvS4, "resolved_ruv")
   expect_equal(calls$skip$experimentLabel, "exp1")
   expect_equal(calls$complete$finalS4ForDe, "final_obj")
@@ -2767,7 +2767,7 @@ test_that("handleProtNormExportError logs and notifies consistently", {
   expect_equal(notification$duration, 10)
 })
 
-test_that("resolveProtNormPreNormalisationState selects the most recent eligible state", {
+test_that("resolveProtNormPreNormalizationState selects the most recent eligible state", {
   history <- c(
     "raw_data_s4",
     "qvalue_filtered",
@@ -2778,13 +2778,13 @@ test_that("resolveProtNormPreNormalisationState selects the most recent eligible
   )
 
   expect_equal(
-    resolveProtNormPreNormalisationState(history),
+    resolveProtNormPreNormalizationState(history),
     "protein_replicate_filtered"
   )
-  expect_null(resolveProtNormPreNormalisationState(c("normalised", "ruv_corrected")))
+  expect_null(resolveProtNormPreNormalizationState(c("normalised", "ruv_corrected")))
 })
 
-test_that("revertProtNormStateManagerToPreNormalisation reverts when a valid state exists", {
+test_that("revertProtNormStateManagerToPreNormalization reverts when a valid state exists", {
   skip("quarantined: Q-22 (KIT-048) the in-memory path this test exercised is retired; the step runs on the owner")
   workflow_data <- new.env(parent = emptyenv())
   workflow_data$state_manager <- new.env(parent = emptyenv())
@@ -2799,7 +2799,7 @@ test_that("revertProtNormStateManagerToPreNormalisation reverts when a valid sta
     "reverted_object"
   }
 
-  result <- revertProtNormStateManagerToPreNormalisation(
+  result <- revertProtNormStateManagerToPreNormalization(
     workflowData = workflow_data,
     messageFn = function(text) {
       messages <<- c(messages, text)
@@ -2812,12 +2812,12 @@ test_that("revertProtNormStateManagerToPreNormalisation reverts when a valid sta
   expect_true(any(grepl("Reverted R6 state manager", messages, fixed = TRUE)))
 })
 
-test_that("revertProtNormStateManagerToPreNormalisation handles missing state manager gracefully", {
+test_that("revertProtNormStateManagerToPreNormalization handles missing state manager gracefully", {
   workflow_data <- new.env(parent = emptyenv())
   workflow_data$state_manager <- NULL
   messages <- character()
 
-  result <- revertProtNormStateManagerToPreNormalisation(
+  result <- revertProtNormStateManagerToPreNormalization(
     workflowData = workflow_data,
     messageFn = function(text) {
       messages <<- c(messages, text)
@@ -3081,29 +3081,29 @@ test_that("registerProtNormServerObservers wires the observer shell through help
     experimentPaths = list(protein_qc_dir = "/tmp/qc", source_dir = "/tmp/source"),
     omicType = "proteomics",
     experimentLabel = "label",
-    generatePreNormalisationQcFn = function() NULL,
-    generatePostNormalisationQcFn = function(x) x,
+    generatePreNormalizationQcFn = function() NULL,
+    generatePostNormalizationQcFn = function(x) x,
     generateRuvCorrectedQcFn = function(x) x,
     getPlotAestheticsFn = function() list(color_var = "group", shape_var = "batch"),
     getRuvGroupingVariableFn = function() "group",
     checkMemoryUsageFn = "check_memory",
-    runTabEntryWorkflowFn = function(selectedTab, workflowData, normData, generatePreNormalisationQcFn, dispatchFiguresFn) {
+    runTabEntryWorkflowFn = function(selectedTab, workflowData, normData, generatePreNormalizationQcFn, dispatchFiguresFn) {
       calls$tab_entry <<- list(
         selectedTab = selectedTab,
         workflowData = workflowData,
         normData = normData,
-        generatePreNormalisationQcFn = generatePreNormalisationQcFn
+        generatePreNormalizationQcFn = generatePreNormalizationQcFn
       )
     },
-    regenerateQcForAestheticChangeFn = function(normData, generatePreNormalisationQcFn, generatePostNormalisationQcFn, generateRuvCorrectedQcFn, dispatchFiguresFn) {
+    regenerateQcForAestheticChangeFn = function(normData, generatePreNormalizationQcFn, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, dispatchFiguresFn) {
       calls$regenerate <<- list(
         normData = normData,
-        generatePreNormalisationQcFn = generatePreNormalisationQcFn,
-        generatePostNormalisationQcFn = generatePostNormalisationQcFn,
+        generatePreNormalizationQcFn = generatePreNormalizationQcFn,
+        generatePostNormalizationQcFn = generatePostNormalizationQcFn,
         generateRuvCorrectedQcFn = generateRuvCorrectedQcFn
       )
     },
-    runNormalisationWorkflowFn = function(input, workflowData, normData, experimentPaths, omicType, experimentLabel, generatePostNormalisationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn) {
+    runNormalizationWorkflowFn = function(input, workflowData, normData, experimentPaths, omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn) {
       calls$normalize <<- list(
         input = input,
         workflowData = workflowData,
@@ -3111,7 +3111,7 @@ test_that("registerProtNormServerObservers wires the observer shell through help
         experimentPaths = experimentPaths,
         omicType = omicType,
         experimentLabel = experimentLabel,
-        generatePostNormalisationQcFn = generatePostNormalisationQcFn,
+        generatePostNormalizationQcFn = generatePostNormalizationQcFn,
         generateRuvCorrectedQcFn = generateRuvCorrectedQcFn,
         getRuvGroupingVariableFn = getRuvGroupingVariableFn
       )
