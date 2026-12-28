@@ -522,8 +522,46 @@ workflowStoredLine <- function(snapshot) {
     entry <- snapshot$step_provenance[[state]]
     ids <- as.character(entry$line)
     if (!length(ids) || !identical(entry$line_table, snapshot$states[[state]]$entity_id) ||
-        !all(ids %in% names(snapshot$line_steps))) return(NULL)
+        !all(ids %in% names(snapshot$line_steps)) || !all(vapply(snapshot$line_steps[ids], is.list, logical(1)))) return(NULL)
     unname(snapshot$line_steps[ids])
+}
+
+#' Run `read` with each table of the stored line under its own name. After a later run used the same names, "Undo last
+#' step" leaves a name holding that run's table, and what reads states by name must read the press that made the table in
+#' use. The view is in this process only, for the length of `read`: nothing is published.
+#' @param manager The session's owner. @param read `function()`; it must not publish a head.
+#' @return `read()`'s value, or NULL where a table of the line is no longer open in this session.
+#' @noRd
+withWorkflowLineTables <- function(manager, read) {
+    snapshot <- manager$.context$snapshot
+    view <- snapshot
+    seen <- character()
+    for (step in rev(workflowStoredLine(snapshot))) {
+        state <- step$state
+        if (state %in% seen) next
+        seen <- c(seen, state)
+        if (identical(snapshot$states[[state]]$entity_id, step$result_entity_id)) next
+        reference <- describeSavedWorkflowEntity(manager$.context$store, step$result_entity_id)
+        if (is.null(reference)) return(NULL)
+        view$states[[state]] <- reference
+        view$step_provenance[[state]] <- list(operation = step$operation, variant = step$variant,
+            committed_at = step$committed_at, parameter_names = vapply(step$parameters, function(p) p$name, ""),
+            values = stats::setNames(lapply(step$parameters, function(p) decodeWorkflowRecordValue(p$value)),
+                vapply(step$parameters, function(p) p$name, "")))
+    }
+    if (identical(view, snapshot)) return(read())
+    manager$.context$snapshot <- view
+    on.exit(manager$.context$snapshot <- snapshot)
+    read()
+}
+
+#' Without a stored line: whether a name holds a table saved after `than`'s, so it belongs to another run and did not make
+#' `than`'s table. Lipidomics, metabolomics and transcriptomics only.
+#' @noRd
+workflowNewerTable <- function(manager, state, than = manager$current_state) {
+    snapshot <- manager$.context$snapshot
+    is.null(workflowStoredLine(snapshot)) && isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes())) &&
+        isTRUE(workflowStateCommittedAt(snapshot, state) > workflowStateCommittedAt(snapshot, than))
 }
 
 #' Plain values only, as the head holds them: a factor as its labels, a saved reference as its id.
@@ -759,10 +797,18 @@ workflowResetSource <- function(manager, reset) {
 workflowRuvDiagnosticsState <- function(manager, entry) {
     snapshot <- manager$.context$snapshot
     line <- workflowLineHistory(manager)
+    # A table that keeps its steps: the diagnostics are of one of the presses that made it, whatever holds its name now.
+    stored <- workflowStoredLine(snapshot)
+    made <- vapply(stored, function(step) step$result_entity_id, "")
+    at <- match(entry$source$entity_id, made)
+    if (length(at) && !is.na(at)) return(stored[[at]]$state)
     for (state in names(snapshot$states)) {
         if (!identical(snapshot$states[[state]]$entity_id, entry$source$entity_id)) next
-        if (isTRUE(grepl("_reset$", state))) state <- workflowResetSource(manager, state)
-        if (length(state) && state %in% line) return(state)
+        reset <- isTRUE(grepl("_reset$", state))
+        if (reset) state <- workflowResetSource(manager, state)
+        if (!length(state) || !state %in% line) next
+        if (!is.null(stored) && !(reset && snapshot$states[[state]]$entity_id %in% made)) next
+        if (!workflowNewerTable(manager, state)) return(state)
     }
     NULL
 }
