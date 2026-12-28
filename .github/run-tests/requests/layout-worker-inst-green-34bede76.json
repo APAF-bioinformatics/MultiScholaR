@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux layout, worker journey red and green; synthetic data",
+ "label": "layout-worker-inst-green-34bede76",
+ "package_commit": "34bede765e3474e8b1fe1311d8ea38818a2e2826",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
