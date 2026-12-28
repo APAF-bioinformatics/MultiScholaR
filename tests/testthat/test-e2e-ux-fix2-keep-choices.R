@@ -20,9 +20,7 @@ library(testthat)
     design <- function(runs) data.frame(Run = runs, group = rep_len(c("KO", "WT", "XX"), length(runs)))
     state <- list(design_matrix = shiny::reactiveVal(design(c("a", "b", "c"))),
       removed_samples = shiny::reactiveVal(character(0)), factors = shiny::reactiveVal(c("KO", "WT", "XX")),
-      groups = shiny::reactiveVal(c("KO", "WT", "XX")), tech_rep_selection_clear = shiny::reactiveVal(FALSE),
-      selected_runs_clear = shiny::reactiveVal(FALSE), selections_reset = shiny::reactiveVal(FALSE),
-      factor_selects_clear = shiny::reactiveVal(FALSE))
+      groups = shiny::reactiveVal(c("KO", "WT", "XX")), selections_reset = shiny::reactiveVal(FALSE))
     asNamespace("MultiScholaR")$registerOmicsDesignSelectionInputs(input, session, state)
     labels <- function(groups) {
       state$factors(groups)

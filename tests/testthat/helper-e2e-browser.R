@@ -1174,6 +1174,38 @@ e2e_read_lane_design <- function(lane) {
   )
 }
 
+# The design table of the Design page as shown (its current page of rows), one row per sample.
+e2e_design_table <- function(driver, table_id) {
+  rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(!t){return '[]';} var h=Array.from(t.querySelectorAll('thead tr:last-child th'))",
+    ".map(function(x){return x.textContent.trim();}); return JSON.stringify(Array.from(t.querySelectorAll('tbody tr')).filter(function(r){",
+    "return r.children.length===h.length;}).map(function(r){var o={}; Array.from(r.children).forEach(function(c,i){if(h[i]){o[h[i]]=",
+    "c.textContent.trim();}}); return o;}));})()"), jsonlite::toJSON(table_id, auto_unbox = TRUE)))
+  as.data.frame(jsonlite::fromJSON(as.character(rows)))
+}
+
+# Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
+# listed, by name, with that group. Read after the last Assign, not between two of them: a wait there would hide a page
+# that loses the next choice.
+e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
+  want <- stats::setNames(rep(names(assigned), lengths(assigned)), unlist(assigned, use.names = FALSE))
+  # the table shows ten rows a page: all of them for the check, then as before
+  rows <- function(n) e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%2$s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(t&&$(t).DataTable().page.len()!==%1$d){$(t).DataTable().page.len(%1$d).draw();} return true;})()"), n, jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE)))
+  shows <- function(table) identical(as.character(table$group[match(names(want), table$Run)]), unname(want))
+  # a table drawn again meanwhile is back at ten rows
+  table <- e2e_read_until(function() {
+    rows(1000L)
+    e2e_design_table(driver, builder("data_table"))
+  }, shows, timeout)
+  if (!shows(table)) stop("The design table does not show every assignment. Expected: ", paste(names(want), want, sep = "=",
+    collapse = ", "), ". Shown: ", paste(table$Run, table$group, sep = "=", collapse = ", "), call. = FALSE)
+  rows(10L)
+  invisible(table)
+}
+
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
@@ -1195,9 +1227,11 @@ e2e_complete_prot_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1209,6 +1243,7 @@ e2e_complete_prot_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   # a lane without comparisons saves the design as it is: every pair of groups is then compared
   if (!length(lane$expected_contrasts)) {
@@ -1280,9 +1315,11 @@ e2e_complete_metab_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1294,6 +1331,7 @@ e2e_complete_metab_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1344,9 +1382,11 @@ e2e_complete_lipid_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1358,6 +1398,7 @@ e2e_complete_lipid_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
