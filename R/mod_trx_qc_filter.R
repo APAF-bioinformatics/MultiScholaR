@@ -198,7 +198,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output, record = funct
 mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_label) {
     shiny::moduleServer(id, function(input, output, session) {
         shown <- shiny::reactiveVal(NULL)
-        undone <- shiny::reactiveVal(NULL)
+        undone <- registerOmicQcUndone(workflow_data, "filter")
         output$revert_note <- shiny::renderText("") # no turning circle before the first press
         binding <- transcriptomicsDeclarationBinding
         config <- list(binding = list(binding = binding, read_metadata = function(manager)
@@ -238,7 +238,8 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
                     number(counts$after_filter_by_expr - counts$after_zero_variance)), trimws(pooled))))
             }
             if (done()) return(omicQcCardHead("Expression Filter done", "The counts are shown after a run in this session."))
-            if (!is.null(undone())) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", undone()))
+            line <- omicQcUndone(undone(), history())
+            if (!is.null(line)) return(omicQcCardHead("Undone. Press Apply Filter to run this step again.", line))
             omicQcCardHead("No result yet", "Press Apply Filter above.")
         })
         # Display only: a failure leaves the sentence out and never stands in the filter's way.
@@ -281,9 +282,8 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
             function() {
                 shown(NULL)
-                undone(omicQcUndoneLine(workflow_data))
             }, "Reverted the expression filter to")
-        dropOmicQcOnRestart(workflow_data, output, "filter", list(shown, undone), "revert_note") # G3-01, G1-07
+        dropOmicQcOnRestart(workflow_data, output, "filter", list(shown), "revert_note") # G3-01, G1-07
         output$sample_metrics <- DT::renderDT({
             shiny::req(shown()$metrics)
             DT::datatable(trxQcMetricsTable(shown()$metrics), options = list(dom = "tp", pageLength = 12), rownames = FALSE)

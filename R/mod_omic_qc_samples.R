@@ -106,6 +106,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     working <- "omic_samples_removing"
     shown <- shiny::reactiveVal(NULL)
     removed <- shiny::reactiveVal(NULL) # the removal made in this session
+    undone <- registerOmicQcUndone(workflow_data, "samples")
     title <- omicQcTabTitle(config, "omic_qc_samples")
     history <- omicQcHistory(session, workflow_data, omic_type)
     done <- shiny::reactive(paste0(binding$prefix, "_samples_removed") %in% history())
@@ -149,6 +150,8 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
                 c(if (!is.null(made)) paste0("Removed by your choice: ", paste(made$removed, collapse = ", "), "."),
                     "Revert brings them back.")))
         }
+        line <- omicQcUndone(undone(), history())
+        if (!is.null(line)) return(omicQcCardHead("Undone. The removed samples are back.", line))
         omicQcCardHead(if (is.null(shown())) "No result yet" else "Samples checked, none removed",
             if (is.null(shown())) "Press Check Samples above.")
     })
