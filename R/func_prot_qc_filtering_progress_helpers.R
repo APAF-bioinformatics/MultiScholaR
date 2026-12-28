@@ -43,6 +43,35 @@ writeWorkflowFilteringProgress <- function(owner, progress) {
 }
 
 # ----------------------------------------------------------------------------
+# protStepDisplayLabels
+# ----------------------------------------------------------------------------
+#' The names the Quality Control and Normalisation pages use for the proteomics filtering steps, for the progress
+#' figures' axes and legends. Given to the scales as their label function, so the plotted data keep the stored step
+#' names. A step with no entry is shown as it is.
+#' DRAFT wording for the owner.
+#' @param steps A character vector of step names.
+#' @return A character vector of the same length.
+#' @noRd
+protStepDisplayLabels <- function(steps) {
+  known <- c(
+    "1_Raw_Data" = "Imported", "2_qval_filtered" = "Q-Value Filter", "3_protein_peptide_filtered" = "Protein Evidence",
+    "4_precursor_rollup" = "Precursor Rollup", "4_log2_matrix" = "Log2 Matrix", "5_intensity_filtered" = "Intensity Filter",
+    "6_sample_filtered" = "Sample Quality", "7_replicate_filtered" = "Replicate Filter",
+    "7_annotation_cleanup" = "Peptide Accession Cleanup", "8_imputed" = "Imputation",
+    "9_protein_s4_created" = "IQ Protein Rollup", "9_protein_dpc_quant" = "DPC Quantification",
+    "10_protein_accession_cleaned" = "Accession Cleanup", "10_protein_normalised" = "Between-Sample Normalisation",
+    "11_protein_intensity_filtered" = "Protein Intensity Filter", "11_peptide_count_filtered" = "Peptide Count Filter",
+    "11_RUV_filtered" = "Filter after RUV-III", "12_duplicates_removed" = "Duplicate Removal",
+    "12_correlation_filtered" = "Correlation Filtering", "12_samplecorr_filtered" = "Correlation Filtering",
+    "13_protein_replicate_filtered" = "Protein Replicate Filter", "14_da_published" = "Differential Expression"
+  )
+  out <- as.character(steps)
+  hit <- out %in% names(known)
+  out[hit] <- unname(known[out[hit]])
+  out
+}
+
+# ----------------------------------------------------------------------------
 # updateProteinFiltering
 # ----------------------------------------------------------------------------
 #' @title Update and Visualize Filtering Progress
@@ -365,6 +394,7 @@ updateProteinFiltering <- function(data, step_name,
       vjust = -0.5,
       size = 4
     ) +
+    scale_x_discrete(labels = protStepDisplayLabels) +
     labs(
       title = "Number of Proteins",
       x = "Filtering Step",
@@ -414,7 +444,7 @@ updateProteinFiltering <- function(data, step_name,
       axis.text.x = element_text(angle = 45, hjust = 1),
       panel.grid.major.x = element_blank()
     ) +
-    scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "steelblue"))
+    scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "steelblue"), labels = protStepDisplayLabels)
 
   message("   [updateProteinFiltering] P4 Generated.")
 
@@ -439,6 +469,7 @@ updateProteinFiltering <- function(data, step_name,
           vjust = -0.5,
           size = 4
         ) +
+        scale_x_discrete(labels = protStepDisplayLabels) +
         labs(
           title = "Total Unique Peptides (from last peptide data)",
           x = "Filtering Step",
@@ -471,6 +502,7 @@ updateProteinFiltering <- function(data, step_name,
           alpha = 0.5,
           outlier.shape = NA
         ) +
+        scale_x_discrete(labels = protStepDisplayLabels) +
         labs(
           title = "Peptides per Protein Distribution (from last peptide data)",
           x = "Filtering Step",
@@ -522,7 +554,7 @@ updateProteinFiltering <- function(data, step_name,
           axis.text.x = element_text(angle = 45, hjust = 1),
           panel.grid.major.x = element_blank()
         ) +
-        scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"))
+        scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"), labels = protStepDisplayLabels)
     }
   } else {
     # For peptide data, create normal plots
@@ -535,6 +567,7 @@ updateProteinFiltering <- function(data, step_name,
         vjust = -0.5,
         size = 4
       ) +
+      scale_x_discrete(labels = protStepDisplayLabels) +
       labs(
         title = "Total Unique Peptides",
         x = "Filtering Step",
@@ -567,6 +600,7 @@ updateProteinFiltering <- function(data, step_name,
         alpha = 0.5,
         outlier.shape = NA
       ) +
+      scale_x_discrete(labels = protStepDisplayLabels) +
       labs(
         title = "Peptides per Protein Distribution",
         x = "Filtering Step",
@@ -618,7 +652,7 @@ updateProteinFiltering <- function(data, step_name,
         axis.text.x = element_text(angle = 45, hjust = 1),
         panel.grid.major.x = element_blank()
       ) +
-      scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"))
+      scale_color_manual(values = get_color_palette(length(filtering_progress@steps), "forestgreen"), labels = protStepDisplayLabels)
   }
 
   # Create plot list based on data type
