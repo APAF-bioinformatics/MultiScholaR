@@ -10,9 +10,9 @@ g122Inputs <- function(design_columns) {
 }
 
 test_that("G1-22: the interactive volcano title names the fitted model, with RUV factors only when there are some", {
-    expect_identical(g122Inputs(c("groupA", "groupB"))$main, "A_vs_B (edgeR quasi-likelihood test)")
+    expect_identical(g122Inputs(c("groupA", "groupB"))$main, "A compared with B (edgeR quasi-likelihood test)")
     expect_identical(g122Inputs(c("groupA", "groupB", "W_1", "W_2"))$main,
-        "A_vs_B (edgeR quasi-likelihood test, 2 unwanted-variation factors in the model)")
+        "A compared with B (edgeR quasi-likelihood test, 2 unwanted-variation factors in the model)")
 })
 
 test_that("G1-22: the step description and the log do not name W_1..W_0", {

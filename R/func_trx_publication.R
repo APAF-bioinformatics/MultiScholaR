@@ -203,7 +203,7 @@ trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20, lfc_lines = 
         ggplot2::geom_hline(yintercept = line_height, linetype = "dashed", color = "black") +
         (if (!is.null(lfc_lines)) ggplot2::geom_vline(xintercept = c(-lfc_lines, lfc_lines), linetype = "dotted", color = "grey40")) +
         ggrepel::geom_text_repel(data = labels_df, ggplot2::aes(label = DisplaySymbol), size = 3.2, max.overlaps = 25) +
-        ggplot2::labs(title = paste("Volcano Plot:", title),
+        ggplot2::labs(title = paste("Volcano Plot:", daComparisonTitle(title)),
             subtitle = sprintf("Highlighted top %d significant genes by FDR (BH)", nrow(labels_df)),
             x = expression(Log[2] ~ Fold ~ Change), y = y_label, color = "Significance") +
         ggplot2::theme_bw(base_size = 11) +
@@ -257,7 +257,7 @@ trxVolcanoTitle <- function(contrast_name, fit) {
     factors <- sum(grepl("^W_[0-9]+$", colnames(fit$design)))
     test <- if (inherits(fit, "MArrayLM")) "limma-voom" else "edgeR quasi-likelihood test"
     if (factors > 0L) test <- paste0(test, ", ", factors, " unwanted-variation factor", if (factors > 1L) "s", " in the model")
-    paste0(contrast_name, " (", test, ")")
+    paste0(daComparisonTitle(contrast_name), " (", test, ")")
 }
 
 #' The notebook's summary text (rmd:756-775): the lines and the grid table appended under them.

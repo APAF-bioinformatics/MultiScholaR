@@ -101,7 +101,8 @@ generateMetabDAVolcanoStatic <- function(
             name = "Significance"
         ) +
         ggplot2::labs(
-            title = paste("Volcano Plot:", selected_contrast),
+            title = paste("Volcano Plot:", daComparisonTitle(plot_data[["friendly_name"]][1L] %||% selected_contrast,
+                plot_data[["comparison"]][1L])),
             x = "Log2 Fold Change",
             y = if ("raw_pvalue" %in% names(plot_data)) "-log10(p-value)" else
                 paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")

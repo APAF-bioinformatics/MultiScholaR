@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Volcano plot titles, on the page, in saved files and so in the report, read "Volcano Plot: A compared with B" instead of "A_vs_B" or "groupA-groupB". Comparison keys, file names and plotted values are unchanged.
 * DRAFT WORDING FOR THE OWNER. Proteomics: the quality control progress figures name each step as its page does (for example "Intensity Filter" instead of "5_intensity_filtered"). Stored step names, file names and tables are unchanged.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.
 * DRAFT WORDING FOR THE OWNER. Load Filtered Session, lipidomics, metabolomics and transcriptomics: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched; proteomics loads its own latest export as before and keeps the entries. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.

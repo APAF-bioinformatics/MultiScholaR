@@ -259,7 +259,7 @@ protein_deAnalysisWrapperFunction <- function(
     ungroup() %>%
     mutate(title = paste(comparison)) %>%
     mutate(plot = purrr::map2(data, title, \(x, y) {
-      plotOneVolcanoNoVerticalLines(x, y,
+      plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y),
         log_q_value_column = lqm,
         log_fc_column = log2FC
       )

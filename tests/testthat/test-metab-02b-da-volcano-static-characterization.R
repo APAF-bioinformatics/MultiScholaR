@@ -70,7 +70,7 @@ test_that("metabolomics DA static volcano helper preserves combined-view facetin
   expect_s3_class(plot, "ggplot")
   expect_s3_class(plot$facet, "FacetWrap")
   expect_equal(sort(unique(plot$data$assay)), c("LCMS_Neg", "LCMS_Pos"))
-  expect_equal(plot$labels$title, "Volcano Plot: groupB-groupA")
+  expect_equal(plot$labels$title, "Volcano Plot: B compared with A")
   expect_equal(
     sort(unique(plot$data$display_name)),
     c("M2", "Met One", "Met Three")

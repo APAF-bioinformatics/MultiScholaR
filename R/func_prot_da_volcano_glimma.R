@@ -380,7 +380,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     transform.counts = "none",
     anno = clean_anno,
     status.cols = c("#1052bd", "silver", "#cc212f"),
-    main = paste("Interactive Volcano Plot:", comparison_to_search)
+    main = paste("Interactive Volcano Plot:", daComparisonTitle(comparison_to_search))
   )
 
   # CRITICAL: Inject CSS fix to re-unify the split DataTables layout

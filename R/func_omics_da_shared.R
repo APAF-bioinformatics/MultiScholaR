@@ -233,3 +233,31 @@ omicsHeatmapAlt <- function(contrast, top_n, noun) {
     sprintf("Heatmap of up to %s %s, %s. The values are in the Results Table tab.", format(top_n %||% 50, trim = TRUE),
         noun, sub("=.*$", "", contrast %||% ""))
 }
+
+# A comparison's name in a figure's title.
+
+#' A comparison as a figure names it: "A compared with B". The group names are the user's: from the contrast
+#' expression (`groupA-groupB`), which keeps a dot in a group name, or from the automatic name `A_vs_B`. A name the
+#' user gave the comparison, and anything else that cannot be read as two groups, is shown as it is. For drawing only:
+#' stored names, keys and file names keep their present form.
+#' DRAFT wording for the owner.
+#' @param name The comparison's name as listed, its expression, or `name=expression`.
+#' @param expression The contrast expression, when the caller holds it.
+#' @return A character scalar; `name` itself when it is missing or cannot be read.
+#' @noRd
+daComparisonTitle <- function(name, expression = NULL) {
+    if (length(name) != 1L || is.na(name)) return(name)
+    name <- as.character(name)
+    if (grepl("=", name, fixed = TRUE)) {
+        if (is.null(expression)) expression <- sub("^[^=]*=", "", name)
+        name <- sub("=.*$", "", name)
+    }
+    expression <- if (length(expression) == 1L && !is.na(expression)) as.character(expression) else name
+    expression <- gsub("\\s+", "", sub("^[^=]*=", "", expression))
+    groups <- regmatches(expression, regexec("^group([^-+*/()=]+)-group([^-+*/()=]+)$", expression))[[1L]][-1L]
+    automatic <- length(groups) == 2L && (identical(gsub("\\s+", "", name), expression) ||
+        identical(name, gsub(".", "_", paste0(groups[[1L]], "_vs_", groups[[2L]]), fixed = TRUE)))
+    if (!automatic) groups <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+    if (length(groups) != 2L || !all(nzchar(groups))) return(name)
+    paste(groups[[1L]], "compared with", groups[[2L]])
+}

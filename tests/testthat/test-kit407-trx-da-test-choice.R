@@ -553,5 +553,5 @@ test_that("the limma-voom interactive volcano is Glimma's own page: colours from
     expect_true(any(expected != "nonDE"))
     expect_identical(data$cols, c("gene", "Gene name", "Adjusted p-value (BH)", "log2 fold change", "-log10 p-value"))
     expect_equal(data$table[["Adjusted p-value (BH)"]], signif(row$FDR, 4))
-    expect_identical(data$title, paste(trxParseContrastEntry(contrast)$name, "(limma-voom)"))
+    expect_identical(data$title, paste(daComparisonTitle(trxParseContrastEntry(contrast)$name), "(limma-voom)"))
 })

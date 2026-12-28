@@ -398,12 +398,12 @@
       mutate(plot = purrr::map2(data, title, \(x, y) {
         # KIT-333 (VAL-820): the height is -log10 of the raw p-value; colours and the line come from the adjusted column
         if (raw_pvalue_column %in% names(x)) {
-          plotProtVolcanoAtPValue(x, y,
+          plotProtVolcanoAtPValue(x, daComparisonTitle(y),
             log_fc_column = "log2FC", fdr_column = qvalue_column,
             raw_pvalue_column = raw_pvalue_column, q_val_thresh = da_q_val_thresh
           )
         } else {
-          plotOneVolcanoNoVerticalLines(x, y,
+          plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y),
             log_q_value_column = lqm,
             log_fc_column = log2FC
           )

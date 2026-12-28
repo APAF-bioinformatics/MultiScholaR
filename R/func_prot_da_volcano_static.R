@@ -138,7 +138,7 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
     ggplot2::geom_vline(xintercept = c(-lfc_threshold, lfc_threshold), linetype = "dashed", color = "grey50") +
     ggplot2::scale_color_manual(values = volcano_colors) +
     ggplot2::labs(
-      title = paste("Volcano Plot:", comparison_to_search),
+      title = paste("Volcano Plot:", daComparisonTitle(comparison_to_search)),
       x = "Log2 Fold Change",
       y = if (!is.null(y_label)) y_label else if (identical(fdr_column, "fdr_qvalue")) "-Log10 Q-value" else
         paste("-Log10", daSignificanceShortLabel(daSignificanceMethodOfColumn(fdr_column))),
