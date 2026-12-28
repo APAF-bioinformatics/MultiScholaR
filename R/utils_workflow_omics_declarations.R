@@ -3301,6 +3301,8 @@ runWorkflowOmicsReferenceCorrelation <- function(binding, manager, group, thresh
     }
     withWorkflowStateScope(manager, function() {
         source <- getWorkflowStateReference(manager)
+        # What an Apply that failed left pending is not part of this one, or the record lists its sample pairs again.
+        clearWorkflowStepProvenance(manager)
         pairs <- runSavedOperation(manager, omicsPearsonPairsOperation(binding), source, list(correlation_group = group))
         # KIT-078: the selection reads the pairs through the head (a hit from a store whose head no longer roots it).
         if (is.null(manager$.context$snapshot$products[[pairs$reference$entity_id]])) rootWorkflowProduct(manager, pairs$reference, list(source))
