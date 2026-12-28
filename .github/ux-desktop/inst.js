@@ -1613,6 +1613,23 @@ async function engineGone() {
   L.saveAppLogs('gone'); if (left.length) { engine.forEach(L.resume); L.killAll(); await sleep(2000); }
 }
 
+// l: the three passes of the release workflow's lifecycle step (distributable.yml, "P3 lifecycle"), without cutting the network.
+S.l = async () => {
+  const { spawnSync } = require('child_process');
+  const commit = process.env.MSR_PACKAGE_COMMIT || '';
+  const passes = [['test setting off', {}, ['--expect-test-features', 'off', '--expect-package-commit', commit, '--fault-cases', '--dialog-cases']],
+    ['test setting on', { MULTISCHOLAR_TEST_FEATURES: '1' }, ['--expect-test-features', 'on']],
+    ['ELECTRON_RUN_AS_NODE=1', { ELECTRON_RUN_AS_NODE: '1' }, ['--expect-test-features', 'off', '--expect-run-as-node-variable', '1']]];
+  passes.forEach(([name, env, args], i) => {
+    const e = { ...process.env, ...env }; for (const k of ['MULTISCHOLAR_TEST_FEATURES', 'ELECTRON_RUN_AS_NODE']) if (!(k in env)) delete e[k];
+    const r = spawnSync(process.execPath, [path.join(process.env.GITHUB_WORKSPACE, 'packaging', 'electron', 'lifecycle-test.js'), `installed-app test, ${name}`, L.EXE, L.APPDIR, '--expect-launcher', 'process', ...args],
+      { encoding: 'utf8', timeout: 1500000, cwd: process.env.GITHUB_WORKSPACE, maxBuffer: 3e8, env: e });
+    const out = `${r.stdout || ''}${r.stderr || ''}\nexit ${r.status}${r.error ? ` ${r.error.message}` : ''}\n`; fs.writeFileSync(path.join(L.OUT, `lifecycle-${i + 1}.txt`), out);
+    check(`lifecycle pass ${i + 1}, ${name} (network not cut)`, r.status === 0, { status: r.status, bad: out.split('\n').filter((x) => /FAIL|^not ok|NOT VERIFIED/.test(x)).slice(0, 15), last: out.trim().split('\n').slice(-3) });
+    L.killAll();
+  });
+};
+
 // Windows: a dump of every program that crashes, kept on the runner; only the text the debugger makes of it is saved with the logs.
 const DUMPS = path.join(process.env.RUNNER_TEMP || L.WORK, 'crash-dumps');
 function dumpsOn() {
