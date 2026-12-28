@@ -654,11 +654,19 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
                 factor = chosen$factor, top_n = chosen$top_n, pairing = paired)))
         })
         # Controls: the comparisons offered, the factors the model holds in both data sets, the factor filter's state.
+        # A box is sent again only when what it offers changed: the value the server holds is one a pick on its way
+        # would be overwritten by.
+        offered <- new.env(parent = emptyenv())
+        offer <- function(id, choices, selected) {
+            if (identical(offered[[id]], choices)) return(invisible(NULL))
+            offered[[id]] <- choices
+            shiny::updateSelectInput(session, id, choices = choices, selected = selected)
+        }
         shiny::observe({
             known <- comparisons()
             if (is.null(known) || !nrow(known)) return()
-            shiny::updateSelectInput(session, "comparison", choices = stats::setNames(known$rna_id, known$name),
-                selected = if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
+            offer("comparison", stats::setNames(known$rna_id, known$name),
+                if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
         })
         shiny::observe({
             weights <- model()$weights
@@ -668,8 +676,8 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
                 held <- lapply(c(current$rna$view, current$protein$view), function(view) setdiff(names(weights[[view]]), "feature_id"))
                 if (all(vapply(held, length, integer(1)) > 0L)) factors <- Reduce(intersect, held)
             }
-            shiny::updateSelectInput(session, "factor", choices = c(stats::setNames("", texts[["cor_view_factor_none"]]),
-                stats::setNames(factors, factors)), selected = shiny::isolate(input$factor) %||% "")
+            offer("factor", c(stats::setNames("", texts[["cor_view_factor_none"]]), stats::setNames(factors, factors)),
+                shiny::isolate(input$factor) %||% "")
         })
         filter_available <- shiny::reactive({
             current <- result()

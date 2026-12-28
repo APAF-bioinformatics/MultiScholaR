@@ -38,7 +38,7 @@ pressGuardScript <- function() {
   paste(
     "(function() {",
     "  if (window.msrPressGuard) return;",
-    "  var step = /(^|-)((apply|revert)(_[a-z0-9_]+)?|resolve_duplicates|remove_samples|finalize_qc|run_normalization|reset_normalization|skip_correlation_filter|export_session(_state)?|export_filtered_session|save_results|confirm_design_resave|confirm_design_file|confirm_import|confirm_load_session|confirm_reset|confirm_organism|psm_confirm|process_import|process_data|import_again|finalize_without_filter|run_without_standards|(rollup|protein_peptide)_without_qvalue|sample_roles_(use|keep)|tmt_(keep|drop)_channels|tmt_repeats_(different|same)|run_da_analysis|run_enrichment_analysis|run_ruviii_export|save_heatmap|save_workflow_args|copy_to_publication|generate_report|push_to_github|refmap_run|save_peptide_checkpoint|open_peptide_checkpoint|load_filtered_session|[a-z0-9_]+_confirm)$/;",
+    "  var step = /(^|-)((apply|revert)(_[a-z0-9_]+)?|resolve_duplicates|remove_samples|finalize_qc|run_normalization|reset_normalization|skip_correlation_filter|export_session(_state)?|export_filtered_session|save_results|confirm_design_resave|confirm_design_file|confirm_import|confirm_load_session|confirm_reset|confirm_organism|psm_confirm|process_import|process_data|import_again|finalize_without_filter|run_without_standards|(rollup|protein_peptide|sample|replicate|imputation|intensity|iq_rollup|log2|accession)_without_qvalue|sample_roles_(use|keep)|tmt_(keep|drop)_channels|tmt_repeats_(different|same)|run_da_analysis|run_enrichment_analysis|run_ruviii_export|save_heatmap|save_workflow_args|copy_to_publication|generate_report|push_to_github|refmap_run|save_peptide_checkpoint|open_peptide_checkpoint|load_filtered_session|[a-z0-9_]+_confirm)$/;",
     "  var held = [];",
     "  var release = function(entry) {",
     "    clearInterval(entry.timer);",
@@ -422,14 +422,22 @@ app_ui <- function(request) {
           color: #ecf0f1;
           font-weight: bold;
         }
-        #log-terminal-content {
-          padding: 10px;
+        /* The open log scrolls inside the box; its text keeps the panel's colours in both themes. */
+        #log-content-wrapper {
+          flex: 1;
+          min-height: 0;
           overflow-y: auto;
-          flex-grow: 1;
+        }
+        #log_terminal_content {
+          margin: 0;
+          padding: 10px;
+          border: 0;
+          background: transparent;
+          color: #ecf0f1;
           font-family: 'Courier New', Courier, monospace;
           font-size: 0.8em;
           white-space: pre-wrap;
-          word-break: break-all;
+          overflow-wrap: anywhere;
           display: block;
         }
 
@@ -871,7 +879,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
+                  p("One table of RNA-seq read counts: gene ID, gene name (if you have it) and one column per sample.")
                 ),
                 "tile-transcriptomics"
               )

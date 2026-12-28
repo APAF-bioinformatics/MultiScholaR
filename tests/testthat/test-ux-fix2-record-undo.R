@@ -326,3 +326,74 @@ test_that("transcriptomics: a design saved after RUV leaves the old run out of t
     expect_false("trx_ruvs" %in% history)
     expect_identical(vapply(buildWorkflowAnalysisRecord(project$owner)$steps, function(step) step$state, ""), history)
 })
+
+# ---- the integration input and the RUV diagnostics of an earlier run's table, after "Undo last step" -------------------
+
+# Run 1 (RUV with one factor, the filter), "Reset", run 2 (two factors, standards picked by hand, Skip) with its
+# diagnostics computed, then Undo back to run 1's filtered table: the names before it now hold run 2's tables. Each
+# reader gives run 1's numbers, from the steps kept with the table; without them (a project saved by an earlier
+# version) it gives nothing, and never run 2's.
+for (omic in c("lipidomics", "metabolomics")) for (kept in c(TRUE, FALSE)) {
+    test_that(sprintf("%s: integration input and diagnostics after Undo to an earlier run's table (%s)", omic,
+        if (kept) "steps kept with the table" else "an earlier version's project"), {
+        skip_if_not(workflowOwnerCapable())
+        test <- environment()
+        if (!kept) testthat::local_mocked_bindings(workflowStoredLine = function(snapshot) NULL, .package = "MultiScholaR")
+        first <- lineSettings(declared = TRUE)
+        project <- lineProject(omic, test)
+        prefix <- project$prefix
+        lineRun(project, first)
+        lineReset(project)
+        lineRun(project, lineSettings(k = 2L, declared = TRUE, itsd = "hand", correlation = FALSE))
+        lineCompute(project)
+        while (!identical(project$owner$current_state, paste0(prefix, "_correlation_filtered")) &&
+            !is.null(lineUndo(project$owner, omic))) NULL
+        expect_identical(project$owner$current_state, paste0(prefix, "_correlation_filtered"))
+        fresh <- lineProject(omic, test)
+        lineRun(fresh, first)
+        # The second run's diagnostics are not this table's.
+        expect_length(readRuvDiagnosticsOfHead(project$owner)$after, 0L)
+        expect_length(buildWorkflowAnalysisRecord(project$owner)$ruv_diagnostics, 0L)
+        binding <- if (identical(omic, "lipidomics")) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
+        if (kept) {
+            head <- project$owner$.context$snapshot
+            said <- lineValues(project)
+            # The view over the line's tables is for reading only: the head is as it was.
+            expect_identical(project$owner$.context$snapshot, head)
+            expected <- lineValues(fresh)
+            for (field in names(expected)) expect_equal(said[[field]], expected[[field]], info = field)
+            expect_identical(said$integration$manifest$correction$views[[1L]]$k, 1L)
+            expect_equal(lineCompute(project), lineCompute(fresh))
+        } else {
+            expect_null(withWorkflowStateScope(project$owner, function() omicsIntegrationInputSource(binding, project$owner)))
+            expect_null(withWorkflowStateScope(project$owner, function() ruvDiagnosticsRunState(project$owner, prefix)))
+        }
+    })
+}
+
+# RNA has one normalisation table, which a later run replaces: Undo reaches no earlier run's, and nothing of the later
+# run is given for the table Undo reaches.
+test_that("transcriptomics: integration input and diagnostics after Undo of a second run give nothing of it", {
+    skip_if_not_installed("edgeR")
+    corpus <- module_ci_trx_corpus()
+    project <- module_ci_trx_project(corpus)
+    owner <- project$owner
+    data <- omicNormReactiveState()
+    borrowed$k264Run(project, data, borrowed$k264Legacy2, borrowed$k264Start())
+    kit172Quiet(shiny::isolate(resetTrxNormalisation(owner, data, project$workflow$config_list,
+        function(...) NULL, function(...) NULL, function(...) NULL)))
+    borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
+    for (part in c("cheap")) lineQuiet(withWorkflowStateScope(owner, function() {
+        display <- computeWorkflowOmicsRuvDiagnosticsAction(owner, list(operation = "trx_ruv_diagnostics",
+            parameters = list(stage = "after", part = part, requested = FALSE, control_ids = character(), offset = 0),
+            input_references = list(state = getWorkflowStateReference(owner))), NULL)$display
+        if (!is.null(display$message)) stop(display$message)
+        acceptRuvDiagnosticsProduct(owner, display)
+    }))
+    expect_length(readRuvDiagnosticsOfHead(owner)$after, 1L)
+    lineUndo(owner, "transcriptomics")
+    expect_false(identical(owner$current_state, "trx_ruvs"))
+    expect_length(readRuvDiagnosticsOfHead(owner)$after, 0L)
+    expect_null(withWorkflowStateScope(owner, function() trxIntegrationInputSource(owner)))
+    expect_null(withWorkflowStateScope(owner, function() ruvDiagnosticsRunState(owner, "trx")))
+})

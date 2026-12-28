@@ -110,7 +110,16 @@ omicSavedFacts <- function(workflowData) {
         omicDaFilterPending(workflowData, metabolomicsDeclarationBinding)
     failed <- protNormRuvFailed(workflowData)
     contrasts <- workflowData$contrasts_tbl
-    list(tab_status = status, ruv = selected, ruv_failed = failed,
+    # A change of the comparisons alone: the finished analysis stays Done, its results valid for what it tested.
+    tested <- workflowData$comparisons_tested
+    recompare <- FALSE
+    daKeys <- c("differential_expression", "differential_analysis")
+    waiting <- daKeys[vapply(daKeys, \(key) identical(status[[key]], "pending"), logical(1))]
+    if (!is.null(tested) && length(waiting) && identical(workflowDaResultStatus(manager), "current")) {
+        for (key in waiting) status[[key]] <- "complete"
+        recompare <- omicsDesignContrastsChanged(contrasts, tested)
+    }
+    list(tab_status = status, ruv = selected, ruv_failed = failed, comparisons_changed = recompare,
         ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
         filter_open = filter_open, normalised = normalised,
         no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
@@ -522,7 +531,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")

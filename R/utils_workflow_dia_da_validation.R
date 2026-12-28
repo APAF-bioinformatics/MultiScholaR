@@ -85,7 +85,13 @@ validateProtDaFilteredSession <- function(session_data, source_dir = NULL, manag
   # A saved reference on the owner, or the S4 object a legacy RDS session carries into the KIT-042 ingest.
   if (isSavedWorkflowReference(object)) {
     metadata <- readDIAStateMetadata(manager, object)$data
-    if (!identical(metadata$class, "ProteinQuantitativeData")) stop("Filtered session is not a protein state.")
+    if (identical(metadata$class, "PeptideQuantitativeData")) {
+      stop("This file is a peptide checkpoint, but a saved session is expected here. Open it with ",
+        "'Open peptide checkpoint', or choose a saved session file.", call. = FALSE)
+    }
+    if (!identical(metadata$class, "ProteinQuantitativeData")) {
+      stop("This file holds no protein table. Choose another saved session file.", call. = FALSE)
+    }
   } else if (is.null(object) || !isS4(object) || !methods::is(object, "ProteinQuantitativeData")) {
     stop("Filtered session data does not contain a ProteinQuantitativeData object.", call. = FALSE)
   }
@@ -148,6 +154,18 @@ assertProtDaDesignTerms <- function(formula_obj, design_matrix) {
       2L
     }
     if (levels_found < 2L) {
+      # "Remove it from the formula" is no way on for the groups themselves: the comparisons are between them.
+      if (identical(variable, "group")) {
+        rlang::abort(
+          sprintf(
+            paste("Only one group has samples ('%s'), and a comparison needs two. Keep samples of another group in the",
+              "earlier steps, or give samples to another group on the Design tab."),
+            unique(as.character(values[!is.na(values)]))
+          ),
+          class = "prot_da_design_term_invalid",
+          call = NULL
+        )
+      }
       rlang::abort(
         sprintf(
           "Differential abundance formula variable '%s' has a single level in the design; a model term needs at least two. Remove it from the formula.",

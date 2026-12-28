@@ -207,7 +207,7 @@ test_that("saved tables without names, identifiers or p-values are listed as far
     expect_match(text, "- alpha process (adjusted p-value not recorded)", fixed = TRUE)
 })
 
-test_that("a heat map saved by hand is named beside the differential analysis's own (lipidomics, metabolomics)", {
+test_that("a heat map saved by hand is in the copy, so nothing says it is left out (lipidomics, metabolomics)", {
     for (omic in c("lipidomics", "metabolomics")) {
         paths <- uxfPaths()
         openxlsx::write.xlsx(data.frame(id = "a"), file.path(paths$da_output_dir, "de_B-A_long_annot.xlsx"))
@@ -215,9 +215,8 @@ test_that("a heat map saved by hand is named beside the differential analysis's 
             dir.create(file.path(paths$publication_graphs_dir, folder))
             writeLines(folder, file.path(paths$publication_graphs_dir, folder, "map.png"))
         }
-        expect_match(workflowSummaryNotMadeText(paths, omic) %||% "", "saved heat map is not included", fixed = TRUE,
-            info = omic)
-        unlink(file.path(paths$publication_graphs_dir, "Heatmap"), recursive = TRUE)
+        expect_null(workflowSummaryNotMadeText(paths, omic), info = omic)
+        unlink(file.path(paths$publication_graphs_dir, "Heatmaps"), recursive = TRUE)
         expect_null(workflowSummaryNotMadeText(paths, omic), info = omic)
     }
 })
@@ -227,7 +226,7 @@ test_that("before a differential analysis no omic's copy lists its figures as fa
         listed <- uxfCopy(omic, uxfPaths())
         cat("UXA not copied,", omic, ":", paste(listed, collapse = "; "), "\n")
         expect_identical(intersect(listed, c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots",
-            "Num Sig DE Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
+            "Num Sig DE Molecules", "Top DE Genes", "Differential abundance heatmaps", "Interactive Heatmaps")), character(), info = omic)
     }
 })
 
