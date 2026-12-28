@@ -94,3 +94,49 @@ test_that("lipidomics with the worker: the buttons are free after the differenti
     worker_free_expect(driver, "lipidomics")
   })
 })
+
+# The step's figure is on a tab that is no longer open when the worker finishes: it is still confirmed. Without the
+# awaited outputs drawn while hidden, the browser never confirms and every button is held until the wait runs out.
+test_that("proteomics with the worker: a step confirmed although another tab is opened before it finishes", {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["prot_dia"]]
+  case_id <- "UXW-away"
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  driver <- worker_free_driver(case_id)
+  on.exit(e2e_stop_driver(driver), add = TRUE)
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+    e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
+    e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 120000L)
+    qc <- function(input) e2e_input_id("proteomics", "qc", input)
+    e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Peptide QC", timeout = 120000L)
+    e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), "Q-Value Filter", timeout = 120000L)
+    button <- qc("peptide_qc-qvalue_filter-apply_qvalue_filter")
+    driver$wait_for_js(sprintf("!!document.getElementById('%s') && !document.getElementById('%s').disabled",
+      button, button), timeout = 120000L)
+    seen <- driver$get_js("(window.MultiScholaRPerf107AckState || {received: 0}).received")
+    # press and leave in one script, so that the step cannot have finished first
+    left <- driver$get_js(sprintf(paste("(function(){ document.getElementById('%s').click();",
+      "var a = document.querySelector('#proteomics_workflow-workflow_tabs a[data-value=\"design\"]');",
+      "if (!a) return false; a.click(); return true; })()"), button))
+    expect_true(isTRUE(left))
+    e2e_wait_for_r6_state(driver, "proteomics", "qvalue_filtered", timeout = 600000L)
+    driver$wait_for_js(sprintf(paste("(function(){ var s = window.MultiScholaRPerf107AckState, b =",
+      "document.getElementById('%s'); return !!s && s.received > %d && s.sent === true && !b.disabled &&",
+      "!b.classList.contains('msr-pressed'); })()"), button, as.integer(seen)), timeout = 10000L)
+    expect_false(isTRUE(driver$get_js(sprintf("document.getElementById('%s').offsetParent !== null", button))))
+    log <- utils::capture.output(print(driver$get_logs()))
+    expect_false(any(grepl("did not confirm", log, fixed = TRUE)))
+  })
+})
