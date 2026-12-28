@@ -14,7 +14,8 @@ library(testthat)
     "for (e in parse(file.path(package, 'tests', 'testthat', 'test-ux-correlation-removed.R'))) {",
     "  if (is.call(e) && identical(e[[1L]], as.name('<-')) && identical(e[[2L]], as.name('ucrGroupThreshold'))) eval(e)",
     "}",
-    "fixture <- protNormCoreOwner(environment())",
+    # the fixture's temporary folder and saved states last as long as the app
+    "fixture <- protNormCoreOwner(globalenv())",
     "fixture$manager$setWorkflowType('LFQ')",
     "workflow <- do.call(reactiveValues, as.list(fixture$workflow))",
     "ui <- fluidPage(shinyjs::useShinyjs(), mod_prot_norm_ui('norm'), actionButton('ask', 'ask'), textOutput('facts'))",
