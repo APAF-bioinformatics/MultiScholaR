@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX later-norm lane: latnorm19-kit305",
+ "label": "latnorm19-kit305",
+ "package_commit": "7dc2c8ad4182b04b0fae6c9b2fb95c3b226c5eff",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-kit305-ruv-failed-run-stops.R",
+  "test-ux-fix2-correlation-before-norm.R",
+  "test-kit248-correlation-skip-record.R",
+  "test-kit254-omics-correlation-skip.R",
+  "test-kit255-omics-correlation-assays.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
