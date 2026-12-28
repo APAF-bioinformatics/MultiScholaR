@@ -46,6 +46,7 @@ daAnalysisWrapperFunction <- function(
     original_groups <- unique(group_col)
     safe_groups <- daSafeGroupNames(original_groups)
     group_mapping <- setNames(original_groups, safe_groups)
+    original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
 
     # Update design matrix with safe names
     design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
@@ -76,7 +77,11 @@ daAnalysisWrapperFunction <- function(
   return_list$da_significance_method <- daSignificanceMethodOfColumn(qvalue_column) # KIT-325
 
   ## plot RLE plot
-  rle_plot <- plotRle(theObject = theObject, theObject@group_id) +
+  # the figures carry the user's group names, not the fit's
+  named_object <- if (exists("group_mapping")) {
+    daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+  } else theObject
+  rle_plot <- plotRle(theObject = named_object, theObject@group_id) +
     theme(axis.text.x = element_text(size = 13)) +
     theme(axis.text.y = element_text(size = 13)) +
     theme(axis.title.x = element_text(size = 12)) +
@@ -90,7 +95,7 @@ daAnalysisWrapperFunction <- function(
 
   ## plot PCA plot
 
-  pca_plot <- plotPca(theObject,
+  pca_plot <- plotPca(named_object,
     grouping_variable = theObject@group_id,
     label_column = "",
     title = "",
@@ -108,7 +113,7 @@ daAnalysisWrapperFunction <- function(
   return_list$pca_plot <- pca_plot
 
 
-  pca_plot_with_labels <- plotPca(theObject,
+  pca_plot_with_labels <- plotPca(named_object,
     grouping_variable = theObject@group_id,
     label_column = theObject@sample_id,
     title = "",

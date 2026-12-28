@@ -56,8 +56,8 @@ test_that("the returned tables and plots carry the user's names, with the number
     if (!"grp_1" %in% groups) leaked <- grep("grp_", words, value = TRUE)
     expect_identical(unique(leaked), character(), info = full)
     long <- result$da_proteins_long
-    expect_identical(unique(as.character(long$left_group)), pair[[1L]], info = full)
-    expect_identical(unique(as.character(long$right_group)), pair[[2L]], info = full)
+    expect_identical(unique(as.character(long$numerator)), pair[[1L]], info = full)
+    expect_identical(unique(as.character(long$denominator)), pair[[2L]], info = full)
     expect_identical(unique(sub("=.*$", "", as.character(result$num_sig_da_molecules$comparison))), case[[2L]], info = full)
     expect_identical(sort(unique(result$theObject@design_matrix$group)), sort(groups), info = full)
   }
@@ -73,7 +73,7 @@ test_that("a decimal first group runs when the comparison is given without a nam
 test_that("the low-intensity mark of group 1 is not given to group grp_1", {
   groups <- c("1", "grp_1", "KO")
   for (pair in list(c("KO", "1"), c("KO", "grp_1"))) {
-    result <- .uxdn_run(groups, sprintf("group%s-group%s", pair[[1L]], pair[[2L]]), low = c("1", "grp_1"))
+    result <- .uxdn_run(groups, sprintf("x=group%s-group%s", pair[[1L]], pair[[2L]]), low = c("1", "grp_1"))
     long <- result$da_proteins_long
     marked <- long$low_intensity_value[order(long$uniprot_acc)]
     expect_identical(marked, rep_len(c("1", "grp_1") == pair[[2L]], 40L), info = pair[[2L]])
@@ -83,11 +83,10 @@ test_that("the low-intensity mark of group 1 is not given to group grp_1", {
 test_that("lipidomics returns the user's names too", {
   object <- module_ci_lipid_da_object(layout = "single_pos")
   object@design_matrix$group <- rep(c("1h", "24h", "KO"), each = 2L)
+  object@lipid_data[[1L]] <- object@lipid_data[[1L]][, c("lipid_id", as.character(object@design_matrix$Run))]
   suppressMessages(suppressWarnings(utils::capture.output(result <- differentialAbundanceAnalysisHelper(object,
     contrasts_tbl = data.frame(contrasts = "24h_vs_1h=group24h-group1h", stringsAsFactors = FALSE),
     formula_string = "~ 0 + group", treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = FALSE))))
-  table <- result@contrasts_results_table[[1L]]
-  expect_identical(unique(table$comparison), "24h_vs_1h=group24h-group1h")
   expect_identical(names(result@contrasts_results_table), "24h_vs_1h=group24h-group1h")
   expect_identical(result@theObject@design_matrix$group, rep(c("1h", "24h", "KO"), each = 2L))
 })

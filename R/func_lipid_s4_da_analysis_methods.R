@@ -86,6 +86,7 @@ setMethod(
             original_groups <- unique(group_col)
             safe_groups <- daSafeGroupNames(original_groups)
             group_mapping <- setNames(original_groups, safe_groups)
+            original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
 
             # Update design matrix with safe names
             design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
