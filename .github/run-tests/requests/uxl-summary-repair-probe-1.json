@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-repair-probe-1",
+  "package_commit": "c0bbbe9f56e8e4c28d7663f1adf2de3979cdc4d9",
+  "base_commit": "none",
+  "tests": [],
+  "shards": 1,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-summary-journeys.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
