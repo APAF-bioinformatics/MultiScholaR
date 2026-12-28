@@ -65,7 +65,7 @@ e2e_input_selector <- function(input_id) {
 
 e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
   launch_surface <- match.arg(launch_surface)
-  project_dir <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
+  project_dir <- normalizePath(Sys.getenv("AUD_PROJECT_DIR", testthat::test_path("..", "..")), mustWork = TRUE)
 
   switch(
     launch_surface,
