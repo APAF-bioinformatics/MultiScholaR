@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Design page, all omics: pairs (the same patient before and after) are not modelled; the page says so, and what entering the pair as batch costs.
+* DRAFT WORDING FOR THE OWNER. Design page, all omics: 'Add every pair' and 'Compare every group with this one' add the comparisons in one press.
 * DRAFT WORDING FOR THE OWNER. Proteomics: differential abundance results brought back by Load Filtered Session count as done: Summary and report opens and no new run is asked for. Results that do not belong to the loaded table are not shown, as before.
 * DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running", and a screen reader is told once. After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
 * At high zoom or in a narrow window, messages no longer cover the list of steps. The empty "More" part on Quality control is gone, and the lipid and metabolite pages say to import data first.
