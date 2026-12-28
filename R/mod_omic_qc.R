@@ -489,6 +489,11 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         omicQcStepList(steps, history(), identical(workflow_data$tab_status[["quality_control"]], "complete"),
             if (none) "omic_qc_duplicates")
     })
+    # a new import starts with nothing failed and nothing searched, though its saved steps have the same names
+    shiny::observeEvent(workflow_data$analysis_restart, {
+        failed(NULL)
+        searched(NULL)
+    }, ignoreInit = TRUE)
     output$qc_steps <- shiny::renderUI(omicSubStepsUi(data.frame(value = listing()$title, state = listing()$status)))
     page <- shiny::reactive({
         list <- listing()
