@@ -1,0 +1,31 @@
+{
+ "requested_by": "ux layout, joined head; synthetic data",
+ "label": "layout-join-dump-base-89b8edab",
+ "package_commit": "5b240ceebb8f85789aa13d5af021f2aa09b8bdc7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-digest-dump.R",
+   "args": [],
+   "env": {},
+   "out": "digest-dump",
+   "timeout_minutes": 240
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
