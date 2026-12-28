@@ -4,6 +4,7 @@
 test_that("a comparison is named 'A compared with B' only where its expression says the direction", {
     expect_identical(daComparisonTitle("KO_vs_WT", "groupKO-groupWT"), "KO compared with WT")
     expect_identical(daComparisonTitle("groupKO-groupWT"), "KO compared with WT")
+    expect_identical(daComparisonTitle("groupKO-groupWT = KO vs WT"), "KO compared with WT")
     expect_identical(daComparisonTitle("KO_vs_WT=groupKO-groupWT"), "KO compared with WT")
     # A dot in a group name is `_` in the listed name; the expression keeps it.
     expect_identical(daComparisonTitle("day_1_vs_WT", "groupday.1-groupWT"), "day.1 compared with WT")

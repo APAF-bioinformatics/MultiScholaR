@@ -249,13 +249,16 @@ omicsHeatmapAlt <- function(contrast, top_n, noun) {
 daComparisonTitle <- function(name, expression = NULL) {
     if (length(name) != 1L || is.na(name)) return(name)
     name <- as.character(name)
+    two <- "^group([^-+*/()=]+)-group([^-+*/()=]+)$"
     if (grepl("=", name, fixed = TRUE)) {
-        if (is.null(expression)) expression <- sub("^[^=]*=", "", name)
+        after <- sub("^[^=]*=", "", name)
         name <- trimws(sub("=.*$", "", name))
+        # `name=expression`; a hand-written `expression = label` holds its expression before the sign.
+        if (is.null(expression)) expression <- if (!grepl("group.*-", after) && grepl(two, gsub("\\s+", "", name)))
+            name else after
     }
     known <- length(expression) == 1L && !is.na(expression)
     expression <- gsub("\\s+", "", sub("^[^=]*=", "", if (known) as.character(expression) else name))
-    two <- "^group([^-+*/()=]+)-group([^-+*/()=]+)$"
     groups <- regmatches(expression, regexec(two, expression))[[1L]][-1L]
     if (length(groups) == 2L) {
         listed <- gsub(".", "_", paste0(groups, collapse = "_vs_"), fixed = TRUE)
