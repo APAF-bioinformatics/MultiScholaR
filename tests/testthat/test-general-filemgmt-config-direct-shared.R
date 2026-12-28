@@ -193,7 +193,8 @@ test_that("createWorkflowArgsFromConfig records rich proteomics workflow metadat
   expect_true(any(grepl("^Enrichment Analysis - Organism Filtering:$", workflow_lines)))
   expect_true(any(grepl("Retention Rate: 80%", workflow_lines, fixed = TRUE)))
   expect_true(any(grepl("^Protein Accession Cleanup:$", workflow_lines)))
-  expect_true(any(grepl("^Protein Filtering Summary:$", workflow_lines)))
+  # No session owner, so no analysed table and no record: the tracked counts are not printed.
+  expect_false(any(grepl("^Protein Filtering Summary:$", workflow_lines)))
   expect_true(any(grepl("^\\[summary_section\\]$", workflow_lines)))
   expect_true(any(grepl(
     "many_flags = logical vector \\[30 TRUE, 30 FALSE out of 60 total\\]",

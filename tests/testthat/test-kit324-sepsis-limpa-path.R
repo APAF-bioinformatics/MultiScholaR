@@ -75,14 +75,14 @@ test_that("(KIT-324 T5) the study parameter pieces state real values and leave o
         list(operation = "protein_peptide_count_filter", outcomes = list(proteins_after = 1503L)),
         list(operation = "protein_ruv_covariates", outcomes = list(rows = 1503L)),
         list(operation = "peptide_accession_cleanup", outcomes = list(protein_groups_before = 1600L, protein_groups_after = 1518L))))
-    lines <- studyParameterProteinCountLines(list(final_for_de = 1503L), record)
+    lines <- studyParameterProteinCountLines(1503L, record)
     expect_identical(lines, c("Protein Filtering Summary:", "-------------------------",
         "* Proteins after QC filtering: 1503", "* Proteins after RUV filtering: 1503",
         "* Final proteins for DE analysis: 1503", ""))
-    expect_identical(studyParameterProteinCountLines(list(), NULL), character(0))
+    expect_identical(studyParameterProteinCountLines(NULL, NULL), character(0))
     # a count the record holds as NA is unknown and is not printed
     na_record <- list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(rows = NA_integer_))))
-    expect_false(any(grepl("RUV", studyParameterProteinCountLines(list(final_for_de = 5L), na_record))))
+    expect_false(any(grepl("RUV", studyParameterProteinCountLines(5L, na_record))))
     # the cleanup counts: the producer's results carry none for the peptide-level cleanup, its record step does
     results <- list(cleanup_applied = TRUE, aggregation_method = "best")
     expect_identical(studyParameterCleanupCount(results, "before", record), 1600L)

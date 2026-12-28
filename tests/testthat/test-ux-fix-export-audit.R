@@ -641,7 +641,7 @@ test_that("a Copy whose session file cannot be published leaves no extra archive
 
 # The installed application's findings on a reopened session and on what the page says.
 
-test_that("a session file brings back the protein counts that study_parameters.txt states", {
+test_that("a session file brings back the tracked counts, and study_parameters.txt states the table's", {
     uxfShiny()
     fixture <- uxfOwner()
     norm <- new.env(parent = emptyenv())
@@ -658,8 +658,14 @@ test_that("a session file brings back the protein counts that study_parameters.t
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
     withr::defer(closeDIAStateAdapter(workflow$state_manager))
     expect_identical(workflow$protein_counts, fixture$workflow$protein_counts)
-    expect_true("* Final proteins for DE analysis: 38" %in%
-        studyParameterProteinCountLines(workflow$protein_counts, list()))
+    # The writer states the analysed table's count, not the tracked 38.
+    loaded <- withDIAStateScope(workflow$state_manager, function()
+        readDIAStateMetadata(workflow$state_manager)$data$metadata$proteins)
+    out <- withr::local_tempdir()
+    utils::capture.output(createWorkflowArgsFromConfig("probe", source_dir_path = out, workflow_data = workflow,
+        omic_type = "proteomics"))
+    written <- readLines(file.path(out, "study_parameters.txt"))
+    expect_identical(grep("Final proteins", written, value = TRUE), paste("* Final proteins for DE analysis:", loaded))
 })
 
 test_that("with Save never pressed, neither Copy nor the report says the arguments were saved", {
