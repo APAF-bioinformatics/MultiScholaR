@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit: a refused comparison on the page, proteomics and lipidomics",
+  "label": "audit-formula-journey-1",
+  "package_commit": "f81b0821e73ed63968ad68a694a74629a5834de9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-auj-refusal-proteomics.R",
+    "test-audit-auj-refusal-lipidomics.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
