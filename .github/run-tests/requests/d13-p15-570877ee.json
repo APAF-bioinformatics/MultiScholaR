@@ -1,0 +1,34 @@
+{
+  "requested_by": "D13 replicate-filter grouping on the public p15 DIA set (PXD055981) from the input cache",
+  "label": "d13-p15-570877ee",
+  "package_commit": "570877ee1124e6d397026d19d1f03cd2cf6b6e9d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/replicate-filter-grouping/p15.R",
+      "args": [
+        "d13-p15"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "d13-p15",
+      "out_pattern": "\\.(tsv|gz|txt)$",
+      "timeout_minutes": 200
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
