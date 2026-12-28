@@ -879,7 +879,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
+                  p("One table of RNA-seq read counts: gene ID, gene name (if you have it) and one column per sample.")
                 ),
                 "tile-transcriptomics"
               )
