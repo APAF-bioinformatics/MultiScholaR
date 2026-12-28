@@ -1,0 +1,25 @@
+{
+  "requested_by": "later-desktop lane: hang watch step record, results folder tests",
+  "label": "ux-later-desktop hang watch df0e3821e",
+  "package_commit": "df0e3821eb0baee60776d5ebcfafc560e8b71f5f",
+  "base_commit": "b0cc86e21d069ea3be0eb8745090e849ba9fb0ac",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-desktop-results-folder.R",
+    "test-ux-fix2-desktop.R",
+    "test-kit382-chooser-shell.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
