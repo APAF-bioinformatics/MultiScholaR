@@ -534,6 +534,7 @@ restoreOmicEnrichRun <- function(tab, workflowData, config, ran) {
   ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
     list(significance_rule = recorded$significance_rule %||% "qvalue"),
     if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
+  omicResultsChanged(workflowData)
   invisible(TRUE)
 }
 
@@ -572,12 +573,9 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     holdOmicEnrichManifest(session, tab, workflowData$da_analysis_results_list)
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
-  # KIT-449: re-evaluated when the tab's completion or the bus's state changes.
+  # KIT-449, and the pages' one rule for "Out of date" (`omicOutdated()`).
   stale <- shiny::reactive({
-    tab$analysis_complete
-    workflowData$tab_status
-    workflowData$state_update_trigger
-    omicEnrichResultsStale(tab, workflowData, config)
+    isTRUE(tab$analysis_complete) && "enrichment" %in% omicOutdated(workflowData)
   })
   # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
@@ -899,6 +897,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   if (completed) {
     omicEnrichNoteTime(session, "omicEnrichDoneAt")
     ran(parameters) # KIT-115 (A107-09)
+    omicResultsChanged(workflowData)
     shiny::showNotification(omicEnrichCompletedText(input$selected_contrast, tab$all_enrichment_results),
       type = "message", duration = 5)
     cat("=== ENRICHMENT ANALYSIS COMPLETED ===\n")

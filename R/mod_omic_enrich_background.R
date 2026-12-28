@@ -151,6 +151,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     if (isTRUE(completed)) {
       omicEnrichNoteTime(session, "omicEnrichDoneAt")
       ran(parameters)
+      omicResultsChanged(workflowData)
       shiny::showNotification(omicEnrichCompletedText(parameters$selected_contrast, tab$all_enrichment_results),
         type = "message", duration = 5, session = session)
       cat("=== ENRICHMENT ANALYSIS COMPLETED ===\n")
