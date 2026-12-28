@@ -1033,6 +1033,8 @@
    the long RUV diagnostics scroll inside a box and the guide to reading the figures is a disclosure; the RUV QC tab shows one
    sentence, not empty panels, when no control-gene search was run; after Resolve the duplicate summary says what was resolved;
    long status lines wrap; the RUV "effect on comparisons" plot no longer cuts off a single mark.
+* An import button stays off after a file failed to arrive, and says to choose it again; before, a press could import the file chosen earlier.
+* An import button is off while a chosen file is still uploading, with the reason under it, and comes on by itself when the file has arrived; before, a press at that moment was read before the file was there.
 
 ## MultiScholaR 0.9.2 (2026-12-08)
 
