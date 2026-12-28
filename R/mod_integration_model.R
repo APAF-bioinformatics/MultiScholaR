@@ -31,24 +31,41 @@
 mod_integration_model_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationGuiTexts()
-    shiny::fluidRow(shiny::column(12,
+    layout <- integrationLayoutTexts()
+    # The two settings in view; the others keep their ids under "More settings". The long text of the support check
+    # moves under its own "Details".
+    spec <- integrationMofaParameterSpec()
+    in_view <- c("num_factors", "support_check")
+    short <- texts
+    short[c("help_num_factors", "help_support_check")] <- unname(layout[c("model_help_factors", "model_help_support")])
+    settings <- function(names, note) integrationModelSettingsUi(ns, spec[c(names, INTEGRATION_GUI_MATCHING_PARAMETERS[
+        INTEGRATION_GUI_MATCHING_PARAMETERS %in% names(spec)])], short, note = note)
+    shiny::tagList(
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
-        testid(shiny::uiOutput(ns("model_status"), role = "status"), "integration-model-status"),
-        shiny::h4(texts[["readiness_heading"]]),
-        testid(shiny::uiOutput(ns("readiness"), role = "status"), "integration-model-readiness"),
-        testid(shiny::actionButton(ns("recheck"), texts[["readiness_recheck"]], icon = shiny::icon("sync")),
-            "integration-model-recheck"),
-        shiny::h4(texts[["settings_heading"]]),
-        shiny::h5(texts[["settings_matching_heading"]]),
-        testid(shiny::uiOutput(ns("matching_settings")), "integration-model-matching"),
-        testid(shiny::div(integrationModelSettingsUi(ns, texts = texts)), "integration-model-settings"),
-        testid(shiny::uiOutput(ns("factors_notice")), "integration-model-factors-notice"),
-        testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary", icon = shiny::icon("play")),
-            "integration-model-run"),
-        testid(shiny::uiOutput(ns("run_status"), role = "status"), "integration-model-run-status"),
-        testid(shiny::uiOutput(ns("result")), "integration-model-result"),
-        testid(shiny::tableOutput(ns("variance_table")), "integration-model-variance")))
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary",
+            icon = shiny::icon("play")), "integration-model-run")),
+        integrationPageUi(shiny::tagList(
+            shiny::h4(texts[["settings_heading"]]),
+            testid(shiny::div(
+                settings(in_view, texts[["settings_provisional"]]),
+                shiny::tags$details(shiny::tags$summary(layout[["model_support_details"]]),
+                    shiny::p(texts[["help_support_check"]])),
+                shiny::tags$details(shiny::tags$summary(layout[["model_more"]]),
+                    settings(setdiff(names(spec), c(in_view, INTEGRATION_GUI_MATCHING_PARAMETERS)), NULL))),
+                "integration-model-settings"),
+            shiny::tags$details(shiny::tags$summary(texts[["settings_matching_heading"]]),
+                testid(shiny::uiOutput(ns("matching_settings")), "integration-model-matching")),
+            shiny::h5(texts[["readiness_heading"]]),
+            testid(shiny::uiOutput(ns("readiness"), role = "status"), "integration-model-readiness"),
+            testid(shiny::actionButton(ns("recheck"), texts[["readiness_recheck"]], icon = shiny::icon("sync")),
+                "integration-model-recheck")),
+            integrationCardUi(ns,
+                testid(shiny::uiOutput(ns("model_status"), role = "status"), "integration-model-status"),
+                testid(shiny::uiOutput(ns("factors_notice")), "integration-model-factors-notice"),
+                testid(shiny::uiOutput(ns("run_status"), role = "status"), "integration-model-run-status"),
+                testid(shiny::uiOutput(ns("result")), "integration-model-result"),
+                testid(shiny::tableOutput(ns("variance_table")), "integration-model-variance"))))
 }
 
 #' The Model tab's server (KIT-140).
@@ -183,7 +200,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 !all(vapply(names(settings), function(name) identical(settings[[name]], result$parameters[[name]]), logical(1)))
             }, error = function(error) TRUE)
             shiny::tagList(integrationStaleModelUi(workflow_data, texts), shiny::div(class = "alert alert-success",
-                shiny::p(sprintf(texts[["run_done"]], format(result$trained_at, "%Y-%m-%d %H:%M"))),
+                shiny::p(sprintf(texts[["run_done"]], integrationTimeText(result$trained_at))),
                 if (identical(result$status, "hit")) shiny::p(texts[["run_reused"]]),
                 shiny::p(sprintf(texts[["run_count"]], length(model$references))),
                 shiny::p("The model stays in the app until you close it. Save the results and the record to keep them."),
@@ -200,7 +217,6 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 shiny::p(texts[["model_limits_pointer"]]),
                 if (length(result$value$notes)) shiny::div(class = "alert alert-warning",
                     sprintf(texts[["few_samples"]], as.integer(result$value$shared_samples), INTEGRATION_FEW_SAMPLES)),
-                if (!is.null(summary$saved)) shiny::p(summary$saved),
                 shiny::h5(texts[["result_variance_heading"]]))
         })
         output$variance_table <- shiny::renderTable({
@@ -208,6 +224,76 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             shiny::req(result)
             integrationModelSummary(result$value, result$parameters, texts)$variance
         }, rownames = FALSE)
+
+        # The page. The reason of the button is what the press itself refuses.
+        layout <- integrationLayoutTexts()
+        # Why the settings cannot be used, or NULL.
+        settings_problem <- shiny::reactive(tryCatch({
+            integrationModelSettings(settings_values(), spec, texts)
+            NULL
+        }, integration_gui_refusal = function(error) conditionMessage(error)))
+        software_problem <- shiny::reactive({
+            value <- capability()
+            if (is.null(value) || isTRUE(value$available)) return(NULL)
+            key <- paste0("readiness_missing_", tolower(value$missing %||% ""))
+            if (key %in% names(texts)) texts[[key]] else texts[["refusal_mofa_unavailable"]]
+        })
+        registerOmicAction(session, "run", function() {
+            busy <- integrationBusyReason(session)
+            if (isTRUE(model$running)) return(layout[["model_off_running"]])
+            if (!is.null(busy)) return(busy)
+            if (is.null(workflow_data$integration_alignment)) return(texts[["model_not_confirmed"]])
+            software_problem() %||% settings_problem()
+        }, texts[["run_button"]], output)
+        changed <- shiny::reactive({
+            result <- model$result
+            if (is.null(result)) return(FALSE)
+            tryCatch({
+                settings <- integrationModelSettings(settings_values(), spec, texts)
+                !all(vapply(names(settings), function(name) identical(settings[[name]], result$parameters[[name]]), logical(1)))
+            }, error = function(error) TRUE)
+        })
+        started <- NULL
+        page <- shiny::reactive({
+            confirmed <- !is.null(workflow_data$integration_alignment)
+            trained <- !is.null(workflow_data$integration_model)
+            software <- software_problem()
+            setting <- settings_problem()
+            remedy <- if (!is.null(software)) layout[["model_remedy_software"]] else
+                if (!is.null(setting)) layout[["model_remedy_setting"]]
+            if (isTRUE(model$running)) {
+                started <<- started %||% format(Sys.time(), "%H:%M")
+                return(list(state = "running", button = texts[["run_button"]], step = layout[["model_running_step"]],
+                    started = started))
+            }
+            started <<- NULL
+            state <- if (!confirmed) "not_ready" else if (!is.null(remedy)) "refused" else
+                if (trained && !changed() && !isTRUE(workflow_data$integration_model_stale)) "done" else "ready"
+            list(state = state, button = texts[["run_button"]], remedy = if (state == "refused") remedy)
+        })
+        summary <- shiny::reactive({
+            result <- model$result
+            if (!is.null(result)) integrationModelSummary(result$value, result$parameters, texts)
+        })
+        bar <- shiny::reactive({
+            state <- page()$state
+            if (!is.null(model$error)) return(list(state = "refused", text = layout[["bar_refused"]]))
+            if (state == "done" && !isTRUE(summary()$converged)) {
+                return(list(state = "attention", text = layout[["model_bar_not_converged"]]))
+            }
+            if (state == "ready" && isTRUE(workflow_data$integration_model_stale)) {
+                return(list(state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
+            }
+            list(state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
+                running = texts[["run_working"]]))
+        })
+        head <- shiny::reactive({
+            result <- model$result
+            if (is.null(result)) return(layout[["model_head_none"]])
+            sprintf(layout[["model_head_done"]], ncol(result$value$factors) - 1L, nrow(result$value$samples))
+        })
+        integrationRegisterPage(output, workflow_data, "integration_model", page, bar, head)
+        shiny::outputOptions(output, "matching_settings", suspendWhenHidden = FALSE)
 
         shiny::reactive(model$result)
     })

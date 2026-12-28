@@ -904,7 +904,7 @@ test_that("UX G1-12: the pairing is explained above the table, the runs are name
     expect_identical(checks$run_names, sprintf(texts[["pairing_run_name_item"]], "p_A_1", "Proteomics", "A_1",
         "Lipidomics", "B_1"))
     html <- as.character(integrationPairingWarningsUi(preview, texts))
-    expect_match(html, "1 of 4 biological samples are missing in at least one omic.", fixed = TRUE)
+    expect_match(html, "1 of 4 biological samples is missing in at least one omic.", fixed = TRUE)
     # Nothing doubtful, nothing said.
     clean <- preview
     clean$aligned$samples <- samples[1L, ]

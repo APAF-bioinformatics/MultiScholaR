@@ -27,78 +27,119 @@
 mod_integration_results_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationGuiTexts()
-    shiny::fluidRow(shiny::column(12,
+    layout <- integrationLayoutTexts()
+    spec <- integrationResultsParameterSpec()
+    # Every setting keeps its id and stands beside the figure or table it changes.
+    settings <- function(names) integrationModelSettingsUi(ns, spec[names], texts, exclude = character(),
+        testid = "integration-results-param-", note = NULL)
+    details <- function(key, ...) shiny::tags$details(shiny::tags$summary(layout[[key]]), ...)
+    sections <- c("limits", "variance", "groups", "top", "concordance", "support", "correlation", "files")
+    titles <- c(texts[["limits_heading"]], texts[["variance_heading"]], texts[["association_heading"]],
+        texts[["weights_heading"]], texts[["concordance_heading"]], texts[["support_heading"]],
+        texts[["correlation_heading"]], layout[["results_files"]])
+    anchor <- function(name) ns(paste0("section_", name))
+    section <- function(name, look, beside, ...) {
+        shiny::tags$section(id = anchor(name), class = "integration-section", tabindex = "-1",
+            if (name != "limits") shiny::h4(titles[[match(name, sections)]]),
+            if (!is.null(look)) shiny::p(shiny::em(layout[[look]])),
+            if (is.null(beside)) shiny::tagList(...) else {
+                shiny::fluidRow(shiny::column(3, shiny::div(class = "integration-settings", beside)), shiny::column(9, ...))
+            })
+    }
+    links <- shiny::tags$nav(class = "integration-links", `aria-label` = "Sections of this page",
+        layout[["results_links"]], " ", lapply(seq_along(sections), function(i) shiny::tags$a(href = "#",
+            onclick = sprintf("var e = document.getElementById('%s'); e.scrollIntoView(); e.focus(); return false;",
+                anchor(sections[[i]])), layout[[paste0("link_", sections[[i]])]])))
+    map <- function(method, ...) {
+        shiny::conditionalPanel(sprintf("input['%s']", ns(paste0("param_", method))), ...)
+    }
+    shiny::tagList(
         shiny::h3(texts[["results_heading"]]),
         shiny::p(texts[["results_intro"]]),
-        testid(shiny::uiOutput(ns("results_status"), role = "status"), "integration-results-status"),
-        # KIT-152: the Results settings, built from their parameter table.
-        shiny::h4(texts[["results_settings_heading"]]),
-        testid(shiny::div(integrationModelSettingsUi(ns, integrationResultsParameterSpec(), texts, exclude = character(),
-            testid = "integration-results-param-", note = texts[["results_provisional"]])), "integration-results-settings"),
-        testid(shiny::uiOutput(ns("advisories")), "integration-results-advisories"),
-        # KIT-239 (INT-28): the limitations of the model, with this model's own numbers.
-        testid(shiny::uiOutput(ns("limitations")), "integration-results-limitations"),
-        shiny::h4(texts[["variance_heading"]]),
-        shiny::p(texts[["variance_intro"]], texts[["variance_not_additive"]]),
-        testid(shiny::plotOutput(ns("variance_plot"), height = "420px"), "integration-results-variance-plot"),
-        testid(shiny::tableOutput(ns("variance_table")), "integration-results-variance-table"),
-        shiny::h5(texts[["variance_total_heading"]]),
-        testid(shiny::plotOutput(ns("variance_total_plot"), height = "320px"), "integration-results-variance-total-plot"),
-        # KIT-349 (S5): each data set's share of the model.
-        testid(shiny::uiOutput(ns("balance_text")), "integration-results-balance"),
-        # KIT-349 (S1, S2): which factors the data support.
-        shiny::h4(texts[["support_heading"]]),
-        testid(shiny::uiOutput(ns("support_intro")), "integration-results-support-intro"),
-        testid(shiny::tableOutput(ns("support_table")), "integration-results-support-table"),
-        # KIT-151 (INT-14): each factor's agreement across the training seeds.
-        shiny::h4(texts[["stability_heading"]]),
-        testid(shiny::uiOutput(ns("stability_intro")), "integration-results-stability-intro"),
-        testid(shiny::tableOutput(ns("stability_table")), "integration-results-stability-table"),
-        shiny::h4(texts[["association_heading"]]),
-        testid(shiny::uiOutput(ns("association_intro")), "integration-results-association-intro"),
-        testid(shiny::uiOutput(ns("claim")), "integration-results-claim"),
-        testid(shiny::plotOutput(ns("factors_plot"), height = "520px"), "integration-results-factors-plot"),
-        testid(shiny::tableOutput(ns("association_table")), "integration-results-association-table"),
-        # KIT-443 (PRE-2, VAL-1076): the factors against the declared pairs; empty when no batch is declared.
-        testid(shiny::uiOutput(ns("pairing_intro")), "integration-results-pairing-intro"),
-        testid(shiny::tableOutput(ns("pairing_table")), "integration-results-pairing-table"),
-        # KIT-349 (S9): protein against RNA, gene by gene.
-        shiny::h4(texts[["concordance_heading"]]),
-        testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text"),
-        shiny::h5(texts[["factor_values_heading"]]),
-        testid(shiny::div(DT::DTOutput(ns("factor_values"))), "integration-results-factor-values"),
-        # KIT-152: the factor pair plot.
-        shiny::h4(texts[["pairs_heading"]]),
-        shiny::p(texts[["pairs_intro"]]),
-        testid(shiny::plotOutput(ns("pairs_plot"), height = "620px"), "integration-results-pairs-plot"),
-        shiny::h4(texts[["weights_heading"]]),
-        testid(shiny::uiOutput(ns("weights_intro")), "integration-results-weights-intro"),
-        shiny::fluidRow(
-            shiny::column(6, shiny::selectInput(ns("weights_factor"), texts[["weights_factor"]], choices = character())),
-            shiny::column(6, shiny::selectInput(ns("weights_view"), texts[["weights_view"]], choices = character()))),
-        testid(shiny::plotOutput(ns("weights_plot"), height = "420px"), "integration-results-weights-plot"),
-        testid(shiny::tableOutput(ns("weights_table")), "integration-results-weights-table"),
-        # KIT-152: the top features' values against the factor, and their heatmap (same factor and data set).
-        shiny::h5(texts[["scatter_heading"]]),
-        testid(shiny::uiOutput(ns("scatter_intro")), "integration-results-scatter-intro"),
-        testid(shiny::plotOutput(ns("scatter_plot"), height = "620px"), "integration-results-scatter-plot"),
-        shiny::h5(texts[["heatmap_heading"]]),
-        testid(shiny::uiOutput(ns("heatmap_intro")), "integration-results-heatmap-intro"),
-        testid(shiny::plotOutput(ns("heatmap_plot"), height = "520px"), "integration-results-heatmap-plot"),
-        shiny::h4(texts[["correlation_heading"]]),
-        shiny::p(texts[["correlation_intro"]]),
-        testid(shiny::plotOutput(ns("correlation_plot"), height = "380px"), "integration-results-correlation-plot"),
-        testid(shiny::tableOutput(ns("correlation_table")), "integration-results-correlation-table"),
-        # KIT-152: the UMAP and t-SNE maps, when chosen, with their caution.
-        shiny::h4(texts[["maps_heading"]]),
-        testid(shiny::uiOutput(ns("maps_status")), "integration-results-maps-status"),
-        testid(shiny::plotOutput(ns("umap_plot"), height = "480px"), "integration-results-umap-plot"),
-        testid(shiny::plotOutput(ns("tsne_plot"), height = "480px"), "integration-results-tsne-plot"),
-        shiny::h4(texts[["save_heading"]]),
-        shiny::p(shiny::em(texts[["results_provisional"]])),
-        testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary", icon = shiny::icon("save")),
-            "integration-results-save"),
-        testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved")))
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary",
+            icon = shiny::icon("save"), onclick = integrationImportOffScript(ns("save"))), "integration-results-save")),
+        # The summary: figures only, and the support check as it is.
+        integrationCardUi(ns,
+            testid(shiny::uiOutput(ns("results_status"), role = "status"), "integration-results-status"),
+            testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved"),
+            testid(shiny::uiOutput(ns("advisories")), "integration-results-advisories"),
+            testid(shiny::uiOutput(ns("summary")), "integration-results-summary")),
+        testid(shiny::div(id = ns("body"), links,
+            # KIT-239 (INT-28): the limitations of the model, with this model's own numbers.
+            section("limits", NULL, NULL,
+                testid(shiny::uiOutput(ns("limitations")), "integration-results-limitations")),
+            section("variance", "results_look_variance", settings("factors_shown"),
+                shiny::p(texts[["variance_intro"]], texts[["variance_not_additive"]]),
+                testid(shiny::plotOutput(ns("variance_plot"), height = "420px"), "integration-results-variance-plot"),
+                shiny::h5(texts[["variance_total_heading"]]),
+                testid(shiny::plotOutput(ns("variance_total_plot"), height = "320px"),
+                    "integration-results-variance-total-plot"),
+                # KIT-349 (S5): each data set's share of the model.
+                testid(shiny::uiOutput(ns("balance_text")), "integration-results-balance"),
+                details("results_details_table",
+                    testid(shiny::tableOutput(ns("variance_table")), "integration-results-variance-table"))),
+            section("groups", "results_look_groups", settings(c("design_covariate", "association_test", "p_adjust_method")),
+                testid(shiny::uiOutput(ns("association_intro")), "integration-results-association-intro"),
+                testid(shiny::uiOutput(ns("claim")), "integration-results-claim"),
+                testid(shiny::plotOutput(ns("factors_plot"), height = "520px"), "integration-results-factors-plot"),
+                details("results_details_groups",
+                    testid(shiny::tableOutput(ns("association_table")), "integration-results-association-table"),
+                    # KIT-443 (PRE-2, VAL-1076): the factors against the declared pairs; empty when no batch is declared.
+                    testid(shiny::uiOutput(ns("pairing_intro")), "integration-results-pairing-intro"),
+                    testid(shiny::tableOutput(ns("pairing_table")), "integration-results-pairing-table"),
+                    shiny::h5(texts[["factor_values_heading"]]),
+                    testid(shiny::div(DT::DTOutput(ns("factor_values"))), "integration-results-factor-values"),
+                    # KIT-152: the factor pair plot.
+                    shiny::h5(texts[["pairs_heading"]]),
+                    shiny::p(texts[["pairs_intro"]]),
+                    testid(shiny::plotOutput(ns("pairs_plot"), height = "620px"), "integration-results-pairs-plot"))),
+            section("top", "results_look_top", shiny::tagList(
+                    shiny::selectInput(ns("weights_factor"), texts[["weights_factor"]], choices = character()),
+                    shiny::selectInput(ns("weights_view"), texts[["weights_view"]], choices = character()),
+                    settings(c("top_features", "weight_scale", "feature_values", "heatmap_scaling"))),
+                testid(shiny::uiOutput(ns("weights_intro")), "integration-results-weights-intro"),
+                testid(shiny::plotOutput(ns("weights_plot"), height = "420px"), "integration-results-weights-plot"),
+                # KIT-152: the top features' values against the factor, and their heatmap (same factor and data set).
+                details("results_details_top",
+                    shiny::h5(texts[["scatter_heading"]]),
+                    testid(shiny::uiOutput(ns("scatter_intro")), "integration-results-scatter-intro"),
+                    testid(shiny::plotOutput(ns("scatter_plot"), height = "620px"), "integration-results-scatter-plot"),
+                    shiny::h5(texts[["heatmap_heading"]]),
+                    testid(shiny::uiOutput(ns("heatmap_intro")), "integration-results-heatmap-intro"),
+                    testid(shiny::plotOutput(ns("heatmap_plot"), height = "520px"), "integration-results-heatmap-plot"),
+                    testid(shiny::tableOutput(ns("weights_table")), "integration-results-weights-table"))),
+            # KIT-349 (S9): protein against RNA, gene by gene.
+            section("concordance", NULL, NULL,
+                testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text")),
+            # KIT-349 (S1, S2): which factors the data support; KIT-151 (INT-14): agreement across the training seeds.
+            section("support", "results_look_support", NULL,
+                testid(shiny::uiOutput(ns("support_intro")), "integration-results-support-intro"),
+                testid(shiny::tableOutput(ns("support_table")), "integration-results-support-table"),
+                details("results_details_seeds",
+                    shiny::h5(texts[["stability_heading"]]),
+                    testid(shiny::uiOutput(ns("stability_intro")), "integration-results-stability-intro"),
+                    testid(shiny::tableOutput(ns("stability_table")), "integration-results-stability-table"))),
+            section("correlation", "results_look_correlation", settings(c("umap", "tsne")),
+                shiny::p(texts[["correlation_intro"]]),
+                testid(shiny::plotOutput(ns("correlation_plot"), height = "380px"), "integration-results-correlation-plot"),
+                details("results_details_table",
+                    testid(shiny::tableOutput(ns("correlation_table")), "integration-results-correlation-table")),
+                # KIT-152: the UMAP and t-SNE maps, when chosen, with their caution.
+                shiny::h5(texts[["maps_heading"]]),
+                testid(shiny::uiOutput(ns("maps_status")), "integration-results-maps-status"),
+                map("umap", settings("umap_n_neighbors")),
+                map("tsne", settings("tsne_perplexity")),
+                shiny::conditionalPanel(sprintf("input['%s'] || input['%s']", ns("param_umap"), ns("param_tsne")),
+                    settings("map_seed")),
+                shiny::div(id = ns("umap_box"),
+                    testid(shiny::plotOutput(ns("umap_plot"), height = "480px"), "integration-results-umap-plot")),
+                shiny::div(id = ns("tsne_box"),
+                    testid(shiny::plotOutput(ns("tsne_plot"), height = "480px"), "integration-results-tsne-plot"))),
+            section("files", NULL, NULL,
+                shiny::p(shiny::em(texts[["results_provisional"]])),
+                shiny::fluidRow(lapply(c("figure_format", "figure_width", "figure_height", "figure_dpi"), function(name) {
+                    shiny::column(3, shiny::div(class = "integration-settings", settings(name)))
+                })))), "integration-results-settings"))
 }
 
 #' The Results tab's server (KIT-063).
@@ -112,6 +153,7 @@ mod_integration_results_ui <- function(id) {
 #' @noRd
 mod_integration_results_server <- function(id, workflow_data, paths, texts = integrationGuiTexts(), parameters = list()) {
     shiny::moduleServer(id, function(input, output, session) {
+        layout <- integrationLayoutTexts()
         saved <- shiny::reactiveValues(display = NULL, error = NULL)
         spec <- integrationResultsParameterSpec()
         # KIT-152: the settings as the inputs give them (an input not yet drawn: the caller's value, else the default).
@@ -183,7 +225,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             }
             model <- workflow_data$integration_model
             shiny::tagList(integrationStaleModelUi(workflow_data, texts),
-                shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
+                shiny::p(sprintf(texts[["results_model"]], integrationTimeText(model$trained_at))),
                 if (!is.null(value$settings_note)) shiny::div(class = "alert alert-info", value$settings_note))
         })
         output$advisories <- shiny::renderUI({
@@ -311,7 +353,9 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             table <- value$factor_values
             for (name in value$factors) table[[name]] <- round(table[[name]], 3)
             names(table)[1:3] <- unname(texts[c("col_sample", "col_group", "col_views_missing")])
-            DT::datatable(table, rownames = FALSE, selection = "none", options = list(pageLength = 25))
+            # Shown in natural order (KO_2 before KO_10); the saved tables are unchanged.
+            table <- table[stringr::str_order(table[[1L]], numeric = TRUE), , drop = FALSE]
+            DT::datatable(table, rownames = FALSE, selection = "none", options = list(pageLength = 25, scrollX = TRUE))
         })
         output$weights_intro <- shiny::renderUI({
             value <- results()
@@ -402,7 +446,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 saved$error <- list(sentence = texts[["results_not_trained"]], detail = NULL)
                 return()
             }
-            display <- tryCatch(integrationSaveResults(manager, model$reference, value, paths, texts),
+            display <- tryCatch(shiny::withProgress(message = layout[["results_saving"]], value = 0.5,
+                integrationSaveResults(manager, model$reference, value, paths, texts)),
                 error = function(error) {
                     saved$error <- integrationRefusalText(error, texts)
                     NULL
@@ -425,10 +470,106 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             display <- saved$display
             if (is.null(display)) return(NULL)
             note <- saveFigurePdfNote(display$figures)
-            shiny::div(class = "alert alert-success", sprintf(texts[["save_done"]], format(display$saved_at, "%Y-%m-%d %H:%M"),
+            shiny::div(class = "alert alert-success", sprintf(texts[["save_done"]], integrationTimeText(display$saved_at),
                 length(display$tables), display$tables_dir, length(display$figures), display$plots_dir),
                 if (!is.null(note)) shiny::p(note))
         })
+        # The summary: for each factor shown, its share between the groups and per data set, and the support check.
+        output$summary <- shiny::renderUI({
+            value <- results()
+            if (!usable(value)) return(NULL)
+            integrationResultsSummaryUi(value, texts)
+        })
+        shiny::observe({
+            trained <- !is.null(workflow_data$integration_model)
+            value <- results()
+            shinyjs::toggle("body", condition = trained && usable(value))
+            for (method in c("umap", "tsne")) {
+                shinyjs::toggle(paste0(method, "_box"),
+                    condition = usable(value) && !is.null(value$maps[[method]]$coordinates))
+            }
+        })
+        for (id in c("variance_table", "association_table", "pairing_table", "pairing_intro", "stability_intro",
+            "stability_table", "correlation_table", "weights_table", "scatter_intro", "heatmap_intro", "factor_values")) {
+            shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+        }
+        registerOmicAction(session, "save", function() {
+            busy <- integrationBusyReason(session)
+            if (!is.null(busy)) return(busy)
+            value <- results()
+            if (is.null(value) || is.null(workflow_data$state_manager)) return(texts[["results_not_trained"]])
+            if (!usable(value)) sprintf(texts[["results_refused"]], value$refusal$sentence)
+        }, texts[["save_button"]], output)
+        page <- shiny::reactive({
+            stale <- isTRUE(workflow_data$integration_model_stale)
+            state <- if (is.null(workflow_data$integration_model) || stale) "not_ready" else
+                if (!is.null(workflow_data$integration_results)) "done" else "ready"
+            list(state = state, button = texts[["save_button"]], variant = if (stale) "stale")
+        })
+        bar <- shiny::reactive({
+            now <- page()
+            if (!is.null(saved$error)) return(list(state = "refused", text = layout[["bar_refused"]]))
+            if (identical(now$variant, "stale")) {
+                return(list(state = "attention", text = layout[["results_bar_stale"]], word = "Out of date"))
+            }
+            list(state = now$state, text = switch(now$state, ready = layout[["results_bar_ready"]],
+                done = layout[["results_bar_done"]]))
+        })
+        head <- shiny::reactive({
+            value <- results()
+            if (!usable(value)) return(layout[["results_head_none"]])
+            samples <- nrow(value$factor_values)
+            if (is.null(value$support) || !isTRUE(value$support$refits > 0L)) {
+                return(sprintf(layout[["results_head_unassessed"]], length(value$factors), samples))
+            }
+            sprintf(layout[["results_head"]], length(value$factors), samples,
+                sum(value$support$table$status == "supported"))
+        })
+        integrationRegisterPage(output, workflow_data, "integration_results", page, bar, head)
+
         results
     })
+}
+
+#' The summary of the factors shown: figures only. For each factor its share of variation between the groups with the
+#' adjusted p-value (as the test table gives them, or that it was not tested), its share of each data set, and the
+#' support check's own word. No verdict is added.
+#' @param value `integrationResults()`'s value.
+#' @noRd
+integrationResultsSummaryUi <- function(value, texts = integrationGuiTexts()) {
+    layout <- integrationLayoutTexts()
+    association <- value$association
+    at <- match(value$shown, association$factor)
+    between <- vapply(at, function(i) {
+        if (is.na(i)) return("")
+        if (association$status[[i]] != "tested") {
+            return(texts[[if (association$status[[i]] == "not_tested") "cell_not_tested" else "cell_cannot_test"]])
+        }
+        sprintf(layout[["results_line_between"]], sprintf("%.1f", association$r2_percent[[i]]),
+            format.pval(association$p_adjusted[[i]], digits = 3))
+    }, character(1))
+    support <- value$support$table
+    supported <- vapply(value$shown, function(factor) {
+        status <- support$status[match(factor, support$factor)]
+        if (!length(status) || is.na(status)) status <- "not_assessed"
+        texts[[paste0("support_status_", status)]]
+    }, character(1))
+    variance <- integrationResultsVarianceTable(value, texts)
+    share <- function(i) paste(sprintf(layout[["results_line_view"]], value$views,
+        vapply(value$views, function(view) variance[[view]][[i]], character(1))), collapse = ", ")
+    lines <- lapply(seq_along(value$shown), function(i) shiny::tags$li(sprintf(layout[["results_line"]],
+        value$shown[[i]], supported[[i]], between[[i]], share(i))))
+    table <- cbind(variance, between, supported)
+    names(table) <- c(names(variance), layout[["results_col_between"]], layout[["results_col_support"]])
+    shiny::tagList(
+        if (length(value$shown) < length(value$factors)) shiny::p(sprintf(layout[["results_head_part"]],
+            length(value$shown), length(value$factors))),
+        shiny::tags$ul(lines),
+        shiny::h5(layout[["results_table_heading"]]),
+        shiny::div(style = "overflow-x: auto;", shiny::tags$table(class = "table table-condensed table-bordered",
+            shiny::tags$thead(shiny::tags$tr(lapply(names(table), shiny::tags$th))),
+            shiny::tags$tbody(lapply(seq_len(nrow(table)), function(i) {
+                shiny::tags$tr(lapply(table[i, , drop = FALSE], function(cell) shiny::tags$td(as.character(cell))))
+            })))),
+        shiny::p(shiny::em(layout[["results_table_help"]])))
 }

@@ -25,13 +25,16 @@
 mod_integration_record_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationRecordTexts()
-    shiny::fluidRow(shiny::column(12,
+    layout <- integrationLayoutTexts()
+    shiny::tagList(
         shiny::h3(texts[["record_heading"]]),
-        shiny::p(texts[["record_intro"]]),
-        testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary", icon = shiny::icon("save")),
-            "integration-record-save"),
-        testid(shiny::uiOutput(ns("record_status"), role = "status"), "integration-record-status"),
-        testid(shiny::uiOutput(ns("methods")), "integration-record-methods")))
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary",
+            icon = shiny::icon("save")), "integration-record-save")),
+        integrationPageUi(shiny::tagList(shiny::h4(layout[["record_what_heading"]]), shiny::p(texts[["record_intro"]])),
+            integrationCardUi(ns,
+                testid(shiny::uiOutput(ns("record_status"), role = "status"), "integration-record-status"),
+                testid(shiny::uiOutput(ns("methods")), "integration-record-methods"),
+                shiny::uiOutput(ns("model_file")))))
 }
 
 #' The Record tab's server (KIT-142).
@@ -48,7 +51,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
     renderFn = renderIntegrationReport, format = "docx", withProgressFn = shiny::withProgress) {
     shiny::moduleServer(id, function(input, output, session) {
         record_texts <- integrationRecordTexts()
-        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE)
+        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE, replaced = FALSE)
         # A new model is a new analysis: its record is not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
             saved$bundle <- NULL
@@ -74,6 +77,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             }
             saved$unsaved <- FALSE
             directory <- paths$study_report_dir %||% file.path(paths$results_dir, "Study_report")
+            earlier <- list.files(directory)
             bundle <- tryCatch(withProgressFn(message = record_texts[["record_working"]], value = 0.5,
                 integrationWriteRecordBundle(manager, directory, format = format, renderFn = renderFn,
                     table_changed = isTRUE(workflow_data$integration_model_stale))),
@@ -82,6 +86,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                     NULL
                 })
             if (is.null(bundle)) return()
+            saved$replaced <- any(basename(bundle$files) %in% earlier)
             saved$bundle <- bundle
             saved$saved_at <- Sys.time()
             workflow_data$integration_record <- list(directory = bundle$directory, files = bundle$files,
@@ -108,8 +113,9 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                     texts[["save_button"]], record_texts[["record_button"]])))
             }
             shiny::div(class = "alert alert-success",
-                shiny::p(sprintf(record_texts[["record_done"]], format(saved$saved_at, "%Y-%m-%d %H:%M"), length(bundle$files),
+                shiny::p(sprintf(record_texts[["record_done"]], integrationTimeText(saved$saved_at), length(bundle$files),
                     bundle$directory)),
+                if (isTRUE(saved$replaced)) shiny::p(integrationLayoutTexts()[["record_replaced"]]),
                 do.call(shiny::tags$ul, lapply(basename(bundle$files), shiny::tags$li)))
         }
         output$methods <- shiny::renderUI({
@@ -118,6 +124,49 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             shiny::tagList(shiny::h4(record_texts[["record_methods_heading"]]), shiny::p(shiny::em(record_texts[["methods_draft_note"]])),
                 shiny::p(bundle$methods))
         })
+        # The model's file and checksum are named on this tab only.
+        output$model_file <- shiny::renderUI({
+            model <- workflow_data$integration_model
+            manager <- workflow_data$state_manager
+            if (is.null(model) || is.null(manager)) return(NULL)
+            line <- tryCatch(withWorkflowStateScope(manager, function() {
+                sha256 <- hydrateSavedWorkflowEntity(manager$.context$store, model$reference)$value$model_file$sha256
+                if (is.character(sha256) && length(sha256) == 1L && !is.na(sha256)) sprintf(texts[["result_saved"]], sha256)
+            }), error = function(error) NULL)
+            if (!is.null(line)) shiny::p(line)
+        })
+        # The page. The record needs a trained model whose results are saved (what the press itself asks).
+        layout <- integrationLayoutTexts()
+        results_saved <- shiny::reactive(integrationResultsSaved(workflow_data))
+        registerOmicAction(session, "save", function() {
+            busy <- integrationBusyReason(session)
+            if (!is.null(busy)) return(busy)
+            if (is.null(workflow_data$integration_model)) return(record_texts[["record_not_ready"]])
+            if (!results_saved()) {
+                sprintf(record_texts[["record_unsaved"]], texts[["save_button"]], record_texts[["record_button"]])
+            }
+        }, record_texts[["record_button"]], output)
+        report <- shiny::reactive({
+            files <- basename(saved$bundle$files)
+            grep("\\.(docx|html)$", files, value = TRUE)[1L]
+        })
+        page <- shiny::reactive({
+            state <- if (!is.null(saved$bundle)) "done" else
+                if (is.null(workflow_data$integration_model) || !results_saved()) "not_ready" else "ready"
+            list(state = state, button = record_texts[["record_button"]],
+                folder = if (state == "done") saved$bundle$directory)
+        })
+        bar <- shiny::reactive({
+            state <- page()$state
+            if (!is.null(saved$error)) return(list(state = "refused", text = layout[["bar_refused"]]))
+            list(state = state, text = switch(state, ready = layout[["record_bar_ready"]],
+                done = layout[["record_bar_done"]]))
+        })
+        head <- shiny::reactive({
+            if (is.null(saved$bundle) || is.na(report())) return(layout[["record_head_none"]])
+            sprintf(layout[["record_head_done"]], report())
+        })
+        integrationRegisterPage(output, workflow_data, "integration_record", page, bar, head)
         shiny::reactive(saved$bundle)
     })
 }

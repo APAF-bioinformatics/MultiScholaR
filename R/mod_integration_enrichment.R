@@ -55,80 +55,90 @@ mod_integration_enrichment_ui <- function(id) {
     # KIT-240 (R1-04): a default that awaits confirmation carries the mark in its label; KIT-267: so does an organism default.
     label <- function(key, name) integrationEnrichmentLabel(texts, key, spec[[name]],
         organism = name %in% INTEGRATION_ENRICHMENT_ORGANISM_SETTINGS)
-    shiny::fluidRow(shiny::column(12,
+    layout <- integrationLayoutTexts()
+    # Only the settings of the chosen database show; the ids are those of before.
+    chosen <- function(databases, ...) {
+        shiny::conditionalPanel(paste(sprintf("input['%s'] == '%s'", ns("database"), databases), collapse = " || "), ...)
+    }
+    shiny::tagList(
         shiny::h3(texts[["enrich_heading"]]),
         shiny::p(texts[["enrich_intro"]]),
         shiny::p(shiny::em(texts[["enrich_optional"]])),
-        testid(shiny::uiOutput(ns("status"), role = "status"), "integration-enrichment-status"),
-        shiny::fluidRow(
-            shiny::column(4, shiny::selectInput(ns("factor"), texts[["enrich_factor"]], choices = character())),
-            shiny::column(4, shiny::selectInput(ns("view"), texts[["enrich_view"]], choices = character())),
-            shiny::column(4, shiny::selectInput(ns("database"), texts[["enrich_database"]], choices = character()))),
-        testid(shiny::uiOutput(ns("id_column_ui")), "integration-enrichment-id-column"),
-        # KIT-433: the reference organism route's control exists only when the reference mapping tool is on; with the
-        # option off the tab is as it was.
-        if (referenceMappingEnabled()) testid(shiny::uiOutput(ns("reference_ui")), "integration-enrichment-reference"),
-        shiny::h4(texts[["enrich_settings_heading"]]),
-        shiny::fluidRow(
-            shiny::column(4, shiny::selectInput(ns("correlation_method"), label("enrich_correlation_method", "correlation_method"),
-                choices = stats::setNames(c("pearson", "spearman"), unname(texts[c("enrich_correlation_pearson",
-                    "enrich_correlation_spearman")])), selected = spec$correlation_method$default)),
-            shiny::column(4, shiny::numericInput(ns("min_samples"), label("enrich_min_samples", "min_samples"), spec$min_samples$default,
-                min = 3L, step = 1L)),
-            # KIT-191: the seed is shown for the tests that use one (the pre-ranked and permutation tests).
-            shiny::column(4, testid(shiny::conditionalPanel(sprintf(paste("(input['%s'] == 'kegg' || input['%s'] ==",
-                "'reactome') && (input['%s'] == 'gsea' || input['%s'] == 'permutation')"), ns("database"), ns("database"),
-                ns("test"), ns("test")),
-                shiny::numericInput(ns("seed"), label("enrich_seed", "seed"), spec$seed$default, step = 1L)),
-                "integration-enrichment-seed"))),
-        testid(shiny::div(
-            shiny::fluidRow(
-                shiny::column(4, shiny::numericInput(ns("string_species"), label("enrich_string_species", "string_species"),
-                    spec$string_species$default, step = 1L)),
-                shiny::column(4, shiny::numericInput(ns("string_fdr"), texts[["enrich_string_fdr"]], spec$string_fdr$default,
-                    min = 0, max = 1, step = 0.01)),
-                shiny::column(4, shiny::passwordInput(ns("string_key"), texts[["enrich_key"]], value = ""))),
-            shiny::p(shiny::em(texts[["enrich_key_note"]]))), "integration-enrichment-string"),
-        testid(shiny::div(
-            shiny::fluidRow(
-                shiny::column(3, shiny::textInput(ns("kegg_organism"), label("enrich_kegg_organism", "kegg_organism"),
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("run"), texts[["enrich_run"]], class = "btn-primary",
+            icon = shiny::icon("play")), "integration-enrichment-run"),
+            others = list(
+                testid(shiny::actionButton(ns("download"), texts[["enrich_download"]], icon = shiny::icon("download")),
+                    "integration-enrichment-download"),
+                testid(shiny::actionButton(ns("save"), texts[["enrich_save"]], icon = shiny::icon("floppy-disk")),
+                    "integration-enrichment-save"))),
+        integrationPageUi(shiny::tagList(
+            shiny::h4(layout[["enrich_step_what"]]),
+            shiny::selectInput(ns("factor"), texts[["enrich_factor"]], choices = character()),
+            shiny::selectInput(ns("view"), texts[["enrich_view"]], choices = character()),
+            shiny::selectInput(ns("database"), texts[["enrich_database"]], choices = character()),
+            testid(shiny::uiOutput(ns("id_column_ui")), "integration-enrichment-id-column"),
+            shiny::uiOutput(ns("id_matches")),
+            # KIT-433: the reference organism route's control exists only when the reference mapping tool is on; with the
+            # option off the tab is as it was.
+            if (referenceMappingEnabled()) testid(shiny::uiOutput(ns("reference_ui")), "integration-enrichment-reference"),
+            testid(shiny::div(chosen("string",
+                shiny::numericInput(ns("string_species"), label("enrich_string_species", "string_species"),
+                    spec$string_species$default, step = 1L),
+                shiny::numericInput(ns("string_fdr"), texts[["enrich_string_fdr"]], spec$string_fdr$default,
+                    min = 0, max = 1, step = 0.01),
+                shiny::passwordInput(ns("string_key"), texts[["enrich_key"]], value = ""),
+                shiny::p(shiny::em(texts[["enrich_key_note"]])))), "integration-enrichment-string"),
+            testid(shiny::div(chosen(c("kegg", "reactome"),
+                chosen("kegg", shiny::textInput(ns("kegg_organism"), label("enrich_kegg_organism", "kegg_organism"),
                     spec$kegg_organism$default)),
-                shiny::column(3, shiny::textInput(ns("reactome_organism"), label("enrich_reactome_organism", "reactome_organism"),
-                    spec$reactome_organism$default)),
-                shiny::column(3, shiny::numericInput(ns("min_set_size"), label("enrich_min_set", "min_set_size"), spec$min_set_size$default,
-                    min = 5L, step = 1L)),
-                shiny::column(3, shiny::numericInput(ns("max_set_size"), label("enrich_max_set", "max_set_size"), spec$max_set_size$default,
-                    min = 5L, step = 1L))),
+                chosen("reactome", shiny::textInput(ns("reactome_organism"), label("enrich_reactome_organism",
+                    "reactome_organism"), spec$reactome_organism$default)),
+                shiny::h4(layout[["enrich_step_tables"]]),
+                testid(shiny::uiOutput(ns("download_status"), role = "status"), "integration-enrichment-download-status"),
+                shiny::p(shiny::em(texts[["enrich_kegg_terms"]])))), "integration-enrichment-pathways"),
+            shiny::h4(layout[["enrich_step_run"]]),
             # KIT-183: the test, pre-selected with the test of record for the chosen data set, and its sentence.
-            testid(shiny::uiOutput(ns("test_ui")), "integration-enrichment-test"),
-            # KIT-191 (D1): the number of reorderings, for the permutation test only.
-            testid(shiny::conditionalPanel(sprintf("input['%s'] == 'permutation'", ns("test")),
-                shiny::selectInput(ns("permutations"), texts[["enrich_permutations"]],
-                    choices = stats::setNames(as.character(INTEGRATION_ENRICHMENT_PERMUTATIONS),
-                        unname(texts[paste0("enrich_permutations_", INTEGRATION_ENRICHMENT_PERMUTATIONS)])),
-                    selected = as.character(spec$permutations$default))), "integration-enrichment-permutations"),
-            # KIT-184 (VAL-62): "Adjust for removed RUV factors", for the tests that have a design.
-            testid(shiny::uiOutput(ns("adjust_ui")), "integration-enrichment-adjust"),
-            testid(shiny::uiOutput(ns("test_note")), "integration-enrichment-test-note"),
-            # KIT-191 (D6 (a)): how each test behaved, for the data set's kind.
-            testid(shiny::uiOutput(ns("evidence")), "integration-enrichment-evidence"),
-            shiny::p(shiny::em(texts[["enrich_kegg_terms"]])),
-            testid(shiny::actionButton(ns("download"), texts[["enrich_download"]], icon = shiny::icon("download")),
-                "integration-enrichment-download"),
-            testid(shiny::uiOutput(ns("download_status"), role = "status"), "integration-enrichment-download-status")),
-            "integration-enrichment-pathways"),
-        shiny::br(),
-        testid(shiny::actionButton(ns("run"), texts[["enrich_run"]], class = "btn-primary", icon = shiny::icon("play")),
-            "integration-enrichment-run"),
-        testid(shiny::uiOutput(ns("result"), role = "status"), "integration-enrichment-result"),
-        shiny::h4(texts[["enrich_plot_heading"]]),
-        testid(shiny::uiOutput(ns("plot_note")), "integration-enrichment-plot-note"),
-        testid(shiny::plotOutput(ns("plot"), height = "auto"), "integration-enrichment-plot"),
-        testid(shiny::actionButton(ns("save"), texts[["enrich_save"]], icon = shiny::icon("floppy-disk")),
-            "integration-enrichment-save"),
-        testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-enrichment-save-status"),
-        shiny::h4(texts[["enrich_terms_heading"]]),
-        shiny::div(`data-testid` = "integration-enrichment-terms", DT::DTOutput(ns("terms")))))
+            chosen(c("kegg", "reactome"),
+                testid(shiny::uiOutput(ns("test_ui")), "integration-enrichment-test"),
+                # KIT-191 (D1): the number of reorderings, for the permutation test only.
+                testid(shiny::conditionalPanel(sprintf("input['%s'] == 'permutation'", ns("test")),
+                    shiny::selectInput(ns("permutations"), texts[["enrich_permutations"]],
+                        choices = stats::setNames(as.character(INTEGRATION_ENRICHMENT_PERMUTATIONS),
+                            unname(texts[paste0("enrich_permutations_", INTEGRATION_ENRICHMENT_PERMUTATIONS)])),
+                        selected = as.character(spec$permutations$default))), "integration-enrichment-permutations"),
+                # KIT-184 (VAL-62): "Adjust for removed RUV factors", for the tests that have a design.
+                testid(shiny::uiOutput(ns("adjust_ui")), "integration-enrichment-adjust"),
+                testid(shiny::uiOutput(ns("test_note")), "integration-enrichment-test-note")),
+            shiny::tags$details(shiny::tags$summary(texts[["enrich_settings_heading"]]),
+                shiny::selectInput(ns("correlation_method"), label("enrich_correlation_method", "correlation_method"),
+                    choices = stats::setNames(c("pearson", "spearman"), unname(texts[c("enrich_correlation_pearson",
+                        "enrich_correlation_spearman")])), selected = spec$correlation_method$default),
+                shiny::numericInput(ns("min_samples"), label("enrich_min_samples", "min_samples"), spec$min_samples$default,
+                    min = 3L, step = 1L),
+                # KIT-191: the seed is shown for the tests that use one (the pre-ranked and permutation tests).
+                testid(shiny::conditionalPanel(sprintf(paste("(input['%s'] == 'kegg' || input['%s'] ==",
+                    "'reactome') && (input['%s'] == 'gsea' || input['%s'] == 'permutation')"), ns("database"), ns("database"),
+                    ns("test"), ns("test")),
+                    shiny::numericInput(ns("seed"), label("enrich_seed", "seed"), spec$seed$default, step = 1L)),
+                    "integration-enrichment-seed"),
+                chosen(c("kegg", "reactome"),
+                    shiny::numericInput(ns("min_set_size"), label("enrich_min_set", "min_set_size"),
+                        spec$min_set_size$default, min = 5L, step = 1L),
+                    shiny::numericInput(ns("max_set_size"), label("enrich_max_set", "max_set_size"),
+                        spec$max_set_size$default, min = 5L, step = 1L)))),
+            integrationCardUi(ns,
+                testid(shiny::uiOutput(ns("status"), role = "status"), "integration-enrichment-status"),
+                testid(shiny::uiOutput(ns("result"), role = "status"), "integration-enrichment-result"),
+                testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-enrichment-save-status"),
+                shiny::uiOutput(ns("need_tables")),
+                shiny::h4(texts[["enrich_plot_heading"]]),
+                testid(shiny::uiOutput(ns("plot_note")), "integration-enrichment-plot-note"),
+                testid(shiny::plotOutput(ns("plot"), height = "auto"), "integration-enrichment-plot"),
+                shiny::h4(texts[["enrich_terms_heading"]]),
+                shiny::div(`data-testid` = "integration-enrichment-terms", DT::DTOutput(ns("terms"))),
+                # KIT-191 (D6 (a)): how each test behaved, for the data set's kind.
+                chosen(c("kegg", "reactome"), shiny::tags$details(shiny::tags$summary(layout[["enrich_reliable"]]),
+                    testid(shiny::uiOutput(ns("evidence")), "integration-enrichment-evidence"))))))
 }
 
 #' The Enrichment tab's settings as the request `runIntegrationEnrichment` takes (KIT-141): the chosen factor, data set
@@ -214,6 +224,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                     samples = vapply(names(value$weights), function(view) length(integrationEnrichmentViewSamples(object,
                         value, parameters, view)), integer(1)),
                     input_matrix = as.character(parameters$input_matrix %||% "uncorrected"),
+                    identifiers = integrationIdentifierMatches(object@features[names(value$weights)],
+                        integrationViewOmics(object)[names(value$weights)]),
                     # KIT-433: per data set, the reference organism of its mapping (NULL where it has none).
                     reference = if (referenceMappingEnabled()) lapply(object@features[names(value$weights)],
                         function(features) tryCatch(integrationEnrichmentReferenceOrganism(features),
@@ -246,8 +258,23 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             if (is.null(facts) || !isTRUE(input$database %in% c("kegg", "reactome")) || !isTRUE(input$view %in% facts$views)) {
                 return(NULL)
             }
+            columns <- facts$columns[[input$view]]
+            # The column whose values look like the database's identifiers is chosen first.
+            found <- facts$identifiers[[input$view]][[input$database]]
+            selected <- if (length(found) && max(found$matching) > 0L) found$column[[which.max(found$matching)]]
             shiny::tagList(shiny::selectInput(session$ns("id_column"), texts[["enrich_id_column"]],
-                choices = facts$columns[[input$view]]), shiny::p(shiny::em(texts[[paste0("enrich_id_column_", input$database)]])))
+                choices = columns, selected = selected), shiny::p(shiny::em(texts[[paste0("enrich_id_column_", input$database)]])))
+        })
+        output$id_matches <- shiny::renderUI({
+            facts <- state$model
+            if (is.null(facts) || !isTRUE(input$database %in% c("kegg", "reactome")) || !isTRUE(input$view %in% facts$views)) {
+                return(NULL)
+            }
+            found <- facts$identifiers[[input$view]][[input$database]]
+            at <- match(input$id_column %||% "", found$column)
+            if (is.na(at)) return(NULL)
+            shiny::p(sprintf(layout[["enrich_identifiers"]], found$matching[[at]], found$values[[at]],
+                if (input$database == "kegg") "KEGG" else "ChEBI"))
         })
         # KIT-433: the reference organism route, for STRING on a data set whose features carry the reference mapping.
         output$reference_ui <- shiny::renderUI({
@@ -306,6 +333,15 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             }
             integrationEnrichmentEvidenceUi(facts$omics[[input$view]], texts)
         })
+        layout <- integrationLayoutTexts()
+        # KIT-361 keeps the task's state outside Shiny: it is looked at while a task runs, so that the reasons follow it.
+        working <- shiny::reactiveVal(NULL)
+        follow <- function() if (isTRUE(bg$active)) working(working() %||% format(Sys.time(), "%H:%M"))
+        shiny::observe({
+            if (is.null(working())) return()
+            shiny::invalidateLater(500, session)
+            if (!isTRUE(bg$active)) working(NULL)
+        })
         shiny::observeEvent(input$download, {
             # KIT-361 (A361-06): a click while a task runs is ignored on the server (the browser's disabling is not enough).
             if (isTRUE(bg$active)) return()
@@ -316,6 +352,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 integrationDownloadRunBackground(session, bg, database, input$kegg_organism, texts,
                     accept = function(mapping) state$mapping[[database]] <- mapping,
                     fail = function(refusal) state$download_error <- refusal)
+                follow()
                 return()
             }
             mapping <- tryCatch(withProgressFn(message = texts[["enrich_downloading"]], value = 0.5,
@@ -367,6 +404,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                     mapping = state$mapping[[request$database %||% ""]], texts = texts, withProgressFn = withProgressFn,
                     accept = accept, fail = function(refusal) state$error <- refusal,
                     time_limit = INTEGRATION_ENRICHMENT_TAB_SECONDS)
+                follow()
                 return()
             }
             # The key is read here and handed to this call only; the field is emptied straight after.
@@ -447,8 +485,76 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 saved$tables_dir, saved$plots_dir), if (!is.null(note)) shiny::p(note),
                 if (isTRUE(workflow_data$integration_model_stale)) shiny::p(texts[["enrich_saved_stale"]]))
         })
+        # The page. The reasons are what each press itself refuses, or does nothing on.
+        pathways <- shiny::reactive(isTRUE(input$database %in% c("kegg", "reactome")))
+        missing_tables <- shiny::reactive({
+            if (!pathways()) return(FALSE)
+            mapping <- state$mapping[[input$database]]
+            !(is.list(mapping) && identical(tolower(mapping$database), input$database) && is.data.frame(mapping$table))
+        })
+        running <- function() if (!is.null(working())) layout[["enrich_running"]]
+        registerOmicAction(session, "run", function() {
+            busy <- running() %||% integrationBusyReason(session)
+            if (!is.null(busy)) return(busy)
+            if (is.null(workflow_data$integration_model)) return(texts[["enrich_not_trained"]])
+            if (missing_tables()) layout[["enrich_need_tables"]]
+        }, texts[["enrich_run"]], output)
+        registerOmicAction(session, "download", function() {
+            running() %||% if (!pathways()) layout[["enrich_string_no_tables"]]
+        }, texts[["enrich_download"]], output)
+        registerOmicAction(session, "save", function() {
+            if (is.null(state$run)) layout[["enrich_need_run"]]
+        }, texts[["enrich_save"]], output)
+        output$need_tables <- shiny::renderUI({
+            if (missing_tables() && !is.null(workflow_data$integration_model)) {
+                shiny::div(class = "integration-need-tables", shiny::p(layout[["enrich_need_tables"]]))
+            }
+        })
+        page <- shiny::reactive({
+            state_name <- if (!is.null(working())) "running" else
+                if (is.null(workflow_data$integration_model)) "not_ready" else
+                if (!is.null(state$error)) "refused" else
+                if (!is.null(state$run) && !isTRUE(workflow_data$integration_model_stale)) "done" else
+                if (missing_tables()) "not_ready" else "ready"
+            list(state = state_name, button = texts[["enrich_run"]],
+                variant = if (state_name == "not_ready" && !is.null(workflow_data$integration_model)) "pathways",
+                step = if (state_name == "running") texts[["tab_enrichment"]], started = working())
+        })
+        bar <- shiny::reactive({
+            state_name <- page()$state
+            if (state_name == "refused") return(list(state = "refused", text = layout[["bar_refused"]]))
+            list(state = state_name, text = switch(state_name, ready = layout[["enrich_bar_ready"]],
+                done = layout[["enrich_bar_done"]], running = layout[["enrich_running"]]))
+        })
+        head <- shiny::reactive({
+            run <- state$run
+            if (is.null(run)) return(layout[["enrich_head_none"]])
+            sprintf(layout[["enrich_head_done"]], run$entry$factor, run$entry$view)
+        })
+        integrationRegisterPage(output, workflow_data, "integration_enrichment", page, bar, head)
+
         shiny::reactive(state$run)
     })
+}
+
+#' For each metabolite or lipid data set, how many values of each annotation column are KEGG or ChEBI identifiers, by
+#' the parser the enrichment itself uses.
+#' @param features The data sets' feature annotations, named by data set.
+#' @param omics The omic of each data set, named by data set.
+#' @return Per data set a list by database (`kegg`, `reactome`) of `data.frame(column, matching, values)`; NULL for the
+#'   other omics.
+#' @noRd
+integrationIdentifierMatches <- function(features, omics) {
+    stats::setNames(lapply(names(features), function(view) {
+        if (!isTRUE(omics[[view]] %in% c("metabolomics", "lipidomics"))) return(NULL)
+        columns <- setdiff(names(features[[view]]), "feature_id")
+        count <- function(type) data.frame(column = columns,
+            matching = vapply(columns, function(column) {
+                sum(!is.na(integrationEnrichmentParseIdentifier(features[[view]][[column]], type)))
+            }, integer(1)),
+            values = rep(nrow(features[[view]]), length(columns)), row.names = NULL)
+        list(kegg = count("kegg"), reactome = count("chebi"))
+    }), names(features))
 }
 
 #' KIT-183: the test selector, pre-selected with the test of record for a data set of `n_samples` biological samples.

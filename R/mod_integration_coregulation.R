@@ -510,7 +510,7 @@ mod_integration_coregulation_ui <- function(id) {
         shiny::h3(texts[["cor_view_name"]]),
         shiny::p(texts[["cor_view_intro_glyph"]]), shiny::p(texts[["cor_view_intro_grid"]]), shiny::p(texts[["cor_view_intro_source"]]),
         testid(shiny::uiOutput(ns("status")), "integration-coregulation-status"),
-        shiny::wellPanel(
+        shiny::div(id = ns("controls"), shiny::wellPanel(
             shiny::fluidRow(
                 shiny::column(4, shiny::selectInput(ns("comparison"), texts[["cor_view_comparison_label"]], choices = character(),
                     width = "100%")),
@@ -527,7 +527,7 @@ mod_integration_coregulation_ui <- function(id) {
             if (integrationCoregulationApplyMode()) shiny::tagList(
                 testid(shiny::actionButton(ns("apply"), texts[["cor_view_apply"]], class = "btn-primary"), "integration-coregulation-apply"),
                 shiny::helpText(texts[["cor_view_apply_hint"]])),
-            shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE)),
+            shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE))),
         testid(shiny::uiOutput(ns("summary")), "integration-coregulation-summary"),
         testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, plotly::plotlyOutput(ns("grid"), height = "auto")),
             "integration-coregulation-grid"),
@@ -683,6 +683,15 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (inherits(result(), "integration_coregulation_top_n")) return()
             toggle("factor", filter_available())
             toggle("top_n", filter_available())
+        })
+        # The page: the controls show once there are two omics to compare; before, the box above them says what is missing.
+        shiny::observe({
+            shinyjs::toggle("controls", condition = isTRUE(nrow(comparisons()) > 0L))
+        })
+        shiny::observe({
+            ready <- usable(result())
+            setOmicPageState(workflow_data, "integration_coregulation", list(state = if (ready) "done" else "not_ready",
+                button = texts[["cor_view_apply"]], omic_name = "the omic named below"))
         })
         output$filter_note <- shiny::renderUI({
             # Audit M3: the factor filter reads the trained model; a model of an earlier table is said to be one.
