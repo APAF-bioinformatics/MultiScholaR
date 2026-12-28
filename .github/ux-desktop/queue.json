@@ -1,0 +1,41 @@
+{
+ "linux": {},
+ "windows": {
+  "dia": [
+   [
+    "n-dia-len30.off",
+    "n-dia-groups.off"
+   ],
+   [
+    "n-dia-len97.off",
+    "n-dia-len105.off"
+   ],
+   [
+    "n-dia-len112.off"
+   ],
+   "end"
+  ],
+  "lipid": [
+   [
+    "n-lipid-len30.off",
+    "n-lipid-groups.off"
+   ],
+   [
+    "n-lipid-len97.off",
+    "n-lipid-len105.off"
+   ],
+   [
+    "n-lipid-len112.off",
+    "n-lipid-far.off"
+   ],
+   "end"
+  ],
+  "other": [
+   [
+    "n-metab-far.off",
+    "n-trx-far.off"
+   ],
+   "end"
+  ]
+ }
+}
