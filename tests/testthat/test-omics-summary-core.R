@@ -362,14 +362,17 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,
         inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv))
+    # KIT-108 D1 and G3-16: the required tables are there, so the copy itself is what fails here
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab", "study_parameters.txt")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))
     config <- omicGuiConfig("lipidomics")$summary
     failures <- list(list(display_name = "Design Matrix"), list(display_name = "Heatmaps"))
     copy <- function(...) failures
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
         copyFn = copy)
-    expect_identical(out$error, "Required publication artifacts missing: Design Matrix")
-    expect_identical(notes$shown, "[error 10] Copy error: Required publication artifacts missing: Design Matrix")
+    expect_identical(out$error, "The copy stopped, because this could not be copied: Design Matrix.")
+    expect_identical(notes$shown, "[error 10] Copy error: The copy stopped, because this could not be copied: Design Matrix.")
     failures <- list(list(display_name = "Heatmaps"))
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
@@ -387,6 +390,7 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
     expect_identical(out$optional, list())
     expect_identical(notes$shown, "[message 5] Publication files copied")
     # Not saved: the fallback study parameters are written once, and reported.
+    unlink(file.path(dirs$lipidomics$source_dir, "study_parameters.txt"))
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = FALSE,
         notify = notes$notify, copyFn = copy)
     expect_true(out$fallbackWritten)
@@ -440,6 +444,8 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
 
 test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so instead of [OK]", {
     dirs <- omicsSummaryCoreDirs()
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab", "study_parameters.txt")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))  # G3-16: a copy without them is refused before it starts
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,
@@ -480,6 +486,8 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
 
 test_that("(R5 item 6, P-30 route B) the copy calls reclaimWorkflowMemory once after copyToResultsSummary, on success and on failure; a failed reclaim does not fail the copy", {
     dirs <- omicsSummaryCoreDirs()
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab", "study_parameters.txt")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))  # G3-16: a copy without them is refused before it starts
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,
