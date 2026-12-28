@@ -102,6 +102,9 @@
    ],
    [
     "n-trx-odd"
+   ],
+   [
+    "k-trx"
    ]
   ],
   "misc": [
@@ -246,6 +249,10 @@
    [
     "f-lipid",
     "e-lfq-ecoli"
+   ],
+   [
+    "b-lfq",
+    "k-dia"
    ]
   ]
  }

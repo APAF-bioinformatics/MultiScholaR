@@ -1115,9 +1115,9 @@ S.k = async () => {
   await upTo('da', { exportToo: true });
   await toSummary('k'); await sp('k', 'save', 300000); await sp('k', 'copy', 600000);
   const good = daTables('before-stop');
-  const cases = [['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 900],
-    ['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 2500],
-    ['copy', async () => { await toSummary('kc'); }, T(`${short}-summary-copy-publication`), 1500], ['run DA', async () => { await goTab('da'); }, T(`${short}-da-run`), 4000]];
+  const cases = [['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 120],
+    ['export session', async () => { await goTab('norm'); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); }, T(`${short}-norm-export-session`), 400],
+    ['copy', async () => { await toSummary('kc'); }, T(`${short}-summary-copy-publication`), 700], ['run DA', async () => { await goTab('da'); }, T(`${short}-da-run`), 4000]];
   for (const [what, go, sel, ms] of cases) {
     const tag = `${what.replace(/\W/g, '-')}-${ms}`;
     const before = files(PROJECTS); const old = new Set(leftovers());
@@ -1247,7 +1247,9 @@ S.f = async () => {
 
 // ------------------------------------------------------------------ what is in the bundle
 S.b = async () => {
-  const out = L.sh(RSCRIPT, ['--vanilla', '-e', 'p<-installed.packages()[,c("Package","Version")];write.table(p,commandArgs(TRUE)[1],sep="\\t",quote=FALSE,row.names=FALSE);cat("gprofiler2",as.character(packageVersion("gprofiler2")),packageVersion("gprofiler2")>="0.2.3","|",R.version.string,"|cairo",capabilities("cairo"),"|locale",Sys.getlocale("LC_CTYPE"),"|",as.character(packageVersion("MultiScholaR")))', path.join(L.OUT, 'packages.tsv')], { timeout: 120000 });
+  const script = path.join(L.WORK, 'packages.R'); // a file: Windows' command line loses the quotes
+  fs.writeFileSync(script, 'p<-installed.packages()[,c("Package","Version")];write.table(p,commandArgs(TRUE)[1],sep="\\t",quote=FALSE,row.names=FALSE);cat("gprofiler2",as.character(packageVersion("gprofiler2")),packageVersion("gprofiler2")>="0.2.3","|",R.version.string,"|cairo",capabilities("cairo"),"|locale",Sys.getlocale("LC_CTYPE"),"|",as.character(packageVersion("MultiScholaR")))');
+  const out = L.sh(RSCRIPT, ['--vanilla', script, path.join(L.OUT, 'packages.tsv')], { timeout: 120000 });
   check('gprofiler2 at least 0.2.3 in the bundle', /gprofiler2 \S+ TRUE/.test(out), out);
   const want = ['clusterProfiler', 'gprofiler2', 'openxlsx', 'readxl', 'Glimma', 'limma', 'edgeR', 'fastduckdb', 'duckdb', 'shinyFiles', 'rmarkdown', 'officer', 'flextable', 'limpa'];
   const have = fs.existsSync(path.join(L.OUT, 'packages.tsv')) ? fs.readFileSync(path.join(L.OUT, 'packages.tsv'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')[0]) : [];
@@ -1436,6 +1438,7 @@ S.y = async () => {
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
+  if (WIN && !VARIANT.endsWith('.small')) log('screen', L.ps('resolution', 1920, 1080)); // the runner's own is 1024x768
   project(KEY);
   wide();
   await S[KIND]();
