@@ -210,3 +210,67 @@ test_that("proteomics with the worker: a step confirmed although another tab is 
     expect_false(any(grepl("did not confirm", log, fixed = TRUE)))
   })
 })
+
+# No press on a button that looks normal is dropped silently (owner's rule): while a finished step still waits for the
+# browser to confirm it, another step's button either is off, or its press is answered and says to press again.
+test_that("proteomics with the worker: a press while a step waits for its confirmation is not dropped silently", {
+  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
+  skip_if(identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1"), "there is no confirmation without the worker")
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["prot_dia"]]
+  case_id <- "UXW-held"
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  driver <- worker_free_driver(case_id)
+  on.exit(e2e_stop_driver(driver), add = TRUE)
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+    e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
+    e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 120000L)
+    qc <- function(input) e2e_input_id("proteomics", "qc", input)
+    e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Peptide QC", timeout = 120000L)
+    e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), "Q-Value Filter", timeout = 120000L)
+    first <- qc("peptide_qc-qvalue_filter-apply_qvalue_filter")
+    second <- qc("peptide_qc-rollup-apply_rollup")
+    driver$wait_for_js(sprintf("!!document.getElementById('%s') && !document.getElementById('%s').disabled",
+      first, first), timeout = 120000L)
+    # the confirmation leaves the browser 10 s late
+    driver$run_js(paste("(function(){ var send = window.Shiny.setInputValue; window.uxwHeld = 0;",
+      "window.Shiny.setInputValue = function(id, value, options) {",
+      "if (/workflow_ack$/.test(id)) { window.uxwHeld += 1; setTimeout(function(){ window.uxwHeld -= 1;",
+      "send.call(window.Shiny, id, value, options); }, 10000); return; }",
+      "return send.apply(window.Shiny, arguments); }; })()"))
+    worker_free_press(driver, first, "held first step")
+    driver$wait_for_js("window.uxwHeld === 1", timeout = 600000L)
+    e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), "Precursor Rollup", timeout = 8000L)
+    look <- function() driver$get_js(sprintf(paste0("(function(){ var b = document.getElementById('%s');",
+      "return {held: window.uxwHeld, off: !!b && (b.disabled || b.classList.contains('disabled')),",
+      "page: document.querySelector('.tab-pane.active .tab-pane.active') ?",
+      "document.querySelector('.tab-pane.active').innerText : '',",
+      "notices: Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.innerText;})",
+      ".join(' | ')}; })()"), second))
+    before <- look()
+    worker_free_capture(driver, "held second button")
+    cat("\nUXW held second button off:", before$off, "held:", before$held, "\n")
+    if (!isTRUE(before$off)) {
+      driver$run_js(sprintf("document.getElementById('%s').click()", second))
+      driver$wait_for_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){",
+        "return /ress the button again/.test(n.innerText); })"), timeout = 8000L)
+    }
+    after <- look()
+    worker_free_capture(driver, "held second button pressed")
+    cat("\nUXW held notices:", after$notices, "\n")
+    expect_identical(as.integer(before$held), 1L)
+    expect_true(isTRUE(before$off) || grepl("[Pp]ress the button again", after$notices))
+  })
+})
