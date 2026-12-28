@@ -347,6 +347,8 @@ const DIA_PEPTIDE = [['Q-Value Filter', 'peptide_qc-qvalue_filter-apply_qvalue_f
 async function proteinSteps(steps) {
   for (const [t, a, c] of steps) { await page.set(qcId('protein_qc-protein_filter_tabs'), t); await sleep(700); await apply(a, c); }
 }
+// The last QC tab: 'Finalize QC', in the new layout 'Finalise QC'.
+const finalTab = async () => (await page.eval("((document.querySelector('a[data-value=\"Finalise QC\"]')||{}).dataset||{}).value||''")) || 'Finalize QC';
 async function qc() {
   if (omic === 'proteomics' && lane.use_limpa) { await F.qc(page); return; }
   await goTab('qc');
@@ -359,7 +361,7 @@ async function qc() {
     await page.set(qcId('qc_tabs_tmt'), 'Protein QC');
     await proteinSteps(PROTEIN_STEPS);
   } else {
-    if (omic === 'transcriptomics') { await page.testid('trx-qc-apply-filter'); await settle(); await page.set(qcId('trx_qc_tabs'), 'Finalize QC'); } else await page.set(qcId(`${short}_qc_tabs`), 'Finalize QC');
+    if (omic === 'transcriptomics') { await page.testid('trx-qc-apply-filter'); await settle(); await page.set(qcId('trx_qc_tabs'), await finalTab()); } else await page.set(qcId(`${short}_qc_tabs`), await finalTab());
     await apply('s4_finalize-finalize_qc');
     if (await page.has(qcId('s4_finalize-finalize_without_filter'))) { log('no filter applied: Finish anyway'); await page.clickId(qcId('s4_finalize-finalize_without_filter')); await settle(); }
   }
@@ -863,7 +865,7 @@ async function repeated(selector, mode = REPEAT) {
   await sleep(1000);
   log('REPEATED', mode, selector, 'sent to the application', await page.eval('window.__sent.slice()').catch(() => '?'));
 }
-const historyText = async () => { await goTab('qc'); if (isProt()) return ''; await page.set(qcId(`${short === 'trx' ? 'trx' : short}_qc_tabs`), 'Finalize QC'); await sleep(1500); await settle(60000, 2000); return page.eval(`(document.getElementById('${qcId('s4_finalize-state_history')}')||{}).innerText||''`); };
+const historyText = async () => { await goTab('qc'); if (isProt()) return ''; await page.set(qcId(`${short === 'trx' ? 'trx' : short}_qc_tabs`), await finalTab()); await sleep(1500); await settle(60000, 2000); return page.eval(`(document.getElementById('${qcId('s4_finalize-state_history')}')||{}).innerText||''`); };
 
 // q: the route with every step button pressed twice (or held); the tables must be those of the single-press journey.
 S.q = async () => {
