@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1"))
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1"))
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -1000,7 +1000,81 @@ e2e_click_norm_export <- function(driver, omic) {
     lipidomics = "lipid-norm-export-session",
     stop(sprintf("Unsupported omic: %s", omic), call. = FALSE)
   )
-  e2e_click_testid(driver, test_id)
+  e2e_click_and_report_wait(driver, test_id)
+}
+
+# The click and the same 30 s wait as `e2e_click_testid()`. This wait has stopped now and then ("An error occurred while
+# waiting for Shiny to be stable") with no record of what the app was doing. When it fails, the state is written to the
+# test's output, the app is given more time, and the test then fails with the first error all the same.
+e2e_click_and_report_wait <- function(driver, test_id) {
+  # When the page reports busy and idle, from before the click.
+  try(driver$get_js(paste0("window.__busy=[]; window.__from=performance.now(); if (!window.__busyOn) { window.__busyOn=true;",
+    "$(document).on('shiny:busy shiny:idle', function(e){window.__busy.push([e.type.slice(6),",
+    "Math.round(performance.now()-window.__from)]);}); } true")), silent = TRUE)
+  clicked <- Sys.time()
+  failed <- tryCatch({
+    e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
+    e2e_wait_for_idle(driver)
+    NULL
+  }, error = function(error) error)
+  if (is.null(failed)) {
+    cat("\nEXPORTWAIT ok after", round(as.numeric(difftime(Sys.time(), clicked, units = "secs")), 1), "s\n")
+    return(invisible(driver))
+  }
+  e2e_report_stopped_wait(driver, test_id, clicked, failed)
+  stop(failed)
+}
+
+e2e_report_stopped_wait <- function(driver, test_id, clicked, failed, waits = c(30, 60, 180, 300)) {
+  elapsed <- function() round(as.numeric(difftime(Sys.time(), clicked, units = "secs")), 1)
+  say <- function(...) cat("\nSTOPPEDWAIT", ..., "\n")
+  show <- function(x) for (line in x) say("  ", substr(line, 1L, 300L))
+  try_show <- function(expr) show(tryCatch(expr, error = function(e) paste("not readable:", conditionMessage(e))))
+  say(test_id, "after", elapsed(), "s:", conditionMessage(failed))
+  try_show(utils::capture.output(print(failed$parent)))
+  files <- function() {
+    found <- list.files(tempdir(), "[.]msdia[.]tar|session_data.*[.]rds|session_latest[.]json|[.]partial|[.]tmp$",
+      recursive = TRUE, full.names = TRUE)
+    found <- found[file.mtime(found) >= clicked - 2]
+    if (!length(found)) return("no session file written or changed since the click")
+    vapply(found, function(file) {
+      readable <- tryCatch({
+        if (grepl("[.]msdia[.]tar$", file)) paste("archive of", length(utils::untar(file, list = TRUE)), "entries")
+        else if (grepl("[.]rds$", file)) paste("rds reads,", length(readRDS(file)), "fields")
+        else if (grepl("[.]json$", file)) paste("json reads,", length(jsonlite::read_json(file)), "fields")
+        else "not checked"
+      }, error = function(e) paste("NOT READABLE:", conditionMessage(e)), warning = function(w) paste("NOT READABLE:",
+        conditionMessage(w)))
+      sprintf("%s (%.0f bytes, written %.1f s after the click): %s", sub(tempdir(), "", file, fixed = TRUE),
+        file.size(file), as.numeric(difftime(file.mtime(file), clicked, units = "secs")), readable)
+    }, character(1), USE.NAMES = FALSE)
+  }
+  state <- function() {
+    say("at", elapsed(), "s")
+    try_show(paste("page:", driver$get_js(paste0(
+      "JSON.stringify({busy: document.documentElement.classList.contains('shiny-busy'), shown: Array.from(",
+      "document.querySelectorAll('.shiny-notification, .modal-body, .progress-message, .progress-detail'))",
+      ".map(function(e){return e.textContent.replace(/\\s+/g,' ').trim().slice(0,200);}),",
+      "disconnected: !!document.getElementById('shiny-disconnected-overlay'),",
+      "recalculating: Array.from(document.querySelectorAll('.recalculating')).map(function(e){return e.id;}).slice(0,10),",
+      "busyIdleChanges: (window.__busy||[]).length, lastChanges: (window.__busy||[]).slice(-20)})"))))
+    try_show(files())
+    try_show(system("ps -eo pid,ppid,stat,pcpu,pmem,rss,etime,comm --sort=-pcpu | head -12", intern = TRUE))
+    try_show(system("free -m; df -h /tmp", intern = TRUE))
+  }
+  state()
+  for (wait in waits) {
+    idle <- tryCatch({
+      driver$wait_for_idle(duration = 200, timeout = wait * 1000)
+      TRUE
+    }, error = function(e) FALSE)
+    say("waited up to", wait, "s more: idle", idle, "at", elapsed(), "s")
+    state()
+    if (idle) break
+  }
+  say("app log")
+  try_show(utils::tail(utils::capture.output(print(driver$get_logs())), 250L))
+  invisible(driver)
 }
 
 e2e_click_da_load_session <- function(driver, omic, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
