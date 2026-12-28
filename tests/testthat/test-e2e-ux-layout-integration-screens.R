@@ -1,0 +1,208 @@
+# Screenshots at 1366 x 768, both themes, of the states of the Integration pages in the real app, for the owner to
+# look at. Runs only when MULTISCHOLAR_INT_SCREENS_DIR names a folder. Synthetic data; a stand-in replaces MOFA2 and
+# returns the stored reference factors and weights.
+library(testthat)
+
+intScreensApp <- function() {
+    app <- tempfile("intapp-")
+    dir.create(app)
+    reference <- normalizePath(testthat::test_path("..", "testdata", "integration", "mofa_reference"), mustWork = TRUE)
+    writeLines(c(
+        "library(MultiScholaR)",
+        sprintf("reference <- %s", deparse(reference)),
+        "stored <- function(name) utils::read.delim(file.path(reference, paste0(name, '.tsv')), stringsAsFactors = FALSE)",
+        "trainer <- function(views, options) {",
+        "    factors <- stored('factors'); f <- as.matrix(factors[-1L]); rownames(f) <- factors$biological_sample",
+        "    f <- f[colnames(views[[1L]]), , drop = FALSE]; w <- stored('weights')",
+        "    weights <- lapply(stats::setNames(names(views), names(views)), function(view) {",
+        "        rows <- w[w$view == view, , drop = FALSE]; m <- as.matrix(rows[-(1:2)])",
+        "        rownames(m) <- paste(view, rows$feature_id, sep = ':'); m[rownames(views[[view]]), , drop = FALSE] })",
+        "    v <- stored('variance_explained')",
+        "    r2 <- matrix(v$r2_percent, nrow = length(unique(v$factor)), dimnames = list(unique(v$factor), unique(v$view)))",
+        "    r2 <- r2[, names(views), drop = FALSE]",
+        "    list(factors = f, weights = weights, r2_per_factor = r2, r2_total = colSums(r2), elbo = c(-2, -1),",
+        "        iterations = 186L, options = options, versions = list(MOFA2 = 'stored reference'), messages = character(),",
+        "        model_file = list(bytes = as.raw(1:3), sha256 = strrep('d', 64L), size = 3))",
+        "}",
+        "utils::assignInNamespace('integrationTrainMofa', trainer, 'MultiScholaR')",
+        "utils::assignInNamespace('integrationMofaCapability', function(...) list(available = TRUE, reason = NA_character_),",
+        "    'MultiScholaR')",
+        "MultiScholaR::run_app(test_mode = TRUE)"), file.path(app, "app.R"))
+    app
+}
+
+test_that("Integration pages: each state", {
+    out <- Sys.getenv("MULTISCHOLAR_INT_SCREENS_DIR")
+    skip_if(!nzchar(out), "MULTISCHOLAR_INT_SCREENS_DIR is not set")
+    skip_if_no_e2e_browser()
+    corpus <- normalizePath(testthat::test_path("..", "testdata", "integration", "corpus"), mustWork = TRUE)
+    driver <- shinytest2::AppDriver$new(intScreensApp(), width = 1366L, height = 768L, timeout = 30000L,
+        load_timeout = 180000L)
+    on.exit({
+        cat(utils::tail(utils::capture.output(print(driver$get_logs())), 80L), sep = "\n")
+        driver$stop()
+    }, add = TRUE)
+    note <- function(name, text) cat("SCREENS ", name, ": ", paste(text, collapse = " "), "\n", sep = "",
+        file = file.path(out, "checks.txt"), append = TRUE)
+    js <- function(code) driver$get_js(code)
+    idle <- function() Sys.sleep(10)
+    shoot <- function(name) {
+        note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
+        idle()
+        driver$run_js("window.scrollTo(0, 0)")
+        for (theme in c("light", "dark")) {
+            driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
+            Sys.sleep(1)
+            driver$get_screenshot(file.path(out, paste0(name, "-", theme, ".png")), selector = "viewport")
+            note(paste(name, theme, "contrast"), js(r"---((function() { function rgb(c) { var m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? m.concat(1) : m; } function lum(c) { return [0,1,2].map(function(i) { var v = c[i]/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }).reduce(function(a,v,i) { return a + v*[0.2126,0.7152,0.0722][i]; }, 0); } function over(a,b) { return [0,1,2].map(function(i) { return a[i]*a[3] + b[i]*(1-a[3]); }).concat(1); } function bg(e) { var s = []; while (e) { var c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) s.push(c); if (c[3] === 1) break; e = e.parentElement; } var r = [255,255,255,1]; s.reverse().forEach(function(c) { r = over(c, r); }); return r; } var page = document.querySelector('.integration-page'); if (!page) return 'no page'; var n = 0, bad = {}; page.querySelectorAll('*').forEach(function(e) { if (!e.offsetParent || e.closest('svg')) return; var t = Array.from(e.childNodes).filter(function(x) { return x.nodeType === 3 && x.textContent.trim(); }).map(function(x) { return x.textContent.trim(); }).join(' '); if (!t) return; var b = bg(e), f = over(rgb(getComputedStyle(e).color), b), l = [lum(f), lum(b)].sort(function(x,y) { return y-x; }), k = (l[0]+0.05)/(l[1]+0.05); n++; if (k < 4.5) bad[k.toFixed(2) + (e.closest('[disabled]') ? ' off' : '') + ' ' + e.tagName + '.' + e.className + ' "' + t.slice(0,50) + '"'] = 1; }); var fill = Array.from(page.querySelectorAll('.btn, button')).filter(function(e) { return e.offsetParent && !e.disabled && rgb(getComputedStyle(e).backgroundColor).slice(0,3).join() !== rgb(getComputedStyle(page).color).slice(0,3).join(); }).map(function(e) { return e.innerText.trim().slice(0,40) + '=' + getComputedStyle(e).backgroundColor; }); return n + ' texts; under 4.5: ' + (Object.keys(bad).slice(0,15).join(' | ') || 'none') + '; buttons: ' + fill.join(' | '); })())---"))
+        }
+        driver$get_screenshot(file.path(out, paste0(name, "-whole-dark.png")), selector = "scrollable_area")
+        driver$run_js("document.body.classList.remove('dark-mode')")
+        note(name, js(paste0("(function() { var p = document.querySelector('.integration-page'); if (!p) return 'no page'; ",
+            "var b = p.querySelector('.tab-pane.active .omic-bar .omic-main .btn'); var r = b && b.getBoundingClientRect(); ",
+            "var n = p.querySelector('.omic-next, [data-testid=omic-next-line]'); ",
+            "return 'main button ' + (r ? Math.round(r.top) + ' to ' + Math.round(r.bottom) + (b.disabled ? ' off' : ' on') : 'none') + ",
+            "'; scroll width ' + document.documentElement.scrollWidth + ' of ' + window.innerWidth + ",
+            "'; next: ' + (n ? n.innerText.replace(/\\s+/g, ' ') : ''); })()")))
+    }
+    tab <- function(value) {
+        driver$run_js(sprintf("$(\"ul[id$='integration_tabs'] a[data-value='%s']\").tab('show')", value))
+        idle()
+    }
+    press <- function(testid) {
+        driver$run_js(sprintf("document.querySelector('[data-testid=\"%s\"]').click()", testid))
+        idle()
+    }
+    # The Model page after training: the training line is gone and the bar says how it ended.
+    trained <- function() {
+        driver$wait_for_js(paste0("(function() { var p = document.querySelector('.integration-page .tab-pane.active'); ",
+            "var s = p && p.querySelector('.omic-status'); return !!s && !document.querySelector('.integration-training-line') && ",
+            "!document.documentElement.classList.contains('shiny-busy') && /Done|Look at this/.test(s.innerText); })()"),
+            timeout = 900000L)
+    }
+    # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
+    widths <- function(name) {
+        for (size in list(c(1280L, 720L), c(1024L, 768L), c(640L, 360L))) {
+            driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
+            Sys.sleep(3)
+            note(paste(name, "width", size[[1L]]), js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
+                "if (!pane) return 'no page'; var wide = window.innerWidth; var out = Array.from(pane.querySelectorAll('.btn, .form-control, table, img')).filter(",
+                "function(x) { var r = x.getBoundingClientRect(); var p = x.closest('[style*=overflow], .dataTables_scrollBody, .table-responsive, .shiny-html-output'); ",
+                "return r.width > 0 && r.right > wide + 1 && !(p && p.scrollWidth > p.clientWidth); }).map(function(x) { return x.tagName + '#' + x.id; }); ",
+                "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
+            driver$get_screenshot(file.path(out, paste0(name, "-", size[[1L]], ".png")), selector = "viewport")
+        }
+        driver$set_window_size(1366L, 768L, wait = FALSE)
+        Sys.sleep(2)
+    }
+    # The keyboard: Tab from the open tab's name reaches the bar's main button; Enter on it is the press.
+    key <- function(name, code, number, text = NULL) {
+        session <- driver$get_chromote_session()
+        session$Input$dispatchKeyEvent(type = "keyDown", key = name, code = code, windowsVirtualKeyCode = number,
+            text = text %||% "")
+        session$Input$dispatchKeyEvent(type = "keyUp", key = name, code = code, windowsVirtualKeyCode = number)
+    }
+    keyboard_press <- function(testid) {
+        driver$run_js("$(\"ul[id$='integration_tabs'] li.active a\").focus()")
+        for (step in seq_len(60L)) {
+            key("Tab", "Tab", 9L)
+            if (isTRUE(js(sprintf("document.activeElement.getAttribute('data-testid') === '%s'", testid)))) break
+        }
+        reached <- isTRUE(js(sprintf("document.activeElement.getAttribute('data-testid') === '%s'", testid)))
+        note("keyboard", paste(testid, if (reached) paste("reached after", step, "Tab presses; Enter pressed") else "NOT reached"))
+        expect_true(reached, info = testid)
+        if (reached) key("Enter", "Enter", 13L, "\r")
+        idle()
+    }
+    tryShoot <- function(code) tryCatch(code, error = function(error) note("stopped", conditionMessage(error)))
+
+    case_id <- "ux-layout-screens-integration"
+    root <- tempfile("screens-")
+    dir.create(root)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, c("proteomics", "metabolomics", "lipidomics", "transcriptomics"), timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    Sys.sleep(10)
+    driver$run_js("$(\"a[data-value='integration_tab']\").tab('show')")
+    idle()
+    shoot("int-01-import-nothing-saved")
+    for (value in c("alignment", "model", "results", "enrichment", "record")) {
+        tab(value)
+        shoot(paste0("int-02-", value, "-not-ready"))
+    }
+    folders <- list.dirs(root)
+    integration <- folders[basename(folders) == "integration" & !grepl("/(results|scripts)/", folders)]
+    note("folder", integration)
+    # the folder the Import page searches: <experiment>/integration
+    target <- integration[basename(dirname(integration)) == case_id][[1L]]
+    for (omic in list.dirs(corpus, recursive = FALSE)) {
+        dir.create(file.path(target, basename(omic)), showWarnings = FALSE, recursive = TRUE)
+        file.copy(list.files(omic, full.names = TRUE), file.path(target, basename(omic)), overwrite = TRUE)
+    }
+    tab("import")
+    press("integration-import-rescan")
+    shoot("int-03-import-ready")
+    widths("int-03-import-ready")
+    keyboard_press("integration-import-commit")
+    shoot("int-04-import-done")
+    tab("alignment")
+    shoot("int-05-alignment-ready")
+    widths("int-05-alignment-ready")
+    keyboard_press("integration-alignment-confirm")
+    shoot("int-06-alignment-done")
+    tab("model")
+    shoot("int-07-model-ready")
+    widths("int-07-model-ready")
+    press("integration-model-run")
+    trained()
+    shoot("int-08-model-done")
+    tab("results")
+    Sys.sleep(20)
+    shoot("int-09-results-ready")
+    widths("int-09-results-ready")
+    press("integration-results-save")
+    Sys.sleep(20)
+    shoot("int-10-results-done")
+    for (section in c("groups", "top", "correlation", "files")) {
+        driver$run_js(sprintf("var e = document.querySelector('[id$=section_%s]'); if (e) e.scrollIntoView()", section))
+        Sys.sleep(3)
+        driver$get_screenshot(file.path(out, paste0("int-10-results-section-", section, "-light.png")), selector = "viewport")
+    }
+    tryShoot({
+        driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 0; $(e).trigger('change')")
+        idle()
+        driver$run_js("document.querySelector('[id$=section_top]').scrollIntoView()")
+        Sys.sleep(2)
+        driver$get_screenshot(file.path(out, "int-11-results-number-refused-light.png"), selector = "viewport")
+        driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 10; $(e).trigger('change')")
+    })
+    tab("enrichment")
+    shoot("int-12-enrichment-ready")
+    widths("int-12-enrichment-ready")
+    tab("record")
+    shoot("int-13-record-ready")
+    press("integration-record-save")
+    Sys.sleep(20)
+    shoot("int-14-record-done")
+    widths("int-14-record-done")
+    # A new model: the pages after it are out of date until they are saved again.
+    tab("model")
+    driver$run_js(paste0("var e = document.querySelector('[data-testid=\"integration-model-param-num_factors\"] input'); ",
+        "e.value = 4; $(e).trigger('change')"))
+    idle()
+    shoot("int-15-model-settings-changed")
+    press("integration-model-run")
+    trained()
+    shoot("int-16-model-trained-again")
+    out_of_date <- function(value, name) {
+        tab(value)
+        shoot(name)
+        text <- js("document.body.innerText")
+        note(paste(name, "says out of date"), grepl("out of date", text, ignore.case = TRUE))
+        expect_true(grepl("out of date", text, ignore.case = TRUE), info = name)
+    }
+    out_of_date("results", "int-17-results-out-of-date")
+    out_of_date("record", "int-18-record-out-of-date")
+    expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
+    expect_next_line_made(driver)
+})

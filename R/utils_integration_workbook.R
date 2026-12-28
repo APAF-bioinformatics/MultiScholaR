@@ -525,7 +525,7 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
 #' @param project The value of [integrationOpenProject()], with a trained model.
 #' @param format The report's format, `"docx"` or `"html"`.
 #' @return A list: `directory`, the folder; `files`, the paths of the files written; `methods`, the methods
-#'   paragraph.
+#'   paragraph the files hold; `methods_short`, the shorter methods text the app's Record tab shows.
 #' @examples
 #' \dontrun{
 #' bundle <- integrationWriteRecord(project, format = "html")
