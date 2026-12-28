@@ -32,11 +32,11 @@ test_that("T03: the log names the CCA panels and grid workbook only when the ear
 
 test_that("T05: files that were not copied give a warning with the count and the names", {
   copied <- list(failed = list(), optional = list(list(display_name = "CCA Panels .png"), list(display_name = "Top DE Genes")))
-  expect_identical(omicSummaryCopyStatusWord(copied), "Files copied [WARNING: 2 not copied]")
+  expect_identical(omicSummaryCopyStatusWord(copied), "Files copied, but 2 not copied")
   text <- omicSummaryCopyStatusText(copied)
   expect_match(text, "2 files could not be copied: CCA Panels .png; Top DE Genes.", fixed = TRUE)
-  expect_match(text, "[WARNING]", fixed = TRUE)
-  expect_identical(omicSummaryCopyStatusWord(list(failed = list(), optional = list())), "Files copied [OK]")
+  expect_match(text, "Warning: 2 files could not be copied", fixed = TRUE)
+  expect_identical(omicSummaryCopyStatusWord(list(failed = list(), optional = list())), "Files copied")
   expect_match(omicSummaryCopyStatusText(list(failed = list(), optional = list(list(display_name = "X")))), "1 file could not", fixed = TRUE)
 })
 
