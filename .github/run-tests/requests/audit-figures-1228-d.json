@@ -1,0 +1,20 @@
+{
+  "requested_by": "independent audit of figure titles; synthetic data",
+  "label": "audit-figures-1228-d",
+  "package_commit": "b6c4a2387a45a2c6ee06195bd3c734d0fb3394dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-direction-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
