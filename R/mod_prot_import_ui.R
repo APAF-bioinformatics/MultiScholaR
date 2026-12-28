@@ -74,7 +74,8 @@ protImportPanelUi <- function(ns, config) {
                           choices = import$route_choice,
                           selected = import$default_route, inline = FALSE),
               shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
-              shiny::helpText("A peptide checkpoint belongs to the DIA route with iq; the limpa route has none."),
+              shiny::helpText(paste("A peptide checkpoint is a saved copy of a DIA project's peptide table, so that you can continue from it",
+                "later. Only the DIA route with iq can save and open one.")),
               if (!requireNamespace("limpa", quietly = TRUE)) shiny::helpText(protImportNoLimpaText(import))),
             # The chosen workflow stays marked when the choice is locked after the import.
             shiny::tags$style(shiny::HTML(sprintf("#%s input:checked + span { font-weight: 700; text-decoration: underline; }",

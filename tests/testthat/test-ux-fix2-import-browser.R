@@ -228,10 +228,13 @@ test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave 
     expect_identical(tools::md5sum(files), before)
   }
   e2e_set_input(driver, e2e_input_id("proteomics", "import", "taxon_id"), -1)
-  ux2Press(driver)
-  ux2Restart(driver)
-  ux2Say("taxon -1 status: %s", ux2Text(driver, status))
-  expect_match(ux2Text(driver, status), "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  # The button is off and its reason names the number, so nothing can be pressed.
+  button <- e2e_input_id("proteomics", "import", "process_data")
+  expect_true(driver$get_js(sprintf("document.getElementById('%s').disabled", button)))
+  why <- driver$get_js(sprintf("document.querySelector('[data-omic-why=\\'%s\\']').innerText", button))
+  ux2Say("taxon -1 reason: %s", why)
+  expect_match(why, "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
   e2e_wait_for_idle(driver, timeout = 60000L)
   page <- ux2Text(driver, "shiny-tab-proteomics")

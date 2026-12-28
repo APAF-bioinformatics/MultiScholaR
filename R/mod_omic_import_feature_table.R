@@ -142,14 +142,15 @@ omicImportFeatureTableUi <- function(ns, config) {
 omicImportFileHelp <- function(omic, id = NULL) {
     if (identical(omic, "transcriptomics")) {
         return(omicImportFileHelpUi(id = id, paste("Use raw read counts (whole numbers), for example from featureCounts,",
-            "HTSeq or STAR: one row per gene, one column per sample, column names in the first row. TPM, FPKM, CPM and log",
-            "values cannot be used.")))
+            "HTSeq or STAR. Give one table with one row per gene, a column with the gene ID and one column of counts per",
+            "sample, with the column names in the first row, not the separate output file of each sample. TPM, FPKM, CPM",
+            "and log values cannot be used.")))
     }
     one <- if (identical(omic, "lipidomics")) "lipid" else "metabolite"
     omicImportFileHelpUi(id = id,
         sprintf(paste("Your table needs one row per %s and one column per sample, column names in the first row, one",
             "column with a unique ID for each %s, and peak areas or heights that are not log-transformed."), one, one),
-        paste("Text files only, tab-separated or comma-separated. Excel and Parquet files cannot be read: in Excel use",
+        paste("The table must be a text file, tab-separated or comma-separated, not Excel or Parquet: in Excel use",
             "Save As, then 'Text (Tab delimited)'."),
         paste("Import one or two files. Each file is one assay, for example positive and negative mode, or LC and GC.",
             "Both files must use the same sample column names and the same ID column name."))
@@ -170,7 +171,8 @@ omicImportAssayPanel <- function(ns, import, slot, label, value, placeholder, us
             shiny::br(),
             shiny::verbatimTextOutput(outputId = ns(paste0(slot, "_path")), placeholder = TRUE),
             chooserPathInput(ns, paste0(slot, "_typed")), # KIT-380 (DRAFT)
-            shiny::helpText("Files shown: .tsv, .tab, .txt, .csv, .xlsx, .parquet.")
+            shiny::helpText(paste("Files shown: .tsv, .tab, .txt, .csv, .xlsx, .parquet. An .xlsx or .parquet file can be",
+                "picked, but the import refuses it: save it as text first."))
         )
     } else {
         shiny::tagList(
@@ -555,8 +557,11 @@ OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
 #' @param pending Whether another file or selection has been chosen since (G3-13).
 #' @param loaded Whether that file could be read.
 #' @noRd
-omicImportStatusDisplay <- function(workflow_data, labels = NULL, files = NULL, pending = FALSE, loaded = TRUE) {
+omicImportStatusDisplay <- function(workflow_data, labels = NULL, files = NULL, pending = FALSE, loaded = TRUE,
+                                    changed = FALSE) {
     if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
+    # Changed settings: the card says the result is the earlier one; no box sends the user on.
+    if (isTRUE(changed) && !isTRUE(pending)) return(NULL)
     log_info <- workflow_data$processing_log$setup_import
     samples <- sprintf("%d sample%s", log_info$n_samples, if (log_info$n_samples == 1L) "" else "s")
     named <- if (length(files)) omicsImportPrintable(paste(files, collapse = " and "))
@@ -1127,7 +1132,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                     paste0(local_data$assay2_shown, ": "))
             })
     }
-    output$validation_summary <- shiny::renderUI({
+    checked <- shiny::reactive({
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
         # As Process will hold them: identifiers as written.
@@ -1224,12 +1229,19 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             notice <- omicsImportPrintable(notice)
             if (first$valid) first$warnings <- c(first$warnings, notice) else first$errors <- c(first$errors, notice)
         }
-        omicImportValidationSummary(first, import, second)
+        list(valid = isTRUE(first$valid), first = first, second = second)
     })
+    output$validation_summary <- shiny::renderUI({
+        result <- checked()
+        omicImportValidationSummary(result$first, import, result$second)
+    })
+    # FALSE only where the page shows "Validation Failed"; a check that has not run says nothing.
+    invalid <- function() isFALSE(tryCatch(checked()$valid, error = function(error) NULL))
     output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels,
         local_data$imported_files,
         !is.null(local_data$imported_choice) && local_data$choice != local_data$imported_choice,
-        !is.null(local_data$assay1_data) && is.null(local_data$assay2_error)))
+        !is.null(local_data$assay1_data) && is.null(local_data$assay2_error) && !invalid() && !length(refusal()),
+        isTRUE(workflow_data$page_states$setup_import_changed)))
     # G1-02: Process stays off until a table is loaded; the sentence in the bar says why.
     process_reason <- function() {
         busy <- workflowDaBusyText(workflowSessionRunningStep(session))
@@ -1237,7 +1249,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (is.null(local_data$assay1_data)) return(local_data$assay1_error[[1L]] %||% "Choose a data file first.")
         if (!isTRUE(nzchar(id_col()))) return(if (identical(input$vendor_format, "custom")) "Type or choose the ID column first." else
             "Choose the ID column first.")
-        if (!length(sample_columns())) OMIC_IMPORT_NO_SAMPLE_TEXT
+        if (!length(sample_columns())) return(OMIC_IMPORT_NO_SAMPLE_TEXT)
+        if (invalid()) "Correct what 'Validation Failed' lists on this page first."
     }
     process_off <- registerOmicAction(session, "process_import", process_reason, "Process Imported Data", output)
     pending <- shiny::reactive(!is.null(local_data$imported_choice) && local_data$choice != local_data$imported_choice)
@@ -1252,14 +1265,16 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         log <- workflow_data$processing_log$setup_import
         features <- log[[import$count_key]]
         if (!length(features)) return(NULL)
-        sprintf("%s %s in %d sample%s", format(sum(features), big.mark = ","), tolower(import$validation_noun),
+        number <- format(features, big.mark = ",", trim = TRUE)
+        if (length(features) > 1L) number <- paste(sprintf("%s: %s", names(features), number), collapse = " and ")
+        sprintf("%s %s in %d sample%s", number, tolower(import$validation_noun),
             log$n_samples, if (log$n_samples == 1L) "" else "s")
     }
     refusal <- function() local_data$refused %||% local_data$assay1_error[[1L]]
     registerOmicImportPage(output, workflow_data, shiny::reactive(list(
         state = omicImportPageState(FALSE, refusal(), imported() && !changed(), process_off()),
         changed = changed(), button = "Process Imported Data",
-        done_text = if (!is.null(counted())) sprintf("Imported: %s.", counted()))))
+        done_text = "The result is below.")))
     output$card_head <- shiny::renderUI({
         if (length(refusal())) return(omicImportCardHead("Not done", refusal()))
         if (changed()) return(omicImportCardHead("Out of date", "The result below is of the earlier import."))
@@ -1322,6 +1337,11 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 "check the columns, then press Process Imported Data.")))
         }
         if (!length(sample_columns())) return(stop_with(OMIC_IMPORT_NO_SAMPLE_TEXT))
+        if (!is.null(local_data$assay2_data)) {
+            names_check <- omicImportSampleNameLines(sample_columns(), local_data$assay2_data, character(),
+                omicsImportPrintable(local_data$assay1_shown), omicsImportPrintable(local_data$assay2_shown))
+            if (length(names_check$errors)) return(stop_with(names_check$errors[[1L]]))
+        }
         refused <- mark_refusals()
         if (length(refused)) return(stop_with(refused[[1L]]))
         if (boxes_differ()) {

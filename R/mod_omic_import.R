@@ -194,6 +194,8 @@ registerOmicImportPage <- function(output, workflow_data, page) {
     shiny::observe({
         value <- page()
         setOmicPageState(workflow_data, "setup_import", list(state = value$state, button = value$button))
+        # What is chosen differs from what was imported: the frame shows Import as out of date while this page is open.
+        setOmicPageState(workflow_data, "setup_import_changed", isTRUE(value$changed))
     })
     invisible(page)
 }

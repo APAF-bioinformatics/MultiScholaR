@@ -471,7 +471,9 @@ protImportFileHelpUi <- function(id = NULL) {
       "plex: put the files in one .zip. The PSMs table also works; MultiScholaR then combines the matches into protein",
       "values."),
     paste("Label-free: MaxQuant proteinGroups.txt (from the combined/txt folder) or FragPipe combined_protein.tsv (from",
-      "the results folder). Not the peptide or evidence tables."))
+      "the results folder). Not the peptide or evidence tables."),
+    paste("Spectronaut: a report with the columns 'PG.ProteinGroups', 'PG.Quantity', 'PG.Qvalue' and 'R.FileName', with",
+      "protein quantities. Peptide quantities ('PEP.Quantity') cannot be analysed yet."))
 }
 
 #' The sample names of the imported table, as the import recorded them; NULL when it recorded none.
@@ -490,16 +492,50 @@ protImportRouteWords <- function(type) {
   switch(type, DIA = "DIA, iq MaxLFQ", DIA_LIMPA = "DIA with limpa", TMT = "TMT", LFQ = "Label-free (LFQ)", type)
 }
 
-#' What the card says was read from the imported file, beside the Data Summary.
+#' The columns of the file that the import read, under the file's own headings; NULL where they are not known.
+#' @param headers The file's column headings. @param format The imported format.
+#' @param options The reader's `import_options`, or NULL.
 #' @noRd
-buildProtImportReadFactsUi <- function(workflowData) {
+protImportFileColumns <- function(headers, format, options = NULL) {
+  present <- function(...) intersect(c(...), headers)
+  several <- function(start = "", end = "") sprintf("the '%s...%s' columns", start, end)
+  columns <- switch(as.character(format)[1L],
+    diann = if (all(c("Protein.Group", "Stripped.Sequence", "Run") %in% headers)) present("Protein.Group",
+      "Stripped.Sequence", "Run", "Precursor.Quantity", "Precursor.Normalised", "Q.Value", "PG.Q.Value"),
+    spectronaut = if (all(c("PG.ProteinGroups", "PG.Quantity", "R.FileName") %in% headers))
+      present("PG.ProteinGroups", "R.FileName", "PG.Quantity", "PG.Qvalue"),
+    pd_tmt = {
+      id <- present("Accession", "Master.Protein.Accessions", "Master Protein Accessions")
+      if (length(id) && any(startsWith(headers, "Abundance: "))) c(id[[1L]], several("Abundance: "))
+    },
+    maxquant = {
+      dotted <- normaliseMaxQuantColumnNames(headers)
+      id <- headers[match(c("Majority.protein.IDs", "Protein.IDs", "Protein.Ids", "Protein ID"), dotted)]
+      id <- id[!is.na(id)]
+      start <- switch(options$quantity_used %||% "", lfq = "LFQ intensity ", intensity = "Intensity ")
+      if (length(id) && !is.null(start) && any(startsWith(headers, start))) c(id[[1L]],
+        headers[dotted %in% c("Gene.names", "Protein.names")], several(start),
+        headers[dotted %in% options$flags_filtered])
+    },
+    fragpipe = {
+      names <- tolower(headers)
+      id <- headers[match(c("protein id", "protein.id", "protein_id", "protein"), names)]
+      id <- id[!is.na(id)]
+      end <- switch(options$quantity_used %||% "", maxlfq = "MaxLFQ Intensity", intensity = "Intensity")
+      if (length(id) && !is.null(end) && any(endsWith(names, tolower(end)))) c(id[[1L]], several(end = end))
+    })
+  if (length(columns)) paste(columns, collapse = ", ")
+}
+
+#' What the card says was read from the imported file, beside the Data Summary.
+#' @param columns `protImportFileColumns()` of the imported file; NULL leaves the row out.
+#' @noRd
+buildProtImportReadFactsUi <- function(workflowData, columns = NULL) {
   if (is.null(workflowData$data_tbl)) return(NULL)
-  mapping <- workflowData$column_mapping
-  columns <- unlist(mapping[grepl("_col$", names(mapping))], use.names = FALSE)
   omicImportFactsUi(list(
     "Workflow of this project" = protImportRouteWords(tryCatch(workflowData$state_manager$workflow_type,
       error = function(error) NULL)),
-    "Columns read" = if (length(columns)) paste(unique(columns), collapse = ", "),
+    "Columns read" = columns,
     "Samples" = omicImportSamplesFact(protImportSampleNames(workflowData))
   ))
 }
