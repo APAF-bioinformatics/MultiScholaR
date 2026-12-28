@@ -93,6 +93,9 @@ test_that("results brought back by a session are the finished step: Copy and Rep
         "function(n){return /Session (of [^\\n]*?)?loaded|Next: (press|open)|Load error|Error loading/.test(n.textContent||'');})")))
     }
     expect_true(loaded)
+    message <- as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' ~ ')"))
+    expect_match(message, "Its differential abundance results are shown. Next: open 'Summary and report'.", fixed = TRUE)
     e2e_wait_for_idle(second, timeout = 600000L)
     # no run: the step is done as soon as the session is loaded
     e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 60000L)
