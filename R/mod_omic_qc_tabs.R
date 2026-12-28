@@ -322,15 +322,23 @@ omicQcPlotBox <- function(ns, config) {
 #' @noRd
 omicQcShowPlot <- function(plot) shiny::observe(shinyjs::toggle(id = "plot_box", condition = !is.null(plot())))
 
+#' The group of each design sample as the intensity filter counts it (`omicsFilterGroupLabels()`): the sample type
+#' decides, not a group's name, once the design declares one. NULL without a design.
+#' @noRd
+omicQcFilterLabels <- function(workflow_data, config) {
+    tryCatch({
+        meta <- omicQcHeadMetadata(workflow_data, config)
+        omicsFilterGroupLabels(meta$design_matrix, meta$slots$group_id,
+            as.character(meta$design_matrix[[meta$slots$sample_id]]), meta$slots$sample_id)
+    }, error = function(e) NULL)
+}
+
 #' Why the filter would refuse the two number boxes (the check the press itself makes), and the box concerned.
 #' @return `list(problem, box)`, both NULL when the entries can be used or cannot be checked.
 #' @noRd
 omicQcIntensityBoxProblem <- function(workflow_data, config, min_values_per_group, min_groups) {
     workflow_data$state_update_trigger
-    labels <- tryCatch({
-        meta <- omicQcHeadMetadata(workflow_data, config)
-        meta$design_matrix[[meta$slots$group_id]]
-    }, error = function(e) NULL)
+    labels <- omicQcFilterLabels(workflow_data, config)
     if (is.null(labels) || is.null(min_values_per_group) || is.null(min_groups)) return(list())
     tryCatch({
         omicsIntensityFilterCountSettings(labels, min_values_per_group, min_groups)
@@ -427,11 +435,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
 
     output$intensity_rule_live <- shiny::renderText({
         workflow_data$state_update_trigger
-        labels <- tryCatch({
-            meta <- omicQcHeadMetadata(workflow_data, config)
-            meta$design_matrix[[meta$slots$group_id]]
-        }, error = function(e) NULL)
-        omicQcIntensityRuleText(labels, binding$feature_noun, input$min_values_per_group, input$min_groups)
+        omicQcIntensityRuleText(omicQcFilterLabels(workflow_data, config), binding$feature_noun, input$min_values_per_group, input$min_groups)
     })
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
