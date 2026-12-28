@@ -724,7 +724,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       for (key in drawn()) {
         current <- shiny::isolate(input[[key]])
         optional <- grepl("exclusion_column$", key)
-        choices <- unique(c(if (optional) c("None" = "") else current, names(table)))
+        # "None" is added after unique(), which drops names
+        choices <- c(if (optional) c("None" = ""), unique(c(if (!optional) current, names(table))))
         shiny::updateSelectInput(session, key, choices = choices, selected = current)
       }
     })
