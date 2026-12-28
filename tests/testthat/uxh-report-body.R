@@ -137,7 +137,9 @@ plr_journey <- function(lane_id) {
       judge(paste(what, part), same)
     }
     # The proteins retained after RUV-III, as the report's sentence states them (the limpa route has its own words).
-    retained <- function(x) unlist(regmatches(x$lines, gregexpr("missing value cleanup, [0-9,]+ proteins? remained", x$lines)))
+    # (With the factors in the model the sentence says "missing values were cleaned up".)
+    retained <- function(x) unlist(regmatches(x$lines,
+      gregexpr("(missing value cleanup|missing values were cleaned up), [0-9,]+ proteins? remained", x$lines)))
     cat("\nCOMPARED |", what, "| retained after RUV | without a load:", retained(without), "| after the load:", retained(run), "\n")
     judge(paste(what, "retained-after-RUV sentence"), identical(retained(run), retained(without)) &&
       (limpa || length(retained(without)) > 0L))
