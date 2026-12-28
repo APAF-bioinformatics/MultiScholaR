@@ -38,7 +38,10 @@ worker_free_capture <- function(driver, label) {
   shots <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
   if (nzchar(shots)) {
     dir.create(shots, recursive = TRUE, showWarnings = FALSE)
-    driver$get_screenshot(file.path(shots, paste0(gsub("[^A-Za-z0-9]+", "-", label), ".png")))
+    # both runs (with and without the worker) write into the same folder of a run
+    name <- paste0(if (identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1")) "without-", gsub("[^A-Za-z0-9]+", "-", label), ".png")
+    unlink(file.path(shots, name))
+    driver$get_screenshot(file.path(shots, name))
   }
 }
 
