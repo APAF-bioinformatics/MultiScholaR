@@ -1,0 +1,20 @@
+{
+  "requested_by": "a4442208 notice red",
+  "label": "ux-fix2-notice-red-017bffbc",
+  "package_commit": "017bffbcd68fbb42411fad7a31fa3f860a9a34f4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-import-load-notice.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
