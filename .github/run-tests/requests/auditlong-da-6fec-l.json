@@ -1,0 +1,39 @@
+{
+  "requested_by": "audit of long paths: a lipid project with saved differential results made by 6fec0c6c opened on 372a72b5; synthetic data",
+  "label": "auditlong-da-6fec-l",
+  "package_commit": "c8fbc707f2af5b0a0805c92f6dca65cfe1c98c89",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "lipid_canonical",
+        "session-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/auditlong-da-6fec-l",
+        "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+        "UXVE_NEW": "372a72b5b8ee6903d42be9ff65b8241398b503e8",
+        "UXVE_FORMULA": "~ 0 + group"
+      },
+      "out": "ux-out/auditlong-da-6fec-l",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
