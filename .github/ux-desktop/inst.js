@@ -828,8 +828,9 @@ S.n = async () => {
     check('results not saved: the page says so and it stays', /NOT saved on disk/.test(now), at);
     check('results not saved: the files are named', /Not written: /.test(now), now.slice(0, 900));
     check('results not saved: nothing says complete', !/analysis complete/i.test(now + said), { said: daSaid, status: at.status });
+    check('results not saved: no advice to press again', !/press (the|that step's) button again/i.test(now + said), { said: daSaid, notices: at.notices });
     await toSummary('far');
-    for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, b === 'save' ? null : /too long/i.test(t) && !/run the (differential )?analysis again/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
+    for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, /too long/i.test(t) && !/run the (differential )?analysis again|press (the|that step's|its) button again|cannot stage/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
     rErrors('results not saved'); await closeApp('far'); return;
   }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
