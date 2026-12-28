@@ -1401,7 +1401,9 @@ refuseMissingReplicateNumber <- function(manager, reference = NULL, id = "missin
     text <- workflowMissingNumberRefusal(manager, reference)
     if (is.null(text)) return(FALSE)
     logger::log_warn(logger::skip_formatter(paste("A step was refused:", text)))
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(text, id = id, type = "error", duration = NULL)
+    if (!is.null(shiny::getDefaultReactiveDomain())) {
+        shiny::showNotification(protQcSay(text), id = id, type = "error", duration = NULL)
+    }
     TRUE
 }
 

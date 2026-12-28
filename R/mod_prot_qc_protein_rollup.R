@@ -74,8 +74,8 @@ runProteinIqRollupApplyStep <- function(workflowData,
   if (length(value$dropped_samples)) {
     droppedList <- paste(value$dropped_samples, collapse = ", ")
     logWarnFn(paste0("Protein Processing: ", length(value$dropped_samples), " samples dropped during IQ rollup: ", droppedList))
-    showNotificationFn(paste("Warning: The following samples were dropped during protein rollup due to low peptide quality:",
-      droppedList), type = "warning", duration = 10)
+    showNotificationFn(protQcSay(paste("Warning: The following samples were dropped during protein rollup due to low peptide quality:",
+      droppedList), "attention"), type = "warning", duration = 10)
   }
   return(finishDIAReferenceProteinStep(workflowData, value))
 }

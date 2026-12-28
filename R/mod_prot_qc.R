@@ -138,6 +138,18 @@ protQcDelimiterHelp <- function() {
     "ID (as in sp|P12345|NAME_HUMAN), not a separator. Keep ';' unless your file uses another sign."))
 }
 
+#' Keeps a refusal or a warning of a quality-control step for its bar, which says it in the message's own words. The
+#' notice is shown as before. Nothing happens on a session without the proteomics quality-control page.
+#' @param text The message. @param state `refused` (the step did not run) or `attention` (a warning).
+#' @param session The step module's session.
+#' @return `text`, invisibly.
+#' @noRd
+protQcSay <- function(text, state = "refused", session = shiny::getDefaultReactiveDomain()) {
+  store <- if (!is.null(session)) session$userData$prot_qc_said
+  if (is.function(store)) store(list(ns = session$ns(""), text = text, state = state))
+  invisible(text)
+}
+
 #' A group's step tabs, with the slot of the steps' words.
 #' @noRd
 protQcStepGroupUi <- function(ns, tabset) {
@@ -453,6 +465,20 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       tryCatch(readProteinIntensityDesignMatrix(workflow_data), error = function(e) NULL)
     })
 
+    # The last refusal or warning of a step, with the history it was said on: it stays until that step is pressed again
+    # or another step changes the data.
+    session$userData$prot_qc_said <- shiny::reactiveVal(NULL)
+    said <- shiny::reactiveVal(NULL)
+    shiny::observeEvent(session$userData$prot_qc_said(), {
+      said(c(session$userData$prot_qc_said(), list(history = read_history())))
+    })
+    said_of <- function(step) {
+      value <- said()
+      if (is.null(value) || !endsWith(value$ns, paste0(step$key, "-")) ||
+          !identical(setdiff(history(), step$state), setdiff(value$history, step$state))) return(NULL)
+      value
+    }
+
     # What each step was run with: taken at the press, kept once the step's state is new in the history.
     held <- new.env(parent = emptyenv())
     pressed <- new.env(parent = emptyenv())
@@ -481,7 +507,9 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       full <- function(part) paste0(step$key, "-", part)
       shiny::observeEvent(input[[full(step$apply)]], {
         assign(step$state, lapply(unname(step$settings), \(name) input[[full(name)]]), envir = pressed)
+        said(NULL)
       }, priority = 100)
+      shiny::observeEvent(input[[full(step$undo)]], said(NULL), priority = 100)
       registerOmicAction(session, full(step$apply), function() {
         if (step$key == "protein_qc-dpc_quant" && !length(limpaDpcEngineChoices())) {
           return("Neither fastlimpadpc nor limpa is installed.")
@@ -507,6 +535,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         now <- history()
         press <- paste0("Check the settings, then press ", step$button, ".")
         if (!is.null(busy())) return(omicBarStatusUi("running", "Other buttons are paused until it has finished."))
+        told <- said_of(step)
+        if (!is.null(told)) return(omicBarStatusUi(told$state, told$text))
         if (step$state %in% now) {
           return(omicBarStatusUi("done", "The result is below.",
             word = if (step$state %in% skipped()) "Skipped"))
@@ -648,8 +678,18 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     }
     shiny::observe({
       status <- workflow_data$tab_status
-      setOmicPageState(workflow_data, "quality_control", protQcNextFacts(states(), protQcRouteSteps(route()),
-        open_tabs(), ready_to_start = identical(status$design_matrix, "complete"), running = !is.null(busy())))
+      steps <- protQcRouteSteps(route())
+      facts <- protQcNextFacts(states(), steps, open_tabs(),
+        ready_to_start = identical(status$design_matrix, "complete"), running = !is.null(busy()))
+      refused <- Filter(\(step) identical(step$title, open_tabs()) && identical(said_of(step)$state, "refused"), steps)
+      if (length(refused) && is.null(busy())) {
+        facts <- list(state = "refused", variant = "failed", button = refused[[1L]]$button, step = refused[[1L]]$title)
+      }
+      setOmicPageState(workflow_data, "quality_control", facts)
+    })
+    shiny::observe({
+      last <- utils::tail(protQcRouteSteps(route()), 1L)[[1L]]
+      shinyjs::toggleClass(selector = "body", class = "msr-prot-qc-ended", condition = last$state %in% history())
     })
     # The next line's "Open step" button.
     shiny::observeEvent(workflow_data$omic_page_go, {
