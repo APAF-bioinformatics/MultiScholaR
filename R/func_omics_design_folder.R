@@ -112,6 +112,14 @@ noteOmicsDesignOtherFolderData <- function(importPath, sourceDir, notify = shiny
     invisible(NULL)
 }
 
+#' Take down the notice of `noteOmicsDesignOtherFolderData`: the data held are no longer those of that folder. Call it
+#' only once new data have been taken in. Without a session there is no notice.
+#' @noRd
+dropOmicsOtherFolderNotice <- function() {
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_folder_data")
+    invisible(NULL)
+}
+
 #' Say under the folder box of "Import Existing Design" that no folder is chosen. Nothing else changes.
 #' @param session The design module's.
 #' @noRd

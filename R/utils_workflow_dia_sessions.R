@@ -2862,6 +2862,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     workflow_data$state_update_trigger <- Sys.time()
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     adopted <- TRUE
+    dropOmicsOtherFolderNotice()
     if (!is.null(aside)) shiny::showNotification(protSessionAsideText(aside), type = "message", duration = NULL)
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory) else NULL
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)

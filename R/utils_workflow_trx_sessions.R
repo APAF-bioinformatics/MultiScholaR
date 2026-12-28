@@ -485,8 +485,7 @@ endSessionFilledOptions <- function(workflowData) {
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
-    # The notice that an imported folder's data were taken is no longer about the data held.
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_folder_data")
+    dropOmicsOtherFolderNotice()
     invisible(workflowData)
 }
 
@@ -1053,6 +1052,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     workflowData$da_analysis_results_list <- NULL
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
+    dropOmicsOtherFolderNotice()
     c(restored, list(metadata = metadata, settings = settings, other_project = other_project))
 }
 
