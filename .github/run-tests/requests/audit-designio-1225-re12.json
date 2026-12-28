@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent audit of the replicate estimate: sample order in small assays, quantile",
+ "label": "audit-designio-1225-re12",
+ "package_commit": "d30e9163cde33743152c763aa174f435b1abbf77",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/re-small2.R",
+   "args": [
+    "quantile"
+   ],
+   "timeout_minutes": 100
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
