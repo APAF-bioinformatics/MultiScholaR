@@ -1,0 +1,45 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-hand-green",
+  "package_commit": "42caedc4c4202a577736e69089faa7a318235120",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-layout-import-hand-choice.R",
+    "test-kit380-chooser-paths.R",
+    "test-kit417-text-sample-columns.R",
+    "test-ux-fix2-import-omics-audit.R",
+    "test-ux-fix2-import-omics.R",
+    "test-ux-fix2-import-omics-tables.R",
+    "test-ux-layout-import-audit.R",
+    "test-ux-layout-import-page.R",
+    "test-ux-normrefuse-press-refused.R",
+    "test-ux-undo-1224c.R",
+    "test-workflow-server-shared.R",
+    "test-e2e-ux-layout-import-reread.R",
+    "test-e2e-ux-layout-import-escape.R",
+    "test-e2e-ux-layout-import-screens.R",
+    "test-e2e-ux-fix2-later-new-import-metab.R",
+    "test-e2e-ux-fix2-later-new-import-lipid.R",
+    "test-e2e-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-session-entries-cols-lipid.R",
+    "test-e2e-ux-fix2-session-entries-cols-metab.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
