@@ -188,7 +188,7 @@ registerOmicsDesignGuidance <- function(input, output, session, state) {
     filled <- function(value) length(value) > 0L && any(nzchar(trimws(as.character(value))))
     needs <- function(button, ready, why) {
         said <- shiny::reactiveVal("")
-        shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
+        shiny::observeEvent(input[[button]], said(""), priority = 10)
         # `ready()` is read only while a refusal is on show
         shiny::observe(if (nzchar(said()) && isTRUE(ready())) said(""))
         output[[paste0(button, "_why")]] <- shiny::renderText(said())

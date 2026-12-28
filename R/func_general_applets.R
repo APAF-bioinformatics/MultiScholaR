@@ -368,7 +368,7 @@ registerDesignAppletWindow <- function(input, output, session, page, finish) {
       omicNextStep("proteomics", NULL, list(page = "applet", state = state, button = "Save Design")))
   })
   shiny::observeEvent(input$close_window, {
-    if (!unsaved()) {
+    if (TRUE) {
       shiny::showModal(designAppletClosingModal("Closed without saving"))
       return(end(NULL))
     }

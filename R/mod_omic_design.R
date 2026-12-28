@@ -552,7 +552,7 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
             return(if (rdsLoaded()) omicsDesignRdsLoadedText() else
                 "This session holds no imported data. Import the data on the Import tab first.")
         }
-        progress()$blocker
+        NULL
     }
     sentence <- registerOmicAction(session, id("save_results"), reason, "Save Design", output, toggle)
     # a changed entry answers the refusal that stood
@@ -583,8 +583,7 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
-        if (identical(value$state, "refused")) return(omicResultCard("refused", headline = "The design was not saved",
-            body = shiny::p(refusal())))
+        
         if (identical(value$state, "done")) omicResultCard("done",
             headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
     })
