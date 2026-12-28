@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX review round two, independent audit of options after a session load: synthetic app runs",
+  "label": "UX audit options: d61-wide",
+  "package_commit": "680932b2ac131480f6e426ede50875c5a5d888c8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-auddef-rna-all.R",
+    "test-e2e-auddef-stay-rna.R",
+    "test-e2e-auddef-hand-lipid2.R",
+    "test-e2e-auddef-late-lipid.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

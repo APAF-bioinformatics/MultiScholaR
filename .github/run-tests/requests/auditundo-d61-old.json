@@ -1,0 +1,33 @@
+{
+  "requested_by": "UX review round two, independent audit of options after a session load: synthetic app runs",
+  "label": "UX audit options: d61-old",
+  "package_commit": "f4a6c2f82ff81910535dde2f6020474122871fb3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-auddef-dia-all.R",
+    "test-e2e-auddef-limpa-all.R",
+    "test-e2e-auddef-x-tmt-tmtb.R",
+    "test-e2e-auddef-route-limpa-limpa.R",
+    "test-e2e-auddef-badfasta-dia.R",
+    "test-e2e-auddef-cancel-dia.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
