@@ -1,0 +1,28 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-1: journeys, RUV design on",
+  "package_commit": "391c3bfaf7963030b28df81bd74e2aa0018c3299",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-dia.R",
+    "test-e2e-audit-layout-lipid.R",
+    "test-e2e-audit-layout-limpa.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
