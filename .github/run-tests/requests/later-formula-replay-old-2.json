@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-formula-replay-old-2, synthetic data",
+ "label": "later-formula-replay-old-2",
+ "package_commit": "74834582863868325b9dd0e1b1fa0c42f6e58c79",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-auj-p4.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
