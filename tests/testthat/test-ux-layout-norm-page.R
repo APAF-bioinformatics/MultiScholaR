@@ -98,6 +98,7 @@ test_that("every omic names its state and its button to the shell, with one fill
             session$flushReact()
             expect_identical(page()[c("state", "variant")], list(state = "refused", variant = "ruv"), info = omic)
             expect_identical(filled(), "run_normalization", info = omic)
+            expect_match(as.character(session$getOutput("norm_card")$html), "then run again.", fixed = TRUE)
             session$setInputs(reset_normalization = 1L)
             bus$ruv_run_failed <- FALSE
             session$flushReact()
@@ -252,6 +253,12 @@ test_that("on DIA with limpa the shell hears that the filter, then the RUV facto
         session$flushReact()
         expect_identical(shiny::isolate(bus$page_states$normalization$state), "ruv")
         expect_true(rec$on$apply_ruv_covariates)
+        # After a failed computation the card names the button that computes again, not Run.
+        bus$ruv_run_failed <- TRUE
+        session$flushReact()
+        card <- as.character(session$getOutput("norm_card")$html)
+        expect_match(card, "choose no removal, then press Compute RUV-III Covariates.", fixed = TRUE)
+        expect_no_match(card, "then run again", fixed = TRUE)
     })
     facts <- list(tab_status = NULL, ruv = TRUE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE,
         normalised = TRUE, no_samples = FALSE, comparisons = 1L, outdated = character(), page = "normalization",
