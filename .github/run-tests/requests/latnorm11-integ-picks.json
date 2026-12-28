@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX later-norm lane: latnorm11-integ-picks",
+ "label": "latnorm11-integ-picks",
+ "package_commit": "4f94f82d3ab59c9916cea27e8408367377f68954",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-integration-picks.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
