@@ -1342,6 +1342,8 @@ ReportBlockClause <- function(numbers, per_assay = TRUE) {
   facts <- numbers$report_facts$replicate_averaging
   if (is.null(facts)) facts <- numbers$da_replicate_averaging
   if (!is.list(facts)) facts <- NULL
+  invariant <- MultiScholaR:::daReplicateLeftOutText(facts) # VAL-1262: features left out of the estimate
+  if (nzchar(invariant)) invariant <- paste0(" ", invariant)
   if (!is.null(facts) && !is.null(as.list(facts)[["replicates_averaged", exact = TRUE]])) facts <- list(all = facts)
   facts <- Filter(function(record) isTRUE(as.logical(unlist(record[["replicates_averaged", exact = TRUE]]))), as.list(facts))
   unknown <- any(vapply(facts, function(record) { value <- suppressWarnings(as.numeric(unlist(record[["consensus_correlation", exact = TRUE]]))); !length(value) || is.na(value[[1L]]) }, logical(1L)))
@@ -1353,12 +1355,12 @@ ReportBlockClause <- function(numbers, per_assay = TRUE) {
       sprintf("%d measurements were averaged into %d samples.", as.integer(record[["n_measurements", exact = TRUE]]), as.integer(record[["n_units", exact = TRUE]])),
       if (lost > 0L) sprintf(" %d features could not be tested on the unit means (a RUV factor or the batch could not be estimated from them).", lost))
   }, character(1L)), collapse = "")
-  if (averaged && !blocked) return(paste0(" Technical replicates were averaged per biological unit ", cause, "; the unit means were tested.", detail))
-  if (averaged && blocked) return(paste0(" Technical replicates were modelled as a block through limma's duplicateCorrelation in some assays and, where their correlation was at or below 0.05 or could not be estimated, averaged per biological unit in the others.", detail))
+  if (averaged && !blocked) return(paste0(" Technical replicates were averaged per biological unit ", cause, "; the unit means were tested.", detail, invariant))
+  if (averaged && blocked) return(paste0(" Technical replicates were modelled as a block through limma's duplicateCorrelation in some assays and, where their correlation was at or below 0.05 or could not be estimated, averaged per biological unit in the others.", detail, invariant))
   if (!blocked) return("")
-  if (isTRUE(per_assay)) {
+  paste0(if (isTRUE(per_assay)) {
     " Technical replicates were modelled as a block through limma's duplicateCorrelation (consensus correlation estimated per assay)."
-  } else " Technical replicates were modelled as a block through limma's duplicateCorrelation."
+  } else " Technical replicates were modelled as a block through limma's duplicateCorrelation.", invariant)
 }
 
 # UPDATED: Sample analysis with enhanced error handling
