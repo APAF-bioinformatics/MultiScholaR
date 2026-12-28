@@ -102,6 +102,7 @@ switch ($Action) {
         try { $p = Get-Process -Id $c.ProcessId -ErrorAction Stop; if ($p.Modules.ModuleName -contains 'R.dll') { $seen["$($c.ProcessId)"] = 1
           Add-Content -LiteralPath $A -Value "$($c.ProcessId) $([W]::Std($p.Handle)) $(([string]$c.CommandLine) -replace '^.*(--file=|--args)', '$1')" } } catch { } }
       Start-Sleep -Milliseconds 150 } }
+  'verifier' { [bool]((Get-Process -Id ([int]$A)).Modules.ModuleName -contains 'verifier.dll') }
   # an access violation in a new thread of a program this driver started (to prove that a dump is made and read)
   'crash' { $h = (Get-Process -Id ([int]$A)).Handle; $t = [W]::CreateRemoteThread($h, [IntPtr]::Zero, [UIntPtr]::Zero, [IntPtr]16, [IntPtr]::Zero, 0, [IntPtr]::Zero); "thread $t error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
   'resolution' { Set-DisplayResolution -Width ([int]$A) -Height ([int]$B) -Force | Out-Null; $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($bounds.Width)x$($bounds.Height)" }
