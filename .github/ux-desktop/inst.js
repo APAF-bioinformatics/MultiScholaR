@@ -237,7 +237,7 @@ async function goTab(name, phase) {
 }
 const step = async (name, fn) => {
   log('step', name);
-  try { await fn(); await settle(); } catch (e) { log('STEP FAILED', name, e.message.slice(0, 400)); shot(`step-${name}-failed`); await page.dump(name); }
+  try { await fn(); await settle(); } catch (e) { log('STEP FAILED', name, e.message.slice(0, 400)); shot(`step-${name}-failed`); await page.dump(name); if (/^REFUSED/.test(e.message)) throw e; }
   await page.notes(`after ${name}`);
 };
 const tile = async () => {
@@ -256,6 +256,8 @@ async function setup() {
   // Windows, long paths off: the first Continue only warns; the second goes on.
   const warned = await page.eval("(document.getElementById('shiny-notification-setup_long_path_warning')||{}).innerText||''");
   if (warned) { log('LONG PATH WARNING', warned); shot('s01-long-path-warning'); await page.testid('btn-confirm-setup'); await sleep(2500); }
+  const refused = await page.eval("(document.body.innerText.match(/[^\\n]*project folder is too long for Windows[^\\n]*/)||[''])[0]");
+  if (refused) { log('LONG PATH REFUSED', refused); shot('s01-long-path-refused'); throw new Error(`REFUSED ${refused}`); }
   if (await page.eval("!!document.querySelector('[data-testid=\"btn-reuse-project\"]')")) { log('Use Existing Project'); await page.testid('btn-reuse-project'); }
   await page.waitFor(`document.querySelector('[data-testid="${short}-tab-${omic === 'proteomics' ? 'setup' : 'import'}"]')`, 120000, 'the omic page');
   await settle(120000);
@@ -772,7 +774,7 @@ S.j = async () => {
 
 // n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
 const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
-  mid: 'a longer folder name of an ordinary user', groups: 'groups',
+  mid: 'a longer folder name of an ordinary user', groups: 'groups', far: 'far',
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -797,12 +799,16 @@ S.n = async () => {
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
-  if (name === 'groups') { // no warning yet: folder and label together 58 characters
-    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents'.slice(0, 58 - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
+  if (name === 'groups' || name === 'far') { // folder and label together 58 characters (no warning yet), or 105
+    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, (name === 'far' ? 105 : 58) - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
     GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control' };
   }
   log('project folder', BASE, String(BASE.length));
-  await upTo('da', { exportToo: true });
+  try { await upTo('da', { exportToo: true }); } catch (e) {
+    if (!/^REFUSED/.test(e.message)) throw e;
+    check(`folder "${folder}", ${BASE.length} characters: refused at Continue`, true, e.message); log('made before the refusal', L.tree(PROJECTS, 50)); return;
+  }
+  log('steps shown after DA', await page.eval(`Array.from(document.querySelectorAll('[data-testid^="${short}-tab-"]')).map(e=>e.innerText.trim())`).catch((e) => e.message));
   await page.notes('after DA');
   if (WIN) { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
