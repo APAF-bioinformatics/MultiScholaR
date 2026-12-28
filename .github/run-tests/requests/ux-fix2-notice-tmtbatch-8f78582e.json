@@ -1,0 +1,26 @@
+{
+  "requested_by": "a4442208 notice tmt-batch again after a setup_import timeout before any load",
+  "label": "ux-fix2-notice-tmtbatch-8f78582e",
+  "package_commit": "8f78582e83c2ef74f3dceada29236100de045756",
+  "base_commit": "79b55c811df5a8989e4731cf357067457b3c76bf",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-newdata-tmt-batch.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
