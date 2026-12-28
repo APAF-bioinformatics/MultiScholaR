@@ -102,13 +102,11 @@ projectOpenModal <- function(label, folder, integration = FALSE, earlier = FALSE
   )
 }
 
-#' G4-05. What Home says under the Start Analysis button while a project is open.
+#' G4-05. What Home says under the Start Analysis button while a project is open. The line above the next step names
+#' the project and its folder.
 #' @noRd
-projectOpenHomeText <- function(label, folder) {
-  paste0(
-    "Open project: ", label, ", in ", folder, ". Tick another omic to add it to this project. To work on another ",
-    "project, press Start Analysis."
-  )
+projectOpenHomeText <- function() {
+  "Tick another omic to add it to this project. To work on another project, press Start Analysis."
 }
 
 #' The steps of each omic's analysis as the overview writes them, read from the tab configuration that draws the pages.
@@ -941,7 +939,7 @@ app_server <- function(input, output, session) {
   output$home_project <- shiny::renderUI({
     if (length(values$initialized_omics) == 0L) return(NULL)
     shinyjs::addClass(selector = "body", class = "msr-project-open")
-    shiny::p(projectOpenHomeText(values$experiment_label, values$project_base_dir))
+    shiny::p(projectOpenHomeText())
   })
 
   # G4-06: where the project goes, while the two boxes are typed.

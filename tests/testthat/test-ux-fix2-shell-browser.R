@@ -247,7 +247,8 @@ test_that("G1-41: the first project's files are unchanged by an attempt, and by 
   before <- uxfHashes(first)
   uxfDriver$run_js("document.querySelector('.sidebar-menu a[data-value=\"home\"]').click();")
   Sys.sleep(1)
-  expect_match(uxfText("#home_project"), "Open project: first, in ", fixed = TRUE)
+  expect_match(uxfText("#home_next .omic-where"), "Project first", fixed = TRUE)
+  expect_match(uxfText("#home_next .omic-path"), "first", fixed = TRUE)
   # Start Analysis stays and asks; "Go on" changes nothing.
   expect_equal(uxfShown("#start_analysis"), 1)
   uxfDriver$run_js("document.getElementById('start_analysis').click();")
