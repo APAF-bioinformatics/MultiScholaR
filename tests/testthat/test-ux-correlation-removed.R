@@ -109,6 +109,15 @@ for (case in list(c("LFQ", "worker"), c("LFQ", "process"), c("TMT", "process"), 
     removed <- unlist(result$record[[length(result$record)]]$outcomes$correlation_removed_from_design)
     expect_true(length(removed) > 0L)
     expect_match(result$none, "No sample was removed.", fixed = TRUE)
+    # the differential analysis of the filtered table says why a comparison with that group cannot be tested
+    groups <- unique(as.character(result$table@design_matrix$group))
+    testthat::local_mocked_bindings(assertDIAExportReady = function(...) invisible(NULL),
+      isSavedWorkflowReference = function(...) TRUE, readDIAStateMetadata = function(...) list(data = list()),
+      readDIAExecutionComponents = function(...) result$table, .package = "MultiScholaR")
+    comparison <- paste0("group", result$group, "-group", setdiff(groups, result$group)[[1L]])
+    expect_error(diaDaRequest(NULL, list(formula_string = "~ 0 + group"), list(current_s4_object = "filtered"), list(),
+      data.frame(contrasts = comparison), data.frame()), paste("needs group", paste0("'", result$group, "'")),
+      fixed = TRUE)
   })
 })
 
