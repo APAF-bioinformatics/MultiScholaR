@@ -43,6 +43,7 @@ keepStartedOmics <- function(requested, started) {
 overwriteChoiceText <- function(omics = character()) {
   paste(
     "Use Existing Project keeps the files that are there. Your earlier steps do not open by themselves.",
+    "A new import and the later steps replace files of the same name; you are asked before the import.",
     "Overwrite Project deletes the", overwriteOmicsPhrase(omics), "folders inside results, results_summary and scripts",
     "(the scripts folder holds saved sessions and designs) and starts again. Other files are kept."
   )
@@ -110,6 +111,20 @@ projectOpenHomeText <- function(label, folder) {
   )
 }
 
+#' The steps of each omic's analysis as the overview writes them, read from the tab configuration that draws the pages.
+#' Omics with the same steps share a line.
+#' @noRd
+homeOverviewSteps <- function(omics = c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+  steps <- vapply(omics, function(omic) {
+    keys <- vapply(omicPageTabs(omic), `[[`, character(1), "status_key")
+    words <- keys
+    words[keys %in% c("differential_expression", "differential_analysis")] <- "differential"
+    paste0(omicPageNames(omic)[words], ifelse(keys %in% omicPageOptional(omic), " (optional)", ""), collapse = ", ")
+  }, character(1))
+  named <- split(tools::toTitleCase(omics), factor(steps, levels = unique(steps)))
+  paste0(vapply(named, paste, character(1), collapse = " and "), ": ", names(named), ".")
+}
+
 #' The first-visit overview on Home: what the app does, what to have ready and which steps follow. It can be closed, and
 #' stays closed (a cookie, because the desktop app's address changes at each start). DRAFT wording.
 #' @noRd
@@ -122,9 +137,7 @@ homeOverviewUi <- function() {
           "compares your groups and makes a report.")),
         shiny::tags$li(paste("Have ready: your results file (each tile below says which; for proteomics also the FASTA",
           "file) and a list of which sample belongs to which group.")),
-        shiny::tags$li(paste("The steps of a proteomics analysis: Import, Design, Quality control, Normalisation,",
-          "Differential abundance, Enrichment (optional), Summary and report. Lipidomics and metabolomics have no",
-          "Enrichment step. Transcriptomics has none either, and calls the fifth step Differential expression."))
+        shiny::tags$li("The steps:", shiny::tags$ul(lapply(homeOverviewSteps(), shiny::tags$li)))
       )
     ),
     shiny::tags$script(shiny::HTML("
@@ -298,7 +311,8 @@ reopenedProjectText <- function(omic, paths) {
     first, " No exported session was found in this project. Import your data to start again; a saved design can be ",
     "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
     "the formula on the ", if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
-    " tab. Earlier result files are kept in ", paths$results_dir, "."
+    " tab. Earlier result files are in ", paths$results_dir,
+    ". A new import and the later steps replace files of the same name; you are asked before the import."
   )
 }
 
@@ -389,6 +403,7 @@ setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "")
         )
       ),
       shiny::uiOutput("earlier_project_note"),
+      shiny::uiOutput("earlier_project_problem"),
       # Filled from the folder above; the label and folder are not asked a second time.
       shinyjs::hidden(shiny::div(label_box, folder_row)),
       shiny::uiOutput("project_dir_problem"),
@@ -835,8 +850,25 @@ app_server <- function(input, output, session) {
   # the question about starting another one.
   # What Home could not do; it stands in Home's bar until the next try.
   home_problem <- reactiveVal(NULL)
-  # Whether the setup window that is up asks for an earlier project.
+  # Whether the setup window that is up asks for an earlier project, and what its Continue found missing.
   setup_earlier <- FALSE
+  earlier_problem <- reactiveVal(NULL)
+  output$earlier_project_problem <- shiny::renderUI({
+    shiny::req(earlier_problem())
+    shiny::div(class = "alert alert-danger", role = "alert", earlier_problem())
+  })
+  # The label and folder boxes are not shown there, so the press says here what is missing. DRAFT wording.
+  observeEvent(input$confirm_setup, {
+    typed <- input$browse_earlier_typed %||% ""
+    if (setup_earlier && is.null(earlierProjectParts(typed))) {
+      earlier_problem(if (nzchar(setupCleanPath(typed))) {
+        "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
+      } else {
+        "Continue did nothing: type or choose the folder of the earlier project."
+      })
+      enableSetupContinue()
+    }
+  })
   openProjectSetup <- function(label, earlier = FALSE) {
     open <- length(values$initialized_omics) > 0L
     # The buttons are off in this state; the press is still checked.
@@ -857,6 +889,7 @@ app_server <- function(input, output, session) {
     home_problem(NULL)
     clearFolderProblem()
     setup_earlier <<- earlier
+    earlier_problem(NULL)
     showModal(setupModalUi(label, setupDefaultProjectDir(), earlier = earlier))
   }
   observeEvent(input$start_analysis, openProjectSetup(paste0("analysis_", format(Sys.Date(), "%Y%m%d"))))
@@ -957,6 +990,7 @@ app_server <- function(input, output, session) {
     })
   })
   observeEvent(input$browse_earlier_typed, {
+    earlier_problem(NULL)
     parts <- earlierProjectParts(input$browse_earlier_typed)
     if (!is.null(parts)) {
       updateTextInput(session, "experiment_label", value = parts$label)
