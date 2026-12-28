@@ -154,8 +154,10 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
   expect_false(grepl("S8", page$rows()), info = omic)
 
   # Reset empties no box: what was chosen stays, also what is chosen meanwhile. An import empties them, also of that.
+  page$tab("Assign Metadata") # the number is drawn only while this tab is open
   page$pick("selected_runs", "S1"); page$still()
   page$type("replicate_start", 5); page$still()
+  see("a number typed before Reset", page$value("replicate_start"), "5")
   page$app$set_inputs("b-reset_scope" = "all", wait_ = FALSE)
   page$click("reset_changes"); page$still()
   page$meanwhile("selected_runs", page$add("selected_runs", "S2"))
@@ -165,6 +167,7 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) t
   see("the number after Reset", page$value("replicate_start"), "1")
   page$pick("selected_runs", "S1"); page$still()
   page$type("replicate_start", 5); page$still()
+  see("a number typed before an import", page$value("replicate_start"), "5")
   page$meanwhile("selected_runs", page$add("selected_runs", "S3"))
   page$app$set_inputs(again = "x", wait_ = FALSE); page$still()
   see("after an import", page$value("selected_runs"), "")
@@ -176,6 +179,7 @@ test_that("UXAC: a replicate number typed on one omic's page does not appear on 
   page <- .uxac_open("lipidomics", "transcriptomics")
   page$pick("selected_runs", "S1"); page$still()
   page$type("replicate_start", 5); page$still()
+  page$app$run_js("$('#c-main_tabs a[data-value=\"Assign Metadata\"]').tab('show');"); page$still()
   page$app$run_js("document.getElementById('c-selected_runs').selectize.setValue(['S2']);"); page$still()
   other <- page$js("(document.getElementById('c-replicate_start')||{}).value")
   cat("UXAC two omics | typed:", page$value("replicate_start"), "| the other page:", other, "\n")
