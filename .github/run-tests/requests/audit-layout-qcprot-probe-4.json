@@ -1,0 +1,35 @@
+{
+ "requested_by": "audit of ux-layout-qcprot-1228 at e35c6832: every first run of a step with the worker, on its tab and from another one; the column lists before any step; synthetic data",
+ "label": "audit-layout-qcprot-probe-4",
+ "package_commit": "245644988e42eebe0003a854b31ba959ae9e5824",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qcprot-ack.R",
+   "args": [
+    "head2"
+   ],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 30
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
