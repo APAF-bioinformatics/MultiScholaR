@@ -202,6 +202,13 @@ omicQcFailureOf <- function(failed, title, history) {
     if (identical(failed$title, title) && identical(failed$history, history)) failed$message
 }
 
+#' Whether the finish stands: it is in the history and no undo of a later step has set quality control back since
+#' (`markStepsUndone()`), which the Finalise press then answers.
+#' @noRd
+omicQcFinishHolds <- function(workflow_data, history, prefix) {
+    paste0(prefix, "_qc_complete") %in% history && !identical(workflow_data$tab_status[["quality_control"]], "pending")
+}
+
 #' The quality-control tabs of an omic with what each saves and what its main button is called.
 #' @return A data frame: `title`, `component`, `state` (the state name its step saves, or NA), `button`, `filter`
 #'   (TRUE for the recommended steps).
@@ -487,7 +494,9 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         found <- searched()
         # a search that found none holds while the history has only grown since
         none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
-        omicQcStepList(steps, history(), identical(workflow_data$tab_status[["quality_control"]], "complete"),
+        saved <- history()
+        if (!omicQcFinishHolds(workflow_data, saved, prefix)) saved <- setdiff(saved, paste0(prefix, "_qc_complete"))
+        omicQcStepList(steps, saved, identical(workflow_data$tab_status[["quality_control"]], "complete"),
             if (none) "omic_qc_duplicates")
     })
     # a new import starts with nothing failed and nothing searched, though its saved steps have the same names

@@ -1347,7 +1347,7 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     binding <- config$binding$binding
     title <- omicQcTabTitle(config, "omic_qc_finalize")
     history <- omicQcHistory(session, workflow_data, binding$omic_type)
-    done <- shiny::reactive(paste0(binding$prefix, "_qc_complete") %in% history())
+    done <- shiny::reactive(omicQcFinishHolds(workflow_data, history(), binding$prefix))
     record <- omicQcFailureRecorder(session, workflow_data, binding$omic_type, title)
     failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, binding$omic_type, "failed")(), title, history()))
     counted <- function(total) {
@@ -1377,8 +1377,9 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
             return(omicQcCardHead(headline, c(sprintf("Steps applied: %s.",
                 if (length(steps)) paste(steps, collapse = ", ") else "none"), missing %||% "Every filter was applied.")))
         }
-        omicQcCardHead("Quality control is not finished", if (is.null(missing)) "Every filter has been applied." else
-            sub("in this analysis", "yet", missing, fixed = TRUE))
+        owed <- paste0(binding$prefix, "_qc_complete") %in% applied
+        omicQcCardHead("Quality control is not finished", c(if (owed) "A later step was undone. Press Finalise QC again.",
+            if (is.null(missing)) "Every filter has been applied." else sub("in this analysis", "yet", missing, fixed = TRUE)))
     })
     omicQcShowPlot(plot)
     shiny::observeEvent(input$finalize_qc, {
