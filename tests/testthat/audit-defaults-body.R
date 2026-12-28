@@ -11,8 +11,13 @@ for (name in .aud_helpers) local({
       if (sub("^.*-", "", input_id) %in% .aud_ids) return(invisible(driver))
       real(driver, input_id, value, ...)
     },
+    e2e_click_input_id = function(driver, input_id, ...) {
+      if (grepl("apply_ruv_covariates$", input_id) && identical(.aud_design(driver), "none")) return(invisible(driver))
+      e2e_click_input_id(driver, input_id, ...)
+    },
     e2e_wait_for_r6_state = function(driver, omic, state, timeout = 600000L, ...) {
       if (!identical(state, "ruv_covariates")) return(real_wait(driver, omic, state, timeout = timeout, ...))
+      if (identical(.aud_design(driver), "none")) return(invisible(driver))
       until <- Sys.time() + 600
       repeat { # the covariates, the correction, or none
         digest <- tryCatch(e2e_state_digest(driver, timeout = 60000L), error = function(e) NULL)
@@ -23,6 +28,8 @@ for (name in .aud_helpers) local({
     }), parent = environment(fn))
   assign(name, fn, envir = parent.env(environment()))
 })
+.aud_design <- function(driver) as.character(unlist(driver$get_js(sprintf(
+  "(function(){var e=document.querySelector('input[name=\"%s\"]:checked'); return e ? e.value : '';})()", e2e_input_id("proteomics", "norm", "ruv_design")))))
 .uxn_options <- .aud_ids
 .aud_note <- function(driver, tag) cat("\nSAID |", tag, "|", substr(gsub("\\s+", " ", paste(unlist(driver$get_js(
   "Array.from(document.querySelectorAll('.shiny-notification,.modal-body')).map(function(e){return e.innerText;})")), collapse = " || ")), 1, 900), "\n")
@@ -75,7 +82,7 @@ for (name in .aud_helpers) local({
 }
 #' @param load,import Families. @param choices Options of the saved run. @param hand A list of option lists set one after another
 #'   after the load. @param quick Options set straight after the import is pressed. @param prepare Run before the first analysis.
-aud_journey <- function(tag, load, import = load, choices, hand = list(), quick = NULL, import_again = TRUE) {
+aud_journey <- function(tag, load, import = load, choices, hand = list(), quick = NULL, import_again = TRUE, late = NULL) {
   skip_if_no_e2e_browser()
   root <- file.path(tempdir(), paste0("E2E-AUD-", tag, "-", Sys.getpid())); dir.create(root, recursive = TRUE, showWarnings = FALSE)
   labels <- c(a = paste0("AUD-", tag, "-a"), r = paste0("AUD-", tag, "-r")); omic <- load$omic; pages <- new.env()
@@ -87,7 +94,7 @@ aud_journey <- function(tag, load, import = load, choices, hand = list(), quick 
   reference_paths <- load$paths(root, labels[["r"]])
   if (import_again) run(labels[["r"]], function(driver) {
     import$analyse(driver, altered, reference_paths, ready = function(driver) {
-      pages$plain <- page(driver, import); hands(driver); if (length(quick)) .uxn_choose(driver, omic, quick); pages$new <- page(driver, import) })
+      pages$plain <- page(driver, import); hands(driver); if (length(quick)) .uxn_choose(driver, omic, quick); if (length(late)) .uxn_choose(driver, omic, late); pages$new <- page(driver, import) })
     texts$new <<- .aud_summary(driver, omic, reference_paths, paste(tag, "new"))
   })
   reference <- if (import_again) .uxn_tables(reference_paths)
@@ -126,7 +133,16 @@ aud_journey <- function(tag, load, import = load, choices, hand = list(), quick 
         for (step in names(quick)) for (id in names(quick[[step]])) e2e_set_input(driver, e2e_input_id(omic, step, id), quick[[step]][[id]], wait = FALSE)
         answer(driver, ...)
       }), parent = environment(analyse))
-      import$analyse <<- analyse
+      import$analyse <- analyse
+    }
+    if (length(late)) { # chosen at once when the import is complete, before the design is saved
+      analyse <- import$analyse
+      environment(analyse) <- list2env(list(e2e_wait_for_step_status = function(driver, omic, step, ...) {
+        e2e_wait_for_step_status(driver, omic, step, ...)
+        if (identical(step, "setup_import")) for (part in names(late)) for (id in names(late[[part]]))
+          e2e_set_input(driver, e2e_input_id(omic, part, id), late[[part]][[id]], wait = FALSE)
+      }), parent = environment(analyse))
+      import$analyse <- analyse
     }
     import$analyse(driver, altered, loaded_paths, ready = function(driver) pages$after <- page(driver, import))
     for (id in union(names(pages$new), names(pages$after))) cat("\nPAGE |", tag, "|", id, "| new project:", pages$new[id], "| chosen for the saved run:",
@@ -161,3 +177,57 @@ aud_journey <- function(tag, load, import = load, choices, hand = list(), quick 
 .aud_limpa <- list(norm = .aud_norm_all(), da = .aud_da_all)
 .aud_wide <- list(norm = c(.aud_norm_all(), norm_method = "quantile", itsd_aggregation = "mean", apply_itsd = FALSE), da = .aud_da_all)
 .aud_rna <- list(norm = c(.aud_norm_all(), ruv_estimation_counts = "raw"), da = list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.1, da_test = "limma_voom"))
+
+.aud_rna$norm$min_pearson_correlation_threshold <- NULL
+.aud_seen <- function(driver, what, tag) cat("\nIMPORT PAGE |", tag, "|", what, "|", as.character(driver$get_js(sprintf(paste0(
+  "(function(){var r=Array.from(document.querySelectorAll('input[name=\"%s\"]')).map(function(e){return e.value+(e.checked?'*':'')+(e.disabled?' disabled':'');});",
+  "var s=document.getElementById('%s'); return JSON.stringify([r, s ? s.innerText : null]);})()"),
+  e2e_input_id("proteomics", "import", "dia_route"), e2e_input_id("proteomics", "import", "import_status")))), "\n")
+#' Load into a fresh project, then try an import that is refused or cancelled: the page and the analysis must stay.
+#' @param route The route the user clicks on the import page (a real click), or NULL. @param mode "plain", "badfasta" or "cancel".
+aud_refused <- function(tag, load, file_of = load, route = NULL, mode = "plain", choices, clicks_before = NULL) {
+  skip_if_no_e2e_browser()
+  root <- file.path(tempdir(), paste0("E2E-AUD-", tag, "-", Sys.getpid())); dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  omic <- "proteomics"; pages <- new.env(); label <- paste0("AUD-", tag, "-a"); paths <- load$paths(root, label)
+  first <- .uxn_start(omic, label, root)
+  load$analyse(first, load$seed, paths, ready = function(driver) .uxn_choose(driver, omic, choices))
+  pages$saved <- .uxn_page(first, omic, load$norm_tab, load$da_tab)
+  .uxn_export_again(first, omic, paths, load$export)
+  .uxn_wait_for_file(file.path(paths$source_dir, "filtered_session_latest.json")); e2e_stop_driver(first)
+  original <- .uxn_tables(paths); archives <- .uxn_archives(paths); archive <- archives[[which.max(as.numeric(file.mtime(archives)))]]
+  empty <- load$paths(root, paste0(label, "-empty")); driver <- .uxn_start(omic, paste0(label, "-empty"), root); on.exit(e2e_stop_driver(driver), add = TRUE)
+  dir.create(empty$source_dir, recursive = TRUE, showWarnings = FALSE)
+  stopifnot(all(file.copy(c(archive, file.path(paths$source_dir, "filtered_session_latest.json")), empty$source_dir)))
+  click_route <- function(value) driver$get_js(sprintf("(function(){var e=document.querySelector('input[name=\"%s\"][value=\"%s\"]'); if (e) e.click(); return !!e;})()", e2e_input_id(omic, "import", "dia_route"), value))
+  if (length(clicks_before)) { click_route(clicks_before); Sys.sleep(2) }
+  load$load(driver, archive); .aud_note(driver, paste(tag, "load"))
+  pages$loaded <- .uxn_page(driver, omic, load$norm_tab, load$da_tab)
+  altered <- .uxn_alter(file_of$seed)
+  upload <- e2e_upload_lane_inputs; environment(upload) <- list2env(list(e2e_lane_seed_path = function(...) altered), parent = environment(upload))
+  e2e_switch_workflow_tab(driver, omic, "setup_import", timeout = 240000L); Sys.sleep(5)
+  .aud_seen(driver, "after the load", tag)
+  upload(driver, environment(file_of$analyse)$lane); Sys.sleep(3)
+  if (identical(mode, "badfasta")) {
+    bad <- file.path(tempfile("bad")); dir.create(bad); bad <- file.path(bad, "bad.fasta"); writeLines(c("this is", "not a fasta file"), bad)
+    e2e_upload_file(driver, e2e_input_id(omic, "import", "fasta_file_standard"), bad)
+  }
+  if (!identical(mode, "plain")) e2e_set_input_and_idle(driver, e2e_input_id(omic, "import", "mixed_species_fasta"), TRUE, timeout = 60000L)
+  if (length(route)) { click_route(route); Sys.sleep(3) }
+  .aud_seen(driver, "before the press", tag)
+  e2e_click_process_import(driver, omic); Sys.sleep(5); .aud_note(driver, paste(tag, "pressed"))
+  try(e2e_answer_start_again(driver)); Sys.sleep(20); .aud_note(driver, paste(tag, "answered"))
+  if (identical(mode, "cancel")) {
+    cat("\nCANCEL |", tag, "| window there:", as.character(driver$get_js(sprintf("(function(){var b=document.getElementById('%s'); if (b) b.click(); return !!b;})()", e2e_input_id(omic, "import", "cancel_organism")))), "\n")
+    Sys.sleep(8)
+  }
+  e2e_wait_for_idle(driver, timeout = 240000L); .aud_seen(driver, "after the press", tag)
+  pages$later <- .uxn_page(driver, omic, load$norm_tab, load$da_tab)
+  for (id in union(names(pages$loaded), names(pages$later))) cat("\nREFUSED |", tag, "|", id, "| saved:", pages$saved[id], "| loaded:", pages$loaded[id], "| later:", pages$later[id],
+    if (!identical(unname(pages$loaded[id]), unname(pages$later[id]))) "| <<<<")
+  e2e_switch_workflow_tab(driver, omic, load$da_tab, timeout = 240000L); e2e_click_da_run(driver, omic)
+  e2e_click_optional_input_id(driver, e2e_input_id(omic, "da", "acknowledge_qvalue_warning"), timeout = 240000L)
+  e2e_wait_for_step_status(driver, omic, "differential_expression", "complete", timeout = 600000L); Sys.sleep(5); e2e_wait_for_idle(driver, timeout = 600000L)
+  after <- .uxn_tables(empty); same <- intersect(grep("data_cln", names(original), value = TRUE, invert = TRUE), names(after))
+  cat("\nCOMPARED |", tag, "| tables:", length(same), "| equal to the saved analysis:", identical(after[same], original[same]), "| differing:", same[after[same] != original[same]], "\n")
+  expect_identical(pages$later, pages$loaded)
+}
