@@ -241,22 +241,24 @@ test_that("a group column with one group left is said as that", {
   expect_no_match(text, "Remove it from the formula")
 })
 
-methods::setClass("UcrAssays", representation(lipid_data = "list"), where = environment())
+methods::setClass("UcrAssays", representation(lipid_data = "list", design_matrix = "data.frame",
+  sample_id = "character", group_id = "character", args = "list"), where = environment())
 
 test_that("a group that loses its last values in one assay is found when its other samples had none there", {
   design <- data.frame(Run = c("a1", "a2", "b1", "b2"), group = c("A", "A", "B", "B"))
   # b1 fails everywhere and is removed; b2 had no value in the second assay already, so B has none there afterwards
-  states <- list(before = list(first = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = 1),
-    second = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = NA_real_)),
-    after = list(first = data.frame(a1 = 1, a2 = 1, b2 = 1), second = data.frame(a1 = 1, a2 = 1, b2 = NA_real_)))
-  testthat::local_mocked_bindings(
-    readWorkflowOmicsMetadata = function(binding, manager, reference) list(slots = list(sample_id = "Run",
-      group_id = "group"), design_matrix = design[design$Run %in% names(states[[reference]]$first), ]),
-    readWorkflowOmicsState = function(binding, manager, reference) methods::new("UcrAssays",
-      lipid_data = states[[reference]]), .package = "MultiScholaR")
-  removal <- omicNormCorrelationRemoval(list(data_slot = "lipid_data"), NULL, "before", "after")
-  expect_identical(removal$blanked, list(second = "B"))
-  expect_identical(removal$lost, character())
+  object <- methods::new("UcrAssays", design_matrix = design, sample_id = "Run", group_id = "group",
+    args = list(kept = 1L), lipid_data = list(first = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = 1),
+      second = data.frame(a1 = 1, a2 = 1, b1 = 1, b2 = NA_real_)))
+  pairs <- function(x, y, r) data.frame(Run.x = x, Run.y = y, pearson_correlation = r)
+  correlations <- list(first = pairs(c("a1", "a1", "b1"), c("a2", "b2", "a2"), c(0.9, 0.9, 0.1)),
+    second = pairs(c("a1", "b1"), c("a2", "a1"), c(0.9, 0.1)))
+  filtered <- suppressMessages(omicsCorrelationFilterWithinAssay(object, "lipid_data", correlations, 0.5))
+  expect_identical(filtered@args$correlation_blanked, list(second = "B"))
+  expect_identical(as.character(filtered@design_matrix$Run), c("a1", "a2", "b2"))
+  # nothing emptied: the object's arguments are as they were
+  unchanged <- suppressMessages(omicsCorrelationFilterWithinAssay(object, "lipid_data", correlations, 0))
+  expect_identical(unchanged@args, object@args)
 })
 
 test_that("with one group left the emptied group is named, for every omic, without advising to drop 'group'", {

@@ -954,21 +954,9 @@ omicNormCorrelationRemoval <- function(binding, manager, before, after) {
         group <- old$slots$group_id %||% "group"
         removed <- setdiff(as.character(old$design_matrix[[sample]]), as.character(new$design_matrix[[sample]]))
         removal <- omicsCorrelationRemoval(old$design_matrix, sample, group, removed)
-        # Per assay, the groups that had a value there before and have none now, while the design keeps samples of them:
-        # by samples set missing, or by samples removed when the others had no value there already. Read from the values.
-        if (group %in% names(old$design_matrix)) {
-            valued <- function(reference) {
-                assays <- methods::slot(readWorkflowOmicsState(binding, manager, reference), binding$data_slot)
-                groups <- as.character(old$design_matrix[[group]])
-                ids <- as.character(old$design_matrix[[sample]])
-                lapply(assays, function(assay) unique(groups[ids %in% Filter(function(id) any(is.finite(assay[[id]])),
-                    intersect(ids, names(assay))) & !is.na(groups)]))
-            }
-            had <- valued(before)
-            has <- valued(after)
-            removal$blanked <- Filter(length, stats::setNames(lapply(names(had), function(assay)
-                setdiff(had[[assay]], c(has[[assay]], removal$lost))), names(had)))
-        }
+        # The groups emptied in one assay while the design keeps samples of them (found by the filter itself).
+        removal$blanked <- Filter(length, lapply(new$slots$args$correlation_blanked %||% list(),
+            function(groups) setdiff(groups, removal$lost)))
         removal
     }, error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The removed samples could not be listed:", conditionMessage(error))))

@@ -19,6 +19,25 @@ omicsCorrelationRemoval <- function(design, sample_column, group_column, removed
         blanked = blanked)
 }
 
+#' Per assay, the groups that had a value in that assay before the filter and have none after it: by samples set
+#' missing, or by samples removed when the others had no value there already. NULL when there is none.
+#' @param theObject The object holding the design before the filter.
+#' @param before,after The assay tables before and after it.
+#' @noRd
+omicsCorrelationBlankedGroups <- function(theObject, before, after) {
+    design <- theObject@design_matrix
+    column <- theObject@group_id
+    if (!(is.character(column) && length(column) == 1L && column %in% names(design))) return(NULL)
+    ids <- as.character(design[[theObject@sample_id]])
+    groups <- as.character(design[[column]])
+    valued <- function(assay) {
+        unique(groups[ids %in% Filter(function(id) any(is.finite(assay[[id]])), intersect(ids, names(assay))) &
+            !is.na(groups)])
+    }
+    blanked <- Filter(length, Map(function(had, has) setdiff(valued(had), valued(has)), before, after))
+    if (length(blanked)) blanked
+}
+
 #' Whether the sample-correlation filter is among the steps that made the table in use (the table's own line of steps).
 #' After another normalisation it is not, so what the filter removed is no longer shown; on DIA with limpa the filtered
 #' table stays in use. TRUE where the line cannot be read.
