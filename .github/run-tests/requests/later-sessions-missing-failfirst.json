@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-missing-failfirst, synthetic data",
+ "label": "later-sessions-missing-failfirst",
+ "package_commit": "fe1306a9ea6325e1d95d197e966b16a0c241a12e",
+ "base_commit": "ae06fbc1dc20e4d6fb63aed692af7624bedddd23",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-missing-session.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
