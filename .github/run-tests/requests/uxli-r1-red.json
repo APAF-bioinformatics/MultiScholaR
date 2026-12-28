@@ -1,0 +1,27 @@
+{
+  "requested_by": "later import",
+  "label": "uxli-r1-red",
+  "package_commit": "c13668b185d371e0deac878adadaa1d59897a07f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-import-upload.R",
+    "test-e2e-ux-fix2-later-import-notices.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
