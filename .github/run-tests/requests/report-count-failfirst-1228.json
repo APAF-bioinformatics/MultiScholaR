@@ -1,0 +1,39 @@
+{
+ "requested_by": "report protein counts: fail first",
+ "label": "report-count-failfirst-1228",
+ "package_commit": "f984a649b93d3e1937ca877bac34053b069be37f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-report-count.R",
+  "test-ux-fix-export-audit.R",
+  "test-general-filemgmt-config-direct-shared.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit277-resave-carried-through.R": 90,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-gui-entry-proteomics.R": 120,
+  "test-gui-entry-lipidomics.R": 120,
+  "test-gui-entry-metabolomics.R": 120,
+  "test-gui-entry-transcriptomics.R": 120,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-trx-journey.R": 120,
+  "test-ux-fix2-record-line.R": 120,
+  "test-ux-fix2-record-property.R": 200
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
