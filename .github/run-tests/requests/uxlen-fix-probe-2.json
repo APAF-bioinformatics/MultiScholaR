@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-fix-probe-2",
+  "package_commit": "69cfed4ff3058cc228dcec8a46480df7f9ee6bff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-enrich-states.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
