@@ -49,12 +49,21 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Step 1: Load session data
           shiny::incProgress(0.3, detail = "Reading session file...")
           if (native_requested) {
+            # A cut, changed or wrong file is refused in the sentences of the other omics' archives.
+            texts <- trxSessionRefusalTexts("proteomics")
+            damaged <- function(error) {
+              logger::log_error(logger::skip_formatter(paste("The session file was refused:", conditionMessage(error))))
+              rlang::abort(texts$damaged, class = "trx_session_refused")
+            }
             session_data <- if (is.null(selected_session))
-              resolveDIANativeOwnedExport(workflow_data$state_manager, native_pointer) else NULL
+              tryCatch(resolveDIANativeOwnedExport(workflow_data$state_manager, native_pointer),
+                saved_entity_corrupt = damaged) else NULL
             own_export <- !is.null(session_data)
             if (is.null(session_data)) {
-              archive <- if (is.null(selected_session)) readDIANativeLatestPath(native_pointer) else selected_session
-              imported <- openDIANativeSession(archive, source_dir)
+              archive <- if (is.null(selected_session))
+                tryCatch(readDIANativeLatestPath(native_pointer), error = damaged) else selected_session
+              imported <- openRefusableSessionArchive(archive, source_dir, texts, function(workflow)
+                if (tolower(workflow) %in% omicsWorkflowTypes()) sprintf(texts$other, tolower(workflow)))
               session_data <- adoptDIANativeSession(imported, workflow_data, session, source_dir, experiment_paths, replace)
               if (!is.null(session_data$moved_aside_note)) shiny::showNotification(session_data$moved_aside_note,
                 type = "message", duration = NULL)
@@ -361,7 +370,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           notifyProtDesignEarlierTransform(manager)
           if (!is.null(manager$.context$snapshot$da_results)) {
             results <- resolveDIAStateValue(manager$.context, manager$.context$snapshot$da_results)
-            if (!isDIAResultManifest(results)) stop("Native DA result metadata is invalid")
+            if (!isDIAResultManifest(results)) stop("The differential results in this session file are not complete. Choose another saved session file.")
             current_components <- readDIAStateMetadata(manager)$data$components
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],
@@ -478,7 +487,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else
+          if (inherits(e, "trx_session_refused")) conditionMessage(e) else
+            if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else
               paste("The saved session could not be loaded.", e$message),
           type = "error",
           duration = 10

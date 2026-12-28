@@ -621,15 +621,17 @@ isOmicsSessionWriteFailure <- function(error) {
 
 #' Open an archive into a private folder of the project, or refuse it in a plain sentence. Nothing of a refused file stays
 #' in the project.
+#' @param texts The refusals: `write`, `newer` and `damaged`.
+#' @param other `function(workflow)`: the refusal of an archive of another kind, or NULL to take it.
 #' @noRd
-openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+openRefusableSessionArchive <- function(archive, source_dir, texts, other = function(workflow) NULL) {
     staged <- function() list.files(source_dir, pattern = "^[.]dia-native-import-", all.files = TRUE, full.names = TRUE)
     before <- staged()
     refuse <- function(text) {
         unlink(path.expand(as.character(setdiff(staged(), before))), recursive = TRUE, expand = FALSE)
         rlang::abort(text, class = "trx_session_refused")
     }
-    if (file.access(source_dir, mode = 2L) != 0L) refuse(trxSessionRefusalTexts()$write)
+    if (file.access(source_dir, mode = 2L) != 0L) refuse(texts$write)
     imported <- tryCatch(openDIANativeSession(archive, source_dir), error = function(error) {
         reason <- conditionMessage(error)
         logger::log_error(logger::skip_formatter(paste("The session file was refused:", reason)))
@@ -640,15 +642,22 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
         # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
         logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
         full <- any(grepl(OMICS_SESSION_WRITE_FAILURE, c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
-        refuse(trxSessionRefusalTexts(omic_type)[[if (newer) "newer" else if (full) "write" else "damaged"]])
+        refuse(texts[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
-    workflow <- imported$manager$.context$store$identity$workflow_id
-    if (!identical(workflow, toupper(omic_type))) {
+    text <- other(imported$manager$.context$store$identity$workflow_id)
+    if (!is.null(text)) {
         closeDIAStateAdapter(imported$manager)
-        refuse(sprintf(trxSessionRefusalTexts(omic_type)$other,
-            if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
+        refuse(text)
     }
     imported
+}
+
+#' @rdname openRefusableSessionArchive
+#' @noRd
+openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
+    texts <- trxSessionRefusalTexts(omic_type)
+    openRefusableSessionArchive(archive, source_dir, texts, function(workflow) if (!identical(workflow, toupper(omic_type)))
+        sprintf(texts$other, if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
 }
 
 #' The session's files by the place they go to in this project. Files that could run as code are left out, also when an

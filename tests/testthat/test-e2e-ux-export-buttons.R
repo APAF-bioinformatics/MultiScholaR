@@ -32,6 +32,16 @@ library(testthat)
   status
 }
 
+# The line under an Export button, as the page shows it.
+.uxf_line <- function(driver, omic, button) {
+  id <- e2e_input_id(omic, "norm", paste0(button, "_blocked"))
+  read <- function() paste(driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent",
+    jsonlite::toJSON(id, auto_unbox = TRUE))), collapse = "")
+  text <- e2e_read_until(read, function(x) grepl("Nothing was exported", x, fixed = TRUE), 60000L)
+  cat("UXF", omic, "line under Export:", text, "\n")
+  text
+}
+
 .uxf_start <- function(case_id, omic, envir = parent.frame()) {
   project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
@@ -85,6 +95,9 @@ library(testthat)
     early <- tryCatch(e2e_get_download(driver, norm("export_s4_compatibility")), error = function(e) e)
     expect_s3_class(early, "error")
     expect_no_error(.uxf_wait_note(driver, "Press 'Apply Correlation Filter' or 'Skip the correlation filter"))
+
+    e2e_click_input_id(driver, norm("export_filtered_session"), timeout = 120000L)
+    expect_match(.uxf_line(driver, "proteomics", "export_filtered_session"), "has not been applied or skipped", fixed = TRUE)
 
     e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 120000L)
     e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 120000L)
@@ -243,10 +256,25 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     e2e_wait_for_step_status(driver, "lipidomics", "design_matrix", "complete", timeout = 180000L)
     e2e_run_lipid_qc_finalize(driver, timeout = 120000L)
     e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 120000L)
+    e2e_switch_workflow_tab(driver, "lipidomics", "norm", timeout = 120000L)
+    e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = 120000L)
+    export <- e2e_input_id("lipidomics", "norm", "export_session")
+    e2e_click_input_id(driver, export, timeout = 120000L)
+    expect_match(.uxf_line(driver, "lipidomics", "export_session"), "no normalised data", fixed = TRUE)
     e2e_run_lipid_normalization_export(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 240000L)
     e2e_run_lipid_da(driver, expected_assays = expected_assays, timeout = 240000L)
     e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
+
+    # Save Heatmap: the notice names the folder of the files it wrote.
+    e2e_set_input_and_idle(driver, e2e_input_id("lipidomics", "da", "da_results_tabs"), "Heatmap", timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    e2e_click_input_id(driver, e2e_input_id("lipidomics", "da", "save_heatmap"), timeout = 240000L)
+    saved <- e2e_read_until(function() paste(.uxf_notes(driver), collapse = " "), function(x) grepl("heat map", x), 120000L)
+    cat("UXF lipidomics Save Heatmap:", saved, "\n")
+    expect_match(saved, file.path(paths$publication_graphs_dir, "Heatmap"), fixed = TRUE)
+    heatmaps <- list.files(file.path(paths$publication_graphs_dir, "Heatmap"))
+    expect_true(any(grepl("^lipid_.*_heatmap[.]png$", heatmaps)))
 
     e2e_switch_workflow_tab(driver, "lipidomics", "summary", timeout = 120000L)
     e2e_wait_for_selector(driver, "lipid-tab-summary", timeout = 120000L)
@@ -259,6 +287,7 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     maps <- list.files(file.path(paths$publication_graphs_dir, "Heatmaps"))
     cat("UXF lipidomics heat map files:", length(maps), "\n")
     expect_false(grepl("Heatmaps", status, fixed = TRUE))
-    if (!length(maps)) expect_match(status, "No heat map was saved, so the copy holds none.", fixed = TRUE)
+    expect_false(grepl("heat map", status, fixed = TRUE))
+    expect_setequal(list.files(file.path(paths$results_summary_dir, "Publication_figures", "Heatmap")), heatmaps)
   })
 })

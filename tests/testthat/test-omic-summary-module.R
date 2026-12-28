@@ -1504,11 +1504,11 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
     copy = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+            copy_status = "Error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[error 10 -] Copy error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+        notes = "[error 10 -] Copy error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
         updates = character(0),
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
@@ -1529,7 +1529,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
     report = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+            copy_status = "Error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
@@ -2247,11 +2247,11 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
     copy = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+            copy_status = "Error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[error 10 -] Copy error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+        notes = "[error 10 -] Copy error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
         updates = character(0),
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
@@ -2272,7 +2272,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
     report = list(
         outputs = c("copy_status", "report_ready", "session_summary", "template_status"),
         values = c(
-            copy_status = "Error: Required publication artifacts missing: Contrasts Table, Design Matrix",
+            copy_status = "Error: The copy is incomplete: Contrasts Table, Design Matrix could not be copied. Check the design on the Design step, press 'Save Workflow Arguments', then 'Copy to Publication Directory' again.",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),

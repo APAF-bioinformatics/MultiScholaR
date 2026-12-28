@@ -158,16 +158,17 @@ workflowDaCandidateFiles <- function(paths, omicType) {
         file.path(dir, sort(list.files(dir, pattern = pattern)))
     }
     graphs <- function(folder) if (is.null(paths$publication_graphs_dir)) NULL else file.path(paths$publication_graphs_dir, folder)
+    saved_heatmaps <- found(graphs("Heatmap"), "_(heatmap\\.(png|pdf)|heatmap_methods\\.md|clusters\\.csv)$")
     tables <- found(paths$da_output_dir, if (identical(omicType, "transcriptomics")) "^de_results_.+\\.csv$" else
         "(da|de)_.+_long_annot\\.xlsx$")
     figures <- switch(omicType,
         proteomics = c(found(graphs("Volcano_Plots"), "\\.(png|pdf)$"),
             found(graphs("Interactive_Volcano_Plots"), "(\\.html|\\.unavailable\\.txt)$"),
             found(graphs("NumSigDaMolecules"), "^da_proteins_num_sig_da_molecules\\.(tab|xlsx|png|pdf)$"),
-            found(graphs("Heatmap"), "_(heatmap\\.(png|pdf)|heatmap_methods\\.md|clusters\\.csv)$")),
-        lipidomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"),
+            saved_heatmaps),
+        lipidomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"), saved_heatmaps,
             found(graphs("NumSigDeMolecules"), "^lipids_num_sig_(de_molecules\\.(tab|xlsx)|barplot\\.png)$")),
-        metabolomics = found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"),
+        metabolomics = c(found(graphs("Heatmaps"), "(_heatmap\\.(png|pdf)|^all_heatmaps_combined\\.pdf)$"), saved_heatmaps),
         transcriptomics = c(found(graphs("Volcano_Plots"), "^volcano_plot_.+\\.(png|pdf)$"),
             found(graphs("NumSigDeMolecules"), "^summary_barplot_.+\\.(png|pdf)$")),
         character())
@@ -186,17 +187,22 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
     manifest <- resolveWorkflowStateValue(manager$.context, manager$.context$snapshot$da_results)
     da <- paths$da_output_dir %||% ""
     graphs <- function(folder) file.path(paths$publication_graphs_dir %||% "", folder)
+    # The Save Heatmap files of the run's comparisons, under every name the Heatmap tab may offer them by.
+    savedHeatmaps <- function(save_prefix) {
+        contrasts <- as.data.frame(manifest$contrasts, stringsAsFactors = FALSE)
+        saved <- unique(as.character(unlist(contrasts[intersect(c("contrasts", "friendly_names", "full_format"), names(contrasts))])))
+        prefixes <- vapply(saved, function(contrast) omicDaHeatmapSavePrefix(save_prefix, contrast), "")
+        file.path(graphs("Heatmap"), as.vector(outer(prefixes, c("_heatmap.png", "_heatmap.pdf", "_heatmap_methods.md",
+            "_clusters.csv"), paste0)))
+    }
     if (identical(omicType, "proteomics")) {
         contrasts <- as.data.frame(manifest$contrasts, stringsAsFactors = FALSE)
         friendly <- as.character(contrasts$friendly_names %||% character())
-        saved <- unique(as.character(unlist(contrasts[intersect(c("contrasts", "friendly_names", "full_format"), names(contrasts))])))
-        prefixes <- vapply(saved, function(contrast) omicDaHeatmapSavePrefix("prot_", contrast), "")
         return(c(diaDaPublicationFiles(manifest, list(da_output_dir = da, publication_graphs_dir = paths$publication_graphs_dir %||% "")),
             file.path(graphs("Interactive_Volcano_Plots"), vapply(friendly, diaInteractiveVolcanoFileName, "")),
             vapply(friendly, function(contrast) diaInteractiveVolcanoUnavailablePath(graphs("Interactive_Volcano_Plots"), contrast), ""),
             file.path(graphs("NumSigDaMolecules"), paste0("da_proteins_num_sig_da_molecules.", c("png", "pdf"))),
-            file.path(graphs("Heatmap"), as.vector(outer(prefixes, c("_heatmap.png", "_heatmap.pdf", "_heatmap_methods.md",
-                "_clusters.csv"), paste0)))))
+            savedHeatmaps("prot_")))
     }
     if (identical(omicType, "transcriptomics")) {
         names_of <- unlist(lapply(manifest$results, function(entry) if (!is.null(entry$products$da_contrast)) entry$comparison))
@@ -213,7 +219,8 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
             c(file.path(da, paste0(files$table, ".xlsx")), file.path(graphs("Heatmaps"), paste0(files$plot, c("_heatmap.png", "_heatmap.pdf"))))
         })
     }))
-    c(per_contrast, file.path(graphs("Heatmaps"), "all_heatmaps_combined.pdf"),
+    c(per_contrast, savedHeatmaps(c(lipidomics = "lipid_", metabolomics = "metab_")[[omicType]]),
+        file.path(graphs("Heatmaps"), "all_heatmaps_combined.pdf"),
         file.path(graphs("NumSigDeMolecules"), c("lipids_num_sig_de_molecules.tab", "lipids_num_sig_de_molecules.xlsx",
             "lipids_num_sig_barplot.png")))
 }

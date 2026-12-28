@@ -2699,7 +2699,8 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
     checkDIAPeptideCheckpointIdle(workflow_data, session, saving = TRUE)
     manager <- workflow_data$state_manager
     if (!isDIAPeptideCheckpoint(manager)) {
-        cli::cli_abort("select a DIA peptide state before saving a checkpoint",
+        cli::cli_abort(paste("No checkpoint was saved, because the data are no longer peptides: they have been rolled up to",
+            "proteins. To keep your work, press 'Export Normalized Data' on the Normalisation step once it is done."),
             class = "saved_entity_unsupported")
     }
     design_reader <- session$userData$peptide_checkpoint_design
@@ -2758,6 +2759,20 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
         extra_references = collected$references, dependencies = dependencies)$publication
 }
 
+#' The sentences a refused peptide checkpoint is answered with (DRAFT wording for the owner).
+#' @noRd
+diaPeptideCheckpointRefusalTexts <- function() {
+    list(
+        damaged = paste("The file could not be read as a complete peptide checkpoint, so it was not opened. The open project is",
+            "unchanged. Choose another checkpoint file ending .msdia.tar, or save the checkpoint again."),
+        newer = paste("This checkpoint was saved by a newer version of MultiScholaR, so it was not opened. The open project is",
+            "unchanged. Update MultiScholaR, then open the file again."),
+        write = paste("The checkpoint was not opened because a file could not be written. The open project is unchanged.",
+            "Check the free disk space and the permissions of the project folder, then press 'Open peptide checkpoint' again."),
+        other = paste("This file is not a peptide checkpoint of a DIA project, so it was not opened. The open project is",
+            "unchanged. Choose a file saved with 'Save peptide checkpoint'."))
+}
+
 #' Open a validated peptide archive without going through the protein DA loader.
 #' @param path Explicit local native archive.
 #' @param workflow_data,session,paths Current GUI ownership and project paths.
@@ -2766,7 +2781,8 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
 openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replace = FALSE) {
     checkDIAPeptideCheckpointIdle(workflow_data, session)
     previous <- workflow_data$state_manager
-    imported <- openDIANativeSession(path, paths$source_dir)
+    texts <- diaPeptideCheckpointRefusalTexts()
+    imported <- openRefusableSessionArchive(path, paths$source_dir, texts)
     manager <- imported$manager
     adopted <- FALSE
     # A failed Open closes the staged owner and removes the private folder it extracted into.
@@ -2776,13 +2792,19 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         removeDIAReplacedSessionFolder(extracted, NULL, paths)
     }, add = TRUE)
     metadata <- imported$metadata
-    validateDIAPeptideCheckpointMetadata(metadata)
-    if (!identical(metadata$checkpoint_kind, "peptide-qc") || !isDIAPeptideCheckpoint(manager) ||
+    usable <- tryCatch({
+        validateDIAPeptideCheckpointMetadata(metadata)
+        TRUE
+    }, error = function(error) {
+        logger::log_error(logger::skip_formatter(paste("The checkpoint was refused:", conditionMessage(error))))
+        FALSE
+    })
+    if (!usable || !identical(metadata$checkpoint_kind, "peptide-qc") || !isDIAPeptideCheckpoint(manager) ||
         !is.data.frame(metadata$peptide_design$design_matrix) ||
         !is.list(metadata$column_mapping) || is.null(metadata$column_mapping$run_col) ||
         !isSavedWorkflowReference(imported$extra_references$data_tbl) ||
         !isSavedWorkflowReference(imported$extra_references$data_cln)) {
-        cli::cli_abort("archive is not a supported peptide checkpoint", class = "saved_entity_invalid")
+        rlang::abort(texts$other, class = "trx_session_refused")
     }
     convertDIANativeLegacyCheckpoints(manager)
     # KIT-222 (owner's OD-3): a design whose sample names hold runs of two marking actions is named on open.

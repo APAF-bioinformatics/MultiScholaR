@@ -497,6 +497,7 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             display <- omicDaMethodDisplay(da, results, binding$long_table)
             nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$heatmap_contrast, input$heatmap_assay,
                 "significant", input$da_q_val_thresh, 0, display$columns, display$summary$significance_label, display$summary$noun)
+            if (!is.null(nothing)) omicDaForgetHeatmap(tab)
             shiny::validate(shiny::need(is.null(nothing), nothing))
         }
         state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
@@ -509,11 +510,22 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
     invisible(output)
 }
 
+#' Forget the last drawn heatmap and its clusters: the tab no longer shows it, so Save Heatmap must not save it under the
+#' comparison now chosen.
+#' @noRd
+omicDaForgetHeatmap <- function(tab) {
+    tab$current_heatmap_plot <- NULL
+    tab$current_row_clusters <- tab$current_col_clusters <- NULL
+}
+
 #' Keep a heatmap's clusters and drawing on the tab (mod_lipid_da_display_helpers.R:202-212 at 2269a45f).
 #' @return The plot to show, or NULL.
 #' @noRd
 omicDaStoreHeatmap <- function(state, tab) {
-    if (is.null(state)) return(NULL)
+    if (is.null(state)) {
+        omicDaForgetHeatmap(tab)
+        return(NULL)
+    }
     tab$current_row_clusters <- state$rowClusters
     tab$current_col_clusters <- state$colClusters
     tab$current_heatmap_plot <- state$currentHeatmapPlot
@@ -1370,8 +1382,18 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
 saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
     plot <- tab$current_heatmap_plot
     clusters <- tab$current_row_clusters
-    shiny::req(plot, experimentPaths$publication_graphs_dir)
     logger::log_info("Save Heatmap button clicked")
+    say <- function(text, type, duration) shiny::showNotification(text, type = type, duration = duration)
+    if (is.null(plot)) {
+        say(paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
+            "tab, then press 'Save Heatmap'."), "warning", 10)
+        return(invisible(NULL))
+    }
+    if (is.null(experimentPaths$publication_graphs_dir)) {
+        say("The heat map was not saved: this project has no folder for figures. Set up the project again, then save it.",
+            "error", NULL)
+        return(invisible(NULL))
+    }
     params <- list(contrast = input$heatmap_contrast, top_n = input$heatmap_top_n, clustering_method = input$heatmap_cluster_method,
         distance_method = input$heatmap_distance_method, cluster_rows = input$heatmap_clustering %in% c("both", "row"),
         cluster_cols = input$heatmap_clustering %in% c("both", "column"), scaling = input$heatmap_scaling,
@@ -1379,10 +1401,32 @@ saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
         n_clusters = input$heatmap_n_clusters, cut_height = input$heatmap_cut_height,
         min_cluster_size = input$heatmap_min_cluster_size)
     prefix <- omicDaHeatmapSavePrefix(da$views$heatmap$save_prefix, input$heatmap_contrast)
-    save_heatmap_products(heatmap_obj = plot, row_clusters = clusters, params_list = params,
-        output_dir = experimentPaths$publication_graphs_dir, file_prefix = prefix)
-    shiny::showNotification("Heatmap and cluster info saved to publication_graphs/Heatmap", type = "message", duration = 5)
+    saved <- tryCatch(save_heatmap_products(heatmap_obj = plot, row_clusters = clusters, params_list = params,
+        output_dir = experimentPaths$publication_graphs_dir, file_prefix = prefix), error = function(e) {
+        logger::log_error(logger::skip_formatter(paste("Save Heatmap failed:", conditionMessage(e))))
+        NULL
+    })
+    said <- omicDaHeatmapSavedText(saved, file.path(experimentPaths$publication_graphs_dir, "Heatmap"))
+    say(said$text, said$type, if (said$type == "message") 10 else NULL)
     invisible(list(params = params, prefix = prefix))
+}
+
+#' What Save Heatmap says, from the files it wrote: the full folder, or what was not written and what to do.
+#' @param saved The value of `save_heatmap_products()`, or NULL when it stopped.
+#' @param folder The folder the files go to.
+#' @return A list: `text` and the notification `type`.
+#' @noRd
+omicDaHeatmapSavedText <- function(saved, folder) {
+    if (length(saved$written) && !length(saved$failed)) {
+        clusters <- any(endsWith(saved$written, "_clusters.csv"))
+        return(list(type = "message", text = sprintf("Saved the heat map (PNG and PDF)%s to %s",
+            if (clusters) ", its settings and its clusters" else " and its settings", folder)))
+    }
+    missing <- if (length(saved$failed)) paste("Not written:", paste(basename(saved$failed), collapse = ", ")) else
+        "No file was written"
+    list(type = "error", text = sprintf(paste("The heat map was not saved completely. %s. Folder: %s. Check that this",
+        "folder can be written to and that the disk has free space, close these files if another program has them open,",
+        "then press 'Save Heatmap' again."), missing, folder))
 }
 
 #' The file prefix of a heatmap saved with Save Heatmap (KIT-212: made callable so the Summary can tell a saved heatmap's

@@ -697,8 +697,8 @@ workflowSummaryHasDaResults <- function(paths, omicType) {
     length(list.files(paths$da_output_dir %||% character(), pattern = pattern)) > 0L
 }
 
-#' What a copy lacks because it was never made: no differential analysis, or no heat map (proteomics' `Heatmap/` is
-#' written by 'Save Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis).
+#' What a copy lacks because it was never made: no differential analysis, or no heat map (`Heatmap/` is written by 'Save
+#' Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis; the copy takes both).
 #' @param paths The omic's project folders.
 #' @param omicType The omic.
 #' @return One sentence, or NULL.
@@ -707,15 +707,10 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     if (!workflowSummaryHasDaResults(paths, omicType)) {
         return("No differential analysis has been run, so the copy holds no differential results.")
     }
-    folder <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = "Heatmaps", NULL)
+    folders <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = c("Heatmaps", "Heatmap"), NULL)
     graphs <- paths$publication_graphs_dir
-    if (is.null(folder) || is.null(graphs)) return(NULL)
-    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take, also
-    # beside the differential analysis's own heat maps.
-    if (!identical(folder, "Heatmap") && length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
-        return(paste0("The saved heat map is not included in the copy. It is in ", file.path(graphs, "Heatmap"), "."))
-    }
-    if (length(list.files(file.path(graphs, folder), recursive = TRUE))) return(NULL)
+    if (is.null(folders) || is.null(graphs)) return(NULL)
+    if (length(list.files(file.path(graphs, folders), recursive = TRUE))) return(NULL)
     "No heat map was saved, so the copy holds none."
 }
 
@@ -879,7 +874,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             optional <- failures[!isRequired]
         }
         if (length(required) > 0L) {
-            stop(sprintf("Required publication artifacts missing: %s",
+            stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
+                "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
                 paste(vapply(required, function(failure) failure$display_name, character(1)), collapse = ", ")))
         }
         # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).

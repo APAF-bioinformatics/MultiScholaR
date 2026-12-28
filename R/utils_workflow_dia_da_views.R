@@ -64,7 +64,7 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
 #' @noRd
 diaDaVolcanoGlimmaView <- function(daResultsList, selectedContrast, daQValThresh, s4Object, outputDir, lfcCutoff = NULL) {
     shiny::req(selectedContrast, daResultsList)
-    generateProtDAVolcanoPlotGlimma(
+    page <- generateProtDAVolcanoPlotGlimma(
         da_results_list = daResultsList,
         selected_contrast = selectedContrast,
         da_q_val_thresh = daQValThresh,
@@ -72,6 +72,13 @@ diaDaVolcanoGlimmaView <- function(daResultsList, selectedContrast, daQValThresh
         output_dir = outputDir,
         lfc_thresh = diaRunLfcCutoff(daResultsList, lfcCutoff)
     ) %||% shiny::p(diaInteractiveVolcanoUnavailableText(selectedContrast)) # KIT-101 F-08: say why it is absent
+    # "Save All" asked the browser's confirm(), which stops the whole application until it is answered. As in the other
+    # omics the saved page goes into a frame that opens no dialog; a page built here has no frame, so it answers Glimma's
+    # own question.
+    if (inherits(page, "htmlwidget")) return(htmlwidgets::onRender(page, paste(
+        "function() { if (window.glimmaSaveAnswered) return; window.glimmaSaveAnswered = true; var ask = window.confirm;",
+        "window.confirm = function(text) { return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }")))
+    omicDaVolcanoPageFrame(page)
 }
 
 #' The static volcano with its label inputs (mod_prot_da_render_volcano.R:32-44 at fe97aac1).
@@ -141,7 +148,8 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
                     heatmap_result
                 }
             } else {
-                # No significant genes found
+                # No significant genes found: Save Heatmap must not save an earlier comparison's map
+                omicDaForgetHeatmap(daData)
                 plot(1, 1,
                     type = "n", axes = FALSE, xlab = "", ylab = "",
                     main = paste("No significant genes found for contrast:", selectedContrast)
@@ -150,6 +158,7 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
             }
         },
         error = function(e) {
+            omicDaForgetHeatmap(daData)
             cat(paste("*** ERROR in heatmap generation:", e$message, "\n"))
             plot(1, 1,
                 type = "n", axes = FALSE, xlab = "", ylab = "",

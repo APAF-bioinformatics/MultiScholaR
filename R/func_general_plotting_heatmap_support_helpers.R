@@ -221,6 +221,8 @@ getProteinsHeatMap <- function(
 #' @param output_dir The directory where the "Heatmap" subdirectory will be created/used.
 #' @param file_prefix A string to prefix the filenames with (e.g., "prot_contrast1").
 #'
+#' @return A list, invisibly: `folder`, `written` (the files this call wrote) and `failed` (the files it could not write).
+#'
 #' @importFrom grDevices png pdf dev.off
 #' @importFrom utils write.csv
 #' @export
@@ -235,85 +237,76 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
     logger::log_info(sprintf("   Created directory: %s", target_dir))
   }
 
-  # 2. Save Heatmap Images (PNG & PDF)
-  tryCatch(
-    {
-      # PNG
-      png_path <- file.path(target_dir, paste0(file_prefix, "_heatmap.png"))
-      grDevices::png(png_path, width = 10, height = 8, units = "in", res = 300)
-      tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
-      logger::log_info(sprintf("   Saved heatmap PNG: %s", basename(png_path)))
+  written <- character()
+  failed <- character()
+  # One file: listed as written only when its writer finished and left a file, so that a caller never reports a file of
+  # an earlier save, or none, as saved.
+  save_one <- function(suffix, write) {
+    path <- file.path(target_dir, paste0(file_prefix, suffix))
+    done <- tryCatch(
+      {
+        write(path)
+        isTRUE(file.size(path) > 0)
+      },
+      error = function(e) {
+        logger::log_error(logger::skip_formatter(sprintf("   Error saving %s: %s", basename(path), conditionMessage(e))))
+        FALSE
+      }
+    )
+    if (done) written <<- c(written, path) else failed <<- c(failed, path)
+    logger::log_info(sprintf("   %s: %s", if (done) "Saved" else "Not saved", basename(path)))
+  }
 
-      # PDF
-      pdf_path <- file.path(target_dir, paste0(file_prefix, "_heatmap.pdf"))
-      openFigurePdf(pdf_path, width = 10, height = 8)
-      tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
-      logger::log_info(sprintf("   Saved heatmap PDF: %s", basename(pdf_path)))
-    },
-    error = function(e) {
-      logger::log_error(sprintf("   Error saving heatmap images: %s", e$message))
-    }
-  )
+  # 2. Save Heatmap Images (PNG & PDF)
+  save_one("_heatmap.png", function(path) {
+    grDevices::png(path, width = 10, height = 8, units = "in", res = 300)
+    tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
+  })
+  save_one("_heatmap.pdf", function(path) {
+    openFigurePdf(path, width = 10, height = 8)
+    tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
+  })
 
   # 3. Save Methods Markdown
-  tryCatch(
-    {
-      md_path <- file.path(target_dir, paste0(file_prefix, "_heatmap_methods.md"))
+  save_one("_heatmap_methods.md", function(path) {
+    md_lines <- c(
+      "# Heatmap Generation Parameters",
+      "",
+      "The following parameters were used to generate this heatmap:",
+      "",
+      "| Parameter | Value |",
+      "| :--- | :--- |"
+    )
 
-      # Construct Markdown content
-      md_lines <- c(
-        "# Heatmap Generation Parameters",
-        "",
-        "The following parameters were used to generate this heatmap:",
-        "",
-        "| Parameter | Value |",
-        "| :--- | :--- |"
-      )
+    for (param_name in names(params_list)) {
+      val <- params_list[[param_name]]
+      # Convert logicals to text
+      if (is.logical(val)) val <- ifelse(val, "TRUE", "FALSE")
+      # Handle vectors (comma separated)
+      if (length(val) > 1) val <- paste(val, collapse = ", ")
+      # Escape pipes for markdown table
+      val <- gsub("|", "\\|", as.character(val), fixed = TRUE)
 
-      for (param_name in names(params_list)) {
-        val <- params_list[[param_name]]
-        # Convert logicals to text
-        if (is.logical(val)) val <- ifelse(val, "TRUE", "FALSE")
-        # Handle vectors (comma separated)
-        if (length(val) > 1) val <- paste(val, collapse = ", ")
-        # Escape pipes for markdown table
-        val <- gsub("|", "\\|", as.character(val), fixed = TRUE)
-
-        md_lines <- c(md_lines, sprintf("| %s | %s |", param_name, val))
-      }
-
-      md_lines <- c(md_lines, "", sprintf("Generated on: %s", Sys.time()))
-
-      writeLines(md_lines, md_path)
-      logger::log_info(sprintf("   Saved methods MD: %s", basename(md_path)))
-    },
-    error = function(e) {
-      logger::log_error(sprintf("   Error saving methods markdown: %s", e$message))
+      md_lines <- c(md_lines, sprintf("| %s | %s |", param_name, val))
     }
-  )
+
+    writeLines(c(md_lines, "", sprintf("Generated on: %s", Sys.time())), path)
+  })
 
   # 4. Save Cluster CSV
   if (!is.null(row_clusters)) {
-    tryCatch(
-      {
-        csv_path <- file.path(target_dir, paste0(file_prefix, "_clusters.csv"))
-
-        cluster_df <- data.frame(
-          molecule_id = names(row_clusters),
-          cluster_id = as.vector(row_clusters),
-          stringsAsFactors = FALSE
-        )
-
-        utils::write.csv(cluster_df, csv_path, row.names = FALSE)
-        logger::log_info(sprintf("   Saved clusters CSV: %s", basename(csv_path)))
-      },
-      error = function(e) {
-        logger::log_error(sprintf("   Error saving clusters CSV: %s", e$message))
-      }
-    )
+    save_one("_clusters.csv", function(path) {
+      cluster_df <- data.frame(
+        molecule_id = names(row_clusters),
+        cluster_id = as.vector(row_clusters),
+        stringsAsFactors = FALSE
+      )
+      utils::write.csv(cluster_df, path, row.names = FALSE)
+    })
   } else {
     logger::log_info("   No cluster information to save.")
   }
 
   logger::log_info("--- Exiting save_heatmap_products ---")
+  invisible(list(folder = target_dir, written = written, failed = failed))
 }

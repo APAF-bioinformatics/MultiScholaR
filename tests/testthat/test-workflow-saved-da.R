@@ -1398,7 +1398,7 @@ test_that("KIT-112 W2 (W1 (b)): the DIA DA clicks through the worker equal today
     twin$da$current_s4_object <- first$today
     worker <- both("dia_non_head", 2L, masked = c("outputs", "files", "publication", "display", "error", "manifest",
         "model_unset"), masked_calls = "publishDIAActionOutputs")
-    expect_match(worker$error, "DA manifest does not belong to the head state", fixed = TRUE)
+    expect_match(worker$error, "are of an earlier version of the data", fixed = TRUE)
     fixture$da$current_s4_object <- head$worker
     twin$da$current_s4_object <- head$today
     both("dia_changed_arguments", 2L, lfc = 0.5)
