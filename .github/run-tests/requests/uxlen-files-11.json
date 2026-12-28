@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-files-11",
+  "package_commit": "5a9e7479a743ae31320fc52f8f519045a52d28ef",
+  "base_commit": "4baf4dbbf4a1f1262bc1a435a929b0fa13c6e3ea",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-enrich-page.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-enrich.R",
+    "test-ux-fix2-import-1224.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-module-ci-prot-enrich.R",
+    "test-ux-fix2-enrich-settings.R",
+    "test-ux-layout-outdated.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
