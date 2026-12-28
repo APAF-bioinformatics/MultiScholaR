@@ -775,7 +775,7 @@ setMethod(
         # KIT-329: the p-value that the adjusted threshold corresponds to: the largest raw p-value called significant
         significant_p <- x[[raw_pvalue_column]][!is.na(x[[qvalue_column]]) & x[[qvalue_column]] < da_q_val_thresh]
         p_threshold <- if (length(significant_p)) max(significant_p) else min(x[[raw_pvalue_column]], na.rm = TRUE) / 10
-        plotOneVolcanoNoVerticalLines(x, y,
+        plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y, daComparisonExpression(x, y)),
           log_q_value_column = lqm,
           log_fc_column = log2FC,
           q_val_thresh = p_threshold,
@@ -811,7 +811,7 @@ setMethod(
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_only_significant <- num_sig_da_genes_barplot_only_significant
 
@@ -820,7 +820,7 @@ setMethod(
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_with_not_significant <- num_sig_da_genes_barplot_with_not_significant
     }

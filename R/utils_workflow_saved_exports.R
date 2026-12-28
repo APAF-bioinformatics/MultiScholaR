@@ -174,6 +174,9 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
     # there is one, so a session without a list is the list it was).
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
+    # A skipped correlation filter (added only then): the summary says so. `correlation_threshold` above keeps the
+    # number it held before (the last applied filter's, else the slider's); a load of a skipped filter does not use it.
+    if (omicsCorrelationWasSkipped(manager, binding$prefix)) session$correlation_skipped <- TRUE
     # Which imported sample each name of the exported design is: only the session's own record is true for its design.
     if (!is.null(workflowData$design_renames)) session$design_renames <- workflowData$design_renames
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
@@ -307,7 +310,8 @@ saveWorkflowOmicsNormSessionArtifacts <- function(binding, sessionData, sourceDi
         omicsItsdSummaryText(sessionData),
         ifelse(is.na(sessionData$itsd_aggregation), "N/A", sessionData$itsd_aggregation),
         sessionData$log_offset, sessionData$ruv_mode, sessionData$ruv_grouping_variable,
-        ifelse(is.null(sessionData$correlation_threshold), "N/A", sessionData$correlation_threshold), ruv_summary_lines,
+        if (isTRUE(sessionData$correlation_skipped)) "not applied (the filter was skipped)" else
+            ifelse(is.null(sessionData$correlation_threshold), "N/A", sessionData$correlation_threshold), ruv_summary_lines,
         if (!is.null(sessionData$contrasts_tbl)) paste(sessionData$contrasts_tbl$friendly_names, collapse = "\n") else "None defined")
     summary_filepath <- file.path(sourceDir, paste0(prefix, "filtered_session_summary.txt"))
     writeLinesFn(summary_content, summary_filepath)
@@ -1437,4 +1441,15 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
     acknowledgeDIAOutputs(manager, reference, "qc")
     if (!was_complete) requestDIAReclamation(manager, reference, journal$request_id, "qc")
     display$grid
+}
+
+#' Whether the correlation filter's state of the active history was made by Skip.
+#' @param manager The session owner.
+#' @param state The correlation filter's state name.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowCorrelationWasSkipped <- function(manager, state) {
+    if (!usesDIAReferenceStates(manager)) return(FALSE)
+    withDIAStateScope(manager, function() state %in% diaStateHistory(manager) &&
+        isTRUE(readComponentMetadata(manager, getDIAStateReference(manager, state))$config$skipped))
 }

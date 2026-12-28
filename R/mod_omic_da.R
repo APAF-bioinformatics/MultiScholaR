@@ -211,7 +211,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }
     registerOmicDaVolcanoGlimmaOutput(output, input, tab, workflowData, experimentPaths, da, binding)
-    registerOmicDaVolcanoStaticOutput(output, input, tab, da)
+    registerOmicDaVolcanoStaticOutput(output, input, tab, da, workflowData)
     if ("heatmap" %in% names(da$tabs)) {
         registerOmicDaHeatmapPlotOutput(output, input, tab, workflowData, da, binding)
         output$cluster_summary <- shiny::renderPrint({
@@ -486,9 +486,15 @@ daVolcanoPageDocument <- function(page) {
 
 #' The static volcano.
 #' @noRd
-registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
-    shown <- shiny::reactive(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
-        input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da, workflowData = NULL) {
+    shown <- shiny::reactive({
+        plot <- omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
+            input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano)
+        # An omic whose rows hold the comparison's name only (trx) reads the direction from its contrast entry.
+        if (is.null(da$contrast_entry) || is.null(workflowData) || !inherits(plot, "ggplot")) return(plot)
+        plot + ggplot2::labs(title = paste("Volcano Plot:",
+            daComparisonTitle(da$contrast_entry(workflowData, input$volcano_contrast))))
+    })
     output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
         input$volcano_contrast, da$summary$noun, sprintf("at the analysis's threshold (%s)",
             format(tab$da_results_list$da_q_val_thresh %||% input$da_q_val_thresh))), shown())
@@ -1270,16 +1276,12 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
         directory <- omicsDaSessionDir(experimentPaths)
-        if (omicsSessionFileIsOpen(workflowData, choice$path, directory, da$session_load$file)) {
+        if (omicsSessionFileIsOpen(workflowData, choice$path, experimentPaths, da$session_load$file)) {
             shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message",
                 duration = 8)
             return(invisible(NULL))
         }
         replaces <- daSessionWindowHoldsWork(session, workflowData, tab$da_results_list, binding$omic_type)
-        # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
-        if (is.function(da$session_load$handler)) {
-            return(load(choice$path, ask = if (replaces) question(choice$path, NULL, TRUE)))
-        }
         # The file the load would read: the chosen one, else the project's latest export.
         path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
         origin <- sessionOriginQuestion(path, experiment_label, directory)
@@ -1377,6 +1379,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         setDaRunState(tab, "refusal", NULL)
         clearDaUnsaved(tab)
         omicDaForgetNotTested(session)
+        dropOmicsPendingImport(workflowData)
     }
     if (!is.null(res$contrast_choices)) {
         for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {
@@ -1387,6 +1390,14 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::updateSelectInput(session, "volcano_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "heatmap_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "table_assay", choices = res$table_assay_choices)
+    }
+    if (identical(res$status, "success") && isTRUE(res$check_limits)) {
+        input <- tryCatch(session$input, error = function(error) NULL)
+        tab$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(tab$session_filled),
+            res$limits, res$record_limits, defaults = list(da_q_val_thresh = da$threshold$value %||% 0.05,
+            treat_lfc_cutoff = da$lfc$value %||% 0),
+            formula = if (isTRUE(res$formula_unrecorded)) list(shown = res[["formula"]]),
+            method_box = isTRUE(da$significance_choice))
     }
     if (!is.null(res[["formula"]])) {
         shiny::updateTextAreaInput(session, "formula_string", value = res[["formula"]])
@@ -1681,8 +1692,10 @@ omicDaComparisonsChanged <- function(tab, workflowData) {
     tryCatch({
         analysed <- workflowDaComparisons(workflowData)
         # no comparisons now: proteomics says "removed" only of a run seen here to have had them
-        if (!NROW(design) && isTRUE(attr(analysed, "proteomics")) &&
-            !(!is.null(tab$listed_run) && identical(tab$listed_run, tab$da_results_list))) return(FALSE)
+        if (!NROW(design) && isTRUE(attr(analysed, "proteomics"))) {
+            context <- workflowData$state_manager$.context
+            if (is.null(context$listed_da_run) || !identical(context$listed_da_run, context$snapshot$da_results)) return(FALSE)
+        }
         !is.null(analysed) && workflowComparisonsDiffer(design, analysed)
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("The run's comparisons could not be read:", conditionMessage(e))))

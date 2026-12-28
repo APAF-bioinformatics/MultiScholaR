@@ -222,6 +222,7 @@ completeProtImportSuccessState <- function(
     , removeModal = shiny::removeModal
     , showNotification = shiny::showNotification
     , messageFn = message
+    , designSaved = FALSE
 ) {
   # KIT-102 W6: the import frame's completion helper makes today's single write (setup_import complete, design_matrix
   # pending). Its notification is not used: the modal closes and the success text shows below, after the log lines.
@@ -229,6 +230,7 @@ completeProtImportSuccessState <- function(
   waiting <- isTRUE(localData$waiting_for_organism_selection)
   workflowData$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
   if (waiting) {
+    localData$design_saved <- isTRUE(designSaved) # for the sentence said after the organism is confirmed
     updated_status <- workflowData$tab_status
     updated_status$setup_import <- "incomplete"
     workflowData$tab_status <- updated_status
@@ -249,7 +251,11 @@ completeProtImportSuccessState <- function(
 
   if (!waiting) {
     removeModal()
-    showNotification("Data import successful!", type = "message")
+    if (isTRUE(designSaved)) {
+      showNotification(paste("Data import successful!", OMIC_SAVED_DESIGN_KEPT_TEXT), type = "message", duration = 15)
+    } else {
+      showNotification("Data import successful!", type = "message")
+    }
   } else {
     messageFn("[mod_prot_import] Waiting for organism selection from user...")
   }

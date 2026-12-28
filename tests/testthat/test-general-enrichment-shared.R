@@ -633,7 +633,7 @@ test_that("processEnrichments supported-organism branch preserves contrast remap
           )
         )
       },
-      generate_enrichment_plots = function(enrichment_result, contrast, direction, pathway_dir) {
+      generate_enrichment_plots = function(enrichment_result, contrast, direction, pathway_dir, expression = NULL) {
         list(
           static = ggplot2::ggplot(
             data.frame(x = 1, y = seq_len(nrow(enrichment_result$result))),

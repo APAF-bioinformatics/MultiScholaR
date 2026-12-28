@@ -70,18 +70,19 @@ sessionProjectName <- function(source_dir) {
 #' What a saved session file records about where it came from: the project's name and when it was saved, each NULL when
 #' the file does not record it. A native archive is read for its manifest only (an older archive records no project; its
 #' manifest's file time is when it was written); the latest-export pointer is followed to its archive.
-#' @return `list(project, saved)`, or NULL when the file cannot be read (the loader then says why).
+#' @return `list(project, saved)`, or NULL when the file cannot be read.
 #' @noRd
 readSessionFileOrigin <- function(path) {
     tryCatch({
         if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
         if (grepl("[.]tar$", path)) {
-            directory <- tempfile("session-origin-")
-            on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE))
-            utils::untar(path, files = "manifest.json", exdir = directory)
-            manifest <- file.path(directory, "manifest.json")
-            origin <- jsonlite::read_json(manifest)$origin
-            list(project = origin$project, saved = origin$saved %||% format(file.mtime(manifest), "%Y-%m-%d %H:%M"))
+            # Read in R: Windows' tar.exe cannot open a path with letters outside its code page, and R's `untar` reads a
+            # large archive to its end.
+            manifest <- readDIANativeTarEntriesR(path, member = "manifest.json")
+            text <- rawToChar(manifest$bytes)
+            Encoding(text) <- "UTF-8"
+            origin <- jsonlite::fromJSON(text, simplifyVector = FALSE)$origin
+            list(project = origin$project, saved = origin$saved %||% format(manifest$mtime, "%Y-%m-%d %H:%M"))
         } else {
             session_data <- readRDS(path)
             list(project = session_data$experiment_label,
@@ -91,8 +92,8 @@ readSessionFileOrigin <- function(path) {
 }
 
 #' What to tell the user before loading a session file that another project may have written; NULL when the file records
-#' the open project, or records none and is in the open project's session folder. Every "Load Filtered Session" asks with
-#' this text (`daSessionReplaceModal`).
+#' the open project, or records none and is in the open project's session folder; a file that cannot be read for the check
+#' is asked about too. Every "Load Filtered Session" asks with this text (`daSessionReplaceModal`).
 #' @param path The session file about to be loaded.
 #' @param open_project The open project's name.
 #' @param source_dir The open project's session folder.
@@ -100,17 +101,20 @@ readSessionFileOrigin <- function(path) {
 sessionOriginQuestion <- function(path, open_project, source_dir) {
     if (is.null(path) || !length(source_dir) || !file.exists(path)) return(NULL)
     origin <- readSessionFileOrigin(path)
-    if (is.null(origin)) return(NULL)
     name <- function(value) if (length(value) == 1L && !is.na(value) && nzchar(value)) as.character(value)
-    origin$project <- name(origin$project)
     open_project <- name(open_project)
+    brings <- sprintf("Loading it brings its data into the open project%s.",
+        if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
+    if (is.null(origin)) return(paste("It could not be checked whether this saved data belongs to this project: its",
+        "project record could not be read.", brings))
+    origin$project <- name(origin$project)
     if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
     inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
     saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
     from <- if (!is.null(origin$project)) sprintf("This saved data records the project name '%s' (%s).", origin$project, saved) else
         if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
     if (is.null(from)) return(NULL)
-    sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
+    paste(from, brings)
 }
 
 #' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was
@@ -328,6 +332,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         }
         if (isTRUE(session_load$assay_check_first)) check_assays()
         owned <- isTRUE(session_data$owned_generation)
+        record_limits <- if (!owned) omicsDaRecordLimits(source_dir) # read before a file moves
         files <- character()
         staged <- character()
         comparisons <- omicsSessionComparisonsText(omicsProjectComparisons(source_dir),
@@ -408,7 +413,20 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             tab$current_state_name <- state_name
         }
         if (!owned) workflow_data$ruv_control_list <- NULL
+        # Settings of steps this analysis has not run are not the replaced one's.
+        if (!owned) for (field in c("da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+            workflow_data[[field]] <- session_data[[field]]
+        }
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The session is the whole analysis: what an `.rds` records is set, and what it does not record is not taken from
+        # the analysis that was open before.
+        if (!owned) {
+            if (!is.null(session_data$config_list)) workflow_data$config_list <- session_data$config_list
+            for (field in intersect(trxSessionBusFields(binding$omic_type), c("qc_params", "lipid_counts",
+                    "metabolite_counts", "organism_name", "taxon_id"))) {
+                workflow_data[[field]] <- session_data[[field]]
+            }
+        }
         # The design table too, so the page can say before Run how its number columns will be used.
         design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
             readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
@@ -433,6 +451,14 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             out$assay_choices <- c("Combined", assay_names)
             out$table_assay_choices <- c("All", assay_names)
         }
+        if (!owned) {
+            out$check_limits <- TRUE
+            out$limits <- omicsDaSessionLimits(session_data, if (isS4(object)) object@args else session_data$state_metadata$args)
+            out$record_limits <- record_limits
+            args <- if (isS4(object)) object@args else session_data$state_metadata$args
+            out$formula_unrecorded <- is.null(args$daAnalysisUI$formula_string %||% args$daAnalysisParameters$formula_string %||%
+                session_data$da_ui_params$formula_string)
+        }
         tryCatch({
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
             # file from an older build carries the object.
@@ -456,6 +482,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         workflow_data$session_norm_tab <- if (!owned) omicsRdsNormTab(session_data,
             if (isS4(object)) object@args else session_data$state_metadata$args)
         tickOmicsSessionSteps(workflow_data)
+        dropOmicsOtherFolderNotice()
         manager <- workflow_data$state_manager
         if (inherits(manager, "DIAStateAdapter")) manager$.context$trx_saved_generation <- manager$.context$head$entity_id
         out$message <- paste(c(omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp),
@@ -482,4 +509,137 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         out$unchanged <- identical(workflow_data$state_manager, replaced)
         out
     })
+}
+
+#' The limits a session file records for the differential analysis (FDR threshold, fold-change cutoff and, where it names
+#' one, the significance method): the run's own UI block, in the session or in its table. NULL when it records none.
+#' @noRd
+omicsDaSessionLimits <- function(session_data, args = NULL) {
+    for (record in list(session_data$da_ui_params, args$daAnalysisUI)) {
+        limits <- list(da_q_val_thresh = record$q_value_threshold, treat_lfc_cutoff = record$log_fold_change_cutoff)
+        if (all(lengths(limits) == 1L)) {
+            method <- record$significance_method %||% session_data$da_significance_method
+            if (length(method) == 1L) limits$da_significance_method <- method
+            return(limits)
+        }
+    }
+    NULL
+}
+
+#' The limits, and the model formula where it holds one, that the project's own analysis record names; NULL without the
+#' limits. They are named to the user, never set.
+#' @noRd
+omicsDaRecordLimits <- function(sourceDir) {
+    path <- if (length(sourceDir) == 1L) file.path(sourceDir, "analysis_record.json") else ""
+    if (!file.exists(path)) return(NULL)
+    tryCatch({
+        parameters <- jsonlite::read_json(path, simplifyVector = FALSE)$analyses$differential_abundance$parameters
+        value <- function(name) {
+            hit <- Filter(function(parameter) identical(parameter$name, name), parameters)
+            if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+        }
+        limits <- list(da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"))
+        method <- value("significance_method")
+        if (all(lengths(limits) == 1L)) c(limits, list(formula = value("formula"),
+            da_significance_method = if (length(method) == 1L) daSignificanceMethod(method)))
+    }, error = function(error) NULL)
+}
+
+#' Puts a loaded session's limits on the differential analysis page. Where the session records none, what an earlier load
+#' filled goes back to the page's default (a value changed by hand stays) and one line says so. The method a session does
+#' not record is the app's default, whatever the box held, and the line says so.
+#' @param method_box Whether the omic's tab offers a choice of how significance is decided.
+#' @param filled What the earlier load filled, by input id.
+#' @param limits `omicsDaSessionLimits`. @param recorded `omicsDaRecordLimits`.
+#' @param formula NULL where the session records the run's model formula (or the omic has no formula box), else
+#'   `list(shown)`: the formula in the box, NULL while the user has still to choose. The line then names the formula too.
+#' @return What this load filled.
+#' @noRd
+omicsDaApplyLoadedLimits <- function(input, session, filled, limits, recorded = NULL, lfcName = "fold-change cutoff",
+    defaults = list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), formula = NULL, method_box = TRUE) {
+    ids <- c("da_q_val_thresh", "treat_lfc_cutoff", "da_significance_method")
+    earlier <- filled[intersect(ids, names(filled))]
+    filled <- filled[setdiff(names(filled), ids)]
+    if (length(limits)) {
+        for (id in setdiff(names(limits), "da_significance_method")) shiny::updateNumericInput(session, id, value = limits[[id]])
+        if (method_box) {
+            method <- limits$da_significance_method
+            shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(method))
+            if (!length(method)) sayOmicsDaNotRecorded(omicsDaMethodNotRecordedText(recorded))
+        }
+        return(c(filled, limits))
+    }
+    shown <- lapply(stats::setNames(nm = names(defaults)), function(id) {
+        value <- shiny::isolate(input[[id]])
+        if (!length(value) || identical(as.character(value), as.character(earlier[[id]]))) defaults[[id]] else value
+    })
+    resetSessionFilledInputs(input, earlier)
+    if (method_box) shiny::updateSelectInput(session, "da_significance_method", selected = daSignificanceMethod(NULL))
+    sayOmicsDaNotRecorded(paste0(omicsDaLimitsNotRecordedText(shown, recorded, lfcName, formula), if (method_box) paste0(
+        " Nor does it record how significance is decided: the page shows ", daSignificanceLabel(NULL), ".",
+        if (length(recorded$da_significance_method)) sprintf(" The earlier analysis record names %s.",
+            daSignificanceLabel(recorded$da_significance_method)))))
+    filled
+}
+
+#' Says one line about what a session does not record.
+#' @noRd
+sayOmicsDaNotRecorded <- function(text) {
+    # without a window (a load called from a script) there is nobody to tell
+    tryCatch(shiny::showNotification(text, type = "warning", duration = NULL),
+        error = function(error) logger::log_info(logger::skip_formatter(text)))
+}
+
+#' The line for a session whose limits are recorded and whose significance method is not (draft wording).
+#' @noRd
+omicsDaMethodNotRecordedText <- function(recorded = NULL) {
+    paste0("This session does not record how significance is decided in a differential analysis. The page shows ",
+        daSignificanceLabel(NULL), "; check it before you press Run.",
+        if (length(recorded$da_significance_method)) sprintf(" This project's earlier analysis record names %s.",
+            daSignificanceLabel(recorded$da_significance_method)))
+}
+
+#' The line for a session that records no limits (draft wording).
+#' @noRd
+omicsDaLimitsNotRecordedText <- function(shown, recorded = NULL, lfcName = "fold-change cutoff", formula = NULL) {
+    box <- if (length(formula$shown) == 1L && nzchar(formula$shown)) sprintf("formula %s, ", formula$shown) else ""
+    named <- if (!is.null(formula) && length(recorded$formula) == 1L) sprintf("formula %s, ", recorded$formula) else ""
+    paste0(sprintf("This session does not record %sthe FDR threshold or the %s of a differential analysis.",
+        if (is.null(formula)) "" else "the model formula, ", lfcName),
+        sprintf(" The page shows %sFDR threshold %s and %s %s; check them before you press Run.", box,
+            format(shown$da_q_val_thresh), lfcName, format(shown$treat_lfc_cutoff)),
+        if (length(recorded)) sprintf(" This project's earlier analysis record names %sFDR threshold %s and %s %s.",
+            named, format(recorded$da_q_val_thresh), lfcName, format(recorded$treat_lfc_cutoff)))
+}
+
+#' What an archive's own steps record of the differential analysis and the enrichment, for a session file saved without
+#' the tabs' settings: study_parameters.txt then states the steps that were run, and nothing else.
+#' @noRd
+protSessionRecordedStepSettings <- function(manager) {
+    out <- list()
+    snapshot <- manager$.context$snapshot
+    tryCatch({
+        if (!is.null(snapshot$da_results)) {
+            parameters <- resolveDIAStateValue(manager$.context, snapshot$da_results)$parameters
+            out$da_ui_params <- Filter(length, list(q_value_threshold = parameters$qvalue,
+                log_fold_change_cutoff = parameters$lfc, formula_string = parameters$formula,
+                treat_enabled = if (length(parameters$lfc)) parameters$lfc > 0,
+                significance_method = parameters$significance_method))
+        }
+        steps <- Filter(function(step) identical(step$operation, "enrichment"), buildWorkflowAnalysisRecord(manager)$steps)
+        if (length(steps)) {
+            parameters <- steps[[length(steps)]]$parameters
+            value <- function(name) {
+                hit <- Filter(function(parameter) identical(parameter$name, name), parameters)
+                if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+            }
+            out$enrichment_ui_params <- Filter(length, list(up_log2fc_cutoff = value("up_cutoff"),
+                down_log2fc_cutoff = value("down_cutoff"), q_value_cutoff = value("q_cutoff"),
+                organism_selected = value("taxon_id")))
+            if (length(value("organism_filter_enabled"))) out$enrichment_organism_filter <-
+                Filter(length, list(enabled = value("organism_filter_enabled"), target_taxon_id = value("organism_filter_taxon")))
+        }
+    }, error = function(error) logger::log_warn(logger::skip_formatter(paste("The session's recorded step settings could not be read:",
+        conditionMessage(error)))))
+    out
 }

@@ -125,3 +125,22 @@ test_that("removing every comparison after a run is reported", {
         "Analysis Complete\n\nThe comparisons were removed after this run: these results are for the earlier list."))
     expect_false(workflowComparisonsDiffer(none, cbind(run, chosen_by = WORKFLOW_ALL_PAIRS_MARK)))
 })
+
+# The status of a finished run that could not be saved, after every comparison was removed: both are said.
+test_that("unsaved results and removed comparisons are both said", {
+    testthat::local_mocked_bindings(omicDaContrastsText = function(...) "", omicDaComparisonsChanged = function(...) TRUE,
+        omicDaStatusText = function(...) "[OK] Analysis Complete", omicDaHoldingStep = function(...) NULL,
+        omicsDaSampleRoleNote = function(text, ...) text, registerDaRunRefusalReset = function(...) NULL,
+        .package = "MultiScholaR")
+    server <- function(input, output, session) {
+        tab <- withDaRunState(shiny::reactiveValues(analysis_complete = TRUE, da_results_list = list(run = 1L)))
+        setDaRunState(tab, "unsaved", "These results were NOT saved.")
+        registerOmicDaTextOutputs(output, list(), tab, list(model = list(editable = TRUE), run_button = "Run DA Analysis"),
+            list(omic_type = "lipidomics"))
+    }
+    shiny::testServer(server, {
+        expect_match(output$da_status, "These results were NOT saved.", fixed = TRUE)
+        expect_match(output$da_status, "Results on this page only", fixed = TRUE)
+        expect_match(output$da_status, "The comparisons were removed after this run", fixed = TRUE)
+    })
+})

@@ -62,18 +62,22 @@ runDIANativeTarR <- function(arguments, log_path, output_path = NULL) {
 }
 
 #' KIT-044: the archive's entries read from its headers in R (ustar and the GNU long-name and pax extensions): names
-#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it.
-#' @return Named numeric sizes.
+#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it. The other members are
+#' skipped with `seek`, so one member is read from a large archive at once.
+#' @param member NULL, or the name of the one member to read.
+#' @return Named numeric sizes; with `member`, `list(bytes, mtime)` of it, or NULL when the archive does not hold it.
 #' @noRd
-readDIANativeTarEntriesR <- function(path) {
+readDIANativeTarEntriesR <- function(path, member = NULL) {
     con <- file(path, "rb")
     on.exit(close(con), add = TRUE)
     text <- function(bytes) rawToChar(bytes[bytes != as.raw(0)])
     octal <- function(bytes) {
         if (length(bytes) && bytes[[1L]] >= as.raw(0x80)) cli::cli_abort("unsupported native archive size encoding", class = "saved_entity_path")
-        value <- strtoi(trimws(text(bytes)), base = 8L)
-        if (is.na(value)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
-        value
+        # As a double: `strtoi` gives NA from 2 GiB, and a header holds up to 8 GiB.
+        digits <- trimws(text(bytes))
+        if (!grepl("^[0-7]+$", digits)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
+        value <- utf8ToInt(digits) - utf8ToInt("0")
+        sum(value * 8^(rev(seq_along(value)) - 1))
     }
     entries <- list(); long_name <- NULL; pax <- list()
     repeat {
@@ -98,9 +102,12 @@ readDIANativeTarEntriesR <- function(path) {
         if (!is.null(pax$size)) { size <- as.numeric(pax$size); blocks <- ceiling(size / 512) }
         pax <- list()
         if (!identical(type, "0")) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
+        if (identical(name, member)) return(list(bytes = readBin(con, "raw", size),
+            mtime = .POSIXct(octal(header[137:148]))))
         entries[[length(entries) + 1L]] <- list(name = name, size = size)
         if (blocks > 0) seek(con, blocks * 512L, origin = "current")
     }
+    if (!is.null(member)) return(NULL)
     if (!length(entries)) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
     stats::setNames(vapply(entries, `[[`, numeric(1), "size"), vapply(entries, `[[`, character(1), "name"))
 }
@@ -1461,9 +1468,12 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     for (field in c("data_tbl", "data_cln")) workflow_data[[field]] <- imported$extra_references[[field]]
     # KIT-312 (section C): the design tab's supplied RUV control list is saved with the session
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list",
-        "design_renames")) {
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
+    # A session file saved without the tabs' settings: what its own steps record.
+    recorded <- protSessionRecordedStepSettings(manager)
+    for (field in names(recorded)) if (is.null(imported$metadata[[field]])) workflow_data[[field]] <- recorded[[field]]
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
     # assigned also when the session file has none, so the previous analysis's counts do not stay
     workflow_data$protein_counts <- imported$metadata$protein_counts
@@ -1479,15 +1489,16 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
 }
 
 #' VAL-1203 (OS-10): the organism the saved head records goes back to the bus on reopen, so that the design window offers
-#' the project's organism and not Homo sapiens. Nothing changes for a session that recorded none.
+#' the project's organism and not Homo sapiens. A session that recorded none leaves the bus without one, never with the
+#' organism of the analysis that was open before.
 #' @param workflow_data Workflow bus.
 #' @param manager The adopted owner.
 #' @noRd
 restoreDIANativeOrganism <- function(workflow_data, manager) {
     organism <- manager$.context$snapshot$organism
     taxon <- suppressWarnings(as.numeric(organism$taxon_id))
-    if (length(taxon) == 1L && is.finite(taxon)) workflow_data$taxon_id <- taxon
-    if (length(organism$organism_name) == 1L && nzchar(organism$organism_name)) workflow_data$organism_name <- organism$organism_name
+    workflow_data$taxon_id <- if (length(taxon) == 1L && is.finite(taxon)) taxon
+    workflow_data$organism_name <- if (length(organism$organism_name) == 1L && nzchar(organism$organism_name)) organism$organism_name
     invisible(NULL)
 }
 
@@ -2044,7 +2055,10 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) 
     metadata$normalization_method <- resolveDIANormalisationMethod(manager, run, metadata$normalization_method)
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
-    metadata$da_ui_params <- workflow$da_ui_params
+    metadata$correlation_skipped <- if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) TRUE
+    for (field in c("da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+        metadata[field] <- list(workflow[[field]])
+    }
     # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
     metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
         shiny::isolate(workflow$config_list)$deAnalysisParameters$formula_string)
@@ -2476,7 +2490,15 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list",
-        "design_renames")) metadata[field] <- list(workflow_data[[field]])
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter"))
+        metadata[field] <- list(workflow_data[[field]])
+    # `da_ui_params` also marks a file as written after its run (`reopenedProtDaFormula`): not recorded where the run's
+    # formula is no longer the one in the configuration. A load then takes the settings from the archive's own results.
+    squeeze <- function(x) gsub("\\s", "", x)
+    ran <- metadata$da_ui_params$formula_string
+    held <- config$deAnalysisParameters$formula_string
+    if (length(ran) && length(held) && !identical(squeeze(ran), squeeze(held))) metadata["da_ui_params"] <- list(NULL)
+    if (workflowCorrelationWasSkipped(manager, "correlation_filtered")) metadata$correlation_skipped <- TRUE
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
@@ -2828,7 +2850,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         "contrasts_tbl", "qc_params", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
         "data_type", "column_mapping", "fasta_metadata", "accession_cleanup_results",
         "native_session_restored", "state_update_trigger",
-        "design_renames")
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")
     previous_values <- stats::setNames(lapply(fields, function(field) workflow_data[[field]]), fields)
     previous_session_owner <- session$userData$dia_capacity_manager
     restored_files <- character()
@@ -2854,7 +2876,8 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     # The design and annotation payloads are owned by the bus only (KIT-013 item 1).
     for (field in c("config_list", "design_matrix", "contrasts_tbl", "qc_params",
         "aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping",
-        "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
+        "fasta_metadata", "accession_cleanup_results", "design_renames", "da_ui_params", "enrichment_ui_params",
+        "enrichment_organism_filter")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
     recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
@@ -2863,6 +2886,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     workflow_data$state_update_trigger <- Sys.time()
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     adopted <- TRUE
+    dropOmicsOtherFolderNotice()
     if (!is.null(aside)) shiny::showNotification(protSessionAsideText(aside), type = "message", duration = NULL)
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory) else NULL
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
