@@ -54,7 +54,7 @@ designScreensJourney <- function(omic, lane_id, short) {
         e2e_wait_for_idle(driver, timeout = 120000L)
     }
     state <- function(name) designScreensState(driver, builder("save_results"), paste0(short, "-", name))
-    note <- function(label, js = "(function(){var p=document.querySelector('.omic-design-page');var g=function(q){var e=p.querySelector(q);return e?e.innerText.replace(/\\s+/g,' '):'-'};return 'NEXT '+(document.querySelector('.omic-next')||{innerText:'?'}).innerText+' | BAR '+g('.omic-status')+' | CARD '+g('.omic-card')+' | STEPS '+[].map.call(p.querySelectorAll('.omic-design-steps, .omic-design-steps + p'),function(e){return e.innerText.replace(/\\s+/g,' ')}).join(' / ')+' | NOTE '+g('.alert-info')+' | TOAST '+[].map.call(document.querySelectorAll('.shiny-notification'),function(e){return e.innerText}).join(' / ')})()") {
+    note <- function(label, js = "(function(){var p=document.querySelector('.omic-design-page');var g=function(q){var e=p.querySelector(q);return e?e.innerText.replace(/\\s+/g,' '):'-'};return 'NEXT '+[].filter.call(document.querySelectorAll('.omic-next'),function(e){return e.offsetParent}).map(function(e){return e.innerText.trim()}).join(' // ')+' | BAR '+g('.omic-status')+' | CARD '+g('.omic-card')+' | STEPS '+[].map.call(p.querySelectorAll('.omic-design-steps, .omic-design-steps + p'),function(e){return e.innerText.replace(/\\s+/g,' ')}).join(' / ')+' | NOTE '+g('.alert-info')+' | TOAST '+[].map.call(document.querySelectorAll('.shiny-notification'),function(e){return e.innerText}).join(' / ')})()") {
         line <- paste0("AUDIT ", label, ": ", driver$get_js(js))
         message(line); cat(line, "\n", sep = "", file = file.path(designScreensDir(), "audit.txt"), append = TRUE)
     }
@@ -104,12 +104,15 @@ designScreensJourney <- function(omic, lane_id, short) {
         state("5-saved")
         note("after plain save")
         for (size in list(c(1024L, 768L), c(1440L, 900L))) {
-            driver$set_window_size(size[[1L]], size[[2L]])
+            driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
+            Sys.sleep(5)
+            busy <- vapply(1:20, function(i) { Sys.sleep(0.5); isTRUE(driver$get_js("document.documentElement.classList.contains('shiny-busy')")) }, logical(1))
+            note(paste("busy of 20 looks at", size[[1L]], "=", sum(busy)))
             tag <- paste0("w", size[[1L]])
             state(paste0("size-", tag))
             note(paste("layout", tag), "(function(){var r=[];r.push('page '+document.documentElement.scrollWidth+'/'+window.innerWidth);document.querySelectorAll('.omic-design-page *').forEach(function(e){if(e.offsetParent&&e.getBoundingClientRect().right>window.innerWidth+1&&!e.closest('.dataTables_scroll'))r.push(e.tagName+'#'+e.id)});var u=[];document.querySelectorAll('.omic-design-page input,.omic-design-page select,.omic-design-page textarea').forEach(function(e){if(!(e.labels&&e.labels.length)&&!e.getAttribute('aria-label')&&!e.getAttribute('aria-labelledby'))u.push(e.id||e.name||e.type+'.'+e.className)});return r.slice(0,15).join(' ; ')+' || no label: '+u.join(' ; ')})()")
         }
-        driver$set_window_size(1366L, 768L)
+        driver$set_window_size(1366L, 768L, wait = FALSE); Sys.sleep(5)
         control <- e2e_input_id(omic, "design", "ruv_control_list")
         e2e_set_input_and_idle(driver, control, "Lipid_1", timeout = 60000L)
         Sys.sleep(2)
@@ -156,7 +159,7 @@ test_that("audit: the design window over existing files: keep them, then save ag
     for (g in c("WT", "KO")) {
         e2e_set_selectize_values(driver, id("selected_runs"), runs[startsWith(toupper(runs), g)], timeout = 60000L)
         e2e_set_selectize_values(driver, id("factor1_select"), g, timeout = 60000L, multiple = FALSE)
-        driver$click(id("assign_metadata")); driver$wait_for_idle(); Sys.sleep(1)
+        Sys.sleep(3); driver$click(id("assign_metadata")); Sys.sleep(3)
     }
     say("before save")
     driver$click(id("save_results")); Sys.sleep(5); say("first save")
