@@ -1,0 +1,33 @@
+{
+ "requested_by": "UX later-da lane: latda-r6-6ce86397",
+ "label": "latda-r6-6ce86397",
+ "package_commit": "6ce86397926787d632f00b4688280af4f327c0b7",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-kit340-metab-ux.R",
+  "test-trx-da-without-ruv.R",
+  "test-ux-fix2-da-wide-figures.R",
+  "test-omics-da-core.R",
+  "test-omic-da-module.R",
+  "test-omic-summary-module.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
