@@ -1172,11 +1172,14 @@ e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
   want <- stats::setNames(rep(names(assigned), lengths(assigned)), unlist(assigned, use.names = FALSE))
   # the table shows ten rows a page: all of them for the check, then as before
   rows <- function(n) e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
-    "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
-    "if(t){$(t).DataTable().page.len(%d).draw();} return true;})()"), jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE), n))
+    "(function(){var t=document.getElementById(%2$s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(t&&$(t).DataTable().page.len()!==%1$d){$(t).DataTable().page.len(%1$d).draw();} return true;})()"), n, jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE)))
   shows <- function(table) identical(as.character(table$group[match(names(want), table$Run)]), unname(want))
-  rows(1000L)
-  table <- e2e_read_until(function() e2e_design_table(driver, builder("data_table")), shows, timeout)
+  # a table drawn again meanwhile is back at ten rows
+  table <- e2e_read_until(function() {
+    rows(1000L)
+    e2e_design_table(driver, builder("data_table"))
+  }, shows, timeout)
   if (!shows(table)) stop("The design table does not show every assignment. Expected: ", paste(names(want), want, sep = "=",
     collapse = ", "), ". Shown: ", paste(table$Run, table$group, sep = "=", collapse = ", "), call. = FALSE)
   rows(10L)
