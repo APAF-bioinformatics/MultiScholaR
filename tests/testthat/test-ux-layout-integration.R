@@ -67,7 +67,9 @@ test_that("each page and state: the step list and the next line name the same st
         label <- button[[key]]
         # Not ready: the page says what is missing and leads to the step the list marks.
         if (at > 1L) {
-            frame <- intLayoutFrame(intLayoutKeys[seq_len(at - 2L)], key, list(state = "not_ready", button = label))
+            # the step before is missing; before Record it is Results, as Enrichment between them is optional
+            before_missing <- intLayoutKeys[seq_len(at - if (key == "integration_record") 3L else 2L)]
+            frame <- intLayoutFrame(before_missing, key, list(state = "not_ready", button = label))
             work <- intLayoutWork(frame)
             expect_identical(frame$states$state[[at]], if (key == "integration_enrichment") "optional" else "wait",
                 info = paste(key, "not ready"))
