@@ -2482,9 +2482,11 @@ reportGprofilerListsText <- function(numbers) {
             "the service recognised none of the gene names."))
     }
     shown <- function(value) gsub("([^;]+): (up|down)(?=;|$)", "\\1 (\\2-regulated)", value, perl = TRUE)
-    paste(c("g:Profiler answered every list sent to it; a run in which a list gets no answer stops and saves nothing.",
+    answered <- if (identical(without, "no list sent")) "No list was sent to g:Profiler." else c(
+        "g:Profiler answered every list sent to it; a run in which a list gets no answer stops and saves nothing.",
         if (identical(without, "none")) "Every list it answered has at least one significant term." else
-            paste0("Answered with no significant term (or with none of its gene names recognised): ", shown(without), "."),
+            paste0("Answered with no significant term (or with none of its gene names recognised): ", shown(without), "."))
+    paste(c(answered,
         if (!identical(empty, "none")) paste0("Not run, because no protein passed the cut-offs: ", shown(empty), ".")),
         collapse = " ")
 }

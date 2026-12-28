@@ -174,6 +174,18 @@ test_that("the g:Profiler lists without terms and without proteins are recorded 
         fixed = TRUE)
     expect_match(text, "Not run, because no protein passed the cut-offs: C_vs_A (down-regulated).", fixed = TRUE)
     expect_match(reportGprofilerListsText(list()), "cannot be told apart", fixed = TRUE)
+    # no list sent: nothing is said to have been answered
+    none <- workflowEnrichmentListOutcomes(methods::new("EnrichmentResults", contrasts = tibble::tibble(),
+        enrichment_data = list("groupB-groupA" = list(up = NULL, down = NULL))), contrasts[1L, ],
+        no_list = data.frame(comparison = "B_vs_A", direction = c("up", "down")))
+    expect_identical(none$enrichment_lists_without_terms, "no list sent")
+    expect_identical(reportGprofilerListsText(none), paste("No list was sent to g:Profiler. Not run, because no protein",
+        "passed the cut-offs: B_vs_A (up-regulated); B_vs_A (down-regulated)."))
+    expect_identical(workflowSummaryMissingText("Study Parameters"), paste("Nothing was copied, because the saved",
+        "settings (study_parameters.txt) are missing. To copy, press 'Save Workflow Arguments', then press",
+        "'Copy to Publication Directory' again."))
+    expect_match(workflowSummaryMissingText("Contrasts Table"), "the comparisons are missing", fixed = TRUE)
+    expect_match(workflowSummaryMissingText("Design Matrix"), "the design matrix is missing", fixed = TRUE)
 })
 
 # Audit of e95b2e2c and cd663d15, on results made by the analysis itself: a run's own comparisons are no change, in the

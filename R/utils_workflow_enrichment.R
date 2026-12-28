@@ -1382,7 +1382,10 @@ workflowEnrichmentListOutcomes <- function(results, contrasts_tbl, not_tested = 
     empty <- named(no_list$comparison, no_list$direction)
     without <- setdiff(every[!found], c(empty, named(not_tested$comparison, not_tested$direction)))
     said <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
-    list(enrichment_lists_without_terms = said(without), enrichment_lists_no_proteins = said(empty))
+    # with every list without proteins or not tested, the service was asked nothing: the report must not say it answered
+    sent <- setdiff(every, c(empty, named(not_tested$comparison, not_tested$direction)))
+    list(enrichment_lists_without_terms = if (length(sent)) said(without) else "no list sent",
+        enrichment_lists_no_proteins = said(empty))
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,

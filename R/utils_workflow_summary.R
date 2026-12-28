@@ -1001,7 +1001,7 @@ workflowSummaryMissingText <- function(lacking) {
     step <- c(if (any(c("Contrasts Table", "Design Matrix") %in% lacking)) "save the design on the Design page",
         if ("Study Parameters" %in% lacking) "press 'Save Workflow Arguments'")
     sprintf("Nothing was copied, because %s %s missing. To copy, %s, then press 'Copy to Publication Directory' again.",
-        unname(named), if (length(lacking) > 1L) "are" else "is", paste(step, collapse = ", "))
+        unname(named), if (identical(as.character(lacking), "Design Matrix")) "is" else "are", paste(step, collapse = ", "))
 }
 
 #' The files the analysis never asked for: the transcriptomics RUVIII before-and-after figure is made by the RUVIII
