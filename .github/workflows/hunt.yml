@@ -3,6 +3,8 @@ on:
   push:
     branches: [crash-hunt-1228]
     paths: [hunt/plan.json]
+env:
+  PYTHONUTF8: "1"
 permissions:
   contents: read
 jobs:
@@ -37,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           'void boom(void) { *(volatile int *)16 = 1; }' | Set-Content boom.c
-          R CMD SHLIB boom.c
+          R.exe CMD SHLIB boom.c
           "dyn.load('boom.dll'); .C('boom')" | Set-Content boom.R
           $before = @(Get-ChildItem $env:RUNNER_TEMP\dumps -Filter *.dmp -ErrorAction SilentlyContinue).Count
           python -c "import ctypes,subprocess; ctypes.windll.kernel32.SetErrorMode(0); print('SELFTEST exit', subprocess.call(['Rscript','--vanilla','boom.R']))"

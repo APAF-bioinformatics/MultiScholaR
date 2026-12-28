@@ -1,2 +1,2 @@
-[{"name":"after-kill","dump":"on","args":"load.R 45 1 400 3 HUNT_PRE=kill,HUNT_WAIT=12"},
- {"name":"after-kill-short","dump":"on","args":"load.R 45 1 400 3 HUNT_PRE=kill,HUNT_WAIT=1 HUNT_PRE=none,HUNT_WAIT=1"}]
+[{"name":"after-kill","dump":"on","args":"load.R 46 1 400 3 HUNT_PRE=kill,HUNT_WAIT=12"},
+ {"name":"after-kill-short","dump":"on","args":"load.R 46 1 400 3 HUNT_PRE=kill,HUNT_WAIT=1 HUNT_PRE=none,HUNT_WAIT=1"}]
