@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2: when the browser test waits return after Run in the lipidomics RUV tab; synthetic data",
+  "label": "ux2flow-merge",
+  "package_commit": "51af272f11d260ab7ed946ed65ffc759e251c428",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-flowprobe-01.R",
+    "test-e2e-flowprobe-02.R",
+    "test-e2e-flowprobe-03.R",
+    "test-e2e-flowprobe-04.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
