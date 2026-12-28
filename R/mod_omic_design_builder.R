@@ -1298,9 +1298,10 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
     output$residual_df_line <- shiny::renderUI({
         omic <- state$omic_type %||% ""
-        shiny::req(!identical(omic, "transcriptomics"))
         design <- state$design_matrix()
-        shiny::req(is.data.frame(design), nzchar(input$formula_string %||% ""))
+        # a value from the start: an output that never had one keeps Shiny's busy circle
+        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% ""))
+            return(NULL)
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
             lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })

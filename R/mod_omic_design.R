@@ -579,6 +579,7 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     })
     output[[id("design_steps")]] <- shiny::renderUI({
         value <- page()
+        if (identical(value$state, "not_ready")) return(NULL)
         omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
             omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file))
     })

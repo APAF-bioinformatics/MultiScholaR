@@ -1678,7 +1678,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
         assign(omicsDesignResaveKey(session), function() unchanged(), envir = session$userData)
         showModal(shiny::modalDialog(title = "Save the changed settings?",
             shiny::p(omicsDesignLimitedText(limited)),
-            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
+            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel", class = "msr-cancel"),
                 shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
             easyClose = FALSE))
         return(invisible("limited"))
@@ -1692,7 +1692,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
     assign(omicsDesignResaveKey(session), function() commit(cut = TRUE), envir = session$userData)
     showModal(shiny::modalDialog(title = "Save the changed design?",
         shiny::p(omicsDesignResaveConfirmText()),
-        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel", class = "msr-cancel"),
             shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
         easyClose = FALSE))
     invisible(verdict)

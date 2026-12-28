@@ -202,7 +202,7 @@ omicsRememberImported <- function(state, design) {
 registerOmicsSampleRoleObservers <- function(input, output, session, state) {
     output$sample_role_heading <- shiny::renderText({
         design <- state$design_matrix()
-        shiny::req(design)
+        if (is.null(design)) return("")
         omicsSampleRoleHeading(design, state$removed_samples())
     })
     output$sample_role_summary <- shiny::renderUI({

@@ -146,3 +146,42 @@ test_that("the window asks before replacing any of the files it writes, and its 
     expect_match(html, folder, fixed = TRUE)
     expect_match(as.character(designAppletClosingModal("Closed without saving")), "No file was written.", fixed = TRUE)
 })
+
+test_that("Escape means Cancel in both save-again questions: each Cancel button carries the class it looks for", {
+    asked <- new.env(parent = emptyenv())
+    for (verdict in c("changed", "unchanged")) {
+        session <- shiny::MockShinySession$new()
+        shiny::withReactiveDomain(session, runOmicsDesignResaveGate(session, verdict, later = TRUE,
+            commit = function(cut) NULL, unchanged = function() NULL,
+            limited = if (verdict == "unchanged") list(formula = c(from = "~ 0 + group", to = "~ group")) else
+                character(),
+            showModal = function(ui) asked$html <- as.character(ui)))
+        expect_match(asked$html, "id=\"[^\"]*cancel_design_resave\"[^>]*msr-cancel|msr-cancel[^>]*cancel_design_resave")
+    }
+})
+
+test_that("Escape in a browser presses Cancel in the save-again question, and nothing else is pressed", {
+    skip_if_not_installed("shinytest2")
+    skip_if_not_installed("chromote")
+    skip_if(!nzchar(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL")), "browser runs only")
+    head <- appAccessibilityHead()
+    app <- shiny::shinyApp(
+        ui = shiny::fluidPage(head, shiny::textInput("entry", "Entry", "kept")),
+        server = function(input, output, session) {
+            shiny::showModal(shiny::modalDialog(title = "Save the changed design?",
+                footer = shiny::tagList(shiny::actionButton("cancel_design_resave", "Cancel", class = "msr-cancel"),
+                    shiny::actionButton("confirm_design_resave", "Save")), easyClose = FALSE))
+            shiny::observeEvent(input$cancel_design_resave, shiny::removeModal())
+            shiny::exportTestValues(cancelled = input$cancel_design_resave %||% 0L,
+                confirmed = input$confirm_design_resave %||% 0L)
+        }, options = list(test.mode = TRUE))
+    driver <- shinytest2::AppDriver$new(app)
+    on.exit(driver$stop(), add = TRUE)
+    driver$wait_for_js("document.querySelector('#shiny-modal .msr-cancel') !== null")
+    driver$run_js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+    driver$wait_for_idle()
+    values <- driver$get_values(export = TRUE)$export
+    expect_identical(as.integer(values$cancelled), 1L)
+    expect_identical(as.integer(values$confirmed), 0L)
+    expect_identical(driver$get_value(input = "entry"), "kept")
+})

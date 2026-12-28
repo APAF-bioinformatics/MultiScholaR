@@ -292,7 +292,7 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
 designAppletUi <- function() {
   builder_ns <- shiny::NS("designBuilder")
   shiny::fluidPage(class = "omic-design-page", title = "Design", lang = "en",
-    shiny::tags$head(shiny::tags$style(shiny::HTML(appAccessibilityCss()))),
+    appAccessibilityHead(),
     omicsDesignPageStyle(),
     shiny::tags$script(shiny::HTML(designAppletLeaveScript())),
     shiny::h2("Design"),
