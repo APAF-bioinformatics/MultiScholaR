@@ -436,8 +436,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           # Results that belong to the loaded table (the checks above) are the finished step: Summary and report opens,
           # and no new run is asked for.
-          if (isTRUE(shiny::isolate(da_data$analysis_complete)) && !protNormRuvFailed(workflow_data) &&
-              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))) {
+          # One condition for the step and for the load message.
+          ruv_failed <- shiny::isolate(protNormRuvFailed(workflow_data))
+          step_done <- isTRUE(shiny::isolate(da_data$analysis_complete)) && !ruv_failed &&
+              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))
+          if (step_done) {
             done_status <- shiny::isolate(workflow_data$tab_status)
             done_status$differential_expression <- done_status$differential_abundance <- "complete"
             if (identical(done_status$enrichment_analysis %||% "disabled", "disabled")) {
@@ -461,9 +464,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
-        next_press <- if (isTRUE(shiny::isolate(da_data$analysis_complete))) {
-          "Its differential abundance results are shown. Next: open 'Summary and report'."
-        } else "Next: press 'Run differential abundance'."
+        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed)
         summary_msg <- sprintf(
           "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
@@ -559,4 +560,15 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
     normalizePath(file, mustWork = FALSE) %in%
       normalizePath(as.character(c(owned$archive_path, owned$path)), mustWork = FALSE)
   }, error = function(e) FALSE)
+}
+
+#' What the load message says last: the next step, on the same condition that marks the differential step done.
+#' @param shown The session's differential results are on the page.
+#' @param done The differential step is marked done.
+#' @param ruvFailed A RUV-III request of this window failed and stands.
+#' @noRd
+protDaLoadedNextText <- function(shown, done, ruvFailed) {
+  if (done) return("Its differential abundance results are shown. Next: open 'Summary and report'.")
+  paste(c(if (shown) "Its differential abundance results are shown.",
+    if (ruvFailed) protNormRuvFailedTexts()$da else "Next: press 'Run differential abundance'."), collapse = " ")
 }
