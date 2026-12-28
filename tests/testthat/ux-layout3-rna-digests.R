@@ -14,7 +14,10 @@ stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-docs"
 digests <- function(head_dir) {
     library(MultiScholaR)
     helpers <- new.env(parent = asNamespace("MultiScholaR"))
-    testthat::source_test_helpers(file.path(head_dir, "tests", "testthat"), env = helpers)
+    # The workflow helpers only: other helpers define classes, which a script cannot do under the namespace.
+    for (file in list.files(file.path(head_dir, "tests", "testthat"), pattern = "^helper-workflow-.*[.]R$", full.names = TRUE)) {
+        sys.source(file, envir = helpers)
+    }
     for (e in parse(file.path(head_dir, "tests", "testthat", "test-ux-fix-trx-session.R"))) {
         if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
     }
