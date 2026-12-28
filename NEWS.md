@@ -6,6 +6,18 @@
 * DRAFT WORDING FOR THE OWNER. Proteomics: the message after Load Filtered Session names the same next step as the step list, also when a RUV-III computation had failed.
 * In a narrow window, a warning about an unwanted factor beside the Run button no longer covers the settings: the button bar scrolls away with the page.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the warning that an estimated unwanted factor is associated with your groups is now beside the Run button, so it is seen before the run is started. Its wording and when it appears are unchanged.
+* DRAFT WORDING FOR THE OWNER. Integration: the pages have the new layout (the next step at the top, one bar of buttons, the result in a card, each setting of the results beside the figure it changes); after a new sample table or model the later pages read "Out of date". No calculation changed.
+* DRAFT WORDING FOR THE OWNER. Integration, Results: a number box holding a value that cannot be used (0, -1, empty) now says so at the box and the last results stay; before, all the results were replaced by a refusal.
+* DRAFT WORDING FOR THE OWNER. Integration: Import shows progress while it runs; Record shows a methods text of about 150 to 250 words with the full text under "Full technical details" (the saved files are as before); Model says what a training run does; settings have a line of help.
+* DRAFT WORDING FOR THE OWNER. Integration, after checking the new pages: an omic saved again after the import can be imported again (the Import button no longer stays off); the methods text no longer says that factors were tested against the groups when none was; while a model trains the page says so; after a change of the training settings or a failed training the step list and the next line say what is left to do.
+* DRAFT WORDING FOR THE OWNER. The circles above the pages are gone: each tab now carries its step number and a word ("Done", "Do this now", "Not ready yet", "Optional", "Out of date"), and a line above says what to do next. On Differential abundance / expression the buttons sit in a bar that stays in view, a button that cannot be used says why, and the result is summarised in a card with the status text under "Details".
+* DRAFT WORDING FOR THE OWNER. One name for the testing step everywhere you read it: "Differential abundance" for proteins, lipids and metabolites, "Differential expression" for RNA (tabs, buttons, messages, figure titles, reports). Spelling is British ("Normalisation", "Finalise QC", "Colour"). Headings the application reads back from study_parameters.txt are unchanged.
+* Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
+* Integration, Record: new buttons "Download the report" and "Copy the methods text".
+* Integration, Model: while a model trains on the worker, Train is off and there is a button "Cancel training".
+* Integration: the Save buttons on Results and Record are off until the save has finished.
+* Proteomics: after a new differential analysis, study_parameters.txt no longer lists the enrichment settings of the run made on the earlier analysis.
+* Proteomics: enrichment now runs for a design saved without comparisons, on the comparisons the differential analysis tested; before, it stopped with an internal message naming missing tables.
 * DRAFT WORDING FOR THE OWNER. Proteomics: differential abundance results brought back by Load Filtered Session count as done: Summary and report opens and no new run is asked for. Results that do not belong to the loaded table are not shown, as before.
 * DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running", and a screen reader is told once. After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
 * DRAFT WORDING FOR THE OWNER. Changing only the comparisons on Design no longer sends the step list back to the differential analysis: the step stays "Done". The Design page says the comparisons have changed, and the result card says the results are of the comparisons tested then; running again uses the new ones.
@@ -17,8 +29,6 @@
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: each number box (FDR threshold, fold change, Top N, Max Rows) says its usual range underneath. A value the analysis or its table cannot use (for example an empty fold-change box) is named there, and the run button is off with the same sentence, instead of an error after the press.
 * DRAFT WORDING FOR THE OWNER. The report, the copy and the Summary step now read "Out of date" when what they were made from is no longer the present result (a new differential run, normalisation, filter, Undo, Reset, design change or loaded session, or a new enrichment run). An enrichment result that is out of date no longer holds back the Summary page.
 * DRAFT WORDING FOR THE OWNER. Messages now name the tabs as they are called (Import, Design, Quality control, Normalisation), also in the desktop application's "stopped" boxes.
-* DRAFT WORDING FOR THE OWNER. The circles above the pages are gone: each tab now carries its step number and a word ("Done", "Do this now", "Not ready yet", "Optional", "Out of date"), and a line above says what to do next. On Differential abundance / expression the buttons sit in a bar that stays in view, a button that cannot be used says why, and the result is summarised in a card with the status text under "Details".
-* DRAFT WORDING FOR THE OWNER. One name for the testing step everywhere you read it: "Differential abundance" for proteins, lipids and metabolites, "Differential expression" for RNA (tabs, buttons, messages, figure titles, reports). Spelling is British ("Normalisation", "Finalise QC", "Colour"). Headings the application reads back from study_parameters.txt are unchanged.
 * Proteomics: the number of proteins for differential analysis in study_parameters.txt is now the number tested, or to be tested. With RUV factors in the model this can be more than the number left in the RUV-corrected table, and the sentence on RUV in the DIA, LFQ and TMT reports now gives the number tested. Before, both numbers in study_parameters.txt could also be left over from before a Reset or an Undo, or state a RUV correction that the last run skipped. The number of the organism filter is listed only for the enrichment of the current data. After a skipped correlation filter the export summaries (proteomics, lipidomics, metabolomics) say the filter was skipped instead of giving a threshold.
 * Import into a project with a saved design: the message says that the saved project keeps the earlier design and tables until the design is saved, and the saved project's copy of the imported file and its import summary are replaced only then.
 * Design-folder import: when config.ini or the earlier comparisons file of the project cannot be written or removed, this is said instead of success.
@@ -105,12 +115,6 @@
 * Proteomics enrichment: it runs on the comparisons the differential analysis tested, and names each comparison saved on Design that it leaves out, with the reason. Comparisons the model cannot test are left out and named; a comparison saved after the analysis no longer stops the run.
 * Enrichment and co-regulation: the interactive figures have a name for screen readers, which says that the values are in the table below.
 * Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
-* Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
-* Integration, Record: new buttons "Download the report" and "Copy the methods text".
-* Integration, Model: while a model trains on the worker, Train is off and there is a button "Cancel training".
-* Integration: the Save buttons on Results and Record are off until the save has finished.
-* Proteomics: after a new differential analysis, study_parameters.txt no longer lists the enrichment settings of the run made on the earlier analysis.
-* Proteomics: enrichment now runs for a design saved without comparisons, on the comparisons the differential analysis tested; before, it stopped with an internal message naming missing tables.
 * DRAFT WORDING FOR THE OWNER. Screen readers: the RUV and normalisation figures now say what is drawn, with numbers from the figure itself where it holds them (before, "Plot object" or "pca - proteins").
 * DRAFT WORDING FOR THE OWNER. Heat map, enrichment and p-value histogram titles and the axes and panels of the "number significant" charts name comparisons the same way ("A compared with B"). Plotted values are unchanged.
 * DRAFT WORDING FOR THE OWNER. Volcano plot titles, on the page, in saved files and so in the report, read "Volcano Plot: A compared with B" instead of "A_vs_B" or "groupA-groupB". Comparison keys, file names and plotted values are unchanged.
@@ -1133,8 +1137,6 @@
    the long RUV diagnostics scroll inside a box and the guide to reading the figures is a disclosure; the RUV QC tab shows one
    sentence, not empty panels, when no control-gene search was run; after Resolve the duplicate summary says what was resolved;
    long status lines wrap; the RUV "effect on comparisons" plot no longer cuts off a single mark.
-* An import button stays off after a file failed to arrive, and says to choose it again; before, a press could import the file chosen earlier.
-* An import button is off while a chosen file is still uploading, with the reason under it, and comes on by itself when the file has arrived; before, a press at that moment was read before the file was there.
 
 ## MultiScholaR 0.9.2 (2026-12-08)
 

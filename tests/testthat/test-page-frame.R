@@ -280,7 +280,7 @@ test_that("differential analysis, enrichment and summary say the design table's 
     expect_identical(line("done", variant = "nothing_tested"),
         "Next: lower the fold change cutoffs and press Run enrichment, or open Summary and report.")
     expect_identical(pfNext("transcriptomics", NULL, "session_summary", "ready", ruviii_needed = TRUE),
-        paste("Next: press Run RUVIII Export. The integration file needs it before you save the analysis settings."))
+        paste("Next: press Run RUVIII Export. The integration file needs it before you press Save Workflow Arguments."))
 })
 
 test_that("integration says the design table's sentences", {
@@ -307,7 +307,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("results", "done"), "Next: open Record. Enrichment is optional.")
     expect_identical(line("results", "refused", file = "results.xlsx"), "Next: free results.xlsx, then save again.")
     expect_identical(line("enrichment", "not_ready"), "Next: go to Model.")
-    expect_identical(line("enrichment", "not_ready", variant = "pathways"), "Next: download the pathway tables.")
+    expect_identical(line("enrichment", "not_ready", variant = "pathways"), "Next: press Download the pathway tables. This step is optional.")
     expect_identical(line("enrichment", "ready"), "Next: press Run the enrichment.")
     expect_identical(line("enrichment", "done"), "Next: open Record.")
     expect_identical(line("enrichment", "refused", remedy = "download them again"), "Next: download them again.")

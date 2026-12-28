@@ -25,23 +25,25 @@
 mod_integration_import_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationGuiTexts()
-    shiny::fluidRow(shiny::column(12,
+    shiny::tagList(
         shiny::h3(texts[["import_heading"]]),
         shiny::p(texts[["import_intro"]]),
-        shiny::uiOutput(ns("scan_summary")),
-        testid(shiny::actionButton(ns("rescan"), texts[["import_rescan"]], icon = shiny::icon("sync")),
-            "integration-import-rescan"),
-        shiny::h4(texts[["omics_heading"]]),
-        testid(shiny::div(DT::DTOutput(ns("omics_table"))), "integration-import-omics"),
-        shiny::uiOutput(ns("not_ready")),
-        shiny::h4(texts[["views_heading"]]),
-        testid(shiny::div(DT::DTOutput(ns("views_table"))), "integration-import-views"),
-        shiny::uiOutput(ns("view_choice")),
         # UX review G1-37: the button is off from the press until the app is idle again, so that a second press during an
         # import does nothing.
-        testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
+        omicActionBarUi(ns, main = testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
             icon = shiny::icon("file-import"), onclick = integrationImportOffScript(ns("import"))), "integration-import-commit"),
-        shiny::uiOutput(ns("import_status"), role = "status")))
+            others = list(testid(shiny::actionButton(ns("rescan"), texts[["import_rescan"]], icon = shiny::icon("sync")),
+                "integration-import-rescan"))),
+        integrationPageUi(shiny::uiOutput(ns("view_choice")), integrationCardUi(ns,
+            shiny::uiOutput(ns("scan_summary")),
+            shiny::h4(texts[["omics_heading"]]),
+            testid(shiny::div(DT::DTOutput(ns("omics_table"))), "integration-import-omics"),
+            if (integrationCoregulationViewEnabled()) shiny::helpText(integrationLayoutTexts()[["import_da_note"]]),
+            shiny::uiOutput(ns("not_ready")),
+            shiny::h4(texts[["views_heading"]]),
+            testid(shiny::div(DT::DTOutput(ns("views_table"))), "integration-import-views"),
+            shiny::uiOutput(ns("changed"), role = "status"),
+            shiny::uiOutput(ns("import_status"), role = "status"))))
 }
 
 #' The script that turns the Import button off from a press until the app is idle again (UX review G1-37; audit N2: also
@@ -136,7 +138,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             views <- integrationScanReadyViews(scan())
             if (!nrow(views)) return(NULL)
             labels <- sprintf(texts[["view_choice_item"]], views$view, tools::toTitleCase(views$omic),
-                as.integer(views$features), as.integer(views$biological_samples))
+                as.integer(views$features),
+                unname(INTEGRATION_GUI_NOUNS[views$omic]), as.integer(views$biological_samples))
             if (is.null(removed)) {
                 saved <- shiny::isolate(workflow_data$integration_import$views)
                 removed <<- if (is.null(saved)) character() else setdiff(views$view, saved)
@@ -164,7 +167,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                     integrationRefuse(sprintf(texts[["store_unavailable"]], conditionMessage(error)),
                         c("integration_store_unavailable", "integration_gui_refusal"))
                 })
-                integrationCommitImport(manager, request)
+                shiny::withProgress(message = integrationLayoutTexts()[["import_working"]], value = 0.5,
+                    integrationCommitImport(manager, request))
             }, error = function(error) error)
             if (inherits(result, "error")) {
                 if (!is.null(manager)) closeWorkflowStateOwner(manager)
@@ -199,6 +203,61 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             # A second press of the same question finds nothing left to remove.
             if (at_stake()) commit()
         })
+        # The page: what the press itself refuses keeps the button off, and says why.
+        layout <- integrationLayoutTexts()
+        registerOmicAction(session, "import", function() {
+            busy <- integrationBusyReason(session)
+            if (!is.null(busy)) return(busy)
+            found <- scan()
+            ready <- sum(found$omics$status %in% c("ready", "changed"))
+            if (ready < 2L) return(sprintf(layout[["import_off_omics"]], ready))
+            tryCatch({
+                integrationImportRequest(found, input$views %||% character(), texts)
+                NULL
+            }, integration_gui_refusal = function(error) conditionMessage(error))
+        }, texts[["import_button"]], output)
+        registerOmicAction(session, "rescan", function() NULL, texts[["import_rescan"]], output)
+        # The ticks differ from what was imported (G3-13); only once the list has been drawn.
+        changed <- shiny::reactive({
+            held <- workflow_data$integration_import
+            chosen <- input$views
+            !is.null(held) && length(drawn) > 0L && !setequal(chosen %||% character(), held$views)
+        })
+        output$changed <- shiny::renderUI({
+            if (!changed()) return(NULL)
+            shiny::div(class = "alert alert-warning", sprintf(layout[["import_changed"]],
+                length(workflow_data$integration_import$views), texts[["import_button"]]))
+        })
+        refused <- shiny::reactive(identical(status()$type, "error"))
+        # An imported omic saved again since: the import is no longer of what the omics hold.
+        saved_again <- shiny::reactive(!is.null(workflow_data$integration_import) && any(scan()$omics$status == "changed"))
+        page <- shiny::reactive({
+            found <- scan()
+            usable <- found$omics$status %in% c("ready", "changed")
+            ready <- sum(usable)
+            others <- found$omics$omic[!usable]
+            done <- !is.null(workflow_data$integration_import) && !changed() && !saved_again()
+            state <- if (done) "done" else if (ready >= 2L) "ready" else "not_ready"
+            one <- state == "not_ready" && ready == 1L && length(others) > 0L
+            list(state = state, button = texts[["import_button"]], variant = if (one) "one",
+                omic_name = if (one) tools::toTitleCase(others[[1L]]))
+        })
+        bar <- shiny::reactive({
+            state <- page()$state
+            if (refused()) return(list(state = "refused", text = layout[["bar_refused"]]))
+            list(state = state, text = if (state == "done") layout[["import_bar_done"]] else
+                if (saved_again()) layout[["import_bar_saved_again"]] else
+                if (changed()) layout[["import_bar_changed"]] else if (state == "ready") layout[["import_bar_ready"]])
+        })
+        head <- shiny::reactive({
+            held <- workflow_data$integration_import
+            ready <- sum(scan()$omics$status %in% c("ready", "changed"))
+            if (!is.null(held)) return(sprintf(layout[["import_head_done"]], length(held$omics), length(held$views),
+                as.integer(held$biological_samples)))
+            if (refused()) return(layout[["import_head_refused"]])
+            if (ready >= 2L) sprintf(layout[["import_head_ready"]], ready) else layout[["import_head_none"]]
+        })
+        integrationRegisterPage(output, workflow_data, "integration_import", page, bar, head)
         scan
     })
 }

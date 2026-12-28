@@ -68,7 +68,7 @@ intEnrMofaQuery <- function(seen) {
 test_that("KIT-141: with MOFA2, a factor is enriched through the tab, recorded, reported and repeated offline", {
     intEnrMofaSkip()
     paths <- intEnrMofaProject()
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     withr::defer(if (!is.null(shiny::isolate(bus$state_manager))) closeWorkflowStateOwner(shiny::isolate(bus$state_manager)))
     shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = paths), {

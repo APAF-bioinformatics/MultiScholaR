@@ -237,6 +237,7 @@ omicNextStepTexts <- function() {
         running = say("Please wait. The result appears on this page."),
         running.bar = say("Running {step}. Started {started}. Other buttons are paused until it has finished."),
         early = say("Next: go to {page}. This page opens after it."),
+        early.open = say("Next: go to {page}."),
         later = say("Next: open {page}."),
 
         home.not_ready = say("Next: choose what you want to analyse."),
@@ -347,8 +348,8 @@ omicNextStepTexts <- function() {
         session_summary.done = say(paste("Finished. Your results are in {folder}. To combine this analysis with another",
             "omic, open Integration.")),
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
-        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
-            "the analysis settings.")),
+        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you press",
+            "Save Workflow Arguments.")),
         session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
         integration_import.not_ready = say(paste("Next: finish at least two omics and press Save Workflow Arguments on",
@@ -367,9 +368,13 @@ omicNextStepTexts <- function() {
             "Next: correct the names with 'Correct the match', then confirm the table."),
         integration_alignment.done = say("Next: open Model and press Train the model.", "integration_model"),
         integration_alignment.refused = say("Next: correct {sample}, then confirm again."),
+        integration_alignment.refused.input = say("Next: read the reason below, correct the input, then import again.",
+            "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
         integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready.own = say("Next: check the settings, then press Train the model."),
+        integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
         integration_model.refused = say("Next: {remedy}, then train again."),
 
@@ -381,7 +386,7 @@ omicNextStepTexts <- function() {
         integration_results.refused = say("Next: free {file}, then save again."),
 
         integration_enrichment.not_ready = say("Next: go to Model.", "integration_model"),
-        integration_enrichment.not_ready.pathways = say("Next: download the pathway tables."),
+        integration_enrichment.not_ready.pathways = say("Next: press Download the pathway tables. This step is optional."),
         integration_enrichment.ready = say("Next: press Run the enrichment."),
         integration_enrichment.done = say("Next: open Record.", "integration_record"),
         integration_enrichment.refused = say("Next: {remedy}."),
@@ -633,7 +638,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
             own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
-                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||
+                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||
                 (state == "refused" && !identical(facts$variant, "again"))
             if (later && !own) {
                 if (page == "session_summary" && isDa(work)) {
@@ -655,7 +660,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
             go <- "session_summary"
         }
         if (!is.null(to)) {
-            entry <- texts[[to]]
+            # the integration pages can all be opened, so none "opens after" another step
+            entry <- texts[[if (omic == "integration" && to == "early") "early.open" else to]]
             go <- work
             values$page <- pageName(work)
         }
