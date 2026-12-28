@@ -1982,6 +1982,32 @@ S.fd = async () => {
   await startAgain('fd-second'); check('second start: the project opens', await page.eval(`!!document.querySelector('[id^="${W}"]')`), await screenNow());
   await closeApp('fd-second-close');
 };
+// ph-<route>: Windows' page heap on for every Rscript.exe: a read or write past the end of a memory block ends the program at once
+// instead of now and then. A build whose engine writes to a pipe must crash (R 4.6.1, isatty); a repaired one must finish.
+S.ph = async () => {
+  if (!WIN) return;
+  const k = 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\Rscript.exe';
+  const off = () => { L.sh('reg', ['delete', k, '/v', 'GlobalFlag', '/f'], { quiet: true }); L.sh('reg', ['delete', k, '/v', 'PageHeapFlags', '/f'], { quiet: true }); };
+  L.sh('reg', ['add', k, '/v', 'GlobalFlag', '/t', 'REG_DWORD', '/d', '0x02000000', '/f']); L.sh('reg', ['add', k, '/v', 'PageHeapFlags', '/t', 'REG_DWORD', '/d', '3', '/f']);
+  process.on('exit', off); log('page heap', L.sh('reg', ['query', k]).replace(/\s+/g, ' '));
+  const dead = () => events('r-exited-unexpectedly'); let where = 'start'; let on = null; const t0 = Date.now(); const watched = channelWatch();
+  project(`ph-${KEY}`); if (isProt()) F.uniprotCache = () => {}; else cacheFor(); // proteins: the application looks them up itself, a background task without a key
+  const work = (async () => {
+    await start(); letDump();
+    for (const [n, f] of [['setup', setup], ['import', importData], ['design', design], ['qc', qc], ['norm', normalise]]) { where = n; await step(n, f); if (n === 'setup') on = L.ps('verifier', String(engineSeen.pid)); }
+    where = 'export'; await exportSession('ph'); where = 'analysis'; await runDa('first', false);
+    for (let j = 1; j <= 2; j++) { where = `volcano ${j}`; const w = await saveAll(0, true); where = `heat map ${j}`; await innerTab('/heat ?map/i'); await sleep(12000); if (w && w.id) { L.ps('front', String(w.id)); await sleep(500); key('esc'); await sleep(1500); } await settle(120000, 3000); }
+    where = 'summary'; await toSummary('ph'); for (const [b, ms] of [['save', 600000], ['copy', 900000], ['generate', 1200000]]) { where = b; okPress(`page heap: ${b}`, await sp('ph', b, ms)); }
+    where = 'finished';
+  })().catch((e) => log('page heap journey', where, e.message));
+  await Promise.race([work, waitUntil(() => dead().length > 0, 80 * 60000)]);
+  await sleep(6000); const read = crashRecords('ph'); const chan = await watched(); fs.writeFileSync(path.join(L.OUT, 'channels.txt'), chan.join('\n'));
+  check('page heap was active in the engine (verifier.dll loaded)', /True/.test(String(on)) || (dead().length ? null : false), on);
+  check('page heap: the journey ends without a crash of the engine', !dead().length && where === 'finished', { where, minutes: Math.round((Date.now() - t0) / 60000), crashed: dead().map((e) => ({ code: e.code, msSinceStart: e.msSinceStart })), dumpsRead: read, tables: daTables('ph').length });
+  check('page heap: no other R program crashed (dumps read)', read === dead().length, { dumpsRead: read, engineCrashes: dead().length });
+  check('page heap: R programs and their channels', null, { programs: chan.length, kinds: [...new Set(chan.map((l) => l.replace(/^\d+ /, '').replace(/[0-9a-f]{8,}/g, '#').slice(0, 170)))].slice(0, 12) });
+  rErrors('page heap'); off();
+};
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
 $ErrorActionPreference = 'SilentlyContinue'
@@ -2081,7 +2107,7 @@ L.scenario(ROUTE, async () => {
   wide();
   // an engine that crashes by itself: Windows' own record and the dump are read at once, whatever the journey does next
   let read = false;
-  const look = WIN && !['r', 'm', 'x', 's', 'hm', 'ks'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
+  const look = WIN && !['r', 'm', 'x', 's', 'hm', 'ks', 'ph'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
   const dumpLook = WIN && ['j', 'n', 'u', 'e', 'i', 'a', 't'].includes(KIND) && setInterval(letDump, 5000);
   await S[KIND]();
   if (look) clearInterval(look);
