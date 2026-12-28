@@ -1,0 +1,34 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-g141-head-2, synthetic data",
+ "label": "later-sessions-g141-head-2",
+ "package_commit": "43469455009bdb1a313635c85cd3253aab607901",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-new-import-prot.R",
+  "test-e2e-ux-fix2-later-new-import-lipid.R",
+  "test-e2e-ux-fix2-later-new-import-metab.R",
+  "test-e2e-ux-fix2-later-new-import-trx.R",
+  "test-ux-fix2-later-new-import.R",
+  "test-ux-undo-1224-steps.R",
+  "test-ux-undo-1224b.R",
+  "test-ux-undo-1224c.R",
+  "test-ux-fix2-later-session-open.R",
+  "test-ux-fix2-later-session-entries.R",
+  "test-ux-fix2-session-nits.R",
+  "test-ux-fix2-later-session-leftovers.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
