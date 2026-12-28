@@ -1,0 +1,42 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-repair-tests-2",
+  "package_commit": "87626065851f7ef093d71132a2caf347f87ee051",
+  "base_commit": "987c27b672584141ca8d201b3851514030936369",
+  "tests": [
+    "test-kit274-trx-no-ruv-export.R",
+    "test-ux-layout-summary-page.R",
+    "test-page-frame.R",
+    "test-ux-layout-tables.R",
+    "test-ux-layout-comparisons-done.R",
+    "test-ux-layout-earlier-report.R",
+    "test-ux-layout-outdated.R",
+    "test-kit212-da-current.R",
+    "test-omic-summary-module.R",
+    "test-omic-gui-config.R",
+    "test-module-ci-trx-summary.R",
+    "test-kit264-trx-export-current.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix-export-audit.R",
+    "test-kit245-github-panel.R",
+    "test-omics-summary-core.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 10,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
