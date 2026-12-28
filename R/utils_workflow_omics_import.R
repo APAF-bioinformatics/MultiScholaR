@@ -641,7 +641,8 @@ omicsImportFlaggedIds <- function(assays, id_col, is_flag_col) {
 
 #' I11. The import's source artifacts in `experiment_paths$source_dir`: each assay as
 #' `data_cln_<assay>.tab`, the manifest, the column mapping, copies of the source files and the
-#' omic's summary file (the lipid and metab source artifacts at c1041c56).
+#' omic's summary file (the lipid and metab source artifacts at c1041c56). Where the folder holds a saved design, its
+#' tables, manifest and column mapping are left as they are.
 #' @param source_files A named list of source paths; NULL entries are skipped.
 #' @param summary_file `config$import$summary_file`.
 #' @return A list: `written`, and `paths` and `source_copies`; or `written = FALSE` with a reason.
@@ -654,19 +655,22 @@ writeOmicsImportArtifacts <- function(assays, column_mapping, experiment_paths, 
     }
     assay_names <- names(assays)
     paths <- list()
-    for (name in assay_names) {
-        path <- file.path(source_dir, paste0("data_cln_", name, ".tab"))
-        # a new file: a Save may hold the earlier one set aside by a hard link
-        unlink(path.expand(path), expand = FALSE)
-        utils::write.table(assays[[name]], file = path, sep = "\t", row.names = FALSE,
-            quote = FALSE)
-        paths[[paste0("data_cln_", name)]] <- path
+    # With a saved design these files are part of it: they are replaced by the next design save, not by an import.
+    if (!file.exists(file.path(source_dir, "design_matrix.tab"))) {
+        for (name in assay_names) {
+            path <- file.path(source_dir, paste0("data_cln_", name, ".tab"))
+            # a new file: a Save may hold the earlier one set aside by a hard link
+            unlink(path.expand(path), expand = FALSE)
+            utils::write.table(assays[[name]], file = path, sep = "\t", row.names = FALSE,
+                quote = FALSE)
+            paths[[paste0("data_cln_", name)]] <- path
+        }
+        paths$assay_manifest <- file.path(source_dir, "assay_manifest.txt")
+        writeLines(assay_names, paths$assay_manifest)
+        paths$column_mapping <- file.path(source_dir, "column_mapping.json")
+        jsonlite::write_json(column_mapping, paths$column_mapping, auto_unbox = TRUE, pretty = TRUE,
+            null = "null")
     }
-    paths$assay_manifest <- file.path(source_dir, "assay_manifest.txt")
-    writeLines(assay_names, paths$assay_manifest)
-    paths$column_mapping <- file.path(source_dir, "column_mapping.json")
-    jsonlite::write_json(column_mapping, paths$column_mapping, auto_unbox = TRUE, pretty = TRUE,
-        null = "null")
     copy_dir <- file.path(source_dir, "import_sources")
     dir.create(copy_dir, recursive = TRUE, showWarnings = FALSE)
     copies <- character()
