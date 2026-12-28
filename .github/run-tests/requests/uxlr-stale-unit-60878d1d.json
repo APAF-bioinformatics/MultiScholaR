@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: report enrichment statements",
+  "label": "uxlr-stale-unit-60878d1d",
+  "package_commit": "60878d1d4cc4957775d9d869838ce3e8d9c1aa6b",
+  "base_commit": "2e3537cb8cabb7ebc529e7a0d609cbcfb80e3c2b",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-report-enrichment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
