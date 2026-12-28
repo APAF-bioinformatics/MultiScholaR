@@ -1327,6 +1327,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (identical(res$status, "success")) {
         setDaRunState(tab, "refusal", NULL)
         omicDaForgetNotTested(session)
+        dropOmicsPendingImport(workflowData)
     }
     if (!is.null(res$contrast_choices)) {
         for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {

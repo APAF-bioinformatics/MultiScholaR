@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Import into a project with a saved design: the message says that the saved project keeps the earlier design and tables until the design is saved, and the saved project's copy of the imported file and its import summary are replaced only then.
+* Design-folder import: when config.ini or the earlier comparisons file of the project cannot be written or removed, this is said instead of success.
 * Proteomics differential abundance: with no saved session in the project, Load Filtered Session says so at once instead of first asking about replacing the open analysis.
 * DRAFT WORDING FOR THE OWNER. Linux installer: when the files cannot be written (for example the disk fills up) it now says in one message that nothing was installed, and leaves nothing half-installed; an earlier installation of the same version stays as it was.
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
