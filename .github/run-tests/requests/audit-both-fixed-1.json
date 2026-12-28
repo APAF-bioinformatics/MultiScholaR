@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit: both repaired group-name branches merged, name probes",
+  "label": "audit-both-fixed-1",
+  "package_commit": "6845ba4019e32302d3956dbc94027a9ad034dc65",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-digit-names2.R",
+    "test-zz-audit-ambiguous-real.R",
+    "test-ux-fix2-later-ambiguous-names.R",
+    "test-ux-fix2-later-group-digits.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
