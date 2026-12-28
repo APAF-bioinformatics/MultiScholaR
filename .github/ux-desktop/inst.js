@@ -1651,9 +1651,11 @@ async function engineGone() {
   L.saveAppLogs('gone'); if (left.length) { engine.forEach(L.resume); L.killAll(); await sleep(2000); }
 }
 
-// m: a FORCED END of the engine (not a crash) shortly after "Use Existing Project". Ended is only the process id the application
-// recorded when it started its engine (r-started). Then the box, Restart, the project opened again, and the result files on disk.
+// m: a FORCED END of the engine (not a crash) shortly after "Use Existing Project". m-<route>-child: R itself, the child of the
+// Rscript.exe the application started, as in a real crash, 5 tries per moment. m-<route>-starter: only Rscript.exe (the id in r-started),
+// 2 tries per moment, and how long R lives on, also beside the engine of the restarted application. Then the box, Restart, the project opened again, and the result files on disk.
 S.m = async () => {
+  const child = VARIANT !== 'starter'; const tries = child ? 5 : 2;
   project(`m-${KEY}`); await upTo('da', { exportToo: true });
   await toSummary('m'); await sp('m', 'copy', 600000); await sleep(3000);
   const sums = () => { const o = {}; for (const f of files(PROJECTS).keys()) { const n = rel(f); if (/\/(results|results_summary|integration)\//.test(`/${n}`)) o[n] = md5(f); } return o; };
@@ -1661,23 +1663,27 @@ S.m = async () => {
   const same = (d) => d.files > 0 && !d.changed.length && !d.missing.length;
   await closeApp('m-first'); const good = sums(); log('result files', String(Object.keys(good).length));
   const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep); const rows = [];
-  for (const ms of [500, 1000, 2000, 4000]) for (let k = 1; k <= 5; k++) {
+  for (const ms of [500, 1000, 2000, 4000]) for (let k = 1; k <= tries; k++) {
     const t = `${ms}-ms-${k}`; const row = { ms, k };
     try {
       fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
       const n = events('box').length; await start(); await tile();
       await page.set('experiment_label', label); await page.set('project_dir', PROJECTS.replace(/\\/g, '/')); await page.testid('btn-confirm-setup'); await sleep(2500);
-      const pid = events('r-started').pop().pid; const others = L.rProcs().map((p) => p.pid).filter((p) => p !== pid);
+      const starter = events('r-started').pop().pid; const kids = L.rProcs().filter((p) => p.ppid === starter); const engine = kids.length === 1 ? kids[0].pid : null;
+      if (engine === null) throw new Error(`the child of ${starter} was not found: ${JSON.stringify(L.rProcs())}`);
+      const pid = child ? engine : starter; const lives = () => L.rProcs().some((p) => p.pid === engine);
       await page.eval("document.querySelector('[data-testid=\"btn-reuse-project\"]').click()"); const t0 = Date.now();
       await sleep(Math.max(0, ms - 60)); L.kill(pid); row.endedAfterMs = Date.now() - t0;
       await waitUntil(() => events('box').length > n, 60000); await sleep(1500);
       row.box = boxesNow(n); row.saysStopped = row.box.length === 1 && /engine stopped/.test(row.box[0]);
-      row.stillThere = L.rProcs().filter((p) => others.includes(p.pid)).length; if (k === 1) shot(`m-${ms}-box`);
+      row.rLivesAtTheBox = lives(); if (k === 1) shot(`m-${ms}-box`);
       row.disk = diff(good, sums()); row.sameAfterTheEnd = same(row.disk);
       if (row.box.length) { await answer(`m-${t}`, 0); row.restarted = await again().then(() => true, (e) => e.message); }
-      row.stillThereAfterRestart = L.rProcs().filter((p) => others.includes(p.pid)).length;
+      row.rLivesAfterRestart = lives(); row.enginesAfterRestart = L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => `${p.pid}<${p.ppid}`);
       if (row.restarted === true) {
         await setup(); row.opens = await page.eval(`!!document.querySelector('[data-testid="${short}-tab-import"]')`); row.after = diff(good, sums()); row.sameAfterReopening = same(row.after);
+        row.rLivesWithTheProjectOpenAgain = lives();
+        if (!child) { while (lives() && Date.now() - t0 < 300000) await sleep(2000); row.oldREndedWithinSeconds = lives() ? 'not in 300 s' : Math.round((Date.now() - t0) / 1000); row.sameThen = same(diff(good, sums())); }
         if (k === 1) { const l = await loadSession(t); row.sessionLoads = !l.r.result && !bad(l.r).length; row.sameAfterTheSession = same(diff(good, sums())); shot(`m-${ms}-session`); }
       }
     } catch (e) { row.failed = e.message; shot(`m-${t}-failed`); }
@@ -1686,8 +1692,8 @@ S.m = async () => {
   }
   for (const ms of [500, 1000, 2000, 4000]) {
     const x = rows.filter((v) => v.ms === ms); const c = (f) => x.filter((v) => v[f] === true).length;
-    check(`forced end of the engine ${ms} ms after Use Existing Project`, ['saysStopped', 'restarted', 'opens', 'sameAfterTheEnd', 'sameAfterReopening'].every((f) => c(f) === 5),
-      { tries: x.length, saysStopped: c('saysStopped'), restarted: c('restarted'), opens: c('opens'), sameAfterTheEnd: c('sameAfterTheEnd'), sameAfterReopening: c('sameAfterReopening'), firstTrySession: x[0].sessionLoads, childLeft: x.map((v) => v.stillThere), endedAfterMs: x.map((v) => v.endedAfterMs), failed: x.map((v) => v.failed).filter(Boolean) });
+    check(`forced end of ${child ? 'R itself' : 'Rscript.exe only'} ${ms} ms after Use Existing Project`, ['saysStopped', 'restarted', 'opens', 'sameAfterTheEnd', 'sameAfterReopening'].every((f) => c(f) === tries),
+      { tries: x.length, saysStopped: c('saysStopped'), restarted: c('restarted'), opens: c('opens'), sameAfterTheEnd: c('sameAfterTheEnd'), sameAfterReopening: c('sameAfterReopening'), firstTrySession: x[0].sessionLoads, rLivesAtTheBox: c('rLivesAtTheBox'), rLivesAfterRestart: c('rLivesAfterRestart'), rLivesWithTheProjectOpenAgain: c('rLivesWithTheProjectOpenAgain'), oldREndedWithinSeconds: x.map((v) => v.oldREndedWithinSeconds), endedAfterMs: x.map((v) => v.endedAfterMs), failed: x.map((v) => v.failed).filter(Boolean) });
   }
 };
 
