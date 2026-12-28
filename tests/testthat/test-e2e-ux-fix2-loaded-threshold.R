@@ -1,0 +1,95 @@
+library(testthat)
+source(testthat::test_path("uxn-newdata-body.R"), local = TRUE)
+
+# In the real app: a run whose correlation filter was skipped (the slider left at 0.3) is exported, then the filter is
+# applied at 0 and exported again. Loading the first shows 0.5 on the slider and in its number box; loading the second
+# shows 0.
+
+uxt_journey <- function(family, tag) {
+  skip_if_no_e2e_browser()
+  omic <- family$omic
+  root <- file.path(tempdir(), paste0("E2E-UXT-", tag, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  run <- function(label, code, reopen = FALSE) {
+    driver <- .uxn_start(omic, label, root, reopen)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, label, code(driver))
+  }
+  slider <- e2e_input_id(omic, family$norm_tab_id, "min_pearson_correlation_threshold")
+  to_filter <- function(driver) {
+    e2e_switch_workflow_tab(driver, omic, family$norm_tab, timeout = 240000L)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, family$norm_tab_id, "norm_qc_tabs"), "Correlation Filtering",
+      timeout = 240000L)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  shown <- function(driver) {
+    to_filter(driver)
+    unlist(jsonlite::fromJSON(driver$get_js(sprintf(paste0("(function(){var id=%s; return JSON.stringify({",
+      "slider: $(document.getElementById(id)).data('ionRangeSlider').result.from, ",
+      "box: parseFloat($('input.slider-number[data-slider=\"'+id+'\"]').val())});})()"),
+      jsonlite::toJSON(slider, auto_unbox = TRUE)))))
+  }
+  # the session file just written, with the pointer that names it, kept aside
+  keep <- function(paths, label) {
+    folder <- file.path(root, label)
+    dir.create(folder)
+    archives <- .uxn_archives(paths)
+    archive <- archives[[which.max(as.numeric(file.mtime(archives)))]]
+    stopifnot(all(file.copy(c(archive, file.path(paths$source_dir, "filtered_session_latest.json")), folder)))
+    file.path(folder, basename(archive))
+  }
+  paths <- family$paths(root, "UXT-a")
+  kept <- new.env()
+  run("UXT-a", function(driver) {
+    family$analyse(driver, family$seed, paths, ready = function(driver) {
+      e2e_set_input_and_idle(driver, slider, 0.3, timeout = 240000L)
+    })
+    .uxn_export_again(driver, omic, paths, family$export)
+    kept$skipped <- keep(paths, "skipped")
+    to_filter(driver)
+    e2e_set_input_and_idle(driver, slider, 0, timeout = 240000L)
+    e2e_click_input_id(driver, e2e_input_id(omic, family$norm_tab_id, "apply_correlation_filter"), timeout = 240000L)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    .uxn_export_again(driver, omic, paths, family$export)
+    kept$applied <- keep(paths, "applied")
+  })
+  seen <- list()
+  for (case in c("skipped", "applied")) {
+    archive <- kept[[case]]
+    if (isTRUE(family$empty_project)) {
+      second <- family$paths(root, paste0("UXT-", case))
+      run(paste0("UXT-", case), function(driver) {
+        dir.create(second$source_dir, recursive = TRUE, showWarnings = FALSE)
+        stopifnot(all(file.copy(c(archive, file.path(dirname(archive), "filtered_session_latest.json")),
+          second$source_dir)))
+        guiEntryInstallUniprotCache(second)
+        family$load(driver, archive)
+        seen[[case]] <<- shown(driver)
+        expect_identical(reportFilterSkipped(second$source_dir), case == "skipped")
+      })
+    } else {
+      run("UXT-a", reopen = TRUE, function(driver) {
+        family$load(driver, archive)
+        seen[[case]] <<- shown(driver)
+        states <- reportStepFacts(paths$source_dir)$states
+        cat("\nRECORD |", tag, "|", case, "|", states, "\n")
+        expect_identical(paste0(tag, "_correlation_filtered") %in% states, case == "applied")
+      })
+    }
+    cat("\nTHRESHOLD |", tag, "|", case, "| slider:", seen[[case]][["slider"]], "| box:", seen[[case]][["box"]], "\n")
+  }
+  expect_equal(seen$skipped, c(slider = 0.5, box = 0.5))
+  expect_equal(seen$applied, c(slider = 0, box = 0))
+}
+
+for (tag in c("prot", "lipid", "metab")) {
+  test_that(sprintf("E2E-UXT %s: a loaded session shows the threshold only when the filter was applied", tag), {
+    withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
+    family <- if (tag == "prot") .uxn_prot("prot_dia") else
+      .uxn_wide(c(lipid = "lipidomics", metab = "metabolomics")[[tag]])
+    family$norm_tab_id <- "norm"
+    uxt_journey(family, tag)
+  })
+}
