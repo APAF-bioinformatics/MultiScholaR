@@ -785,7 +785,7 @@ S.j = async () => {
 
 // n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
 const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
-  mid: 'a longer folder name of an ordinary user', groups: 'groups', far: 'far',
+  mid: 'a longer folder name of an ordinary user', groups: 'groups', far: 'far', len97: 'len97', len105: 'len105', len112: 'len112',
   long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
 function laneInto(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -817,9 +817,10 @@ S.n = async () => {
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
-  if (name === 'groups' || name === 'far') { // folder and label together 58 characters (no warning yet), or 105
-    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, (name === 'far' ? 105 : 58) - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
-    GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
+  const long = { groups: 58, far: 105, len97: 97, len105: 105, len112: 112 }[name]; // folder and label together; groups and far: with long group names too
+  if (long) {
+    const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, long - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
+    if (name === 'groups' || name === 'far') GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
   }
   log('project folder', BASE, String(BASE.length));
   try { await upTo('da', { exportToo: true }); } catch (e) {
@@ -830,15 +831,15 @@ S.n = async () => {
   await page.notes('after DA');
   pathList('after-da');
   if (WIN) { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
-  if (name === 'far') { // results that cannot be written: said for good, never called complete, and no advice to run it again
+  if (long > 58 && !daTables('names').length) { // results that cannot be written: said for good, never called complete, and no advice to run it again
     const at = await page.eval(SCREEN); const now = JSON.stringify(at); const said = JSON.stringify(daSaid); shot('far-da');
-    log('FAR', { made: daTables('far').length, said: daSaid, at });
+    log('NOT SAVED', { made: daTables('far').length, said: daSaid, at });
     check('results not saved: the page says so and it stays', /NOT saved on disk/.test(now), at);
     check('results not saved: the files are named', /Not written: /.test(now), now.slice(0, 900));
     check('results not saved: nothing says complete', !/analysis complete/i.test(now + said), { said: daSaid, status: at.status });
-    check('results not saved: no advice to press again', !/press (the|that step's) button again/i.test(now + said), { said: daSaid, notices: at.notices });
+    check('results not saved: no advice to press again', !/press (the|that step's|its) button again|retry apply/i.test(now + said), { said: daSaid, notices: at.notices });
     await toSummary('far');
-    for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, /too long/i.test(t) && !/run the (differential )?analysis again|press (the|that step's|its) button again|cannot stage/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
+    for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, /too long/i.test(t) && !/run the (differential )?analysis again|press (the|that step's|its) button again|retry apply|cannot stage/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
     rErrors('results not saved'); pathList('after-report'); await closeApp('far'); return;
   }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
