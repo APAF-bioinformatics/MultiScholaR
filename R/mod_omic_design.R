@@ -461,7 +461,9 @@ omicsDesignStepList <- function(facts, progress) {
                 })
             } else if (proteomics) {
                 "Comparisons: 0. Without comparisons, every pair of groups is compared."
-            } else "Comparisons: 0. The differential analysis needs at least one comparison."),
+            } else paste0("Comparisons: 0. Differential ",
+                if (identical(facts$omic, "transcriptomics")) "expression" else "abundance",
+                " needs at least one comparison.")),
         step("Rename Samples", "Optional parts", "optional", paste0(
             sprintf("Renamed: %d. Removed: %d. Technical replicate runs: %d. Model formula: %s.", length(facts$renames),
                 length(facts$removed), reps, facts$formula %||% "~ 0 + group"),
