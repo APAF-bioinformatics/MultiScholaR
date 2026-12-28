@@ -117,3 +117,16 @@ test_that("the page script comes to rest on a page with a step list", {
         returnByValue = TRUE, timeout_ = 20)
     expect_identical(read$result$value, "1ImportNow | nav omic-steps")
 })
+
+test_that("the where line names a route only after import, and never the omic twice", {
+    config <- omicGuiConfig("lipidomics")
+    where <- function(omic, route, imported) {
+        status <- omicWorkflowInitialBus(config$shell)$tab_status
+        if (imported) status[[config$shell$tabs[[1L]]$status_key]] <- "complete"
+        data <- list(tab_status = status, state_manager = list(workflow_type = route))
+        omicWorkflowFrameValues(omic, "Case", list(), data, NULL, config$shell)$where$omic
+    }
+    expect_identical(where("lipidomics", "LIPIDOMICS", TRUE), "Lipidomics")
+    expect_identical(where("proteomics", "LFQ", FALSE), "Proteomics")
+    expect_identical(where("proteomics", "DIA_limpa", TRUE), "Proteomics, DIA with limpa")
+})

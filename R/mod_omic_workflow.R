@@ -149,8 +149,10 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     status <- workflowData$tab_status
     name <- paste0(toupper(substring(omic, 1L, 1L)), substring(omic, 2L))
     route <- tryCatch(workflowData$state_manager$workflow_type, error = function(error) NULL)
-    where <- list(omic = paste(c(name, if (length(route) == 1L && nzchar(route)) gsub("_", " with ", route)),
-        collapse = ", "), experiment = experiment_label, folder = experiment_paths$results_dir %||% experiment_paths$source_dir)
+    # the route is named once the data are in, and only where it says more than the omic does
+    named <- identical(status[[shell$tabs[[1L]]$status_key]], "complete") && length(route) == 1L && nzchar(route) &&
+        !identical(toupper(route), toupper(omic))
+    where <- list(omic = paste(c(name, if (named) gsub("_", " with ", route)), collapse = ", "), experiment = experiment_label, folder = experiment_paths$results_dir %||% experiment_paths$source_dir)
     facts <- tryCatch(omicSavedFacts(workflowData), error = function(error) {
         logger::log_debug(paste("The next line's facts could not be read:", conditionMessage(error)))
         NULL
