@@ -1,0 +1,31 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audclr-frozen",
+  "label": "audclr-frozen",
+  "package_commit": "13148bdd08ca901f6b57ccac88eef62c6cc6f758",
+  "base_commit": "6da51f9aabb428e1069efebb0bb8d9ac2f84cf94",
+  "tools_ref": "",
+  "tests": [
+    "test-applets-direct-shared.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-ux-fix2-import-1224.R",
+    "test-omic-da-module.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit392-select-runs-cleared.R",
+    "test-kit445-gui-defects.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
