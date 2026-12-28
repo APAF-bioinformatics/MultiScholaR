@@ -1,0 +1,23 @@
+{
+  "requested_by": "audit: comparisons and numbers per formula spelling, repair and base",
+  "label": "audit-formula-numbers-1",
+  "package_commit": "ebeecece94b95ea208fac06f834b766551f89f17",
+  "base_commit": "ca0ef0f27425a51db58745411033b6cc86725ce2",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-spelling-numbers.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
