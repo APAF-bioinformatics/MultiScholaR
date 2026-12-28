@@ -1136,6 +1136,9 @@ removeProtNormOwnFiles <- function(paths, stage = c("normalization", "correlatio
   names <- if (identical(stage, "normalization")) c(paste0("ruv_corrected_", c("pca", "rle", "density", "correlation", "cancor"),
     ".png"), paste0(ruvFactorsDesignFileName(), c("", ".placeholder")), tables, paste0(rep(c("post_norm_", "ruv_corrected_"), each = 5L),
       c("pca", "rle", "density", "correlation", "cancor"), ".png.placeholder"),
+    # DIA with limpa: the RUV covariates step's own files are of the earlier normalisation too.
+    "ruv_covariates_design.tsv", "ruv_adjusted_protein_matrix.tsv", "ruv_covariates_optimization.tsv",
+    "ruv_covariates_cancor.png",
     # KIT-259 third pass (VAL-307, C01): the combined figure's list of replaced panels.
     "proteomics_composite_QC_figure.placeholders") else tables
   texts <- omicNormGuardTexts()
