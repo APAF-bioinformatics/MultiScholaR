@@ -1,0 +1,42 @@
+{
+ "requested_by": "audit of ux-layout-qcprot-1228, re-check of the last repair: the lists, confirmation of a finished step, keyboard and widths; synthetic data",
+ "label": "audit-layout-qcprot-probe-3",
+ "package_commit": "044ed09a98e832ed0df843edd30ad59446c9f78f",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qcprot-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 40
+  },
+  {
+   "path": "tests/testthat/zz-audit-qcprot-ack.R",
+   "args": [
+    "head"
+   ],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 20
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
