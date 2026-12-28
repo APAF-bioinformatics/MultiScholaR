@@ -18,6 +18,15 @@ test_that("AUD classic DIA: a saved folder of another project imported after the
     dir.create(folder, recursive = TRUE)
     files <- list.files(a$paths$source_dir, full.names = TRUE)
     file.copy(files[!dir.exists(files)], folder)
+    # Other data: the same samples, one row in ten left out and the intensities changed.
+    other <- file.path(folder, "data_cln.tab")
+    table <- utils::read.delim(other, check.names = FALSE, stringsAsFactors = FALSE)
+    a$log("J columns of the data:", paste(names(table), collapse = ","))
+    rows <- nrow(table)
+    table <- table[seq_len(rows) %% 10L != 0L, , drop = FALSE]
+    for (column in grep("Quantity|Normalised|Normalized|Intensity", names(table), value = TRUE)) if (is.numeric(table[[column]])) table[[column]] <- table[[column]] * 3
+    utils::write.table(table, other, sep = "\t", row.names = FALSE, quote = FALSE, na = "")
+    a$log("J the other project's data:", nrow(table), "of", rows, "rows")
     dsg <- function(id) e2e_input_id("proteomics", "design", id)
     e2e_switch_workflow_tab(d, "proteomics", "design_matrix"); Sys.sleep(4)
     a$clear(); a$watch()
