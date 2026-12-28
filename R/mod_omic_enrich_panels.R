@@ -1317,7 +1317,8 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   })
   entered_method <- function() {
     if (omicEnrichPageNoOrganism(input$organism_taxid)) return(NULL)
-    tryCatch(method(), shiny.silent.error = function(e) NULL)
+    # a number that is no taxonomy number is refused by the run; the notes here just name no tool
+    tryCatch(method(), error = function(e) NULL)
   }
   output$annotation_note <- shiny::renderUI({
     used <- entered_method()
