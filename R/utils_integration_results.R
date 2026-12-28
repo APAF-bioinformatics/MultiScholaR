@@ -1400,6 +1400,21 @@ integrationResultsVarianceTable <- function(results, texts = integrationGuiTexts
     table
 }
 
+#' The summary of the factors, figures only (owner choice, 28 Dec 2026): for each shown factor the share of its values
+#' that lies between the groups with the adjusted p-value, and the share of each data set's variance it explains. No verdict
+#' and no cut-off; the numbers are those of the association and variance tables.
+#' @noRd
+integrationResultsSummaryTable <- function(results, texts = integrationGuiTexts()) {
+    associated <- integrationResultsAssociationTable(results, texts)
+    variance <- integrationResultsVarianceTable(results, texts)
+    rows <- match(results$shown, associated[[texts[["col_factor"]]]])
+    table <- data.frame(results$shown, associated[rows, texts[["col_group_r2"]]], associated[rows, texts[["col_p_adjusted"]]],
+        stringsAsFactors = FALSE)
+    names(table) <- unname(texts[c("col_factor", "col_group_r2", "col_p_adjusted")])
+    for (view in results$views) table[[sprintf(texts[["col_view_share"]], view)]] <- variance[[view]]
+    table
+}
+
 #' Each factor's agreement across the training seeds (KIT-151; INT-14), to three decimals; NULL when not measured.
 #' @noRd
 integrationResultsStabilityTable <- function(results, texts = integrationGuiTexts()) {

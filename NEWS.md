@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Integration, Results: new "Summary of the factors" table at the top: for each factor the share of variation between the groups with its adjusted p-value, and the share of each data set explained.
 * Proteomics enrichment: new button "Download all comparisons (.zip)", one folder for each comparison.
 * Integration, Record: new buttons "Download the report" and "Copy the methods text".
 * Integration, Model: while a model trains on the worker, Train is off and there is a button "Cancel training".
