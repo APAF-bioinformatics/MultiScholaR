@@ -667,7 +667,11 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     if (is.null(annotations)) annotations <- data.frame()
     spec <- readDIAStateMetadata(manager, source)$data
     prototype <- readDIAExecutionComponents(manager, source, fields = "design_matrix")
-    validateProtDaModelAndContrasts(prototype, settings$formula_string, contrasts)
+    # a comparison whose group has no sample left is said as that, in the words the other omics use
+    tryCatch(validateProtDaModelAndContrasts(prototype, settings$formula_string, contrasts), error = function(e) {
+        stop(paste(omicsDaPlainGroupErrors(conditionMessage(e), prototype@design_matrix, prototype@group_id, contrasts),
+            collapse = "; "), call. = FALSE)
+    })
     # VAL-1258: a comparison the model cannot estimate takes no step; it is named in the manifest with its reason, and
     # the run stops with those sentences when none is left.
     split <- daSplitEstimableDesign(prototype@design_matrix, settings$formula_string, contrasts$full_format,

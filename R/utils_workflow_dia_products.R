@@ -2783,7 +2783,8 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
             run <- if (skipped) {
                 remove()
                 list(final = source)
-            } else computeDIAReferenceCorrelation(manager, source, grouping(), threshold, before_selection = remove)
+            } else computeDIAReferenceCorrelation(manager, source, grouping(), threshold, before_selection = remove,
+                ask = shiny::isolate(norm_data$correlation_ask))
             commit <- diaCorrelationCommit(manager, run$final, threshold, skipped)
             if (!is.null(commit)) {
                 # KIT-248 (VAL-238): the Skip records itself, only when it commits (a second Skip commits nothing and leaves
@@ -2865,9 +2866,10 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' `computeWorkflowDiaPearsonSelectionAction`).
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
-computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
+computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL,
+    ask = NULL) {
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
-    diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
+    diaCorrelationAssertSamples(manager, source, pairs$value, threshold, ask)
     before_selection()
     selection <- runSavedOperation(manager, diaPearsonSelectionOperation(), source,
         list(pairs = pairs$reference$entity_id, threshold = threshold, correlations = pairs$value),
@@ -2879,7 +2881,7 @@ computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold,
 #' of it reaches the threshold, or when it is in no pair (`filterSamplesByProteinCorrelationThresholdHelper`).
 #' @param pairs The sample pairs' correlations.
 #' @noRd
-diaCorrelationAssertSamples <- function(manager, source, pairs, threshold) {
+diaCorrelationAssertSamples <- function(manager, source, pairs, threshold, ask = NULL) {
     data <- readDIAStateMetadata(manager, source)$data
     samples <- setdiff(as.character(unlist(data$dimensions$columns)), data$slots$protein_id_column)
     columns <- paste0(data$slots$sample_id %||% "Run", c(".x", ".y"))
@@ -2888,6 +2890,10 @@ diaCorrelationAssertSamples <- function(manager, source, pairs, threshold) {
     of <- function(rows) as.character(unlist(lapply(columns, function(column) pairs[[column]][rows]), use.names = FALSE))
     kept <- union(of(passing), setdiff(samples, of(TRUE)))
     if (!length(intersect(samples, kept))) omicsCorrelationRefuseEmpty(length(samples), pairs$pearson_correlation, threshold)
+    if (is.null(ask)) return(invisible(NULL))
+    design <- readDIAExecutionComponents(manager, source, fields = "design_matrix")@design_matrix
+    ask(omicsCorrelationRemoval(design, data$slots$sample_id %||% "Run", data$slots$group_id %||% "group",
+        setdiff(samples, kept)), threshold)
     invisible(NULL)
 }
 

@@ -132,7 +132,8 @@ workflowRecordProvenanceAliases <- c(no_default = "no_shipped_default")
 workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record, records, context) {
     selection <- vapply(omicsDeclarationBindings(), function(binding) identical(operation, paste0(binding$prefix, "_pearson_selection")),
         logical(1))
-    if (!any(selection)) return(outcomes)
+    proteomics <- identical(operation, "pearson-selection")
+    if (!any(selection) && !proteomics) return(outcomes)
     runs <- function(entry) {
         reference <- entry$data$components$design_matrix
         if (is.null(reference)) return(NULL)
@@ -141,6 +142,11 @@ workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record,
     previous <- record$previous_state
     before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
     removed <- if (is.null(before)) character() else setdiff(before, runs(record))
+    # Proteomics removes whole samples only: their names, and nothing for a step that removed none.
+    if (proteomics) {
+        if (length(removed)) outcomes$correlation_removed_from_design <- as.list(removed)
+        return(outcomes)
+    }
     excluded <- args$correlation_exclusions
     if (is.null(excluded) && !length(removed)) return(outcomes)
     outcomes$correlation_excluded_per_assay <- stats::setNames(lapply(names(excluded$excluded), function(assay) {

@@ -1927,6 +1927,24 @@ omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
     })
 }
 
+#' The samples the correlation filter removed, for the omics whose summary is rendered from the tab's state.
+#' @noRd
+omicNormCorrelationRemovedSamples <- function(normData, workflowData, readMetadata) {
+    shiny::renderUI({
+        original_obj <- if (!is.null(normData$ruv_corrected_obj)) normData$ruv_corrected_obj else normData$post_norm_obj
+        filtered_obj <- normData$correlation_filtered_obj
+        if (!isTRUE(normData$correlation_filtering_complete) || is.null(original_obj) || is.null(filtered_obj)) return(NULL)
+        # a skipped filter has no correlations and removed nothing
+        if (!length(normData$correlation_results)) return(NULL)
+        before <- readMetadata(workflowData$state_manager, original_obj)
+        after <- readMetadata(workflowData$state_manager, filtered_obj)
+        sample <- before$slots$sample_id %||% "Run"
+        removal <- omicsCorrelationRemoval(before$design_matrix, sample, before$slots$group_id %||% "group",
+            setdiff(as.character(before$design_matrix[[sample]]), as.character(after$design_matrix[[sample]])))
+        shiny::tags$div(style = "white-space: pre-wrap; overflow-wrap: anywhere;", omicsCorrelationRemovalText(removal))
+    })
+}
+
 #' The final QC plot: the PCA of the correlation-filtered state (else the RUV-corrected, else the normalised). KIT-082: a
 #' managed session's worker draws it (`workflowOmicsFinalPca`), with the omic's placeholder sizes (D7); in process the
 #' state is read for this render only (KIT-075) and the binding's `final_pca` draws it.

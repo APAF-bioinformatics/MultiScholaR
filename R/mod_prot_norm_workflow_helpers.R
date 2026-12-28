@@ -1106,7 +1106,20 @@ runProtNormApplyCorrelationObserver <- function(
   finished <- FALSE
   # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites;
   # before the tab took the result, the filter is also to be done again.
+  # The samples the filter would remove, and the question before a whole group is lost (nothing is changed by then).
+  normData$correlation_removal <- NULL
+  normData$correlation_ask <- function(removal, threshold) {
+    normData$correlation_removal <- removal
+    if (!omicsCorrelationGroupAllowed(normData, removal, threshold)) {
+      rlang::abort("The correlation filter would remove a whole group, so it asked first.",
+        class = c("omics_correlation_group_loss", "omics_correlation_empty"), removal = removal, threshold = threshold)
+    }
+  }
+  page <- shiny::getDefaultReactiveDomain()
   failed <- function(e) {
+    if (inherits(e, "omics_correlation_group_loss")) {
+      return(shiny::showModal(omicsCorrelationGroupModal(e$removal, e$threshold, page$ns), session = page))
+    }
     handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     settleNormFailedSteps(workflowData, at_press, "correlation")
@@ -1199,7 +1212,8 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
   # A refusal is told here, once: this runs as the pairs are delivered, where an error would also be reported as the step's.
   select <- function() {
     error <- tryCatch(shiny::isolate({
-      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold))
+      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold,
+        normData$correlation_ask))
       remove()
       NULL
     }), error = function(e) e)
@@ -1239,6 +1253,7 @@ settleProtNormStoppedFilter <- function(workflowData, normData, output, before) 
   status$normalization <- "pending"
   workflowData$tab_status <- status
   output$correlation_filter_summary <- shiny::renderText("The correlation filter did not finish. Apply or skip it again.")
+  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
   if (identical(shiny::isolate(workflowData$state_manager)$workflow_type, "DIA_LIMPA"))
     output$ruv_covariates_summary <- shiny::renderText("")
   invisible(NULL)

@@ -236,6 +236,8 @@ protNormFrameServer <- function(input, output, session, context) {
     # The summaries on the page are of the analysis before the load; a reopened project shows the boxes empty.
     normData$correlation_summary_ready <- NULL
     output$correlation_filter_summary <- shiny::renderText("")
+    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
+    output$correlation_removed_samples <- omicsCorrelationRemovedOutput(NULL)
     output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
@@ -253,6 +255,14 @@ protNormFrameServer <- function(input, output, session, context) {
     generateRuvCorrectedQcFn = generators$ruv,
     getPlotAestheticsFn = getPlotAesthetics, getRuvGroupingVariableFn = getRuvGroupingVariable
   )
+  # "Apply anyway" and "Cancel" of the question before a whole group is lost.
+  shiny::observeEvent(input$confirm_correlation_loss, {
+    if (omicsCorrelationGroupConfirmed(normData)) runProtNormApplyCorrelationObserver(input = input, output = output,
+      workflowData = workflowData, normData = normData, experimentPaths = experimentPaths, omicType = omicType,
+      experimentLabel = experimentLabel, getRuvGroupingVariableFn = getRuvGroupingVariable,
+      getPlotAestheticsFn = getPlotAesthetics, generateRuvCorrectedQcFn = generators$ruv)
+  })
+  shiny::observeEvent(input$cancel_correlation_loss, omicsCorrelationGroupCancelled(normData))
   # KIT-316: the RUV choice diagnostics' requests of the proteomics routes (the frame's own omics register theirs).
   registerProtNormRuvDiagnosticsRequests(input, context$selected_tab, workflowData, normData, context$add_log)
   # KIT-122 (audit F2): the RUV summary reads its run's mode and grouping from the session's owner.
