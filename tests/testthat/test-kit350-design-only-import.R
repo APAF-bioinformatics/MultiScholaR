@@ -87,7 +87,7 @@ test_that("KIT-350: the design file is design_matrix.tab when it is alone, else 
     expect_match(checkOmicsDesignImportFiles(empty)$message, "has no design file", fixed = TRUE)
     check <- checkOmicsDesignImportFiles(several)
     expect_true(check$design_only)
-    expect_match(check$message, "Import your data first (Setup & Import tab)", fixed = TRUE)
+    expect_match(check$message, "Import your data first (Import tab)", fixed = TRUE)
 })
 
 test_that("KIT-350: the proteomics folder check routes a folder without data_cln.tab to the design-only import", {
@@ -177,7 +177,7 @@ test_that("KIT-350: with no data imported the import asks for the data first; se
     config <- omicGuiConfig("metabolomics")
     none <- runOmicsDesignOnlyImport(s$workflow, s$paths, s$folder, NULL, config, omicsOwnerSession())
     expect_identical(none$stage, "data")
-    expect_match(none$errorMessage, "Import your data first (Setup & Import tab)", fixed = TRUE)
+    expect_match(none$errorMessage, "Import your data first (Import tab)", fixed = TRUE)
     expect_false(grepl("data_cln|assay_manifest", none$errorMessage))
     s2 <- kit350MetabSetup()
     folder <- kit350Folder(s2$payload$design_matrix, name = "design_A_matrix.tab", extra = "design_B_matrix.tab")

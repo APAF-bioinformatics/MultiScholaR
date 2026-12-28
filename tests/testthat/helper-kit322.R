@@ -91,7 +91,7 @@ kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.
             grouping = "group", ruv_design = if (length(listed)) "supplied_controls" else "groups_all_features", ruv_k_rule = "user",
             ruv_k_seed = NULL, ruv_control_ids = listed)
         source <- getDIAStateReference(manager)
-        run <- kit322Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager, source, parameters)))
+        run <- kit322Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, source, parameters)))
         out$run <- run
         out$final <- kit322Quiet(withDIAStateScope(manager, function() readDIAExecutionComponents(manager, run$value$final)))
     }

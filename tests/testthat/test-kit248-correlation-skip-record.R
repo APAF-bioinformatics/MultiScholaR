@@ -119,7 +119,7 @@ kit248Owner <- function(route, path = "in process", envir = parent.frame()) {
 #' "Run Normalisation & RUV" (classic: in process, quantile, RUV skipped; DIA with limpa: the pass-through).
 kit248Normalise <- function(fixture, norm) kit248Quiet(if (identical(fixture$route, "DIA_LIMPA"))
     runDIAReferenceLimpaNormalisationPassThrough(kit248Settings("covariates"), fixture$workflow, norm, kit248Noop) else
-    runDIAReferenceNormalisation(kit248Settings("skip"), fixture$workflow, norm, fixture$paths, "proteomics", "core",
+    runDIAReferenceNormalization(kit248Settings("skip"), fixture$workflow, norm, fixture$paths, "proteomics", "core",
         kit248Noop, kit248Noop, function() "group"))
 
 #' The managed correlation click (protNormW2Correlation, test-prot-norm-core.R; KIT-244's kit244WorkerCorrelation).

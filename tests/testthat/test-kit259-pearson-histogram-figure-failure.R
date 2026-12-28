@@ -233,7 +233,7 @@ k259FailCorrelation <- function(state, env = parent.frame()) {
 
 test_that("KIT-259 B-E1: the post-normalisation generator replaces a figure it cannot draw by a placeholder", {
     dir <- withr::local_tempdir()
-    got <- k259Run(generateProtNormPostNormalisationQcArtifacts(k259Tight(), dir, list(color_var = "group", shape_var = "group"),
+    got <- k259Run(generateProtNormPostNormalizationQcArtifacts(k259Tight(), dir, list(color_var = "group", shape_var = "group"),
         messageFn = function(...) invisible(NULL), gcFn = function() invisible(NULL),
         buildCorrelationFn = function(...) stop("injected drawing failure")))
     expect_false(inherits(got$value, "error"))
@@ -260,7 +260,7 @@ test_that("KIT-259 B-E1: the post-normalisation generator replaces a figure it c
 test_that("KIT-259 B-G2: a figure that could not be written and a store condition still stop the generator", {
     for (class in c("workflow_figure_unwritten", "saved_entity_corrupt")) {
         dir <- withr::local_tempdir()
-        expect_error(k259Quiet(generateProtNormPostNormalisationQcArtifacts(k259Tight(), dir,
+        expect_error(k259Quiet(generateProtNormPostNormalizationQcArtifacts(k259Tight(), dir,
             list(color_var = "group", shape_var = "group"), messageFn = function(...) invisible(NULL),
             gcFn = function() invisible(NULL), buildCorrelationFn = function(...) rlang::abort("injected", class = class))),
             class = class)

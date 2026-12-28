@@ -165,7 +165,7 @@ for (managed in c(FALSE, TRUE)) local({
             testthat::with_mocked_bindings({
                 click("run_normalization", norm_method = "cyclicloess")(session)
                 answered()
-            }, resolveProtLimmaNormaliser = function(name) function(...) stop("normfail boom"), .package = "MultiScholaR")
+            }, resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"), .package = "MultiScholaR")
         })))
         cat("NORMFAIL proteomics", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"),
             "same table", identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table), "marks",

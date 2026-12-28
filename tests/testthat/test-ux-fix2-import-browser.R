@@ -235,7 +235,7 @@ test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave 
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
   e2e_wait_for_idle(driver, timeout = 60000L)
   page <- ux2Text(driver, "shiny-tab-proteomics")
-  expect_false(grepl("Please complete the 'Setup & Import' step first", page, fixed = TRUE))
+  expect_false(grepl("Please complete the 'Import' step first", page, fixed = TRUE))
   # The analysis still runs on the kept data.
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_click_da_run(driver, "proteomics")

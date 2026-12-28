@@ -995,7 +995,7 @@ diaPreNormalisationStepName <- function(manager) {
 abortDIANormalisedInput <- function(manager) {
     rlang::abort(paste0("this normalisation would start from a table that has already been normalised ",
         "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-        "starting table), so it cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step ",
+        "starting table), so it cannot be normalised again. In the Quality control tab press \"Undo last step\" until the step ",
         "before the one you want to change is current, apply that step and the later steps again, then press ",
         "\"Run Normalisation & RUV\" again."),
         class = "prot_norm_input_after_normalisation")
@@ -1095,7 +1095,7 @@ diaNormalisedAnotherTable <- function(manager, input) {
 
 #' How a design is saved again, also in a reopened project, whose builder is empty.
 #' @noRd
-DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design Matrix tab (in a reopened project press 'Import",
+DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design tab (in a reopened project press 'Import",
     "Existing Design' there instead and choose the project's own scripts/proteomics folder)")
 
 #' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
@@ -1132,13 +1132,13 @@ assertDIARuvCovariatesCurrent <- function(manager, norm_data) {
     state <- diaQcTableState(manager)
     if (identical(state, "initial")) abortDIANoQcTable()
     spec <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
-    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality Control tab has no protein table ",
+    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality control tab has no protein table ",
         "at the moment. Finish the Quality Control steps, press 'Run Normalisation & RUV', apply or skip the ",
         "correlation filter, then press this button again."))
     # The correlation result belongs to this history only while its state is in it.
     if (!"correlation_filtered" %in% diaStateHistory(manager) ||
         diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference))
-        refuse(paste0("The table in the Quality Control tab has changed since normalisation was last run. Press ",
+        refuse(paste0("The table in the Quality control tab has changed since normalisation was last run. Press ",
             "'Run Normalisation & RUV', then apply or skip the correlation filter, then press this button again."))
     invisible(TRUE)
 }
@@ -1704,7 +1704,7 @@ assertDIALimpaDesignationNotNormalised <- function(manager, normData) {
     # KIT-244 (draft wording, VAL-41): names no state, so it holds at every peptide head.
     if (identical(spec$class, "PeptideQuantitativeData")) rlang::abort(paste0("on DIA with limpa, \"Run Normalisation & ",
         "RUV\" needs the protein table that DPC Quantification makes, and the current table is still a peptide table. ",
-        "In the Quality Control tab apply the remaining peptide steps and DPC Quantification (normally followed by ",
+        "In the Quality control tab apply the remaining peptide steps and DPC Quantification (normally followed by ",
         "Between-Sample Normalisation and the Peptide Count Filter), then press \"Run Normalisation & RUV\" again."),
         class = "prot_norm_limpa_peptide_input")
     head <- identical(source$entity_id, getDIAStateReference(manager)$entity_id)
@@ -1730,7 +1730,7 @@ diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source) &&
         identical(readDIALineageRecord(manager, source)$class, "PeptideQuantitativeData")) {
         rlang::abort(paste0("on DIA, \"Run Normalisation & RUV\" needs the protein table that IQ Protein Rollup makes, ",
-            "and the current table is still a peptide table. In the Quality Control tab apply the remaining peptide ",
+            "and the current table is still a peptide table. In the Quality control tab apply the remaining peptide ",
             "steps and IQ Protein Rollup, then press \"Run Normalisation & RUV\" again."), class = "prot_norm_peptide_input")
     }
     norm_data$normalization_input_reference <- source

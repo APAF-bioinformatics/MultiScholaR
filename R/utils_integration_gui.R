@@ -159,7 +159,7 @@ integrationGuiTexts <- function() {
             "named differently in two omics appears as two rows."),
         # UX review G1-12: what a name is, and where the pairing can be wrong. Above the sample table.
         align_pairing = paste("Samples are paired by their name. Unless you marked technical replicates another way, the name",
-            "is the group and the replicate number you gave in each omic's Design Matrix tab (KO_1 is KO sample number 1).",
+            "is the group and the replicate number you gave in each omic's Design tab (KO_1 is KO sample number 1).",
             "The numbers were given separately in each omic, so the same name can still mean two different samples. Compare",
             "the run names in each row before you confirm. The warnings below find only some mistakes: the app cannot detect",
             "every wrong pairing."),
@@ -178,7 +178,7 @@ integrationGuiTexts <- function() {
             "again:"),
         pairing_held_item = "%s holds %s.",
         pairing_run_name = paste("The same run name stands in different rows in two omics, so these names and the pairing",
-            "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
+            "disagree. Correct the pairing with the match table below, or in the omic's Design tab."),
         # %s: the run, the omic, its row, the other omic, its row.
         pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
         # %s: the spellings of one group.

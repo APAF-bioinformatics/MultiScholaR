@@ -114,7 +114,7 @@ test_that("G3-02: the Finalise QC tab has the Undo button under its history", {
 test_that("G3-02: the normalisation refusals name the tab, the button and the step as the history shows it", {
     texts <- omicNormGuardTexts()
     for (text in texts[c("qc_revert", "run_revert")]) {
-        expect_match(text, "Quality Control tab, then Finalise QC", fixed = TRUE)
+        expect_match(text, "Quality control tab, then Finalise QC", fixed = TRUE)
         expect_match(text, "'Undo last step'", fixed = TRUE)
         expect_false(grepl("Revert until", text, fixed = TRUE))
     }
@@ -158,14 +158,14 @@ test_that("H2: a table normalised after every step was undone is never taken aga
     withDIAStateScope(f$manager, function() f$manager$saveState("normalized", f$object, list(), "old version"))
     norm <- new.env()
     norm$normalization_input_reference <- f$old
-    expect_error(withDIAStateScope(f$manager, function() diaNormalisationSource(f$manager, norm)),
+    expect_error(withDIAStateScope(f$manager, function() diaNormalizationSource(f$manager, norm)),
         class = "prot_norm_no_qc_table")
     notice <- withDIAStateScope(f$manager, function() discardDIAStaleNormalisation(f$manager, f$old))
     expect_match(notice, "press 'Save Design'", fixed = TRUE)
     expect_identical(diaStateHistory(f$manager), "initial")
 })
 
-test_that("H1: a normalised table made from another table than the Quality Control tab's is set aside on loading", {
+test_that("H1: a normalised table made from another table than the Quality control tab's is set aside on loading", {
     f <- stale1224Owner()
     stricter <- f$object
     stricter@protein_quant_table <- utils::head(stricter@protein_quant_table, -3L)
