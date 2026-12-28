@@ -124,6 +124,4 @@ test_that("removing every comparison after a run is reported", {
     expect_identical(omicDaCompleteStatus("Analysis Complete", TRUE, "Run DA Analysis", removed = TRUE), paste0(
         "Analysis Complete\n\nThe comparisons were removed after this run: these results are for the earlier list."))
     expect_false(workflowComparisonsDiffer(none, cbind(run, chosen_by = WORKFLOW_ALL_PAIRS_MARK)))
-    attr(run, "from_none") <- TRUE
-    expect_false(workflowComparisonsDiffer(NULL, run))
 })

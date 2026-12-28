@@ -746,7 +746,8 @@ workflowDaComparisons <- function(workflowData) {
     table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
         stringsAsFactors = FALSE)
     if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
-    if (isTRUE(manifest$design_without_comparisons)) attr(table, "from_none") <- TRUE
+    # only proteomics can run a design without comparisons
+    if (identical(manifest$schema, "dia.da_results.v1")) attr(table, "proteomics") <- TRUE
     # asked for and not tested because the model cannot estimate it: still a comparison of this run. Only its shown name
     # is kept (with "(assay x)" where one assay of several left it out).
     refused <- c(manifest$not_estimable, manifest$model$not_estimable)
@@ -764,10 +765,10 @@ workflowComparisonKeys <- function(contrasts) {
 
 #' Whether the design's comparisons are other than those the run was asked for: one added, removed or edited, or a run
 #' that generated every pair. A comparison the run could not estimate was asked for and is no change.
-#' @param design The design's contrasts table; without rows, only a run made without comparisons is no change. @param analysed `workflowDaComparisons()`'s value.
+#' @param design The design's contrasts table; without rows, only a run that generated every pair is no change. @param analysed `workflowDaComparisons()`'s value.
 #' @noRd
 workflowComparisonsDiffer <- function(design, analysed) {
-    if (!NROW(design)) return(is.null(analysed$chosen_by) && !isTRUE(attr(analysed, "from_none")))
+    if (!NROW(design)) return(is.null(analysed$chosen_by))
     if (!is.null(analysed$chosen_by)) return(TRUE)
     design <- normaliseProtDaContrastsTable(design)
     wanted <- workflowComparisonKeys(design$contrasts)
@@ -785,7 +786,7 @@ workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
     attr(analysed, "not_estimable") <- NULL
-    attr(analysed, "from_none") <- NULL
+    attr(analysed, "proteomics") <- NULL
     if (!NROW(contrastsTbl)) return(analysed)
     if (is.null(analysed$chosen_by) && setequal(
             workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
@@ -933,7 +934,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         # A project without the figure's note: the page says why the figure is left out, not to filter again.
         if (!is.null(correlationPlot) && is.list(failures)) failures <- lapply(failures, function(failure) {
-            if (identical(failure$display_name, "Correlation Filtered Plots")) {
+            if (identical(failure$display_name, "Correlation Filtered Plots") &&
+                    isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found"))) {
                 failure$unrecorded_in <- protCorrelationFigureUnrecorded(workflowData$state_manager, paths)
             }
             failure
