@@ -1,5 +1,5 @@
 # VAL-1263 (owner, 29 Dec 2026): annotations looked up under every organism are cut to the organism entered, with the results
-# of a lookup made with that number.
+# of a lookup made with that number. S-13: a yeast strain number is analysed under the species number; both are kept.
 library(testthat)
 
 uxoAnswer <- function() data.frame(
@@ -77,4 +77,48 @@ test_that("VAL-1263: a project looked up with an empty box gives the enrichment 
   expect_identical(run(all_species), reference)
   # the control: were the other species' entries not cut, the tables would differ
   expect_false(identical(run(goPropAnnotate(raw, withr::local_tempdir())), reference))
+})
+
+test_that("S-13: a strain of a species on g:Profiler's list is analysed under the species number, with both shown", {
+  supported <- buildProtEnrichSupportedOrganisms()
+  method <- function(taxon) resolveProtEnrichAnalysisMethod(taxon, supported)$methodInfo
+  strain <- method("559292")
+  expect_identical(strain[c("method", "species_id", "species_taxid", "entered_taxid")],
+    list(method = "gprofiler2", species_id = "scerevisiae", species_taxid = "4932", entered_taxid = "559292"))
+  expect_identical(strain$species_name, "Saccharomyces cerevisiae (taxonomy ID 4932, used for 559292)")
+  expect_identical(method("4932")$species_name, "Saccharomyces cerevisiae")
+  expect_null(method("4932")$species_taxid)
+  expect_identical(method("999999")$method, "clusterprofiler")
+  # E. coli is not on the list, so its strain keeps its number
+  expect_identical(method("83333")$species_name, "Taxon ID 83333")
+  withr::with_options(list(MultiScholaR.enrichment_strain_species = "strain"),
+    expect_identical(method("559292")$method, "clusterprofiler"))
+  expect_identical(enrichmentKernelArguments(list(taxon_id = 559292, species_taxon_id = 4932))$taxon_id, 4932)
+  expect_identical(enrichmentKernelArguments(list(taxon_id = 9606))$taxon_id, 9606)
+  # every species number in the shipped table is one of the thirteen, and none of the thirteen is listed as a strain
+  table <- protEnrichStrainTaxa()
+  expect_true(all(table$species %in% supported$taxid))
+  expect_false(any(table$id %in% supported$taxid))
+})
+
+test_that("S-13: a run entered as 559292 asks g:Profiler for yeast and records both numbers", {
+  skip_if_not_installed("gprofiler2")
+  withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false")
+  asked <- character()
+  testthat::local_mocked_bindings(gost = function(query, organism, ...) {
+    asked <<- c(asked, organism)
+    NULL
+  }, .package = "gprofiler2")
+  annotations <- goPropAnnotate(goPropT7Raw(), withr::local_tempdir())
+  root <- withr::local_tempdir()
+  utils::capture.output(out <- suppressMessages(suppressWarnings(
+    goPropRunProject(root, annotations, organism_taxid = "559292"))))
+  expect_identical(unique(asked), "scerevisiae")
+  expect_identical(c(out$provenance$values$taxon_id, out$provenance$values$species_taxon_id), c(559292, 4932))
+  step <- Filter(function(s) identical(s$operation, "enrichment"),
+    jsonlite::read_json(out$record)$steps)[[1L]]
+  values <- stats::setNames(lapply(step$parameters, function(p) decodeWorkflowRecordValue(p$value)),
+    vapply(step$parameters, `[[`, "", "name"))
+  expect_identical(c(values$taxon_id, values$species_taxon_id), c(559292, 4932))
+  expect_match(out$run$method$species_name, "taxonomy ID 4932, used for 559292", fixed = TRUE)
 })

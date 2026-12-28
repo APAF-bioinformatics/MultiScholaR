@@ -1071,7 +1071,7 @@ diaEnrichmentOperation <- function() {
         factors = list(cacheable = FALSE, service = "enrichment"),
         parameters = c("taxon_id", "up_cutoff", "down_cutoff", "q_cutoff", "exclude_iea", "correction_method",
             "protein_id_column", "contrast_names", "results", "organism_filter_enabled", "organism_filter_taxon",
-            "go_propagation", "significance_rule"),
+            "go_propagation", "significance_rule", "species_taxon_id"),
         global_statistics = c(per_contrast_da_table = paste("the background universe is the rows of each contrast's DA",
             "table with a p-value; the lists are drawn from it")),
         # KIT-205 (VAL-129 (2)): the background is each comparison's tested rows; a recorded step without this marker
@@ -1114,7 +1114,8 @@ diaEnrichmentOperation <- function() {
 #' @return A named list.
 #' @noRd
 enrichmentKernelArguments <- function(parameters) {
-    arguments <- list(da_results = parameters$da_results, taxon_id = parameters$taxon_id,
+    # S-13: `species_taxon_id` is carried when a strain number was entered.
+    arguments <- list(da_results = parameters$da_results, taxon_id = parameters$species_taxon_id %||% parameters$taxon_id,
         up_cutoff = parameters$up_cutoff, down_cutoff = parameters$down_cutoff, q_cutoff = parameters$q_cutoff,
         pathway_dir = parameters$pathway_dir, go_annotations = parameters$go_annotations,
         exclude_iea = parameters$exclude_iea, protein_id_column = parameters$protein_id_column,

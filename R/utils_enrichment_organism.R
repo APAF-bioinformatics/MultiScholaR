@@ -1,5 +1,31 @@
-# The organism of an enrichment run, for annotations looked up under every organism because the organism box was empty
-# (VAL-1263): the entries of the organism entered.
+# The organism of an enrichment run: the species number g:Profiler is asked under (S-13), and, for annotations looked up
+# under every organism because the organism box was empty (VAL-1263), the entries of the organism entered.
+
+#' The g:Profiler species a strain or subspecies number belongs to (S-13)
+#'
+#' From the shipped table `inst/extdata/gprofiler_species_taxa.tsv`: every taxon UniProt's taxonomy lists below each of the
+#' thirteen species. A number that is not in it is returned as it is, as is every number while a step recorded before the
+#' rule replays (option `MultiScholaR.enrichment_strain_species` = "strain").
+#' @param taxonId One normalised taxonomy number, as character.
+#' @return The species number, or `taxonId`.
+#' @noRd
+protEnrichSpeciesTaxon <- function(taxonId) {
+    if (identical(getOption("MultiScholaR.enrichment_strain_species"), "strain")) return(taxonId)
+    table <- protEnrichStrainTaxa()
+    found <- match(taxonId, table$id)
+    if (is.na(found)) taxonId else table$species[[found]]
+}
+
+#' @noRd
+protEnrichStrainTaxa <- function() {
+    if (is.null(protEnrichStrainTaxaCache$table)) {
+        protEnrichStrainTaxaCache$table <- utils::read.delim(system.file("extdata", "gprofiler_species_taxa.tsv",
+            package = "MultiScholaR", mustWork = TRUE), colClasses = "character")
+    }
+    protEnrichStrainTaxaCache$table
+}
+
+protEnrichStrainTaxaCache <- new.env(parent = emptyenv())
 
 # The columns only a lookup under every organism with an empty organism box asks UniProt for (read.delim's spelling of
 # "Organism (ID)" and "Taxonomic lineage (Ids)").

@@ -116,7 +116,8 @@ goPropRunEvidence <- function(state, pathway_dir) {
 #' annotation table the project's `uniprot_dat_cln.RDS` (as the replay reads it). Writes the analysis record.
 #' @param go_propagation NULL (the tab's case: the run takes its default) or a value passed in the run's inputs.
 goPropRunProject <- function(root, annotations, go_propagation = NULL, process_fn = processEnrichments, down_cutoff = 0,
-                             saved_comparisons = TRUE, saved_after = NULL) {
+                             saved_comparisons = TRUE, saved_after = NULL,
+                             organism_taxid = "999999") {
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     paths <- goPropPaths(root)
     for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
@@ -145,7 +146,7 @@ goPropRunProject <- function(root, annotations, go_propagation = NULL, process_f
         qc_params = list(protein_qc = list()), config_list = list()))
     # A design saved without comparisons: the bus holds none and the DA compares every pair of groups.
     if (!saved_comparisons) rm("contrasts_tbl", envir = workflow)
-    parameters <- c(list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = down_cutoff,
+    parameters <- c(list(selected_contrast = "B_vs_A", organism_taxid = organism_taxid, up_cutoff = 0, down_cutoff = down_cutoff,
         q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE),
         if (!is.null(go_propagation)) list(go_propagation = go_propagation))
     run <- NULL
