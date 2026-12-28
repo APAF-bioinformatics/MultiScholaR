@@ -1569,7 +1569,26 @@ const freeze = (ms) => page.eval(`setTimeout(()=>{const e=Date.now()+${ms};while
 const lateBoxes = (n) => boxesNow(n).filter((b) => /not answering/.test(b));
 
 // p-<route>-step: the running-steps record and the hang watch with real steps. p-<route>-gone: an engine that never answers again.
-S.p = async () => (VARIANT === 'gone' ? engineGone() : realStep());
+S.p = async () => ({ gone: engineGone, step: realStep, both: bothStuck, after: busyAfterDa })[VARIANT]();
+// p-<route>-both: the engine held and the page busy for 7 minutes: when the box comes, and its text.
+async function bothStuck() {
+  project(`p-${KEY}`); await start(); await step('setup', setup);
+  const n = events('box').length; const engine = L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => p.pid); engine.forEach(L.suspend);
+  await freeze(420000); const t0 = Date.now(); await waitUntil(() => lateBoxes(n).length > 0, 440000);
+  const s = Math.round((Date.now() - t0) / 1000); await sleep(1500); shot('p-both-box');
+  check('engine held and page busy for 7 minutes: the box after 5 to 6 minutes', lateBoxes(n).length === 1 && s >= 295 && s <= 370, { afterSeconds: s, boxes: boxesNow(n) });
+  if (lateBoxes(n).length) await answer('p-both', 0);
+  engine.forEach(L.resume); await sleep(Math.max(0, 430000 - (Date.now() - t0))); await settle(60000); shot('p-both-over');
+  check('Wait, then both answer again: the page works', await page.eval('1+1', 8000).catch(() => 0) === 2, boxesNow(n));
+}
+// p-<route>-after: the box' text when a session was exported and a differential analysis was run.
+async function busyAfterDa() {
+  project(`p-${KEY}`); await upTo('da', { exportToo: true }); await sleep(5000);
+  const n = events('box').length; await freeze(75000); const t0 = Date.now(); await waitUntil(() => lateBoxes(n).length > 0, 90000);
+  const s = Math.round((Date.now() - t0) / 1000); await sleep(1500); shot('p-after-box');
+  check('page busy for 75 s after an export and a differential analysis: the box', lateBoxes(n).length === 1, { afterSeconds: s, boxes: boxesNow(n) }); if (lateBoxes(n).length) await answer('p-after', 0);
+  await sleep(50000);
+}
 async function realStep() {
   project(`p-${KEY}`); await upTo('norm'); await goTab('da');
   const others = () => L.rProcs().filter((p) => !/entry\.R/.test(p.cmd));
