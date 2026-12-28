@@ -169,6 +169,8 @@ function lenientEvents(file) {
   });
 }
 const findEvent = (events, name) => events.find((event) => event.event === name);
+// G6-01: the watch's box, which the lifecycle log records instead of showing it.
+const notAnsweringBox = (run) => run.shell().find((event) => event.event === 'box' && event.title === 'MultiScholaR is not answering');
 
 async function startFaultApp(workDir, name, word, extraEnv = {}) {
   for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
@@ -288,11 +290,26 @@ async function runFaultCases(workDir, logsDir) {
     const hung = await waitFor(() => findEvent(run.shell(), 'window-unresponsive'), 90000, 1000);
     console.log(hung ? `case 4: OBSERVED (not counted as a pass): ${JSON.stringify(hung)}`
       : `case 4: NOT VERIFIED: no window-unresponsive line within 90 s of a 45 s page loop with one input event (test-fault line ${findEvent(run.shell(), 'test-fault') ? 'present' : 'absent'})`);
+    check('case 4: the watch reports a page that does not answer',
+      Boolean(await waitFor(() => notAnsweringBox(run), 90000, 1000)));
     collect(run);
     await endFaultApp(run, 'case 4', false);
   } else {
-    console.log('case 4: NOT VERIFIED: not run on Linux');
+    run = await startFaultApp(workDir, 'case 4 unresponsive window', 'hang');
+    check('case 4: the watch reports a page that does not answer',
+      Boolean(await waitFor(() => notAnsweringBox(run), 90000, 1000)));
+    collect(run);
+    await endFaultApp(run, 'case 4', false);
   }
+
+  // Case 6: a page that waits for the user's answer is not a hung page. The question stays open for 60 s.
+  run = await startFaultApp(workDir, 'case 6 open question', 'confirm');
+  const asked = await waitFor(() => run.shell().some((e) => e.event === 'page-dialog' && e.open === true), 30000);
+  check('case 6: the open question of the page is noticed', Boolean(asked));
+  await sleep(60000);
+  check('case 6: no box while the page waits for the answer', !notAnsweringBox(run));
+  collect(run);
+  await endFaultApp(run, 'case 6', false);
 
   // Case 7: the hook stays idle unless the lifecycle log is set as well.
   for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }

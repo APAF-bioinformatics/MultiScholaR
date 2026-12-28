@@ -53,7 +53,7 @@ omicNormFilterSettings <- function(ns, norm) {
             "With several assays, a sample below it in one assay loses its values in that assay only.")
             else shiny::uiOutput(ns("correlation_help")),
         omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:",
-            min = 0.0, max = 1.0, value = 0.5, step = 0.05, width = "100%")),
+            min = 0.0, max = 1.0, value = omicNormCorrelationThresholdDefault(), step = 0.05, width = "100%")),
         if (is.null(slot)) shiny::helpText("Skip keeps every sample. Then open the differential analysis tab.")
             else shiny::uiOutput(ns("correlation_skip_help")),
         shiny::hr())

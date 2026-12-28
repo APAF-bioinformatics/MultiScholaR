@@ -197,7 +197,7 @@ abortProtDesignNoRecordedType <- function() {
 #' @noRd
 protDesignImportKeptFields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
   "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "column_mapping",
-  "ruv_control_list", "design_renames")
+  "ruv_control_list", "session_control_list", "design_renames")
 
 #' @noRd
 snapshotProtDesignImportState <- function(workflowData) {
@@ -645,8 +645,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   )
   adoptProtDesignFolderRecord(workflowData, importArtifacts$importPath)
 
-  # What a loaded session filled in goes before the folder's own values are set.
-  endSessionFilledOptions(workflowData)
+  # A loaded session's control list goes before the folder's own is set (a refused import puts it back).
+  dropSessionControlList(workflowData)
   # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
   if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList
   workflowData$prot_design_log2_counts <- NULL
@@ -694,6 +694,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   if (!is.null(importedArtifacts$typeNotice)) {
     shiny::showNotification(importedArtifacts$typeNotice, type = "warning", duration = NULL, id = "prot_import_type")
   }
+  endSessionFilledOptions(workflowData) # nothing above can refuse the import any more
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)

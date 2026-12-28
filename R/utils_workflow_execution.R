@@ -1084,6 +1084,7 @@ readManagedPeptideResult <- function(manager, result, workflow_data) {
     if (is.null(qc_params$peptide_qc)) qc_params$peptide_qc <- list()
     for (name in names(value$qcParams$peptide_qc)) qc_params$peptide_qc[[name]] <- value$qcParams$peptide_qc[[name]]
     workflow_data$qc_params <- qc_params
+    if (!is.null(value$accessionCleanupResults)) workflow_data$accession_cleanup_results <- value$accessionCleanupResults
     value
 }
 
@@ -3416,14 +3417,16 @@ computeWorkflowDaPublicationAction <- function(manager, request, variant) {
     if (!is.null(paths)) manager$.context$experiment_paths <- paths
     head <- getWorkflowStateReference(manager)
     if (!identical(head$entity_id, request$input_references$state$entity_id))
-        cli::cli_abort("DA publication input is not the head state", class = "workflow_execution_stale")
+        cli::cli_abort(paste("The data changed while the differential results were being written, so they were not written.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     manifest_reference <- manager$.context$snapshot$da_results
     if (is.null(manifest_reference)) cli::cli_abort("no accepted DA manifest", class = "workflow_execution_invalid")
     manifest <- resolveWorkflowStateValue(manager$.context, manifest_reference)
     # KIT-022: the manifest's source is the head (the DA step commits its arguments before the contrasts).
     head_record <- readWorkflowStateMetadata(manager, head)$data
     if (!isDIAResultManifest(manifest) || !identical(manifest$source$entity_id, head$entity_id))
-        cli::cli_abort("DA manifest does not belong to the head state", class = "workflow_execution_stale")
+        cli::cli_abort(paste("These differential results are of an earlier version of the data, so they were not written.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     # As the in-process path: no annotation table means an empty one.
     annotations <- if (!is.null(request$parameters$annotations))
         materializeWorkflowTable(manager$.context, request$parameters$annotations) else data.frame()
@@ -3463,7 +3466,8 @@ completeDIADaPublication <- function(workflow, value) {
     clearWorkflowStepProvenance(manager)
     head <- getWorkflowStateReference(manager)
     if (!identical(head$entity_id, value$reference$entity_id))
-        cli::cli_abort("DA publication result belongs to a superseded head", class = "workflow_execution_stale")
+        cli::cli_abort(paste("The data changed while the differential results were being written, so they were not kept.",
+            "Run the differential analysis again."), class = "workflow_execution_stale")
     context <- manager$.context
     publishWorkflowStateHead(context, context$snapshot)
     list(stateReference = head, manifest_reference = value$manifest_reference)
@@ -3890,7 +3894,8 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     finishDIAReferencePeptideStep(workflow, value$checkpoint, value$state_name,
         value$description, value$config, value$section, value$counts,
         observed_inclusion_absence = if (isTRUE(entry$inclusion_absence))
-            value$summary$inclusion_entries_absent_from_data else NULL)
+            value$summary$inclusion_entries_absent_from_data else NULL,
+        accession_cleanup_results = value$accession_cleanup_results)
 }
 
 #' Complete an omics worker's action under the acceptance lease (KIT-078), in one head: what the worker saved is recorded
