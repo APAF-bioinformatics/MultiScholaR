@@ -1195,8 +1195,8 @@ omicDaReportExport <- function(export, experimentPaths, da) {
 # The session load and Save Heatmap.
 # ------------------------------------------------------------------------------------------------
 
-#' The load button. With differential results on the page it says that the open file is already loaded, or asks before
-#' replacing the analysis (G2-06); without them it loads at once.
+#' The load button. The window's own latest export with nothing changed since is already open and nothing is touched.
+#' Any other file is asked about first where the window holds an analysis or unsaved Design entries (G2-06).
 #' @noRd
 registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label = NULL) {
     # VAL-1254: an omic that offers a choice of session file registers it here.
@@ -1210,8 +1210,9 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     question <- function(path, origin, replaces) function() {
         asked$path <- path
         shiny::removeNotification("loading_session")
-        shiny::showModal(daSessionReplaceModal(session$ns,
-            paste(c(origin, if (replaces) daSessionReplaceText(), "Load it?"), collapse = " ")))
+        shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin,
+            if (replaces) daSessionReplaceText(!is.null(tab$da_results_list)),
+            daSessionUnsavedText(session, binding$omic_type), "Load it?"), collapse = " ")))
         TRUE
     }
     shiny::observeEvent(input$load_filtered_session, {
@@ -1219,21 +1220,19 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         choice <- chosen()
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
-        # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
-        if (is.function(da$session_load$handler)) {
-            return(load(choice$path, ask = if (!is.null(tab$da_results_list)) question(choice$path, NULL, TRUE)))
-        }
         directory <- omicsDaSessionDir(experimentPaths)
-        # The file the load would read: the chosen one, else the project's latest export.
-        path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
-        replaces <- !is.null(tab$da_results_list)
-        # Lipidomics and metabolomics: the owner knows its `.rds` publication, which the archive was written with.
-        open_file <- if (identical(path, choice$path) || is.null(da$session_load$file)) path else
-            file.path(directory, da$session_load$file)
-        if (replaces && !is.null(path) && workflowSessionExportIsOpen(workflowData$state_manager, open_file)) {
-            shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
+        if (omicsSessionFileIsOpen(workflowData, choice$path, directory, da$session_load$file)) {
+            shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message",
+                duration = 8)
             return(invisible(NULL))
         }
+        replaces <- daSessionWindowHoldsWork(session, workflowData, tab$da_results_list, binding$omic_type)
+        # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
+        if (is.function(da$session_load$handler)) {
+            return(load(choice$path, ask = if (replaces) question(choice$path, NULL, TRUE)))
+        }
+        # The file the load would read: the chosen one, else the project's latest export.
+        path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
         origin <- sessionOriginQuestion(path, experiment_label, directory)
         # Asked only once the load has found that it may go ahead and moves nothing; where files would be moved it asks
         # about that instead, and a refused file asks nothing.
@@ -1258,12 +1257,32 @@ clearOmicDaResults <- function(workflowData, tab, da) {
     invisible(NULL)
 }
 
-#' What a session load does to an open analysis with results. Every omic's load asks this only where it moves no
-#' result file; a load that would move files asks its own question.
+#' What a session load does to an open analysis. Every omic's load asks this only where it moves no result file; a
+#' load that would move files asks its own question.
+#' @param results Whether differential results are on the page.
 #' @noRd
-daSessionReplaceText <- function() {
-    paste("Loading the saved data replaces the analysis that is open.",
-        "Your differential results on this page will be cleared; the files already saved in the project folder stay.")
+daSessionReplaceText <- function(results = TRUE) {
+    # DRAFT wording for the owner.
+    paste("Loading the saved data replaces the analysis that is open.", if (results)
+        "Your differential results on this page will be cleared; the files already saved in the project folder stay." else
+        "The files already saved in the project folder stay.")
+}
+
+#' Said before a load where the Design page holds entries that are not saved, else NULL.
+#' @noRd
+daSessionUnsavedText <- function(session, omic_type) {
+    unsaved <- session$userData[[paste0("omics_design_unsaved_", omic_type)]]
+    # DRAFT wording for the owner.
+    if (is.function(unsaved) && isTRUE(unsaved())) "Entries on the Design page that are not saved will be lost."
+}
+
+#' Whether a session load has something to replace: differential results, an analysis or unsaved Design entries.
+#' @noRd
+daSessionWindowHoldsWork <- function(session, workflowData, results, omic_type) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    !is.null(results) || inherits(manager, "DIAStateAdapter") && is.function(manager$getHistory) &&
+        length(setdiff(unlist(manager$getHistory()), "initial")) > 0L ||
+        !is.null(daSessionUnsavedText(session, omic_type))
 }
 
 #' The question before a session load replaces an analysis that has results (every omic with the load button).
@@ -1292,7 +1311,10 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     # VAL-1254: a load that would set files of this project aside asks first (`loadTrxDaSession`).
     if (identical(res$status, "confirm")) {
         shiny::removeNotification("loading_session")
-        askOmicDaSessionReplace(session, res$message, replaces = !isFALSE(res$replaces), load = function() {
+        message <- res$message
+        unsaved <- daSessionUnsavedText(session, binding$omic_type)
+        if (!is.null(unsaved)) message <- sub("Load it[?]$", paste(unsaved, "Load it?"), message)
+        askOmicDaSessionReplace(session, message, replaces = !isFALSE(res$replaces), load = function() {
             loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen, replace = TRUE,
                 open_project = open_project)
         })
