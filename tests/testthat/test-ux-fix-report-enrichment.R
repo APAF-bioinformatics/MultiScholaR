@@ -185,7 +185,7 @@ test_that("result tables that are not in the project are found, named and said i
     name <- "groupKO-groupWT_up_enrichment_results.tsv"
     bus <- list(state_manager = NULL)
     expect_identical(workflowEnrichmentMissingFiles(bus, "proteomics", folder), name)
-    file.create(file.path(folder, name))
+    writeLines(c("term_id", "GO:1"), file.path(folder, name))
     expect_identical(workflowEnrichmentMissingFiles(bus, "proteomics", folder), character())
     expect_identical(workflowEnrichmentMissingFiles(bus, "lipidomics", folder), character())
     file.create(file.path(folder, reportEnrichmentNotHeldName("proteomics")))
@@ -207,4 +207,32 @@ test_that("a clusterProfiler table without a significant term is still named whe
         readDIAStateObject = function(...) results, .package = "MultiScholaR")
     expect_identical(workflowEnrichmentMissingFiles(list(state_manager = NULL), "proteomics", withr::local_tempdir()),
         paste0("groupKO-groupWT_", c("up", "down"), "_enrichment_results.tsv"))
+})
+
+# A later run that the loaded session does not have writes tables under the same names: they are not this analysis's.
+test_that("a table of another run under the same name is not taken as the analysis's table", {
+    stored <- data.frame(term_id = c("GO:1", "GO:2"), p_value = c(1e-04, 0.02))
+    term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.5,
+        p.adjust = 0.5, qvalue = 0.5, geneID = "A", Count = 1L, row.names = "GO:1")
+    object <- methods::new("enrichResult", result = term, pvalueCutoff = 0.05, qvalueCutoff = 0.05, pAdjustMethod = "BH")
+    empty <- list(result = stored[0L, ])
+    results <- methods::new("EnrichmentResults", contrasts = tibble::tibble(), enrichment_data = list(
+        "a b" = list(up = list(result = stored), down = object), "c" = list(up = empty, down = list(result = stored))))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        withWorkflowStateScope = function(manager, code) code(),
+        diaEnrichmentProduct = function(...) list(state = "enriched"),
+        readDIAStateObject = function(...) results, .package = "MultiScholaR")
+    folder <- withr::local_tempdir()
+    write <- function(table, name) readr::write_tsv(table, file.path(folder, paste0(name, "_enrichment_results.tsv")))
+    write(stored[2:1, ], "a b_up") # the same terms in another order
+    write(term, "a b_down")
+    write(stored, "c_up") # the analysis had no term here
+    write(data.frame(term_id = "GO:9", p_value = 0.01), "c_down")
+    unheld <- workflowEnrichmentUnheld(list(state_manager = NULL), "proteomics", folder)
+    expect_identical(unheld$missing, "c_down_enrichment_results.tsv")
+    expect_identical(unheld$other, c("c_up_enrichment_results.tsv", "c_up_enrichment_plot.html", "c_up_enrichment_plot.png",
+        "c_down_enrichment_results.tsv", "c_down_enrichment_plot.html", "c_down_enrichment_plot.png"))
+    write(transform(stored, p_value = p_value * 2), "a b_up")
+    expect_true("a_b_up_enrichment_plot.png" %in%
+        workflowEnrichmentUnheld(list(state_manager = NULL), "proteomics", folder)$other)
 })

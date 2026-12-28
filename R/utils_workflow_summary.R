@@ -341,30 +341,62 @@ workflowEnrichmentCurrentFiles <- function(workflowData, omicType) {
     })
 }
 
-#' The result tables of the current enrichment that are not in its folder (a session load can have moved them aside):
-#' one table per comparison and direction with a term. Character(0) without a current enrichment or when it cannot be read.
+#' The terms of a stored result or of a written table, one row per term and p-value, in a fixed order; `NULL` when the
+#' columns that name them are not there, and then nothing is judged.
+#' @param table A result's data frame. @noRd
+workflowEnrichmentTerms <- function(table) {
+    id <- intersect(c("ID", "term_id"), names(table))
+    p <- intersect(c("pvalue", "p_value"), names(table))
+    if (!length(id) || !length(p)) return(NULL)
+    terms <- unique(data.frame(id = as.character(table[[id[[1L]]]]), p = as.numeric(table[[p[[1L]]]])))
+    terms <- terms[order(terms$id, terms$p), , drop = FALSE]
+    rownames(terms) <- NULL
+    terms
+}
+
+#' The files of the current enrichment that its folder does not hold. `missing`: the table of a comparison and direction
+#' with a term is absent, or holds other terms or p-values (a later run that the loaded session does not have). `other`:
+#' the files in the folder under this enrichment's names that such a later run wrote; they are not copied.
 #' @param workflowData The workflow bus. @param omicType The omic. @param pathwayDir The enrichment's folder.
 #' @noRd
-workflowEnrichmentMissingFiles <- function(workflowData, omicType, pathwayDir) {
+workflowEnrichmentUnheld <- function(workflowData, omicType, pathwayDir) {
+    none <- list(missing = character(), other = character())
     manager <- workflowData$state_manager
-    if (!identical(omicType, "proteomics") || !usesWorkflowReferenceStates(manager) || !length(pathwayDir)) return(character())
+    if (!identical(omicType, "proteomics") || !usesWorkflowReferenceStates(manager) || !length(pathwayDir)) return(none)
     tryCatch(withWorkflowStateScope(manager, function() {
         marker <- diaEnrichmentProduct(manager)
-        if (is.null(marker)) return(character())
+        if (is.null(marker)) return(none)
         data <- methods::slot(readDIAStateObject(manager, marker$state), "enrichment_data")
-        expected <- unlist(lapply(names(data), function(contrast) lapply(c("up", "down"), function(direction) {
+        missing <- other <- character()
+        for (contrast in names(data)) for (direction in c("up", "down")) {
             result <- data[[contrast]][[direction]]
+            if (is.null(result)) next
             if (is.list(result) && !is.data.frame(result)) result <- result$result
             # The writer's rule: a clusterProfiler object's rows are all of `@result`; its NROW drops those above the cutoffs.
             if (methods::is(result, "enrichResult")) result <- result@result
-            if (!is.null(result) && NROW(result) > 0L)
-                paste0(contrast, "_", direction, "_enrichment_results.tsv")
-        })))
-        as.character(expected[!file.exists(file.path(pathwayDir, expected))])
+            table <- paste0(contrast, "_", direction, "_enrichment_results.tsv")
+            path <- file.path(pathwayDir, table)
+            held <- file.exists(path)
+            rows <- NROW(result)
+            same <- held && rows > 0L && {
+                stored <- workflowEnrichmentTerms(result)
+                written <- workflowEnrichmentTerms(as.data.frame(readr::read_tsv(path, show_col_types = FALSE, progress = FALSE)))
+                is.null(stored) || is.null(written) || isTRUE(all.equal(stored, written, tolerance = 1e-8))
+            }
+            if (rows > 0L && !same) missing <- c(missing, table)
+            if (held && !same) other <- c(other, table, paste0(gsub("[^A-Za-z0-9_.-]", "_", contrast), "_", direction,
+                "_enrichment_plot.", c("html", "png")))
+        }
+        list(missing = missing, other = other)
     }), error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The enrichment's files could not be checked:", conditionMessage(error))))
-        character()
+        none
     })
+}
+
+#' The `missing` tables of `workflowEnrichmentUnheld`. @noRd
+workflowEnrichmentMissingFiles <- function(workflowData, omicType, pathwayDir) {
+    workflowEnrichmentUnheld(workflowData, omicType, pathwayDir)$missing
 }
 
 #' KIT-219 (VAL-187): the Report is refused when the publication folder's `Enrichment_Plots` holds a file (listed
@@ -930,7 +962,9 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         enrichmentFiles <- workflowEnrichmentCurrentFiles(workflowData, omicType)
         # The list changes the copy only when the folder holds a file outside it; with none, the argument is left out and
         # the copy is the unchanged one (R2: the recorded copy calls of the W1 fixtures carry the argument list).
+        unheld <- workflowEnrichmentUnheld(workflowData, omicType, paths$pathway_dir)
         if (!is.null(enrichmentFiles)) {
+            enrichmentFiles <- setdiff(enrichmentFiles, unheld$other)
             onDisk <- if (isTRUE(dir.exists(paths$pathway_dir %||% ""))) list.files(paths$pathway_dir, recursive = TRUE)
             if (!length(setdiff(onDisk, enrichmentFiles))) enrichmentFiles <- NULL
         }
@@ -982,7 +1016,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             optional <- failures[!isRequired]
         }
         # An enrichment whose tables are not in the project is not copied: named, and noted for the report.
-        unheld <- workflowEnrichmentMissingFiles(workflowData, omicType, paths$pathway_dir)
+        unheld <- unheld$missing
         tables <- file.path(paths$results_summary_dir %||% "", "Publication_tables")
         if (dir.exists(tables)) {
             note <- file.path(tables, reportEnrichmentNotHeldName(omicType))
