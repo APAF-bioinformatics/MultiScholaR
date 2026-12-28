@@ -133,6 +133,7 @@ app_ui <- function(request) {
   page <- dashboardPage(
     dashboardHeader(
       title = "MultiScholaR",
+      desktopResultsFolderHeaderItem(),
       # Dark mode toggle in header
       tags$li(
         class = "dropdown",
