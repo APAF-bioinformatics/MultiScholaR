@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the warning that an estimated unwanted factor is associated with your groups is now beside the Run button, so it is seen before the run is started. Its wording and when it appears are unchanged.
 * DRAFT WORDING FOR THE OWNER. Proteomics: differential abundance results brought back by Load Filtered Session count as done: Summary and report opens and no new run is asked for. Results that do not belong to the loaded table are not shown, as before.
 * DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running", and a screen reader is told once. After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
 * DRAFT WORDING FOR THE OWNER. Changing only the comparisons on Design no longer sends the step list back to the differential analysis: the step stays "Done". The Design page says the comparisons have changed, and the result card says the results are of the comparisons tested then; running again uses the new ones.

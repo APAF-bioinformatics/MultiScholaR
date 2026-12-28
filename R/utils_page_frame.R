@@ -750,8 +750,9 @@ omicActionWhyUi <- function(id) {
 #' @param slots TRUE for a page whose buttons differ by step: any number of buttons, each in a span `<button id>-slot`.
 #'   The page shows the step's buttons (`shinyjs::toggle`, at most one filled and two outlined) and moves the filled
 #'   style (`shinyjs::toggleClass(slot, "omic-main", ...)`); the reason of a hidden button is NULL.
+#' @param notice A warning output for the bar's message area, or NULL. A refusal is shown above it, the rest below.
 #' @noRd
-omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar", slots = FALSE) {
+omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar", slots = FALSE, notice = NULL) {
     if (!slots && length(others) > (if (is.null(main)) 3L else 2L)) {
         cli::cli_abort("An action bar holds at most three buttons.", class = "omic_page_frame_input")
     }
@@ -770,7 +771,7 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
         },
         shiny::div(class = "omic-status", role = "status",
             shiny::uiOutput(ns(paste0(bar, "_status")), inline = TRUE),
-            lapply(ids, omicActionWhyUi))), "omic-action-bar")
+            lapply(ids, omicActionWhyUi), notice)), "omic-action-bar")
 }
 
 #' The bar's one word and the sentence on what the app did.
@@ -1127,6 +1128,12 @@ pageFrameCss <- function() {
   .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }
   .nav a[data-omic-state=now] .omic-step-word { font-weight: 700; text-decoration: underline; }
   .omic-status > * { margin-right: 8px; }
+  /* A warning in the message area: its own line, a refusal above it, the rest below. */
+  .omic-status:has(> [id$=ruv_association_warning]) { display: flex; flex-wrap: wrap; align-items: center; }
+  .omic-status > [id$=ruv_association_warning] { order: -1; flex: 1 1 100%; }
+  .omic-status > [id$=ruv_association_warning]:empty { display: none; }
+  .omic-status > [id$=bar_status]:has(.omic-tag-refused) { order: -2; flex: 1 1 100%; }
+  .omic-status .ruv-design-warning p { margin: 0; }
   .omic-tag { display: inline-block; border-radius: 3px; padding: 1px 8px; font-weight: 700; color: #fff; }
   .omic-tag-not_ready { background: #8a5a00; }
   .omic-tag-ready { background: #1f6fa8; }
