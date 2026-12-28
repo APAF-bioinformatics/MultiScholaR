@@ -586,10 +586,11 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     })
     output[[id("bar_status")]] <- shiny::renderUI({
         value <- page()
-        if (!is.null(behind())) return(omicBarStatusUi("refused", behind()))
-        if (identical(value$state, "refused")) {
+        # a refusal is the later news; the files notice shows again once it is answered
+        if (!is.null(refusal())) {
             return(omicBarStatusUi(if (refusal()$stored) "attention" else "refused", refusal()$text))
         }
+        if (!is.null(behind())) return(omicBarStatusUi("refused", behind()))
         if (!is.null(sentence())) return(omicBarStatusUi("not_ready"))
         if (identical(value$state, "done")) return(omicBarStatusUi("done", "The design is saved."))
         omicBarStatusUi("ready", if (!is.null(value$stored)) "Changes since the last save are not saved." else
@@ -604,9 +605,9 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
-        if (!is.null(behind())) return(omicResultCard("refused", headline = "The design files were not updated",
-            body = shiny::p(behind())))
         if (identical(value$state, "refused")) {
+            if (is.null(refusal())) return(omicResultCard("refused", headline = "The design files were not updated",
+                body = shiny::p(behind())))
             later <- refusal()$stored
             return(omicResultCard(if (later) "attention" else "refused", headline = if (later)
                 "The design was saved; a step after saving failed" else "The design was not saved",
@@ -652,6 +653,9 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
         setOmicPageState(workflow_data, "design_matrix", c(list(state = state, button = "Save Design"),
             if (length(missing) && length(value$progress$groups)) list(samples = omicsDesignNameList(missing, 10L))))
     })
+    # another session or newly imported data: the notice about the earlier files goes with them
+    shiny::observeEvent(list(workflow_data$native_session_restored, workflow_data$design_session_loaded,
+        workflow_data$design_data_imported), omicsDesignKeepBehind(NULL), ignoreInit = TRUE)
     # the bar has a place for a reason beside each button; one with none still needs a value, or it shows a busy circle
     output$show_import_modal_why <- shiny::renderText("")
     output$multi_assay_note <- shiny::renderUI({

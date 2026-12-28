@@ -295,6 +295,7 @@ omicsDesignUnsavedEntries <- function(state, saved) {
 showOmicsDesignDataPending <- function(workflowData, notify = shiny::showNotification) {
   design <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$design_matrix))
   if (is.null(design)) return(invisible(FALSE))
+  workflowData$design_data_imported <- Sys.time() # the Design page drops what it said about the earlier files
   markOmicsDesignNote("design_data_not_in_use", TRUE)
   # DRAFT wording for the owner.
   notify(paste("The newly imported data are not in use yet. Quality Control, normalisation and later steps still work on",

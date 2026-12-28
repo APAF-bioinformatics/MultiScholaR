@@ -374,3 +374,35 @@ test_that("the design window asks before it replaces a file, and writes only aft
         expect_identical(wrote$count, 1L)
     })
 })
+
+test_that("a refusal that follows the files notice is what the bar and card show", {
+    design_page_saved(function(look, held, stored) {
+        noteProtDesignFilesBehind(new.env(parent = emptyenv()), TRUE)
+        omicsDesignKeepRefusal("The design was not saved. The disk is full.")
+        now <- look()
+        expect_match(now$bar, "The disk is full.", fixed = TRUE)
+        expect_match(now$card, "The design was not saved", fixed = TRUE)
+        expect_false(grepl("could not be updated|were not updated", paste(now$bar, now$card)))
+        # the files are still behind once the refusal is answered
+        omicsDesignKeepRefusal(NULL)
+        expect_match(look()$card, "The design files were not updated", fixed = TRUE)
+    }, omic = "proteomics")
+})
+
+test_that("the files notice goes when another session is loaded or new data are imported", {
+    workflow <- shiny::reactiveValues(data_tbl = data.frame(x = 1), design_matrix = design_page_facts()$design)
+    design_page_frame(workflow, "proteomics", function(session, output) {
+        card <- function() {
+            session$flushReact()
+            paste(as.character(output[["builder-design_card"]]$html), collapse = "")
+        }
+        for (arrive in list(function() workflow$native_session_restored <- Sys.time(),
+                function() workflow$design_session_loaded <- list(at = Sys.time()),
+                function() showOmicsDesignDataPending(workflow, notify = function(...) NULL))) {
+            noteProtDesignFilesBehind(workflow, TRUE)
+            expect_match(card(), "The design files were not updated", fixed = TRUE)
+            arrive()
+            expect_false(grepl("were not updated", card(), fixed = TRUE))
+        }
+    })
+})
