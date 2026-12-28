@@ -74,7 +74,9 @@ test_that("E2E lipidomics: pages and Copy describe the run after the comparisons
     e2e_switch_workflow_tab(driver, omic, "summary", timeout = timeout)
     press("lipid-summary-copy-publication")
     message("---- copy status:\n", text_of("[id$='copy_status']"))
-    expect_identical(copied_contrasts(), before)
+    # the run's comparisons; after a design change the table is written from the run, without the design's extra column
+    pairs <- function(lines) vapply(strsplit(lines, "\t"), function(x) paste(x[1:2], collapse = "\t"), "")
+    expect_identical(pairs(copied_contrasts()), pairs(before))
 
     e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
     e2e_click_testid(driver, "lipid-da-run", timeout = timeout)
@@ -137,7 +139,7 @@ test_that("E2E DIA limpa: the cleanup record, the correlation figure and the rep
     expect_length(cleanup, 1L)
     expect_match(cleanup, "TRUE|FALSE")
     expect_true(file.exists(file.path(paths$source_dir, "accession_cleanup_results.RDS")))
-    figures <- list.files(paths$results_summary_dir, "correlation_filtered_combined_plots[.]png$", recursive = TRUE)
+    figures <- list.files(paths$results_summary_dir, "_filtered_combined_plots[.]png$", recursive = TRUE)
     message("---- copied: ", paste(figures, collapse = " | "))
     expect_true("12_samplecorr_filtered_combined_plots.png" %in% basename(figures))
     folder <- tempfile("docx")
