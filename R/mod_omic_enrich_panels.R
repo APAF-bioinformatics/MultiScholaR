@@ -181,21 +181,13 @@ formatProtEnrichStatusText <- function(analysisComplete,
 
 formatProtEnrichAnalysisMethodText <- function(methodInfo) {
   if (isTRUE(methodInfo$supported)) {
-    return(paste(
-      "[OK] SUPPORTED ORGANISM\n",
-      sprintf("Method: %s\n", methodInfo$method),
-      sprintf("Species: %s\n", methodInfo$species_name),
-      sprintf("g:Profiler will be used for %s. It tests GO, KEGG and Reactome terms.", methodInfo$species_name)
-    ))
+    return(sprintf("This run will use: g:Profiler, for %s. It tests GO, KEGG and Reactome terms.",
+      methodInfo$species_name))
   }
 
-  paste(
-    "[WARNING] CUSTOM ORGANISM\n",
-    sprintf("Method: %s\n", methodInfo$method),
-    sprintf("Organism: %s\n", methodInfo$species_name),
-    paste("Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from",
-      "your own file, whatever number stands here. KEGG and Reactome are not tested.")
-  )
+  sprintf(paste("This run will use: clusterProfiler, with the Gene Ontology terms of your annotation (%s). This number",
+    "is not one of g:Profiler's 13 organisms here. The annotation is used, from your design or from your own file,",
+    "whatever number stands here. KEGG and Reactome are not tested."), methodInfo$species_name)
 }
 
 formatProtEnrichContrastsText <- function(contrastsAvailable) {
@@ -1111,6 +1103,8 @@ omicEnrichTermHeadings <- function(names) {
 #' @noRd
 omicEnrichCss <- function() {
   shiny::tags$style(shiny::HTML(paste(
+    ".omic-bar [data-omic-why$='download_all_comparisons'] { position: absolute; width: 1px; height: 1px;",
+    "overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }",
     ".omic-enrich-results table.dataTable td { white-space: nowrap; max-width: 22em; overflow: hidden;",
     "text-overflow: ellipsis; }")))
 }
@@ -1275,6 +1269,11 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   }
   registerOmicAction(session, "download_enrichment_results", no_download, omicEnrichDownloadLabel(), output)
   registerOmicAction(session, "download_all_comparisons", no_download, omicEnrichDownloadAllLabel(), output)
+  # both are off for one reason: the bar shows it once (the second button's own sentence stays for screen readers)
+  output$download_enrichment_results_why <- shiny::renderText({
+    why <- no_download()
+    if (!is.null(why)) paste("The two downloads are off.", why)
+  })
 
   comparisons <- shiny::reactive({
     held <- tab$contrasts_available
@@ -1341,13 +1340,25 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   })
   output$data_sent <- shiny::renderUI({
     used <- entered_method()
-    shiny::tagList(if (!is.null(used)) shiny::tags$p(sprintf("This run will use: %s (%s).",
-      if (identical(used$method, "gprofiler2")) "g:Profiler" else
-        "clusterProfiler with the Gene Ontology terms of your annotation", used$species_name)),
-      shiny::helpText(omicEnrichDataSentText(used)))
+    shiny::helpText(omicEnrichDataSentText(used))
   })
+  # an Undo upstream takes the results away (the tab is restarted); the page says that it did
+  undone <- shiny::reactiveVal(FALSE)
+  forget <- function(say) {
+    had <- isTRUE(shiny::isolate(tab$analysis_complete)) || length(session$userData$omicEnrichDoneAt) > 0L
+    session$userData$omicEnrichDoneAt <- NULL
+    undone(say && had)
+  }
+  shiny::observeEvent(workflowData$analysis_undone, {
+    if ("enrichment_analysis" %in% workflowData$analysis_undone$steps) forget(TRUE)
+  }, ignoreInit = TRUE, priority = 10) # before the tab is restarted, while it still says there was a result
+  shiny::observeEvent(workflowData$analysis_restart, forget(FALSE), ignoreInit = TRUE)
+  shiny::observeEvent(input$run_enrichment_analysis, undone(FALSE))
   output$bar_status <- shiny::renderUI({
     state <- page()
+    if (undone() && state$look %in% c("ready", "not_ready")) {
+      return(omicBarStatusUi("undone", "The earlier enrichment result was set aside."))
+    }
     if (state$look == "ready" && isTRUE(background$cancelled)) {
       return(omicBarStatusUi("undone", "The run was cancelled. No result was kept.", "Cancelled"))
     }
@@ -1359,13 +1370,16 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     again <- omicEnrichComparisonsText(comparisons())
     earlier <- function() earlierRun()
     paragraphs <- function(text) if (length(text)) lapply(strsplit(text, "\n", fixed = TRUE)[[1L]], shiny::tags$p)
+    headline <- if (undone() && state$look == "ready") {
+      "Undone. Press 'Run Enrichment Analysis' to run this step again."
+    } else if (undone()) "Undone. The earlier enrichment result was set aside."
     switch(state$look,
-      not_ready = omicResultCard("none", body = if (identical(state$variant, "table")) {
+      not_ready = omicResultCard("none", headline, body = if (identical(state$variant, "table")) {
           shiny::tags$p(protSessionAfterEnrichmentTexts()$enrichment_da_stale)
         } else if (is.null(tab$da_results_data)) {
           paragraphs(earlier() %||% noDa())
         } else shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
-      ready = omicResultCard("none", body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
+      ready = omicResultCard("none", headline, body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
       running = omicResultCard("running", "Running the enrichment analysis"),
       refused = omicResultCard("refused", "Not done", body = shiny::tagList(shiny::tags$p(unfinished()),
         if (isTRUE(tab$analysis_complete)) shiny::tags$p("The results below are from the earlier run."))),

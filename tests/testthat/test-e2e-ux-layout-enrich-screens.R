@@ -115,3 +115,96 @@ test_that("proteomics: the states of the Enrichment page", {
         expect_match(shown, "session_summary", fixed = TRUE)
     }))
 })
+
+# Where keyboard focus goes with the Tab key, from the top of the page.
+screensTabOrder <- function(driver, presses) {
+    browser <- driver$get_chromote_session()
+    driver$run_js("window.scrollTo(0, 0); if (document.activeElement) document.activeElement.blur();")
+    vapply(seq_len(presses), function(i) {
+        for (type in c("keyDown", "keyUp")) {
+            browser$Input$dispatchKeyEvent(type = type, key = "Tab", code = "Tab", windowsVirtualKeyCode = 9L)
+        }
+        as.character(driver$get_js(paste0("(function() { var e = document.activeElement; return e.id || ",
+            "e.getAttribute('data-value') || (e.tagName + ':' + (e.innerText || '').slice(0, 30)); })()")))
+    }, "")
+}
+
+# What sticks out sideways: the page wider than the window, or a part of the Enrichment page wider than the page.
+screensWidth <- function(driver, name) {
+    found <- driver$get_js(paste0("(function() { var w = document.documentElement.clientWidth; ",
+        "var out = Array.from(document.querySelectorAll('.omic-next, .omic-bar, .omic-card, .omic-settings'))",
+        ".filter(function(e) { return e.offsetParent !== null && e.getBoundingClientRect().right > w + 1; })",
+        ".map(function(e) { return e.className; }); ",
+        "return [document.documentElement.scrollWidth, w].concat(out).join(' '); })()"))
+    screensNote(paste0(name, "-width"), found)
+}
+
+test_that("proteomics: a run in progress, a cancelled and a failed one; narrow, zoomed and by keyboard", {
+    skip_if(!nzchar(screensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
+    skip_if_no_e2e_browser()
+    dir.create(screensDir(), showWarnings = FALSE, recursive = TRUE)
+    case_id <- "ux-layout-enrich-states"
+    lane <- read_e2e_manifest()[["prot_dia"]]
+    root <- tempfile("screens-")
+    dir.create(root)
+    paths <- e2e_proteomics_project_paths(root, case_id)
+    # The background route with a child that only waits, so the run can be seen and cancelled: nothing of the real run
+    # is in it, so no service is ever asked.
+    app <- function() {
+        options(multischolar.test_mode = TRUE, shiny.testmode = TRUE, multischolar.enrichment_background = TRUE,
+            MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1"),
+            multischolar.background_launcher = function(code, args) {
+                MultiScholaR:::backgroundTaskStart("Sys.sleep(900); NULL", list())
+            })
+        library(MultiScholaR)
+        run_app(test_mode = TRUE)
+    }
+    driver <- shinytest2::AppDriver$new(app, name = case_id, timeout = 90000L, load_timeout = 180000L,
+        width = 1366L, height = 768L)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    enrich <- function(id) e2e_input_id("proteomics", "enrich", id)
+    click <- function(id) driver$run_js(sprintf("document.getElementById('%s').click()", id))
+    e2e_with_failure_artifacts(driver, case_id, screensLog(driver, {
+        e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+        e2e_select_omics(driver, "proteomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+        guiEntryInstallUniprotCache(paths)
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "proteomics")
+        e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+        e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+        e2e_run_prot_dia_qc(driver, timeout = 180000L)
+        e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+        e2e_run_prot_dia_normalization_export(driver, timeout = 900000L)
+        e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+        e2e_run_prot_da(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
+        e2e_set_input_and_idle(driver, enrich("organism_taxid"), "9606", timeout = 120000L)
+        e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis", timeout = 120000L)
+
+        # 1280 px wide, then 200 % zoom of that (640 CSS px)
+        for (size in list(c(1280L, 720L), c(640L, 360L))) {
+            driver$set_window_size(size[1L], size[2L])
+            Sys.sleep(3)
+            driver$run_js("window.scrollTo(0, 0)")
+            screensShoot(driver, paste0("enrich-width-", size[1L]))
+            screensWidth(driver, paste0("enrich-width-", size[1L]))
+        }
+        driver$set_window_size(1366L, 768L)
+        Sys.sleep(3)
+        screensNote("tab-order", paste(screensTabOrder(driver, 60L), collapse = " > "))
+
+        click(enrich("run_enrichment_analysis"))
+        Sys.sleep(8)
+        screensEnrich(driver, "enrich-8-running")
+        click(enrich("enrichment_cancel"))
+        Sys.sleep(8)
+        screensEnrich(driver, "enrich-9-cancelled")
+        e2e_set_input_and_idle(driver, enrich("organism_taxid"), "abc", timeout = 120000L)
+        click(enrich("run_enrichment_analysis"))
+        Sys.sleep(15)
+        screensEnrich(driver, "enrich-10-failed")
+    }))
+})

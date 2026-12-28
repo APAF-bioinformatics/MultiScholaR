@@ -81,9 +81,9 @@ test_that("each state has its own bar, card, Run button and next line", {
       q_cutoff = 0.05, correction_method = "gSCS")
     shows("No result yet", "Not ready", FALSE, "There is no differential analysis to test yet.")
     expect_match(line(enrichPageFacts(da_done = FALSE)), "go to Differential abundance", fixed = TRUE)
-    for (id in c("download_enrichment_results_why", "download_all_comparisons_why")) {
-      expect_match(output[[id]], "There is no result yet", fixed = TRUE, info = id)
-    }
+    expect_match(output$download_enrichment_results_why, "The two downloads are off. There is no result yet",
+      fixed = TRUE)
+    expect_match(output$download_all_comparisons_why, "There is no result yet", fixed = TRUE)
 
     tab$da_results_data <- list()
     tab$contrasts_available <- c("B_vs_A", "C_vs_A")
@@ -100,7 +100,7 @@ test_that("each state has its own bar, card, Run button and next line", {
     expect_match(output$data_sent$html, "once the organism is entered", fixed = TRUE)
     expect_null(output$annotation_note$html)
     session$setInputs(organism_taxid = "9606")
-    expect_match(output$data_sent$html, "This run will use: g:Profiler", fixed = TRUE)
+    expect_match(output$analysis_method_display, "This run will use: g:Profiler, for Homo sapiens.", fixed = TRUE)
     expect_match(output$data_sent$html, "This connection is not encrypted.", fixed = TRUE)
 
     tab$all_enrichment_results <- list(B_vs_A = list(gprofiler_results = enrichPageTable(c("positive", "negative"))),
@@ -127,4 +127,95 @@ test_that("each state has its own bar, card, Run button and next line", {
     expect_match(line(enrichPageFacts(enrich_done = TRUE, outdated = "enrichment_analysis")),
       "use the new differential analysis", fixed = TRUE)
   })
+})
+
+test_that("running, failed, cancelled and undone each have their own bar, card and next line", {
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
+  testthat::local_mocked_bindings(omicEnrichResultsStale = function(...) FALSE)
+  background <- new.env()
+  background$active <- FALSE
+  background$cancelled <- FALSE
+  testthat::local_mocked_bindings(omicEnrichBackgroundState = function(session) {
+    shiny::withReactiveDomain(session, background$changed <- shiny::reactiveVal(0L))
+    background
+  })
+  testthat::local_mocked_bindings(runOmicEnrichAnalysis = function(input, tab, workflowData, experimentPaths, config,
+      ran, session = NULL, background = NULL, unfinished = NULL) {
+    unfinished("Nothing was tested: g:Profiler did not answer.")
+  })
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(function(input, output, session) {
+    tab <<- runOmicEnrichServer(input, output, session, "x", workflow,
+      list(source_dir = withr::local_tempdir(), pathway_dir = "/p"), enrichPageConfig(), NULL)
+  }, {
+    html <- function(value) paste(value$html, collapse = "")
+    line <- function() {
+      page <- shiny::isolate(workflow$page_states)$enrichment_analysis
+      omicNextStep("proteomics", "DIA", c(enrichPageFacts(), list(page = "enrichment_analysis"), page))$text
+    }
+    move <- function(active, cancelled = FALSE) {
+      background$active <- active
+      background$cancelled <- cancelled
+      background$changed(shiny::isolate(background$changed()) + 1L)
+      session$flushReact()
+    }
+    session$setInputs(organism_taxid = "9606", selected_contrast = "B_vs_A", up_cutoff = 0, down_cutoff = 0,
+      q_cutoff = 0.05, correction_method = "gSCS")
+    tab$da_results_data <- list()
+    tab$contrasts_available <- "B_vs_A"
+    session$flushReact()
+
+    move(TRUE)
+    expect_match(html(output$bar_status), "Running the enrichment analysis", fixed = TRUE)
+    expect_match(html(output$enrich_card), "Running the enrichment analysis", fixed = TRUE)
+    expect_match(output$run_enrichment_analysis_why, "The enrichment analysis is running.", fixed = TRUE)
+    expect_identical(shiny::isolate(workflow$page_states)$enrichment_analysis$state, "running")
+
+    move(FALSE, cancelled = TRUE)
+    expect_match(html(output$bar_status), "The run was cancelled. No result was kept.", fixed = TRUE)
+    expect_match(html(output$enrich_card), "No result yet", fixed = TRUE)
+    expect_match(line(), "press Run Enrichment Analysis", fixed = TRUE)
+
+    session$setInputs(run_enrichment_analysis = 1L)
+    expect_match(html(output$bar_status), "Nothing was saved. The reason is below.", fixed = TRUE)
+    expect_match(html(output$enrich_card), "g:Profiler did not answer.", fixed = TRUE)
+    expect_identical(shiny::isolate(workflow$page_states)$enrichment_analysis$state, "refused")
+    expect_match(line(), "read the reason below", fixed = TRUE)
+  })
+
+  # an Undo upstream: the signal the shell sends, after a run of this session
+  shiny::testServer(function(input, output, session) {
+    tab <<- runOmicEnrichServer(input, output, session, "x", workflow,
+      list(source_dir = withr::local_tempdir(), pathway_dir = "/p"), enrichPageConfig(), NULL)
+  }, {
+    session$setInputs(organism_taxid = "9606", selected_contrast = "B_vs_A", up_cutoff = 0, down_cutoff = 0,
+      q_cutoff = 0.05, correction_method = "gSCS")
+    session$userData$omicEnrichDoneAt <- "28 Dec 2026, 13:27"
+    tab$analysis_complete <- TRUE
+    session$flushReact()
+    workflow$analysis_undone <- list(count = 1L, steps = c("differential_expression", "enrichment_analysis"))
+    session$flushReact()
+    expect_false(tab$analysis_complete)
+    expect_match(paste(output$enrich_card$html, collapse = ""), "Undone.", fixed = TRUE)
+    expect_match(paste(output$bar_status$html, collapse = ""), "The earlier enrichment result was set aside.",
+      fixed = TRUE)
+  })
+})
+
+test_that("the dashed line of both plots stands at the run's cutoff", {
+  dashed <- function(plot) {
+    shapes <- plotly::plotly_build(plot)$x$data
+    lines <- Filter(function(d) identical(d$line$dash, "dash"), shapes)
+    unique(unlist(lapply(lines, function(d) d$y[!is.na(d$y)])))
+  }
+  gost <- list(result = data.frame(term_id = c("a", "b"), term_name = c("one", "two"), source = c("GO:BP", "KEGG"),
+    p_value = c(0.001, 0.02), term_size = c(20L, 40L), intersection_size = c(4L, 5L)),
+    meta = list(query_metadata = list(user_threshold = 0.05)))
+  expect_equal(dashed(buildEnrichmentPlot(gost, "B_vs_A", "up")$interactive), -log10(0.05))
+  methods::setClass("enrichPagePlotResult", methods::representation(result = "data.frame", pvalueCutoff = "numeric"),
+    where = environment())
+  cp <- methods::new(methods::getClass("enrichPagePlotResult", where = environment()), pvalueCutoff = 0.01,
+    result = data.frame(ID = c("GO:1", "GO:2"), Description = c("one", "two"), qvalue = c(0.001, 0.5),
+      Count = c(4L, 5L), GeneRatio = c("4/10", "5/10"), BgRatio = c("20/100", "40/100")))
+  expect_equal(dashed(buildEnrichmentPlot(cp, "B_vs_A", "up")$interactive), -log10(0.01))
 })

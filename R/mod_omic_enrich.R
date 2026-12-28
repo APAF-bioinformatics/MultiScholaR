@@ -43,8 +43,9 @@ mod_omic_enrich_ui <- function(id, config) {
     main = shiny::actionButton(ns("run_enrichment_analysis"), omicEnrichRunLabel(), class = "btn-primary",
       icon = shiny::icon("play")),
     others = list(shiny::downloadButton(ns("download_enrichment_results"), omicEnrichDownloadLabel(),
-      class = "btn-success"),
-      shiny::downloadButton(ns("download_all_comparisons"), omicEnrichDownloadAllLabel())))
+      class = "btn-success", `aria-describedby` = ns("download_enrichment_results_why")),
+      shiny::downloadButton(ns("download_all_comparisons"), omicEnrichDownloadAllLabel(),
+        `aria-describedby` = ns("download_all_comparisons_why"))))
 
   shiny::tagList(
     omicEnrichCss(), omicEnrichOptionalLine(), bar,
@@ -96,7 +97,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
       shiny::helpText("NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis."),
       # Analysis method display
       shiny::tags$strong("Analysis Method"),
-      shiny::verbatimTextOutput(ns("analysis_method_display")),
+      shiny::textOutput(ns("analysis_method_display"), container = shiny::div),
       shiny::helpText("Automatically determined based on organism support"),
       shiny::uiOutput(ns("data_sent")),
 
@@ -797,7 +798,7 @@ holdOmicEnrichManifest <- function(session, tab, references) {
 #' The contrast selector's choices for a DA result manifest: its contrasts' friendly names.
 #' @noRd
 omicEnrichManifestChoices <- function(manifest) {
-  stats::setNames(manifest$contrasts$friendly_names, manifest$contrasts$friendly_names)
+  stats::setNames(manifest$contrasts$friendly_names, omicEnrichShownName(manifest$contrasts$friendly_names))
 }
 
 #' The shell selected a tab (mod_prot_enrich_registration_helpers.R:308-488 at 6129b546, the manifest branch): the
