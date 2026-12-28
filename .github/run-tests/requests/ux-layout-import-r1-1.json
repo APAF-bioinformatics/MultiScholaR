@@ -1,0 +1,42 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-r1-1",
+  "package_commit": "73045d66a723cc56321b46d6a55aa097a138bf66",
+  "base_commit": "a3a2dc72386d9a263a69acdfe84e55f4096bea26",
+  "tests": [
+    "test-e2e-ux-fix2-later-import-upload.R",
+    "test-ux-layout-import-audit.R",
+    "test-ux-fix2-import-browser.R",
+    "test-ux-layout-import-page.R",
+    "test-omic-gui-config.R",
+    "test-page-frame.R",
+    "test-kit342-app-shell.R",
+    "test-kit351-save-design-session.R",
+    "test-kit380-chooser-paths.R",
+    "test-kit417-text-sample-columns.R",
+    "test-lipid-00b-import-module-seams.R",
+    "test-lipid-00c-import-module-characterization.R",
+    "test-metab-00c-import-module-seams.R",
+    "test-metab-00d-import-module-characterization.R",
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-trx-import.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
