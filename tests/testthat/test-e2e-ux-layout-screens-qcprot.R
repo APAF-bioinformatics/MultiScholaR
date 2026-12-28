@@ -158,6 +158,10 @@ test_that("DIA: the states of the Quality control page", {
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-04-done")
         e2e_click_input_id(driver, e2e_input_id("proteomics", "qc", "peptide_qc-qvalue_filter-revert_qvalue"),
             timeout = 120000L)
+        # Undo asks first
+        screensShoot(driver, "dia-05a-undo-asks")
+        e2e_click_input_id(driver, e2e_input_id("proteomics", "qc", "peptide_qc-qvalue_filter-revert_qvalue_confirm"),
+            timeout = 120000L)
         Sys.sleep(8)
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-05-undone")
         screensQcRun(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "qvalue_filtered")
@@ -169,7 +173,7 @@ test_that("DIA: the states of the Quality control page", {
         screensQcPage(driver, "peptide_qc-intensity_filter-apply_intensity_filter", "dia-06-intensity-ready")
         driver$run_js(sprintf("document.getElementById('%s').click()",
             e2e_input_id("proteomics", "qc", "peptide_qc-intensity_filter-apply_intensity_filter")))
-        Sys.sleep(0.5)
+        Sys.sleep(1.5)
         screensShoot(driver, "dia-07-running")
         e2e_wait_for_r6_state(driver, "proteomics", "intensity_filtered", timeout = 180000L)
         Sys.sleep(8)
