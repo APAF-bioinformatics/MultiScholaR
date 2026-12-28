@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-da lane: latda-frozen-908693a7",
+ "label": "latda-frozen-908693a7",
+ "package_commit": "908693a7101645d75deec1a3edca4dff35475d60",
+ "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-module-ci-prot-import.R",
+  "test-prot-import-maxquant-direct-shared.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
