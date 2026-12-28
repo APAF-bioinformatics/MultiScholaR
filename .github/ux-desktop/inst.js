@@ -804,7 +804,7 @@ S.n = async () => {
   log('project folder', BASE, String(BASE.length));
   await upTo('da', { exportToo: true });
   await page.notes('after DA');
-  { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); if (WIN) { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
+  if (WIN) { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
   const refer = path.join(SHARED, `tables-${KEY}.json`);
   if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), daTables('names')); check(`folder "${folder}": same tables as in a plain folder`, cmp.same, cmp); }
