@@ -6,6 +6,9 @@
    ],
    [
     "q-dia"
+   ],
+   [
+    "c-dia"
    ]
   ],
   "limpa": [
@@ -14,6 +17,9 @@
    ],
    [
     "n-limpa-odd"
+   ],
+   [
+    "a-dia"
    ]
   ],
   "lfq": [
@@ -22,6 +28,9 @@
    ],
    [
     "e-lfq-human"
+   ],
+   [
+    "a-lfq"
    ]
   ],
   "tmt": [
@@ -30,6 +39,9 @@
    ],
    [
     "n-tmt-odd.excel"
+   ],
+   [
+    "e-tmt-human"
    ]
   ],
   "lipid": [
@@ -39,6 +51,9 @@
    [
     "n-lipid-odd",
     "u-lipid"
+   ],
+   [
+    "d-lipid"
    ]
   ],
   "metab": [
@@ -48,6 +63,9 @@
    [
     "n-metab-odd.excel",
     "q-metab"
+   ],
+   [
+    "q-metab-held"
    ]
   ],
   "trx": [
@@ -56,6 +74,10 @@
    ],
    [
     "k-trx"
+   ],
+   [
+    "u-trx",
+    "d-trx"
    ]
   ],
   "misc": [
@@ -63,6 +85,9 @@
     "b-lfq",
     "i-int",
     "f-lfq"
+   ],
+   [
+    "i-int-odd"
    ]
   ]
  },
@@ -73,6 +98,9 @@
    ],
    [
     "q-dia"
+   ],
+   [
+    "c-dia"
    ]
   ],
   "limpa": [
@@ -81,6 +109,9 @@
    ],
    [
     "n-limpa-odd"
+   ],
+   [
+    "a-dia"
    ]
   ],
   "lfq": [
@@ -89,6 +120,9 @@
    ],
    [
     "e-lfq-human"
+   ],
+   [
+    "a-lfq"
    ]
   ],
   "tmt": [
@@ -97,6 +131,9 @@
    ],
    [
     "n-tmt-odd.excel"
+   ],
+   [
+    "e-tmt-human"
    ]
   ],
   "lipid": [
@@ -106,6 +143,9 @@
    [
     "n-lipid-odd",
     "u-lipid"
+   ],
+   [
+    "d-lipid"
    ]
   ],
   "metab": [
@@ -115,6 +155,9 @@
    [
     "n-metab-odd.excel",
     "q-metab"
+   ],
+   [
+    "q-metab-held"
    ]
   ],
   "trx": [
@@ -123,6 +166,10 @@
    ],
    [
     "k-trx"
+   ],
+   [
+    "u-trx",
+    "d-trx"
    ]
   ],
   "misc": [
@@ -130,6 +177,10 @@
     "b-lfq",
     "i-int",
     "f-lfq"
+   ],
+   [
+    "i-int-odd",
+    "n-lipid-long"
    ]
   ]
  }
