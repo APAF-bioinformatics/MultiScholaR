@@ -23,12 +23,19 @@ test_that("a table's buttons and page numbers can be read, and its sideways scro
     skip_if_not_installed("shinytest2")
     scan <- new.env()
     sys.source(test_path("helper-ux-fix2-scan.R"), envir = scan)
-    app <- shiny::shinyApp(shiny::fluidPage(appAccessibilityHead(), shiny::tags$head(shiny::tags$style(
-        "body.dark-mode { background-color: #0d1b2a; color: #e4e4e4; }")), DT::DTOutput("t")),
+    # the application's own style sheets, taken from the page app_ui() builds, with the shared one
+    page <- htmltools::renderTags(app_ui(NULL))
+    whole <- paste(page$head, page$html)
+    styles <- regmatches(whole, gregexpr("<style[^>]*>.*?</style>", whole))[[1L]]
+    expect_gt(length(styles), 1L)
+    # one column coloured as the application colours cells: with its own text colour
+    app <- shiny::shinyApp(shiny::fluidPage(shiny::tags$head(shiny::HTML(paste(styles, collapse = "\n"))),
+        appAccessibilityHead(), shiny::div(class = "content-wrapper", DT::DTOutput("t"))),
         function(input, output, session) {
-            output$t <- DT::renderDT(DT::datatable(as.data.frame(matrix(seq_len(2000L) + 0.5, 50L, 40L)),
-                extensions = "Buttons", options = list(dom = "Bfrtip", buttons = c("copy", "csv", "excel"),
-                    scrollX = TRUE, pageLength = 10L)), server = FALSE)
+            output$t <- DT::renderDT(DT::formatStyle(DT::datatable(
+                as.data.frame(matrix(seq_len(2000L) + 0.5, 50L, 40L)), extensions = "Buttons",
+                options = list(dom = "Bfrtip", buttons = c("copy", "csv", "excel"), scrollX = TRUE,
+                    pageLength = 10L)), "V1", backgroundColor = "#fff3cd", color = "#1a1a1a"), server = FALSE)
         })
     driver <- shinytest2::AppDriver$new(app, name = "layout-tables", load_timeout = 120000L, width = 900L,
         height = 700L)

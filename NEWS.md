@@ -1,6 +1,14 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics: differential abundance results brought back by Load Filtered Session count as done: Summary and report opens and no new run is asked for. Results that do not belong to the loaded table are not shown, as before.
+* DRAFT WORDING FOR THE OWNER. While a differential analysis runs, the page says "Running", and a screen reader is told once. After a refused run, earlier results that still hold stay "Done" and the refusal is a sentence of its own.
+* At high zoom or in a narrow window, messages no longer cover the list of steps. The empty "More" part on Quality control is gone, and the lipid and metabolite pages say to import data first.
+* DRAFT WORDING FOR THE OWNER. A report made before the app was restarted or a session loaded is no longer shown as done; the page says it is from an earlier session.
+* Dark theme: the Copy, CSV and Excel buttons and page numbers of tables can be read again, and a wide table can be scrolled with the keyboard.
+* DRAFT WORDING FOR THE OWNER. Interactive volcano: the 'Save Data' and 'Save Plot' menus are no longer cut off at the edge of the plot in a small window.
+* DRAFT WORDING FOR THE OWNER. Keyboard: a link 'Skip the interactive plot' before the interactive volcano (seen when it has the focus) opens the results table.
+* DRAFT WORDING FOR THE OWNER. Differential abundance / expression: each number box (FDR threshold, fold change, Top N, Max Rows) says its usual range underneath. A value the analysis or its table cannot use (for example an empty fold-change box) is named there, and the run button is off with the same sentence, instead of an error after the press.
 * DRAFT WORDING FOR THE OWNER. The report, the copy and the Summary step now read "Out of date" when what they were made from is no longer the present result (a new differential run, normalisation, filter, Undo, Reset, design change or loaded session, or a new enrichment run). An enrichment result that is out of date no longer holds back the Summary page.
 * DRAFT WORDING FOR THE OWNER. Messages now name the tabs as they are called (Import, Design, Quality control, Normalisation), also in the desktop application's "stopped" boxes.
 * DRAFT WORDING FOR THE OWNER. The circles above the pages are gone: each tab now carries its step number and a word ("Done", "Do this now", "Not ready yet", "Optional", "Out of date"), and a line above says what to do next. On Differential abundance / expression the buttons sit in a bar that stays in view, a button that cannot be used says why, and the result is summarised in a card with the status text under "Details".

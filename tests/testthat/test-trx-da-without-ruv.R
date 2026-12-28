@@ -230,8 +230,8 @@ trxExportTail <- function(out) {
 }
 
 #' The in-process tab's last three notifications on a completed export (KIT-186 S1 routes 3 and 4).
-trxExportInProcessTail <- c("[default] Running differential abundance analysis...",
-    "[message] Differential abundance analysis complete!", paste("[message]", trxExportSaved))
+trxExportInProcessTail <- c("[default] Running differential expression analysis...",
+    "[message] Differential expression analysis complete!", paste("[message]", trxExportSaved))
 
 trxExportExpectNoSaveWarning <- function(out) {
     shown <- vapply(out$notes, function(note) note$message, character(1))

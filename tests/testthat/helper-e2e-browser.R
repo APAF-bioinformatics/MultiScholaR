@@ -1753,9 +1753,8 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
   e2e_click_da_load_session(driver, "proteomics")
-  e2e_wait_for_js(driver, sprintf(
-    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
-    jsonlite::toJSON("Next: press 'Run differential abundance'.", auto_unbox = TRUE)), timeout = timeout)
+  e2e_wait_for_js(driver, paste("Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return",
+    "/Next: (press 'Run differential abundance'|open 'Summary and report')/.test(n.textContent||'');})"), timeout = timeout)
   for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
     e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
   }
@@ -2370,6 +2369,8 @@ e2e_with_failure_artifacts <- function(
 }
 
 e2e_stop_driver <- function(driver) {
+  # every journey fails if the app could not make a next line (helper-ux-layout-next-line.R)
+  if (exists("expect_next_line_made", mode = "function") && !is.null(driver)) expect_next_line_made(driver)
   e2e_call_driver_method(driver, "stop", required = FALSE)
   invisible(NULL)
 }

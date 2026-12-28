@@ -23,9 +23,9 @@ test_that("M03: the export pop-up is true for the omic; the analysis noun comes 
     expect_false(omicDaSavesHeatmaps(da("transcriptomics")))
     expect_identical(omicDaCompleteText(da("metabolomics")), "Differential abundance analysis complete!")
     expect_identical(omicDaCompleteText(da("lipidomics")), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText(da("transcriptomics")), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(da("transcriptomics")), "Differential expression analysis complete!")
     expect_identical(omicDaRunningText(da("metabolomics")), "Running differential abundance analysis...")
-    expect_identical(omicDaRunningText(da("transcriptomics")), "Running differential abundance analysis...")
+    expect_identical(omicDaRunningText(da("transcriptomics")), "Running differential expression analysis...")
     expect_match(paste(as.character(omicDaHeatmapSaveNote(TRUE)), collapse = ""), "default heatmaps are saved with the results", fixed = TRUE)
 })
 
