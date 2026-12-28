@@ -1,0 +1,20 @@
+{
+  "requested_by": "named-comparison lane: old-form comparisons files (synthetic data)",
+  "label": "named-fix-red-a3b76cee",
+  "package_commit": "a3b76cee2524970e5d864c3c4f3cdf0442cc9011",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-named-comparison-lines.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
