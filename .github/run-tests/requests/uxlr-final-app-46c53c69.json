@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX later round, Summary/report lane: final head: app journeys",
+  "label": "uxlr-final-app-46c53c69",
+  "package_commit": "46c53c69d48d7b6511498145a3a8bdb51af47e8e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-later-report-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
