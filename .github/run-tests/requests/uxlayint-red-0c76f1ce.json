@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX layout, Integration pages lane: affected tests and screenshots",
+  "label": "Integration results number box: the new test without the repair",
+  "package_commit": "0c76f1ceaa08b15573bbfab8dc1a2c4affff62e5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-outputs.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
