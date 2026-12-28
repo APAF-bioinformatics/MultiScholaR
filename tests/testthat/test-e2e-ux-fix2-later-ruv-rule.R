@@ -74,13 +74,16 @@ library(testthat)
       sprintf("document.querySelector('[data-testid=\"%s-norm-run\"]').click();", if (omic == "proteomics") "prot" else "lipid"))
     done(driver)
     settle()
+    # The run's own record on the page: the number of factors is the one chosen.
+    expect_match(driver$get_js(sprintf("document.getElementById('%s').textContent",
+      e2e_input_id(omic, "norm", "ruv_design_summary"))), "your own number", fixed = TRUE)
     expect_identical(rule(), c(page = "user", app = "user"), label = "after a run pressed at once")
   })
 }
 
-test_that("E2E later RUV rule, proteomics: a rule chosen right after the design stays", {
+test_that("E2E later RUV rule, proteomics: a rule chosen right after the design stays, and the run uses it", {
   .later_rule_journey("proteomics", "prot_tmt", function(driver) {
-    e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 600000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "ruv_corrected", timeout = 600000L)
   })
 })
 
@@ -88,9 +91,5 @@ test_that("E2E later RUV rule, lipidomics: a rule chosen right after the design 
   .later_rule_journey("lipidomics", "lipid_canonical", function(driver) {
     e2e_wait_for_element(driver, e2e_input_selector(e2e_input_id("lipidomics", "norm", "norm_next_step")),
       "el.textContent.indexOf('Step 1 of 2 done') >= 0", "at step 1 of 2", 600000L)
-    e2e_wait_for_idle(driver, timeout = 600000L)
-    summary <- driver$get_js(sprintf("document.getElementById('%s').textContent",
-      e2e_input_id("lipidomics", "norm", "ruv_design_summary")))
-    expect_match(summary, "your own number", fixed = TRUE)
   })
 })
