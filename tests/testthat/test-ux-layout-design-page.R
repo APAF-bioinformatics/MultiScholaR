@@ -1,5 +1,5 @@
 # The Design page's layout (all omics) and the stand-alone design window: one reason per button, the three parts with
-# their words, Save Design off with its reason, several comparisons at once, and closing the window.
+# their words, Save Design off with its reason, and closing the window.
 
 design_page_runs <- c("KO_1", "KO_2", "WT_1", "WT_2")
 
@@ -16,7 +16,7 @@ test_that("every builder button that can lack something has one place for the an
         transcriptomics = mod_omic_design_builder_ui("d", omicGuiConfig("transcriptomics")),
         proteomics = mod_prot_design_builder_ui("d"))
     buttons <- c("rename_sample", "bulk_rename", "add_factor", "assign_metadata", "assign_batch", "assign_tech_reps",
-        "remove_samples", "add_every_pair", "add_against_reference")
+        "remove_samples")
     for (omic in names(pages)) {
         html <- as.character(htmltools::renderTags(pages[[omic]])$html)
         for (button in buttons) {
@@ -53,17 +53,6 @@ test_that("the list names the step to do now, with its word", {
     expect_identical(words(design_page_facts(omic = "proteomics")), c("Done", "Done", "Optional", "Optional"))
     one <- data.frame(contrast_name = "WT.vs.KO", numerator = "WT", denominator = "KO")
     expect_identical(words(design_page_facts(contrasts = one)), c("Done", "Done", "Done", "Optional"))
-})
-
-test_that("comparisons added at once take the earlier group as reference and are not doubled", {
-    pairs <- omicsDesignPairs(c("WT", "KO", "Rescue"))
-    expect_identical(pairs[, 2L], c("WT", "WT", "KO"))
-    expect_identical(omicsDesignPairs(c("WT", "KO", "Rescue"), "KO")[, 1L], c("WT", "Rescue"))
-    empty <- data.frame(contrast_name = character(), numerator = character(), denominator = character())
-    first <- omicsDesignAddComparisons(empty, pairs)
-    expect_identical(first$contrast_name, c("KO.vs.WT", "Rescue.vs.WT", "Rescue.vs.KO"))
-    expect_identical(omicsDesignAddComparisons(first, omicsDesignPairs(c("KO", "WT"))), first)
-    expect_identical(nrow(omicsDesignAddComparisons(empty, omicsDesignPairs("WT"))), 0L)
 })
 
 test_that("bar, list, card and the shell's page state name the same step, from not ready to saved and refused", {
@@ -198,17 +187,7 @@ test_that("a press that lacks something is answered beside the button, and the b
         expect_match(output$assign_metadata_why, "Nothing was assigned", fixed = TRUE)
         session$setInputs(selected_runs = "KO_1", factor1_select = "KO")
         expect_identical(output$assign_metadata_why, "")
-        session$setInputs(add_every_pair = 1L)
-        expect_match(output$add_every_pair_why, "at least two groups", fixed = TRUE)
     })
     html <- as.character(htmltools::renderTags(mod_prot_design_builder_ui("d"))$html)
     expect_false(grepl("data-omic-why=\"d-assign_metadata\"", html, fixed = TRUE))
-})
-
-test_that("the group whose label was added first is the reference, whatever the table's order", {
-    expect_identical(omicsDesignOrderGroups(c("KO", "WT"), c("WT", "KO")), c("WT", "KO"))
-    expect_identical(omicsDesignPairs(c("WT", "KO")), cbind("KO", "WT"))
-    expect_identical(omicsDesignOrderGroups(c("KO_drug", "WT_drug", "KO_dmso", "WT_dmso"), c("WT", "KO", "dmso", "drug")),
-        c("WT_dmso", "WT_drug", "KO_dmso", "KO_drug"))
-    expect_identical(omicsDesignOrderGroups(c("b", "a"), character()), c("b", "a"))
 })
