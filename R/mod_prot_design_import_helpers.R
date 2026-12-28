@@ -906,7 +906,6 @@ registerProtDesignImportModalShell <- function(
       title = "Import Existing Design Matrix",
       shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
-      shiny::div(id = ns("import_dir_problem")),
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),
       # KIT-387 (DRAFT)

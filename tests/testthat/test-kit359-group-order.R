@@ -287,7 +287,8 @@ test_that("KIT-359 (K359-6): proteomics records the control list and the order a
     testthat::local_mocked_bindings(
         recordDIAWorkflowInputs = function(...) invisible(NULL),
         rememberOmicsDesignCommit = function(...) invisible(NULL),
-        notifyProtDesignLog2Counts = function(...) invisible(NULL))
+        notifyProtDesignLog2Counts = function(...) invisible(NULL),
+        noteOmicsDesignOtherFolderData = function(...) invisible(NULL))
     session <- new.env(parent = emptyenv())
     suppressMessages(runProtDesignImportConfirmationFlowNow(loaded$workflow, list(source_dir = loaded$source_dir),
         list(importPath = folder, fastaPath = NULL, designFile = file.path(folder, "design_matrix.tab")),

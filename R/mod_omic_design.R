@@ -503,7 +503,6 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode(), d
         # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
         shiny::p("Choose the folder with your design file (design_matrix.tab, or another design*.tab file you will then pick); contrast_strings.tab is optional. The design is applied to the data you have already imported. A folder saved earlier by MultiScholaR, with assay_manifest.txt and the data_cln_*.tab files, is restored as it was saved."),
         dirChooser,
-        shiny::div(id = ns("import_dir_problem")),
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
             shiny::actionButton(ns("confirm_import"), "Import", class = "btn-primary"), design, "import_confirm")))
