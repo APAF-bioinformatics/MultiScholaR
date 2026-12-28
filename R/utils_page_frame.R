@@ -141,9 +141,19 @@ omicResultIdentity <- function(workflowData) {
 #' @noRd
 noteOmicMade <- function(workflowData, what) {
     made <- shiny::isolate(workflowData$made_from)
-    made[[what]] <- omicResultIdentity(workflowData)
+    made[[what]] <- omicResultIdentity(workflowData) %||% list()
     workflowData$made_from <- made
     omicResultsChanged(workflowData)
+}
+
+#' Whether the project holds a report that this run of the app did not make (a loaded session, a reopened project).
+#' Such a report's "made from" is not known, so the Summary step is not shown as done for it.
+#' @noRd
+omicEarlierReport <- function(workflowData, status, paths) {
+    if (!is.null(workflowData$made_from[["report"]])) return(FALSE)
+    folders <- c(paths$results_summary_dir, paths$study_report_dir)
+    identical(status[["session_summary"]], "complete") ||
+        length(folders) > 0L && length(list.files(folders, "[.]docx$")) > 0L
 }
 
 #' Tells the shell to look again at what is out of date; called when a result is made or replaced.
