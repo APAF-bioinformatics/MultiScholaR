@@ -40,14 +40,22 @@ library(testthat)
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     if (!limpa) e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 240000L)
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Normalization", timeout = 240000L)
+    e2e_note_notices(driver)
     e2e_click_testid(driver, "prot-norm-run", timeout = 240000L)
+    e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED)
     e2e_wait_for_idle(driver, timeout = 240000L)
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
     if (limpa) {
       e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = 240000L)
+      e2e_wait_for_noted(driver, "Correlation filtering completed")
       e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_note_notices(driver)
       e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 240000L)
-    } else e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
+      e2e_wait_for_noted(driver, "RUV-III.*Ready for differential expression")
+    } else {
+      e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
+      e2e_wait_for_noted(driver, .E2E_PROT_FILTER_SKIPPED)
+    }
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
   run_da <- function(driver) {

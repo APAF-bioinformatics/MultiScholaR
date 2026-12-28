@@ -34,8 +34,10 @@ library(testthat)
       e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
       e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), 1, timeout = timeout)
       e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = timeout)
+      e2e_wait_for_norm_step(driver, omic, 1L, timeout)
       e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
       e2e_click_input_id(driver, e2e_input_id(omic, "norm", "skip_correlation_filter"), timeout = timeout)
+      e2e_wait_for_norm_step(driver, omic, 2L, timeout)
       e2e_click_norm_export(driver, omic)
     }
   }

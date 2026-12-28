@@ -1572,6 +1572,35 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   invisible(driver)
 }
 
+# Run, Apply and Skip are waited for by what the tab says when its step has ended. The page can report idle before the
+# step it was asked for has started, so a press that follows would be queued behind it, and a later wait (the export's)
+# would time the whole step. Each wait is at least four minutes: a RUV run takes about 50 s on a runner.
+e2e_wait_for_norm_step <- function(driver, omic, step, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_wait_for_element(driver, e2e_input_selector(e2e_input_id(omic, "norm", "norm_next_step")),
+    sprintf("el.textContent.indexOf('Step %d of 2 done') >= 0", step), paste("at step", step, "of 2"),
+    max(timeout, 240000L))
+}
+
+# Proteomics has no such line: its tab says it in a notice, which is gone after 10 s. The notices are written down from
+# before the press: `e2e_note_notices()`, the press, `e2e_wait_for_noted()`.
+e2e_note_notices <- function(driver) {
+  driver$run_js(paste0("window.__noted = []; clearInterval(window.__noting); window.__noting = setInterval(function() {",
+    "document.querySelectorAll('.shiny-notification-content-text').forEach(function(c) {",
+    "if (c.textContent && window.__noted.indexOf(c.textContent) < 0) window.__noted.push(c.textContent); }); }, 50); true"))
+}
+
+e2e_wait_for_noted <- function(driver, pattern, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  script <- sprintf("(window.__noted || []).some(function(t) { return new RegExp(%s).test(t); })",
+    jsonlite::toJSON(pattern, auto_unbox = TRUE))
+  tryCatch(e2e_wait_for_js(driver, script = script, timeout = max(timeout, 240000L)), error = function(e) {
+    stop(sprintf("Timed out waiting for a notice matching '%s'. Notices: %s", pattern,
+      paste(unlist(driver$get_js("window.__noted || []")), collapse = " // ")), call. = FALSE)
+  })
+}
+
+.E2E_PROT_NORMALISED <- "Normalization completed|Normalization and RUV correction completed|Normalisation stage ready"
+.E2E_PROT_FILTER_SKIPPED <- "Correlation filtering skipped"
+
 e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
   # defaults (the route sets the RUV mode to covariates), the correlation filter at 0.5, the RUV-III covariates, then
@@ -1579,7 +1608,9 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
+  e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = timeout)
   e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = timeout)
@@ -1600,7 +1631,9 @@ e2e_run_prot_normalization_export <- function(
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
   e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "ruv_mode"), "skip", timeout = timeout)
+  e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
   e2e_set_input_and_idle(
     driver,
     e2e_input_id("proteomics", "norm", "norm_qc_tabs"),
@@ -1608,6 +1641,7 @@ e2e_run_prot_normalization_export <- function(
     timeout = timeout
   )
   e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_FILTER_SKIPPED, timeout)
   e2e_click_norm_export(driver, "proteomics")
   invisible(driver)
 }
@@ -1659,8 +1693,10 @@ e2e_run_metab_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
+  e2e_wait_for_norm_step(driver, "metabolomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_norm_step(driver, "metabolomics", 2L, timeout)
   e2e_click_norm_export(driver, "metabolomics")
   invisible(driver)
 }
@@ -1677,8 +1713,10 @@ e2e_run_lipid_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
+  e2e_wait_for_norm_step(driver, "lipidomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_norm_step(driver, "lipidomics", 2L, timeout)
   e2e_click_norm_export(driver, "lipidomics")
   invisible(driver)
 }
