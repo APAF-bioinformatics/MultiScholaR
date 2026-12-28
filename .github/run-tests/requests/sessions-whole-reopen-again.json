@@ -1,0 +1,24 @@
+{
+  "requested_by": "coordinator: import time-outs in 52264486386, repeat on the joined head, synthetic data",
+  "label": "sessions-whole-reopen-again",
+  "package_commit": "48142dbbbb9a30b14f7ad22eb8fad3513294902c",
+  "base_commit": "3116bcae1c845d72fac540e74c041b536d50ba96",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-entries-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 100,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
