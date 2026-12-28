@@ -304,7 +304,12 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
       shiny::checkboxInput(ns("fragpipe_use_maxlfq"),
         "Use MaxLFQ intensities",
         value = TRUE
-      )
+      ),
+      shiny::helpText(paste("Reads the 'MaxLFQ Intensity' columns when the file has them; untick to read the plain",
+        "'Intensity' columns.")),
+      shiny::helpText(paste("The import removes no contaminant rows from a FragPipe table. To leave contaminants out",
+        "from the start, remove them in FragPipe or in the file before importing.")),
+      shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "maxquant" = shiny::tagList(
       shiny::h5("MaxQuant LFQ Options"),
@@ -312,10 +317,14 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
         "Use LFQ intensities",
         value = TRUE
       ),
+      shiny::helpText(paste("Recommended. LFQ intensities are normalised between samples by MaxQuant; untick to read",
+        "the plain 'Intensity' columns.")),
       shiny::checkboxInput(ns("maxquant_filter_contaminants"),
         "Filter contaminants",
         value = TRUE
-      )
+      ),
+      shiny::helpText("Removes the rows marked '+' under 'Potential contaminant' or 'Reverse' (decoys)."),
+      shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "pd_tmt" = if (is.null(psmInfo)) {
       shiny::helpText(paste("Proteome Discoverer protein table: no options to set. The 'Abundance:' columns are read,",
