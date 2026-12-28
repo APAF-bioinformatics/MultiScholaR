@@ -1,0 +1,23 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, re-check of 9ad77dfd; synthetic data",
+  "label": "audl-later-final-1",
+  "package_commit": "dca9322cded31dcb9afd2c615009458cf504b755",
+  "tests": [
+    "test-zzw-final.R",
+    "test-zzx-module-captures.R",
+    "test-zzv-later.R"
+  ],
+  "shards": 3,
+  "base_commit": "81333a24f8c0d2e51e286ebd45e782073866da01",
+  "file_timeout_minutes": 100,
+  "env": {
+    "ZZ_REAL_KERNEL": "1",
+    "ZZ_PART": "first",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
