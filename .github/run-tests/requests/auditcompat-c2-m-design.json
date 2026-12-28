@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX layout, independent audit: projects of 6fec0c6c opened in e69c8b7a and c90ee311, synthetic app runs",
+  "label": "UX layout old projects: c2-m-design",
+  "package_commit": "678d01d862e35fcc56de466d7f5029843badb3fa",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "metab_lc",
+        "design-panel-wide-dups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/c2-m-design"
+      },
+      "out": "ux-out/c2-m-design",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
