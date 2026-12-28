@@ -268,6 +268,7 @@ omicNextStepTexts <- function() {
         quality_control.done.trx = say("Next: open {finish}."),
         quality_control.done.last = say("Next: open Normalisation.", "normalization"),
         quality_control.refused = say("Next: correct '{box}', then press {button}."),
+        quality_control.refused.empty = say("Next: the filter left nothing. Press Revert, change the settings, then press {button}."),
         quality_control.refused.again = say("Next: open step {n}, {name}. To change this filter, press Undo first."),
 
         normalization.not_ready = say("Next: go to Quality control and finish its steps.", "quality_control"),
@@ -443,6 +444,7 @@ omicQcNextStep <- function(omic, route, state, facts) {
     }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
     if (state == "refused" && identical(facts$variant, "removal")) key <- "quality_control.refused.removal"
+    if (state == "refused" && identical(facts$variant, "empty")) key <- "quality_control.refused.empty"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"

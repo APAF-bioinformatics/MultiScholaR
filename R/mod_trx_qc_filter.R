@@ -219,11 +219,20 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             at <- match(state_name, history())
             reason %||% if (!is.na(at)) omicQcAlreadyDoneText(length(history()) - at + 1L)
         }, "Apply Filter", output)
-        output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(), "Recommended. Press Apply Filter.",
-            !is.null(workflow_data$state_manager), !is.null(failure())))
+        shiny::observe({
+            counts <- shown()$counts
+            if (!is.null(counts) && isTRUE(counts$after_zero_variance == 0)) {
+                omicQcRecordEmpty(session, workflow_data, "transcriptomics", title)
+            }
+        })
+        gone <- shiny::reactive(identical(omicQcEmptyOf(omicQcShared(session, "transcriptomics", "empty")(), history()), title))
+        output$bar_status <- shiny::renderUI(if (gone()) omicQcEmptyBar() else
+            omicQcBarStatus(title, running(), done(), "Recommended. Press Apply Filter.",
+                !is.null(workflow_data$state_manager), !is.null(failure())))
         output$card <- shiny::renderUI({
             if (running()) return(omicQcCardHead("Running Expression Filter. Please wait..."))
             if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
+            if (gone()) return(omicQcEmptyHead(title, "gene"))
             counts <- shown()$counts
             if (done() && !is.null(counts)) {
                 table <- data.frame(Assay = "counts", Original = counts$before, Filtered = counts$after_zero_variance,

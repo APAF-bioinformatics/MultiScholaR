@@ -424,7 +424,9 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         if (!is.na(at)) return(omicQcAlreadyDoneText(length(history()) - at + 1L))
         omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group, input$min_groups)$problem
     }, "Apply Filter", output)
+    gone <- shiny::reactive(identical(omicQcEmptyOf(omicQcShared(session, omic_type, "empty")(), history()), title))
     output$bar_status <- shiny::renderUI({
+        if (gone()) return(omicQcEmptyBar())
         ready <- !running() && !done() && is.null(failure()) && !is.null(workflow_data$state_manager)
         if (ready && !is.null(omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group,
             input$min_groups)$problem)) {
@@ -436,6 +438,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead(sprintf("Running %s. Please wait...", title)))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))
+        if (gone()) return(omicQcEmptyHead(title, binding$feature_noun))
         table <- stats()
         if (done() && !is.null(table)) {
             return(omicQcCardHead(omicQcKeptLine(title, table, binding$feature_noun, used()$samples),
@@ -500,6 +503,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
             deliver <- function(result, figure) {
                 table <- omicsQcCountsTable(result$value$counts)
                 stats(table)
+                if (sum(table$Filtered) == 0) omicQcRecordEmpty(session, workflow_data, omic_type, title)
                 plot(omicQcDrawn(figure))
                 pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
                 used(list(samples = n_samples, pooled = trimws(pooled), settings = omicQcIntensitySettingsLine(percentile,

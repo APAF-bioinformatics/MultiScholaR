@@ -220,6 +220,32 @@ omicQcDuplicatesFound <- function(searched, history) {
     }
 }
 
+#' Keeps that `title`'s filter left nothing, on the history it then has, for the card, the step list and the next line.
+#' @noRd
+omicQcRecordEmpty <- function(session, workflow_data, omic_type, title) {
+    omicQcShared(session, omic_type, "empty")(list(title = title,
+        history = tryCatch(as.character(unlist(shiny::isolate(workflow_data$state_manager)$getHistory())),
+            error = function(e) NULL)))
+}
+
+#' The title of the filter that left nothing, while the history is the one it left, or NULL.
+#' @noRd
+omicQcEmptyOf <- function(empty, history) {
+    if (identical(empty$history, history)) empty$title
+}
+
+#' The bar's word and sentence, and the card, of a filter that left nothing.
+#' @noRd
+omicQcEmptyBar <- function() {
+    omicBarStatusUi("attention", "Press Revert, then change the settings.", "Nothing left")
+}
+
+#' @noRd
+omicQcEmptyHead <- function(title, noun) {
+    omicQcCardHead(sprintf("%s removed every %s", title, noun),
+        "No result to carry on with. Press Revert, change the settings, then press Apply Filter again.")
+}
+
 #' The quality-control tabs of an omic with what each saves and what its main button is called.
 #' @return A data frame: `title`, `component`, `state` (the state name its step saves, or NA), `button`, `filter`
 #'   (TRUE for the recommended steps).
@@ -266,6 +292,7 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
         status[wanted & !done & seq_len(last) < applied] <- "not_done"
         status[[last]] <- "needed"
         status[[now]] <- "now"
+        if (length(first)) done[[now]] <- FALSE
     }
     steps$status <- status
     attr(steps, "now") <- now
@@ -277,10 +304,11 @@ omicQcStepList <- function(steps, history, finished = FALSE, nothing = character
 #' @param list `omicQcStepList()`. @param open The open tab's title. @param running Whether a step of this page runs.
 #' @param box The label of a number box that holds an entry the filter refuses, or NULL.
 #' @param failed Whether the open tab's step failed on the present table.
+#' @param empty The filter that left nothing (`omicQcEmptyOf()`), or NULL.
 #' @param found `omicQcDuplicatesFound()`. @param none Whether a search that still holds found no duplicate.
 #' @noRd
 omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, failed = FALSE, found = NULL,
-    none = FALSE) {
+    none = FALSE, empty = NULL) {
     at <- match(open %||% list$title[[1L]], list$title, nomatch = 1L)
     now <- attr(list, "now")
     value <- function(state, step, ...) c(base::list(state = state, button = list$button[[step]]),
@@ -288,6 +316,7 @@ omicQcPageValue <- function(list, open, has_data, running = FALSE, box = NULL, f
     if (!has_data) return(value("not_ready", at))
     if (running) return(value("running", at))
     component <- list$component[[at]]
+    if (!is.null(empty)) return(value("refused", match(empty, list$title), variant = "empty", from = list$title[[at]]))
     # a refused removal is mended by another choice of samples, so its sentence names Remove, not Check Samples
     if (failed) return(value("refused", at, variant = if (component == "omic_qc_samples") "removal" else "failed"))
     if (is.na(now)) return(value("done", nrow(list)))
@@ -516,6 +545,7 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
     history <- omicQcHistory(session, workflow_data, omic)
     failed <- omicQcShared(session, omic, "failed")
     searched <- omicQcShared(session, omic, "duplicates")
+    empty <- omicQcShared(session, omic, "empty")
     listing <- shiny::reactive({
         found <- searched()
         # a search that found none holds while the history has only grown since
@@ -525,6 +555,9 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         # RNA resolves duplicate genes before the Expression Filter, so duplicates found are the step to do
         first <- if (!is.null(omicQcDuplicatesFound(found, history())) && "trx_qc_filter" %in% steps$component &&
             !any(endsWith(history(), "_expression_filtered"))) "omic_qc_duplicates"
+        # a filter that left nothing is still the step to do
+        gone <- omicQcEmptyOf(empty(), history())
+        if (!is.null(gone)) first <- steps$component[[match(gone, steps$title)]]
         omicQcStepList(steps, saved, identical(workflow_data$tab_status[["quality_control"]], "complete"),
             if (none) "omic_qc_duplicates", first)
     })
@@ -532,6 +565,7 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
     shiny::observeEvent(workflow_data$analysis_restart, {
         failed(NULL)
         searched(NULL)
+        empty(NULL)
     }, ignoreInit = TRUE)
     output$qc_steps <- shiny::renderUI(omicSubStepsUi(data.frame(value = listing()$title, state = listing()$status)))
     page <- shiny::reactive({
@@ -550,7 +584,7 @@ registerOmicQcPage <- function(output, session, workflow_data, config) {
         found <- searched()
         none <- identical(found$total, 0L) && identical(utils::head(history(), length(found$history)), found$history)
         omicQcPageValue(list, open, has_data, running, box, !is.null(omicQcFailureOf(failed(), open, history())),
-            omicQcDuplicatesFound(found, history()), none)
+            omicQcDuplicatesFound(found, history()), none, omicQcEmptyOf(empty(), history()))
     })
     shiny::observe(setOmicPageState(workflow_data, "quality_control", page()))
     shiny::observeEvent(workflow_data$omic_page_go, {
