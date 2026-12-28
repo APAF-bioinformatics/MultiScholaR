@@ -53,6 +53,18 @@ qcScreensPage <- function(driver, name) {
     driver$run_js("window.scrollTo(0, 0); document.body.classList.remove('dark-mode')")
 }
 
+# Presses a step's button and reads what the page says at once, while R may still be busy: "Running" is drawn by the
+# browser from the accepted press on.
+qcScreensRunning <- function(driver, button, name) {
+    seen <- driver$get_js(sprintf(paste0("(function() { var b = document.getElementById('%s'); b.click(); ",
+        "var p = b.closest('.tab-pane'); var say = function(e) { return e ? getComputedStyle(e, '::before').content : ''; }; ",
+        "return say(p.querySelector('[id$=-card]')) + ' | ' + say(p.querySelector('[id$=-bar_status]')); })()"), button))
+    driver$get_screenshot(file.path(qcScreensDir(), paste0(name, "-running.png")), selector = "viewport")
+    qcScreensNote(paste0(name, "-running"), seen)
+    expect_match(as.character(seen), "Running. The results appear here", fixed = TRUE, info = name)
+    expect_match(as.character(seen), "Running. Other buttons are paused", fixed = TRUE, info = name)
+}
+
 qcScreensJourney <- function(omic, short, prepare) {
     skip_if(!nzchar(qcScreensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
@@ -90,7 +102,7 @@ qcScreensJourney <- function(omic, short, prepare) {
         sub <- if (omic == "transcriptomics") "filter" else "intensity"
         open(filter)
         look("filter-ready")
-        e2e_click_input_id(driver, qc(paste0(sub, "-apply_filter")), timeout = 180000L)
+        qcScreensRunning(driver, qc(paste0(sub, "-apply_filter")), paste0(short, "-filter"))
         e2e_wait_for_r6_state(driver, omic, paste0(c(lipidomics = "lipid", metabolomics = "metab",
             transcriptomics = "trx")[[omic]], if (omic == "transcriptomics") "_expression_filtered" else
             "_intensity_filtered"), timeout = 180000L)
