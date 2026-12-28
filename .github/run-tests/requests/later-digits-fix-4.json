@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-digits-fix-4, synthetic data",
+ "label": "later-digits-fix-4",
+ "package_commit": "f02e6084e56ad55a9d1b49f721bcf8f00fcdbea6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-group-digits.R",
+  "test-e2e-ux-fix2-later-group-digits-dia.R",
+  "test-e2e-ux-fix2-later-group-digits-limpa.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
