@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX later-norm lane: latnorm18-coreg-repair",
+ "label": "latnorm18-coreg-repair",
+ "package_commit": "14b7b7987e41cd021c816fbf904ea1b57f90039c",
+ "base_commit": "1b465eabae8c137c8393399861660985e9605a0e",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-integration-picks.R",
+  "test-integration-record-page.R",
+  "test-kit438-coregulation-browser.R",
+  "test-kit438-coregulation-module.R",
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
