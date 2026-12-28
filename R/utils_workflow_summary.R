@@ -741,11 +741,23 @@ workflowDaComparisons <- function(workflowData) {
     })
     contrasts <- manifest$contrasts
     if (!NROW(contrasts)) return(NULL)
-    raw <- as.character(contrasts$contrasts)
+    # the RNA manifest holds each comparison as its entry, "name=expression"
+    raw <- sub("^[^=]*=", "", as.character(contrasts$contrasts))
     table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
         stringsAsFactors = FALSE)
     if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
+    # asked for and not tested because the model cannot estimate it: still a comparison of this run
+    refused <- c(manifest$not_estimable, manifest$model$not_estimable)
+    if (length(refused)) attr(table, "not_estimable") <- workflowComparisonKeys(vapply(refused, function(item)
+        as.character(item$contrast %||% item$comparison)[[1L]], ""))
     table
+}
+
+#' A comparison as its expression alone, so that the design's and a run's forms of one comparison are equal: without
+#' "name=", spaces and the "group" prefix of a coefficient.
+#' @noRd
+workflowComparisonKeys <- function(contrasts) {
+    gsub("(^|[-+*/(])group", "\\1", gsub("\\s+", "", sub("^[^=]*=", "", as.character(contrasts))))
 }
 
 #' The table the copy writes: the design's own when it names the analysed comparisons, else the analysis's.
@@ -753,9 +765,12 @@ workflowDaComparisons <- function(workflowData) {
 workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
-    same <- is.null(analysed$chosen_by) && NROW(contrastsTbl) &&
-        setequal(normaliseProtDaContrastsTable(contrastsTbl)$contrasts, analysed$contrasts)
-    if (same) contrastsTbl else analysed
+    same <- is.null(analysed$chosen_by) && NROW(contrastsTbl) && setequal(
+        workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
+        workflowComparisonKeys(analysed$contrasts))
+    if (same) return(contrastsTbl)
+    attr(analysed, "not_estimable") <- NULL
+    analysed
 }
 
 #' The comparisons as the report's differential-analysis sentence names them, read from the copied contrasts table.

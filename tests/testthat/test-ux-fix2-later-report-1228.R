@@ -175,3 +175,80 @@ test_that("the g:Profiler lists without terms and without proteins are recorded 
     expect_match(text, "Not run, because no protein passed the cut-offs: C_vs_A (down-regulated).", fixed = TRUE)
     expect_match(reportGprofilerListsText(list()), "cannot be told apart", fixed = TRUE)
 })
+
+# Audit of e95b2e2c: a run's own comparisons are not a change, in the forms real runs keep them.
+uxlNotChanged <- function(manager, contrasts) {
+    bus <- list(state_manager = manager, contrasts_tbl = contrasts)
+    expect_false(omicDaComparisonsChanged(list(analysis_complete = TRUE), bus))
+    analysed <- workflowDaComparisons(bus)
+    expect_false(is.null(analysed))
+    expect_false(any(grepl("=", analysed$contrasts, fixed = TRUE)))
+    other <- contrasts
+    other$contrasts <- "groupZ-groupY"
+    other$full_format <- NULL
+    expect_true(omicDaComparisonsChanged(list(analysis_complete = TRUE),
+        list(state_manager = manager, contrasts_tbl = other)))
+}
+
+test_that("an RNA run's comparisons are the design's, so the page and Copy do not call them changed", {
+    skipWithoutTrxDeclReference()
+    reference <- trxDeclReference("trx_edge_12")
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    owner <- fixture$owner
+    testthat::local_mocked_bindings(workflowExecutionBuildIdentity = function() strrep("f", 64),
+        finishWorkflowExecutionJob = function(owner, status) {
+            owner$job <- NULL
+            list(status = status)
+        }, .package = "MultiScholaR")
+    suppressWarnings(suppressMessages({
+        runTrxReferenceExpressionFilter(owner, list())
+        commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete")
+        runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))
+        runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
+            list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), fixture$workflow$contrasts_tbl)
+    }))
+    contrasts <- fixture$workflow$contrasts_tbl
+    uxlNotChanged(owner, contrasts)
+    expect_identical(workflowAnalysedContrasts(contrasts, list(state_manager = owner)), contrasts)
+})
+
+test_that("a proteomics run that left a comparison out as not estimable is not called changed", {
+    root <- withr::local_tempdir()
+    paths <- lapply(stats::setNames(nm = c("source_dir", "da_output_dir", "publication_graphs_dir")),
+        function(name) file.path(root, name))
+    for (folder in paths) dir.create(folder)
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "uxl-project", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    manager$.context$experiment_paths <- paths
+    ids <- paste0("P", 1:60)
+    values <- withr::with_seed(1L, matrix(stats::rnorm(540L, 22, 0.3), 60L, dimnames = list(NULL, paste0("S", 1:9))))
+    # group C is alone in its batch, so no comparison with C can be estimated beside the batch
+    design <- data.frame(Run = paste0("S", 1:9), group = rep(c("A", "B", "C"), each = 3L),
+        batch = c("b1", "b2", "b1", "b2", "b1", "b2", "b3", "b3", "b3"), stringsAsFactors = FALSE)
+    object <- methods::new("ProteinQuantitativeData",
+        protein_quant_table = data.frame(Protein.Ids = ids, values, check.names = FALSE), design_matrix = design,
+        sample_id = "Run", group_id = "group", protein_id_column = "Protein.Ids",
+        protein_id_table = data.frame(Protein.Ids = ids, gene_names = paste0("GENE", seq_along(ids))),
+        args = list(globalParameters = list(workflow_type = "DIA", use_limpa = FALSE),
+            deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("correlation_filtered", object, list(), "fixture")
+    contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"),
+        full_format = c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"),
+        stringsAsFactors = FALSE)
+    workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
+        config_list = list()))
+    withDIAStateScope(manager, function() {
+        data <- new.env(parent = emptyenv())
+        data$current_s4_object <- getDIAStateReference(manager)
+        data$contrasts_available <- contrasts$contrasts
+        suppressWarnings(suppressMessages(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group + batch",
+            da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), data, workflow, paths, contrasts = contrasts,
+            publish = FALSE)))
+    })
+    expect_identical(workflowDaComparisons(list(state_manager = manager))$friendly_names, "B_vs_A")
+    uxlNotChanged(manager, contrasts)
+})
