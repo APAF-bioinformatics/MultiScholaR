@@ -2794,6 +2794,7 @@ intended to remain unchanged.
 
 #### Standardized Heatmap Saving
 
+- Refusals for runs without a replicate number name the runs and say what to enter; a word such as "Na" in that place is named.
 - TMT import: a table with the same "Abundance" heading twice is refused as such, not as unreadable.
 - Design import refusals now say "the design file" (not "design_matrix.tab") and that the design can also be entered on the Design page.
 - **Manual Save Requirement**: Heatmaps are now saved manually via a new "Save Heatmap" button in the Heatmap tab, rather than automatically during DE analysis. This allows users to fine-tune clustering and aesthetics before exporting.

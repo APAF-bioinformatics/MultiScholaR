@@ -312,7 +312,10 @@ validateOmicsDesignAlignment <- function(designMatrix, assayList, rules, columnM
         if (!"replicates" %in% names(designMatrix)) {
             errors <- c(errors, "Design matrix is missing required 'replicates' column.")
         } else if (any(is.na(designMatrix$replicates))) {
-            errors <- c(errors, "Design matrix contains missing replicate assignments.")
+            unnumbered <- as.character(designMatrix[[sampleIdCol]])[is.na(designMatrix$replicates)]
+            errors <- c(errors, sprintf(paste("Design matrix contains missing replicate assignments: runs %s have no",
+                "replicate number. Enter a replicate number for each of these runs."),
+                paste(unnumbered, collapse = ", ")))
         }
     }
 
@@ -1373,7 +1376,19 @@ omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
         paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
             "replicate number on the Design page, save the design, and run Quality",
             "Control, Normalisation and the later steps again.")
-    }, paste(runs, collapse = ", "))
+    }, paste(runs, collapse = ", ")) |> paste0(omicsNoNumberWordNote(design, runs))
+}
+
+#' The sentence for a word such as "Na" typed where the replicate number goes, or "" when the runs' places are empty.
+#' @param design The design.
+#' @param runs The runs refused.
+#' @noRd
+omicsNoNumberWordNote <- function(design, runs) {
+    design <- as.data.frame(design)
+    words <- trimws(as.character(design$replicates[design$Run %in% runs]))
+    words <- unique(words[!is.na(words) & !words %in% c("", "-")])
+    if (!length(words)) return("")
+    sprintf(" The value %s is read as \"no number\": use another label.", paste0("\"", words, "\"", collapse = ", "))
 }
 
 #' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of
@@ -1426,7 +1441,7 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
     if (length(unnumbered)) {
         return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
             "sample. Give each its replicate number on the Design page or in the design file."),
-            paste(unnumbered, collapse = ", ")))
+            paste(unnumbered, collapse = ", ")) |> paste0(omicsNoNumberWordNote(designMatrixFinal, unnumbered)))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)
