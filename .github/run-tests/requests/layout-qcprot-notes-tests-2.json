@@ -1,0 +1,26 @@
+{
+  "requested_by": "layout lane Quality control proteomics; synthetic data",
+  "label": "QC proteomics notes: affected files",
+  "package_commit": "973a4dbed2e4913b80c22c591e92b7b55266518f",
+  "base_commit": "debb6fc4f72b18f03ae8f36790a9ab9eecf5ef97",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-qcprot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
