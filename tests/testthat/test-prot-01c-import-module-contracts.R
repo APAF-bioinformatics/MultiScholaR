@@ -1723,7 +1723,7 @@ test_that("applyProtImportWorkflowWithStatus updates status and delegates apply 
 
   expect_identical(
     statusMessages,
-    c("Storing imported data...", "Sanitizing sample names...", "Processing FASTA file...")
+    c("Storing imported data...", "Sanitising sample names...", "Processing FASTA file...")
   )
   expect_length(applyCalls, 1)
   expect_true(isTRUE(applyCalls[[1]]$sanitizeNames))

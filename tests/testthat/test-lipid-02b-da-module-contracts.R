@@ -1999,7 +1999,7 @@ test_that("prepareLipidDaRunAnalysisContext keeps the missing-data notification 
     expect_identical(info_messages, "=== RUN DA ANALYSIS BUTTON CLICKED ===")
     expect_length(notifications, 1)
     expect_identical(notifications[[1]], list(
-        message = "No lipidomics data loaded. Please load a filtered session first.",
+        message = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5,
         id = NULL
@@ -2382,12 +2382,12 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
         )
     ))
     expect_identical(info_messages, c(
-        "   differential abundance analysis completed successfully",
+        "   DA analysis completed successfully",
         "   Updated dropdowns: 2 contrasts, 2 assays",
-        "   Writing differential abundance results to disk...",
+        "   Writing DA results to disk...",
         "   da_output_dir = /tmp/da-output",
         "   publication_graphs_dir = /tmp/publication-graphs",
-        "   All differential abundance results written to disk successfully"
+        "   All DA results written to disk successfully"
     ))
     expect_identical(warn_messages, character())
     expect_identical(write_call$da_results_list, results)
@@ -2471,12 +2471,12 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the disk-write warning contra
         )
     ))
     expect_identical(info_messages, c(
-        "   differential abundance analysis completed successfully",
-        "   Writing differential abundance results to disk...",
+        "   DA analysis completed successfully",
+        "   Writing DA results to disk...",
         "   da_output_dir = /tmp/da-output",
         "   publication_graphs_dir = /tmp/publication-graphs"
     ))
-    expect_identical(warn_messages, "   Could not write differential abundance results to disk: disk full")
+    expect_identical(warn_messages, "   Could not write DA results to disk: disk full")
     expect_identical(result$updatedStatus, workflow_data$tab_status)
     expect_null(result$contrastChoices)
     expect_null(result$assayChoices)
@@ -2511,7 +2511,7 @@ test_that("finalizeLipidDaRunAnalysisError keeps the error-finalizer contract st
         }
     )
 
-    expect_identical(logged_messages, "   differential abundance analysis error: boom")
+    expect_identical(logged_messages, "   DA analysis error: boom")
     expect_identical(removed_ids, "da_running")
     expect_identical(notifications, list(
         list(
@@ -2523,7 +2523,7 @@ test_that("finalizeLipidDaRunAnalysisError keeps the error-finalizer contract st
     ))
     expect_identical(result, list(
         errorMessage = "boom",
-        loggedMessage = "   differential abundance analysis error: boom",
+        loggedMessage = "   DA analysis error: boom",
         removedNotificationId = "da_running",
         notificationMessage = "Analysis error: boom",
         notificationType = "error",
