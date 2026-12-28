@@ -1,0 +1,29 @@
+{
+ "requested_by": "layout Home lane: held press on Continue on 6fec0c6c; synthetic data",
+ "label": "layhome16-press-6fec",
+ "package_commit": "f2941174922d38afae8d40f4c8fd7e1ae0662ec6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-home-press.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "MULTISCHOLAR_PRESS_WINDOWS": "setup"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

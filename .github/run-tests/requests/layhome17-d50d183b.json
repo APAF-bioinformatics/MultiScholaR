@@ -1,0 +1,43 @@
+{
+ "requested_by": "layout Home lane: held press repaired, Home files and screens; synthetic data",
+ "label": "layhome17-d50d183b",
+ "package_commit": "d50d183b8678bff16313a46258d72b910acfbde5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-home-press.R",
+  "test-ux-layout-home.R",
+  "test-ux-fix2-shell.R",
+  "test-ux-fix2-shell-browser.R",
+  "test-kit373-setup-busy.R",
+  "test-kit374-path-warning.R",
+  "test-kit381-chooser-newdir.R",
+  "test-ux-layout-home-second-prot.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
