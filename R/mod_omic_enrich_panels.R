@@ -682,8 +682,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
         manager <- getDIAActiveManager()
         first <- readDIADisplayTablePage(clusterprofilerResultsTableNow, filter = filter, limit = 25L, manager = manager)
         pager$rows <- first$rows
-        pager$read <- function(offset, limit) readDIADisplayTablePage(clusterprofilerResultsTableNow, filter = filter,
-          offset = offset, limit = limit, manager = manager)$data
+        pager$read <- function(offset, limit) omicEnrichTermTable(readDIADisplayTablePage(
+          clusterprofilerResultsTableNow, filter = filter, offset = offset, limit = limit, manager = manager)$data)
         currentResults <- first$data
       } else {
       currentResults <- clusterprofilerResultsNow
@@ -695,8 +695,11 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
       }
       }
 
+      currentResults <- omicEnrichTermTable(currentResults)
+
       datatableFn(
         currentResults,
+        colnames = omicEnrichTermHeadings(names(currentResults)),
         options = if (is.null(pager$read)) list(
           pageLength = 25,
           scrollX = TRUE,
