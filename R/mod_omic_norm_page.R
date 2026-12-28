@@ -323,6 +323,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
 
     # An output that never gets a value keeps a turning circle; the handlers replace these at their press.
+    output$correlation_removed_samples <- shiny::renderUI(NULL)
     if (proteomics) {
         output$final_qc_heading <- shiny::renderText("")
         output$correlation_filter_summary <- shiny::renderText("")
