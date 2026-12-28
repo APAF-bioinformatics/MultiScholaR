@@ -819,6 +819,10 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             if (!is.null(behind)) notify(behind, "warning", NULL)
         }
         correlationPlot <- if (proteomics) protCorrelationFigureSource(workflowData$state_manager, paths)
+        # G3-16: what the copy requires is looked for before anything is written, so a refusal writes nothing.
+        lacking <- workflowSummaryMissingRequired(config$copy$required, paths, contrastsTbl, designMatrix, noComparisons,
+            argsSaved)
+        if (length(lacking)) stop(workflowSummaryMissingText(lacking))
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
@@ -885,7 +889,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             optional <- failures[!isRequired]
         }
         if (length(required) > 0L) {
-            stop(sprintf("Required publication artifacts missing: %s",
+            stop(sprintf("The copy stopped, because this could not be copied: %s.",
                 paste(vapply(required, function(failure) failure$display_name, character(1)), collapse = ", ")))
         }
         # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).
@@ -912,6 +916,34 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         list(fallbackWritten = fallbackWritten, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
             designMatrix = NULL, error = conditionMessage(e))
     })
+}
+
+#' Which required artifacts `copyToResultsSummary` would find nowhere: not passed to it, not among the tables it reads
+#' in their place, and (the settings) not written before the copy.
+#' @param required `config$copy$required`, or NULL.
+#' @return The missing artifacts' display names.
+#' @noRd
+workflowSummaryMissingRequired <- function(required, paths, contrastsTbl, designMatrix, noComparisons, argsSaved) {
+    there <- function(...) any(file.exists(file.path(paths$source_dir, c(...))))
+    found <- c(
+        "Contrasts Table" = !is.null(contrastsTbl) || noComparisons || there("contrast_strings.tab", "contrasts.tab") ||
+            exists("contrasts_tbl", envir = .GlobalEnv),
+        "Design Matrix" = !is.null(designMatrix) || exists("design_matrix", envir = .GlobalEnv),
+        "Study Parameters" = !isTRUE(argsSaved) || there("study_parameters.txt"))
+    intersect(as.character(required), names(found)[!found])
+}
+
+#' The refusal of a copy that lacks required artifacts: one sentence names them, one says what to do (DRAFT wording).
+#' @noRd
+workflowSummaryMissingText <- function(lacking) {
+    named <- c("Contrasts Table" = "the comparisons", "Design Matrix" = "the design matrix",
+        "Study Parameters" = "the saved settings (study_parameters.txt)")[lacking]
+    named <- if (length(named) > 1L) paste(paste(utils::head(named, -1L), collapse = ", "), "and", utils::tail(named, 1L)) else
+        named
+    step <- c(if (any(c("Contrasts Table", "Design Matrix") %in% lacking)) "save the design on the Design page",
+        if ("Study Parameters" %in% lacking) "press 'Save Workflow Arguments'")
+    sprintf("Nothing was copied, because %s %s missing. To copy, %s, then press 'Copy to Publication Directory' again.",
+        unname(named), if (length(lacking) > 1L) "are" else "is", paste(step, collapse = ", "))
 }
 
 #' The files the analysis never asked for: the transcriptomics RUVIII before-and-after figure is made by the RUVIII

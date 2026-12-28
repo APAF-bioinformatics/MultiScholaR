@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Lipidomics, metabolomics and transcriptomics: Copy to Publication Directory looks for the comparisons, the design matrix and the settings before it writes anything, and a refusal names what is missing; before, it moved the earlier copy and wrote files, then refused.
 * DRAFT WORDING FOR THE OWNER. Lipidomics, metabolomics and transcriptomics: Copy to Publication Directory writes the comparisons the differential analysis tested into contrasts_tbl.tab, also when the Design page has been changed since, and no longer calls the copy incomplete for a project without comparisons.
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: Copy to Publication Directory and Generate Report ask first when the differential analysis has not been run, with "Go on without it" and "Cancel".
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: Save Workflow Arguments and Copy to Publication Directory with an empty experiment label now say under the field that the label is missing and that nothing was saved or copied; before, they said nothing.

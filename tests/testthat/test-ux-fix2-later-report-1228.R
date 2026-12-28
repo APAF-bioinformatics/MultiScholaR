@@ -115,3 +115,23 @@ test_that("older files refused without a current analysis lead to the dialog, no
     expect_no_match(conditionMessage(refused), "remove this file", fixed = TRUE)
     expect_null(refused$unmade)
 })
+
+# G3-16: a copy that lacks a required table says which, and writes nothing.
+for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
+    omic <- omic
+    test_that(paste(omic, "Copy without the required tables is refused before anything is written"), {
+        base <- withr::local_tempdir()
+        paths <- list(base_dir = base, source_dir = file.path(base, "scripts"),
+            results_summary_dir = file.path(base, "results_summary"))
+        for (folder in paths) dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+        said <- character()
+        out <- copyWorkflowSummaryResults(omicGuiConfig(omic)$summary, list(), stats::setNames(list(paths), omic), omic,
+            "uxl", "d", argsSaved = FALSE, notify = function(message, type, duration) said <<- c(said, message),
+            copyFn = function(...) stop("the copy must not run"))
+        expected <- paste("Nothing was copied, because the comparisons and the design matrix are missing. To copy, save the",
+            "design on the Design page, then press 'Copy to Publication Directory' again.")
+        expect_identical(out$error, expected)
+        expect_identical(said, paste("Copy error:", expected))
+        expect_identical(list.files(base, recursive = TRUE), character())
+    })
+})

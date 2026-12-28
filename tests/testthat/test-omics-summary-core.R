@@ -362,14 +362,17 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs", envir = .GlobalEnv,
         inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv))
+    # KIT-108 D1 and G3-16: the required tables are there, so the copy itself is what fails here
+    for (name in c("design_matrix.tab", "contrasts_tbl.tab")) writeLines("contrasts\tfriendly_names\na\tb",
+        file.path(dirs$lipidomics$source_dir, name))
     config <- omicGuiConfig("lipidomics")$summary
     failures <- list(list(display_name = "Design Matrix"), list(display_name = "Heatmaps"))
     copy <- function(...) failures
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
         copyFn = copy)
-    expect_identical(out$error, "Required publication artifacts missing: Design Matrix")
-    expect_identical(notes$shown, "[error 10] Copy error: Required publication artifacts missing: Design Matrix")
+    expect_identical(out$error, "The copy stopped, because this could not be copied: Design Matrix.")
+    expect_identical(notes$shown, "[error 10] Copy error: The copy stopped, because this could not be copied: Design Matrix.")
     failures <- list(list(display_name = "Heatmaps"))
     notes <- omicsSummaryCoreNotes()
     out <- copyWorkflowSummaryResults(config, list(), dirs, "lipidomics", "kit108", "d", argsSaved = TRUE, notify = notes$notify,
