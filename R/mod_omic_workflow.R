@@ -238,6 +238,12 @@ omicWorkflowStepLine <- function(omic, route, open, facts, states, page) {
     keys <- states$key
     if (!is.null(page)) {
         own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])
+        # results brought back by a saved session: the page is done and its step is still the one to do
+        if (identical(page$state, "done") && open %in% c("differential_expression", "differential_analysis") &&
+                identical(states$state[match(open, keys)], "now") && length(page$button) == 1L) {
+            return(list(text = paste0("These results are from a saved session. Next: to go on to the report, press ",
+                page$button, " again.")))
+        }
         return(omicNextStep(omic, route, c(facts, list(page = open), own)))
     }
     work <- omicWorkStep(omic, states)

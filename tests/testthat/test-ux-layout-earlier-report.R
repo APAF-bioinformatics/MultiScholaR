@@ -28,6 +28,21 @@ test_that("a loaded session and a reopened project say that the report is from a
     }
 })
 
+test_that("results brought back by a session are not followed by a button to a page that is not open yet", {
+    config <- omicGuiConfig("proteomics")
+    keys <- vapply(config$shell$tabs, `[[`, character(1), "status_key")
+    status <- stats::setNames(as.list(rep("disabled", length(keys))), keys)
+    status[c("setup_import", "design_matrix", "quality_control", "normalization")] <- "complete"
+    status$differential_expression <- "pending"
+    workflow <- list(tab_status = status, page_states = list(differential_expression = list(state = "done",
+        button = "Run differential abundance")))
+    frame <- shiny::isolate(omicWorkflowFrameValues("proteomics", "Case", list(results_dir = "results"), workflow,
+        config$shell$tabs[[match("differential_expression", keys)]]$value, config$shell))
+    expect_identical(frame$next_step$text, paste("These results are from a saved session. Next: to go on to the report,",
+        "press Run differential abundance again."))
+    expect_null(frame$next_step$button)
+})
+
 test_that("a page that says its own state has its line, with and without a report in the folder", {
     for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
         config <- omicGuiConfig(omic)
