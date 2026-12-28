@@ -1,0 +1,30 @@
+{
+ "requested_by": "Independent audit of the Design page lane: audit-layout-design-probe-1",
+ "label": "audit-layout-design-probe-1",
+ "package_commit": "3b285889fea5ea41697d7d0522e0d682fe8ef159",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/audit-design-probe-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
