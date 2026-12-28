@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+      - "!ux-fix2-installed-test-1228"
     tags:
       - "v*"
   pull_request:
