@@ -557,6 +557,7 @@ runProtDesignImportConfirmationFlow <- function(
         workflowData$config_list <- importedConfig
         applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
           config_list = workflowData$config_list), "differential_expression", quiet = length(detected) > 0L)
+        showOmicsImportedComparisonNote(importedArtifacts$comparisonNote)
         carried <- !length(detected) || isTRUE(carryProtDesignLimited(workflowData, experimentPaths, importArtifacts,
           taxonId, organismName, detected, hydrateFastaSidecar))
         # Other comparisons with the same design and data are still this folder's design.

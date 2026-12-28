@@ -575,6 +575,29 @@ requireOmicsDaFormulaIni <- function(sourceDir, configList) {
     invisible(NULL)
 }
 
+#' The project's own comparisons file in an older version's form (a `contrasts` first line, `name=expression`) is
+#' written bare, so later readers count and name its comparisons rightly. A saved session records that file's lines, and
+#' rewriting them would make the session look like another design's: with a session in the folder the file is left, and
+#' this is said (DRAFT wording).
+#' @noRd
+writeOmicsBareContrastsFile <- function(sourceDir, contrasts) {
+    path <- file.path(sourceDir, "contrast_strings.tab")
+    if (!file.exists(path)) return(invisible(NULL))
+    lines <- readLines(path, warn = FALSE)
+    lines <- trimws(lines[nzchar(trimws(lines))])
+    if (!length(lines) || (lines[[1L]] != "contrasts" && !any(grepl("=", lines, fixed = TRUE)))) {
+        return(invisible(NULL))
+    }
+    if (length(list.files(sourceDir, pattern = "^filtered_session"))) {
+        shiny::showNotification(paste("The project's contrast_strings.tab is kept as it was written, with names in",
+            "front of the comparisons, because the project holds a saved session made with that file. A report made",
+            "without an analysis record may count its lines wrongly."), type = "warning", duration = NULL)
+        return(invisible(NULL))
+    }
+    writeOmicsDesignContrastsFile(sourceDir, contrasts)
+    invisible(NULL)
+}
+
 #' A design folder that is the project's own: its formula recorded and, for a design without comparisons, the earlier
 #' comparisons file removed. An error when either did not happen.
 #' @noRd
@@ -583,6 +606,8 @@ updateOmicsOwnDesignFolder <- function(sourceDir, configList, contrasts) {
     if (!NROW(contrasts)) {
         writeOmicsDesignContrastsFile(sourceDir, contrasts)
         if (file.exists(file.path(sourceDir, "contrast_strings.tab"))) stop("contrast_strings.tab could not be removed")
+    } else {
+        writeOmicsBareContrastsFile(sourceDir, contrasts)
     }
     invisible(NULL)
 }
@@ -1043,6 +1068,7 @@ inferOmicsDesignImportMapping <- function(assayList, designMatrix, config) {
 #' @return A list: `lines` (the expressions) and `note` (what to tell the user, or NULL; DRAFT wording).
 #' @noRd
 omicsImportedContrastLines <- function(lines, groups = NULL) {
+    lines <- lines[nzchar(trimws(lines))]
     header <- length(lines) > 0L && identical(trimws(lines[[1L]]), "contrasts")
     if (header) lines <- lines[-1L]
     named <- grepl("=", lines, fixed = TRUE)
@@ -1060,7 +1086,8 @@ omicsImportedContrastLines <- function(lines, groups = NULL) {
                 lines[[i]]))
         }
         names_given[[i]] <- parts[[1L]]
-        lines[[i]] <- parts[[2L]]
+        # Spaces around the minus would give the table another name than the one the notice says.
+        lines[[i]] <- gsub("\\s*-\\s*", "-", parts[[2L]])
     }
     key <- gsub("\\s+", "", lines)
     appName <- vapply(lines, omicsDesignFriendlyContrastName, character(1), USE.NAMES = FALSE)

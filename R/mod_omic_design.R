@@ -404,6 +404,7 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
                 results$config_list), error = notifyOmicsDesignNotWritten)
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
                 config_list = results$config_list), config, formula)
+            showOmicsImportedComparisonNote(results$comparison_note)
         }, limited = if (asks) list(formula = formula) else character())
     invisible(NULL)
 }
@@ -799,6 +800,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
                 shiny::removeNotification("importing_design")
                 carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
+                showOmicsImportedComparisonNote(imported$comparison_note)
                 # Other comparisons with the same design and data are still this folder's design.
                 if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
             }, limited = if (asks) list(formula = formula) else character())

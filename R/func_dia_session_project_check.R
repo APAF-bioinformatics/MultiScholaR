@@ -36,9 +36,7 @@ diaNativeResultsDiffer <- function(imported, paths) {
 #' @noRd
 diaNativeComparisons <- function(x) {
     x <- as.character(x)
-    # A file of an older version: a `contrasts` first line and `name=expression` lines say the same comparisons.
-    x <- sub("^[^=]*=", "", x[!is.na(x) & nzchar(trimws(x)) & trimws(x) != "contrasts"])
-    sort(unique(gsub("(^|-)group", "\\1", gsub("\\s", "", x))))
+    sort(unique(gsub("(^|-)group", "\\1", gsub("\\s", "", x[!is.na(x) & nzchar(trimws(x))]))))
 }
 
 #' The digest of a list of comparisons as an export records it; NULL for none.

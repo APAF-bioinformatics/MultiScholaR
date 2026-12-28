@@ -295,6 +295,7 @@ runProtDesignBuilderObserverShell <- function(
   }
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
     applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
+    showOmicsImportedComparisonNote(results$comparison_note)
     workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
       results$sample_renames)
     sourceDir <- experimentPaths$source_dir

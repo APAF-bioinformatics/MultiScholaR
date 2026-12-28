@@ -58,6 +58,92 @@ test_that("a bare file is read as before, and the app's writer writes bare expre
     }
 })
 
-test_that("a project file in the old form counts as the same comparisons as its bare form", {
-    expect_identical(diaNativeComparisons(c("contrasts", "KO_vs_WT=groupKO-groupWT")), diaNativeComparisons(bare[1L]))
+test_that("blank lines are dropped, and spaces around the minus give one name", {
+    for (read in readers) {
+        result <- read(writeLinesFile(c("", "contrasts", "  ", "WT_vs_KO = groupKO - groupWT", "")), c("KO", "WT"))
+        expect_identical(result$contrasts, "groupKO-groupWT")
+        expect_identical(result$friendly_names, "KO_vs_WT")
+        expect_match(attr(result, "import_note"), "The app calls it 'KO_vs_WT'", fixed = TRUE)
+    }
+})
+
+# The routes of an import whose design and data are unchanged: the comparisons are taken, so the names are said.
+unchangedRoute <- function() {
+    said <- new.env()
+    testthat::local_mocked_bindings(compareOmicsDesignResult = function(...) "unchanged",
+        omicsDesignCompared = function(...) NULL, omicsDesignLaterStates = function(...) "normalised",
+        omicsDesignFormulaChange = function(...) NULL,
+        showOmicsImportedComparisonNote = function(note) said$note <- note, .env = parent.frame(),
+        .package = "MultiScholaR")
+    said
+}
+
+test_that("an unchanged omic import of a design file says the names (lipids, metabolites, RNA)", {
+    said <- unchangedRoute()
+    testthat::local_mocked_bindings(resolveWorkflowOwnedValue = function(x, ...) x,
+        writeOmicsDesignArtifacts = function(...) NULL, runOmicsDesignUnchangedSave = function(...) TRUE)
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        said$note <- NULL
+        runOmicsDesignCommit(list(design_matrix = NULL, comparison_note = omic), list(state_manager = 1),
+            list(source_dir = tempdir()), NULL, list(design = list(state_name = "s"), shell = list(omic_type = omic)),
+            session = NULL)
+        expect_identical(said$note, omic)
+    }
+})
+
+test_that("an unchanged omic folder import says the names", {
+    said <- unchangedRoute()
+    testthat::local_mocked_bindings(checkOmicsDesignImportFiles = function(...) list(ok = TRUE),
+        omicsDesignFolderOmicCheck = function(...) list(), keepOmicsDesignFormula = function(imported, ...) imported,
+        runOmicsDesignUnchangedSave = function(...) FALSE)
+    testthat::local_mocked_bindings(removeModal = function(...) NULL, showNotification = function(...) NULL,
+        removeNotification = function(...) NULL, .package = "shiny")
+    config <- list(design = list(state_name = "s", design_import = list(reader = function(...) {
+        list(design_matrix = NULL, comparison_note = "folder")
+    })), shell = list(omic_type = "lipidomics"))
+    runOmicsDesignImport(list(state_manager = 1), list(source_dir = tempdir()), tempdir(), NULL, config, session = NULL)
+    expect_identical(said$note, "folder")
+})
+
+test_that("an unchanged proteomics folder import says the names", {
+    said <- unchangedRoute()
+    testthat::local_mocked_bindings(protDesignStateName = function(...) "s",
+        protDesignLimitedChanges = function(...) list(), applyOmicsDesignUnchanged = function(...) NULL,
+        adoptProtDesignUnchangedFolder = function(...) NULL, writeProtImportedDesignFiles = function(...) NULL)
+    testthat::local_mocked_bindings(removeNotification = function(...) NULL, .package = "shiny")
+    workflowData <- new.env()
+    workflowData$state_manager <- structure(list(workflow_type = "DIA"), class = "DIAStateAdapter")
+    runProtDesignImportConfirmationFlow(workflowData, list(), list(), list(comparisonNote = "prot folder"), 9606,
+        "Homo sapiens", session = NULL)
+    expect_identical(said$note, "prot folder")
+})
+
+test_that("an unchanged proteomics design-file import says the names", {
+    said <- unchangedRoute()
+    testthat::local_mocked_bindings(protDesignStateName = function(...) "s",
+        applyOmicsDesignUnchanged = function(...) NULL, omicsDesignRenameRecord = function(...) NULL,
+        writeProtDesignFilesOrNote = function(...) NULL)
+    workflowData <- new.env()
+    workflowData$state_manager <- structure(list(workflow_type = "DIA"), class = "DIAStateAdapter")
+    runProtDesignBuilderObserverShell(list(comparison_note = "prot file"), workflowData, list(), session = NULL)
+    expect_identical(said$note, "prot file")
+})
+
+test_that("the project's own old-form file is written bare, unless a saved session in the folder records it", {
+    said <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, ui), .package = "shiny")
+    old <- c("contrasts", "WT_vs_KO=groupKO-groupWT")
+    contrasts <- data.frame(contrasts = "groupKO-groupWT")
+    folder <- tempfile("own-")
+    dir.create(folder)
+    file <- file.path(folder, "contrast_strings.tab")
+    writeLines(old, file)
+    updateOmicsOwnDesignFolder(folder, NULL, contrasts)
+    expect_identical(readLines(file), "groupKO-groupWT")
+    expect_length(said, 0L)
+    writeLines(old, file)
+    file.create(file.path(folder, "filtered_session_data_latest.rds"))
+    updateOmicsOwnDesignFolder(folder, NULL, contrasts)
+    expect_identical(readLines(file), old)
+    expect_match(said, "kept as it was written", fixed = TRUE)
 })
