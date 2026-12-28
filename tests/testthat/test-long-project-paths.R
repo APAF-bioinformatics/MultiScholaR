@@ -438,13 +438,69 @@ test_that("a DIA project whose quality-control figures cannot all be written is 
     expect_identical(setupProjectPathVerdict(strrep("a", 97L), "lipidomics", 259L)$state, "ok")
 })
 
-test_that("pending quality-control outputs in a folder too long say so, with the characters, not retry Apply", {
+test_that("pending outputs are blamed on the folder only after a path failure, not after any other", {
     testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L, .package = "MultiScholaR")
-    long <- workflowPathPendingReason(list(base_dir = strrep("a", 112L)), "proteomics")
-    expect_match(long, "too long for Windows", fixed = TRUE)
-    expect_match(long, "characters too long for", fixed = TRUE)
-    expect_no_match(long, "retry", fixed = TRUE)
-    expect_null(workflowPathPendingReason(list(base_dir = strrep("a", 40L)), "proteomics"))
-    expect_match(workflowPathFailureSentence(paste("the longest of these paths is 262 characters: the project folder's path",
-        "is too long for Windows")), "by 3 characters", fixed = TRUE)
+    withr::defer(clearWorkflowPathFailure())
+    manager <- structure(list(.context = list(export_pending = list(), experiment_paths = list(base_dir = strrep("a", 112L)),
+        omic_type = "proteomics")), class = "DIAStateAdapter")
+    testthat::local_mocked_bindings(usesDIAReferenceStates = function(manager) FALSE, .package = "MultiScholaR")
+    refusal <- function() cli::ansi_strip(tryCatch(assertWorkflowExportReady(manager),
+        saved_entity_outputs_pending = conditionMessage))
+    # A long folder alone proves nothing: the step's own advice stays.
+    clearWorkflowPathFailure()
+    expect_match(refusal(), "retry export before dependent actions", fixed = TRUE)
+    missing <- file.path(tempdir(), strrep("a", 100L), strrep("b", 100L), strrep("c", 80L))
+    expect_error(checkWorkflowFigureFiles(missing, "not written", windows = TRUE), class = "workflow_figure_unwritten")
+    over <- nchar(missing) - 259L
+    expect_match(refusal(), sprintf("path is %d characters too long for Windows", over), fixed = TRUE)
+    expect_no_match(refusal(), "retry", fixed = TRUE)
+    # A short path that was not written is another fault; a new attempt forgets the earlier one.
+    clearWorkflowPathFailure()
+    expect_error(checkWorkflowFigureFiles(file.path(tempdir(), "no-such-file"), "not written", windows = TRUE),
+        class = "workflow_figure_unwritten")
+    expect_match(refusal(), "retry export", fixed = TRUE)
+})
+
+test_that("one character too many is said as 1 character", {
+    expect_match(workflowPathFailureSentence(paste("the longest of these paths is 260 characters: the project folder's path",
+        "is too long for Windows")), "by 1 character (", fixed = TRUE)
+    project <- strrep("a", 260L - workflowPathNeed(0L, "lipidomics")$steps)
+    expect_match(workflowResultsPathProblem(list(base_dir = project), "lipidomics", c("KO", "WT"), limit = 259L,
+        figures = FALSE), "by 1 character:", fixed = TRUE)
+})
+
+test_that("a folder where only quality-control figures or the session may not fit is said as may be too long", {
+    paths <- function(chars) list(base_dir = strrep("a", chars))
+    for (chars in c(93L, 104L)) {
+        text <- workflowResultsPathProblem(paths(chars), "proteomics", c("KO", "WT"), limit = 259L)
+        expect_match(text, "may be too long", fixed = TRUE, info = chars)
+        expect_match(text, "applied a second time", fixed = TRUE, info = chars)
+    }
+    expect_match(workflowResultsPathProblem(paths(130L), "proteomics", c("KO", "WT"), limit = 259L), "is too long", fixed = TRUE)
+})
+
+test_that("the comparison and assay names are counted as the file names will hold them", {
+    groups <- c("group_A_treated", "group_B")
+    expect_identical(workflowContrastChars(groups, comparisons = "group_A_treated-group_B"), 33)
+    expect_identical(workflowContrastChars(groups, comparisons = "groupgroup_A_treated-groupgroup_B"), 33)
+    expect_identical(workflowContrastChars(c("KO", "WT"), comparisons = "groupKO-groupWT"), 15)
+    default <- workflowPathNeed(100L, "lipidomics", 30L)$results
+    expect_identical(workflowPathNeed(100L, "lipidomics", 30L, assays = c("LCMS_Pos", "LCMS_Neg"))$results, default)
+    expect_identical(workflowPathNeed(100L, "lipidomics", 30L, assays = c("LCMS_Neg", "SerumLipidsAssay"))$results,
+        default + nchar("serumlipidsassay") - 7L)
+})
+
+test_that("Save Design counts the imported assay names", {
+    seen <- new.env()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) seen$text <- ui, .package = "shiny")
+    testthat::local_mocked_bindings(workflowPathLimit = function(...) 259L,
+        getWorkflowOmicsBusTables = function(...) stats::setNames(list(data.frame()), strrep("m", 60L)),
+        .package = "MultiScholaR")
+    bus <- shiny::reactiveValues(design_matrix = data.frame(group = c("KO", "WT")),
+        contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+    shiny::testServer(function(input, output, session) watchWorkflowDesignPaths(bus, "lipidomics",
+        list(base_dir = strrep("a", 90L))), {
+        session$flushReact()
+        expect_match(seen$text, "too long for Windows", fixed = TRUE)
+    })
 })
