@@ -1,0 +1,75 @@
+{
+ "requested_by": "layout Home lane: repair round after the Home audit, affected tests, screens and the audit journeys; synthetic data",
+ "label": "layhome12-1ad8a9b2",
+ "package_commit": "1ad8a9b2896a3ea6805b2c98c7d0eb9cef065f79",
+ "base_commit": "14fa8c09c55d87822523f975d14a8f8583128c00",
+ "tools_ref": "",
+ "tests": [
+  "test-app-shell-shared.R",
+  "test-ux-fix2-shell.R",
+  "test-ux-fix2-shell-browser.R",
+  "test-ux-fix2-shell-keys.R",
+  "test-ux-fix2-shell-running.R",
+  "test-ux-fix2-shell-second-project.R",
+  "test-ux-fix2-shell-colours.R",
+  "test-ux-fix2-desktop.R",
+  "test-ux-layout-home.R",
+  "test-ux-layout-button-names.R",
+  "test-ux-layout-css-spelling.R",
+  "test-page-frame.R",
+  "test-page-frame-browser.R",
+  "test-kit342-app-shell.R",
+  "test-kit373-setup-busy.R",
+  "test-kit374-path-warning.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit381-chooser-newdir.R",
+  "test-kit382-chooser-shell.R",
+  "test-kit351-save-design-session.R",
+  "test-kit234-workbooks-withdrawn.R",
+  "test-utils-test-mode.R",
+  "test-e2e-browser-harness.R",
+  "test-workflow-ui-shared.R",
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-ux-layout-earlier-report.R",
+  "test-ux-layout-tables.R",
+  "test-ux-layout-home-second-prot.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "tests/testthat/audit-home-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "out": "audit-home-out",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
