@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-idlist-fix",
+  "package_commit": "a7210ba665867266d5ba78ade53350a49e9dcc3b",
+  "base_commit": "b8ca46aeffe25a67c9e5cb13053a5062d2affeb2",
+  "tests": [
+    "test-ux-undo-1224c.R",
+    "test-e2e-ux-fix2-later-new-import-metab.R",
+    "test-e2e-ux-fix2-loaded-threshold.R",
+    "test-e2e-ux-layout-import-screens.R",
+    "test-e2e-ux-layout-import-escape.R",
+    "test-e2e-ux-layout-import-reread.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
