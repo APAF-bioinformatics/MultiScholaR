@@ -204,13 +204,15 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
 
   # Update contrast dropdowns when contrasts become available
   shiny::observe({
-    if (!is.null(da_data$contrasts_available)) {
-      contrast_choices <- setNames(da_data$contrasts_available, da_data$contrasts_available)
-
-      # Update all contrast selectors
-      shiny::updateSelectInput(session, "volcano_contrast", choices = contrast_choices)
-      shiny::updateSelectInput(session, "heatmap_contrast", choices = contrast_choices)
-      shiny::updateSelectInput(session, "table_contrast", choices = contrast_choices)
+    # With results on the tab the views offer what that analysis tested; the run itself uses the design's comparisons.
+    offered <- daTestedComparisons(da_data$da_results_list) %||% da_data$contrasts_available
+    if (!is.null(offered)) {
+      contrast_choices <- setNames(offered, offered)
+      for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {
+        chosen <- shiny::isolate(input[[id]])
+        shiny::updateSelectInput(session, id, choices = contrast_choices,
+          selected = if (length(chosen) == 1L && chosen %in% offered) chosen else offered[[1L]])
+      }
     }
   })
 
