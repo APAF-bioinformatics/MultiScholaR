@@ -157,7 +157,9 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
         # KIT-172: the offset the log step used (the record's; the tab no longer renders the field).
         log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||%
             if (from_rds) used("log_offset") else input$log_offset %||% NA,
-        correlation_threshold = used("min_pearson_correlation_threshold"), ruv_grouping_variable = used("ruv_grouping_variable"),
+        # with no filter applied there is no threshold to name: the box may hold one of a press that was cancelled
+        correlation_threshold = if (from_rds || isTRUE(normData$correlation_filtering_complete))
+            used("min_pearson_correlation_threshold"), ruv_grouping_variable = used("ruv_grouping_variable"),
         feature_counts = feature_counts),
         stats::setNames(list(workflowData[[export$counts_field]]), export$counts_field),
         list(qc_params = workflowData$qc_params, normalization_complete = normData$normalization_complete,
