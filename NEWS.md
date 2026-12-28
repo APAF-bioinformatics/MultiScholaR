@@ -15,6 +15,10 @@
 * Lipidomics, metabolomics and transcriptomics: importing data into a project with a saved design no longer replaces the data tables of that design; they are replaced when you save the design again.
 * Lipidomics, metabolomics and transcriptomics: importing a saved design folder that fails part-way now leaves the session as it was before the import.
 * Proteomics: after a session is loaded, study_parameters.txt no longer names the accession clean-up, RUV, FASTA or mixed-species settings of the analysis that was open before, where the session holds none. After an older `.rds` session, an RUV result file already in the project is still listed there.
+- Loading a proteomics .rds session reads the project's FASTA gene-name table and RUV control list again, and the annotation message no longer mentions FASTA gene names when there are none.
+- A session that records no FDR threshold or fold-change cutoff now says so on the differential analysis page, shows the defaults and names the limits of the project's earlier analysis record, if there is one; limits a session file does hold are put back.
+- config.ini takes the model formula and the time it was saved in one write; a full disk can no longer cut off its last lines, and a left-over cfg.tmp is not sent to GitHub.
+- Session archives record the differential analysis and enrichment settings, so study_parameters.txt still states the steps that were run after a load; for older archives it states what their own records hold.
 - Co-regulation view: a comparison or factor picked while the view is taking in a model is no longer put back.
 - Integration results: a factor or data set picked while the results are being worked out again is no longer put back.
 - RNA: after "Undo last step" the Normalization page no longer shows the undone run's RUV plots and patterns (no number changes).

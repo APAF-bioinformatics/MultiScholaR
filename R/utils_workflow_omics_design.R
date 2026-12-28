@@ -1426,7 +1426,7 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
         if (!file.exists(path)) {
             written <- tempfile("config-")
             ini::write.ini(configList, written)
-            replaceOmicsTextFile(path, readLines(written, warn = FALSE))
+            replaceOmicsTextFile(path, stampOmicsDaFormulaLines(readLines(written, warn = FALSE)))
             unlink(path.expand(written), expand = FALSE)
         } else if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) {
             lines <- readLines(path, warn = FALSE)
@@ -1435,9 +1435,10 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
             section <- grep("^\\s*\\[deAnalysisParameters\\]", lines)
             lines <- if (length(at)) replace(lines, at, entry) else if (length(section))
                 append(lines, entry, after = section[[1L]]) else c(lines, "[deAnalysisParameters]", entry)
-            replaceOmicsTextFile(path, lines)
+            replaceOmicsTextFile(path, stampOmicsDaFormulaLines(lines))
+        } else {
+            stampOmicsDaFormulaTime(path)
         }
-        stampOmicsDaFormulaTime(path)
         invisible(TRUE)
     }, error = function(error) {
         logger::log_warn(paste("Could not record the model formula in config.ini:", conditionMessage(error)))
@@ -1477,13 +1478,22 @@ recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
 #' @noRd
 stampOmicsDaFormulaTime <- function(path, time = Sys.time()) {
     tryCatch({
-        lines <- grep("^; formula saved:", readLines(path, warn = FALSE), value = TRUE, invert = TRUE)
-        at <- grep("^\\s*formula_string\\s*=", lines)
-        if (length(at)) writeLines(append(lines, paste("; formula saved:", format(time, "%Y-%m-%dT%H:%M:%OS3%z")),
-            after = at[[1L]]), path)
+        lines <- readLines(path, warn = FALSE)
+        stamped <- stampOmicsDaFormulaLines(lines, time)
+        if (!identical(stamped, lines)) replaceOmicsTextFile(path, stamped)
     }, error = function(error) logger::log_warn(paste("Could not record when the model formula was saved:",
         conditionMessage(error))))
     invisible(path)
+}
+
+#' config.ini's lines with the time the formula was saved under the formula line; unchanged without one. Written with the
+#' formula in one replacement of the file.
+#' @noRd
+stampOmicsDaFormulaLines <- function(lines, time = Sys.time()) {
+    kept <- grep("^; formula saved:", lines, value = TRUE, invert = TRUE)
+    at <- grep("^\\s*formula_string\\s*=", kept)
+    if (!length(at)) return(lines)
+    append(kept, paste("; formula saved:", format(time, "%Y-%m-%dT%H:%M:%OS3%z")), after = at[[1L]])
 }
 
 #' When the formula of a project's `config.ini` was saved, or NULL when the file records none.

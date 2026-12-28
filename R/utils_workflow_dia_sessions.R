@@ -1470,6 +1470,9 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
+    # A session file saved without the tabs' settings: what its own steps record.
+    recorded <- protSessionRecordedStepSettings(manager)
+    for (field in names(recorded)) if (is.null(imported$metadata[[field]])) workflow_data[[field]] <- recorded[[field]]
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
     # assigned also when the session file has none, so the previous analysis's counts do not stay
     workflow_data$protein_counts <- imported$metadata$protein_counts
@@ -2051,7 +2054,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir, force = FALSE) 
     metadata$normalization_method <- resolveDIANormalisationMethod(manager, run, metadata$normalization_method)
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
-    metadata$da_ui_params <- workflow$da_ui_params
+    for (field in c("da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+        metadata[field] <- list(workflow[[field]])
+    }
     # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
     metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
         shiny::isolate(workflow$config_list)$deAnalysisParameters$formula_string)
@@ -2483,7 +2488,8 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list",
-        "design_renames")) metadata[field] <- list(workflow_data[[field]])
+        "design_renames", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter"))
+        metadata[field] <- list(workflow_data[[field]])
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
