@@ -147,14 +147,14 @@ test_that("metabolomics S4 ITSD normalisation preserves the current average-cent
   expect_equal(normalized_assay$Sample_1, c(7.5, 22.5))
   expect_equal(normalized_assay$Sample_2, c(22.5, 45))
   expect_identical(normalized_assay$qc_score, c(200, 300))
-  expect_true(normalized@args$ITSDNormalisation$applied)
-  expect_identical(normalized@args$ITSDNormalisation$method_type, "average_centered")
-  expect_identical(normalized@args$ITSDNormalisation$itsd_aggregation, "sum")
-  expect_identical(normalized@args$ITSDNormalisation$itsd_pattern_columns, "annotation")
-  expect_identical(normalized@args$ITSDNormalisation$removed_itsd, TRUE)
-  expect_identical(normalized@args$ITSDNormalisation$itsd_features_per_assay$LCMS_Pos, "ITSD_1")
-  expect_identical(normalized@args$ITSDNormalisation$itsd_counts_per_assay$LCMS_Pos, 1L)
-  expect_s3_class(normalized@args$ITSDNormalisation$timestamp, "POSIXct")
+  expect_true(normalized@args$ITSDNormalization$applied)
+  expect_identical(normalized@args$ITSDNormalization$method_type, "average_centered")
+  expect_identical(normalized@args$ITSDNormalization$itsd_aggregation, "sum")
+  expect_identical(normalized@args$ITSDNormalization$itsd_pattern_columns, "annotation")
+  expect_identical(normalized@args$ITSDNormalization$removed_itsd, TRUE)
+  expect_identical(normalized@args$ITSDNormalization$itsd_features_per_assay$LCMS_Pos, "ITSD_1")
+  expect_identical(normalized@args$ITSDNormalization$itsd_counts_per_assay$LCMS_Pos, 1L)
+  expect_s3_class(normalized@args$ITSDNormalization$timestamp, "POSIXct")
 })
 
 test_that("metabolomics S4 ITSD normalisation rejects unsupported methods", {
@@ -184,6 +184,6 @@ test_that("metabolomics S4 ITSD normalisation source retains default-pattern fal
   )
   expect_match(
     target_text,
-    "theObject@args\\$ITSDNormalisation\\$itsd_features_per_assay <- as.list\\(itsd_collector\\$features_per_assay\\)"
+    "theObject@args\\$ITSDNormalization\\$itsd_features_per_assay <- as.list\\(itsd_collector\\$features_per_assay\\)"
   )
 })

@@ -134,7 +134,7 @@ appAccessibilityCss <- function() {
   .shiny-notification-close { min-width: 24px; min-height: 24px; text-align: center; }
   /* Messages: solid in both themes, errors above warnings above the rest; the page script places the panel
      (placeMessages). */
-  .shiny-notification { opacity: 1; flex: 0 0 auto; }
+  .shiny-notification { overflow-wrap: anywhere; opacity: 1; flex: 0 0 auto; }
   #shiny-notification-panel { display: flex; flex-direction: column; overflow-y: auto; }
   .shiny-notification-warning { order: -1; }
   .shiny-notification-error { order: -2; }

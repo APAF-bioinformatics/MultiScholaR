@@ -689,15 +689,15 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
         input <- ruvDesignInput(...)
         settings <- applyProtNormRuvDesign(resolveProtNormReferenceSettings(input), omicNormRuvDesignChoice(input,
             omicNormRuvRunTable("proteomics", "LFQ")))
-        diaNormalisationRequest(NULL, settings, norm_data, "group")$parameters
+        diaNormalizationRequest(NULL, settings, norm_data, "group")$parameters
     }
     # classic proteomics: legacy is today's request; the new designs carry the design, rule and seed, the mode from the rule
-    expect_identical(classic(ruv_design = "legacy"), diaNormalisationRequest(NULL, today$classic, norm_data, "group")$parameters)
+    expect_identical(classic(ruv_design = "legacy"), diaNormalizationRequest(NULL, today$classic, norm_data, "group")$parameters)
     counted <- classic()
     expect_identical(counted[c("ruv_mode", "ruv_design", "ruv_k_rule", "ruv_k_seed")], list(ruv_mode = "automatic",
         ruv_design = "groups_all_features", ruv_k_rule = "num_sv_be", ruv_k_seed = 7L))
     expect_identical(workflowRequestOperation(NULL, workflowOperationEntry("normalization-ruv"), NULL, counted)$declaration$parameters,
-        diaNormalisationOperation("declared")$parameters)
+        diaNormalizationOperation("declared")$parameters)
     typed <- classic(ruv_design = "technical_replicates", ruv_k_rule = "user", ruv_k_user = 3)
     expect_identical(typed[c("ruv_mode", "ruv_k", "ruv_design", "ruv_k_rule")], list(ruv_mode = "manual", ruv_k = 3L,
         ruv_design = "technical_replicates", ruv_k_rule = "user"))
@@ -711,7 +711,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
         ruv_k_rule = "num_sv_be", ruv_control_ids = c("P2", "P1")))
     expect_null(counted$ruv_control_ids)
     chosen <- workflowRequestOperation(NULL, workflowOperationEntry("normalization-ruv"), NULL, supplied)
-    expect_identical(chosen$declaration$parameters, c(diaNormalisationOperation("declared")$parameters, RUV_SUPPLIED_LIST_PARAMETERS))
+    expect_identical(chosen$declaration$parameters, c(diaNormalizationOperation("declared")$parameters, RUV_SUPPLIED_LIST_PARAMETERS))
     expect_false("ruv_control_ids" %in% chosen$declaration$parameters)
     expect_identical(chosen$parameters[RUV_SUPPLIED_LIST_PARAMETERS], list(ruv_control_list_sha256 = trxControlListSha256(c("P1", "P2")),
         ruv_control_count = 2L))
@@ -946,11 +946,11 @@ test_that("(fourth pass item 3) refusals reach the tab's error notice with the k
     expect_true(norm_data$ruv_covariates_complete)
     # classic proteomics: the kernel's refusal is the normalisation's error handler's
     errors <- list()
-    testthat::local_mocked_bindings(runDIAReferenceNormalisation = function(settings, ...) {
+    testthat::local_mocked_bindings(runDIAReferenceNormalization = function(settings, ...) {
         captured$classic <- settings
         rlang::abort(refusal, class = "workflow_execution_invalid")
     }, recordProtNormMethod = function(...) invisible(NULL))
-    runProtNormNormalisationWorkflow(ruvDesignInput(ruv_design = "technical_replicates"), list2env(list(state_manager = list(workflow_type = "LFQ"))),
+    runProtNormNormalizationWorkflow(ruvDesignInput(ruv_design = "technical_replicates"), list2env(list(state_manager = list(workflow_type = "LFQ"))),
         norm_data, list(), "proteomics", "x", function(...) NULL, function(...) NULL, function() "group",
         handleErrorFn = function(error) errors[[length(errors) + 1L]] <<- conditionMessage(error))
     expect_identical(captured$classic[c("ruv_design", "ruv_mode", "ruv_k_rule")], list(ruv_design = "technical_replicates",

@@ -51,7 +51,8 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     expect_true(inView("start_analysis"))
     shoot("home-2-ready")
 
-    # the overview closes and stays closed
+    # the overview shows that it opens and closes, closes, and stays closed
+    expect_identical(js("getComputedStyle(document.querySelector('#home-overview summary')).display"), "list-item")
     driver$run_js("document.querySelector('#home-overview summary').click();")
     wait("!document.getElementById('home-overview').open")
     wait("document.cookie.indexOf('msrOverviewClosed=true') > -1")
@@ -100,7 +101,7 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     driver$run_js("document.querySelector('.sidebar-menu a[data-value=home]').click(); window.scrollTo(0, 0);")
     wait("document.querySelector('.omic-status').textContent.indexOf('Project open') > -1")
     expect_match(text(".omic-where"), "Project earlier", fixed = TRUE)
-    expect_match(text(".omic-next"), "open Proteomics or Lipidomics in the menu on the left", fixed = TRUE)
+    expect_match(text(".omic-next"), "open Proteomics, Lipidomics or Integration in the menu on the left", fixed = TRUE)
     expect_false(off("start_analysis"))
     expect_false(isTRUE(js("document.getElementById('start_analysis-slot').classList.contains('omic-main')")))
     shoot("home-8-project-open")

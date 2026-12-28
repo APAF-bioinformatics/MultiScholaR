@@ -17,7 +17,7 @@ test_that("DIA: Run Normalisation on a peptide table is refused in words before 
     suppressMessages(manager$saveState("raw_data_s4", object, list(), "g116e fixture"))
     norm_data <- new.env(parent = emptyenv())
     withDIAStateScope(manager, function() {
-        expect_error(diaNormalisationRequest(manager, list(norm_method = "cyclicloess", ruv_mode = "skip"), norm_data, "group"),
+        expect_error(diaNormalizationRequest(manager, list(norm_method = "cyclicloess", ruv_mode = "skip"), norm_data, "group"),
             "needs the protein table that IQ Protein Rollup makes, and the current table is still a peptide table",
             class = "prot_norm_peptide_input")
     })

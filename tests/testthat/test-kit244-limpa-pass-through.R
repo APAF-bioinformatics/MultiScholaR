@@ -302,7 +302,7 @@ kit244Reset <- function(fixture, norm) {
         history = diaStateHistory(fixture$manager))
 }
 
-#' The press through runProtNormNormalisationWorkflow: in process, or managed with a recording runner.
+#' The press through runProtNormNormalizationWorkflow: in process, or managed with a recording runner.
 kit244FullPress <- function(fixture, norm, managed = FALSE, mode = "covariates") {
     seen <- new.env(parent = emptyenv())
     seen$notes <- character()
@@ -315,7 +315,7 @@ kit244FullPress <- function(fixture, norm, managed = FALSE, mode = "covariates")
     }
     handle <- function(error, ...) {
         seen$classes <- c(seen$classes, class(error)[[1L]])
-        handleProtNormNormalisationError(error, showNotificationFn = note, messageFn = kit244Noop)
+        handleProtNormNormalizationError(error, showNotificationFn = note, messageFn = kit244Noop)
     }
     runner <- list(run = function(fn, failed = NULL) {
         seen$runs <- seen$runs + 1L
@@ -325,8 +325,8 @@ kit244FullPress <- function(fixture, norm, managed = FALSE, mode = "covariates")
         seen$figures <- c(seen$figures, kit244Label(fixture, reference$entity_id))
         invisible(NULL)
     }
-    press <- function() shiny::isolate(runProtNormNormalisationWorkflow(kit244Input(mode), fixture$workflow, norm,
-        fixture$paths, "proteomics", "core", generatePostNormalisationQcFn = figure, generateRuvCorrectedQcFn = kit244Noop,
+    press <- function() shiny::isolate(runProtNormNormalizationWorkflow(kit244Input(mode), fixture$workflow, norm,
+        fixture$paths, "proteomics", "core", generatePostNormalizationQcFn = figure, generateRuvCorrectedQcFn = kit244Noop,
         getRuvGroupingVariableFn = function() "group", showNotificationFn = note, handleErrorFn = handle,
         messageFn = kit244Noop))
     kit244Quiet(if (managed) testthat::with_mocked_bindings(press(),
