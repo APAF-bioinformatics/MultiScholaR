@@ -1,0 +1,30 @@
+{
+ "requested_by": "later-norm audit: audlnorm6-head-8b853848",
+ "label": "audlnorm6-head-8b853848",
+ "package_commit": "8b85384807a33b214163c9be9ff630c2c7cb69d8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-aud-folder.R",
+  "test-e2e-aud-no-question.R",
+  "test-e2e-aud-qvalue-limpa.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
