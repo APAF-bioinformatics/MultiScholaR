@@ -34,7 +34,7 @@ omicNormActionBar <- function(ns, norm) {
 #' is and the next step in words.
 #' @noRd
 omicNormResultCard <- function(ns, norm) {
-    shiny::div(class = "omic-card", `data-testid` = "omic-result-card",
+    shiny::div(id = ns("result_card"), class = "omic-card", `data-testid` = "omic-result-card",
         shiny::uiOutput(ns("norm_card")),
         shiny::uiOutput(ns("correlation_removed_samples")),
         shiny::uiOutput(ns("session_saved")),
@@ -309,6 +309,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (proteomics) show(id = "apply_ruv_covariates-slot", condition = on && limpa())
         for (button in names(buttons)) mark(id = paste0(button, "-slot"), class = "omic-main",
             condition = identical(main(), button))
+        mark(id = "result_card", class = "omic-card-refused", condition = failed())
     })
     # After a finished run the button says that pressing it runs again.
     if (!identical(omic, "transcriptomics") && "actions" %in% names(norm$panels)) shiny::observe({

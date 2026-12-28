@@ -45,7 +45,7 @@ normLayoutServer <- function(omic, norm_data, bus, rec) {
         registerOmicNormPage(input, output, session, bus, norm_data, omic, omicGuiConfig(omic)$norm,
             toggle = function(id, condition) rec$on[[id]] <- condition,
             show = function(id, condition) rec$shown[[id]] <- condition,
-            mark = function(id, class, condition) rec$filled[[sub("-slot$", "", id)]] <- condition)
+            mark = function(id, class, condition) if (endsWith(id, "-slot")) rec$filled[[sub("-slot$", "", id)]] <- condition)
     }
 }
 
