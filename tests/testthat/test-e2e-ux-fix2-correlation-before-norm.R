@@ -10,6 +10,7 @@ test_that("E2E-CBN: Apply and Skip before the normalisation say what to do", {
     dir.create(root, recursive = TRUE, showWarnings = FALSE)
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
     tryCatch(e2e_with_failure_artifacts(driver, case_id, {
+      e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
       e2e_select_omics(driver, omic, timeout = 60000L)
       e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
       e2e_switch_workflow_tab(driver, omic, "normalization")
