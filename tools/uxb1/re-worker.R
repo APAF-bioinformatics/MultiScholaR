@@ -1,5 +1,5 @@
 # usage: re-worker.R <package tree> <out.rds> <set>   runs whole analyses (made-up data) on the tree's code
-a <- commandArgs(TRUE); tree <- normalizePath(a[1]); out <- a[2]; set <- a[3]; setwd(tree)
+a <- commandArgs(TRUE); tree <- normalizePath(a[1]); out <- a[2]; set <- a[3]; part <- as.integer(a[4]); parts <- as.integer(a[5]); setwd(tree)
 suppressMessages(pkgload::load_all(".", quiet = TRUE, export_all = TRUE, helpers = TRUE))
 options(multischolar.dia_native_sessions = TRUE, multischolar.capture_test_checkpoints = FALSE)
 borrow <- function(file) { env <- new.env(parent = globalenv()); for (e in parse(file.path("tests/testthat", file))) if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, env); env }
@@ -37,7 +37,7 @@ mol <- function(omic, method, ruv, reps, seed, alike, na, ord) { env <- environm
 G <- function(...) expand.grid(..., stringsAsFactors = FALSE); omics <- c("DIA", "LFQ", "TMT", "lipidomics", "metabolomics")
 cases <- switch(set, order = rbind(G(omic = omics, method = "quantile", ruv = c("skip", "manual"), reps = TRUE, seed = 11, alike = c(TRUE, FALSE), na = 0, ord = 0:4), G(omic = omics, method = "quantile", ruv = "skip", reps = TRUE, seed = 12, alike = TRUE, na = .1, ord = 0:4), G(omic = c("lipidomics", "metabolomics"), method = "quantile", ruv = "first_pass", reps = TRUE, seed = 11, alike = TRUE, na = 0, ord = 0:4)),
   same = rbind(G(omic = omics, method = c("none", "cyclicloess", "scale", "quantile"), ruv = "manual", reps = c(TRUE, FALSE), seed = 21, alike = TRUE, na = 0, ord = 0), G(omic = omics, method = c("none", "cyclicloess", "scale", "quantile"), ruv = "skip", reps = TRUE, seed = 22, alike = FALSE, na = .1, ord = 0), G(omic = c("lipidomics", "metabolomics"), method = c("scale", "quantile"), ruv = "first_pass", reps = TRUE, seed = 21:24, alike = TRUE, na = 0, ord = 0)))
-res <- vector("list", nrow(cases)); t0 <- Sys.time()
+cases <- cases[(seq_len(nrow(cases)) - 1) %% parts == part, ]; res <- vector("list", nrow(cases)); t0 <- Sys.time()
 for (i in seq_len(nrow(cases))) { z <- cases[i, ]; res[[i]] <- tryCatch(if (z$omic %in% c("DIA", "LFQ", "TMT")) prot(z$omic, z$method, z$ruv, z$reps, z$seed, z$alike, z$na, z$ord) else mol(z$omic, z$method, z$ruv, z$reps, z$seed, z$alike, z$na, z$ord), error = function(e) list(error = paste(class(e)[1], substr(gsub("[[:space:]]+", " ", conditionMessage(e)), 1, 400))))
   cat(sprintf("%3d %s %s min%s\n", i, paste(unlist(z), collapse = " "), format(round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1)), if (is.null(res[[i]]$error)) "" else paste("  ERROR", res[[i]]$error))) }
 saveRDS(list(cases = cases, res = res), out); cat("saved\n")
