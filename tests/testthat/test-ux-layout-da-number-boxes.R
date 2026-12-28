@@ -22,7 +22,7 @@ test_that("a box refuses only what cannot be used", {
     expect_match(problem("table_max_rows", -1, FALSE), "at least 0")
     expect_null(problem("table_max_rows", NA_real_, FALSE))
     expect_null(problem("table_max_rows", -1, TRUE))
-    expect_match(problem("table_max_rows", NA_real_, TRUE), "You entered: nothing")
+    expect_null(problem("table_max_rows", NA_real_, TRUE))
     # before the browser has sent the box, nothing is said
     expect_null(problem("table_max_rows", NULL, TRUE))
 })

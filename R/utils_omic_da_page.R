@@ -21,7 +21,8 @@ omicDaBoxProblem <- function(name, value, proteomics) {
         treat_lfc_cutoff = omicNumberProblem(value, at_least = if (proteomics) 0),
         heatmap_top_n = if (proteomics) omicNumberProblem(value, at_least = 1, at_most = 10000, whole = TRUE) else
             omicNumberProblem(value, whole = TRUE, empty_ok = TRUE),
-        table_max_rows = if (proteomics) omicNumberProblem(value) else omicNumberProblem(value, at_least = 0, empty_ok = TRUE))
+        # proteomics' table takes an emptied box as 25 rows and clamps the rest
+        table_max_rows = if (!proteomics) omicNumberProblem(value, at_least = 0, empty_ok = TRUE))
 }
 
 #' Why Run cannot use the two boxes it reads, or NULL. Transcriptomics' run reads neither an empty nor a negative box as
@@ -149,7 +150,32 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
         paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ". These results are from the run before it.")
     }
     list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
-        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused), collapse = " "))
+        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused,
+            omicDaComparisonsChangedText(tab, workflowData, da)), collapse = " "))
+}
+
+#' Said when the design's comparisons are no longer those the results on the tab were made from, else NULL. Proteomics'
+#' saved result holds its own; the other omics' are those of the run of this session.
+#' @noRd
+omicDaComparisonsChangedText <- function(tab, workflowData, da) {
+    results <- tab$da_results_list
+    saved <- isDIAResultManifest(results)
+    made <- if (saved) {
+        c(results$contrasts$friendly_names, vapply(results$not_estimable, \(one) as.character(one$comparison), ""))
+    } else {
+        daRunState(tab)$shown$comparisons
+    }
+    present <- workflowData$contrasts_tbl
+    # a design saved without comparisons had every pair tested, and still has none
+    if (!length(made) || saved && isTRUE(results$comparisons_generated) && !NROW(present)) return(NULL)
+    present <- if (!NROW(present)) character() else if (saved) {
+        normaliseProtDaContrastsTable(present)$friendly_names
+    } else {
+        as.character(present$contrasts)
+    }
+    if (setequal(made, present)) return(NULL)
+    sprintf(paste("The comparisons were changed on the Design step after this analysis. These results are of the",
+        "comparisons tested then; '%s' uses the new ones."), omicDaRunLabel(da))
 }
 
 #' The page's bar, button owners and card head, and what the shell's next line reads (`setOmicPageState()`).
