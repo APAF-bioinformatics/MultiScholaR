@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout Summary: server captures, to show only display output differs; synthetic data",
+  "label": "uxl-summary-captures-head-1",
+  "package_commit": "7f9f34a07a4d65291d5f7fae27322e76130c551f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/uxl-summary-capture-run.R",
+      "args": [],
+      "env": {},
+      "out": "summary-captures",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

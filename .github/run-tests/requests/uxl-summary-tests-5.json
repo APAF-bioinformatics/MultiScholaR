@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux layout Summary and report: affected test files, head versus merge base; synthetic data",
+  "label": "uxl-summary-tests-5",
+  "package_commit": "7f9f34a07a4d65291d5f7fae27322e76130c551f",
+  "base_commit": "c90ee31154953335c0ef206ce3eec9c6e907b220",
+  "tools_ref": "",
+  "tests": [
+    "test-kit245-github-panel.R",
+    "test-module-ui-wrapper-direct-shared.R",
+    "test-omic-gui-config.R",
+    "test-omics-module-globals.R",
+    "test-omics-summary-core.R",
+    "test-ux-fix-export-audit.R",
+    "test-ux-fix-export.R",
+    "test-ux-layout-summary-page.R",
+    "test-module-ci-trx-summary.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
