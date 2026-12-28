@@ -723,7 +723,7 @@ notifyProtNormNormalizationPrereqWarning <- function(
     currentState
   ))
   showNotificationFn(
-    "Please complete the Quality Control filtering steps before accessing normalisation.",
+    "Please complete the Quality control filtering steps before accessing normalisation.",
     type = "warning",
     duration = 5
   )

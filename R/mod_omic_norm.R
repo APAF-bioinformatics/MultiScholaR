@@ -723,7 +723,7 @@ omicNormResetAlreadyText <- function() "The table is already at the pre-normalis
 #' @noRd
 omicNormResetNothingText <- function() {
     paste("Normalisation reset: the table the normalisation started from is no longer current (for example, the design",
-        "was saved again), so nothing was brought back. Apply Quality Control again, then run the normalisation.")
+        "was saved again), so nothing was brought back. Apply Quality control again, then run the normalisation.")
 }
 
 #' Reset to the state the run started from: the store step `<prefix>_reset` recommits its record (KIT-075), and the
@@ -1239,25 +1239,25 @@ omicNormGuardTexts <- function() {
         export = paste("the current table is not the one the last normalisation produced,",
             "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalisation",
             "Pipeline\" again, then export."),
-        da = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        da = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, then",
             "run the analysis."),
         # KIT-207: the Summary's refusals (drafts for the owner's wording pass, VAL-41), by the guard's case.
-        summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        summary = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
             "if you have only just pressed Reset, open the Quality control tab, then Finalise QC, and press 'Undo last step' once;",
             "then press this button again."),
-        summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        summary_trx = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
         summary_none = paste("No normalisation has been run in this session, so there is no final table to save. Run the",
             "normalisation (and the correlation filter or its Skip), then press this button again."),
         # KIT-216 (I10, T3; SD-1, VAL-179): the proteomics Summary's refusals (VAL-41 drafts).
-        summary_prot = paste("the current table is not the result of a normalisation: Quality Control was reverted, or a",
-            "Quality Control step was applied again, after the normalisation. Press 'Run Normalisation & RUV' again, apply",
+        summary_prot = paste("the current table is not the result of a normalisation: Quality control was reverted, or a",
+            "Quality control step was applied again, after the normalisation. Press 'Run Normalisation & RUV' again, apply",
             "or skip the correlation filter (on DIA with limpa, then the RUV covariates step), then save."),
         summary_prot_none = paste("No normalisation has been run in this project, so there is no final table to save. Press",
             "'Run Normalisation & RUV' (and apply or skip the correlation filter), then press this button again."),
-        summary_loaded = paste("This session file was saved after Quality Control was reverted past the normalisation, so its",
+        summary_loaded = paste("This session file was saved after Quality control was reverted past the normalisation, so its",
             "table (\"%s\") was not normalised. Import the data again, run quality control and the normalisation, then press",
             "this button again."),
         # KIT-212 (VAL-172 (1), (5)): the Summary's refusals of a differential analysis not run on the current table, and of
