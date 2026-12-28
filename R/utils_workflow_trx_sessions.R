@@ -321,7 +321,7 @@ writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, e
         # What "Load Filtered Session" compares with: while all of it stands, this file is what is open.
         manager$.context$session_export_mark <- list(archive = basename(result$publication$archive_path),
             sha256 = digest::digest(file = result$publication$archive_path, algo = "sha256"),
-            content = omicsSessionOpenContent(manager, bus))
+            content = omicsSessionOpenContent(manager, bus), project = omicsSessionProjectState(experimentPaths))
         result
     })
 }
@@ -337,13 +337,49 @@ omicsSessionOpenContent <- function(manager, bus) {
         comparisons = diaNativeComparisons(bus$contrasts_tbl$contrasts))
 }
 
+#' The project files a load would replace, as they stand: a checksum per file, and the lines of `config.ini`. The text
+#' files the app writes again from the state are left out, as `trxSessionProjectFiles` counts them apart.
+#' @noRd
+omicsSessionProjectState <- function(paths) {
+    files <- trxSessionFolderFiles(trxSessionRoots(paths))
+    files <- files[!files %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
+        "filtered_session_summary.txt"))]
+    config <- names(files)[files == "source/config.ini"]
+    list(files = stats::setNames(unname(tools::md5sum(names(files))), unname(files)),
+        config = if (length(config)) readLines(config[[1L]], warn = FALSE))
+}
+
+#' Whether the project files are still the ones the export wrote. `config.ini` may differ by what the app itself writes
+#' there (the time a formula was saved, settings brought up to the window's own): a formula or setting the window does not
+#' hold is a change.
+#' @param mark `omicsSessionProjectState` at the export.
+#' @noRd
+omicsSessionProjectUnchanged <- function(mark, paths, configList) {
+    now <- omicsSessionProjectState(paths)$files
+    if (is.null(mark) || !all(names(mark$files) %in% names(now))) return(FALSE)
+    # A file added since is not one the load replaces.
+    changed <- names(mark$files)[now[names(mark$files)] != mark$files]
+    if (!length(changed)) return(TRUE)
+    if (!identical(changed, "source/config.ini")) return(FALSE)
+    exported <- tempfile(fileext = ".ini")
+    on.exit(unlink(path.expand(as.character(exported)), expand = FALSE))
+    writeLines(mark$config, exported)
+    current <- file.path(paths$source_dir, "config.ini")
+    formula <- function(config) gsub("[[:space:]]", "", paste(config[["deAnalysisParameters"]][["formula_string"]],
+        collapse = ""))
+    diaNativeFormulaOnlyChange(exported, current, configList, timed = FALSE) &&
+        formula(ini::read.ini(current)) %in% c(formula(ini::read.ini(exported)), formula(configList))
+}
+
 #' Whether the chosen file (none: the project's latest session) is this window's own latest export with nothing changed
-#' since: the table, the design, the formula and the comparisons.
+#' since: the table, the design, the formula, the comparisons and the project files a load would replace.
+#' @param paths The omic's project folders.
 #' @param legacy_file The omic's latest `.rds`, or NULL.
 #' @noRd
-omicsSessionFileIsOpen <- function(workflowData, path, directory, legacy_file = NULL) {
+omicsSessionFileIsOpen <- function(workflowData, path, paths, legacy_file = NULL) {
     manager <- shiny::isolate(workflowData$state_manager)
     mark <- if (inherits(manager, "DIAStateAdapter")) manager$.context$session_export_mark
+    directory <- omicsDaSessionDir(paths)
     if (is.null(mark) || is.null(directory)) return(FALSE)
     tryCatch({
         latest <- file.path(directory, "filtered_session_latest.json")
@@ -354,7 +390,8 @@ omicsSessionFileIsOpen <- function(workflowData, path, directory, legacy_file = 
         }
         bus <- shiny::isolate(list(design_matrix = workflowData$design_matrix,
             contrasts_tbl = workflowData$contrasts_tbl, config_list = workflowData$config_list))
-        identical(withWorkflowStateScope(manager, function() omicsSessionOpenContent(manager, bus)), mark$content)
+        identical(withWorkflowStateScope(manager, function() omicsSessionOpenContent(manager, bus)), mark$content) &&
+            omicsSessionProjectUnchanged(mark$project, paths, bus$config_list)
     }, error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The open session could not be compared:",
             cli::ansi_strip(conditionMessage(error)))))
@@ -414,6 +451,7 @@ exportOmicsSessionArchive <- function(omic_type, workflowData, normData, experim
             rds_sha256 = digest::digest(file = legacy_file, algo = "sha256")),
             omicsSessionPairFile(source_dir, basename(legacy_file)), auto_unbox = TRUE)
         context$session_export_mark$legacy_sha256 <- digest::digest(file = legacy_file, algo = "sha256")
+        context$session_export_mark$project <- omicsSessionProjectState(experimentPaths)
         addLog(paste("Exported the complete session to:", result$publication$archive_path))
         invisible(TRUE)
     }, error = function(error) {
