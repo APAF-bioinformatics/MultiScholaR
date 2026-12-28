@@ -79,7 +79,7 @@ test_that("importMaxQuantData reports malformed proteinGroups exports clearly", 
 
   expect_error(
     importMaxQuantData(no_intensity),
-    "No MaxQuant intensity columns found",
+    "This file has no MaxQuant intensity columns",
     fixed = TRUE
   )
   expect_error(

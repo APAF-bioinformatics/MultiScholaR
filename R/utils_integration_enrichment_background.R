@@ -340,7 +340,7 @@ integrationStringBegin <- function(session, state, task, workflow_data, manager,
 #' Download the KEGG or Reactome tables as a background task (D361-A). No key. The tables go to `accept(mapping)`.
 #' @noRd
 integrationDownloadRunBackground <- function(session, state, database, organism, texts, accept, fail) {
-    launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
+    launcher <- getOption("multischolar.background_launcher", backgroundKeylessTaskStart)
     task <- tryCatch(launcher(INTEGRATION_DOWNLOAD_BACKGROUND_CODE, list(database = database, organism = organism)),
         error = integrationLaunchFailed)
     if (inherits(task, "condition")) {

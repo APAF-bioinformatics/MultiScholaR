@@ -760,10 +760,11 @@ peptideMissingValueImputationSkipped <- function(theObject, proportion_missing_v
 #' @param state_name,description,config Existing scientific state bookkeeping.
 #' @param section Existing configuration section.
 #' @param observed_inclusion_absence Optional globally validated absence report from the worker.
+#' @param accession_cleanup_results The peptide accession cleanup's record, or NULL.
 #' @return Display result containing references and summaries only.
 #' @noRd
 finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, description, config, section,
-    counts = NULL, observed_inclusion_absence = NULL) {
+    counts = NULL, observed_inclusion_absence = NULL, accession_cleanup_results = NULL) {
     manager <- workflow$state_manager
     context <- manager$.context
     setDIAStepProvenanceForSection(manager, section) # KIT-025: the in-process path names its operation
@@ -809,6 +810,8 @@ finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, desc
         lapply(methods::slotNames(prior), \(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL
     product <- list(filteringSummary = summary, resultText = result_text, priorProgress = prior_slots,
         qcParams = workflow$qc_params)
+    # The cleanup's record travels with the product, so that the page of a worker's run holds it too.
+    if (!is.null(accession_cleanup_results)) product$accessionCleanupResults <- accession_cleanup_results
     identity <- newSavedWorkflowScientificIdentity(checkpoint$components$peptide_data$entity_id,
         checkpoint$components$design_matrix$entity_id, digest::digest(config, algo = "sha256"),
         paste0(state_name, "-progress"), context$software)
@@ -1636,18 +1639,29 @@ diaPeptideReplicateFilterOperation <- function(protected = FALSE) {
             removal_ledger = "concatenate", counts = "sum"))
 }
 
-#' The proteins a replicate filter removed from a page of its input, and how many of them had a value in one group
-#' only (pooled and QC samples not counted, as in the filter's rule).
+#' The removed rows of a page of a replicate filter's input, as protein and group pairs: one row for each group a
+#' removed row has a value in (pooled and QC samples not counted, as in the filter's rule), and one with group NA, so
+#' that a protein is listed even with no value. `qcReplicateRemovedCounts` counts proteins, not rows, from them.
 #' @noRd
-qcReplicateRemovedCounts <- function(input, kept_ids, id_column, design, sample_id, grouping) {
+qcReplicateRemovedPairs <- function(input, kept_ids, id_column, design, sample_id, grouping) {
     removed <- as.data.frame(input)
     removed <- removed[!removed[[id_column]] %in% kept_ids, , drop = FALSE]
     runs <- setdiff(intersect(colnames(removed), as.character(design[[sample_id]])), omicsExcludedRuns(design, sample_id))
     groups <- as.character(design[[grouping]])[match(runs, as.character(design[[sample_id]]))]
-    seen_in <- integer(nrow(removed))
-    for (group in unique(groups))
-        seen_in <- seen_in + (rowSums(!is.na(removed[runs[groups %in% group]])) > 0)
-    c(removed = nrow(removed), one_group = sum(seen_in == 1L))
+    ids <- as.character(removed[[id_column]])
+    pairs <- lapply(unique(groups), function(group) {
+        seen <- unique(ids[rowSums(!is.na(removed[runs[groups %in% group]])) > 0])
+        data.frame(id = seen, group = rep(as.character(group), length(seen)))
+    })
+    unique(do.call(rbind, c(list(data.frame(id = unique(ids), group = rep(NA_character_, length(unique(ids))))), pairs)))
+}
+
+#' The number of removed proteins and how many of them had a value in one group only.
+#' @param pairs `qcReplicateRemovedPairs` of every page.
+#' @noRd
+qcReplicateRemovedCounts <- function(pairs) {
+    seen <- unique(pairs[!is.na(pairs$group), , drop = FALSE])
+    c(removed = length(unique(pairs$id)), one_group = sum(table(seen$id) == 1L))
 }
 
 #' Declared working-set bytes per wide row and sample column of the protein replicate filter (KIT-010):
@@ -1703,12 +1717,14 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     config <- list(grouping_variable = grouping, parallel_cores = as.integer(parameters$parallel_cores %||% 1L),
         output_file = output_file, outcomes = list(replicate_min_groups = min_groups)) # recorded as used
     # The value carries its display text and product field (KIT-015 audit PE-04: one completion shape).
-    removed <- c(removed = 0L, one_group = 0L) # G1-29: from the step's own input and output
-    count_removed <- function(input, output) removed <<- removed + qcReplicateRemovedCounts(input,
+    # G1-29: from the step's own input and output; a protein in two pages or rows is counted once.
+    removed <- data.frame(id = character(), group = character())
+    count_removed <- function(input, output) removed <<- unique(rbind(removed, qcReplicateRemovedPairs(input,
         output[[template@protein_id_column]], template@protein_id_column, template@design_matrix, template@sample_id,
-        grouping)
+        grouping)))
     result <- function(checkpoint, protein_count, execution) {
         qcRecordProtectedProvenance(manager, "protein_replicate_filter", variant, protected)
+        counts <- qcReplicateRemovedCounts(removed)
         list(checkpoint = checkpoint,
         reference = checkpoint$components$protein_quant_table, state_name = state_name, description = description,
         config = config, section = section, protein_count = protein_count, execution = execution,
@@ -1716,8 +1732,9 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             "Protein Replicate Filter Applied Successfully\n",
             "============================================\n",
             sprintf("Proteins remaining: %d\n", protein_count),
-            sprintf("Removed: %d %s, %d of them measured in one group only.\n", removed[["removed"]],
-                if (removed[["removed"]] == 1L) "protein" else "proteins", removed[["one_group"]]),
+            if (counts[["removed"]] == 0L) "Removed: no proteins.\n" else
+                sprintf("Removed: %d %s, %d of them measured in one group only.\n", counts[["removed"]],
+                    if (counts[["removed"]] == 1L) "protein" else "proteins", counts[["one_group"]]),
             sprintf("Groups required with at least 2 values: %d\n", min_groups),
             paste0(sprintf("Grouping variable: %s\n", grouping),
                 omicsPooledNoteLine(template@design_matrix, template@sample_id)), # VAL-1253
