@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Differential abundance / expression: each number box (FDR threshold, fold change, Top N, Max Rows) says its usual range underneath. A value the analysis or its table cannot use (for example an empty fold-change box) is named there, and the run button is off with the same sentence, instead of an error after the press.
 * DRAFT WORDING FOR THE OWNER. The report, the copy and the Summary step now read "Out of date" when what they were made from is no longer the present result (a new differential run, normalisation, filter, Undo, Reset, design change or loaded session, or a new enrichment run). An enrichment result that is out of date no longer holds back the Summary page.
 * DRAFT WORDING FOR THE OWNER. Messages now name the tabs as they are called (Import, Design, Quality control, Normalisation), also in the desktop application's "stopped" boxes.
 * DRAFT WORDING FOR THE OWNER. The circles above the pages are gone: each tab now carries its step number and a word ("Done", "Do this now", "Not ready yet", "Optional", "Out of date"), and a line above says what to do next. On Differential abundance / expression the buttons sit in a bar that stays in view, a button that cannot be used says why, and the result is summarised in a card with the status text under "Details".

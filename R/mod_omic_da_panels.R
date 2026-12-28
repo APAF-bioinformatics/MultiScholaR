@@ -114,7 +114,8 @@ omicDaFeatureLayout <- function(da) {
             do.call(node, c(list("helpText"), as.list(model$help))))
     }
     numeric <- function(id, spec) {
-        node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step, id = id)
+        omicDaNumberBox(node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step,
+            id = id), id)
     }
     load <- if ("load_session" %in% names(da$testids)) {
         list(if (!is.null(da$session_load$chooser)) list(plugin = da$session_load$chooser),
@@ -258,7 +259,7 @@ omicDaFeatureHeatmapTab <- function(da) {
                     step = 1, id = "heatmap_min_cluster_size"))))))
     node("tabPanel", da$tabs[["heatmap"]], children = list(node("br"),
         omicDaRow(list(3, omicDaSelect("heatmap_contrast", "Select Contrast:", NULL, width = "100%")),
-            list(3, node("numericInput", nouns[["top_n"]], value = 50, min = 10, max = 500, step = 10, id = "heatmap_top_n")),
+            list(3, omicDaNumberBox(node("numericInput", nouns[["top_n"]], value = 50, min = 10, max = 500, step = 10, id = "heatmap_top_n"), "heatmap_top_n")),
             list(3, omicDaSelect("heatmap_clustering", "Apply Clustering:", list("Both rows & columns" = "both",
                 "Rows only" = "row", "Columns only" = "column", "None" = "none"), selected = "both")),
             list(3, omicDaSelect("heatmap_scaling", "Data Scaling:", stats::setNames(list("row", "column", "both", "none"),
@@ -273,6 +274,12 @@ omicDaFeatureHeatmapTab <- function(da) {
                 node("verbatimTextOutput", id = "cluster_summary")))))))
 }
 
+#' A number box with the place for its line under it (registerOmicDaBoxLines()).
+#' @noRd
+omicDaNumberBox <- function(box, id) {
+    omicDaNode("div", children = list(box, omicDaNode("uiOutput", id = paste0(id, "_line"))))
+}
+
 #' The table tab with the group's defaults (mod_lipid_da_ui.R:372-436 at 2269a45f).
 #' @noRd
 omicDaFeatureTableTab <- function(da) {
@@ -283,8 +290,8 @@ omicDaFeatureTableTab <- function(da) {
             list(3, omicDaSelect("table_assay", "Select Assay:", c("All"), width = "100%")),
             list(3, omicDaSelect("table_significance", "Show:", list("All Results" = "all", "Significant Only" = "significant",
                 "Up-regulated" = "up", "Down-regulated" = "down"), selected = table$significance)),
-            list(3, node("numericInput", "Max Rows:", value = table$max_rows, min = 100, max = 10000, step = 100,
-                id = "table_max_rows"))),
+            list(3, omicDaNumberBox(node("numericInput", "Max Rows:", value = table$max_rows, min = 100, max = 10000, step = 100,
+                id = "table_max_rows"), "table_max_rows"))),
         omicDaRow(list(12, node("wellPanel", children = list(node("h5", "Summary Statistics"),
             node("verbatimTextOutput", id = "da_summary_stats"))))),
         node("DTOutput", id = "da_results_table")))
@@ -628,7 +635,8 @@ omicDaDownloadData <- function(daResultsList, longTable) {
 omicDaPluginLayout <- function(da) {
     node <- omicDaNode
     numeric <- function(id, spec) {
-        node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step, id = id)
+        omicDaNumberBox(node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step,
+            id = id), id)
     }
     sidebar <- node("wellPanel", children = c(list(node("h4", "Differential abundance settings"),
         node("textAreaInput", da$model$label, value = da$model$default, height = "60px", id = "formula_string"),
@@ -704,7 +712,7 @@ omicDaPluginHeatmapTab <- function(da) {
                 selected = "RdBu")))))
     node("tabPanel", da$tabs[["heatmap"]], icon = "th", children = list(node("br"),
         omicDaRow(list(3, omicDaSelect("heatmap_contrast", "Select Contrast:", NULL, width = "100%")),
-            list(3, node("numericInput", nouns[["top_n"]], value = 50, min = 10, max = 500, step = 10, id = "heatmap_top_n")),
+            list(3, omicDaNumberBox(node("numericInput", nouns[["top_n"]], value = 50, min = 10, max = 500, step = 10, id = "heatmap_top_n"), "heatmap_top_n")),
             list(3, omicDaSelect("heatmap_clustering", "Apply Clustering:", list("Both rows & columns" = "both",
                 "Rows only" = "row", "Columns only" = "column", "None" = "none"), selected = "both")),
             list(3, omicDaSelect("heatmap_scaling", "Data Scaling:", stats::setNames(list("row", "column", "both", "none"),
@@ -729,8 +737,8 @@ omicDaPluginTableTab <- function(da) {
         omicDaRow(list(4, omicDaSelect("table_contrast", "Select Contrast:", NULL, width = "100%")),
             list(4, omicDaSelect("table_significance", "Show:", list("All Results" = "all", "Significant Only" = "significant",
                 "Up-regulated" = "up", "Down-regulated" = "down"), selected = table$significance)),
-            list(4, node("numericInput", "Rows per page:", value = table$max_rows, min = 100, max = 10000, step = 100,
-                id = "table_max_rows"))),
+            list(4, omicDaNumberBox(node("numericInput", "Rows per page:", value = table$max_rows, min = 100, max = 10000, step = 100,
+                id = "table_max_rows"), "table_max_rows"))),
         node("hr"),
         omicDaRow(list(12, node("wellPanel", children = list(node("h5", "Summary Statistics"),
             node("verbatimTextOutput", id = "da_summary_stats"))))),
