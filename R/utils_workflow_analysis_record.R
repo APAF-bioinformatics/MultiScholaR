@@ -2640,6 +2640,27 @@ workflowRecordUnrunSteps <- function(params, record, complete) {
     params
 }
 
+#' The enrichment settings a report states, from the record's enrichment step (the last of the analysed table's line). It
+#' wins over study_parameters.txt, whose block a loaded session does not restore and which can be of an earlier run. A
+#' method or cutoff the step does not carry stays as the file gave it, or unknown.
+#' @param params The report's parameters. @param record The analysis record.
+#' @noRd
+workflowRecordEnrichmentSettings <- function(params, record) {
+    steps <- Filter(function(step) identical(step$operation, "enrichment"), record$steps)
+    if (!length(steps)) return(params)
+    step <- steps[[length(steps)]]
+    described <- regmatches(as.character(step$description %||% ""),
+        regexec("^Enrichment analysis completed using ([A-Za-z0-9_.]+) for contrast:", as.character(step$description %||% "")))[[1L]]
+    if (length(described) == 2L) params$ui_enrichment_database_source <- described[[2L]]
+    for (name in list(c("up_cutoff", "ui_enrichment_up_lfc"), c("down_cutoff", "ui_enrichment_down_lfc"),
+        c("q_cutoff", "ui_enrichment_q_value_cutoff"), c("taxon_id", "ui_enrichment_organism_selected"))) {
+        hit <- Filter(function(parameter) identical(parameter$name, name[[1L]]), step$parameters)
+        value <- if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+        if (is.atomic(value) && length(value) == 1L && !is.na(value)) params[[name[[2L]]]] <- as.numeric(value)
+    }
+    params
+}
+
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the
 #' variables neither the record nor `study_parameters.txt` carries are named in `record_defaults_note`: the
@@ -2705,6 +2726,7 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }
+    params <- workflowRecordEnrichmentSettings(params, record)
     # KIT-341: the methods sentence for the samples the analyst removed (none for a record without a removal).
     removal <- workflowSampleRemovalSummary(record)
     if (!is.null(removal)) params$sample_removal_methods <- removal$methods

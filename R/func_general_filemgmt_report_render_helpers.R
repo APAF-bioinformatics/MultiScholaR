@@ -380,6 +380,10 @@ reportEnrichmentRecorded <- function(source_dir) {
 #' @noRd
 reportEnrichmentNotSavedName <- function(omic_type) sprintf("Pathway_enrichment_results_%s_NOT_SAVED.txt", omic_type)
 
+#' The name of the note the copy leaves when the enrichment's result tables are not in the project.
+#' @noRd
+reportEnrichmentNotHeldName <- function(omic_type) sprintf("Pathway_enrichment_results_%s_NOT_IN_PROJECT.txt", omic_type)
+
 #' The report's list of the terms this analysis found: the significant terms of each saved result table of the
 #' publication folder's enrichment workbook (the current enrichment's tables only), per comparison and direction.
 #' No term and no conclusion is printed that the tables do not hold.
@@ -391,6 +395,11 @@ reportEnrichmentNotSavedName <- function(omic_type) sprintf("Pathway_enrichment_
 reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "proteomics") {
     workbook <- sprintf("Pathway_enrichment_results_%s.xlsx", omic_type)
     path <- file.path(tables_dir, workbook)
+    if (file.exists(file.path(tables_dir, reportEnrichmentNotHeldName(omic_type)))) {
+        return(paste("Result tables of this enrichment analysis are not in this project's folder, so they were not copied",
+            "and no term is listed here. Run the enrichment analysis again, press 'Copy to Publication Directory', then",
+            "make the report again."))
+    }
     if (file.exists(file.path(tables_dir, reportEnrichmentNotSavedName(omic_type)))) {
         return(sprintf(paste("The result tables of this enrichment analysis could not be saved into '%s' when the results",
             "were copied, so no term is listed here. Close that file if it is open in another program, press 'Copy to",
