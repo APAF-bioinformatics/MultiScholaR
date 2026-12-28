@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Lipidomics and metabolomics: after an analysis corrected with RUV-III is loaded from its .rds session (a session saved by an earlier version), the file for the integration holds the values before correction with the corrected values beside them and names the correction, as when the analysis was made; before, it held the corrected values as if they were uncorrected.
 * Lipidomics, metabolomics and transcriptomics: importing data into a project with a saved design no longer replaces the data tables of that design; they are replaced when you save the design again.
 * Lipidomics, metabolomics and transcriptomics: importing a saved design folder that fails part-way now leaves the session as it was before the import.
 * Proteomics: after a session is loaded, study_parameters.txt no longer names the accession clean-up, RUV, FASTA or mixed-species settings of the analysis that was open before, where the session holds none.
