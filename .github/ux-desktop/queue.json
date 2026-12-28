@@ -210,9 +210,11 @@
     "a-dia"
    ],
    [
-    "u-limpa"
+    "g-limpa-20",
+    "r-limpa-stop10"
    ],
    [
+    "u-limpa",
     "w-dia"
    ],
    "end"
