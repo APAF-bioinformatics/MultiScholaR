@@ -3985,7 +3985,10 @@ omicsIntegrationInputSource <- function(binding, manager) {
     } else if (!is.null(adopted)) {
         omicsIntegrationInputCorrection(binding, manager, final, NULL, views, samples, outcomes = adopted$outcomes)
     }
-    if (!is.null(adopted) && !is.null(correction) && is.null(args$ruv_uncorrected_assays)) {
+    # A correction by the approach of earlier versions declares no design, and its `.rds` holds no values before it.
+    undeclared <- !length(decider) && is.null(adopted) &&
+        any(suppressWarnings(as.integer(unlist(args$ruv_correction_applied$k))) > 0L, na.rm = TRUE)
+    if (undeclared || !is.null(adopted) && !is.null(correction) && is.null(args$ruv_uncorrected_assays)) {
         abortIntegrationInput(paste("the loaded session does not hold the values before correction for unwanted variation;",
             "run the normalisation again, then save"))
     }

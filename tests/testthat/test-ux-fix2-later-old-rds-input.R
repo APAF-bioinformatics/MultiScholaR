@@ -104,4 +104,9 @@ for (omic in c("lipidomics", "metabolomics")) local({
         })
         expect_error(run$save(), "does not hold the values before correction")
     })
+    test_that(paste("a session corrected by the approach of earlier versions is refused:", omic), {
+        parameters <- get(paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "DeclarationsRuvParameters"))
+        run <- laterRdsRun(omic, parameters())
+        expect_error(run$save(), "does not hold the values before correction")
+    })
 })
