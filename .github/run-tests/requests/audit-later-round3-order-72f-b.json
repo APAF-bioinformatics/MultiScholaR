@@ -1,0 +1,29 @@
+{
+  "requested_by": "audit: the same orders on the commit before, second filing, synthetic data",
+  "label": "audit-later-round3-order-72f-b",
+  "package_commit": "59620d7f2756a19a3d44d4dc3e7b3364044c7104",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-auj-p1.R",
+    "test-audit-auj-p2.R",
+    "test-audit-auj-p3.R",
+    "test-audit-auj-p4.R",
+    "test-audit-auj-p5.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
