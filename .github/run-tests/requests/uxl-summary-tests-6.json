@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout Summary and report: affected test files, head versus merge base; synthetic data",
+  "label": "uxl-summary-tests-6",
+  "package_commit": "4a26c7f4e66f3a27f98f4085fd0d79ce25770714",
+  "base_commit": "c90ee31154953335c0ef206ce3eec9c6e907b220",
+  "tools_ref": "",
+  "tests": [
+    "test-kit274-trx-no-ruv-export.R",
+    "test-ux-layout-summary-page.R",
+    "test-ux-layout-tables.R",
+    "test-module-ci-trx-summary.R",
+    "test-kit264-trx-export-current.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
