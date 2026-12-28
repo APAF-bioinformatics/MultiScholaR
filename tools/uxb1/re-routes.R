@@ -1,7 +1,7 @@
 # Audit of the replicate estimate, part 2: whole analyses on this build and on the build before. Made-up data.
 root <- getwd(); options(width = 220, digits = 5); BASE <- "0ccb84a5e60469f887b2a980d1e145fcebbbbb24"; w <- file.path(tempdir(), "w"); dir.create(w)
 bt <- file.path(w, "base"); system2("git", c("worktree", "add", "--detach", bt, BASE)); cat("base tree:", system2("git", c("-C", bt, "rev-parse", "HEAD"), stdout = TRUE), "\n")
-script <- file.path(root, "tools/uxb1/re-worker.R"); SET <- Sys.getenv("RE_SET"); keep <- utils::tail(commandArgs(TRUE), 1L); if (!length(keep) || !dir.exists(keep)) keep <- w; cat("set", SET, " results kept in", keep, "\n")
+script <- file.path(root, "tools/uxb1/re-worker.R"); SET <- commandArgs(TRUE)[1]; stopifnot(SET %in% c("same", "order")); keep <- file.path(root, "re-out"); dir.create(keep); cat("set", SET, " results kept in", keep, "\n")
 run <- function(tree, set, tag, parts) lapply(seq_len(parts) - 1, function(i) { o <- file.path(w, paste0(tag, i, ".rds")); l <- file.path(w, paste0(tag, i, ".log")); list(o = o, l = l, p = processx::process$new("Rscript", c(script, tree, o, set, i, parts), stdout = l, stderr = "2>&1")) })
 J <- if (SET == "order") list(order = run(root, "order", "order", 4)) else list(same_new = run(root, "same", "same_new", 2), same_old = run(bt, "same", "same_old", 2)); for (j in J) for (k in j) k$p$wait()
 for (n in names(J)) for (k in J[[n]]) { cat("\n#### log", n, " exit", k$p$get_exit_status(), "\n"); x <- readLines(k$l); cat(tail(grep("^ *[0-9]+ (DIA|LFQ|TMT|lipid|metab)|rror|saved|Execution", x, value = TRUE), 80), sep = "\n") }
