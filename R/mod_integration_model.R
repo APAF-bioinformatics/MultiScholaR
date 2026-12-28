@@ -38,8 +38,10 @@ mod_integration_model_ui <- function(id) {
     in_view <- c("num_factors", "support_check")
     short <- texts
     short[c("help_num_factors", "help_support_check")] <- unname(layout[c("model_help_factors", "model_help_support")])
+    short[c("help_input_matrix", "help_scaling")] <- unname(layout[c("model_help_input_matrix", "model_help_scaling")])
+    simulations <- list(input_matrix = texts[["help_input_matrix"]], scaling = texts[["help_scaling"]])
     settings <- function(names, note) integrationModelSettingsUi(ns, spec[c(names, INTEGRATION_GUI_MATCHING_PARAMETERS[
-        INTEGRATION_GUI_MATCHING_PARAMETERS %in% names(spec)])], short, note = note)
+        INTEGRATION_GUI_MATCHING_PARAMETERS %in% names(spec)])], short, note = note, details = simulations)
     shiny::tagList(
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),

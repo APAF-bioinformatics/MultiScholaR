@@ -45,6 +45,21 @@ integrationScalingEvidenceText <- function() {
         "recovered closely in 30 of 30 either way.")
 }
 
+#' T-3: a note that reports simulations, as what stays in view and what goes under "Details and simulation results".
+#' In view: every sentence up to the first that reports a simulation, that one, and every later sentence that reports
+#' none, so that one sentence of simulation text shows and no caution is folded away.
+#' @param text One note.
+#' @return `list(shown, rest)`; `rest` is NULL when there is nothing to fold.
+#' @noRd
+integrationSimulationSplit <- function(text) {
+    sentences <- strsplit(text, "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+    first <- which(grepl("simulat", sentences, fixed = TRUE))[1L]
+    if (is.na(first)) return(list(shown = text, rest = NULL))
+    folded <- seq_along(sentences) > first & grepl("%|simulat|In the same check|it found", sentences)
+    list(shown = paste(sentences[!folded], collapse = " "),
+        rest = if (any(folded)) paste(sentences[folded], collapse = " "))
+}
+
 #' Every user-facing string of the integration GUI (KIT-138, KIT-139): one table, drafts the user sets the final
 #' wording of (docs/qa/workflow-execution/kit/kit-138/wording.md). The RUV approaches' names are the RUV panel's
 #' (`omicGuiRuvRecordTexts`), so that one approach reads the same everywhere. `%s`/`%d` are filled in the order the
@@ -349,7 +364,7 @@ integrationGuiTexts <- function() {
         # F2 |r| >= 0.9 in 26 against 12 of 30 with missing values, 29 against 26 without, 30 of 30 at 60 samples). The
         # last sentence decided by the owner (VAL-251). KIT-246 (VAL-293): the evidence passage is shared with the
         # Methods paragraph (`integrationScalingEvidenceText`).
-        help_convergence_mode = "How small the change between two training steps must be before training stops. \"Slow\" asks for the smallest change.",
+        help_convergence_mode = "How small the change between two training steps must be before training stops. Slow is the most exact, fast for a first look.",
         help_factors_shown = "The factors shown in the tables and figures.",
         help_top_features = "How many features are listed for each factor and data set.",
         help_weight_scale = "How the weights are shown.",
@@ -2499,7 +2514,8 @@ integrationParameterType <- function(entry) {
 #' @return A tag list.
 #' @noRd
 integrationModelSettingsUi <- function(ns, spec = integrationMofaParameterSpec(), texts = integrationGuiTexts(),
-    exclude = INTEGRATION_GUI_MATCHING_PARAMETERS, testid = "integration-model-param-", note = texts[["settings_provisional"]]) {
+    exclude = INTEGRATION_GUI_MATCHING_PARAMETERS, testid = "integration-model-param-", note = texts[["settings_provisional"]],
+    details = list()) {
     inputs <- lapply(setdiff(names(spec), exclude), function(name) {
         entry <- spec[[name]]
         id <- ns(paste0("param_", name))
@@ -2516,7 +2532,10 @@ integrationModelSettingsUi <- function(ns, spec = integrationMofaParameterSpec()
             shiny::numericInput(id, label, value = entry$default, step = 1))
         help <- paste0("help_", name)
         shiny::div(`data-testid` = paste0(testid, name), input,
-            if (help %in% names(texts)) shiny::helpText(texts[[help]]))
+            if (help %in% names(texts)) shiny::helpText(texts[[help]]),
+            # T-3: the simulations' full text, closed until asked for.
+            if (!is.null(details[[name]])) shiny::tags$details(
+                shiny::tags$summary(integrationLayoutTexts()[["model_support_details"]]), shiny::p(details[[name]])))
     })
     shiny::tagList(shiny::p(shiny::em(note)), inputs)
 }
@@ -2771,7 +2790,16 @@ integrationLayoutTexts <- function() {
             "MOFA2 warns when there are too many for the number of samples."),
         model_help_support = paste("Trains the model again with samples left out and marks factors that change. Adds up to",
             "24 trainings."),
-        model_support_details = "Details of the support check and simulation results",
+        model_support_details = "Details and simulation results",
+        # T-3 (DRAFT): what stays in view of the two settings whose help reports simulations; the whole help is under
+        # "Details and simulation results".
+        model_help_input_matrix = paste("The normalised values keep biological differences between samples of the same",
+            "group, which the correction can remove; the corrected values protect comparisons between groups when unwanted",
+            "variation is correlated with the groups, and can be chosen only when every data set in the model has them. In",
+            "simulations, each choice found a pattern that the other one often lost."),
+        model_help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features",
+            "are chosen. In a simulation with many missing values, this found a small shared pattern in 26 rather than 12",
+            "of 30 simulated data sets."),
         model_more = "More settings (the standard values are filled in)",
         model_off_running = "The training is running.",
         model_running_step = "the training",
@@ -2833,6 +2861,7 @@ integrationLayoutTexts <- function() {
         enrich_bar_done = "The result is below.",
         record_head_none = "No result yet",
         record_head_earlier = "Out of date",
+        results_summary_scroll = "Factor summary table, scrolls sideways",
         record_head_done = "Report made: %s",
         record_bar_ready = "Not saved yet.",
         record_bar_done = "The record and the report are saved.",
