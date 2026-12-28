@@ -312,7 +312,9 @@ validateOmicsDesignAlignment <- function(designMatrix, assayList, rules, columnM
         if (!"replicates" %in% names(designMatrix)) {
             errors <- c(errors, "Design matrix is missing required 'replicates' column.")
         } else if (any(is.na(designMatrix$replicates))) {
-            errors <- c(errors, "Design matrix contains missing replicate assignments.")
+            unnumbered <- as.character(designMatrix[[sampleIdCol]])[is.na(designMatrix$replicates)]
+            errors <- c(errors, sprintf("These runs have no replicate number: %s. Enter one for each.",
+                paste(unnumbered, collapse = ", ")))
         }
     }
 
@@ -926,8 +928,8 @@ listOmicsDesignAssignedGroups <- function(designMatrix) {
 applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor1Selection, factor2Selection = NULL,
                                                factor3Selection = NULL, replicateStart = NULL, replicateFromNames = FALSE) {
     selected <- which(designMatrix$Run %in% selectedRuns)
-    designMatrix$factor1[selected] <- factor1Selection
-    designMatrix$factor2[selected] <- factor2Selection
+    designMatrix$factor1[selected] <- factor1Selection %||% NA_character_
+    designMatrix$factor2[selected] <- factor2Selection %||% NA_character_
     designMatrix$factor3[selected] <- if (!is.null(factor3Selection) && factor3Selection != "") {
         factor3Selection
     } else {
@@ -1072,11 +1074,14 @@ applyOmicsDesignTechRepAssignment <- function(designMatrix, techRepSamples, assi
         # DRAFT wording for the owner.
         return(refuse("Replicate number must be a whole number of 1 or more, so nothing was changed.", "bad_number"))
     }
+    if (!isTRUE(assignmentMode %in% c("lowest", "first", "manual"))) {
+        return(refuse("The way of numbering technical replicates was not recognised, so nothing was changed.",
+            "bad_mode"))
+    }
     baseReplicateNumber <- switch(assignmentMode,
         lowest = min(designMatrix$replicates[selected], na.rm = TRUE),
         first = designMatrix$replicates[designMatrix$Run == techRepSamples[1]],
-        manual = manualReplicateNumber,
-        stop("Unsupported technical replicate assignment mode."))
+        manual = manualReplicateNumber)
     marks <- if ("tech_reps" %in% names(designMatrix)) designMatrix$tech_reps else rep(NA, nrow(designMatrix))
     inGroup <- which(designMatrix$group == selectedGroups[1] & !is.na(designMatrix$group))
     markedOthers <- setdiff(inGroup, selected)
@@ -1373,7 +1378,21 @@ omicsMissingNumberRefusal <- function(state, adopted = FALSE) {
         paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
             "replicate number on the Design page, save the design, and run Quality",
             "Control, Normalisation and the later steps again.")
-    }, paste(runs, collapse = ", "))
+    }, paste(runs, collapse = ", ")) |> paste0(omicsNoNumberWordNote(design, runs))
+}
+
+#' The sentence for a word such as "Na" typed where the replicate number goes, or "" when the runs' places are empty.
+#' @param design The design.
+#' @param runs The runs refused.
+#' @noRd
+omicsNoNumberWordNote <- function(design, runs) {
+    design <- as.data.frame(design)
+    words <- trimws(as.character(design$replicates[design$Run %in% runs]))
+    words <- unique(words[!is.na(words) & !words %in% c("", "-")])
+    if (!length(words)) return("")
+    sprintf(" The %s %s read as \"no number\": enter a number, or another label.",
+        if (length(words) > 1L) "values" else "value",
+        paste(paste0("\"", words, "\"", collapse = ", "), if (length(words) > 1L) "are" else "is"))
 }
 
 #' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of
@@ -1426,7 +1445,7 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
     if (length(unnumbered)) {
         return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
             "sample. Give each its replicate number on the Design page or in the design file."),
-            paste(unnumbered, collapse = ", ")))
+            paste(unnumbered, collapse = ", ")) |> paste0(omicsNoNumberWordNote(designMatrixFinal, unnumbered)))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)

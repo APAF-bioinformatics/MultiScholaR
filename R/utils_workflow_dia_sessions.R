@@ -588,6 +588,7 @@ runDIANativeSessionExport <- function(manager, metadata, output_dir,
         cli::cli_abort("native export requires a DIA state owner", class = "saved_entity_scope")
     }
     assertDIAExportReady(manager, allow_action = "session-export")
+    clearWorkflowPathFailure()
     context <- manager$.context
     checkWorkflowEntityStore(context$store)
     root <- normalizePath(output_dir, winslash = "/", mustWork = TRUE)

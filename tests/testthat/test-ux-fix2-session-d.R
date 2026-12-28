@@ -21,6 +21,7 @@ uxdNorm <- function(omic, filled, shown, import) {
     session$flushReact()
     shiny::isolate(import(bus))
     session$flushReact()
+    session$setInputs(new_data_caught_up = 1) # the browser's answer: its earlier changes have arrived
   })
   list(reset = reset, list = shiny::isolate(bus$ruv_control_list))
 }
@@ -63,6 +64,7 @@ test_that("RNA-seq: a new import puts the loaded run's options and test back to 
     session$setInputs(da_test = other)
     shiny::isolate(uxdFeatureImport("transcriptomics")(bus))
     session$flushReact()
+    session$setInputs(new_data_test_caught_up = 1)
   })
   expect_identical(utils::tail(sent, 1L), unname(daTestMethods()[[1L]]))
 })

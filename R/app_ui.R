@@ -23,6 +23,103 @@ disconnectNoticeText <- function() {
     "Normalisation tab, you can load it on the differential analysis tab.")
 }
 
+#' Plain JavaScript: while a file chosen in an import form is still uploading, or after one failed to arrive, that
+#' form's import button is off with the reason under it, and a press is stopped. A failed file is cleared from the
+#' browser and the server, so that it can be chosen again; it stops counting once another file arrives, the box is
+#' emptied, or the file window is opened and closed without a choice. The `disabled` attribute is left alone.
+#' @noRd
+uploadGateScript <- function() {
+  paste(
+    "(function() {",
+    "  if (window.msrUploadGate) return;",
+    "  window.msrUploadGate = true;",
+    "  var gated = 'button[id$=\\'process_data\\'], button[id$=\\'process_import\\'], button[id$=\\'psm_confirm\\']';",
+    "  var prefixOf = function(button) { return button.id.replace(/(process_data|process_import|psm_confirm)$/, ''); };",
+    "  var inputOf = function(bar) { return document.getElementById(bar.id.replace(/_progress$/, '')); };",
+    "  var nameBox = function(input) {",
+    "    var group = input && input.closest('.input-group');",
+    "    return group && group.querySelector('input[type=text]');",
+    "  };",
+    "  var failed = function(bar) {",
+    "    var box = nameBox(inputOf(bar));",
+    "    return !!bar.querySelector('.progress-bar-danger') && !!box && box.value !== '';",
+    "  };",
+    "  var reason = function(button) {",
+    "    var prefix = prefixOf(button);",
+    "    var bars = Array.prototype.filter.call(document.querySelectorAll('.shiny-file-input-progress'), function(bar) {",
+    "      return bar.style.visibility === 'visible' && bar.id.indexOf(prefix) === 0;",
+    "    });",
+    "    if (bars.some(function(bar) { return bar.classList.contains('active'); })) {",
+    "      return 'The file is still loading. This button comes on when it has arrived.';",
+    "    }",
+    "    return bars.some(failed) ? 'The file did not arrive. Choose it again.' : '';",
+    "  };",
+    "  var show = function(button) {",
+    "    var text = reason(button);",
+    "    var on = text !== '';",
+    "    var note = document.getElementById(button.id + '-loading');",
+    "    if (on === button.classList.contains('msr-loading') && (note ? note.textContent : '') === text) return;",
+    "    button.classList.toggle('msr-loading', on);",
+    "    if (!on) {",
+    "      button.removeAttribute('aria-disabled');",
+    "      if (note) note.remove();",
+    "      return;",
+    "    }",
+    "    button.setAttribute('aria-disabled', 'true');",
+    "    if (!note) {",
+    "      note = document.createElement('div');",
+    "      note.id = button.id + '-loading';",
+    "      note.className = 'help-block';",
+    "      note.setAttribute('role', 'status');",
+    "      button.insertAdjacentElement('afterend', note);",
+    "    }",
+    "    note.textContent = text;",
+    "  };",
+    "  var update = function() { document.querySelectorAll(gated).forEach(show); };",
+    "  var clearFailed = function(bar) {",
+    "    var broken = !!bar.querySelector('.progress-bar-danger');",
+    "    if (broken === (bar.getAttribute('data-msr-failed') === '1')) return;",
+    "    if (!broken) return bar.removeAttribute('data-msr-failed');",
+    "    var input = inputOf(bar);",
+    "    var served = Array.prototype.some.call(document.querySelectorAll(gated), function(button) {",
+    "      return bar.id.indexOf(prefixOf(button)) === 0;",
+    "    });",
+    "    if (!input || !served) return;",
+    "    bar.setAttribute('data-msr-failed', '1');",
+    "    input.value = '';",
+    "    if (window.Shiny && window.Shiny.setInputValue) window.Shiny.setInputValue(input.id, null, { priority: 'event' });",
+    "  };",
+    "  document.addEventListener('cancel', function(event) {",
+    "    var input = event.target;",
+    "    var bar = input && input.id && document.getElementById(input.id + '_progress');",
+    "    if (!bar || bar.getAttribute('data-msr-failed') !== '1') return;",
+    "    var box = nameBox(input);",
+    "    if (box) box.value = '';",
+    "    bar.style.visibility = 'hidden';",
+    "    update();",
+    "  }, true);",
+    "  new MutationObserver(function(changes) {",
+    "    var relevant = false;",
+    "    changes.forEach(function(c) {",
+    "      if (c.type === 'childList') { relevant = true; return; }",
+    "      var bar = c.target.closest && c.target.closest('.shiny-file-input-progress');",
+    "      if (bar) { relevant = true; clearFailed(bar); }",
+    "    });",
+    "    if (relevant) update();",
+    "  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true,",
+    "    attributeFilter: ['class', 'style'] });",
+    "  document.addEventListener('click', function(event) {",
+    "    var button = event.target && event.target.closest && event.target.closest(gated);",
+    "    if (!button || !reason(button)) return;",
+    "    event.preventDefault();",
+    "    event.stopImmediatePropagation();",
+    "    show(button);",
+    "  }, true);",
+    "})();",
+    sep = "\n"
+  )
+}
+
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
 #' further clicks do not reach the server until the application has been idle again. After a press made while it was idle,
 #' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click) and
@@ -194,6 +291,10 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(chooserShellScript())),
         # VAL-1254: Load waits for a chosen session file to arrive.
         shiny::tags$script(shiny::HTML(sessionUploadWatchScript())),
+        # A press on an import button while its file is uploading would be read before the file is there. Before the
+        # press guard, so that a stopped press is not held.
+        shiny::tags$script(shiny::HTML(uploadGateScript())),
+        shiny::tags$style(shiny::HTML(".msr-loading { opacity: 0.65; cursor: not-allowed; }")),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
         shiny::tags$script(shiny::HTML(pressGuardScript())),
         shiny::tags$style(shiny::HTML(".msr-pressed { opacity: 0.65; cursor: wait; }"))

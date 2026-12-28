@@ -36,9 +36,8 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
       nrow(uniprotDatCln)
     ))
 
-    shiny::showNotification(
+    protDesignImportNote(
       sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
-      type = "message",
       duration = 5
     )
     return(invisible(uniprotDatCln))
@@ -49,9 +48,8 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
     uniprotDatCln <- readRDS(uniprotFileScripts)
     workflowData$uniprot_dat_cln <- uniprotDatCln
 
-    shiny::showNotification(
+    protDesignImportNote(
       sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
-      type = "message",
       duration = 5
     )
     return(invisible(uniprotDatCln))
@@ -144,13 +142,12 @@ hydrateProtDesignImportedFastaSidecar <- function(
       }
 
       logger::log_info(sprintf("FASTA processed successfully: %d sequences", nrow(aaSeqTblFinal)))
-      shiny::showNotification(
+      protDesignImportNote(
         sprintf(
-          "FASTA file processed: %d protein sequences available for accession cleanup (Format: %s)",
+          "FASTA file processed: %d protein sequences available for accession cleanup (Format: %s).",
           nrow(aaSeqTblFinal),
           fastaMetadata$fasta_format
         ),
-        type = "message",
         duration = 5
       )
     }, error = function(e) {
@@ -242,13 +239,13 @@ loadProtDesignImportedConfigAndTables <- function(
         logger::log_info(paste("Found default config.ini in package:", pkgConfig))
         fileCopy(pkgConfig, configPath)
         logger::log_info(paste("Default config.ini copied to:", configPath))
-        showNotification("Using default config.ini (from package).", type = "message")
+        protDesignImportNote("Using default config.ini (from package).", notify = showNotification)
       } else {
         logger::log_info("Default config.ini not found in package, downloading from GitHub...")
         defaultConfigUrl <- "https://raw.githubusercontent.com/APAF-bioinformatics/MultiScholaR/main/inst/config/config.ini"
         downloadFile(defaultConfigUrl, destfile = configPath, quiet = TRUE)
         logger::log_info(paste("Default config.ini downloaded to:", configPath))
-        showNotification("Using default config.ini (downloaded).", type = "message")
+        protDesignImportNote("Using default config.ini (downloaded).", notify = showNotification)
       }
     }, error = function(e_download) {
       msg <- paste("Failed to retrieve default config.ini:", e_download$message)
@@ -297,7 +294,7 @@ loadProtDesignImportedConfigAndTables <- function(
   importedControlList <- readOmicsDesignControlList(dirname(designFile))
   groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
     used = FALSE)
-  showNotification(groupOrder$note, type = "message", duration = 15)
+  protDesignImportNote(groupOrder$note, duration = 15, notify = showNotification)
   # The folder's own formula must be readable and name columns of its design, as lipidomics and metabolomics require.
   recorded <- readOmicsDesignFolderFormula(dirname(designFile))
   if (!is.null(recorded)) {
@@ -539,6 +536,7 @@ runProtDesignImportConfirmationFlow <- function(
           msg <- paste("Error during import:", conditionMessage(e))
           logger::log_error(msg)
           shiny::removeModal()
+          sayProtDesignImportNotes()
           shiny::showNotification(msg, type = "error", duration = 15)
           shiny::removeNotification(successNotificationId)
           invisible(NULL)
@@ -620,6 +618,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
   organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName, appliedFasta) # VAL-1203: before the import sets the bus
+  startProtDesignImportNotes()
   hydrateFastaSidecar(
     workflowData = workflowData,
     importPath = importArtifacts$importPath,
@@ -695,6 +694,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     shiny::showNotification(importedArtifacts$typeNotice, type = "warning", duration = NULL, id = "prot_import_type")
   }
   endSessionFilledOptions(workflowData) # nothing above can refuse the import any more
+  # After it: it takes away the notice of an earlier import.
+  noteOmicsDesignOtherFolderData(importArtifacts$importPath, experimentPaths$source_dir)
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
@@ -755,6 +756,7 @@ runProtDesignImportObserverShell <- function(
     previousConfig <- workflowData$config_list
     # KIT-353 (R1-3): a refused import puts back the type, the data and the configuration it found.
     previousState <- snapshotProtDesignImportState(workflowData)
+    startProtDesignImportNotes()
     importedArtifacts <- loadImportedArtifacts(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
@@ -777,6 +779,8 @@ runProtDesignImportObserverShell <- function(
     if (is.character(flowResult) && length(flowResult) == 1L && flowResult %in% c("changed", "limited")) {
       workflowData$config_list <- previousConfig
     }
+    # A committed import (a list) says them in its closing message, perhaps after the UniProt lookup.
+    if (!is.list(flowResult)) sayProtDesignImportNotes(showNotification)
 
     invisible(list(
       ok = TRUE,
@@ -788,6 +792,7 @@ runProtDesignImportObserverShell <- function(
     msg <- paste("Error during import:", e$message)
     logger::log_error(msg)
     if (!is.null(previousState)) restoreProtDesignImportState(workflowData, previousState)
+    sayProtDesignImportNotes(showNotification)
     showNotification(msg, type = "error", duration = 15)
     removeNotification("importing_design")
     invisible(list(
@@ -856,6 +861,9 @@ registerProtDesignImportModalShell <- function(
         "dir", NULL, session, "import_dir_typed")
     })
   }
+
+  shiny::observeEvent(list(input$import_dir, input$import_dir_typed, input$import_dir_text),
+    clearOmicsDesignNoFolder(session), ignoreInit = TRUE)
 
   shiny::observeEvent(input$show_import_modal, {
     importFastaPath(NULL)
@@ -989,6 +997,7 @@ registerProtDesignImportConfirmationObserver <- function(
   observeEventFn(input$confirm_import, {
     if (workflowPressRefused()) return(invisible(NULL))
     importPath <- if (is_test_mode()) {
+      if (length(input$import_dir_text) == 0L || identical(input$import_dir_text, "")) showOmicsDesignNoFolder(session)
       reqFn(input$import_dir_text)
       input$import_dir_text
     } else if (!is.null(importDirState)) {
@@ -998,6 +1007,7 @@ registerProtDesignImportConfirmationObserver <- function(
         importDirState$path, "dir", NULL, session, "import_dir_typed"))) return(invisible(NULL))
       val <- importDirState$path()
       if (is.null(val) && !is.null(input$import_dir)) val <- parseDirPathFn(resolvedVolumes, input$import_dir)
+      if (length(val) == 0L || identical(as.character(val), "")) showOmicsDesignNoFolder(session)
       reqFn(val)
       val
     } else {

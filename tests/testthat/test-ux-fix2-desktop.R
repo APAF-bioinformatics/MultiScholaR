@@ -11,6 +11,15 @@ test_that("G6-11: a folder that cannot lock is a problem, a disk without hard li
   other <- withr::local_tempdir()
   expect_true(setupLockWorks(file.path(other, "x.lock")))
   expect_false(setupLockWorks("x", runFn = function(...) list(status = 3L)))
+  # No pipes to the probe's R process: R 4.6.1 on Windows can die asking whether a pipe is a terminal.
+  given <- NULL
+  setupLockWorks("x", runFn = function(...) {
+    given <<- list(...)
+    list(status = 0L)
+  })
+  expect_true(all(c("stdout", "stderr") %in% names(given)))
+  expect_null(given$stdout)
+  expect_null(given$stderr)
 })
 
 test_that("G6-11: a folder without file locks refuses a new and an existing project, a missing link only warns", {
