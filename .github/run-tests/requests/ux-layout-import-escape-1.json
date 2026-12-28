@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-layout-import-escape-1",
+  "package_commit": "8fab8b8ce0197d91634f70a5ef942fc6300b99b2",
+  "base_commit": "8be813a3e5b636fcff630edac7d5ab34b558047d",
+  "tests": [
+    "test-e2e-ux-layout-import-escape.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R",
+    "test-kit345-prot-fixes.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
