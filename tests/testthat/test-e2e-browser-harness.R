@@ -645,3 +645,34 @@ test_that("an import upload and its process button wait until the import page is
   expect_lt(waits[1L], match("upload_file", methods))
   expect_lt(waits[2L], match("click", methods))
 })
+
+test_that("an upload ends when its own progress bar says so; wait = FALSE and an input without a bar do not wait for it", {
+  upload <- tempfile(fileext = ".fasta")
+  writeLines(">a", upload)
+  id <- "proteomics_workflow-setup_import-fasta_file_standard"
+  asks_for_bar <- function(driver) {
+    calls <- driver$.state$calls
+    which(vapply(calls, function(call) identical(call$method, "wait_for_js") &&
+      grepl("Upload complete", call$args$script, fixed = TRUE), logical(1)))
+  }
+  upload_call <- function(driver) match("upload_file", vapply(driver$.state$calls, `[[`, character(1), "method"))
+
+  with_bar <- new_fake_e2e_driver()
+  with_bar$get_js <- function(script) if (grepl("return b ?", script, fixed = TRUE)) "37%" else TRUE
+  e2e_upload_file(with_bar, id, upload)
+  expect_length(asks_for_bar(with_bar), 1L)
+  expect_gt(asks_for_bar(with_bar), upload_call(with_bar))
+
+  no_wait <- new_fake_e2e_driver()
+  no_wait$get_js <- with_bar$get_js
+  e2e_upload_file(no_wait, id, upload, wait = FALSE)
+  expect_length(asks_for_bar(no_wait), 0L)
+  no_bar <- new_fake_e2e_driver()
+  e2e_upload_file(no_bar, id, upload)
+  expect_length(asks_for_bar(no_bar), 0L)
+
+  late <- with_bar
+  late$wait_for_js <- function(script, timeout) if (grepl("Upload complete", script, fixed = TRUE)) stop("time is up") else TRUE
+  expect_error(e2e_upload_file(late, id, upload), paste0("Timed out after 120 s: the upload of '", basename(upload), "' to ", id,
+    " has not ended; it stands at 37%."), fixed = TRUE)
+})
