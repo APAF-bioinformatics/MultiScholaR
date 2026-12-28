@@ -114,6 +114,8 @@ test_that("proteomics: states of the Normalisation page", {
         e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
         Sys.sleep(15)
         screensNormPage(driver, "proteomics", "normalization", "prot-norm-6-done", filled = FALSE)
+        expect_match(driver$get_js("document.querySelector('.tab-pane.active .omic-bar .omic-status').innerText"),
+            "Correlation filter skipped", fixed = TRUE)
     })
 })
 
