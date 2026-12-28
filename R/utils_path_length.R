@@ -1,0 +1,114 @@
+# Project folders that are too long for the system (Windows with long paths off stops at 259 characters).
+# Every message here is a DRAFT for the owner.
+
+# The longest paths the app writes below `<project>/scripts/<omic>`, in characters, the separator included (the
+# characterisation test measures the first two): `open`, the step's own files in the session store, without which nothing
+# is saved; `steps`, the longest temporary path of any step before the differential analysis; `staging`, what stands
+# before `<role>/<file>` when a publication is staged and an earlier file is kept (`/.workflow-export/a-<16>/previous/`).
+PATH_TAIL_OPEN <- 105L
+PATH_TAIL_STEPS <- 127L
+PATH_TAIL_STAGING <- 46L
+
+#' Whether a file can be written at a path of `length` characters, tried in a folder of its own under `root`. The attempt
+#' decides, not the operating system's name or the long-path setting.
+#' @noRd
+workflowPathWritable <- function(length, root = tempfile("msr-path-")) {
+    on.exit(unlink(path.expand(root), recursive = TRUE, expand = FALSE), add = TRUE)
+    folder <- root
+    while (nchar(folder, type = "chars") < length - 110L) folder <- file.path(folder, strrep("p", 100L))
+    file <- file.path(folder, strrep("f", max(1L, length - nchar(folder, type = "chars") - 1L)))
+    isTRUE(tryCatch(suppressWarnings({
+        dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+        writeLines("x", file)
+        file.exists(file)
+    }), error = function(error) FALSE))
+}
+
+#' The longest path this system takes: 259 when a 300-character path cannot be written while a 120-character one can,
+#' else no limit.
+#' @param writable `function(length)`, for tests.
+#' @return 259L or Inf.
+#' @noRd
+workflowPathLimit <- function(writable = workflowPathWritable) {
+    if (writable(300L) || !writable(120L)) Inf else 259L
+}
+
+#' The length of the longest group comparison in a file name, `group<A>-group<B>`, from the two longest group names, or
+#' the given length while the names are not known.
+#' @noRd
+workflowContrastChars <- function(group_names = NULL, unknown = 15L) {
+    groups <- unique(as.character(group_names[!is.na(group_names)]))
+    if (!length(groups)) return(unknown)
+    longest <- utils::head(sort(nchar(groups, type = "chars"), decreasing = TRUE), 2L)
+    11L + sum(longest, if (length(longest) < 2L) longest)
+}
+
+#' The longest path one omic of a project needs.
+#' @param project_chars Length of the project folder (with its label).
+#' @param omic The omic (or `integration`).
+#' @param contrast_chars Length of the longest comparison in a file name (`workflowContrastChars`).
+#' @return `list(open, steps, results)`, path lengths in characters.
+#' @noRd
+workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L) {
+    scripts <- project_chars + nchar("/scripts/") + nchar(omic)
+    comparison <- strrep("c", contrast_chars)
+    member <- switch(omic,
+        proteomics = sprintf("da_output_dir/da_proteins_%s_long_annot.xlsx", comparison),
+        lipidomics = sprintf("da_output_dir/de_negmode_lipids_%s_long_annot.xlsx", comparison),
+        metabolomics = sprintf("da_output_dir/de_negmode_metabolites_%s_long_annot.xlsx", comparison),
+        transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png", comparison),
+        "")
+    list(open = scripts + PATH_TAIL_OPEN, steps = scripts + PATH_TAIL_STEPS,
+        results = if (nzchar(member)) scripts + PATH_TAIL_STAGING + nchar(member) else 0L)
+}
+
+#' The project folder of an omic's paths, or NULL.
+#' @noRd
+workflowProjectFolder <- function(paths) {
+    base <- paths$base_dir
+    if (!is.character(base) || length(base) != 1L || is.na(base) || !nzchar(base)) return(NULL)
+    normalizePath(base, winslash = "/", mustWork = FALSE)
+}
+
+#' Why the result files of this project cannot be written, when the reason is the length of the paths.
+#' @param paths The omic's project paths.
+#' @param omic The omic.
+#' @param group_names The design's group names.
+#' @param limit `workflowPathLimit()`.
+#' @return The text, or NULL when the paths fit.
+#' @noRd
+workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = workflowPathLimit()) {
+    project <- workflowProjectFolder(paths)
+    if (is.null(project) || !is.finite(limit)) return(NULL)
+    chars <- nchar(project, type = "chars")
+    need <- workflowPathNeed(chars, omic, workflowContrastChars(group_names))
+    longest <- max(need$steps, need$results)
+    if (longest <= limit) return(NULL)
+    sprintf(paste("The project folder's path is too long for Windows: %s has %d characters, and the result files would",
+        "need paths of up to %d characters, where Windows stops at %d. Make the project in a shorter folder, for example",
+        "directly under Documents%s, and run the analysis there."), project, chars, as.integer(longest), as.integer(limit),
+        if (need$results > limit && length(group_names)) " (or use shorter group names)" else "")
+}
+
+#' Say that the differential analysis' results are not on disk, and keep a path-length reason where Copy and the Report
+#' read it (the pending marker of `removeWorkflowDaOwnFigures`).
+#' @param paths,omic,group_names As `workflowResultsPathProblem`.
+#' @param message The export's own error.
+#' @param notify `shiny::showNotification`, or a double.
+#' @return The lasting message, or NULL when no publication is pending.
+#' @noRd
+noteWorkflowDaUnsaved <- function(paths, omic, group_names = NULL, message = NULL, notify = shiny::showNotification) {
+    marker <- workflowDaPublicationMarker(paths)
+    if (is.null(marker) || !file.exists(marker)) return(NULL)
+    reason <- workflowResultsPathProblem(paths, omic, group_names)
+    head <- "The results of this differential analysis are NOT saved on disk."
+    if (!is.null(reason)) {
+        tryCatch(writeLines(paste(head, reason), marker), error = function(error)
+            logger::log_warn(logger::skip_formatter(paste("The reason could not be kept:", conditionMessage(error)))))
+    }
+    text <- paste(head, reason %||% paste0("Saving failed: ", sub("[. ]+$", "", paste(message, collapse = " ")),
+        ". Close any program that has a result file open, then run the differential analysis again."))
+    logger::log_warn(logger::skip_formatter(text))
+    notify(text, id = "da_not_saved", type = "error", duration = NULL)
+    text
+}

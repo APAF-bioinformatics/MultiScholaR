@@ -196,7 +196,10 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
 assertWorkflowDaPublicationComplete <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (!is.null(marker) && file.exists(marker)) {
-        rlang::abort(omicNormGuardTexts()$da_publication_pending, class = "workflow_da_publication_pending")
+        # A reason kept in the marker (the folder's path is too long) replaces "run it again", which could not help.
+        reason <- tryCatch(paste(readLines(marker, warn = FALSE), collapse = " "), error = function(error) "")
+        rlang::abort(if (nzchar(reason)) reason else omicNormGuardTexts()$da_publication_pending,
+            class = "workflow_da_publication_pending")
     }
     invisible(TRUE)
 }

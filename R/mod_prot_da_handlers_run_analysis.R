@@ -30,10 +30,17 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     # only when its sub-tab is shown, so its identity is an observation (the alt text), not the acknowledgement.
     ui = list(text = "da_status", plot = NULL, ack = "workflow_ack", notification = "da_publication",
       label = "DA publication", step_label = "14_da_published",
-      failed = function(error) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error)),
+      # A publication that fails says, lastingly, that the results are not on disk.
+      failed = function(error) {
+        unsaved <- noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group,
+          conditionMessage(error))
+        setDaRunState(da_data, "unsaved", unsaved)
+        if (is.null(unsaved)) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error))
+      },
       plot_identity = function(id) da_data$volcano_plot_identity <- id),
     deliver = function(result) {
       setDaRunState(da_data, "refusal", NULL)
+      setDaRunState(da_data, "unsaved", NULL)
       completeDIADaDisplay(da_data, workflow_data, result$manifest)
       update_contrast_choices(result$manifest)
       warnDaQvalueFallback(result$manifest)
@@ -119,8 +126,13 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         type = "error",
         duration = 10
       )
+      # A failure to write the files (in process) is the results not being on disk, not a refused run.
+      unsaved <- if (inherits(e, c("workflow_figure_unwritten", "saved_entity_outputs_pending"))) {
+        noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group, conditionMessage(e))
+      }
+      setDaRunState(da_data, "unsaved", unsaved)
       after <- shiny::isolate(da_data$da_results_list)
-      if (is.null(after) || identical(after, before)) noteDaRunRefusal(da_data, workflow_data, reason)
+      if (is.null(unsaved) && (is.null(after) || identical(after, before))) noteDaRunRefusal(da_data, workflow_data, reason)
     }
     tryCatch(
       {

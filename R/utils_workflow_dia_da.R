@@ -287,7 +287,10 @@ clearWorkflowDaPublicationPending <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (is.null(marker) || !file.exists(marker)) return(invisible(TRUE))
     unlink(path.expand(marker), expand = FALSE)
-    if (!file.exists(marker)) return(invisible(TRUE))
+    if (!file.exists(marker)) {
+        if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("da_not_saved")
+        return(invisible(TRUE))
+    }
     text <- paste0("The differential analysis completed, but ", marker, " could not be removed, so Copy and the Report still ",
         "refuse. Remove that file, or run the differential analysis again.")
     logger::log_warn(logger::skip_formatter(text))

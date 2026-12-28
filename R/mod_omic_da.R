@@ -365,8 +365,9 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
-            if (isTRUE(tab$analysis_complete)) omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else
-                omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
+            if (isTRUE(tab$analysis_complete)) {
+                paste(c(daRunState(tab)$unsaved, omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts)), collapse = "\n\n")
+            } else omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
     if (!isTRUE(da$model$editable)) {
@@ -1147,6 +1148,16 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
+    # Results that are not on disk are said, lastingly, and the step is not marked done; the page keeps its tables.
+    unsaved <- if (identical(export$status, "error")) {
+        noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$message)
+    }
+    setDaRunState(tab, "unsaved", unsaved)
+    if (identical(export$status, "error")) {
+        status <- workflowData$tab_status
+        status[[da$status_key]] <- "pending"
+        workflowData$tab_status <- status
+    }
     invisible(c(choices, list(export = export)))
 }
 
@@ -1544,11 +1555,12 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) return(paste0("[NOT READY] ", busy))
         # After a run the number is that run's: the offered list follows the design as it is now.
         analysed <- if (isTRUE(tab$analysis_complete)) NROW(tab$da_results_list$contrasts) else 0L
-        daRunRefusalView(diaDaStatusView(tab$analysis_complete,
+        view <- daRunRefusalView(diaDaStatusView(tab$analysis_complete,
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
             tab, workflowData, daRunShownSettings(tab$da_results_list))
+        paste(c(daRunState(tab)$unsaved, view), collapse = "\n\n")
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)

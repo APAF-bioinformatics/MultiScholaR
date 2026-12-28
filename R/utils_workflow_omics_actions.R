@@ -960,6 +960,7 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
             failed = function(error) {
                 if (!is.null(tab)) return(finish(list(success = FALSE, message = conditionMessage(error))))
                 if (is.function(invalidate)) invalidate()
+                noteWorkflowDaUnsaved(experiment_paths, binding$omic_type, message = conditionMessage(error))
                 failed(error)
             })
     }, failed = failed)
