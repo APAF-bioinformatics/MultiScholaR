@@ -43,6 +43,11 @@ test_that("the grid: one reading runs with its numbers, two readings are refused
         words <- paste0(prefix, c(first, second))
         contrast <- paste(words, collapse = "-")
         x <- stats::model.matrix(stats::as.formula(formula), case$design)
+        # Groups that start with a digit are renamed for the fit, which moves `group1` to the reference level, so
+        # 1 against 2 is estimable under an intercept formula too; its numbers are those of the formula without one.
+        if (set == "digits" && setequal(words, c("group1", "group2")) && !grepl("0 +", formula, fixed = TRUE)) {
+          x <- stats::model.matrix(stats::as.formula(sub("~ group", "~ 0 + group", formula, fixed = TRUE)), case$design)
+        }
         columns <- all(words %in% colnames(x))
         two_readings <- columns && all(words %in% groups)
         got <- .uxgrid_run(case, formula, contrast)
