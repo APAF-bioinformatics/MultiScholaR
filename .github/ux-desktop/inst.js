@@ -328,12 +328,17 @@ async function design() {
   shot('s03-design');
 }
 const qcId = (x) => id('qc', x);
+let TWICE = false; // every QC step's Apply is pressed a second time after its first result
 async function apply(action, config) {
   if (config) for (const [k, v] of config) await page.set(qcId(k), v);
-  await page.clickId(qcId(action));
-  await sleep(1500);
-  await settle(600000, 3000);
-  await page.notes(action);
+  for (const again of TWICE ? [false, true] : [false]) {
+    if (again) await watchNotes();
+    await page.clickId(qcId(action));
+    await sleep(1500);
+    await settle(600000, 3000);
+    await page.notes(action);
+    if (again) { const said = [].concat(await readNotes()); check(`second Apply: ${action.replace(/^.*apply_/, '')}`, !said.some((t) => /error|fail|could not|cannot|too long|not (saved|written)/i.test(t)), said); }
+  }
 }
 const PROTEIN_STEPS = [['Accession Cleanup', 'protein_qc-cleanup-apply_accession_cleanup'],
   ['Protein Intensity Filter', 'protein_qc-intensity_filter-apply_protein_intensity_filter', [['protein_qc-intensity_filter-use_strict_mode', false], ['protein_qc-intensity_filter-min_reps_per_group', 1], ['protein_qc-intensity_filter-min_groups', 1], ['protein_qc-intensity_filter-proteins_intensity_cutoff_percentile', 0.1]]],
@@ -819,9 +824,10 @@ S.n = async () => {
     fs.renameSync(tmp, x); DATA[f] = x;
   }
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
-  const long = { groups: 58, far: 105, len30: 30, len97: 97, len105: 105, len112: 112 }[name]; // folder and label together; groups and far: with long group names too
+  const long = { groups: 58, far: 105, len30: 30, len97: 97, len105: 105, len112: 112, len97twice: 97 }[name]; // folder and label together; groups and far: with long group names too
   if (long) {
-    const two = ({ dia: 'd', lipid: 'l', metab: 'm', trx: 'r', tmt: 't', lfq: 'q', limpa: 'p' }[KEY] || 'x') + { groups: 'g', far: 'f', len30: 'a', len97: 'b', len105: 'c', len112: 'e' }[name]; // a folder of its own for each case
+    const two = ({ dia: 'd', lipid: 'l', metab: 'm', trx: 'r', tmt: 't', lfq: 'q', limpa: 'p' }[KEY] || 'x') + { groups: 'g', far: 'f', len30: 'a', len97: 'b', len105: 'c', len112: 'e', len97twice: 'h' }[name]; // a folder of its own for each case
+    TWICE = name === 'len97twice';
     const lead = WIN ? `D:/${two}/` : path.join(L.WORK, `${two}/`); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, long - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
     if (name === 'groups' || name === 'far') GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
   }
@@ -1835,28 +1841,32 @@ function dumpsOn() {
   L.sh('reg', ['add', k, '/v', 'DumpFolder', '/t', 'REG_EXPAND_SZ', '/d', DUMPS, '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpType', '/t', 'REG_DWORD', '/d', '1', '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpCount', '/t', 'REG_DWORD', '/d', '30', '/f']);
+  L.sh('reg', ['add', 'HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting', '/v', 'DontShowUI', '/t', 'REG_DWORD', '/d', '1', '/f']);
 }
 // hm-<route>-<n>: the engine crash of 28 December (DIA with limpa: Save All's window open, then the heat map). n times: the
 // application is started, the saved session loaded, the analysis run, and twice the volcano's Save window is left open
 // while the heat map is drawn. The first crash with a dump that could be read ends it.
 S.hm = async () => {
-  const times = Number(VARIANT);
+  const trial = VARIANT === 'test'; const times = trial ? 3 : Number(VARIANT); // hm-<route>-test: two whole sessions, then one whose engine is made to crash by the driver
+  if (trial) await S.b();
   project(`hm-${KEY}`);
   await upTo('da', { exportToo: true });
   const good = daTables('before'); check('hm: tables before', good.length > 0, good.length);
   await closeApp('made');
   const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep);
-  const t0 = Date.now(); let sessions = 0; let passes = 0; let read = 0; const crashed = [];
+  const t0 = Date.now(); let sessions = 0; let opened = 0; let passes = 0; let read = 0; const crashed = [];
   for (let k = 1; k <= times && Date.now() - t0 < 66 * 60000; k++) {
     fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
     const dead = () => events('r-exited-unexpectedly'); let where = 'start'; let dialog = null; const t1 = Date.now();
     const work = (async () => {
-      await start(); where = 'setup'; await setup();
+      await start(); letDump(); where = 'setup'; await setup(); opened += 1;
       where = 'load'; await loadSession(`t${k}`);
       where = 'analysis'; await runDa(`t${k}`, false); sessions += 1;
       for (let j = 1; j <= 2; j++) {
         where = `volcano ${j}`; dialog = await saveAll(0, true);
-        where = `heat map ${j}`; await innerTab('/heat ?map/i'); await sleep(12000); if (dead().length) return;
+        where = `heat map ${j}`; await innerTab('/heat ?map/i');
+        if (trial && k === 3) { log('FORCED CRASH by the driver in', String(engineSeen && engineSeen.pid), L.ps('crash', String(engineSeen.pid)).trim()); }
+        await sleep(12000); if (dead().length) return;
         if (dialog) { L.ps('front', String(dialog.id)); await sleep(500); key('esc'); await sleep(1500); }
         await settle(60000, 2000); passes += 1;
       }
@@ -1864,13 +1874,14 @@ S.hm = async () => {
     await Promise.race([work, waitUntil(() => dead().length > 0, 15 * 60000)]);
     log('TRY', String(k), dead().length ? `CRASH at ${where} ${JSON.stringify(dead()[0])}` : `alive, last at ${where}`, `${Math.round((Date.now() - t1) / 1000)} s`);
     if (dead().length) {
-      crashed.push({ try: k, where, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart }); shot(`hm-crash-${k}`); await sleep(8000); read = crashRecords(`hm-${k}`);
+      crashed.push({ try: k, where, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart, serverCalled: served() }); shot(`hm-crash-${k}`); await sleep(8000); read = crashRecords(`hm-${k}`);
       L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`); await work;
       if (read) break;
     } else { await closeApp(`try-${k}`); L.killAll(); await sleep(1000); }
     fs.rmSync(L.logsDir(), { recursive: true, force: true });
   }
-  check('hm: crashes out of sessions', crashed.length === 0, { crashes: crashed.length, sessions, passes, dumpRead: read > 0, crashed });
+  if (trial) { check('hm trial: two sessions to the end, then the forced crash, and its dump was read', sessions >= 2 && crashed.length === 1 && crashed[0].try === 3 && read > 0, { sessions, opened, passes, dumpRead: read, crashed }); return; }
+  check('hm: crashes out of sessions', crashed.length === 0, { crashes: crashed.length, sessions, opened, passes, dumpRead: read > 0, crashed });
 };
 // s-<any>: the application is not started; what Windows itself wrote down about programs that crashed on this computer
 const CRASH_LOG = `
@@ -1894,6 +1905,19 @@ S.s = async () => {
   log('crash log', String(text.length), text.split(/\r?\n/).filter((l) => /^(EVENT|NEAREST)/.test(l)).slice(0, 20));
   crashRecords('s');
 };
+// Programs started by Electron inherit an error mode in which Windows writes neither an event nor a dump when they crash;
+// it is taken away from the engine after its start (nothing else about it changes).
+let engineSeen = null;
+function letDump() {
+  if (!WIN) return null;
+  try {
+    const starter = events('r-started').pop().pid; if (engineSeen && engineSeen.starter === starter) return engineSeen.pid;
+    const line = engineLine(starter); engineSeen = { starter, pid: line ? line[0].pid : null };
+    if (line) log('error mode of the engine', String(line[0].pid), L.ps('errormode', String(line[0].pid)).trim());
+    return engineSeen.pid;
+  } catch (e) { log('error mode', e.message); return null; }
+}
+const served = () => rlogLines().filter((l) => /Calling server function/.test(l)).length; // 0: the crash came before the omic page's server was called
 function crashRecords(tag) {
   if (!WIN) return 0;
   log('WINDOWS CRASH RECORDS', tag, L.sh('pwsh', ['-NoProfile', '-Command', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('o') + ' ' + ($_.Message -replace '\\s+',' ') }"], { quiet: true }));
@@ -1901,8 +1925,8 @@ function crashRecords(tag) {
   const dumps = fs.existsSync(DUMPS) ? fs.readdirSync(DUMPS).filter((f) => /\.dmp$/.test(f)) : [];
   log('dumps', dumps, 'debugger', String(cdb));
   for (const d of dumps) {
-    const text = cdb ? L.sh(cdb, ['-z', path.join(DUMPS, d), '-c', '.ecxr; kn 60; lm; ~*kn 12; q'], { timeout: 180000, quiet: true }) : '';
-    fs.writeFileSync(path.join(L.OUT, `crash-${tag}-${d}.txt`), text.slice(0, 400000)); fs.rmSync(path.join(DUMPS, d), { force: true });
+    const text = cdb ? L.sh(cdb, ['-z', path.join(DUMPS, d), '-c', '.ecxr; kn 60; lmf; ~*kn 40; q'], { timeout: 180000, quiet: true }) : '';
+    fs.writeFileSync(path.join(L.OUT, `crash-${tag}-${d}.txt`), text.slice(0, 900000)); fs.rmSync(path.join(DUMPS, d), { force: true });
   }
   return cdb ? dumps.length : 0; // without the debugger only the event log names the library: go on trying
 }
@@ -1922,7 +1946,7 @@ S.r = async () => {
     fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
     const dead = () => events('r-exited-unexpectedly');
     try {
-      await start(); let ok = false;
+      await start(); letDump(); let ok = false;
       const go = setup().then(() => { ok = true; }).catch((e) => log('setup', String(k), e.message));
       await Promise.race([go, waitUntil(() => dead().length > 0, 130000)]);
       if (ok) { opened += 1; await sleep(6000); }
@@ -1960,8 +1984,10 @@ L.scenario(ROUTE, async () => {
   // an engine that crashes by itself: Windows' own record and the dump are read at once, whatever the journey does next
   let read = false;
   const look = WIN && !['r', 'm', 'x', 's', 'hm'].includes(KIND) && setInterval(() => { if (!read && events('r-exited-unexpectedly').some((e) => e.code > 255)) { read = true; setTimeout(() => crashRecords('engine'), 8000); } }, 5000);
+  const dumpLook = WIN && ['j', 'n', 'u', 'e', 'i', 'a', 't'].includes(KIND) && setInterval(() => { if (events('r-started').length) letDump(); }, 15000);
   await S[KIND]();
   if (look) clearInterval(look);
+  if (dumpLook) clearInterval(dumpLook);
   if (L.procs().length) await closeApp('end');
   fs.writeFileSync(path.join(L.OUT, 'DONE.txt'), `${seq}\n`);
 }, 88);

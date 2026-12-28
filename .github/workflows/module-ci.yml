@@ -13,6 +13,8 @@ on:
       - "!ux-fix2-installed-test-f-1228"
       - "!ux-fix2-installed-test-g-1228"
       - "!ux-fix2-installed-test-h-1228"
+      - "!ux-fix2-installed-test-i-1228"
+      - "!ux-fix2-installed-test-j-1228"
     tags:
       - "v*"
   pull_request:
