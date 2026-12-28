@@ -117,8 +117,11 @@ completeOmicImport <- function(workflow_data, config, design_status = "open_if_d
 #' @param ... The sentences, one paragraph each.
 #' @noRd
 omicImportFileHelpUi <- function(..., id = NULL) {
-    shiny::tags$details(open = NA, class = "omic-import-help", id = id,
-        shiny::tags$summary("Which file do I need?"), lapply(list(...), shiny::tags$p))
+    # The page style takes the triangle off a `summary`; without it these two read as plain text.
+    shiny::tagList(shiny::tags$style(shiny::HTML(paste(".omic-import-help > summary, .omic-import-optional > summary",
+        "{ display: list-item; cursor: pointer; font-weight: 700; margin-bottom: 8px; }"))),
+        shiny::tags$details(open = NA, class = "omic-import-help", id = id,
+            shiny::tags$summary("Which file do I need?"), lapply(list(...), shiny::tags$p)))
 }
 
 #' Close "Which file do I need?" once a file is chosen; it stays on the page.
