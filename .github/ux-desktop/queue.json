@@ -1,0 +1,39 @@
+{
+ "linux": {},
+ "windows": {
+  "lipid": [
+   [
+    "n-lipid-mid.off",
+    "n-lipid-long.off"
+   ],
+   [
+    "n-lipid-groups.off",
+    "n-lipid-far.off"
+   ],
+   [
+    "n-trx-groups.off",
+    "n-trx-mid.off"
+   ],
+   "end"
+  ],
+  "prot": [
+   [
+    "n-dia-groups.off",
+    "n-dia-far.off"
+   ],
+   [
+    "n-dia-mid.off",
+    "n-tmt-groups.off"
+   ],
+   [
+    "n-limpa-groups.off",
+    "n-lfq-mid.off"
+   ],
+   [
+    "n-metab-groups.off",
+    "n-metab-far.off"
+   ],
+   "end"
+  ]
+ }
+}
