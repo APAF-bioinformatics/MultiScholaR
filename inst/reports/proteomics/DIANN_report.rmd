@@ -1744,7 +1744,7 @@ cat("# GO Enrichment Analysis
 ")
 if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichment, "
 
-") else cat("No enrichment result of the current differential analysis is included.
+") else cat("No enrichment result of the current differential analysis is included, because no enrichment run of that analysis is recorded.
 
 ")
 }
