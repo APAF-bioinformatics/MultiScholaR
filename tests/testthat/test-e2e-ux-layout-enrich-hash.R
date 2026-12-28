@@ -21,7 +21,7 @@ test_that("enrichment tables of both tools, by hash", {
       guiEntryInstallUniprotCache(paths)
       e2e_upload_lane_inputs(driver, lane)
       # a press on the button while the file is still being read does nothing
-      e2e_wait_for_idle(driver, duration = 2000L, timeout = 120000L)
+      Sys.sleep(5)
       e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=prot-import-process]');",
         "return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 120000L)
       e2e_click_process_import(driver, "proteomics")
