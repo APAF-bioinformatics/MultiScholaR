@@ -751,3 +751,29 @@ test_that("(fifth audit) proteomics: after new data or Reset all, samples moved 
         }))
     }
 })
+
+# The comparisons-only import (design and data unchanged): the builder takes the comparisons and keeps the rest.
+test_that("a comparisons-only import replaces the listed comparisons and keeps the unsaved design entries", {
+    seen <- kit368Events()
+    runs <- paste0("s", 1:8)
+    h <- kit368WideBuilder(runs)
+    design <- kit368Design(runs, rep(c("Ctrl", "Trt"), c(5L, 3L)))
+    shiny::testServer(mod_omic_design_builder_server, args = h$args, {
+        h$tables(h$assays)
+        kit368Import(h$signal, design, c("Ctrl", "Trt"),
+            data.frame(contrasts = "groupTrt-groupCtrl"), design_rv = h$design)
+        session$flushReact()
+        session$setInputs(new_factor = "typed")
+        session$setInputs(add_factor = 1L)
+        bus <- new.env(parent = emptyenv())
+        bus$design_matrix <- design
+        bus$contrasts_tbl <- data.frame(contrasts = "groupCtrl-groupTrt")
+        signalOmicsDesignImported(h$signal, bus, kept = list(comparisons = TRUE,
+            previous = data.frame(contrasts = "groupTrt-groupCtrl"), formula = NULL))
+        session$flushReact()
+        listed <- gsub("<[^>]+>", " ", paste(as.character(output$defined_contrasts_display$html), collapse = " "))
+        expect_match(listed, "groupCtrl-groupTrt", fixed = TRUE)
+        expect_no_match(listed, "groupTrt-groupCtrl", fixed = TRUE)
+    })
+    expect_false(any(grepl("not saved were replaced", seen$events)))
+})

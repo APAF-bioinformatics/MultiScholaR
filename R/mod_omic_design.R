@@ -786,10 +786,16 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             commit = commit,
             unchanged = function() {
                 shiny::removeNotification("importing_design")
+                previous <- workflowData$contrasts_tbl
+                changed <- omicsDesignContrastsChanged(imported$contrasts_tbl, previous)
                 carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
                 # Other comparisons with the same design and data are still this folder's design.
                 if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
+                # The Design page lists what the import brought, so that a Save writes it; the rest of the page is kept.
+                if (changed || !is.null(formula)) signalOmicsDesignImported(designImported, workflowData,
+                    kept = list(comparisons = changed, previous = previous,
+                        formula = if (!is.null(formula) && isTRUE(carried)) formula[["to"]]))
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {
         msg <- paste("Error during import:", e$message)
