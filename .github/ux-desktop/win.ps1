@@ -71,6 +71,11 @@ switch ($Action) {
   # 12 = ProcessDefaultHardErrorMode; bit 2 = no crash report for this program
   'errormode' { $h = (Get-Process -Id ([int]$A)).Handle; [uint32]$v = 0; $q = [W]::NtQueryInformationProcess($h, 12, [ref]$v, 4, [IntPtr]::Zero); $was = $v; $v = [uint32]($v -band 0xFFFFFFFD)
     $s = [W]::NtSetInformationProcess($h, 12, [ref]$v, 4); [uint32]$now = 0; [void][W]::NtQueryInformationProcess($h, 12, [ref]$now, 4, [IntPtr]::Zero); "read $q was $was set $s now $now" }
+  # the engine below the starter $A (the program that has loaded R.dll), as 'errormode'
+  'dumpable' { $all = @(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId); $q = @([int]$A); $found = 0
+    while ($q.Count -and -not $found) { $q = @($all | Where-Object { $q -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }); foreach ($x in $q) { if ((Get-Process -Id $x -ErrorAction SilentlyContinue).Modules.ModuleName -contains 'R.dll') { $found = $x } } }
+    if (-not $found) { "none below $A"; break }
+    "engine $found " + (& $PSCommandPath errormode "$found") }
   # an access violation in a new thread of a program this driver started (to prove that a dump is made and read)
   'crash' { $h = (Get-Process -Id ([int]$A)).Handle; $t = [W]::CreateRemoteThread($h, [IntPtr]::Zero, [UIntPtr]::Zero, [IntPtr]16, [IntPtr]::Zero, 0, [IntPtr]::Zero); "thread $t error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
   'resolution' { Set-DisplayResolution -Width ([int]$A) -Height ([int]$B) -Force | Out-Null; $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$($bounds.Width)x$($bounds.Height)" }
