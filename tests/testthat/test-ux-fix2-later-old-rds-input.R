@@ -147,6 +147,18 @@ for (omic in c("lipidomics", "metabolomics")) local({
         run <- laterRdsRun(omic, parameters(), strip = as090, state = paste0(prefix, "_ruv_corrected"))
         expect_error(run$save(), "does not record whether unwanted variation")
     })
+    test_that(paste("a declared design saved before the correlation filter gives the analysis's own input:", omic), {
+        withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+        prefix <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+        run <- laterRdsRun(omic, laterRdsDesign("groups_all_features"), state = paste0(prefix, "_ruv_corrected"))
+        after <- run$save()
+        expect_false(is.null(after$manifest$correction))
+        for (view in names(run$made$views)) {
+            made <- run$made$views[[view]]
+            expect_equal(after$views[[view]]$matrix, made$matrix, tolerance = 0, info = view)
+            expect_equal(after$views[[view]]$corrected_matrix, made$corrected_matrix, tolerance = 0, info = view)
+        }
+    })
     test_that(paste("a v0.9.0 session that skipped RUV, or records k 0, is still written:", omic), {
         for (k in list(NULL, 0L)) {
             run <- laterRdsRun(omic, laterRdsDesign("none"), strip = function(object) {

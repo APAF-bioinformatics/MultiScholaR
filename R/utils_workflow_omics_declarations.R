@@ -4022,16 +4022,17 @@ omicsIntegrationInputSource <- function(binding, manager) {
     # An analysis adopted from an `.rds` is one state, with no normalisation or RUV state in its history: its object records
     # the design it was corrected with and the values before correction.
     args <- object@args
-    adopted <- if (!length(decider)) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))),
-        manager$.context)
+    # Loaded also when the file's one state is named as the normalisation or RUV step's (saved before the correlation filter).
+    loaded <- omicsIntegrationInputLoaded(lineage, decider)
+    adopted <- if (loaded) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))), manager$.context)
     object <- assays <- NULL
-    correction <- if (identical(decider, ruvState)) {
+    unrecorded <- omicsIntegrationInputUnrecorded(args, loaded)
+    if (!is.null(unrecorded)) abortIntegrationInput(unrecorded)
+    correction <- if (!loaded && identical(decider, ruvState)) {
         omicsIntegrationInputCorrection(binding, manager, ruvState, lineage[[ruvState]], views, samples)
     } else if (!is.null(adopted)) {
         omicsIntegrationInputCorrection(binding, manager, final, NULL, views, samples, outcomes = adopted$outcomes)
     }
-    unrecorded <- omicsIntegrationInputUnrecorded(args, omicsIntegrationInputLoaded(lineage, decider))
-    if (!is.null(unrecorded)) abortIntegrationInput(unrecorded)
     # KIT-153 (INT-23): after RUV the final state's assays are the corrected matrices (of the views RUV was applied to);
     # each data set's own matrix is the normalised one the RUV step read, on the corrected matrix's features and samples.
     corrected <- list()
