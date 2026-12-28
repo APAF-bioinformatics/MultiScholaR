@@ -215,6 +215,8 @@ test_that("the Results, Record and Enrichment pages: not ready, ready, done, out
         session$setInputs(save = 1)
         session$flushReact()
         expect_identical(state(bus, "integration_record"), "done")
+        # Every button of the bar has its reason output (one without keeps a busy circle turning).
+        expect_no_error(output$download_report_why)
     })
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths), {
         session$flushReact()

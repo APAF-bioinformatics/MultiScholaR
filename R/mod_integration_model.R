@@ -267,6 +267,8 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             key <- paste0("readiness_missing_", tolower(value$missing %||% ""))
             if (key %in% names(texts)) texts[[key]] else texts[["refusal_mofa_unavailable"]]
         })
+        # Every button of the bar has its reason output, or the bar keeps a busy circle; Cancel is never off.
+        output$cancel_why <- shiny::renderText(NULL)
         registerOmicAction(session, "run", function() {
             busy <- integrationBusyReason(session)
             if (isTRUE(model$running)) return(layout[["model_off_running"]])

@@ -153,6 +153,8 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         # The page. The record needs a trained model whose results are saved (what the press itself asks).
         layout <- integrationLayoutTexts()
         results_saved <- shiny::reactive(integrationResultsSaved(workflow_data))
+        # Every button of the bar has its reason output, or the bar keeps a busy circle; this one is never off.
+        output$download_report_why <- shiny::renderText(NULL)
         registerOmicAction(session, "save", function() {
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
