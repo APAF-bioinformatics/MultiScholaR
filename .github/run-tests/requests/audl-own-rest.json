@@ -1,0 +1,26 @@
+{
+  "requested_by": "Audit of the later enrichment fixes, e148743a and 9bfb8af0; synthetic data",
+  "label": "audl-own-rest",
+  "package_commit": "4c07e2909a77486baed81ec6f0b7b86d4c19cc97",
+  "tests": [
+    "test-e2e-proteomics-enrichment.R",
+    "test-e2e-ux-fix2-session-nocontrasts.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit263-prot-study-parameters-sections.R",
+    "test-kit277-resave-carried-through.R",
+    "test-module-ci-prot-enrich.R",
+    "test-workflow-enrichment-small-list.R",
+    "test-ux-fix2-session-nocontrasts.R",
+    "test-kit241-enrich-download-zip.R",
+    "test-ux-da-enrich-wording-1222.R"
+  ],
+  "shards": 3,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
