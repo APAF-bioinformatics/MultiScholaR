@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX layout, independent audit: projects of 6fec0c6c opened in e69c8b7a and c90ee311, synthetic app runs",
+  "label": "UX layout old projects: c3-d-ckpt",
+  "package_commit": "20370501fec775766143c65a25a3675b472a91e1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "prot_dia",
+        "ckpt-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/c3-d-ckpt"
+      },
+      "out": "ux-out/c3-d-ckpt",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
