@@ -550,10 +550,11 @@ test_that("KIT-274 T15: the Summary page's own control keeps the reason with no 
         workflowSummaryTemplateStatus = function(...) "", .package = "MultiScholaR")
     k274NoneRun(project$owner)
     config <- omicGuiConfig("transcriptomics")$summary
-    shiny::testServer(function(input, output, session) {
+    page <- function(input, output, session) {
         runOmicSummaryServer(input, output, session, list(transcriptomics = project$paths), "transcriptomics", "demo",
             project$workflow, config)
-    }, {
+    }
+    shiny::testServer(page, {
         session$setInputs(experiment_label = "demo", description = "")
         expect_match(output$export_not_needed_why, "Nothing is lost", fixed = TRUE)
         kit172Quiet(session$setInputs(run_ruviii_export = 1))
@@ -561,11 +562,13 @@ test_that("KIT-274 T15: the Summary page's own control keeps the reason with no 
         expect_false(grepl("trx_ruviii_no_ruv|Not run yet", output$ruviii_status))
         session$setInputs(experiment_label = "demo2")
         expect_match(output$ruviii_status, "Nothing is lost", fixed = TRUE)
-        k274Run(project, K274Legacy2, nd)
-        project$workflow$state_update_trigger <- 1L
-        session$flushReact()
+    })
+    k274Run(project, K274Legacy2, nd)
+    # this test project's bus is a plain environment, which tells a page nothing: the page is mounted again
+    shiny::testServer(page, {
+        session$setInputs(experiment_label = "demo", description = "")
         expect_identical(output$export_not_needed_why, "")
-        kit172Quiet(session$setInputs(run_ruviii_export = 2))
+        kit172Quiet(session$setInputs(run_ruviii_export = 1))
         expect_match(output$ruviii_status, "Export written:", fixed = TRUE)
         expect_false(is.null(k274Snapshot(project$owner)$exports$trx_ruviii_export))
     })
