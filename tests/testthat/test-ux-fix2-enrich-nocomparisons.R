@@ -52,8 +52,8 @@ test_that("the line under the status names each saved comparison that is left ou
     reason = "the difference between HT and WT cannot be separated from the batch"))))
   expect_identical(strsplit(omicEnrichLeftOutText(saved, manifest), "\n", fixed = TRUE)[[1L]], c(
     "Not included: HT_vs_WT. The model cannot test it: the difference between HT and WT cannot be separated from the batch.",
-    paste("Not included: WT_vs_KO. It has not been analysed yet: press 'Run DA Analysis' on the Differential",
-      "Expression tab to include it.")))
+    paste("Not included: WT_vs_KO. It has not been analysed yet: press 'Run differential abundance' on the",
+      "Differential abundance tab to include it.")))
   before_accept <- list(contrasts = tested, not_estimable = manifest$model$not_estimable)
   expect_identical(omicEnrichLeftOutText(saved, before_accept), omicEnrichLeftOutText(saved, manifest))
   expect_null(omicEnrichLeftOutText(saved[1L, ], manifest))

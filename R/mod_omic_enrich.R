@@ -431,7 +431,7 @@ omicEnrichServiceTab <- function(service, ns) {
 mod_omic_enrich_server <- function(id, workflow_data, experiment_paths, omic_type, experiment_label, config,
                                    selected_tab = NULL) {
   shiny::moduleServer(id, function(input, output, session) {
-    runOmicEnrichServer(input, output, session, id, workflow_data, experiment_paths, config, selected_tab)
+    runOmicEnrichServer(input, output, session, id, workflow_data, experiment_paths, config, selected_tab, omic_type)
   })
 }
 
@@ -527,7 +527,8 @@ restoreOmicEnrichRun <- function(tab, workflowData, config, ran) {
 #' The server's body: the reactive values, the method reactive, the observers and the outputs in today's order
 #' (mod_prot_enrich_server.R and its setup layer at 6129b546).
 #' @noRd
-runOmicEnrichServer <- function(input, output, session, id, workflowData, experimentPaths, config, selectedTab) {
+runOmicEnrichServer <- function(input, output, session, id, workflowData, experimentPaths, config, selectedTab,
+                                omicType = "proteomics") {
   cat("=== ENRICHMENT ANALYSIS MODULE SERVER STARTED ===\n")
   cat(sprintf("Module ID: %s\n", id))
 
@@ -584,7 +585,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
     function() omicEnrichRecordedFastaGeneNames(workflowData, config),
-    comparisonsNote = function() omicEnrichLeftOutText(workflowData$contrasts_tbl, tab$da_results_data),
+    comparisonsNote = function() omicEnrichLeftOutText(workflowData$contrasts_tbl, tab$da_results_data, omicType),
     function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
     function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
@@ -1070,9 +1071,10 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
 #' DRAFT wording: the comparisons saved on Design that enrichment leaves out, and why: the model could not test them, or
 #' they were saved after the differential analysis. Enrichment runs on the comparisons that analysis tested.
 #' @param saved The contrasts table saved on Design, or NULL. @param manifest The differential analysis' manifest.
+#' @param omic The omic type: its own Run button and page name are written.
 #' @return One line for each comparison left out, or NULL.
 #' @noRd
-omicEnrichLeftOutText <- function(saved, manifest) {
+omicEnrichLeftOutText <- function(saved, manifest, omic = "proteomics") {
   tested <- manifest$contrasts
   if (!is.data.frame(tested) || !is.data.frame(saved) || !nrow(saved)) return(NULL)
   saved <- normaliseProtDaContrastsTable(saved)
@@ -1086,8 +1088,8 @@ omicEnrichLeftOutText <- function(saved, manifest) {
     if (name %in% names(reasons)) {
       sprintf("Not included: %s. The model cannot test it: %s.", name, reasons[[name]])
     } else {
-      sprintf(paste("Not included: %s. It has not been analysed yet: press 'Run DA Analysis' on the Differential",
-        "Expression tab to include it."), name)
+      sprintf("Not included: %s. It has not been analysed yet: press '%s' on the %s tab to include it.", name,
+        omicDaRunLabel(omicGuiConfig(omic)$da), omicPageNames(omic)[["differential"]])
     }
   }, "")
   paste(lines, collapse = "\n")
