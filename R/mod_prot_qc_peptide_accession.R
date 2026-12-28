@@ -179,17 +179,22 @@ mod_prot_qc_peptide_accession_server <- function(id, workflow_data, omic_type, e
         do.call(updatePeptideAccessionOutputs, arguments)
       })
 
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "accession_without_qvalue",
+      "^peptide_accession_cleanup$")
     shiny::observeEvent(input$apply_peptide_accession, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "peptide accession cleanup", "peptide_accession_cleaned", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(workflowData = workflow_data, delimiter = input$delimiter,
-        aggregationMethod = input$aggregation_method, output = output, accessionPlot = accession_plot,
-        omicType = omic_type, experimentLabel = experiment_label)
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideAccessionApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "peptide accession cleanup", "peptide_accession_cleaned", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(workflowData = workflow_data, delimiter = input$delimiter,
+          aggregationMethod = input$aggregation_method, output = output, accessionPlot = accession_plot,
+          omicType = omic_type, experimentLabel = experiment_label)
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideAccessionApplyObserver, apply_arguments)
+      })
     })
 
     installQcUndoGuard(input, "revert_peptide_accession", workflow_data, undo = function() {
