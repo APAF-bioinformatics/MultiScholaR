@@ -1633,6 +1633,13 @@ applyOmicsDesignUnchanged <- function(workflowData, results, daStatusKey, notify
     clearOmicsDesignDataPending()
     clearOmicsDesignRefusal()
     changed <- omicsDesignContrastsChanged(results$contrasts_tbl, workflowData$contrasts_tbl)
+    # What a finished analysis tested, for the step list and the next line (`omicSavedFacts()`). A save that also carries a
+    # formula (`quiet`) does leave the analysis to be run again.
+    if (changed && !quiet && identical(shiny::isolate(workflowData$tab_status)[[daStatusKey]], "complete")) {
+        workflowData$comparisons_tested <- shiny::isolate(workflowData$contrasts_tbl)
+    } else if (quiet) {
+        workflowData$comparisons_tested <- NULL
+    }
     workflowData$contrasts_tbl <- results$contrasts_tbl
     workflowData$config_list <- results$config_list
     manager <- workflowData$state_manager
