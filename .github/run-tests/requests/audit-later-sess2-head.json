@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit: failed design-folder import and data import over a saved design; RUV skip",
+  "label": "audit-later-sess2-head",
+  "package_commit": "da4d091f5671cd8d59ea766ee0d6b70a878dd89a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-later-sess2-probe.R",
+    "test-audit-later-sess2-journey.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
