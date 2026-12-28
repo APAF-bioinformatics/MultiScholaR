@@ -146,7 +146,8 @@ protQcDelimiterHelp <- function() {
 #' @noRd
 protQcSay <- function(text, state = "refused", session = shiny::getDefaultReactiveDomain()) {
   store <- if (!is.null(session)) session$userData$prot_qc_said
-  if (is.function(store)) store(list(ns = session$ns(""), text = text, state = state))
+  # the time makes a repeated message a new value: the same refusal twice must stand on the bar twice
+  if (is.function(store)) store(list(ns = session$ns(""), text = text, state = state, at = Sys.time()))
   invisible(text)
 }
 
@@ -350,6 +351,24 @@ protQcCounts <- function(progress, step, earlier = character()) {
   list(words = text, left_out = left_out)
 }
 
+#' The names the steps saved their counts under, in the order of the states given.
+#' @param states State names. @param steps Steps of `protQcPageSteps()`.
+#' @noRd
+protQcSavedNames <- function(states, steps) {
+  saved <- stats::setNames(vapply(steps, `[[`, "", "saved"), vapply(steps, `[[`, "", "state"))
+  unname(saved[intersect(states, names(saved))])
+}
+
+#' Why the rollup to proteins has no imputed values although Imputation is in the history, or NULL.
+#' @param history The state names, in the order they were applied.
+#' @noRd
+protQcImputationLost <- function(history) {
+  at <- match("imputed", history)
+  if (is.na(at) || !"precursor_rollup" %in% history[-seq_len(at)]) return(NULL)
+  paste("Precursor Rollup was applied after Imputation, so the imputed values are no longer in the table. Undo both,",
+    "then apply Precursor Rollup, Imputation and this step again.")
+}
+
 #' The settings of a press as one line.
 #' @param step A step of `protQcPageSteps()`. @param values The inputs named by `step$settings`, in that order.
 #' @noRd
@@ -471,7 +490,19 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     busy <- shiny::reactive({
       running <- workflowSessionRunningStep(session)
       if (is.null(running) || workflowManagedQuietStale(running$operation %||% "")) return(NULL)
-      workflowDaBusyText(running)
+      label <- workflowStepName(running)
+      if (length(label) && nzchar(label[[1L]])) sprintf("The %s is still running.", label[[1L]]) else
+        "Another step is still running."
+    })
+    # why no step can be applied once the table is normalised (the test the Apply buttons refuse by), or NULL
+    normalised <- shiny::reactive({
+      history()
+      manager <- shiny::isolate(workflow_data$state_manager)
+      tryCatch({
+        withDIAStateScope(manager, function() assertProtQcHeadNotNormalised(list(state_manager = manager)))
+        NULL
+      }, prot_qc_input_normalised = function(e) paste("Quality control cannot change a table that has been normalised.",
+        "To apply this step, press 'Undo last step' until the normalisation is undone."), error = function(e) NULL)
     })
     states <- shiny::reactive(protQcStepStates(protQcRouteSteps(route()), history(), skipped(),
       protQcNeededSteps(route())))
@@ -559,8 +590,18 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           return(omicBarStatusUi("done", "The result is below.",
             word = if (step$state %in% skipped()) "Skipped"))
         }
-        if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
         keys <- names(protQcRouteSteps(route()))
+        if (!is.null(normalised())) return(omicBarStatusUi("not_ready", normalised()))
+        table_made <- intersect(c("protein_s4_created", "protein_dpc_quant"), now)
+        if (step$group == "peptide_qc" && length(table_made)) {
+          return(omicBarStatusUi("not_ready", paste0("This step works on the peptide table, so it belongs before ",
+            qcUndoStepTitle(table_made[[1L]]), ". To apply it, press 'Undo last step' until the table is back at the ",
+            "peptide steps.")))
+        }
+        if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
+        if (step$key == "protein_qc-rollup" && !is.null(protQcImputationLost(now))) {
+          return(omicBarStatusUi("not_ready", protQcImputationLost(now)))
+        }
         if (step$key == "protein_qc-rollup" && step$key %in% keys &&
             !all_steps[["peptide_qc-imputation"]]$state %in% now) {
           return(omicBarStatusUi("not_ready", paste("This step needs Imputation first. To keep the missing values,",
@@ -588,9 +629,9 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           }))
         }
         on_route <- protQcRouteSteps(route())
-        before <- on_route[seq_len(max(0L, match(step$key, names(on_route)) - 1L, na.rm = TRUE))]
-        before <- Filter(\(other) other$state %in% now, before)
-        counts <- protQcCounts(workflow_data$filtering_progress, step, vapply(before, `[[`, "", "saved"))
+        # the steps applied before this one, in the order they were applied (it need not be the order of the tabs)
+        counts <- protQcCounts(workflow_data$filtering_progress, step,
+          protQcSavedNames(utils::head(now, max(0L, match(step$state, now) - 1L)), all_steps))
         headline <- if (step$state %in% skipped()) {
           paste0(step$title, " skipped: no value was filled in.")
         } else {
@@ -652,8 +693,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       key <- "peptide_qc-sample_filter"
       progress <- workflow_data$filtering_progress
       if (all_steps[[key]]$state %in% now || !methods::is(progress, "FilteringProgress")) return(NULL)
-      saved <- vapply(Filter(\(step) step$group == "peptide_qc" && step$state %in% now, all_steps), `[[`, "", "saved")
-      at <- match(utils::tail(intersect(progress@steps, saved), 1L), progress@steps)
+      peptide <- Filter(\(step) step$group == "peptide_qc", all_steps)
+      at <- match(utils::tail(intersect(protQcSavedNames(now, peptide), progress@steps), 1L), progress@steps)
       if (!length(at) || at > length(progress@peptides_per_run)) return(NULL)
       counts <- progress@peptides_per_run[[at]]
       limit <- own(key, "min_peptides_per_sample")
