@@ -104,6 +104,11 @@ test_that("lipidomics: every state of the Summary and report page", {
         e2e_wait_for_selector(driver, "lipid-summary-download-report", timeout = 240000L)
         e2e_wait_for_idle(driver, timeout = 240000L)
         open("lipid-6-done")
+        # the export button sits in a closed section: the journeys' click must still reach it
+        press("export_session")
+        e2e_wait_for_output_text(driver, e2e_input_id(omic, "summary", "export_state_status"), "Session state saved to",
+            timeout = 120000L)
+        summaryNote("export-click-while-closed", "Session state saved")
         driver$run_js("document.querySelectorAll('.tab-pane.active details').forEach(function(d) { d.open = true; })")
         summaryPage(driver, omic, "lipid-7-optional-open")
 
