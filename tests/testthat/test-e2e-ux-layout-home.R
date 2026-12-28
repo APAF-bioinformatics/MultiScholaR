@@ -29,9 +29,9 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     # clearing the emulation would give the headless browser's own small window, so each size is set
     resize <- function(width) driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = width,
         height = 768L, deviceScaleFactor = 1, mobile = FALSE)
-    measures <- paste0("[window.innerWidth,window.innerHeight,document.documentElement.clientWidth,",
-        "document.documentElement.scrollHeight,document.body.offsetWidth,",
-        "Math.round(document.getElementById('dark_mode_toggle').getBoundingClientRect().right)].join(' ')")
+    # the whole window as drawn, scroll bar included (get_screenshot() cuts off the scroll bar's width of the page)
+    capture <- function(file) writeBin(jsonlite::base64_dec(
+        driver$get_chromote_session()$Page$captureScreenshot()$data), file.path(homeShotDir(), file))
     shoot <- function(name) {
         # the theme the app starts with is left as it was
         for (width in c(1366L, 1024L)) {
@@ -43,13 +43,7 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
                 Sys.sleep(1)
                 expect_identical(as.character(driver$get_js(sticking)), "",
                     info = paste(name, theme, width))
-                cat("UXHOME", name, theme, width, "inner client scrollHeight body toggle:",
-                    as.character(driver$get_js(measures)), "\n")
-                # the whole window as drawn, scroll bar included, beside the picture cut to the page
-                if (theme == "light") writeBin(jsonlite::base64_dec(driver$get_chromote_session()$Page$captureScreenshot()$data),
-                    file.path(homeShotDir(), paste0(name, "-window-", width, ".png")))
-                driver$get_screenshot(file.path(homeShotDir(),
-                    paste0(name, "-", theme, if (width == 1024L) "-1024", ".png")), selector = "viewport")
+                capture(paste0(name, "-", theme, if (width == 1024L) "-1024", ".png"))
             }
         }
         resize(1366L)
@@ -98,7 +92,10 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     Sys.sleep(1)
     driver$run_js("document.getElementById('confirm_setup').click();")
     wait("document.getElementById('project_dir_problem').textContent.indexOf('does not exist') > -1")
+    wait("document.getElementById('project_path_preview').textContent === ''")
     shoot("home-4-setup-folder-refused")
+    driver$set_inputs(project_dir = root, wait_ = FALSE)
+    wait("document.getElementById('project_path_preview').textContent.indexOf('will be created') > -1")
     driver$run_js("document.querySelector('.modal-footer [data-dismiss], .modal-footer [data-bs-dismiss]').click();")
     wait("!document.getElementById('experiment_label')")
 
@@ -137,10 +134,28 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     expect_false(off("start_analysis"))
     expect_false(isTRUE(js("document.getElementById('start_analysis-slot').classList.contains('omic-main')")))
     shoot("home-8-project-open")
+    # the folder is named once, on the line that names the project
+    expect_identical(js(paste0("document.getElementById('shiny-tab-home').innerText.split(",
+        "document.querySelector('.omic-path').textContent).length - 1")), 1L)
 
     driver$run_js("document.getElementById('log-terminal-header').click();")
     wait("document.getElementById('log_terminal_content').offsetParent !== null")
     Sys.sleep(1)
     shoot("home-9-log-open")
+    # the log's text against what is behind it, WCAG contrast, in both themes
+    contrast <- paste0("(function(){var e=document.getElementById('log_terminal_content'),b=e;",
+        "var rgb=function(c){return (c.match(/[0-9.]+/g)||[]).map(Number);};",
+        "while(b){var g=rgb(getComputedStyle(b).backgroundColor);if(g.length<4||g[3]>0)break;b=b.parentElement;}",
+        "var lum=function(c){return rgb(c).slice(0,3).map(function(v){v/=255;",
+        "return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}).reduce(function(t,v,i){",
+        "return t+v*[0.2126,0.7152,0.0722][i];},0);};",
+        "var x=lum(getComputedStyle(e).color),y=lum(getComputedStyle(b).backgroundColor);",
+        "return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);})()")
+    for (theme in c("light", "dark")) {
+        driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
+        Sys.sleep(1)
+        expect_gte(as.numeric(js(contrast)), 4.5)
+    }
+    expect_identical(js("getComputedStyle(document.getElementById('log-content-wrapper')).overflowY"), "auto")
     e2e_assert_no_console_errors(driver)
 })
