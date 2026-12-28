@@ -76,11 +76,14 @@ test_that("AUD DIA with limpa: the 1 % question, the late steps, and the RUV fil
     a$settle(25)
     a$log("D after Run again on the RUV result: history", paste(a$hist(), collapse = ","), "| files:", paste(ruv(), collapse = ","), "| said:", a$seen())
     # Undo the last quality-control step, apply it again, normalise again
-    a$tab("Protein QC", "Peptide Count Filter")
-    a$press(a$qc("protein_qc-peptide_count-revert_peptide_count")); a$settle(3)
-    a$log("D undo dialog:", paste(a$modal(), collapse = " ## "))
-    d$get_js("document.querySelectorAll('.modal-footer [id$=\"_confirm\"]').forEach(function(b){b.click();}); true"); a$settle(5)
-    a$log("D history after undo:", paste(a$hist(), collapse = ","))
+    for (i in 1:5) {
+      a$tab("Protein QC", "Peptide Count Filter")
+      a$press(a$qc("protein_qc-peptide_count-revert_peptide_count")); a$settle(3)
+      a$log("D undo dialog:", paste(a$modal(), collapse = " ## "))
+      d$get_js("document.querySelectorAll('.modal-footer [id$=\"_confirm\"]').forEach(function(b){b.click();}); true"); a$settle(5)
+      a$log("D history after undo", i, ":", paste(a$hist(), collapse = ","), "| files:", paste(ruv(), collapse = ","))
+      if (!"peptide_count_filtered" %in% a$hist()) break
+    }
     a$ask("Protein QC", "Peptide Count Filter", steps[[6L]][[3L]], 5)
     a$has("peptide_count_filtered", 240); a$settle(5)
     a$log("D files before the new run:", paste(ruv(), collapse = ","))
