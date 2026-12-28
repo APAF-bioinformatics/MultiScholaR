@@ -1347,7 +1347,7 @@ async function menuItem(tag, menu, item) { // item: 1 for the first
 const OPENED = path.join(L.WORK, 'opened-folders.txt');
 function folderHandler() { // Linux runners have no file manager: this one writes down what it is asked to open
   if (WIN) return;
-  const dir = path.join(HOME, '.local/share/applications'); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local/share'), 'applications'); fs.mkdirSync(dir, { recursive: true });
   const script = path.join(L.WORK, 'note-folder.sh');
   fs.writeFileSync(script, `#!/bin/sh\nprintf '%s\\n' "$1" >> '${OPENED}'\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'ux-note-folder.desktop'), `[Desktop Entry]\nType=Application\nName=Note folder\nExec=${script} %f\nMimeType=inode/directory;\n`);
@@ -1406,6 +1406,31 @@ S.o = async () => {
     fs.mkdirSync(BASE, { recursive: true });
   }
   rErrors('results folder');
+};
+
+// y: install.sh (Linux): too little room before the start; the disk filling up while it copies, without and with an earlier copy.
+S.y = async () => {
+  if (WIN) return check('install.sh', null, 'Linux only');
+  const { spawnSync } = require('child_process');
+  const run = (cmd, args, env = {}) => { const r = spawnSync(cmd, args, { encoding: 'utf8', timeout: 600000, env: { ...process.env, ...env } }); log('$', path.basename(cmd), args.join(' ').slice(0, 200), String(r.status)); return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim() }; };
+  const from = path.join(L.WORK, 'unpacked'); fs.mkdirSync(from, { recursive: true }); run('tar', ['-C', from, '-xzf', process.env.UX_ARCHIVE]);
+  const src = path.join(from, fs.readdirSync(from)[0]); const mb = Number(run('du', ['-sm', src]).out.split(/\s/)[0]);
+  const mount = (dir, size) => { fs.mkdirSync(dir, { recursive: true }); return run('sudo', ['mount', '-t', 'tmpfs', '-o', `size=${size}m,uid=${process.getuid()},gid=${process.getgid()}`, 'tmpfs', dir]); };
+  const what = (dir) => L.tree(dir, 100000).filter((f) => !/^fill/.test(f));
+  const top = (dir) => run('find', [dir, '-maxdepth', '3', '-not', '-name', 'fill']).out.split('\n').slice(1).map((f) => f.slice(dir.length));
+  let dir = path.join(L.WORK, 'small'); mount(dir, 500);
+  let r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir });
+  check('install.sh with too little room: refused, nothing left', r.status !== 0 && !what(dir).length, { status: r.status, err: r.err, left: top(dir) }); run('sudo', ['umount', dir]);
+  // enough at the start, then another program fills the disk
+  dir = path.join(L.WORK, 'filling'); mount(dir, mb * 2 + 1500);
+  const filler = () => spawn('bash', ['-c', `while [ ! -d ${dir}/multischolar/*.partial/app ]; do sleep 0.05; done; dd if=/dev/zero of=${dir}/fill bs=1M`], { stdio: 'ignore' });
+  let f = filler(); r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); f.kill();
+  check('install.sh while the disk fills up: one message, nothing half-installed', r.status !== 0 && !what(dir).length && r.err.split('\n').length <= 4, { status: r.status, err: r.err, left: top(dir) });
+  fs.rmSync(path.join(dir, 'fill'), { force: true });
+  r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); check('install.sh after room was made', r.status === 0, { status: r.status, err: r.err });
+  const was = what(dir).join('\n'); f = filler(); r = run(path.join(src, 'install.sh'), [], { XDG_DATA_HOME: dir }); f.kill();
+  check('install.sh over an earlier copy while the disk fills up: the earlier copy is as it was', r.status !== 0 && what(dir).join('\n') === was, { status: r.status, err: r.err, left: top(dir) });
+  run('sudo', ['umount', dir]); fs.rmSync(from, { recursive: true, force: true });
 };
 
 L.scenario(ROUTE, async () => {
