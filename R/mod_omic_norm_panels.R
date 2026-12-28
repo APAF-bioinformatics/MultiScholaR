@@ -1447,6 +1447,11 @@ protNormMethodRouteNote <- function(route, method) {
     NULL
 }
 
+#' The correlation threshold a new project shows. A loaded session whose run skipped the filter shows it too: what such a
+#' session holds is 0 or a value that was never applied.
+#' @noRd
+omicNormCorrelationThresholdDefault <- function() 0.5
+
 #' The correlation filtering tab, the normalisation's final step (mod_lipid_norm_ui_helpers.R:311-371 at f8d4c5fc).
 #' @noRd
 omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
@@ -1456,7 +1461,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             # G3-10: proteomics (`slot`) words the two help texts for its route on the server.
             if (is.null(slot)) shiny::helpText(omicNormCorrelationHelp(NULL)$filter) else shiny::uiOutput(ns("correlation_help")),
             omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
-                value = 0.5, step = 0.05, width = "100%")),
+                value = omicNormCorrelationThresholdDefault(), step = 0.05, width = "100%")),
             shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",

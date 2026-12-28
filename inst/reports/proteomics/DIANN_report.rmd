@@ -357,7 +357,7 @@ ExtractStudyParametersNew <- function(study_params) {
     # Protein Counts (with safe extraction)
     protein_count_qc = protein_counts_info$"Proteins after QC filtering" %||% NA,
     protein_count_ruv = protein_counts_info$"Proteins after RUV filtering" %||% NA,
-    protein_count_final = protein_counts_info$"Final proteins for DA analysis" %||% NA,
+    protein_count_final = protein_counts_info$"Final proteins for DE analysis" %||% protein_counts_info$"Final proteins for DA analysis" %||% NA,
     
     # NEW: Mixed Species FASTA Analysis
     mixed_species_enabled = mixed_species_info$"Multi-Species FASTA Used" %||% "No",
