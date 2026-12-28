@@ -425,6 +425,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           for (notice in manager$.context$session_notices) {
             shiny::showNotification(notice, type = "warning", duration = NULL)
           }
+          # Told once: loading this window's own export later is not that older file.
+          context <- manager$.context
+          if (is.environment(context)) context$session_notices <- NULL
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           setDaRunState(da_data, "refusal", NULL)
