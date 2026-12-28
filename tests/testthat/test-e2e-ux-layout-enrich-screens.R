@@ -186,14 +186,19 @@ test_that("proteomics: a run in progress, a cancelled and a failed one; narrow, 
 
         # 1280 px wide, then 200 % zoom of that (640 CSS px)
         for (size in list(c(1280L, 720L), c(640L, 360L))) {
-            driver$set_window_size(size[1L], size[2L])
-            Sys.sleep(3)
+            # no wait for a quiet app inside the call: whether it goes quiet is noted below
+            driver$set_window_size(size[1L], size[2L], wait = FALSE)
+            Sys.sleep(8)
+            screensNote(paste0("enrich-width-", size[1L], "-quiet"), tryCatch({
+                driver$wait_for_idle(duration = 500, timeout = 30000)
+                "yes"
+            }, error = function(e) "no"))
             driver$run_js("window.scrollTo(0, 0)")
             screensShoot(driver, paste0("enrich-width-", size[1L]))
             screensWidth(driver, paste0("enrich-width-", size[1L]))
         }
-        driver$set_window_size(1366L, 768L)
-        Sys.sleep(3)
+        driver$set_window_size(1366L, 768L, wait = FALSE)
+        Sys.sleep(8)
         screensNote("tab-order", paste(screensTabOrder(driver, 60L), collapse = " > "))
 
         click(enrich("run_enrichment_analysis"))
