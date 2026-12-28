@@ -1204,6 +1204,19 @@ omicsDesignContrastsUseGroupPrefix <- function(formulaString, design = NULL) {
     !is.null(terms) && attr(terms, "intercept") == 0L && identical(attr(terms, "term.labels")[1L], "group")
 }
 
+#' The Save refusal for comparisons that could mean two things, or NULL (the run refuses them too).
+#' @noRd
+omicsDesignAmbiguousRefusal <- function(design, formulaString, contrastsTbl) {
+    if (!NROW(contrastsTbl)) return(NULL)
+    columns <- tryCatch(colnames(stats::model.matrix(stats::as.formula(formulaString),
+        asOmicsDesignLabels(as.data.frame(design)))), error = function(e) NULL)
+    if (is.null(columns)) return(NULL)
+    reasons <- daAmbiguousContrastReasons(columns, contrastsTbl$contrasts, design$group)
+    two <- which(!is.na(reasons))
+    if (length(two)) sprintf("The design was not saved. The comparison %s: %s.", contrastsTbl$friendly_names[[two[[1L]]]],
+        sub("then run again", "then run", reasons[[two[[1L]]]], fixed = TRUE))
+}
+
 #' C5. The contract's contrasts table from the builder's contrasts: the friendly name is the
 #' builder's `A.vs.B` with dots as `_` (`A_vs_B`); the contrast is `groupA-groupB` under a
 #' `~ 0 + group` formula, else `A-B`. NULL without contrasts.
@@ -1513,10 +1526,13 @@ buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     configList <- recordOmicsRemovedSamples(configList, settled$removed, kept = designMatrixFinal$Run)
+    contrasts <- omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString, settled$design),
+        settled$design, settled$left_out)
+    ambiguous <- omicsDesignAmbiguousRefusal(designMatrixFinal, formulaString, contrasts)
+    if (!is.null(ambiguous)) return(ambiguous)
     list(design_matrix = designMatrixFinal,
         data_cln = buildOmicsDesignSaveDataList(dataCln, designMatrixFinal$Run, colMap, idKey),
-        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString, settled$design),
-            settled$design, settled$left_out),
+        contrasts_tbl = contrasts,
         config_list = configList)
 }
 

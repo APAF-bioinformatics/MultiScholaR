@@ -104,6 +104,28 @@ daAbortWhenNoneEstimable <- function(split) {
         not_estimable = split$not_estimable)
 }
 
+#' Why each comparison could mean two things, or NA. A name in it that is a group of the design and also a column of the
+#' model is such a case: group `g`'s own column is `group<g>`, so the column of that name is another thing (the prefixed
+#' name of another group, or a column such as `age`).
+#' @param columns The model matrix's column names. @param contrasts Comparison strings (`name=expression` or the
+#'   expression). @param groups The design's group of each sample.
+#' @return One reason per comparison. DRAFT wording.
+#' @noRd
+daAmbiguousContrastReasons <- function(columns, contrasts, groups) {
+    groups <- unique(as.character(groups[!is.na(groups)]))
+    vapply(as.character(contrasts), function(contrast) {
+        expression <- sub("^[^=]*=", "", contrast)
+        words <- regmatches(expression, gregexpr("[A-Za-z0-9._]+", expression))[[1L]]
+        both <- intersect(intersect(words, groups), columns)
+        if (!length(both)) return(NA_character_)
+        name <- both[[1L]]
+        other <- if (name %in% paste0("group", groups)) sprintf("the model's name for group %s", sub("^group", "", name)) else
+            "a column of the model"
+        sprintf(paste("'%s' is both a group name and %s, so it could mean two different things; rename that group or",
+            "column on the Design page, press Save, then run again"), name, other)
+    }, "", USE.NAMES = FALSE)
+}
+
 #' `daSplitEstimableContrasts` from the design table and the formula, before anything is fitted: the model matrix the
 #' routes build (a declared batch is a term of it). Where it cannot be built, nothing is judged (the fit says why).
 #' @inheritParams daSplitEstimableContrasts
@@ -130,7 +152,17 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
         list(x = x, design = design, formula = formula)
     }, error = function(e) NULL)
     if (is.null(built)) return(all_kept)
-    daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names)
+    # A comparison that could mean two things is not tested; a replay of an older record keeps what it did.
+    reasons <- if (identical(getOption("MultiScholaR.estimability_rule"), "tested")) rep(NA_character_, length(contrasts))
+        else daAmbiguousContrastReasons(colnames(built$x), contrasts, built$design[["group"]])
+    two <- which(!is.na(reasons))
+    if (!length(two)) return(daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names))
+    shown <- names %||% as.character(contrasts)
+    split <- if (length(two) < length(contrasts)) daSplitEstimableContrasts(built$x, contrasts[-two], built$design,
+        built$formula, names[-two]) else list(contrasts = contrasts[0L], not_estimable = list())
+    split$not_estimable <- c(lapply(two, function(i) list(contrast = contrasts[[i]], comparison = shown[[i]],
+        reason = reasons[[i]])), split$not_estimable)
+    split
 }
 
 #' Sentences joined with "; ", without a full stop before the semicolon.
