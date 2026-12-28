@@ -106,6 +106,22 @@ omicNormRecordedMethod <- function(manager, omic) {
     }, error = function(error) NULL)
 }
 
+#' Whether the correlation filter's last step was Skip, from the state history; NA where it cannot be read. The omics
+#' other than proteomics have a `correlation_filtered` state only after Apply (Skip returns to the run's result first);
+#' proteomics has one after both, and Skip's says so.
+#' @noRd
+omicNormFilterWasSkipped <- function(manager, omic) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NA)
+    tryCatch({
+        history <- diaStateHistory(manager)
+        if (!identical(omic, "proteomics")) {
+            !paste0(omicsDeclarationBindings()[[omic]]$prefix, "_correlation_filtered") %in% history
+        } else if ("correlation_filtered" %in% history) {
+            isTRUE(readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))$config$skipped)
+        } else NA
+    }, error = function(error) NA)
+}
+
 #' What the run did: the table's size and the method, then the unwanted variation removed.
 #' @return A character vector, empty when nothing is known.
 #' @noRd
@@ -131,7 +147,7 @@ omicNormRuvFacts <- function(normData, omic) {
     if (identical(omic, "proteomics")) {
         k <- normData$best_k
         controls <- normData$control_genes_index
-        if (!known(k) || !isTRUE(normData$ruv_complete)) return(NULL)
+        if (!known(k)) return(NULL)
         return(sprintf("Unwanted variation (RUV): %s%s.", factors(k), if (length(controls) && sum(controls, na.rm = TRUE) > 0)
             sprintf(" estimated from %d control proteins", sum(controls, na.rm = TRUE)) else ""))
     }
@@ -385,7 +401,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     qc_done <- shiny::reactive({
         workflowData$state_update_trigger
-        identical(workflowData$tab_status$quality_control, "complete")
+        status <- workflowData$tab_status$quality_control
+        is.null(status) || identical(status, "complete")
     })
     main <- shiny::reactive({
         if (running() || (!normalised() && !qc_done())) return("")
@@ -463,18 +480,36 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     }, ignoreInit = TRUE)
     # The session line names a file made from the table as it was: it goes at any press that changes the table, and when
     # the normalisation is gone (Reset, Undo, a new import).
-    forget <- function() normData$session_saved <- NULL
+    forget <- function() if (length(shiny::isolate(normData$session_saved))) normData$session_saved <- NULL
     lapply(c("run_normalization", "apply_correlation_filter", "skip_correlation_filter", "apply_ruv_covariates",
         "reset_normalization"), function(button) shiny::observeEvent(input[[button]], forget()))
-    shiny::observeEvent(normData$normalization_complete, if (isTRUE(normData$normalization_complete)) {
-        normData$reset_done <- FALSE
-    } else forget())
+    # "Undone" only where a press of Reset took the normalisation away: the press is remembered until the flush it
+    # arrived in has ended, which is when the reset has run or done nothing.
+    undone <- shiny::reactiveVal(FALSE)
+    reset <- new.env(parent = emptyenv())
+    reset$pressed <- FALSE
+    shiny::observeEvent(input$reset_normalization, {
+        reset$pressed <- TRUE
+        session$onFlushed(function() reset$pressed <- FALSE, once = TRUE)
+    })
+    shiny::observeEvent(normData$normalization_complete, {
+        if (isTRUE(normData$normalization_complete)) undone(FALSE) else {
+            if (reset$pressed) undone(TRUE)
+            forget()
+        }
+    })
+    # A new file or an earlier step undone: nothing of this page's Reset is left to say.
+    shiny::observe(if (!qc_done()) undone(FALSE))
 
-    # The handlers say whether the last filter step was Skip. Without that (a project opened again): the omics other
-    # than proteomics keep the table itself at Skip, and proteomics records no threshold, or 0.
-    skipped <- shiny::reactive(filtered() && (normData$correlation_skipped %||% if (proteomics)
-        !isTRUE(normData$correlation_threshold > 0) else
-        identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj)))
+    # The state history says whether the last filter step was Skip; where it cannot be read, the omics other than
+    # proteomics keep the table itself at Skip, and proteomics records no threshold, or 0.
+    skipped <- shiny::reactive({
+        if (!filtered()) return(FALSE)
+        workflowData$state_update_trigger
+        said <- omicNormFilterWasSkipped(workflowData$state_manager, omic)
+        if (!is.na(said)) said else if (proteomics) !isTRUE(normData$correlation_threshold > 0) else
+            identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj)
+    })
     steps <- shiny::reactive(if (limpa() && (owed() || isTRUE(workflowData$ruv_correction_selected))) 3L else 2L)
 
     output$bar_status <- shiny::renderUI({
@@ -498,7 +533,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             "Nothing was saved for it. Change the RUV settings or choose no removal, then run again. The reason is in the log."))
         if (!normalised()) {
-            return(head(if (isTRUE(normData$reset_done)) paste0("Undone.", if (qc_done())
+            return(head(if (undone()) paste0("Undone.", if (qc_done())
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
                 paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
         }

@@ -42,6 +42,8 @@ test_that("each button of the bar has one sentence and stands once on the page",
 #' The page's server alone, on plain reactive values; what it shows, hides and fills is recorded.
 normLayoutServer <- function(omic, norm_data, bus, rec) {
     function(input, output, session) {
+        # As the omic's reset handler, registered before the page: where the press does something, the table goes.
+        shiny::observeEvent(input$reset_normalization, if (isTRUE(rec$resets)) norm_data$normalization_complete <- FALSE)
         registerOmicNormPage(input, output, session, bus, norm_data, omic, omicGuiConfig(omic)$norm,
             toggle = function(id, condition) rec$on[[id]] <- condition,
             show = function(id, condition) rec$shown[[id]] <- condition,
@@ -101,8 +103,10 @@ test_that("every omic names its state and its button to the shell, with one fill
             session$flushReact()
             # A press that did nothing is not an undo; the reset handler says when it was one.
             expect_no_match(as.character(session$getOutput("norm_card")$html), "Undone", fixed = TRUE)
-            data$reset_done <- TRUE
+            data$normalization_complete <- TRUE
             session$flushReact()
+            rec$resets <- TRUE
+            session$setInputs(reset_normalization = 2L)
             expect_match(as.character(session$getOutput("norm_card")$html), "Undone. Press", fixed = TRUE)
         })
     }
@@ -258,25 +262,29 @@ test_that("on DIA with limpa the shell hears that the filter, then the RUV facto
 })
 
 test_that("an Apply at 0 is not called a Skip", {
+    said <- new.env()
+    said$skipped <- FALSE
+    testthat::local_mocked_bindings(omicNormFilterWasSkipped = function(...) said$skipped)
     data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = TRUE,
-        correlation_threshold = 0, correlation_skipped = FALSE)
-    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+        correlation_threshold = 0)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"), state_update_trigger = 1)
     shiny::testServer(normLayoutServer("proteomics", data, bus, normLayoutRecord()), {
         session$flushReact()
-        said <- function() paste(as.character(session$getOutput("bar_status")$html), as.character(session$getOutput("norm_card")$html))
-        expect_match(said(), "Correlation filter applied.", fixed = TRUE)
-        expect_match(said(), "Correlation filter: applied at 0.", fixed = TRUE)
-        expect_no_match(said(), "skipped", fixed = TRUE)
-        data$correlation_skipped <- TRUE
+        text <- function() paste(as.character(session$getOutput("bar_status")$html), as.character(session$getOutput("norm_card")$html))
+        expect_match(text(), "Correlation filter applied.", fixed = TRUE)
+        expect_match(text(), "Correlation filter: applied at 0.", fixed = TRUE)
+        expect_no_match(text(), "skipped", fixed = TRUE)
+        said$skipped <- TRUE
+        bus$state_update_trigger <- 2
         session$flushReact()
-        expect_match(said(), "Correlation filter skipped: every sample is kept.", fixed = TRUE)
+        expect_match(text(), "Correlation filter skipped: every sample is kept.", fixed = TRUE)
     })
 })
 
 test_that("the card says the factors removed only where they are known", {
     expect_null(omicNormRuvFacts(list(ruv_optimization_results = list()), "lipidomics"))
-    expect_null(omicNormRuvFacts(list(best_k = 2), "proteomics"))
-    expect_identical(omicNormRuvFacts(list(best_k = 2, ruv_complete = TRUE, control_genes_index = c(TRUE, FALSE, TRUE)),
+    expect_null(omicNormRuvFacts(list(best_k = 0), "proteomics"))
+    expect_identical(omicNormRuvFacts(list(best_k = 2, control_genes_index = c(TRUE, FALSE, TRUE)),
         "proteomics"), "Unwanted variation (RUV): 2 factors estimated from 2 control proteins.")
     expect_identical(omicNormRuvFacts(list(ruv_optimization_results = list(Pos = list(best_k = 2), Neg = list(best_k = 1))),
         "lipidomics"), "Unwanted variation (RUV): 2 factors in Pos, 1 factor in Neg.")

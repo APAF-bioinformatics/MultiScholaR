@@ -210,7 +210,6 @@ runProtNormCorrelationFilterStep <- function(
   ))
 
   normData <- setDIAOwnedPayload(normData, "correlation_filtered_obj", final_s4_for_de)
-  normData$correlation_skipped <- FALSE
   messageFn("*** CORRELATION STEP 2: Correlation filtering applied ***")
   messageFn("*** CORRELATION STEP 2: Running garbage collection ***")
   gcFn()
@@ -228,7 +227,6 @@ prepareProtNormSkippedCorrelationState <- function(
 
   normData$correlation_vector <- NULL
   normData$correlation_threshold <- NULL
-  normData$correlation_skipped <- TRUE
   normData <- setDIAOwnedPayload(normData, "correlation_filtered_obj", ruvS4)
 
   messageFn("*** SKIP CORRELATION: Object passed through without filtering ***")
