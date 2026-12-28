@@ -1,6 +1,16 @@
 # Group names that start with a digit, through the page: Design, Save, Run. The advice in the tester notes (start every
 # name with a letter) and the repaired names are checked against the same data under the lane's own names.
 
+# The protein, the fold change and the p and q values of a saved result table, by protein.
+.uxgd_numbers <- function(file) {
+  read <- utils::read.delim(file, check.names = FALSE, quote = "", comment.char = "")
+  columns <- c("Protein.Group", "log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment")
+  stopifnot(all(columns %in% names(read)), nrow(read) > 0L, !anyDuplicated(read$Protein.Group))
+  table <- read[order(read$Protein.Group), columns]
+  rownames(table) <- NULL
+  table
+}
+
 .uxgd_run <- function(entry, renamed) {
   skip_if_no_e2e_browser()
   case_id <- paste0("UXGD-", entry, "-", renamed[[1L]] %||% "own")
@@ -62,13 +72,11 @@
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
     files <- list.files(paths$da_output_dir, "^da_proteins_.*_long_annot[.]tsv$", full.names = TRUE)
     expect_length(files, 1L)
-    read <- utils::read.delim(files[[1L]], check.names = FALSE)
-    numbers <- grep("^(logFC|raw_pvalue|fdr_qvalue|fdr_value_bh_adjustment|P[.]Value|adj[.]P[.]Val)$", names(read), value = TRUE)
-    id <- grep("^(uniprot_acc|Protein[.]Ids)$", names(read), value = TRUE)[[1L]]
-    table <- read[order(read[[id]]), c(id, numbers)]
-    rownames(table) <- NULL
-    message("UXGD ", case_id, " | numbers: ", paste(numbers, collapse = ","), " | rows ", nrow(table))
-    expect_true("logFC" %in% numbers)
+    table <- .uxgd_numbers(files[[1L]])
+    # the whole table goes to the run's log, so that the numbers can be compared whatever an expectation says
+    message(paste(c(paste("UXGD TABLE", case_id, c(paste(names(table), collapse = "\t"),
+      do.call(paste, c(lapply(table, function(x) if (is.numeric(x)) sprintf("%.17g", x) else x), sep = "\t")))),
+      ""), collapse = "\n"))
   })
   table
 }
