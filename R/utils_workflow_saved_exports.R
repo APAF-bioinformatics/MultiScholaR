@@ -842,6 +842,19 @@ withWorkflowShortStaging <- function(staged, produce, message) {
     }, message)
 }
 
+#' The request ids a controller accepts: 12 hexadecimal characters, or the 32 of earlier releases (a project may still
+#' hold one pending).
+#' @noRd
+WORKFLOW_REQUEST_ID_PATTERN <- "^wfx-[a-f0-9]{12}([a-f0-9]{20})?$"
+
+#' A new request id. Short: it is a folder name in the store's working paths (Windows stops at 259 characters), and
+#' the unit names already read these 12 characters.
+#' @param generation The controller's generation.
+#' @noRd
+workflowNewRequestId <- function(generation) {
+    paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), generation), algo = "sha256"), 1L, 12L))
+}
+
 #' The folder a worker's publication is copied into inside its request folder, and the folder of each role there (KIT-052,
 #' decision of 2026-11-19, option A). The request folder lies deep in the project
 #' (`<root>/scripts/<omic>/.dia-native-<14>/.workflow-entities/.workflow-export/wfx-<32>`, names the profiling harness
@@ -854,8 +867,24 @@ withWorkflowShortStaging <- function(staged, produce, message) {
 #' @noRd
 workflowRequestPublication <- function(request_dir, earlier) {
     if (dir.exists(file.path(request_dir, earlier))) return(list(path = file.path(request_dir, earlier), roles = character()))
-    list(path = file.path(request_dir, "p"), roles = c(da_output_dir = "d", publication_graphs_dir = "g",
+    path <- file.path(request_dir, "p")
+    if (!dir.exists(path)) path <- workflowShortPublicationFolder(request_dir) %||% path
+    list(path = path, roles = c(da_output_dir = "d", publication_graphs_dir = "g",
         gene_qc_dir = "t", lipid_qc_dir = "l", metabolite_qc_dir = "m"))
+}
+
+#' The short publication folder of a request made in a session's own store: `<source_dir>/.workflow-export/p-<12>`, two
+#' levels up from the request folder's store (`<source_dir>/.dia-native-*/.workflow-entities/.workflow-export/<id>`), which
+#' takes about 70 characters off every file the worker writes there. Still inside the project's scripts folder. A request
+#' folder of any other shape keeps its own `p`.
+#' @param request_dir The request folder.
+#' @return The folder, or NULL.
+#' @noRd
+workflowShortPublicationFolder <- function(request_dir) {
+    entities <- dirname(dirname(request_dir))
+    state_root <- dirname(entities)
+    if (!identical(basename(entities), ".workflow-entities") || !startsWith(basename(state_root), ".dia-native")) return(NULL)
+    file.path(dirname(state_root), ".workflow-export", paste0("p-", substr(sub("^wfx-", "", basename(request_dir)), 1L, 12L)))
 }
 
 #' The folders of roles in a request's publication folder (`workflowRequestPublication`), or with `role = FALSE` the

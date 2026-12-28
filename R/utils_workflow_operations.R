@@ -3,6 +3,14 @@
 # placement only; the scientific kernels are called unchanged inside its `kernel` function. Nothing
 # here reads GUI inputs, the global environment or a Shiny session.
 
+#' The readable start of a saved product's id: the operation name (and product name) cut short, because the id is a folder
+#' name twice in the store's working paths and Windows stops at 259 characters. The id's random part keeps it unique, and
+#' products saved under full names are read by their stored paths.
+#' @noRd
+workflowProductIdPrefix <- function(operation, product = NULL) {
+    paste(c(substr(operation, 1L, 12L), if (!is.null(product)) substr(product, 1L, 8L), ""), collapse = "-")
+}
+
 #' Declare one workflow operation.
 #' @param name Operation name used verbatim by the scientific identity (`normalization-ruv`,
 #'   `pearson-pairs`, `pearson-selection`, `DA-contrast-output`), so saved products keep hitting.
@@ -170,7 +178,7 @@ runSavedOperation <- function(manager, declaration, source, parameters, dependen
     value <- runProjected(manager, declaration, source, parameters, store)
     reference <- saveWorkflowConsumerEntity(manager$.context$store,
         newSavedWorkflowScientificProduct(value, declaration$product_type),
-        basename(tempfile(paste0(declaration$name, "-"))), identity, "scientific_product", factors = declaration$factors)
+        basename(tempfile(workflowProductIdPrefix(declaration$name))), identity, "scientific_product", factors = declaration$factors)
     rootWorkflowProduct(manager, reference, c(list(source), dependencies, store$created()))
     list(status = "computed", value = value, reference = reference)
 }
@@ -387,7 +395,7 @@ newWorkflowOperationStore <- function(manager, declaration, source, identity, pa
             product_identity$selectors <- digest::digest(list(identity$selectors, name), algo = "sha256")
             remember(saveWorkflowConsumerEntity(manager$.context$store,
                 newSavedWorkflowScientificProduct(value, product_type),
-                basename(tempfile(paste0(declaration$name, "-", name, "-"))), product_identity, "scientific_product"))
+                basename(tempfile(workflowProductIdPrefix(declaration$name, name))), product_identity, "scientific_product"))
         },
         created = function() created)
 }

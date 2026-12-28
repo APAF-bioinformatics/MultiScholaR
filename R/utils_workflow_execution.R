@@ -2022,7 +2022,7 @@ workflowMonitorMain <- function(arguments) {
             if (!is.null(active)) {
                 valid_active <- is.list(active) && identical(active$schema, 1L) &&
                     is.character(active$request_id) && length(active$request_id) == 1L &&
-                    grepl("^wfx-[a-f0-9]{32}$", active$request_id) &&
+                    grepl(WORKFLOW_REQUEST_ID_PATTERN, active$request_id) &&
                     is.character(active$worker_unit) && length(active$worker_unit) == 1L &&
                     is.numeric(active$reservation) && length(active$reservation) == 1L &&
                     is.finite(active$reservation) && active$reservation >= 0
@@ -2267,7 +2267,7 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     wire <- stashWorkflowSuppliedLists(owner$manager, parameters)
     job$existing_entities <- list.files(file.path(store$directory, "entities"))
     job$existing_pending <- list.files(file.path(store$directory, ".pending"), all.files = TRUE, no.. = TRUE)
-    id <- paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), owner$control$generation), algo = "sha256"), 1, 32))
+    id <- workflowNewRequestId(owner$control$generation)
     paths <- workflowExportPaths(store$directory, id)
     token <- list(request_id = id, incarnation = store$identity$incarnation,
         input_ids = vapply(input_references, `[[`, character(1), "entity_id"),
@@ -2463,7 +2463,7 @@ acceptWorkflowActionResult <- function(owner, message) {
         cli::cli_abort("invalid completion token", class = "workflow_execution_invalid")
     if (is.null(job) || !identical(message$token$request_id, job$request$token$request_id)) {
         id <- message$token$request_id
-        if (!is.character(id) || length(id) != 1L || !grepl("^wfx-[a-f0-9]{32}$", id))
+        if (!is.character(id) || length(id) != 1L || !grepl(WORKFLOW_REQUEST_ID_PATTERN, id))
             cli::cli_abort("unknown completion", class = "workflow_execution_stale")
         if (!dir.exists(file.path(owner$manager$.context$store$directory, ".workflow-export", id)))
             cli::cli_abort("unknown completion", class = "workflow_execution_stale")
