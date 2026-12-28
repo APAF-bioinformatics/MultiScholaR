@@ -1,0 +1,29 @@
+{
+ "requested_by": "ux layout: the DA test repairs from the audit; synthetic data",
+ "label": "layout-datests-58de832e",
+ "package_commit": "58de832ee74fa8dc89f72945c0b316ba3e240fa8",
+ "base_commit": "baafeebc6e062ab4f84b3637e4ebaf8ea40b932b",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-e2e-ux-da-refused-run.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
