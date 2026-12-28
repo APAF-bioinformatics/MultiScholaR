@@ -71,6 +71,17 @@ test_that("metabolomics: a custom table imports once its ID column is chosen fro
     expect_identical(driver$get_js(sprintf("document.getElementById(%s).value", quoted("metabolite_id_col_custom"))),
       "Feature.Name")
     expect_false(off())
+    # A later read: the list holds the earlier file's names meanwhile, so it is locked until the new ones arrive.
+    driver$run_js(sprintf(paste0("window.__lock=[]; var s=document.getElementById(%s);",
+      " new MutationObserver(function(){window.__lock.push(s.disabled);}).observe(s, {attributeFilter:['disabled']});"),
+      quoted("metabolite_id_col_custom")))
+    e2e_upload_file(driver, input("assay1_file_std"), seed)
+    e2e_wait_for_js(driver, script = "window.__lock.indexOf(true) >= 0 && window.__lock.slice(-1)[0] === false",
+      timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    expect_identical(driver$get_js(sprintf("document.getElementById(%s).value", quoted("metabolite_id_col_custom"))),
+      "Feature.Name")
+    expect_false(off())
     e2e_click_process_import(driver, "metabolomics")
     e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 300000L)
   })

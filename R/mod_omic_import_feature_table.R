@@ -787,6 +787,16 @@ omicImportReading <- function(on) {
     })
 }
 
+#' Locks column lists while a file is read: the names they hold are the earlier file's, and a column chosen then
+#' would be put back without a word when the new names arrive. Each list opens again with that update.
+#' @noRd
+omicImportLockLists <- function(ids) {
+    shinyjs::runjs(sprintf(paste0(
+        "%s.forEach(function(id){var e=document.getElementById(id); if(!e || !e.selectize) return;",
+        " e.selectize.disable(); $(e).one('shiny:updateinput', function(){e.selectize.enable();});});"),
+        jsonlite::toJSON(ids)))
+}
+
 #' The feature-table panel's server (the frame's `server(...)`, inside its moduleServer): the file
 #' inputs and the preview, the column choices, the outputs and the process observer.
 #' @param input,output,session The frame's.
@@ -843,6 +853,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         on.exit(omicImportReading(FALSE), add = TRUE)
         omicImportReading(TRUE)
         shiny::req(local_data$assay1_file)
+        # Both reading paths send both lists anew: the new names, or none after a file that was not read.
+        omicImportLockLists(session$ns(c(ids[["id_col_custom"]], "annotation_col_custom")))
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
         local_data$unticked <- character()
