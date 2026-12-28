@@ -417,7 +417,7 @@ omicQcGuide <- function(omic_type) {
         lipidomics = , metabolomics = paste("Work from left to right. Only the last tab, Finalise QC, is required; the others",
             "are recommended checks."),
         transcriptomics = paste("1 Duplicate Genes (if a gene ID occurs twice). 2 Expression Filter (recommended).",
-            "3 Sample Quality and Before and After: optional checks. 4 Finalise QC: press it to continue."),
+            "3 Sample Quality and 4 Before and After: optional checks. 5 Finalise QC: press it to continue."),
         "")
 }
 
