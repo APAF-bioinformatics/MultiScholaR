@@ -267,7 +267,7 @@ test_that("N7: the help explains Spectronaut's file, the counts table and the pe
 })
 
 # R2: a later import with the organism window, cancelled, through the module's own observers. Made-up data only.
-auditCancelledImport <- function(opened_first, code) {
+auditCancelledImport <- function(opened_first, code, confirm = FALSE) {
     root <- withr::local_tempdir(.local_envir = parent.frame())
     files <- file.path(root, c("a.tsv", "b.tsv"))
     writeLines("Run\tProtein.Group\tStripped.Sequence\tPrecursor.Normalised", files[[1L]])
@@ -302,6 +302,8 @@ auditCancelledImport <- function(opened_first, code) {
             showModalFn = quiet, updateStatusFn = quiet, showNotificationFn = quiet,
             completeSuccessStateFn = function(...) do.call(completeProtImportSuccessState, utils::modifyList(list(...),
                 list(removeModal = quiet, showNotification = quiet, messageFn = quiet))),
+            confirmOrganismSelectionFn = function(...) do.call(confirmProtImportOrganismSelection,
+                utils::modifyList(list(...), list(removeModal = quiet, showNotification = quiet, logInfo = quiet))),
             cancelOrganismSelectionFn = function(...) call(cancelProtImportOrganismSelection,
                 utils::modifyList(list(...), list(removeModal = quiet, showNotification = quiet, logInfo = quiet))),
             logInfo = quiet, logWarn = quiet, messageFn = quiet)
@@ -319,8 +321,14 @@ auditCancelledImport <- function(opened_first, code) {
         chosen(files[[2L]])
         session$setInputs(mixed_species_fasta = TRUE, process_data = 2L)
         expect_true(isTRUE(local_data$waiting_for_organism_selection))
-        session$setInputs(cancel_organism = 1L)
-        expect_match(local_data$import_error, "Your earlier import is unchanged", fixed = TRUE)
+        if (confirm) {
+            session$setInputs(selected_organism = "9606", confirm_organism = 1L)
+            session$flushReact()
+            expect_identical(workflow$tab_status$setup_import, "complete")
+        } else {
+            session$setInputs(cancel_organism = 1L)
+            expect_match(local_data$import_error, "Your earlier import is unchanged", fixed = TRUE)
+        }
         code(local_data, output)
     })
 }
@@ -339,6 +347,16 @@ test_that("R2: after an opened session, a cancelled import still shows nothing o
     auditCancelledImport(TRUE, function(local_data, output) {
         expect_true(isTRUE(local_data$restored))
         expect_no_match(uxfText(output$card_facts), "Read from the file", fixed = TRUE)
+    })
+})
+
+test_that("R2: a second import confirmed in the organism window names the second file's columns", {
+    skip_if_not(workflowOwnerCapable())
+    auditCancelledImport(FALSE, confirm = TRUE, code = function(local_data, output) {
+        facts <- uxfText(output$card_facts)
+        expect_match(facts, "Columns read", fixed = TRUE)
+        expect_match(facts, "Precursor.Quantity", fixed = TRUE)
+        expect_no_match(facts, "Precursor.Normalised", fixed = TRUE)
     })
 })
 
