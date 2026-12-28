@@ -1,0 +1,29 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audclr-limpa-fix",
+  "label": "audclr-limpa-fix",
+  "package_commit": "c623b3eb7bc7ba7d01c1d2811a977d3a228b7d0d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-limpa1.R",
+    "test-e2e-aud-limpa2.R",
+    "test-e2e-aud-limpa3.R",
+    "test-e2e-aud-limpa4.R",
+    "test-e2e-aud-limpa5.R",
+    "test-e2e-aud-limpa6.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
