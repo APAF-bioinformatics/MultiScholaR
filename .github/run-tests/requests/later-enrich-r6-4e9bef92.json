@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix2-later-enrich-1228: the two browser journeys after waiting for the uploads",
+  "label": "later-enrich r6, browser journeys",
+  "package_commit": "4e9bef92082f01b13b3694aa099c127a10151d75",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-button-state.R",
+    "test-e2e-ux-fix2-enrich-comparisons.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
