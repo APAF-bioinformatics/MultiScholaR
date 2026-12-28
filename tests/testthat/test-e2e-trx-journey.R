@@ -57,11 +57,14 @@ library(testthat)
   e2e_click_input_id(driver, .e2e_trx("qc", "s4_finalize-finalize_qc"), timeout = timeout)
 }
 
-.e2e_trx_summary <- function(driver, experiment_label, case_id, timeout) {
+# `ruv`: the analysis removed unwanted variation, so there is a RUVIII export to make.
+.e2e_trx_summary <- function(driver, experiment_label, case_id, timeout, ruv = TRUE) {
   e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
   e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
-  e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
-  e2e_wait_for_output_text(driver, .e2e_trx("summary", "ruviii_status"), "M = group", timeout = timeout)
+  if (ruv) {
+    e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
+    e2e_wait_for_output_text(driver, .e2e_trx("summary", "ruviii_status"), "M = group", timeout = timeout)
+  }
   e2e_set_input_and_idle(driver, .e2e_trx("summary", "experiment_label"), experiment_label, timeout = timeout)
   e2e_set_input_and_idle(driver, .e2e_trx("summary", "description"), "KIT-097 transcriptomics browser journey", timeout = timeout)
   e2e_click_testid(driver, "trx-summary-save-args", timeout = timeout)
@@ -98,6 +101,7 @@ test_that("E2E-KIT097 transcriptomics: the GUI journey commits every state, runs
     .e2e_trx_qc(driver, timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
+    e2e_choose_ruv_design(driver, "transcriptomics", "groups_all_features", timeout = timeout)
     e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)

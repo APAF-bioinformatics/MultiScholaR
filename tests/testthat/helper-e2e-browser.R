@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -1093,9 +1093,9 @@ e2e_click_norm_export <- function(driver, omic) {
   e2e_click_and_report_wait(driver, test_id)
 }
 
-# The click and the same 30 s wait as `e2e_click_testid()`. This wait has stopped now and then ("An error occurred while
-# waiting for Shiny to be stable") with no record of what the app was doing. When it fails, the state is written to the
-# test's output, the app is given more time, and the test then fails with the first error all the same.
+# The click and the same 30 s wait as `e2e_click_testid()`. This wait has stopped when the press was queued behind a
+# normalisation run still going and was carried out 42 to 58 s later, with its file and notice. When it fails, the state
+# is written to the test's output, the app is given more time, and the test then fails with the first error all the same.
 e2e_click_and_report_wait <- function(driver, test_id) {
   # When the page reports busy and idle, from before the click.
   try(driver$get_js(paste0("window.__busy=[]; window.__from=performance.now(); if (!window.__busyOn) { window.__busyOn=true;",
@@ -1572,9 +1572,31 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   invisible(driver)
 }
 
-# Run, Apply and Skip are waited for by what the tab says when its step has ended. The page can report idle before the
-# step it was asked for has started, so a press that follows would be queued behind it, and a later wait (the export's)
-# would time the whole step. Each wait is at least four minutes: a RUV run takes about 50 s on a runner.
+# Chooses on the Normalization tab how unwanted variation is removed, with the tab's own control, as a user does.
+# Every journey says which design it runs: none relies on the default or on the older radio. NULL leaves the choice the
+# app ships with (the journeys that test the default).
+# `ruv_k` types the number of factors, for a journey that must apply RUV where the estimate may be none.
+e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, ruv_k = NULL) {
+  if (is.null(design)) return(invisible(driver))
+  id <- e2e_input_id(omic, "norm", "ruv_design")
+  radio <- jsonlite::toJSON(sprintf("#%s input[value=\"%s\"]", id, design), auto_unbox = TRUE)
+  e2e_wait_for_element(driver, e2e_input_selector(id), "el.classList.contains('shiny-bound-input')", "bound", timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && !document.querySelector(%s).disabled", radio, radio),
+    timeout = timeout)
+  driver$get_js(sprintf("var r=document.querySelector(%s); if (r && !r.checked) r.click(); true", radio))
+  e2e_wait_for_idle(driver, timeout = timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && document.querySelector(%s).checked", radio, radio),
+    timeout = timeout)
+  if (!is.null(ruv_k)) {
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), ruv_k, timeout = timeout)
+  }
+  invisible(driver)
+}
+
+# Run, Apply and Skip are waited for by what the tab says when its step has ended. A wait for idle does not say that: a
+# press made while the step still runs is queued behind it and carried out when it ends (42 to 58 s later on a runner
+# with RUV), so a later wait (the export's) would time the whole run. Each wait is at least four minutes.
 e2e_wait_for_norm_step <- function(driver, omic, step, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_wait_for_element(driver, e2e_input_selector(e2e_input_id(omic, "norm", "norm_next_step")),
     sprintf("el.textContent.indexOf('Step %d of 2 done') >= 0", step), paste("at step", step, "of 2"),
@@ -1601,13 +1623,15 @@ e2e_wait_for_noted <- function(driver, pattern, timeout = .E2E_BROWSER_DEFAULT_T
 .E2E_PROT_NORMALISED <- "Normalization completed|Normalization and RUV correction completed|Normalisation stage ready"
 .E2E_PROT_FILTER_SKIPPED <- "Correlation filtering skipped"
 
-e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "groups_all_features") {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
   # defaults (the route sets the RUV mode to covariates), the correlation filter at 0.5, the RUV-III covariates, then
   # the session export, waited on its notification.
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout)
   e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
@@ -1626,11 +1650,13 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
 
 e2e_run_prot_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none",
+    ruv_k = NULL
 ) {
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
-  e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout, ruv_k = ruv_k)
   e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
@@ -1683,7 +1709,8 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
 e2e_run_metab_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("metabolomics", "norm", input)
 
@@ -1691,7 +1718,7 @@ e2e_run_metab_normalization_export <- function(
   e2e_wait_for_selector(driver, "metab-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "metabolomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
   e2e_wait_for_norm_step(driver, "metabolomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
@@ -1703,7 +1730,8 @@ e2e_run_metab_normalization_export <- function(
 
 e2e_run_lipid_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("lipidomics", "norm", input)
 
@@ -1711,7 +1739,7 @@ e2e_run_lipid_normalization_export <- function(
   e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "lipidomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
   e2e_wait_for_norm_step(driver, "lipidomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)

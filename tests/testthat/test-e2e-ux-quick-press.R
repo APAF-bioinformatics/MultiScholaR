@@ -1,0 +1,59 @@
+library(testthat)
+
+# Run, Skip and Export on the Normalisation tab pressed at once, without waiting for anything between them. The presses
+# are carried out in turn: the export file is written after the run and the page says so. Made-up data only.
+
+.quick_press_journey <- function(omic, lane_id, design, ruv_k = NULL) {
+  skip_if_no_e2e_browser()
+  withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
+  prot <- identical(omic, "proteomics")
+  lane <- read_e2e_manifest()[[lane_id]]
+  case_id <- paste0("E2E-QUICK-PRESS-", omic)
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  on.exit(e2e_stop_driver(driver), add = TRUE)
+  id <- function(input) e2e_input_id(omic, "norm", input)
+
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+    e2e_select_omics(driver, omic, timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    if (prot) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, omic)
+    e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 120000L)
+    if (prot) {
+      e2e_complete_prot_design_from_manifest(driver, lane, timeout = 180000L)
+      e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+      e2e_run_prot_protein_qc(driver, timeout = 180000L)
+    } else {
+      e2e_complete_lipid_design_from_manifest(driver, lane, timeout = 180000L)
+      e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+      e2e_run_lipid_qc_finalize(driver, timeout = 180000L)
+    }
+    e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
+    e2e_switch_workflow_tab(driver, omic, if (prot) "normalization" else "norm", timeout = 240000L)
+    if (!prot) e2e_set_input_and_idle(driver, id("apply_itsd"), FALSE, timeout = 240000L)
+    e2e_choose_ruv_design(driver, omic, design, timeout = 240000L, ruv_k = ruv_k)
+
+    written <- function() list.files(root, "filtered_session_latest[.]json$|session_data_latest[.]rds$",
+      recursive = TRUE)
+    expect_identical(written(), character(0), label = "no export before the presses")
+    buttons <- id(c("run_normalization", "skip_correlation_filter",
+      if (prot) "export_filtered_session" else "export_session"))
+    e2e_note_notices(driver)
+    driver$run_js(paste0(paste0("document.getElementById('", buttons, "').click();", collapse = ""), "true"))
+    # One limit for the whole run and the two steps queued behind it.
+    e2e_wait_for_noted(driver, "exported successfully", timeout = 900000L)
+    expect_gt(length(written()), 0L, label = "export files after the presses")
+  })
+}
+
+test_that("E2E quick presses, lipidomics with RUV: Run, Skip and Export at once give the export and its notice", {
+  .quick_press_journey("lipidomics", "lipid_canonical", "groups_all_features", ruv_k = 1)
+})
+
+test_that("E2E quick presses, proteomics: Run, Skip and Export at once give the export and its notice", {
+  .quick_press_journey("proteomics", "prot_tmt", "none")
+})

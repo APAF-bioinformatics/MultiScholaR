@@ -465,13 +465,23 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
     })
 }
 
-#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
-#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults.
+#' The supplied control list a session load put on the bus goes (a list typed since stays). A design-folder import does
+#' this before it writes the design, so that the loaded list is not written with it.
 #' @noRd
-endSessionFilledOptions <- function(workflowData) {
+dropSessionControlList <- function(workflowData) {
     listed <- shiny::isolate(workflowData$session_control_list)
     if (length(listed) && identical(shiny::isolate(workflowData$ruv_control_list), listed)) workflowData$ruv_control_list <- NULL
     workflowData$session_control_list <- NULL
+    invisible(workflowData)
+}
+
+#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
+#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults. Called only once
+#' the import is complete: the tabs reset what they hold as soon as they are told, which an import that then fails or
+#' is cancelled cannot take back.
+#' @noRd
+endSessionFilledOptions <- function(workflowData) {
+    dropSessionControlList(workflowData)
     workflowData$session_norm_tab <- NULL
     workflowData$session_da_test <- NULL
     workflowData$new_data_at <- Sys.time()
@@ -526,7 +536,14 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
     if (is.null(held)) return(invisible(FALSE))
     # The options of the run go back on the tab (`registerOmicNormRuvDesign`), so that a second run is the same run.
     normData$ruv_run_inputs <- held$ruv_inputs
-    if (length(held$ruv_inputs)) normData$ruv_restore <- list(values = held$ruv_inputs, at = Sys.time())
+    # After a skipped filter the slider is not put back: what was saved with it was never applied. The history says which.
+    values <- held$ruv_inputs
+    skipped <- paste0(config$binding$binding$prefix, "_norm_complete")
+    if (!is.null(values$min_pearson_correlation_threshold) &&
+        skipped %in% as.character(unlist(shiny::isolate(workflowData$state_manager)$getHistory()))) {
+        values$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
+    }
+    if (length(values)) normData$ruv_restore <- list(values = values, at = Sys.time())
     for (field in omicsSessionNormReferences()) normData[[field]] <- held$references[[field]]
     for (field in setdiff(names(held), c("references", "ruv_optimization_results", "ruv_design_result", "ruv_inputs"))) {
         normData[[field]] <- held[[field]]

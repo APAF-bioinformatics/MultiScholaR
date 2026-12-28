@@ -331,6 +331,7 @@ confirmProtImportOrganismSelection <- function(
 
   # KIT-250: with 'Mixed species FASTA' the import completes here, on the confirmed organism, after the optional filter.
   complete(notify = FALSE)
+  endSessionFilledOptions(workflowData) # the import is complete only now; Cancel leaves the loaded options
 
   # The earlier import is not needed any more once the new one is finished.
   dropProtImportSnapshotCopies(shiny::isolate(localData$earlier_import))

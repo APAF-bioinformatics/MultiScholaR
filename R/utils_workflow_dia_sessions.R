@@ -2834,9 +2834,10 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
         "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
+    recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
+    # The pages are told only once nothing can fail any more: they empty what they show of the analysis before.
     workflow_data$native_session_restored <- Sys.time()
     workflow_data$state_update_trigger <- Sys.time()
-    recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     adopted <- TRUE
     if (!is.null(aside)) shiny::showNotification(protSessionAsideText(aside), type = "message", duration = NULL)

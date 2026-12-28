@@ -1303,6 +1303,13 @@ trxWriteSummaryText <- function(summary, dataset, path) {
 #' (design `none`, or k of 0; KIT-129), the TMM logCPM it read, in the same layout.
 #' @noRd
 trxWriteIntegrationExport <- function(manager, parameters, path) {
+    invisible(withWorkflowLineTables(manager, function() trxWriteIntegrationExportRead(manager, path)) %||%
+        abortIntegrationInput("the tables behind this one are no longer open in this session: run the normalisation again"))
+}
+
+#' `trxWriteIntegrationExport`, over the tables of the head's line.
+#' @noRd
+trxWriteIntegrationExportRead <- function(manager, path) {
     state <- trxIntegrationRuvState(manager)
     if (!is.null(state) && !state$applied) {
         # KIT-312: the supplied controls the RUVs step removed are not in the file
@@ -1346,7 +1353,7 @@ trxRuviiiExportRestoredValues <- function(manager, export, newY) {
 #' @noRd
 trxIntegrationRuvState <- function(manager) {
     lineage <- protIntegrationInputLineage(manager, until = "trx_ruvs")
-    if (!"trx_ruvs" %in% names(lineage) || is.null(lineage$trx_ruvs)) return(NULL)
+    if (!"trx_ruvs" %in% names(lineage) || is.null(lineage$trx_ruvs) || workflowNewerTable(manager, "trx_ruvs")) return(NULL)
     reference <- getWorkflowStateReference(manager, "trx_ruvs")
     ruvs <- trxStateRuvs(manager, reference)
     list(reference = reference, record = lineage$trx_ruvs, ruvs = ruvs,
@@ -1431,6 +1438,12 @@ trxIntegrationInputDifferential <- function(manager, source) {
 #' @return `list(manifest, samples, matrix, features)`, or NULL when the head's lineage has no RUVs state.
 #' @noRd
 trxIntegrationInputSource <- function(manager) {
+    withWorkflowLineTables(manager, function() trxIntegrationInputRead(manager))
+}
+
+#' `trxIntegrationInputSource`, over the tables of the head's line.
+#' @noRd
+trxIntegrationInputRead <- function(manager) {
     state <- trxIntegrationRuvState(manager)
     if (is.null(state)) return(NULL)
     reference <- state$reference
