@@ -422,14 +422,22 @@ app_ui <- function(request) {
           color: #ecf0f1;
           font-weight: bold;
         }
-        #log-terminal-content {
-          padding: 10px;
+        /* The open log scrolls inside the box; its text keeps the panel's colours in both themes. */
+        #log-content-wrapper {
+          flex: 1;
+          min-height: 0;
           overflow-y: auto;
-          flex-grow: 1;
+        }
+        #log_terminal_content {
+          margin: 0;
+          padding: 10px;
+          border: 0;
+          background: transparent;
+          color: #ecf0f1;
           font-family: 'Courier New', Courier, monospace;
           font-size: 0.8em;
           white-space: pre-wrap;
-          word-break: break-all;
+          overflow-wrap: anywhere;
           display: block;
         }
 
@@ -871,7 +879,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
+                  p("One table of RNA-seq read counts: gene ID, gene name (if you have it) and one column per sample.")
                 ),
                 "tile-transcriptomics"
               )
