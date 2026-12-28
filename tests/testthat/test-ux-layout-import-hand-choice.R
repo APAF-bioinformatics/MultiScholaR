@@ -17,7 +17,8 @@ hand_case <- function(body) {
   set.seed(1224)
   writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
   files <- list(full = write("full.tsv", c("Alignment ID", "Metabolite name")),
-    without = write("without.tsv", "Alignment ID"), unknown = write("unknown.tsv", c("Code", "Remark")), bad = bad)
+    without = write("without.tsv", "Alignment ID"), unknown = write("unknown.tsv", c("Code", "Remark")),
+    unknown2 = write("unknown2.tsv", c("Code", "Note")), bad = bad)
   config <- omicGuiConfig("metabolomics")
   id <- config$import$inputs[["id_col"]]
   sent <- NULL
@@ -55,7 +56,8 @@ test_that("metabolomics: a user who never chose a column is not told that one wa
   hand_case(function(read, choose, notes) {
     auto <- read("full")
     read("unknown")
-    read("without")
+    read("unknown2")
+    expect_length(notes(), 0L)
     expect_identical(read("full"), auto)
     expect_length(notes(), 0L)
   })
