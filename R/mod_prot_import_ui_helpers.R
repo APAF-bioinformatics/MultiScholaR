@@ -172,7 +172,7 @@ buildProtImportChannelModal <- function(channels, ns) {
       footer = shiny::tagList(
         shiny::actionButton(ns("tmt_repeats_different"), different),
         shiny::actionButton(ns("tmt_repeats_same"), same),
-        shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+        shiny::actionButton(ns("tmt_cancel_channels"), "Cancel", class = "msr-cancel")),
       easyClose = FALSE))
   }
   others <- n - channels$unnamed
@@ -191,7 +191,7 @@ buildProtImportChannelModal <- function(channels, ns) {
     footer = shiny::tagList(
       keep,
       if (channels$can_drop) shiny::actionButton(ns("tmt_drop_channels"), "Import without these channels"),
-      shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+      shiny::actionButton(ns("tmt_cancel_channels"), "Cancel", class = "msr-cancel")),
     easyClose = FALSE)
 }
 
