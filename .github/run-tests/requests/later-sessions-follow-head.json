@@ -1,0 +1,33 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-follow-head, synthetic data",
+ "label": "later-sessions-follow-head",
+ "package_commit": "5d96724ecfe64a3b8c979db3532547987c651d73",
+ "base_commit": "6f7998fde90b2cbe71126a122ee4d064d483d46a",
+ "tools_ref": "",
+ "tests": [
+  "test-kit250-organism-dialog.R",
+  "test-kit265-organism-routes.R",
+  "test-kit351-save-design-session.R",
+  "test-kit368-builder-adopts-import.R",
+  "test-module-ci-lipid-design.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-design.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-prot-design.R",
+  "test-module-ci-prot-import.R",
+  "test-module-ci-trx-design.R",
+  "test-module-ci-trx-import.R",
+  "test-ux-fix2-design-failed-save.R",
+  "test-ux-fix2-design-formula.R",
+  "test-ux-fix2-design.R",
+  "test-ux-fix2-later-session-design-import.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
