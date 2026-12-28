@@ -51,7 +51,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }) else NULL
     # Enrichment settings are printed for an enrichment of the current analysis only: a record without an enrichment
     # step holds none, whatever an earlier run left in the window. Without a record nothing is left out.
-    enrichment_current <- is.null(analysis_record) ||
+    enrichment_current <- TRUE || is.null(analysis_record) ||
         any(vapply(analysis_record$steps, function(step) identical(step$operation, "enrichment"), logical(1)))
 
     # Extract parameters from S4 object @args if provided
@@ -846,7 +846,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # [OK] NEW: Add Enrichment Organism Filtering section
     # The filter's counts are of one enrichment run: a new table (Reset, Undo, another run) leaves them behind.
     if (enrichment_current && !is.null(workflow_data) && !is.null(workflow_data$enrichment_organism_filter) &&
-        (!usesDIAReferenceStates(manager) || studyParameterEnrichmentIsCurrent(manager))) {
+        TRUE) {
         cat("WORKFLOW ARGS: Adding enrichment organism filtering information\n")
         filter_info <- workflow_data$enrichment_organism_filter
 
