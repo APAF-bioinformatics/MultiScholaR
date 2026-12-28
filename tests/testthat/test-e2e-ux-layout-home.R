@@ -51,7 +51,8 @@ test_that("Home: every state, the buttons' reasons, keyboard use and the setup w
     expect_true(inView("start_analysis"))
     shoot("home-2-ready")
 
-    # the overview closes and stays closed
+    # the overview shows that it opens and closes, closes, and stays closed
+    expect_identical(js("getComputedStyle(document.querySelector('#home-overview summary')).display"), "list-item")
     driver$run_js("document.querySelector('#home-overview summary').click();")
     wait("!document.getElementById('home-overview').open")
     wait("document.cookie.indexOf('msrOverviewClosed=true') > -1")
