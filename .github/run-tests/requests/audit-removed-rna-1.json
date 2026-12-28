@@ -1,0 +1,28 @@
+{
+ "requested_by": "Independent audit of ux-fix2-filter-removed-1228 (e8a6a7569)",
+ "label": "audit-removed-rna-1",
+ "package_commit": "d71a5d03e2c84a9289c72484a04c4caf105f5d7f",
+ "base_commit": "b4aaca5b04ec7e569d3bc80c2e352c868a15847c",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-session-entries-rna.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
