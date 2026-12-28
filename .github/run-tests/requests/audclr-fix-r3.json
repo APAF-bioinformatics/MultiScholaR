@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audclr-fix-r3",
+  "label": "audclr-fix-r3",
+  "package_commit": "7712f7de914d7995032666f0480b4655354c043a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-aud-clear.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
