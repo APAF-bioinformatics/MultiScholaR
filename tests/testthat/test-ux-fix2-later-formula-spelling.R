@@ -84,7 +84,7 @@ test_that("a comparison saved for another formula is refused with the comparison
   said <- daRunReason(absent("KO, WT"), table, "~ 0 + group", .uxfs_design)
   expect_match(said, "KO_vs_WT (KO-WT)", fixed = TRUE)
   expect_match(said, "formula ~ 0 + group", fixed = TRUE)
-  expect_match(said, "On the Design page, press Save again", fixed = TRUE)
+  expect_match(said, "On the Design page, set the formula to ~ 0 + group, press Save", fixed = TRUE)
   # A formula with an intercept keeps its other terms in the advice.
   for (formula in c("~ group + batch", "~ batch + group", "~ 0 + batch + group")) {
     expect_match(daRunReason(absent("KO"), table, formula, .uxfs_design), "set the formula to ~ 0 + group + batch,",
@@ -114,7 +114,9 @@ test_that("proteomics Run: the refusal is said, stays on the status line, and a 
     captured <- module_ci_prot_da_shiny_mocks()
     module_ci_prot_da_with_globals(list(contrasts_tbl = case$contrasts), {
       module_ci_prot_da_with_namespace_bindings(list(
-        differentialAbundanceAnalysis = function(...) {
+        # The run itself needs a saved state; its comparison check is the real one.
+        runDIAReferenceDaAnalysis = function(settings, da_data, workflow_data, experiment_paths, contrasts, ...) {
+          validateProtDaModelAndContrasts(object, settings$formula_string, contrasts)
           reached <<- TRUE
           stop("the statistics were reached", call. = FALSE)
         },

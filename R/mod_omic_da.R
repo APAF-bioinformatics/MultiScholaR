@@ -1023,15 +1023,15 @@ daFormulaMismatchReason <- function(message, contrastsTbl, formula, design) {
     row <- match(found[[2L]], as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]]))
     name <- if (!is.na(row) && !is.null(contrastsTbl[["friendly_names"]]))
         paste0(contrastsTbl[["friendly_names"]][[row]], " (", found[[2L]], ")") else found[[2L]]
-    # A formula that names every group needs only a new Save. Another keeps its other terms: dropping a batch or donor
-    # term would be another analysis.
+    # The formula is named in full: the Design page may have been saved with another. One that names every group is
+    # kept; another keeps its other terms (dropping a batch or donor term would be another analysis).
     others <- setdiff(attr(stats::terms(stats::as.formula(formula)), "term.labels"), "group")
-    advice <- if (omicsDesignContrastsUseGroupPrefix(formula, design)) "press Save again, then run again" else
-        paste0("set the formula to ", paste(c("~ 0 + group", others), collapse = " + "),
-            ", press Save, then run again with that formula")
+    advised <- if (omicsDesignContrastsUseGroupPrefix(formula, design)) trimws(formula) else
+        paste(c("~ 0 + group", others), collapse = " + ")
     # DRAFT wording for the owner.
-    sprintf("the comparison %s cannot be tested with the formula %s: the model has no term named %s. On the Design page, %s",
-        name, trimws(formula), paste0("'", missing, "'", collapse = " or "), advice)
+    sprintf(paste0("the comparison %s cannot be tested with the formula %s: the model has no term named %s. On the ",
+        "Design page, set the formula to %s, press Save, then run again with that formula"),
+        name, trimws(formula), paste0("'", missing, "'", collapse = " or "), advised)
 }
 
 #' The reason a run gave no result, in plain words. A comparison that names a term the model does not have otherwise
