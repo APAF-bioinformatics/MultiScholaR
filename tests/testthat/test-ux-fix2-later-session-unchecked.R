@@ -23,6 +23,8 @@ test_that("a native archive in a folder with accents and Greek letters is read w
     archive <- file.path(root, "session.msdia.tar")
     withr::with_dir(staged, utils::tar(archive, "manifest.json", tar = "internal"))
     withr::local_envvar(TAR = "there-is-no-such-tar")
+    # Neither a system tar nor `untar`, which reads the whole archive.
+    testthat::local_mocked_bindings(untar = function(...) stop("untar was called"), .package = "utils")
     expect_identical(readSessionFileOrigin(archive),
         list(project = "essai étude αβγ", saved = "2026-12-20 14:05"))
 })

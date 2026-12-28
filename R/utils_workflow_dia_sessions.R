@@ -62,10 +62,12 @@ runDIANativeTarR <- function(arguments, log_path, output_path = NULL) {
 }
 
 #' KIT-044: the archive's entries read from its headers in R (ustar and the GNU long-name and pax extensions): names
-#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it.
-#' @return Named numeric sizes.
+#' and sizes of regular files; any other entry type is refused as the GNU listing path refuses it. The other members are
+#' skipped with `seek`, so one member is read from a large archive at once.
+#' @param member NULL, or the name of the one member to read.
+#' @return Named numeric sizes; with `member`, `list(bytes, mtime)` of it, or NULL when the archive does not hold it.
 #' @noRd
-readDIANativeTarEntriesR <- function(path) {
+readDIANativeTarEntriesR <- function(path, member = NULL) {
     con <- file(path, "rb")
     on.exit(close(con), add = TRUE)
     text <- function(bytes) rawToChar(bytes[bytes != as.raw(0)])
@@ -98,9 +100,12 @@ readDIANativeTarEntriesR <- function(path) {
         if (!is.null(pax$size)) { size <- as.numeric(pax$size); blocks <- ceiling(size / 512) }
         pax <- list()
         if (!identical(type, "0")) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
+        if (identical(name, member)) return(list(bytes = readBin(con, "raw", size),
+            mtime = .POSIXct(octal(header[137:148]))))
         entries[[length(entries) + 1L]] <- list(name = name, size = size)
         if (blocks > 0) seek(con, blocks * 512L, origin = "current")
     }
+    if (!is.null(member)) return(NULL)
     if (!length(entries)) cli::cli_abort("unsupported native archive entry type", class = "saved_entity_path")
     stats::setNames(vapply(entries, `[[`, numeric(1), "size"), vapply(entries, `[[`, character(1), "name"))
 }
