@@ -296,3 +296,62 @@ tc_threshold_journey <- function(lane_id, old = FALSE) {
   })
   expect_identical(tc_bad$list, character())
 }
+
+# ---- what the export summary says of the filter: applied 0.3, applied 0, skipped; exported at once and after a load ----
+tc_said <- function(paths, label, case) {
+  f <- list.files(paths$source_dir, "summary.*[.]txt$", full.names = TRUE)
+  lines <- unlist(lapply(f, function(x) grep("orrelation [Tt]hreshold", readLines(x, warn = FALSE), value = TRUE)))
+  cat("\nTC | SUMMARY |", label, "|", case, "|", paste(basename(f), collapse = ","), "|", paste(lines, collapse = " ; "), "\n")
+  good <- length(lines) == 1L && if (identical(case, "skipped")) grepl("skipped", lines) else grepl(paste0(": ", c(v03 = 0.3, zero = 0)[[case]], "$"), lines)
+  tc_soft(good, paste(label, case, "summary:", paste(lines, collapse = " ; ")))
+}
+tc_skiptext_journey <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  prot <- startsWith(lane_id, "prot"); limpa <- identical(lane_id, "prot_dia_limpa")
+  family <- if (prot) .uxn_prot(lane_id) else .uxn_wide(lane_id); omic <- family$omic
+  norm <- function(id) e2e_input_id(omic, "norm", id)
+  root <- file.path(tempdir(), paste0("AUDSK-", gsub("[^a-z]", "", lane_id), "-", Sys.getpid())); dir.create(root, recursive = TRUE)
+  paths <- family$paths(root, "SK-a"); kept <- list()
+  export <- function(driver, paths, case, folder = NULL) {
+    unlink(list.files(paths$source_dir, "summary.*[.]txt$", full.names = TRUE))
+    .uxn_export_again(driver, omic, paths, family$export); tc_idle(driver)
+    all <- .uxn_archives(paths); archive <- all[[which.max(as.numeric(file.mtime(all)))]]
+    if (is.null(folder)) return(invisible(archive))
+    dir.create(folder)
+    stopifnot(all(file.copy(c(archive, file.path(paths$source_dir, "filtered_session_latest.json")), folder)))
+    kept[[case]] <<- file.path(folder, basename(archive))
+  }
+  driver <- .uxn_start(omic, "SK-a", root)
+  e2e_with_failure_artifacts(driver, "SK-a", {
+    family$analyse(driver, family$seed, paths)
+    for (case in c("v03", "zero", "skipped")) {
+      tc_filter_tab(driver, omic); tc_clear(driver)
+      # the slider stands at 0.3 when Skip is pressed
+      e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), if (identical(case, "zero")) 0 else 0.3, timeout = 240000L)
+      e2e_click_input_id(driver, norm(if (identical(case, "skipped")) "skip_correlation_filter" else "apply_correlation_filter"), timeout = 240000L)
+      tc_idle(driver, 10)
+      if (limpa) { e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 240000L); tc_idle(driver, 10) }
+      export(driver, paths, case, file.path(root, case)); tc_said(paths, "exported at once", case)
+    }
+  })
+  e2e_stop_driver(driver)
+  load_one <- function(case, label, old = FALSE, again = TRUE) {
+    here <- if (prot) family$paths(root, label) else paths
+    if (old) Sys.setenv(AUD_PROJECT_DIR = tc_old)
+    one <- .uxn_start(omic, if (prot) label else "SK-a", root, reopen = !prot)
+    Sys.unsetenv("AUD_PROJECT_DIR"); on.exit(e2e_stop_driver(one), add = TRUE)
+    e2e_with_failure_artifacts(one, label, {
+      if (prot) { dir.create(here$source_dir, recursive = TRUE, showWarnings = FALSE)
+        file.copy(list.files(dirname(kept[[case]]), full.names = TRUE), here$source_dir, overwrite = TRUE); guiEntryInstallUniprotCache(here) }
+      tc_load(one, family, omic, kept[[case]], paste(label, case))
+      if (again) { export(one, here, case); tc_said(here, "loaded and exported again", case) }
+    })
+  }
+  for (case in c("v03", "zero", "skipped")) load_one(case, paste0("SK-", case))
+  if (prot) {
+    tc_old <- tc_old_tree()
+    for (case in c("zero", "skipped")) { ok <- tryCatch({ load_one(case, paste0("SKo-", case), old = TRUE, again = FALSE); TRUE }, error = function(e) conditionMessage(e))
+      cat("\nTC | OLD APP LOADS |", case, "|", substr(paste(ok), 1L, 400L), "\n"); tc_soft(isTRUE(ok), paste("6fec0c6c loads the head's session,", case)) }
+  }
+  expect_identical(tc_bad$list, character())
+}
