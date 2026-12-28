@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout: Home joined; synthetic data",
+  "label": "layout-home-screens-run",
+  "package_commit": "c193b4405a67990df72d66f78013fb65e90ee1cb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-home.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_SCREENS_DIR": "/tmp/screens"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
