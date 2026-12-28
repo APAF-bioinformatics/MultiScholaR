@@ -930,14 +930,32 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
     }, error = function(error) character())
 }
 
+#' What a press of Apply or Skip says before anything has been normalised (DRAFT wording).
+#' @param label The text of the tab's Run button.
+#' @noRd
+omicNormNotNormalisedText <- function(label) sprintf(paste("Run the normalisation first: press '%s'. The correlation filter",
+    "works on the normalised data, so nothing was changed."), label)
+
+#' TRUE when a normalised table is there for the correlation filter; FALSE when not, after saying so.
+#' @noRd
+omicNormCorrelationReady <- function(normData, config) {
+    if (isTRUE(normData$ruv_complete) || isTRUE(normData$normalization_complete)) return(TRUE)
+    # A run stopped before the correction has its own notice (`omicNormStoppedNotice`).
+    if (!isTRUE(normData$ruv_run_stopped)) {
+        shiny::showNotification(omicNormNotNormalisedText(config$norm$panels$actions$run_label %||%
+            "Run Normalization Pipeline"), type = "warning", duration = 10)
+    }
+    FALSE
+}
+
 #' The correlation filter on the head (the normalisation's last commit): the pairs and the selection, committed under
 #' `<prefix>_correlation_filtered` (KIT-031, KIT-072); on the worker under a managed session (KIT-078).
 #' @noRd
 applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, config) {
     if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
-    shiny::req(workflowData$state_manager)
     omicNormStoppedNotice(normData)
-    shiny::req(normData$ruv_complete || normData$normalization_complete)
+    if (!omicNormCorrelationReady(normData, config)) return(invisible(FALSE))
+    shiny::req(workflowData$state_manager)
     threshold <- input$min_pearson_correlation_threshold
     normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
@@ -1029,9 +1047,9 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
 #' @noRd
 skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     if (workflowPressRefused()) return(invisible(FALSE))
-    shiny::req(workflowData$state_manager)
     omicNormStoppedNotice(normData)
-    shiny::req(normData$ruv_complete || normData$normalization_complete)
+    if (!omicNormCorrelationReady(normData, config)) return(invisible(FALSE))
+    shiny::req(workflowData$state_manager)
     # KIT-194: only the last run's result, or a correlation-step state made from it (7.4); refused before any flag is set.
     # KIT-254: then, at a correlation-step state, the history returns to the run's result, so the Skip commits it.
     cut_back <- FALSE

@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Normalization page: "Apply Correlation Filter" and "Skip" pressed before the normalisation did nothing and said nothing (lipidomics, metabolomics, RNA-seq), or answered in internal words (proteomics). Each now says to run the normalisation first and that nothing was changed.
 * Proteomics DIA: a peptide checkpoint that could not be opened because the load could not be recorded no longer empties the summaries of the analysis that stays open.
 * DRAFT WORDING FOR THE OWNER. Proteomics DIA: Protein Evidence, Precursor Rollup, Imputation or Log2 Matrix pressed after the protein rollup answered in internal words. Each now says that the step belongs before the rollup and how to go back.
 * DRAFT WORDING FOR THE OWNER. Proteomics: with samples of only one group left, the differential analysis said to remove "group" from the formula. It now says that only one group has samples, names it, and says how to get a second one.

@@ -2818,7 +2818,9 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
 diaCorrelationSource <- function(manager, norm_data) {
     source <- if (identical(manager$workflow_type, "DIA_LIMPA"))
         norm_data$normalization_input_reference %||% norm_data$ruv_normalized_obj else norm_data$ruv_normalized_obj
-    if (!isSavedWorkflowReference(source)) cli::cli_abort("normalization must complete before correlation filtering")
+    if (!isSavedWorkflowReference(source)) {
+        rlang::abort(omicNormNotNormalisedText(omicGuiConfig("proteomics")$norm$panels$actions$run_label))
+    }
     if (usesDIAReferenceStates(manager)) assertDIACorrelationHeadCurrent(manager, source)
     source
 }
