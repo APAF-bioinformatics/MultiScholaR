@@ -44,12 +44,16 @@ test_that("UXY metabolomics: choices made after a load stay through a new import
     e2e_click_process_import(driver, omic)
     Sys.sleep(3)
     e2e_wait_for_idle(driver, timeout = 240000L)
-    # One script answers the import's question and, at once, makes the choice: the import is then running.
+    # The choice is made once the page shows the server busy with the answered question: the import is then running.
     asked <- driver$get_js(sprintf(paste0("(function(){var b=document.querySelector('[id$=\"reimport_confirm\"]'); ",
-      "if(!b) return false; b.click(); window.jQuery('#%s').val('0.3').trigger('change'); return true;})()"), cutoff))
+      "if(!b) return false; window.uxy = 'not made'; window.jQuery(document).one('shiny:busy', function(){ ",
+      "setTimeout(function(){ window.uxy = 'made, server busy: ' + ",
+      "document.documentElement.classList.contains('shiny-busy'); ",
+      "window.jQuery('#%s').val('0.3').trigger('change'); }, 100); }); b.click(); return true;})()"), cutoff))
     expect_true(isTRUE(asked))
     Sys.sleep(3)
     e2e_wait_for_idle(driver, timeout = 240000L)
+    cat("\nUXY the choice was", driver$get_js("window.uxy"), "\n")
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
     e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
     Sys.sleep(5)
