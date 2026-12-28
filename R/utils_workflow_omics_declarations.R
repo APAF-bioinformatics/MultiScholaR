@@ -2063,7 +2063,9 @@ omicsDaBlockRecord <- function(models) {
     }
     c(list(block_reason = paste(reasons, collapse = "; "),
         uses_duplicate_correlation = any(as.logical(unlist(lapply(models, `[[`, "uses_duplicate_correlation"))))),
-        if (length(averaging)) list(replicate_averaging = averaging), workflowReplicateAveragingRuleField())
+        if (length(averaging)) list(replicate_averaging = averaging), workflowReplicateAveragingRuleField(),
+        # VAL-1262: named only when a fit left features out of the estimate
+        if (length(daReplicateLeftOutCounts(averaging))) list(replicate_estimate_rule = workflowReplicateEstimateRule(averaging)))
 }
 
 #' Identify one assay's uncontrasted limma fit (KIT-076): the values in order, the design and formula, the software.
@@ -2112,7 +2114,16 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
     }
     # KIT-434 (F434-08): the replicate-averaging rule is named in the identity of a fit with a technical block, so a fit made
     # under the earlier rule is never served for the current one; a design without a block keeps its identity.
-    if (!is.null(block)) ruv <- paste(c(ruv, workflowReplicateAveragingToken()), collapse = ":")
+    # VAL-1262: and the rule of the features entering the estimate, only where it leaves some of these data out. A design
+    # the model matrix cannot be made from adds nothing here; the fit below reports it.
+    if (!is.null(block)) ruv <- paste(c(ruv, workflowReplicateAveragingToken(), tryCatch({
+        rows <- as.data.frame(asOmicsDesignLabels(design))
+        rownames(rows) <- rows[[sample_id]]
+        model <- stats::model.matrix(stats::as.formula(formula_string),
+            stats::model.frame(stats::as.formula(formula_string), rows))
+        common <- intersect(colnames(data), rownames(model))
+        workflowReplicateEstimateToken(data[, common, drop = FALSE], model[common, , drop = FALSE])
+    }, error = function(e) NULL)), collapse = ":")
     identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv,
         test = test)
     factors <- list(route = binding$prefix, layer = "base_fit")

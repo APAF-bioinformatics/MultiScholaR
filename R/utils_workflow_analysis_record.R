@@ -1501,7 +1501,12 @@ workflowReplayRuleMarkers <- list(
     # biological unit and the unit means are tested; the token names the rule version and t. A DA made before used the
     # estimate as the block's correlation whatever it was ("always_blocked"). Written in the DA model record.
     replicate_averaging = list(option = "MultiScholaR.replicate_averaging_rule", current = "unit_average_le_0.05",
-        earlier = "always_blocked"))
+        earlier = "always_blocked"),
+    # VAL-1262: a feature that does not vary at all does not enter the estimate of the correlation between technical
+    # replicates ("varying_features_only"); a DA made before used every feature ("all_features"). Written in the DA model
+    # record only when features were left out, and both rules compute the same where none is.
+    replicate_estimate = list(option = "MultiScholaR.replicate_estimate_rule", current = "varying_features_only",
+        earlier = "all_features"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1599,7 +1604,40 @@ workflowDaReplayRuleOptions <- function(model) {
             i = "this version replays {.val {averaging$current}} and records made before the rule"), class = "workflow_replay_invalid")
     }
     averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
-    c(options, stats::setNames(list(averaging_rule), averaging$option))
+    # VAL-1262: the same for the features entering the replicate correlation (`replicate_estimate_rule`)
+    estimate <- workflowReplayRuleMarkers$replicate_estimate
+    recorded_estimate <- as.character(unlist(model$replicate_estimate_rule))
+    if (length(recorded_estimate) && !recorded_estimate[[1L]] %in% c(estimate$current, estimate$earlier)) {
+        cli::cli_abort(c("the record's replicate-estimate rule {.val {recorded_estimate[[1L]]}} is not one this version can replay",
+            i = "this version replays {.val {estimate$current}} and records made before the rule"), class = "workflow_replay_invalid")
+    }
+    estimate_rule <- if (identical(recorded_estimate, estimate$current)) estimate$current else estimate$earlier
+    c(options, stats::setNames(list(averaging_rule, estimate_rule), c(averaging$option, estimate$option)))
+}
+
+#' Whether features that do not vary stay out of the replicate correlation (VAL-1262): TRUE under the current rule, FALSE
+#' only while a DA recorded before the change replays.
+#' @return One logical.
+#' @noRd
+workflowReplicateEstimateCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_estimate
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's `replicate_estimate_rule` (VAL-1262): the current token when a fit left features out, else NULL.
+#' @param records The model record's `replicate_averaging`.
+#' @noRd
+workflowReplicateEstimateRule <- function(records) {
+    if (length(daReplicateLeftOutCounts(records))) workflowReplayRuleMarkers$replicate_estimate$current
+}
+
+#' What a base-fit identity adds under VAL-1262: the rule's token when it would leave features of these data out, so a fit
+#' made with every feature is not served; NULL otherwise, which keeps the identity as it was.
+#' @param data Feature-by-sample matrix. @param design The model matrix of its columns.
+#' @noRd
+workflowReplicateEstimateToken <- function(data, design) {
+    if (workflowReplicateEstimateCurrent() && !all(replicateCorrelationRows(data, design)))
+        workflowReplayRuleMarkers$replicate_estimate$current
 }
 
 #' The replicate decision of a replayed DA against the recorded one (KIT-434, I434-04): the record names, per fit (proteomics) or per

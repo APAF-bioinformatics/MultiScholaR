@@ -1118,6 +1118,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             record_lines <- c(record_lines, sprintf("[%s: %s]", name, analysis$operation))
             for (parameter in analysis$parameters) record_lines <- c(record_lines, sprintf("  %s [%s] = %s", parameter$name,
                 parameter$provenance, studyParameterRecordValueText(parameter, source_order %||% NA_integer_)))
+            left_out <- daReplicateLeftOutText(analysis$model$replicate_averaging) # VAL-1262
+            if (nzchar(left_out)) record_lines <- c(record_lines, paste0("  ", left_out))
             record_lines <- c(record_lines, "")
         }
         output_lines <- c(output_lines, record_lines)
