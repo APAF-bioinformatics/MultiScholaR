@@ -20,3 +20,21 @@ test_that("Continue with an empty label or folder says which box is empty and cr
     expect_identical(list.files(base), character())
   }))
 })
+
+test_that("an emptied path box says once what is still chosen, and keeps it", {
+  said <- character()
+  state <- new.env(parent = emptyenv())
+  taken <- NULL
+  take <- function(text) syncChooserTypedPath(text, state, current = function() taken,
+    accept = function(path) taken <<- path, "dir", session = shiny::MockShinySession$new(), typedId = "box",
+    resolveFn = function(typed, ...) list(ok = TRUE, path = typed),
+    notifyFn = function(ui, ...) said <<- c(said, ui))
+  take("")
+  expect_length(said, 0L)
+  take("/data/study")
+  take("")
+  take("")
+  expect_identical(taken, "/data/study")
+  expect_length(said, 1L)
+  expect_match(said, "still chosen: /data/study", fixed = TRUE)
+})
