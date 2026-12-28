@@ -250,7 +250,7 @@ test_that("differential analysis, enrichment and summary say the design table's 
         expect_identical(line("session_summary", "collect"), "Next, step 2 of 3: press Run.")
         expect_identical(line("session_summary", "report"), "Next, step 3 of 3: press Run.")
         expect_identical(line("session_summary", "done"),
-            "Finished. To combine this analysis with another omic, open Integration.")
+            "Finished. Your results are in the project folder. To combine this analysis with another omic, open Integration.")
         expect_identical(line("session_summary", "refused", file = "the workbook", button = "Generate Report", n = 3),
             "Next, step 3 of 3: close the workbook, then press Generate Report again.")
     }
