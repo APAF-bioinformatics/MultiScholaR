@@ -5,19 +5,19 @@
     "j-dia"
    ],
    [
-    "j-dia"
-   ],
-   [
-    "q-dia"
-   ],
-   [
+    "q-dia",
     "c-dia"
    ],
    [
-    "n-dia-odd"
+    "n-dia-odd",
+    "a-dia"
    ],
    [
-    "a-dia"
+    "w-dia",
+    "t-dia"
+   ],
+   [
+    "k-dia"
    ],
    "end"
   ],
@@ -29,36 +29,29 @@
     "n-limpa-odd"
    ],
    [
-    "j-limpa"
-   ],
-   [
-    "a-dia"
-   ],
-   [
     "u-limpa"
    ],
    [
-    "w-dia"
+    "t-limpa"
    ],
-   [
-    "u-limpa"
-   ]
+   "end"
   ],
   "lfq": [
    [
     "j-lfq"
    ],
    [
-    "e-lfq-human"
-   ],
-   [
-    "j-lfq"
+    "e-lfq-human",
+    "e-lfq-ecoli"
    ],
    [
     "a-lfq"
    ],
    [
     "n-lfq-odd"
+   ],
+   [
+    "t-lfq"
    ],
    "end"
   ],
@@ -67,20 +60,18 @@
     "j-tmt"
    ],
    [
-    "n-tmt-odd.excel"
-   ],
-   [
     "e-tmt-human"
    ],
    [
-    "d-tmt"
-   ],
-   [
+    "d-tmt",
     "w-tmt"
    ],
    [
+    "n-tmt-odd.excel"
+   ],
+   [
     "v-tmt",
-    "j-tmt"
+    "t-tmt"
    ],
    "end"
   ],
@@ -93,14 +84,14 @@
     "u-lipid"
    ],
    [
-    "d-lipid"
-   ],
-   [
+    "d-lipid",
     "c-lipid"
    ],
    [
-    "w-lipid",
-    "j-lipid"
+    "w-lipid"
+   ],
+   [
+    "t-lipid"
    ],
    "end"
   ],
@@ -109,30 +100,21 @@
     "j-metab"
    ],
    [
-    "n-metab-odd.excel",
-    "q-metab"
-   ],
-   [
+    "q-metab",
     "q-metab-held"
    ],
    [
     "u-metab"
    ],
    [
-    "a-lfq"
+    "n-metab-odd"
    ],
    [
-    "n-metab-odd"
+    "t-metab"
    ],
    "end"
   ],
   "trx": [
-   [
-    "j-trx"
-   ],
-   [
-    "k-trx"
-   ],
    [
     "j-trx"
    ],
@@ -147,38 +129,60 @@
     "k-trx"
    ],
    [
-    "r-trx-stop20"
-   ]
+    "t-trx",
+    "fd-trx"
+   ],
+   "end"
   ],
   "misc": [
    [
     "b-lfq",
-    "i-int",
-    "f-lfq"
+    "i-int"
    ],
    [
-    "i-int-odd",
-    "f-lfq"
+    "i-int-odd"
    ],
    [
-    "x-lipid"
+    "x-lipid",
+    "l-lfq"
    ],
    [
     "f-lfq",
-    "f-lipid",
-    "e-lfq-ecoli"
+    "f-lipid"
    ],
    [
-    "k-dia"
+    "o-lipid",
+    "o-lipid-odd",
+    "z-lipid"
    ],
+   [
+    "p-lipid-gone",
+    "p-dia-step"
+   ],
+   [
+    "y-lipid",
+    "p-lipid-both",
+    "p-lipid-after"
+   ]
+  ],
+  "small": [
    [
     "j-trx-small",
-    "j-tmt-small",
-    "i-int-small"
+    "j-tmt-small"
    ],
    [
-    "f-lfq"
-   ]
+    "j-limpa-small",
+    "j-dia-small"
+   ],
+   [
+    "j-lipid-small",
+    "j-metab-small"
+   ],
+   [
+    "j-lfq-small",
+    "i-int-small"
+   ],
+   "end"
   ]
  },
  "windows": {
@@ -187,20 +191,19 @@
     "j-dia"
    ],
    [
-    "q-dia"
-   ],
-   [
+    "q-dia",
     "c-dia"
    ],
    [
-    "n-dia-odd"
+    "n-dia-odd",
+    "a-dia"
    ],
    [
-    "n-dia-long"
+    "w-dia",
+    "t-dia"
    ],
    [
-    "n-lipid-groups.off",
-    "n-dia-groups.off"
+    "k-dia"
    ],
    "end"
   ],
@@ -212,19 +215,10 @@
     "n-limpa-odd"
    ],
    [
-    "g-limpa-20",
-    "r-limpa-stop10"
+    "u-limpa"
    ],
    [
-    "a-dia"
-   ],
-   [
-    "g-limpa-20",
-    "r-limpa-stop10"
-   ],
-   [
-    "u-limpa",
-    "w-dia"
+    "t-limpa"
    ],
    "end"
   ],
@@ -233,7 +227,8 @@
     "j-lfq"
    ],
    [
-    "e-lfq-human"
+    "e-lfq-human",
+    "e-lfq-ecoli"
    ],
    [
     "a-lfq"
@@ -242,7 +237,7 @@
     "n-lfq-odd"
    ],
    [
-    "h-lfq"
+    "t-lfq"
    ],
    "end"
   ],
@@ -251,23 +246,20 @@
     "j-tmt"
    ],
    [
-    "n-tmt-odd.excel"
-   ],
-   [
     "e-tmt-human"
    ],
    [
-    "d-tmt"
+    "d-tmt",
+    "w-tmt"
    ],
    [
-    "r-trx-done20"
+    "n-tmt-odd.excel"
    ],
    [
-    "r-trx-done20"
+    "v-tmt",
+    "t-tmt"
    ],
-   [
-    "r-trx-done20"
-   ]
+   "end"
   ],
   "lipid": [
    [
@@ -278,18 +270,14 @@
     "u-lipid"
    ],
    [
-    "d-lipid"
-   ],
-   [
+    "d-lipid",
     "c-lipid"
    ],
    [
-    "w-lipid",
-    "j-lipid"
+    "w-lipid"
    ],
    [
-    "m-trx-child",
-    "m-trx-starter"
+    "t-lipid"
    ],
    "end"
   ],
@@ -298,20 +286,17 @@
     "j-metab"
    ],
    [
-    "n-metab-odd.excel",
-    "q-metab"
-   ],
-   [
+    "q-metab",
     "q-metab-held"
    ],
    [
     "u-metab"
    ],
    [
-    "h-metab"
+    "n-metab-odd"
    ],
    [
-    "n-metab-odd"
+    "t-metab"
    ],
    "end"
   ],
@@ -320,57 +305,129 @@
     "j-trx"
    ],
    [
-    "k-trx"
-   ],
-   [
     "u-trx",
     "d-trx"
-   ],
-   [
-    "r-trx-stop20",
-    "k-trx"
    ],
    [
     "n-trx-odd"
    ],
    [
-    "h-trx"
+    "k-trx"
    ],
    [
-    "r-trx-stop100"
-   ]
+    "t-trx",
+    "fd-trx"
+   ],
+   [
+    "h-trx",
+    "h-lfq"
+   ],
+   "end"
   ],
   "misc": [
    [
     "b-lfq",
-    "i-int",
-    "f-lfq"
+    "i-int"
    ],
    [
-    "i-int-odd",
-    "n-lipid-long"
+    "i-int-odd"
    ],
    [
-    "x-lipid"
+    "x-lipid",
+    "l-lfq"
    ],
    [
-    "i-int-odd",
-    "n-lipid-mid.off",
-    "n-lipid-long.off"
+    "f-lfq",
+    "f-lipid"
    ],
    [
-    "f-lipid",
-    "e-lfq-ecoli"
+    "o-lipid",
+    "o-lipid-odd",
+    "z-lipid"
    ],
    [
-    "b-lfq",
-    "k-dia"
+    "p-lipid-gone",
+    "p-dia-step"
    ],
+   [
+    "p-lipid-both",
+    "p-lipid-after"
+   ],
+   "end"
+  ],
+  "small": [
    [
     "j-trx-small",
-    "j-tmt-small",
+    "j-tmt-small"
+   ],
+   [
+    "j-limpa-small",
+    "j-dia-small"
+   ],
+   [
+    "j-lipid-small",
+    "j-metab-small"
+   ],
+   [
+    "j-lfq-small",
     "i-int-small"
-   ]
+   ],
+   "end"
+  ],
+  "heap": [
+   [
+    "ph-trx",
+    "ph-limpa"
+   ],
+   [
+    "hm-limpa-6"
+   ],
+   [
+    "m-trx-child",
+    "m-trx-starter"
+   ],
+   [
+    "ks-trx-s20"
+   ],
+   "end"
+  ],
+  "paths1": [
+   [
+    "n-dia-len30.off",
+    "n-dia-groups.off"
+   ],
+   [
+    "n-dia-len97twice.off",
+    "n-dia-len105.off"
+   ],
+   [
+    "n-limpa-groups.off",
+    "n-tmt-groups.off"
+   ],
+   [
+    "n-lfq-groups.off",
+    "n-metab-groups.off"
+   ],
+   "end"
+  ],
+  "paths2": [
+   [
+    "n-lipid-len30.off",
+    "n-lipid-groups.off"
+   ],
+   [
+    "n-lipid-len105.off",
+    "n-lipid-far.off"
+   ],
+   [
+    "n-metab-far.off",
+    "n-trx-far.off"
+   ],
+   [
+    "n-trx-groups.off",
+    "n-dia-long"
+   ],
+   "end"
   ]
  }
 }
