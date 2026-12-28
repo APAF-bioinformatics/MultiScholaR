@@ -1741,10 +1741,7 @@ cat("*Figure 3: Volcano plots of differentially abundant lipids in alphabetical 
 # the section is printed only when the publication folder holds an enrichment file.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
 enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
-if (get0("da_present", ifnotfound = TRUE)) {
-cat("# Pathway Enrichment Analysis\n\n")
-if (enrichment_ran) cat(results_data$content$pathway_enrichment, "\n\n") else cat("No enrichment analysis was run for this project.\n\n")
-}
+if (enrichment_ran) cat("# Pathway Enrichment Analysis\n\n", results_data$content$pathway_enrichment, "\n\n")
 ```
 
 ```{r Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}

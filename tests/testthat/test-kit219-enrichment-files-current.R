@@ -555,7 +555,8 @@ test_that("KIT-219 E7a (OD-5 (i)): the lipidomics and metabolomics templates pri
         expect_true(any(grepl("enrichment_ran <- ", lines, fixed = TRUE)), info = info)
         expect_true(grepl("eval=enrichment_ran", k219Header(lines, "Enrichment Plots"), fixed = TRUE), info = info)
         expect_true(grepl("eval=enrichment_ran", k219Header(lines, "Enrichment Caption"), fixed = TRUE), info = info)
-        expect_true(any(grepl("No enrichment analysis was run for this project", lines, fixed = TRUE)), info = info)
+        # G3-39: no section for an analysis these omics do not have
+        expect_false(any(grepl("No enrichment analysis was run for this project", lines, fixed = TRUE)), info = info)
         expect_true(length(plots) > 0L && !any(grepl('cat(glue::glue("Warning:', plots, fixed = TRUE)), info = info)
     }
 })
@@ -575,8 +576,8 @@ test_that("KIT-219 E7b (OD-5 (i)): the enrichment_presence chunk of each templat
         full <- k219Run(code, file.path(root, "full"), "PARAGRAPH")
         for (none in list(absent, empty)) {
             expect_false(none$ran, info = info)
-            expect_true(grepl("# Pathway Enrichment Analysis", none$out, fixed = TRUE), info = info)
-            expect_true(grepl("No enrichment analysis was run for this project.", none$out, fixed = TRUE), info = info)
+            expect_false(grepl("Pathway Enrichment", none$out, fixed = TRUE), info = info)
+            expect_false(grepl("enrichment", none$out, fixed = TRUE), info = info)
             expect_false(grepl("PARAGRAPH", none$out, fixed = TRUE), info = info)
         }
         expect_true(full$ran, info = info)
