@@ -160,7 +160,13 @@ omicsDesignComparisonControls <- function(ns, tag = function(control, id) contro
         shiny::uiOutput(ns("contrast_direction")),
         shiny::tags$details(shiny::tags$summary("How a comparison is written in the files"),
             shiny::verbatimTextOutput(ns("contrast_factors_info"))),
-        tag(shiny::actionButton(ns("add_contrast"), "Add Contrast"), "add-contrast"))
+        tag(shiny::actionButton(ns("add_contrast"), "Add Contrast"), "add-contrast"),
+        shiny::hr(),
+        shiny::actionButton(ns("add_every_pair"), "Add every pair"),
+        omicsDesignAnswerUi(ns("add_every_pair")),
+        shiny::uiOutput(ns("reference_choice")),
+        shiny::actionButton(ns("add_against_reference"), "Compare every group with this one"),
+        omicsDesignAnswerUi(ns("add_against_reference")))
 }
 
 #' What technical replicates are not (DRAFT).
@@ -169,6 +175,38 @@ omicsDesignPairsText <- function() {
     paste("Samples from one patient before and after treatment are not technical replicates. Pairs are not modelled.",
         "To allow for them, enter the pair as the batch (Assign groups tab) and use the batch in the model; this costs",
         "one degree of freedom for each pair after the first.")
+}
+
+#' Adds comparisons to the list: each row of `pairs` (compare, reference) that is not there in either direction.
+#' @noRd
+omicsDesignAddComparisons <- function(contrasts, pairs) {
+    for (row in seq_len(NROW(pairs))) {
+        a <- pairs[row, 1L]
+        b <- pairs[row, 2L]
+        if (!paste0(b, ".vs.", a) %in% contrasts$contrast_name) contrasts <- appendOmicsDesignContrast(contrasts, a, b)
+    }
+    contrasts
+}
+
+#' The pairs of `groups` as (compare, reference): the group added first is the reference. With `reference`, every other
+#' group against it.
+#' @noRd
+omicsDesignPairs <- function(groups, reference = NULL) {
+    if (length(groups) < 2L) return(matrix(character(), 0L, 2L))
+    if (!is.null(reference)) return(cbind(setdiff(groups, reference), reference))
+    pairs <- utils::combn(groups, 2L)
+    cbind(pairs[2L, ], pairs[1L, ])
+}
+
+#' `groups` in the order their labels were added: the whole group name, else its parts joined by "_", one factor after
+#' the other. A group that matches no label keeps its place behind those that do.
+#' @noRd
+omicsDesignOrderGroups <- function(groups, labels) {
+    if (length(groups) < 2L || !length(labels)) return(groups)
+    whole <- match(groups, labels)
+    parts <- strsplit(groups, "_", fixed = TRUE)
+    keys <- lapply(seq_len(max(lengths(parts))), function(i) match(vapply(parts, `[`, "", i), labels))
+    groups[do.call(order, c(list(whole), keys))]
 }
 
 #' Whether the replicate numbers in the table differ from the numbers that end the sample names.
@@ -183,10 +221,13 @@ omicsDesignReplicateNamesDiffer <- function(design) {
 }
 
 #' The buttons of the builder's tabs (a press that lacks something is answered beside the button), the line on the direction of
-#' a comparison, and the note on replicate numbers.
+#' a comparison, the two buttons that add several comparisons, and the note on replicate numbers.
 #' @noRd
 registerOmicsDesignGuidance <- function(input, output, session, state) {
     filled <- function(value) length(value) > 0L && any(nzchar(trimws(as.character(value))))
+    # in the order the labels were added, so that the control entered first is the reference
+    comparable <- shiny::reactive(omicsDesignOrderGroups(omicsComparableGroups(state$groups() %||% character(),
+        state$design_matrix(), state$removed_samples()), state$factors()))
     needs <- function(button, ready, why) {
         said <- shiny::reactiveVal("")
         shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
@@ -216,14 +257,27 @@ registerOmicsDesignGuidance <- function(input, output, session, state) {
         sprintf("Assigned %d %s to group %s.", length(held), if (length(held) == 1L) "sample" else "samples",
             done$group)
     })
+    needs("add_every_pair", function() length(comparable()) >= 2L,
+        "No comparison was added: give samples to at least two groups first.")
+    needs("add_against_reference", function() length(comparable()) >= 2L,
+        "No comparison was added: give samples to at least two groups first.")
+    output$reference_choice <- shiny::renderUI(shiny::selectInput(session$ns("reference_group"),
+        "Compare every group with:", choices = comparable()))
+    shiny::observeEvent(input$add_every_pair, {
+        state$contrasts(omicsDesignAddComparisons(state$contrasts(), omicsDesignPairs(comparable())))
+    })
+    shiny::observeEvent(input$add_against_reference, {
+        shiny::req(input$reference_group %in% comparable())
+        state$contrasts(omicsDesignAddComparisons(state$contrasts(),
+            omicsDesignPairs(comparable(), input$reference_group)))
+    })
     output$contrast_direction <- shiny::renderUI({
         first <- input$contrast_group1
         second <- input$contrast_group2
         shiny::tagList(
             if (filled(first) && filled(second) && !identical(first, second)) shiny::p(sprintf(
                 "%s compared with %s. A positive log2 fold change means higher in %s.", first, second, first)),
-            if (length(omicsComparableGroups(state$groups() %||% character(), state$design_matrix(),
-                    state$removed_samples())) >= 3L) shiny::helpText(
+            if (length(comparable()) >= 3L) shiny::helpText(
                 "To follow change over time, compare each time point with the first one."))
     })
     output$replicate_name_note <- shiny::renderUI({
