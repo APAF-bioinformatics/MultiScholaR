@@ -10,7 +10,7 @@ test_that("UXH DIA: the unreadable-FASTA notice goes with the next import", {
   driver <- e2e_new_app_driver(case_id = "UXH-fasta", launch_surface = "run_app", timeout = 90000L,
     load_timeout = 180000L)
   withr::defer(e2e_stop_driver(driver))
-  noticed <- function() driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification-message'))",
+  noticed <- function() driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification-content-text'))",
     ".filter(function(e){return e.innerText.indexOf('FASTA file could not be read') >= 0;}).length"))
   e2e_with_failure_artifacts(driver, "UXH-fasta", {
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
