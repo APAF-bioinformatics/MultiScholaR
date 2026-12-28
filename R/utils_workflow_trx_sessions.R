@@ -488,6 +488,40 @@ endSessionFilledOptions <- function(workflowData) {
     invisible(workflowData)
 }
 
+#' Run `then` for each new value of `at()`, once every change the browser had made by then has reached the server: a
+#' choice made while an import was running arrives after the import's own code has run. The browser is asked to answer,
+#' and it answers after what it sent before.
+#' @param input,session The module's.
+#' @param at A function giving the trigger, read reactively.
+#' @param id An input id of its own.
+#' @noRd
+onBrowserCaughtUp <- function(input, session, at, id, then) {
+    shiny::observeEvent(at(), shinyjs::runjs(sprintf("Shiny.setInputValue('%s', Math.random(), {priority: 'event'});",
+        session$ns(id))))
+    shiny::observeEvent(input[[id]], then())
+}
+
+#' Forget that a session load filled an input once it shows another value, so that one changed away and back to the
+#' loaded value counts as the user's.
+#' @param input The module's.
+#' @param store The tab's reactive values, holding `session_filled`.
+#' @noRd
+trackSessionFilled <- function(input, store) {
+    shown <- new.env(parent = emptyenv())
+    shiny::observe({
+        filled <- store$session_filled
+        if (!length(filled)) return(rm(list = ls(shown), envir = shown))
+        changed <- Filter(function(id) {
+            same <- identical(as.character(input[[id]]), as.character(filled[[id]]))
+            if (same) assign(id, filled[[id]], envir = shown)
+            !same && identical(shown[[id]], filled[[id]])
+        }, names(filled))
+        if (!length(changed)) return(invisible(NULL))
+        rm(list = changed, envir = shown)
+        store$session_filled <- filled[setdiff(names(filled), changed)]
+    })
+}
+
 #' Put each input a session load filled back to the page's default, unless it has since been changed by hand.
 #' @param input The module's.
 #' @param filled The values the load sent, named by input id.

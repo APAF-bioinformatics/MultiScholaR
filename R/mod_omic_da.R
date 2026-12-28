@@ -233,7 +233,8 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
 #' configuration holds (a design folder's own) is put in the box instead: the reset answers last and would replace it.
 #' @noRd
 registerOmicDaSessionReset <- function(input, session, workflowData, tab) {
-    shiny::observeEvent(workflowData$new_data_at, {
+    trackSessionFilled(input, tab)
+    onBrowserCaughtUp(input, session, function() workflowData$new_data_at, "new_data_caught_up", function() {
         filled <- tab$session_filled
         configured <- shiny::isolate(workflowData$config_list)[["deAnalysisParameters"]][["formula_string"]]
         if (!is.null(filled$formula_string) && omicsDesignScalarString(configured)) {
@@ -307,7 +308,7 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
         shiny::updateSelectInput(session, "da_test", selected = recommended$test)
     })
     # A test a loaded session put back goes with its data: the default again, and the recommendation follows.
-    shiny::observeEvent(workflowData$new_data_at, {
+    onBrowserCaughtUp(input, session, function() workflowData$new_data_at, "new_data_test_caught_up", function() {
         if (isTRUE(state$user) || !identical(input$da_test, state$loaded_test)) return(invisible(NULL))
         state$loaded_test <- NULL
         state$chosen <- FALSE

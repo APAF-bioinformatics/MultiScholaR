@@ -590,12 +590,17 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         # Used up once the saved design shows: a later choice of design gets its own default rule.
         if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
     }, priority = -10)
-    if (!is.null(normData)) shiny::observeEvent(workflowData$new_data_at, {
-        resetOmicNormFilledOptions(input, session, workflowData, design, shown_table()$table, normData$session_filled)
-        normData$session_filled <- NULL
-        normData$ruv_restore <- NULL
-        normData$itsd_restore <- NULL
-    })
+    if (!is.null(normData)) {
+        trackSessionFilled(input, normData)
+        shiny::observeEvent(workflowData$new_data_at, {
+            normData$ruv_restore <- NULL
+            normData$itsd_restore <- NULL
+        })
+        onBrowserCaughtUp(input, session, function() workflowData$new_data_at, "new_data_caught_up", function() {
+            resetOmicNormFilledOptions(input, session, workflowData, design, shown_table()$table, normData$session_filled)
+            normData$session_filled <- NULL
+        })
+    }
     # G2-31: the last choice that could be made, kept when an unavailable one is pressed.
     earlier <- new.env(parent = emptyenv())
     shiny::observeEvent(input$ruv_design, {

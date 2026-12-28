@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* After a loaded session, an option you choose while the next import is running, or change and put back to the loaded value, stays yours; before, the import could put it back to the page's default.
 * Proteomics, "Import Existing Design": what was read and filled in is said in one message at the end; warnings and refusals stay separate.
 * Design page: a script that sends no factor or an unknown technical-replicate numbering mode no longer ends the session.
 * Refusals for runs without a replicate number name the runs and say what to enter; a word such as "Na" in that place is named.
