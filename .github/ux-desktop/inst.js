@@ -1,6 +1,6 @@
 'use strict';
-// UX audit: every export and summary button of one route, pressed in the INSTALLED application (test tooling only).
-// node routes.js <dia|limpa|lfq|tmt|metab|lipid|trx|dia-stuck|lfq-stuck|dia-path>
+// The installed application driven from outside with synthetic data (test tooling only; see README.md).
+// node inst.js <kind>-<route>[-<variant>]; the kinds are the functions of S at the end of this file.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -12,12 +12,8 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
-  'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
-  'path-space': 'prot_dia', 'path-accent': 'prot_dia',
-  'dia-re': 'prot_dia', 'limpa-re': 'prot_dia_limpa', 'lfq-re': 'prot_lfq', 'tmt-re': 'prot_tmt', 'metab-re': 'metab_lc', 'lipid-re': 'lipid_canonical',
-  'lipid-save': 'lipid_canonical', 'metab-save': 'metab_lc', 'lfq-save': 'prot_lfq',
-  's4-r1': 'prot_dia_limpa', 's4-r2': 'prot_dia_limpa', 's4-r3': 'prot_dia_limpa', 's4-r4': 'prot_dia_limpa' };
+const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', fragpipe: 'prot_lfq_fragpipe', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen' };
+const [KIND, KEY = 'dia', VARIANT = ''] = ROUTE.split('-');
 let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
 // The lane the steps below drive; a second omic or project switches it inside one running application.
 function use(laneId) {
@@ -31,16 +27,14 @@ function use(laneId) {
   TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
     : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
 }
-use(LANE_ID[ROUTE] || (/^[vrwqh]-/.test(ROUTE) ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
+use(LANE_ID[KEY] || 'prot_dia');
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
 
 const HOME = os.homedir();
 const DOWN = path.join(HOME, 'Downloads');
-// path-space and path-accent split dia-path's two characters: a space only, a non-ASCII letter only.
-const FOLDER = { 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
-let PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || ROUTE);
+let PROJECTS = path.join(L.WORK, 'projects', KEY);
 const LABEL = 'evidence';
 let BASE = path.join(PROJECTS, LABEL);
 let page = null;
@@ -144,6 +138,34 @@ async function press(tag, button, sel, max = 600000) {
   return r;
 }
 
+// ------------------------------------------------------------------ the shell's own boxes (its log says what they said)
+const events = (name) => {
+  const dir = L.logsDir();
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.startsWith('shell-')).sort().flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean)
+    .map((l) => { try { return JSON.parse(l); } catch (e) { return {}; } })).filter((e) => !name || e.event === name);
+};
+function boxWindow() {
+  const pids = new Set(L.procs().map((p) => p.pid));
+  return L.windows().filter((w) => pids.has(w.pid) && w.w > 100 && w.h > 60).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+}
+// press the button `tabs` steps after the default one
+async function answer(tag, tabs = 0) {
+  await sleep(1500); shot(`${tag}-box`);
+  const w = boxWindow();
+  if (w && !WIN) L.sh('wmctrl', ['-i', '-a', w.id]); // Windows: the new box already has the keyboard
+  await sleep(600);
+  for (let i = 0; i < tabs; i++) { key('tab'); await sleep(300); }
+  key('enter'); await sleep(2000);
+}
+async function answerSaved(known, nn, tag) {
+  const end = Date.now() + 8000;
+  while (Date.now() < end && events('box').length === known) await sleep(500);
+  const now = events('box').slice(known).map((e) => `${e.title}: ${e.message}`);
+  if (now.length) await answer(`p${nn}-${tag}-saved`);
+  return now;
+}
+
 // A button that hands the user a file: real click, the system's Save window, then what arrived.
 const stash = path.join(L.WORK, 'stash');
 async function download(tag, button, sel) {
@@ -157,6 +179,7 @@ async function download(tag, button, sel) {
     if (!s.there || !s.visible) { r.result = 'no visible button'; shot(`p${nn}-${tag}-${button}`); return record(r); }
     await clearNotices(); await sleep(500); await watchNotes();
     const known = new Set(L.windows().map((w) => w.id));
+    const boxes = events('box').length;
     const before = snapshot(); const from = rlogLines().length; const t = Date.now();
     await page.eval(`(()=>{document.querySelectorAll('[data-ux]').forEach(x=>x.removeAttribute('data-ux'));Array.from(document.querySelectorAll(${JSON.stringify(sel)})).find(x=>x.offsetParent).setAttribute('data-ux','1');})()`);
     await page.realClick('[data-ux="1"]');
@@ -183,6 +206,7 @@ async function download(tag, button, sel) {
       size = total;
       if (Date.now() > done || (!dialog && !now.length)) break;
     }
+    r.box = await answerSaved(boxes, nn, `${tag}-${button}`);
     r.seconds = Math.round((Date.now() - t) / 1000);
     r.screen = await page.eval(SCREEN).catch(() => 'page does not answer');
     const c = changed(before);
@@ -224,7 +248,7 @@ const tile = async () => {
 async function setup() {
   fs.mkdirSync(PROJECTS, { recursive: true });
   await tile();
-  await page.set('experiment_label', LABEL);
+  await page.set('experiment_label', label);
   await page.set('project_dir', PROJECTS.replace(/\\/g, '/'));
   await page.testid('btn-confirm-setup');
   await sleep(2500);
@@ -233,7 +257,9 @@ async function setup() {
   await settle(120000);
   shot('s01-setup');
 }
-const seed = (f) => path.join(E2E, lane.fixture_dir, f).replace(/\\/g, '/');
+// DATA: files a scenario made itself (or copied to another folder), by the name the lane gives them; else the committed ones.
+let DATA = {};
+const seed = (f) => (DATA[f] || path.join(E2E, lane.fixture_dir, f)).replace(/\\/g, '/');
 async function importData() {
   if (omic === 'proteomics') {
     await page.set(id('import', 'search_results_typed'), ''); await page.set(id('import', 'fasta_file_typed'), '');
@@ -321,6 +347,7 @@ async function qc() {
   } else {
     if (omic === 'transcriptomics') { await page.testid('trx-qc-apply-filter'); await settle(); await page.set(qcId('trx_qc_tabs'), 'Finalize QC'); } else await page.set(qcId(`${short}_qc_tabs`), 'Finalize QC');
     await apply('s4_finalize-finalize_qc');
+    if (await page.has(qcId('s4_finalize-finalize_without_filter'))) { log('no filter applied: Finish anyway'); await page.clickId(qcId('s4_finalize-finalize_without_filter')); await settle(); }
   }
   shot('s04-qc');
 }
@@ -357,7 +384,6 @@ async function normalise() {
 }
 async function normButtons(phase) {
   await step(`tab-norm-${phase}`, async () => { await goTab('norm', phase); });
-  if (omic === 'transcriptomics') { record({ n: ++seq, phase, button: 'norm-export', result: 'no such button for this omic' }); return; }
   await step(`norm-export-tab-${phase}`, async () => { if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); });
   await press(phase, 'norm-export', T(`${short}-norm-export-session`));
   if (omic === 'proteomics') await download(phase, 's4-rds', I(nid('export_s4_compatibility')));
@@ -414,7 +440,7 @@ async function locked(phase) {
   try { await summary(phase, ['save', 'copy', 'generate', 'state']); } finally { child.kill(); fs.rmSync(ready, { force: true }); await sleep(1000); }
 }
 const start = async () => { const s = await L.start(); page = s.page; };
-const cacheFor = () => { if (omic === 'proteomics') F.uniprotCache(PROJECTS, LABEL); };
+const cacheFor = () => { if (omic === 'proteomics') F.uniprotCache(PROJECTS, label); };
 
 // Back to Home and through the setup window again, in the same running application.
 async function openFromHome(newOmic, newLabel) {
@@ -438,92 +464,7 @@ async function openFromHome(newOmic, newLabel) {
   await settle(120000);
   log('sidebar and title', await page.eval("Array.from(document.querySelectorAll('.sidebar-menu li, .modal.in .modal-content')).map(e=>e.innerText.trim()).filter(Boolean)"));
 }
-// proteomics: DA and the summary first WITHOUT the Normalization tab's export, then the export, then the same again.
-async function analysisAndSummary(phase) {
-  if (omic === 'proteomics') {
-    await step(`analyse-${phase}`, () => analyse(false));
-    await daButtons(`${phase}no-export`);
-    await summary(`${phase}no-export`);
-    await normButtons(`${phase}export`);
-    await summary(`${phase}after-export`);
-  } else {
-    await normButtons(`${phase}route`);
-    await step(`analyse-${phase}`, analyse);
-    await daButtons(`${phase}route`);
-    await summary(`${phase}route`);
-  }
-}
 const pipeline = async () => { await step('import', importData); await step('design', design); await step('qc', qc); await step('normalise', normalise); };
-// A later attempt of the DIA route: its presses are already recorded, so only what the added omic needs is done again.
-async function addedOmicOnly() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  await step('analyse', () => analyse(false));
-  await normButtons('export');
-  await summary('first-omic', ['save', 'copy']);
-  await step('add-lipidomics', async () => { use('lipid_canonical'); await openFromHome('lipidomics', LABEL); await page.waitFor("document.querySelector('[data-testid=\"lipid-tab-import\"]')", 60000, 'the lipidomics page'); });
-  await pipeline();
-  await analysisAndSummary('added-omic-');
-  log('project tree', L.tree(BASE, 4000).filter((f) => /publication|results_summary|report|study_param|\.docx/i.test(f)).slice(0, 700));
-}
-
-async function fullRoute() {
-  if (ROUTE === 'dia' && /a[23]$/.test(L.OUT)) return addedOmicOnly();
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  await analysisAndSummary('');
-  // Copy names a heatmap folder: does pressing Save Heatmap on the Heatmap tab change what Copy brings?
-  await step('heatmap-tab', async () => {
-    await goTab('da');
-    log('heatmap tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id^="${W}"] a[data-toggle="tab"], [id^="${W}"] a[data-bs-toggle="tab"]')).filter(x=>x.offsetParent&&/heatmap/i.test(x.innerText))[0];if(!a)return null;a.click();return a.innerText.trim()})()`)));
-    await sleep(3000); await settle(180000);
-  });
-  await press('heatmap', 'save-heatmap', '[id$="-save_heatmap"]');
-  await step('tab-summary-heatmap', async () => { await goTab('summary'); });
-  await press('heatmap', 'copy', T(`${short}-summary-copy-publication`));
-  log('project tree', L.tree(PROJECTS, 4000).slice(0, 900));
-  if (WIN && (ROUTE === 'dia' || ROUTE === 'lfq')) await locked('files-open');
-  if (ROUTE === 'dia') {
-    // dia-32: an omic added after Copy was first pressed
-    await step('add-lipidomics', async () => { use('lipid_canonical'); await openFromHome('lipidomics', LABEL); await page.waitFor("document.querySelector('[data-testid=\"lipid-tab-import\"]')", 60000, 'the lipidomics page'); });
-    await pipeline();
-    await analysisAndSummary('added-omic-');
-  }
-  if (ROUTE === 'limpa') {
-    // a second project in the same running application: whose folder is read and written?
-    await step('second-project', async () => { label = 'second'; F.uniprotCache(PROJECTS, label); await openFromHome('proteomics', label); });
-    await pipeline();
-    await analysisAndSummary('second-project-');
-    log('project tree after second project', L.tree(PROJECTS, 4000).filter((f) => /publication|results_summary|report|study_param|\.docx/i.test(f)).slice(0, 600));
-  }
-}
-async function stuckRoute() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await step('import', importData); await step('design', design);
-  // DIA presses Save last in this phase; LFQ never presses it until the analysis is done.
-  const early = ROUTE === 'dia-stuck' ? ['copy', 'generate', 'download', 'state', 'save'] : ['copy', 'generate', 'download', 'state'];
-  await summary('before-norm', early);
-  await download('before-norm', 'download-all', '[id$="-download_da_results"]');
-  await step('qc', qc); await step('normalise', normalise);
-  await normButtons('normalised');
-  await summary('before-da', early);
-  await step('analyse', analyse);
-  if (ROUTE === 'lfq-stuck') await summary('analysed-before-save', ['copy', 'generate', 'download', 'state']);
-  await summary('analysed');
-  log('restart');
-  await L.stop();
-  await start();
-  await step('reopen', setup);
-  await normButtons('reopened');
-  await daButtons('reopened');
-  await summary('reopened', ['state', 'copy', 'generate', 'download', 'save', 'copy', 'generate', 'download']);
-  log('project tree', L.tree(BASE, 4000).slice(0, 700));
-}
-
-// ------------------------------------------------------------------ re-test of the repaired export and summary cases
 const RSCRIPT = WIN ? path.join(L.APPDIR, 'resources', 'runtime', 'R', 'bin', 'Rscript.exe') : path.join(L.APPDIR, 'app', 'resources', 'runtime', 'bin', 'Rscript');
 const DOCX_TEXT = "import sys,zipfile,re;z=zipfile.ZipFile(sys.argv[1]);t=re.sub(r'</w:p>','\\n',z.read('word/document.xml').decode('utf8','replace'));open(sys.argv[2],'w',encoding='utf8').write(re.sub(r'<[^>]+>','',t))";
 // what is on disk after a copy or a report: the publication folder, the session files, the report's own text
@@ -589,65 +530,6 @@ function diagSession(tag) {
     fs.rmSync(dir, { recursive: true, force: true });
   } catch (e) { log('SESSION DIFF', tag, `driver: ${e.message.slice(0, 300)}`); }
 }
-// Which one press after the report stops the saved session from opening again: one project for each.
-async function isolateRoute(laneId) {
-  use(laneId);
-  for (const variant of ['s4', 'save', 'state', 'savefirst']) {
-    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${laneId}-${variant}`); BASE = path.join(PROJECTS, LABEL);
-    log('VARIANT', laneId, variant);
-    try {
-      L.killAll(); await sleep(2000);
-      cacheFor();
-      await start();
-      await step('setup', setup); await pipeline();
-      await step('analyse', () => analyse(false));
-      await toSummary(variant);
-      if (variant === 'savefirst') await sp(variant, 'save', 300000);
-      await sp(variant, 'copy', 600000);
-      await sp(variant, 'generate', 900000);
-      diagSession(`${variant}-after-report`);
-      if (variant === 's4') await s4(variant);
-      if (variant === 'save') { await toSummary(variant); await sp(variant, 'save', 300000); }
-      if (variant === 'state') await sp(variant, 'state', 300000);
-      diagSession(`${variant}-before-restart`);
-      await L.stop(); L.saveAppLogs(`${laneId}-${variant}-before-restart`);
-      await start();
-      await step('reopen', setup);
-      await step('tab-da-reopened', async () => { await goTab('da', variant); });
-      await press(`${variant}-reopened`, 'load-session', T(`${short}-da-load-session`));
-    } catch (e) { log('VARIANT FAILED', variant, e.message.slice(0, 400)); shot(`variant-${laneId}-${variant}-failed`); }
-    try { await L.stop(); } catch (e) { L.killAll(); }
-    L.saveAppLogs(`${laneId}-${variant}`);
-  }
-}
-// Attempt 2: a saved session opened again with nothing else pressed after the report; the file made by the copy, then
-// the file made by 'Export Filtered Data Session'.
-async function loadRoute() {
-  for (const variant of ['copyfile', 'button']) {
-    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${variant}`); BASE = path.join(PROJECTS, LABEL);
-    log('VARIANT', variant);
-    try {
-      L.killAll(); await sleep(2000);
-      cacheFor();
-      await start();
-      await step('setup', setup); await pipeline();
-      if (variant === 'button') await normButtons(variant);
-      await step('analyse', () => analyse(false));
-      await copyReport(variant);
-      diagSession(`${variant}-before-restart`);
-      await L.stop(); L.saveAppLogs(`${variant}-before-restart`);
-      await start();
-      await step('reopen', setup);
-      await step('tab-da-reopened', async () => { await goTab('da', variant); });
-      diagSession(`${variant}-after-reopen-before-load`);
-      await press(`${variant}-reopened`, 'load-session', T(`${short}-da-load-session`));
-      await step('analyse-reopened', () => analyse(false));
-      await copyReport(`${variant}-loaded`);
-    } catch (e) { log('VARIANT FAILED', variant, e.message.slice(0, 400)); shot(`variant-${variant}-failed`); }
-    try { await L.stop(); } catch (e) { L.killAll(); }
-    L.saveAppLogs(variant);
-  }
-}
 // Windows: files held as an office program holds them; `pick` chooses them. The hold is proved by trying to write.
 async function held(name, pick, fn) {
   const list = [...files(PROJECTS).keys()].filter((p) => pick(rel(p)));
@@ -667,255 +549,6 @@ async function held(name, pick, fn) {
     child.kill(); fs.rmSync(ready, { force: true }); await sleep(2000);
   }
 }
-async function lockCases() {
-  await toSummary('lock');
-  // one publication table open while copying
-  await held('one-da-table', (f) => /results_summary\/.*(de|da)_.*long_annot\.xlsx$/i.test(f), async () => { await sp('held-one-table', 'copy', 600000); });
-  await sp('released-1', 'copy', 600000);
-  // the settings file open while saving
-  await held('study-parameters', (f) => /(^|\/)study_parameters\.txt$/i.test(f) && !/results_summary\//.test(f), async () => { await sp('held-settings', 'save', 300000); });
-  await sp('released-2', 'save', 300000);
-  // as before the repair: everything under the results summary, the settings and the report
-  await held('all-outputs', (f) => /publication|results_summary|study_param|\.docx$/i.test(f), async () => { await sp('held-all', 'save', 300000); await sp('held-all', 'copy', 600000); });
-  await sp('released-3', 'copy', 600000);
-  onDisk('after-holds');
-}
-async function reRoute() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  const prot = omic === 'proteomics';
-  // lipidomics and metabolomics (the control): their analysis reads the Normalization tab's export, as before
-  if (!prot) await normButtons('control');
-  if (prot) log('SESSION FILES before any copy', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session/.test(f)));
-  await step('analyse', () => analyse(!prot));
-  await copyReport(prot ? 'no-export' : 'control');
-  if (prot) await s4('after-copy');
-  await toSummary('rest');
-  await sp('rest', 'save', 300000);
-  await sp('rest', 'state', 300000);
-  if (!prot) return;
-  if (WIN) await lockCases();
-  log('restart');
-  await L.stop();
-  L.saveAppLogs('before-restart');
-  await start();
-  await step('reopen', setup);
-  log('SESSION FILES after restart', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session/.test(f)));
-  await toSummary('reopened-not-loaded');
-  await sp('reopened-not-loaded', 'copy', 600000);
-  await sp('reopened-not-loaded', 'generate', 900000);
-  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
-  diagSession('before-load');
-  await press('reopened', 'load-session', T(`${short}-da-load-session`));
-  await step('analyse-reopened', () => analyse(false));
-  await copyReport('reopened-loaded');
-  await sp('reopened-loaded', 'save', 300000);
-}
-// Copy and Report without 'Save Workflow Arguments', then the same after it, in one project.
-async function saveOrderRoute() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  const prot = omic === 'proteomics';
-  if (!prot) await normButtons('control');
-  await step('analyse', () => analyse(!prot));
-  await copyReport('unsaved');
-  for (const f of files(PROJECTS).keys()) if (/study_parameters\.txt$/.test(f)) log('SETTINGS FILE unsaved', rel(f), fs.readFileSync(f, 'utf8').slice(0, 500));
-  await sp('saved', 'save', 300000);
-  await copyReport('saved');
-}
-// Windows: the S4 file read back (the other runs could not move it from Downloads), and the analysis run seen to end.
-async function s4Windows(lanes) {
-  for (const laneId of lanes) {
-    use(laneId);
-    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${laneId}-s4w`); BASE = path.join(PROJECTS, LABEL);
-    log('VARIANT', laneId, 's4w');
-    try {
-      L.killAll(); await sleep(2000);
-      cacheFor();
-      await start();
-      await step('setup', setup); await pipeline();
-      await step('analyse', () => analyse(false));
-      await sleep(90000); await settle();
-      log('DA files', laneId, L.tree(path.join(BASE, 'results', 'proteomics', 'da_proteins'), 40));
-      await s4(laneId);
-      await sleep(30000);
-      log('R alive after S4', laneId, L.rProcs().map((p) => p.pid), L.shellEvents().filter((e) => /r-exited|render-process-gone/.test(JSON.stringify(e))).length);
-    } catch (e) { log('VARIANT FAILED', laneId, e.message.slice(0, 400)); shot(`variant-${laneId}-s4w-failed`); }
-    try { await L.stop(); } catch (e) { L.killAll(); }
-    L.saveAppLogs(`${laneId}-s4w`);
-  }
-}
-// The S4 press, each in a fresh app start after the same presses as in the run where the engine ended.
-async function s4Repeat() {
-  const k0 = Number(ROUTE.slice(-1));
-  const results = [];
-  for (let k = 1; k <= 3; k++) {
-    const name = `start${k}`;
-    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${name}`); BASE = path.join(PROJECTS, LABEL);
-    const r = { job: k0, start: k, pressed: false };
-    try {
-      L.killAll(); await sleep(2000);
-      cacheFor();
-      await start();
-      await step('setup', setup); await pipeline();
-      await step('analyse', () => analyse(false));
-      await daButtons(name);
-      await summary(name);
-      await step(`tab-norm-${name}`, async () => { await goTab('norm', name); await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); });
-      await press(name, 'norm-export', T(`${short}-norm-export-session`));
-      r.rBefore = L.rProcs().map((p) => p.pid);
-      const press1 = await s4(name);
-      r.pressed = !!press1.control && press1.control.visible === true && !press1.result;
-      r.file = (press1.stashed || []).length;
-      await sleep(30000);
-      r.rAfter = L.rProcs().map((p) => p.pid);
-      r.connected = await page.eval('!!(window.Shiny&&Shiny.shinyapp&&Shiny.shinyapp.isConnected())', 15000).catch((e) => e.message);
-    } catch (e) { r.driver = e.message.slice(0, 300); }
-    r.exits = L.shellEvents().filter((e) => /r-exited|render-process-gone|r-exit/i.test(JSON.stringify(e))).map((e) => { const { facts, resources, runtime, about, ...x } = e; return x; });
-    log('S4REPEAT', r);
-    results.push(r);
-    try { await L.stop(); } catch (e) { log('stop', e.message); L.killAll(); }
-    L.saveAppLogs(name);
-  }
-  log('S4REPEAT SUMMARY', results);
-}
-// The application's own worker logs (they say why a step's process stopped); copied beside the screenshots.
-function workerLogs() {
-  const found = [];
-  const walk = (dir, depth) => {
-    let list = [];
-    try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
-    for (const e of list) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) { if (depth < 9 && !/^(node_modules|R|python|library)$/.test(e.name)) walk(p, depth + 1); }
-      else if (/^worker-.*\.log$/.test(e.name)) found.push(p);
-    }
-  };
-  for (const d of [HOME, L.WORK, os.tmpdir()]) walk(d, 0);
-  log('worker logs found', String(found.length), found.slice(0, 3).map(rel));
-  found.slice(0, 4).forEach((p, i) => { try { fs.writeFileSync(path.join(L.OUT, `worker-${i + 1}.log`), fs.readFileSync(p, 'utf8').slice(-20000)); } catch (e) { log('worker log unreadable', e.message.slice(0, 200)); } });
-}
-
-async function pathRoute() {
-  await start();
-  await step('setup', setup); await step('import', importData); await step('design', design); await step('qc', qc);
-  workerLogs();
-}
-
-// ------------------------------------------------------------------ Run DA: how often does it give no result?
-// Route da-<base|head>-<limpa|dia>-<job>: fresh application starts, one Run DA press each, the page left on the DA
-// tab. A result is the application's own "DA publication applied successfully" (or "finished and is saved") line
-// within 10 minutes. da-proof: one result, then a press whose worker is killed, to prove that the trace sees both.
-const APPLIED = /DA publication applied successfully|DA publication finished and is saved/;
-const DA_ERROR = /Error applying (DA publication|proteomics step)|Error in DA analysis/;
-const WATCH_NOTES = `(()=>{window.__da=[];if(window.__daObs)return;const have=new Map();const scan=()=>{const now=new Set(document.querySelectorAll('.shiny-notification'));
-  for(const n of now){const t=n.innerText.trim().replace(/\\s+/g,' ').slice(0,600);if(have.get(n)!==t){have.set(n,t);window.__da.push({at:new Date().toISOString(),shown:t});}}
-  for(const [n,t] of have){if(!now.has(n)){have.delete(n);window.__da.push({at:new Date().toISOString(),gone:t.slice(0,80)});}}};
-  window.__daObs=new MutationObserver(scan);window.__daObs.observe(document.body,{childList:true,subtree:true,characterData:true});})()`;
-const daState = () => page.eval(`(()=>{const t=(e)=>e?e.innerText.trim().replace(/\\s+/g,' ').slice(0,600):null;const b=document.querySelector('[data-testid="prot-da-run"]');
-  return {connected:!!(window.Shiny&&Shiny.shinyapp&&Shiny.shinyapp.isConnected()),busy:document.documentElement.classList.contains('shiny-busy'),
-  run_button_disabled:b?!!b.disabled||b.classList.contains('disabled'):'no button',da_status:t(document.getElementById('${id('da', 'da_status')}')),
-  notices:Array.from(document.querySelectorAll('.shiny-notification')).map(t),progress:Array.from(document.querySelectorAll('.shiny-progress-container, .shiny-progress-notification')).map(t),
-  output_errors:Array.from(document.querySelectorAll('.shiny-output-error')).filter(e=>e.offsetParent).map(t),
-  table_rows:Array.from(document.querySelectorAll('[id^="${W}${STEP.da}"] table tbody tr')).length,
-  images:Array.from(document.querySelectorAll('[id^="${W}${STEP.da}"] .shiny-plot-output img, [id^="${W}${STEP.da}"] iframe')).length,
-  tabs:Array.from(document.querySelectorAll('[id="${TABSET}"] a[data-value]')).map(a=>a.getAttribute('data-value')+(a.classList.contains('disabled')||a.closest('li').classList.contains('disabled')?':disabled':''))};})()`, 30000)
-  .catch((e) => ({ page_does_not_answer: e.message.slice(0, 200) }));
-const readFile = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return ''; } };
-function evidence(tag, trace) {
-  const dir = path.join(L.OUT, 'failed', tag);
-  fs.mkdirSync(dir, { recursive: true });
-  const roots = [...new Set((readFile(trace).match(/root=\S+/g) || []).map((x) => x.slice(5)))];
-  const listing = [];
-  for (const root of roots) {
-    listing.push(`config root ${root}`, ...L.tree(root, 400));
-    try { for (const f of fs.readdirSync(root).filter((x) => /^worker-.*\.log$/.test(x))) fs.copyFileSync(path.join(root, f), path.join(dir, f.replace(/multischolarwfx/, '').replace('.service', ''))); } catch (e) { listing.push(e.message); }
-  }
-  listing.push('project folder', ...L.tree(PROJECTS, 1500).filter((x) => /workflow-export|publication_pending|da_proteins|\.json /.test(x)));
-  fs.writeFileSync(path.join(dir, 'listing.txt'), listing.join('\n'));
-  fs.writeFileSync(path.join(dir, 'processes.json'), JSON.stringify(L.procs(), null, 1));
-  if (WIN && process.env.UX_HANDLE) for (const p of L.rProcs()) fs.writeFileSync(path.join(dir, `handles-${p.pid}.txt`), L.sh(process.env.UX_HANDLE, ['-accepteula', '-nobanner', '-p', String(p.pid)], { timeout: 60000 }));
-}
-async function daPress(r, trace, kill) {
-  const tag = `${r.route}-s${r.start}-p${r.press}`;
-  const from = rlogLines().length;
-  await page.eval(WATCH_NOTES);
-  log('DA PRESS', tag, await daState());
-  const t = Date.now();
-  await page.testid('prot-da-run');
-  r.outcome = 'no result, no message';
-  let two = false; let killed = !kill;
-  while (Date.now() - t < 600000) {
-    await sleep(kill && !killed ? 500 : 5000);
-    if (!killed && /operation=da_publication/.test(readFile(trace).split('DA-KILL-FROM').pop())) {
-      const w = L.procs().filter((p) => /workflowWorkerMain/.test(p.cmd));
-      if (w.length) { await sleep(3000); log('PROOF kill worker', w.map((p) => p.pid)); for (const p of w) L.kill(p.pid); killed = true; }
-    }
-    const lines = rlogLines().slice(from);
-    if (lines.some((l) => APPLIED.test(l))) { r.outcome = 'result'; break; }
-    const bad = lines.find((l) => DA_ERROR.test(l));
-    if (bad) { r.outcome = 'no result, error shown'; r.error = bad.slice(0, 400); break; }
-    if (!two && Date.now() - t >= 120000) { two = true; r.at2min = await daState(); shot(`${tag}-2min`); log('STATE 2 min', tag, r.at2min); }
-  }
-  r.seconds = Math.round((Date.now() - t) / 1000);
-  await sleep(5000);
-  r.after = await daState();
-  r.notices = await page.eval('window.__da||[]').catch(() => 'page does not answer');
-  r.exits = L.shellEvents().filter((e) => /r-exited|render-process-gone/.test(JSON.stringify(e))).length;
-  if (r.outcome !== 'result') { shot(`${tag}-end`); evidence(tag, trace); }
-  log('DA RESULT', r);
-  fs.appendFileSync(path.join(L.OUT, 'da.jsonl'), `${JSON.stringify(r)}\n`);
-}
-async function daRate() {
-  const proof = ROUTE === 'da-proof';
-  const want = proof ? 1 : 4;
-  const began = Date.now();
-  const stopFile = path.join(L.WORK, 'watch.stop');
-  const traces = path.join(L.OUT, 'trace');
-  fs.mkdirSync(traces, { recursive: true });
-  fs.rmSync(stopFile, { force: true });
-  const watcher = spawn('pwsh', ['-NoProfile', '-File', path.join(L.HERE, 'da', 'watch.ps1'), '-AppDir', L.APPDIR, '-Out', path.join(L.OUT, 'watch'),
-    '-ProcDump', process.env.UX_PROCDUMP, '-Stop', stopFile, '-Dumps', process.env.UX_DUMPS], { stdio: 'ignore' });
-  await sleep(8000);
-  let pressed = 0;
-  for (let k = 1; pressed < want && k <= want + 2 && Date.now() - began < 75 * 60000; k++) {
-    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-s${k}`); BASE = path.join(PROJECTS, LABEL);
-    const trace = path.join(traces, `s${k}.log`);
-    try {
-      L.killAll(); await sleep(2000);
-      process.env.UX_TRACE_FILE = trace;
-      process.env.UX_TRACE_R = path.join(L.HERE, 'da', 'trace.R');
-      cacheFor();
-      await start();
-      if (!/trace ready/.test(readFile(trace))) throw new Error('the trace is not running in this start');
-      await step('setup', setup); await pipeline();
-      await goTab('da');
-      const before = rlogLines().join('\n');
-      log('start', k, 'ready to press', { correlation_or_ruv_step_seen: /ruv|correlation/i.test(before) });
-      pressed++;
-      const r = { route: ROUTE, start: k, press: 1 };
-      await daPress(r, trace, false);
-      if (proof) {
-        fs.appendFileSync(trace, 'DA-KILL-FROM\n');
-        await daPress({ route: ROUTE, start: k, press: 2 }, trace, true);
-      } else if (r.outcome !== 'result') {
-        await daPress({ route: ROUTE, start: k, press: 2 }, trace, false);
-      }
-    } catch (e) { log('START FAILED', k, e.message.slice(0, 400)); shot(`${ROUTE}-s${k}-failed`); }
-    try { await L.stop(); } catch (e) { L.killAll(); }
-    L.saveAppLogs(`s${k}`);
-  }
-  fs.writeFileSync(stopFile, '');
-  await sleep(3000);
-  watcher.kill();
-  log('DA PRESSED', String(pressed));
-}
-
-// ------------------------------------------------------------------ the second repair round, in the installed app
-// v-<omic>: Copy, Report (and S4) without Save and without a session export; what the app records as saved; a
-// locked DA table (Windows); a changed DA; then Copy, Report, Save, restart and the saved session.
 const tables = (tag, dir) => log('TABLES', tag, L.sh(RSCRIPT, ['--vanilla', path.join(L.HERE, 'da', 'tables.R'), dir], { timeout: 180000 }).split(/\r?\n/));
 const daDir = () => path.join(BASE, 'results', omic, omic === 'proteomics' ? 'da_proteins' : '');
 async function stateFlags(tag) {
@@ -936,240 +569,216 @@ async function runDa(tag, load) {
   log('DA RAN', tag, { applied_line: applied() });
   if (omic === 'proteomics' && !applied()) { log('DA NO RESULT, pressing again', tag); shot(`no-da-${tag}`); await step(`analyse-again-${tag}`, () => analyse(false)); await sleep(60000); log('DA RAN after second press', tag, { applied_line: applied() }); }
 }
-async function verify() {
-  const prot = omic === 'proteomics';
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  if (omic === 'metabolomics' || omic === 'lipidomics') await normButtons('control');
-  if (prot) log('SESSION FILES before any copy', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session/.test(f)));
-  await runDa('first', !prot && omic !== 'transcriptomics');
-  await copyReport('nosave');
-  log('SETTINGS FILES nosave', L.tree(PROJECTS, 6000).filter((f) => /study_parameters|analysis_record|msdia/.test(f)));
-  await stateFlags('nosave');
-  if (prot) { await s4('nosave'); await normButtons('export-check'); }
-  if (WIN && prot) {
-    await toSummary('lock');
-    await held('da-table', (f) => /results_summary\/.*DA_results_proteomics\.xlsx$/i.test(f), async () => {
-      await sp('held-da-table', 'copy', 600000);
-      log('SCREEN held', await screenNow());
-    });
-    await sp('released', 'copy', 600000);
-    onDisk('released');
-    tables('released-publication', path.join(BASE, 'results_summary', omic, 'Publication_tables'));
-  }
-  if (prot) {
-    await step('change-da', async () => { await goTab('da', 'changed'); log('DA INPUTS before change', await inputs()); await page.set(id('da', 'da_q_val_thresh'), 0.1); });
-    await runDa('changed', false);
-    await copyReport('changed');
-  } else {
-    await runDa('again', false);
-    await copyReport('again');
-  }
-  await toSummary('save');
-  await sp('saved', 'save', 300000);
-  await copyReport('saved');
-  await stateFlags('saved');
-  if (!prot) return;
-  tables('before-restart', daDir());
-  await step('tab-da-before', async () => { await goTab('da', 'before'); log('DA INPUTS before restart', await inputs()); log('DA SCREEN before restart', await screenNow()); });
-  await toSummary('before-restart-save');
-  await sp('before-restart', 'save', 300000);
-  diagSession('before-restart');
-  const settingsBefore = [...files(PROJECTS).keys()].filter((p) => /study_parameters\.txt$/.test(p)).map((p) => [rel(p), fs.readFileSync(p, 'utf8')]);
-  log('restart');
-  await L.stop();
-  L.saveAppLogs('before-restart');
-  await start();
-  await step('reopen', setup);
-  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
-  await press('reopened', 'load-session', T(`${short}-da-load-session`));
-  await settle();
-  log('DA INPUTS after load', await inputs());
-  log('DA SCREEN after load', await screenNow());
-  shot('loaded');
-  for (const t of ['design', 'qc', 'norm', 'da', 'summary']) await step(`look-${t}`, async () => { await goTab(t, 'loaded'); shot(`loaded-${t}`); });
-  await goTab('da', 'loaded');
-  await runDa('reopened', false);
-  tables('after-reopen', daDir());
-  await copyReport('reopened');
-  await toSummary('reopened-save');
-  await sp('reopened', 'save', 300000);
-  const settingsAfter = [...files(PROJECTS).keys()].filter((p) => /study_parameters\.txt$/.test(p)).map((p) => [rel(p), fs.readFileSync(p, 'utf8')]);
-  const strip = (t) => t.split(/\r?\n/).filter((l) => !/time|date|\d{4}-\d\d-\d\d/i.test(l));
-  for (const [name, text] of settingsBefore) {
-    const after = (settingsAfter.find((x) => x[0] === name) || [name, ''])[1];
-    const a = strip(text); const b = strip(after);
-    log('SETTINGS COMPARED', name, { lines: a.length, only_before: a.filter((l) => !b.includes(l)).slice(0, 30), only_after: b.filter((l) => !a.includes(l)).slice(0, 30) });
-  }
-}
-
-// r-<omic>: the saved session opened after a restart and Copy and Report pressed with nothing run again.
-async function reopenOnly() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  await runDa('first', false);
-  await copyReport('first');
-  await toSummary('save');
-  await sp('saved', 'save', 300000);
-  log('restart');
-  await L.stop();
-  L.saveAppLogs('before-restart');
-  await start();
-  await step('reopen', setup);
-  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
-  await press('reopened', 'load-session', T(`${short}-da-load-session`));
-  await settle();
-  log('DA SCREEN after load', await screenNow());
-  await copyReport('reopened-no-rerun');
-  for (const p of files(PROJECTS).keys()) if (/scripts.*study_parameters\.txt$/.test(p)) log('FILTERING LINES after copy', fs.readFileSync(p, 'utf8').split(/\r?\n/).filter((l) => /Filtering Summary|Final proteins/.test(l)));
-  await runDa('reopened', false);
-  await copyReport('reopened-after-rerun');
-}
-
-
 // The lines of every study_parameters.txt that say how the data were normalised and tested.
 function spLines(tag) {
   for (const p of files(PROJECTS).keys()) if (/study_parameters\.txt$/.test(p) && !/backup/.test(p)) log('SP', tag, rel(p), { bytes: fs.statSync(p).size, lines: fs.readFileSync(p, 'utf8').split(/\r?\n/).filter((l) => /normali[sz]|q.?value|significan|threshold|quantile|cyclic|formula|Final proteins|Filtering Summary/i.test(l)).map((l) => l.slice(0, 160)).slice(0, 40) });
 }
-async function exportAll(tag) {
-  await copyReport(tag);
-  spLines(tag);
-  if (omic === 'proteomics') { await s4(tag); await press(tag, 'norm-export', T(`${short}-norm-export-session`)); }
+
+// ================================================================== the scenarios
+// checks.tsv: one line per check. `ok` is yes, no, or '-' for an observation without a verdict.
+function check(name, ok, detail = '') {
+  const d = (typeof detail === 'string' ? detail : JSON.stringify(detail)).replace(/\s+/g, ' ').slice(0, 1500);
+  const v = ok === null ? '-' : ok ? 'yes' : 'NO';
+  fs.appendFileSync(path.join(L.OUT, 'checks.tsv'), `${name}\t${v}\t${d}\n`);
+  log('CHECK', v, name, d);
+  return ok;
 }
-async function setQ(tag, q) {
-  await step(`set-q-${tag}`, async () => { await goTab('da', tag); await page.set(id('da', 'da_q_val_thresh'), q); log('DA INPUTS', tag, await inputs()); });
+const SHARED = path.join(process.env.RUNNER_TEMP || L.WORK, 'inst-shared');
+fs.mkdirSync(SHARED, { recursive: true });
+const isProt = () => omic === 'proteomics';
+const project = (name, lab = LABEL) => { PROJECTS = path.join(L.WORK, 'projects', name); label = lab; BASE = path.join(PROJECTS, lab); };
+const stepDone = (name) => page.eval(`(()=>{const a=document.querySelector('[id="${TABSET}"] a[data-value="${TAB[name]}"]');return !!a&&!a.classList.contains('disabled')&&!a.closest('li').classList.contains('disabled')})()`);
+const bad = (r) => [...(r.shown || []), ...((r.screen || {}).errors || []), ...((r.screen || {}).status || [])].filter((t) => /error|fail|could not|cannot|refused|\bnot (saved|copied|written)/i.test(t) && !/0 (failed|error)/i.test(t));
+const okPress = (name, r, files = 1) => check(name, !r.result && r.files >= files && !bad(r).length, { files: r.files, result: r.result, said: bad(r).length ? bad(r) : r.shown, box: r.box, log: bad(r).length ? r.log : undefined });
+
+// Every line R logged as an error, once per kind, at the end of a scenario.
+function rErrors(tag) {
+  const seen = new Map();
+  for (const l of rlogLines()) if (/\bERROR\b|\bFATAL\b|^Error|Warning: Error|cannot open/.test(l)) { const k = l.replace(/^.*?(ERROR|FATAL)/, '$1').replace(/[0-9a-f-]{12,}|\d+/g, '#').slice(0, 200); if (!seen.has(k)) seen.set(k, l.slice(0, 500)); }
+  check(`${tag}: errors in the R log`, seen.size === 0, [...seen.values()].slice(0, 12));
+  const ev = events().filter((e) => /r-exited-unexpectedly|render-process-gone|window-unresponsive|uncaught/.test(e.event || ''));
+  check(`${tag}: engine and page alive`, ev.length === 0, ev.slice(0, 5));
 }
-async function restartAndLoad() {
-  log('SESSION FILES before restart', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session|study_parameters|analysis_record/.test(f) && !/backup/.test(f)));
-  log('restart');
-  await L.stop();
-  L.saveAppLogs('before-restart');
+// Closes the window as a user does; answers the question with "close". Returns what the box said.
+async function closeApp(tag, how = 'button') {
+  const before = events('close-question').length;
+  if (how === 'keys') { L.focusApp(); await sleep(400); key(WIN ? 'f4' : 'ctrlq'); } else L.closeWindow();
+  const end = Date.now() + 30000;
+  while (Date.now() < end && L.procs().length && events('close-question').length === before) await sleep(500);
+  const asked = events('close-question').slice(before).map((e) => e.message);
+  if (asked.length) await answer(`${tag}-close`, 1);
+  const end2 = Date.now() + 40000;
+  while (Date.now() < end2 && L.procs().length) await sleep(500);
+  const left = L.shortProcs();
+  if (left.length) { shot(`${tag}-left-open`); L.killAll(); await sleep(1500); }
+  L.saveAppLogs(tag);
+  return { asked, left };
+}
+async function startAgain(tag) {
   await start();
-  await step('reopen', setup);
-  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
-  await press('reopened', 'load-session', T(`${short}-da-load-session`));
-  await settle();
-  log('DA SCREEN after load', await screenNow());
-  await quietLog(30000);
+  await step(`reopen-${tag}`, setup);
 }
-// Windows: a report with study_parameters.txt held open.
-async function heldSettings(tag) {
-  if (!WIN) return;
-  await toSummary(`lock-${tag}`);
-  for (const [name, pick] of [['source', /scripts\/.*study_parameters\.txt$/], ['publication', /results_summary\/[^/]+\/.*study_parameters\.txt$/]]) {
-    spLines(`before-held-${tag}-${name}`);
-    await held(`sp-${tag}-${name}`, (f) => pick.test(f) && !/backup/.test(f), async () => {
-      await sp(`held-${tag}-${name}`, 'generate', 900000);
-      log('SCREEN held', name, await screenNow());
-      await download(`held-${tag}-${name}`, 'download-report', T(`${short}-${BUTTONS.download}`));
-      onDisk(`held-${tag}-${name}`);
-    });
-    spLines(`after-held-${tag}-${name}`);
+// The saved session, opened on the DA tab; questions about it are answered with the button that goes on.
+async function loadSession(tag) {
+  await step(`tab-da-${tag}`, async () => { await goTab('da', tag); });
+  const r = await press(tag, 'load-session', T(`${short}-da-load-session`), 300000);
+  const asked = (r.screen && r.screen.modal) || [];
+  if (asked.length) {
+    log('LOAD ASKS', asked);
+    await page.eval("(()=>{const b=Array.from(document.querySelectorAll('.modal.in button, .modal.show button')).filter(x=>x.offsetParent&&!/cancel|close|keep/i.test(x.innerText));if(b.length)b[b.length-1].click()})()");
+    await sleep(3000); await settle(300000, 4000);
+    log('AFTER THE ANSWER', await screenNow());
   }
-  await sp(`released-${tag}`, 'generate', 900000);
-  onDisk(`released-${tag}`);
+  return { r, asked };
 }
-// w-<omic>: no Save at first; then the saved project reopened and the analysis run again, changed, and changed back.
-async function again() {
+// The digests of the differential analysis' own tables (content, not file times).
+function daTables(tag) {
+  const roots = [daDir(), path.join(BASE, 'results', omic)].filter((d) => fs.existsSync(d));
+  const out = L.sh(RSCRIPT, ['--vanilla', path.join(L.HERE, 'da', 'tables.R'), roots[0] || BASE], { timeout: 180000, quiet: true }).split(/\r?\n/).filter((l) => /^TABLE/.test(l) && !/set_aside|replaced_by/.test(l));
+  fs.writeFileSync(path.join(L.OUT, `tables-${tag}.txt`), out.join('\n'));
+  return out;
+}
+const sameTables = (a, b) => { const only = (x, y) => x.filter((l) => !y.includes(l)); return { same: a.length > 0 && !only(a, b).length && !only(b, a).length, n: a.length, only_first: only(a, b).slice(0, 8), only_second: only(b, a).slice(0, 8) }; };
+const innerTab = (re) => page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id^="${W}"] a[data-toggle="tab"], [id^="${W}"] a[data-bs-toggle="tab"]')).filter(x=>x.offsetParent&&${re}.test(x.innerText))[0];if(!a)return null;a.click();return a.innerText.trim()})()`);
+
+async function upTo(last, { exportToo = false } = {}) {
   cacheFor();
   await start();
-  await step('setup', setup); await pipeline();
-  await runDa('first', false);
-  await copyReport('nosave');
-  await stateFlags('nosave');
-  await s4('nosave');
-  spLines('nosave');
-  await heldSettings('unsaved');
-  await toSummary('save');
-  await sp('saved', 'save', 300000);
-  await copyReport('saved');
-  spLines('saved');
-  await heldSettings('saved');
-  await toSummary('before-restart');
-  await sp('before-restart', 'save', 300000);
-  await sp('before-restart', 'copy', 600000);
-  tables('before-restart', daDir());
-  await restartAndLoad();
-  await runDa('same', false);
-  tables('same', daDir());
-  await exportAll('same');
-  await setQ('changed', 0.1);
-  await runDa('changed', false);
-  await exportAll('changed');
-  await setQ('back', 0.05);
-  await runDa('back', false);
-  tables('back', daDir());
-  await exportAll('back');
-  await toSummary('reopened-save');
-  await sp('reopened', 'save', 300000);
-  spLines('reopened-save');
-  await copyReport('reopened-saved');
-  await setQ('changed-then-save', 0.1);
-  await runDa('changed-then-save', false);
-  await toSummary('changed-save');
-  await sp('changed-then-save', 'save', 300000);
-  await exportAll('changed-then-save');
-}
-// q-<omic>: quantile, Copy, report without Save; none, Copy; then (proteomics) the twice-run project reopened.
-async function quantileNone() {
-  const prot = omic === 'proteomics';
-  cacheFor();
-  await start();
-  NORM = 'quantile';
-  await step('setup', setup); await pipeline();
-  if (!prot) await normButtons('quantile');
-  await runDa('quantile', !prot);
-  await copyReport('quantile');
-  spLines('quantile');
-  NORM = 'none';
-  await step('normalise-again', normalise);
-  if (!prot) await normButtons('none');
-  await toSummary('none-before-da');
-  await sp('none-before-da', 'copy', 600000);
-  log('SCREEN', 'none-before-da', await screenNow());
-  onDisk('none-before-da');
-  spLines('none-before-da');
-  await runDa('none', !prot);
-  await copyReport('none');
-  spLines('none');
-  if (!prot) return;
-  tables('before-restart', daDir());
-  await restartAndLoad();
-  spLines('after-load');
-  await copyReport('reopened-no-rerun');
-  await runDa('reopened', false);
-  tables('after-reopen', daDir());
-  await exportAll('reopened-rerun');
-}
-// h-<omic>: reports of a project with enrichment results (g:Profiler on the human taxon, clusterProfiler on another).
-async function enrichment() {
-  cacheFor();
-  await start();
-  await step('setup', setup); await pipeline();
-  await runDa('first', false);
-  TAB.enrich = 'enrichment';
-  for (const [tag, taxon] of [['other', '999999']]) {
-    await step(`enrich-tab-${tag}`, async () => {
-      await goTab('enrich', tag);
-      const tid = await page.eval("(()=>{const e=Array.from(document.querySelectorAll('[id$=\"-organism_taxid\"]')).find(x=>x.offsetParent);return e?e.id:null;})()");
-      if (tid) await page.set(tid, taxon); else log('no organism box');
-      await sleep(3000);
-    });
-    await press(`enrich-${tag}`, 'run-enrichment', '[id$="-run_enrichment_analysis"]', 900000);
-    await sleep(30000); await settle(900000, 10000);
-    log('ENRICH SCREEN', tag, await screenNow());
-    shot(`enrich-${tag}`);
-    log('ENRICH FILES', tag, L.tree(PROJECTS, 6000).filter((f) => /enrich/i.test(f) && !/backup/.test(f)).slice(0, 60));
-    await copyReport(`enrich-${tag}`);
-    { await toSummary('enrich-save'); await sp('enrich-save', 'save', 300000); await copyReport('enrich-saved'); }
+  await step('setup', setup);
+  for (const [n, f] of [['import', importData], ['design', design], ['qc', qc], ['norm', normalise], ['da', null]]) {
+    if (n === 'da') { if (!isProt() || exportToo) await exportSession(n); await runDa('first', false); } else await step(n, f);
+    if (n === last) break;
   }
+}
+async function exportSession(tag) {
+  await step(`tab-norm-${tag}`, async () => { await goTab('norm', tag); if (await page.has(nid('norm_qc_tabs'))) await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); });
+  return press(tag, 'norm-export', T(`${short}-norm-export-session`));
+}
+// Glimma's "Save All" in the interactive volcano: real mouse in the frame, the system's Save window, the file.
+async function saveAll() {
+  await goTab('da');
+  log('volcano tab', String(await innerTab('/volcano/i')));
+  await sleep(8000); await settle(300000);
+  if (['metabolomics', 'lipidomics'].includes(omic)) { await page.set(id('da', 'volcano_assay'), lane.assays.filter(Boolean)[0]); await sleep(8000); await settle(300000); }
+  const doc = "Array.from(document.querySelectorAll('[id$=\"volcano_glimma\"]')).map(e=>e.querySelector('iframe')).find(f=>f&&f.offsetParent)";
+  try { await page.waitFor(`(()=>{const f=${doc};return f&&f.contentDocument&&Array.from(f.contentDocument.querySelectorAll('a')).some(a=>a.innerText==='Save All')})()`, 120000, 'Save All'); } catch (e) {
+    shot('no-save-all');
+    return check('volcano: Save All', false, await page.eval("Array.from(document.querySelectorAll('[id$=\"volcano_glimma\"]')).map(e=>({shown:!!e.offsetParent,text:e.innerText.slice(0,300)}))"));
+  }
+  const centre = (pick) => page.eval(`(()=>{const f=${doc};const e=${pick};const o=f.getBoundingClientRect();const r=e.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2}})()`);
+  const mouse = (type, at) => page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+  await page.eval(`(()=>{const f=${doc};f.scrollIntoView({block:'start'});f.contentDocument.querySelector('.saveSubset').scrollIntoView({block:'center'});})()`);
+  await sleep(1500);
+  const button = await centre("f.contentDocument.querySelector('.saveSubset')");
+  await mouse('mouseMoved', button); await sleep(300); await mouse('mousePressed', button); await mouse('mouseReleased', button); await sleep(1500);
+  const link = await centre("Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All')");
+  await mouse('mouseMoved', link); await sleep(800);
+  const known = new Set(L.windows().map((w) => w.id)); const before = snapshot(); const boxes = events('box').length;
+  mouse('mousePressed', link).catch(() => {}); mouse('mouseReleased', link).catch(() => {});
+  let dialog = null; const end = Date.now() + 40000;
+  while (Date.now() < end && !dialog) { await sleep(1500); dialog = L.windows().find((w) => !known.has(w.id) && w.w > 300 && w.h > 200); }
+  shot('save-all-window');
+  if (dialog) { await sleep(1500); if (WIN) key('enter'); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
+  await sleep(6000);
+  const said = await answerSaved(boxes, 'sa', 'save-all');
+  const saved = changed(before).filter((p) => /\.csv$/i.test(p));
+  check('volcano: Save All', saved.length === 1, { window: dialog && dialog.title, box: said, files: saved.map((p) => [path.basename(p), fs.readFileSync(p, 'utf8').split(/\r?\n/).filter(Boolean).length - 1]) });
+  for (const p of saved) { try { fs.renameSync(p, path.join(L.WORK, path.basename(p))); } catch (e) { /* */ } }
 }
 
+const S = {};
+
+// j: one full journey, import to report; then closed, reopened, the exported session loaded, analysed again and reported.
+S.j = async () => {
+  await upTo('norm');
+  for (const t of ['qc', 'norm']) check(`tab ${t} open`, await stepDone(t));
+  okPress('export session', await exportSession('route'));
+  await runDa('first', false);
+  await page.notes('after DA');
+  const first = daTables('first');
+  check('DA tables written', first.length > 0, { n: first.length });
+  fs.writeFileSync(path.join(SHARED, `tables-${KEY}.json`), JSON.stringify(first));
+  await step('tab-da', async () => { await goTab('da'); });
+  okPress('download all results', await download('route', 'download-all', '[id$="-download_da_results"]'));
+  await step('save-all', saveAll);
+  await step('heatmap', async () => { log('heatmap tab', String(await innerTab('/heatmap/i'))); await sleep(4000); await settle(180000); });
+  okPress('save heatmap', await press('route', 'save-heatmap', '[id$="-save_heatmap"]'));
+  if (isProt()) { const r = await s4('route'); check('S4 file', (r.stashed || []).length === 1, { result: r.result, shown: r.shown, box: r.box }); }
+  await toSummary('route');
+  okPress('save workflow arguments', await sp('route', 'save', 300000));
+  okPress('copy to publication directory', await sp('route', 'copy', 600000));
+  okPress('generate report', await sp('route', 'generate', 900000));
+  const d = await download('route', 'download-report', T(`${short}-${BUTTONS.download}`));
+  check('download report', (d.changed || []).some((x) => x.zip && x.zip.docx && !x.zip.errors.length), (d.changed || []).map((x) => [x.file, x.bytes, x.zip]));
+  okPress('export session state', await sp('route', 'state', 300000));
+  onDisk('route');
+  for (const [p] of files(daDir())) if (/\.(tsv|csv|tab)$/.test(p) && fs.statSync(p).size < 4e6) { try { fs.copyFileSync(p, path.join(L.OUT, `da-${path.basename(p)}`)); } catch (e) { /* */ } }
+  const github = await page.eval("Array.from(document.querySelectorAll('p, label')).filter(e=>e.offsetParent&&/GitHub/i.test(e.innerText)).map(e=>e.innerText.trim())");
+  check('GitHub push says it is not offered here', github.some((t) => /not available in the installed/i.test(t)), github);
+  rErrors('journey');
+  const c = await closeApp('first');
+  check('close after everything is exported', c.left.length === 0, c);
+  await startAgain('reopened');
+  const l = await loadSession('reopened');
+  check('exported session loads', !l.r.result && !bad(l.r).length, { asked: l.asked, said: l.r.shown, log: l.r.log });
+  await runDa('reopened', false);
+  const again = daTables('reopened');
+  const cmp = sameTables(first, again);
+  check('DA tables equal after close, reopen and load', cmp.same, cmp);
+  await toSummary('reopened');
+  okPress('copy after reopening', await sp('reopened', 'copy', 600000));
+  okPress('report after reopening', await sp('reopened', 'generate', 900000));
+  onDisk('reopened');
+  rErrors('reopened');
+  const c2 = await closeApp('second');
+  check('second close', c2.left.length === 0, c2);
+};
+
+// n: folder and file names. The lane's files are copied into a folder of that name; the project lies in another one.
+const NAMES = { odd: "Étude [1] (b) & c' = αβ", space: 'My data', accent: 'Données é', greek: 'μ-αβγ', bracket: 'Study [1]', paren: 'Study (b)', amp: 'A & B', quote: "it's", eq: 'batch=2',
+  long: `${'a long folder name of an ordinary user '.repeat(2).trim()}/${'and a second one below it for the study '.repeat(1).trim()}` };
+function laneInto(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const src = path.join(E2E, lane.fixture_dir);
+  for (const f of [lane.seed_file, lane.fasta_file, lane.assay2_file].filter(Boolean)) { DATA[f] = path.join(dir, f); fs.copyFileSync(path.join(src, f), DATA[f]); }
+}
+const TO_XLSX = 'a<-commandArgs(TRUE);x<-utils::read.delim(a[1],check.names=FALSE,quote="");openxlsx::write.xlsx(x,a[2]);cat(nrow(x),"rows")';
+S.n = async () => {
+  const [name, excel] = VARIANT.split('.');
+  const folder = NAMES[name];
+  laneInto(path.join(L.WORK, 'input', folder));
+  if (excel) for (const f of [lane.seed_file, lane.assay2_file].filter(Boolean)) {
+    const x = path.join(path.dirname(DATA[f]), `${path.basename(f, path.extname(f))} αβ [1].xlsx`);
+    const tmp = path.join(L.WORK, 'plain.xlsx');
+    log('Excel file', L.sh(RSCRIPT, ['--vanilla', '-e', TO_XLSX, path.join(E2E, lane.fixture_dir, f), tmp]));
+    fs.renameSync(tmp, x); DATA[f] = x;
+  }
+  project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
+  log('project folder', BASE, String(BASE.length));
+  await upTo('da', { exportToo: true });
+  await page.notes('after DA');
+  check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
+  const refer = path.join(SHARED, `tables-${KEY}.json`);
+  if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), daTables('names')); check(`folder "${folder}": same tables as in a plain folder`, cmp.same, cmp); }
+  await step('heatmap', async () => { await goTab('da'); await innerTab('/heatmap/i'); await sleep(4000); await settle(180000); });
+  okPress(`folder "${folder}": save heatmap`, await press('names', 'save-heatmap', '[id$="-save_heatmap"]'));
+  await toSummary('names');
+  for (const [b, ms] of [['save', 300000], ['copy', 600000], ['generate', 900000], ['state', 300000]]) okPress(`folder "${folder}": ${b}`, await sp('names', b, ms));
+  onDisk('names');
+  rErrors(`folder "${folder}"`);
+  await closeApp('first');
+  await startAgain('reopened');
+  const l = await loadSession('reopened');
+  check(`folder "${folder}": exported session loads`, !l.r.result && !bad(l.r).length, { asked: l.asked, said: l.r.shown, log: l.r.log });
+  rErrors(`folder "${folder}" reopened`);
+  await closeApp('second');
+};
+
 L.scenario(ROUTE, async () => {
-  log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('w-') ? again() : ROUTE.startsWith('q-') ? quantileNone() : ROUTE.startsWith('h-') ? enrichment() : ROUTE.startsWith('r-') ? reopenOnly() : ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
-  await L.stop();
-  fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, ROUTE.startsWith('da-') ? 110 : /^[vrwqh]-/.test(ROUTE) ? 87 : 85);
+  log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
+  if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
+  project(KEY);
+  await S[KIND]();
+  if (L.procs().length) await closeApp('end');
+  fs.writeFileSync(path.join(L.OUT, 'DONE.txt'), `${seq}\n`);
+}, 88);

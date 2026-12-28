@@ -1,4 +1,86 @@
 {
-  "linux": {"dia": [], "limpa": [], "lfq": [], "tmt": [], "lipid": [], "metab": [], "trx": [], "misc": []},
-  "windows": {"dia": [], "limpa": [], "lfq": [], "tmt": [], "lipid": [], "metab": [], "trx": [], "misc": []}
+ "linux": {
+  "dia": [
+   [
+    "j-dia"
+   ]
+  ],
+  "limpa": [
+   [
+    "j-limpa"
+   ]
+  ],
+  "lfq": [
+   [
+    "j-lfq"
+   ]
+  ],
+  "tmt": [
+   [
+    "j-tmt"
+   ]
+  ],
+  "lipid": [
+   [
+    "j-lipid"
+   ]
+  ],
+  "metab": [
+   [
+    "j-metab"
+   ]
+  ],
+  "trx": [
+   [
+    "j-trx"
+   ]
+  ],
+  "misc": [
+   [
+    "n-lipid-odd"
+   ]
+  ]
+ },
+ "windows": {
+  "dia": [
+   [
+    "j-dia"
+   ]
+  ],
+  "limpa": [
+   [
+    "j-limpa"
+   ]
+  ],
+  "lfq": [
+   [
+    "j-lfq"
+   ]
+  ],
+  "tmt": [
+   [
+    "j-tmt"
+   ]
+  ],
+  "lipid": [
+   [
+    "j-lipid"
+   ]
+  ],
+  "metab": [
+   [
+    "j-metab"
+   ]
+  ],
+  "trx": [
+   [
+    "j-trx"
+   ]
+  ],
+  "misc": [
+   [
+    "n-lipid-odd"
+   ]
+  ]
+ }
 }
