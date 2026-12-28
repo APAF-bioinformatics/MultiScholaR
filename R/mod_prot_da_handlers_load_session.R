@@ -425,6 +425,18 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           for (notice in manager$.context$session_notices) {
             shiny::showNotification(notice, type = "warning", duration = NULL)
           }
+          # Results that belong to the loaded table (the checks above) are the finished step: Summary and report opens,
+          # and no new run is asked for.
+          if (isTRUE(shiny::isolate(da_data$analysis_complete)) && !protNormRuvFailed(workflow_data) &&
+              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))) {
+            done_status <- shiny::isolate(workflow_data$tab_status)
+            done_status$differential_expression <- done_status$differential_abundance <- "complete"
+            if (identical(done_status$enrichment_analysis %||% "disabled", "disabled")) {
+              done_status$enrichment_analysis <- "pending"
+            }
+            workflow_data$tab_status <- done_status
+            omicResultsChanged(workflow_data)
+          }
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           setDaRunState(da_data, "refusal", NULL)
@@ -439,14 +451,18 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
+        next_press <- if (isTRUE(shiny::isolate(da_data$analysis_complete))) {
+          "Its differential abundance results are shown. Next: open 'Summary and report'."
+        } else "Next: press 'Run differential abundance'."
         summary_msg <- sprintf(
-          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: press 'Run differential abundance'.",
+          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
           session_data$final_protein_count,
           session_data$final_sample_count,
           ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl)),
           session_data$r6_current_state_name,
-          format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
+          format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S"),
+          next_press
         )
         if (kept_comparisons) summary_msg <- paste(summary_msg, if (NROW(session_data$contrasts_tbl))
           "The comparisons saved since the export are kept." else

@@ -1,0 +1,3 @@
+Excerpt of the template as of 6fec0c6c (the testers' version).
+
+Key findings from the pathway enrichment analysis are summarized below for each
