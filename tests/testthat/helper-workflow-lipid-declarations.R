@@ -81,7 +81,7 @@ lipidDeclarationsJourney <- function(fixture, ruv = lipidDeclarationsRuvParamete
   out <- list()
   out$intensity <- runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
   out$duplicates <- runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-  commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+  commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
   out$itsd <- runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
   out$log2 <- runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
   out$between <- runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)

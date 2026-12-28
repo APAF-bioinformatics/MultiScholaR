@@ -294,7 +294,7 @@ kit407Owner <- function(per_group = NULL, env = parent.frame()) {
             list(status = status)
         }, .package = "MultiScholaR", .env = env)
     suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(owner, list())))
-    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     suppressWarnings(suppressMessages(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))))
     fixture
 }

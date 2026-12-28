@@ -153,7 +153,7 @@ k194Input <- function(method = "quantile", itsd = FALSE, ruv = NULL, threshold =
         min_pearson_correlation_threshold = threshold)
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
 k194Run <- function(fixture, nd, input = k194Input(), runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, list(), nd, fixture$addLog,
@@ -188,7 +188,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
     k194Head(fixture)
 }
 
-#' trx's "Run Normalization Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
+#' trx's "Run Normalisation Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
 #' recorded in `seen$notes` and the tab's log in `nd`.
 k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -226,7 +226,7 @@ k207Da <- function(fx) {
     invisible(fx)
 }
 
-#' A lipid or metab fixture after "Run Normalization Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
+#' A lipid or metab fixture after "Run Normalisation Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
 #' (when `da`); closed when the calling test ends.
 k207Normalised <- function(root, class, input = k194Input(), apply = TRUE, da = FALSE, env = parent.frame()) {
     fx <- k194Fixture(root, class)
@@ -717,7 +717,7 @@ for (class in c("lipid", "metab")) {
         k228ExpectNoNotice(rec, k228Folder(fresh, omic), paste("G2 G4", class))
         expect_true(paste0("[error] ", k207Refused(paste("The current table is not the result of the last normalisation: Quality",
             "Control was reverted, or the normalisation was reset, after it ran. Run the normalisation (and the correlation filter",
-            "or its Skip) again, or, if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and",
+            "or its Skip) again, or, if you have only just pressed Reset, open the Quality Control tab, then Finalise QC, and",
             "press 'Undo last step' once; then press this button again."))) %in% rec$notes, info = paste("G2", class))
         rec <- k228Save(q$fx$workflow, omic, dirs)
         k228Line("I07", omic, rec, folder)

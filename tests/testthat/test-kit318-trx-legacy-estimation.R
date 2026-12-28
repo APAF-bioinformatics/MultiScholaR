@@ -18,7 +18,7 @@ kit318Fixture <- function(env = parent.frame(), corpus = "trx_screen") {
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
     kit318Quiet(runTrxReferenceExpressionFilter(fixture$owner, list()))
     commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(),
-        "QC processing complete - ready for normalization")
+        "QC processing complete - ready for normalisation")
     fixture
 }
 
@@ -35,12 +35,12 @@ kit318Inputs <- function(owner) trxAssayInputs(readTrxWorkflowState(owner, getWo
 
 kit318W <- function(x, k) as.matrix(x$design[, paste0("W_", seq_len(k)), drop = FALSE])
 
-# The RUVSeq vignette's route, written here and not through the package's own helper (F11): betweenLaneNormalization with
+# The RUVSeq vignette's route, written here and not through the package's own helper (F11): betweenLaneNormalisation with
 # the vignette's defaults (round = TRUE, offset = FALSE), then RUVs with the groups as replicate sets.
 kit318Vignette <- function(counts, design, controls, k) {
     design <- design[, !startsWith(names(design), "W_"), drop = FALSE]
     set <- EDASeq::newSeqExpressionSet(counts = as.matrix(round(counts)), phenoData = data.frame(design, row.names = design$Run))
-    set <- EDASeq::betweenLaneNormalization(set, which = "upper")
+    set <- EDASeq::betweenLaneNormalisation(set, which = "upper")
     set <- withr::with_package("BiocGenerics", RUVSeq::RUVs(set, cIdx = controls, k = k, scIdx = RUVSeq::makeGroups(design$group)))
     as.matrix(Biobase::pData(set)[, paste0("W_", seq_len(k)), drop = FALSE])
 }
@@ -202,7 +202,7 @@ test_that("(T6, managed) the managed legacy step gives the in-process step's W a
         done
     }
     act("trx_expression_filter", list(), list(state_name = "trx_expression_filtered", config = list(), description = "filter"))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     logcpm <- act("trx_tmm_logcpm")
     grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters()))
     act("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id),
@@ -277,7 +277,7 @@ test_that("(T9, managed) the managed legacy step with raw counts gives the in-pr
         done
     }
     act("trx_expression_filter", list(), list(state_name = "trx_expression_filtered", config = list(), description = "filter"))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     logcpm <- act("trx_tmm_logcpm")
     grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters(), list(ruv_estimation_counts = "raw")))
     act("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id),

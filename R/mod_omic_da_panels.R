@@ -80,7 +80,7 @@ omicDaText <- function(da, name, default) {
 #' for transcriptomics, "differential expression"; capitalised for the start of a sentence.
 #' @noRd
 omicDaTerm <- function(da, capital = FALSE) {
-    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential Abundance"))
+    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential abundance"))
     if (capital) paste0(toupper(substring(term, 1L, 1L)), tolower(substring(term, 2L))) else tolower(term)
 }
 
@@ -122,7 +122,7 @@ omicDaFeatureLayout <- function(da) {
             node("helpText", da$session_load$help %||% "Only needed to continue an analysis you saved earlier."),
             node("br"), node("br"))
     }
-    sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
+    sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential abundance analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
@@ -131,7 +131,7 @@ omicDaFeatureLayout <- function(da) {
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))), class = "btn-primary", width = "100%",
+        node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential abundance"))), class = "btn-primary", width = "100%",
             icon = "play", id = "run_da_analysis", testid = da$testids[["run"]]),
         node("br"), node("br"),
         node("downloadButton", "Download All Results", class = "btn-success", style = "width: 100%;",
@@ -218,7 +218,7 @@ omicDaFeatureHeatmapTab <- function(da) {
             list(4, omicDaSelect("heatmap_distance_method", "Distance Metric:", list("Euclidean" = "euclidean",
                 "Manhattan" = "manhattan", "Pearson correlation" = "pearson", "Spearman correlation" = "spearman",
                 "Maximum" = "maximum"), selected = "euclidean")),
-            list(4, omicDaSelect("heatmap_color_scheme", "Color Scheme:", list("Red-Blue" = "RdBu", "Red-Yellow-Blue" = "RdYlBu",
+            list(4, omicDaSelect("heatmap_color_scheme", "Colour Scheme:", list("Red-Blue" = "RdBu", "Red-Yellow-Blue" = "RdYlBu",
                 "Blue-White-Red" = "coolwarm", "Viridis" = "viridis", "Plasma" = "plasma", "Inferno" = "inferno"),
                 selected = "RdBu"))),
         omicDaRow(list(4, omicDaSelect("heatmap_assay", "Select Assay:", c("Combined"), width = "100%")),
@@ -606,7 +606,7 @@ omicDaPluginLayout <- function(da) {
     numeric <- function(id, spec) {
         node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step, id = id)
     }
-    sidebar <- node("wellPanel", children = c(list(node("h4", "DA Analysis Settings"),
+    sidebar <- node("wellPanel", children = c(list(node("h4", "Differential abundance settings"),
         node("textAreaInput", da$model$label, value = da$model$default, height = "60px", id = "formula_string"),
         node("helpText", da$model$help), node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
@@ -621,7 +621,7 @@ omicDaPluginLayout <- function(da) {
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
+        node("actionButton", "Run differential abundance", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
         node("br"), node("br"),
         node("downloadButton", "Download All Results", class = "btn-success", width = "100%", id = "download_da_results",
@@ -684,7 +684,7 @@ omicDaPluginHeatmapTab <- function(da) {
                     step = 1, id = "heatmap_min_cluster_size")))),
         omicDaRow(list(4, node("checkboxInput", "Show Dendrogram", value = TRUE, id = "heatmap_show_dendro")),
             list(4, node("checkboxInput", nouns[["labels"]], value = FALSE, id = "heatmap_show_labels")),
-            list(4, omicDaSelect("heatmap_color_scheme", "Color Scheme:", list("Red-Blue" = "RdBu", "Red-Yellow-Blue" = "RdYlBu",
+            list(4, omicDaSelect("heatmap_color_scheme", "Colour Scheme:", list("Red-Blue" = "RdBu", "Red-Yellow-Blue" = "RdYlBu",
                 "Blue-White-Red" = "coolwarm", "Viridis" = "viridis", "Plasma" = "plasma", "Inferno" = "inferno"),
                 selected = "RdBu")))))
     node("tabPanel", da$tabs[["heatmap"]], icon = "th", children = list(node("br"),

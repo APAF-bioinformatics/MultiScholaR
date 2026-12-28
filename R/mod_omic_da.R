@@ -688,7 +688,7 @@ protDaNoSampleColumns <- function(current, design) {
 #' @noRd
 omicDaNoSamplesText <- function(state) {
     if (isTRUE(grepl("correlation_filtered$", state))) {
-        return(paste("No samples are left: the correlation filter removed all of them. On the Normalization tab, apply the",
+        return(paste("No samples are left: the correlation filter removed all of them. On the Normalisation tab, apply the",
             "filter again with a lower threshold, or skip it."))
     }
     "No samples are left: an earlier step removed all of them. Go back to that step and keep some samples."
@@ -810,7 +810,7 @@ omicDaNoSourceText <- function(workflowData, source) {
         tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character())
     if (identical(source$class, "TranscriptomicsAssayData") || !length(setdiff(held, "initial"))) return(source$no_data)
     paste("There is no normalised table to analyse: normalisation has not been run, or Quality Control was changed after it.",
-        "On the Normalization tab press 'Run Normalization Pipeline', then apply or skip the correlation filter, then run",
+        "On the Normalisation tab press 'Run Normalisation Pipeline', then apply or skip the correlation filter, then run",
         "the analysis.")
 }
 
@@ -1454,7 +1454,7 @@ protDaNotNormalised <- function(manager) {
 
 #' What a press says then; the status says the same.
 #' @noRd
-protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalization tab, then come back here."
+protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalisation tab, then come back here."
 
 #' Whether the proteomics table is still the one before the correlation filter was applied or skipped. A normalised table
 #' is, on every route; a RUV-corrected one too, except on DIA with limpa, where RUV follows the filter.
@@ -1469,7 +1469,7 @@ protDaCorrelationPending <- function(manager) {
 #' that has the filter; the omics' `status_waiting` says the same).
 #' @noRd
 protDaCorrelationPendingText <- function() {
-    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+    "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
 }
 
 #' The sentence when the proteomics table the tab would test has no sample left (a correlation filter that removed all

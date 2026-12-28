@@ -124,7 +124,7 @@ mod_omic_summary_ui <- function(id, config) {
                         },
                         if (!installed_application) shiny::conditionalPanel(
                             condition = paste0("input['", ns("enable_github"), "']"),
-                            shiny::textInput(ns("github_org"), "GitHub Organization:", ""),
+                            shiny::textInput(ns("github_org"), "GitHub Organisation:", ""),
                             shiny::textInput(ns("github_email"), "GitHub Email:", ""),
                             shiny::textInput(ns("github_username"), "GitHub Username:", ""),
                             shiny::textInput(ns("project_id"), "Project ID:", ""),
@@ -540,7 +540,7 @@ omicSummaryNotCopiedText <- function(optional) {
     # a filter figure that cannot be found is drawn again only by the filter itself
     no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
         isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found")), logical(1)))
-    if (no_figure) text <- paste(text, "To include it, apply or skip the correlation filter again on the Normalization tab,",
+    if (no_figure) text <- paste(text, "To include it, apply or skip the correlation filter again on the Normalisation tab,",
         "then run the differential analysis again.")
     text
 }
@@ -587,10 +587,10 @@ omicSummaryCopyStatusText <- function(copied) {
 #' @noRd
 omicSummarySessionStateNote <- function(omicType = "proteomics") {
     button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = ,
-        transcriptomics = "Export Normalized Data", NULL)
-    tab <- if (identical(omicType, "proteomics")) "Differential Expression" else "Differential Analysis"
+        transcriptomics = "Export Normalised Data", NULL)
+    tab <- if (identical(omicType, "transcriptomics")) "Differential expression" else "Differential abundance"
     reopen <- if (is.null(button)) "" else
-        sprintf(paste(" To continue from the normalised data later, press '%s' on the Normalization tab; then open this",
+        sprintf(paste(" To continue from the normalised data later, press '%s' on the Normalisation tab; then open this",
             "project, go to '%s' and press 'Load Filtered Session'. The differential analysis must then be run again."),
             button, tab)
     paste0("\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.", reopen)

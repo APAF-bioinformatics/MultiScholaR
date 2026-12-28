@@ -404,7 +404,7 @@ test_that("KIT-222 consumers: transcriptomics sums only each sample's own runs",
   expect_setequal(unname(sums[lengths(summed$summed) == 2L]), c(6, 8))
 })
 
-test_that("KIT-222 consumers: the DA model's unit (the lipid fit's block) keeps A and B apart", {
+test_that("KIT-222 consumers: the differential expression model's unit (the lipid fit's block) keeps A and B apart", {
   skip_if_not_installed("limma")
   saved <- as.data.frame(buildOmicsDesignSaveDesignMatrix(kit222ConsumerDesign()))
   blocks <- new.env(parent = emptyenv())

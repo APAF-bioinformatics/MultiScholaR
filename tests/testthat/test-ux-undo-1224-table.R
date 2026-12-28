@@ -42,7 +42,7 @@ undo1224Refilter <- function(fixture) {
     stop("no threshold changes the fixture's table")
 }
 
-# "Run Normalization & RUV" on DIA with limpa: the tab first leaves an undone table's results behind.
+# "Run Normalisation & RUV" on DIA with limpa: the tab first leaves an undone table's results behind.
 undo1224Normalise <- function(fixture) undo1224Quiet({
     withDIAStateScope(fixture$manager, function() returnDIALimpaToQcTable(fixture$manager, fixture$norm))
     runDIAReferenceLimpaNormalisationPassThrough(list(), fixture$workflow, fixture$norm,
@@ -68,7 +68,7 @@ test_that("G1-06: after a filter is redone, the covariates step refuses and keep
         head <- undo1224Head(fixture)
         notes <- undo1224Press(fixture, mode)
         expect_match(paste(notes, collapse = " "), "has changed since normalisation was last run", info = mode)
-        expect_false(any(grepl("Ready for differential expression", notes)), info = mode)
+        expect_false(any(grepl("Ready for differential abundance", notes)), info = mode)
         expect_identical(fixture$manager$current_state, "peptide_count_filtered", info = mode)
         expect_identical(undo1224Head(fixture)$entity_id, head$entity_id, info = mode)
         expect_null(fixture$norm$ruv_covariates_input_reference, info = mode)
@@ -107,7 +107,7 @@ test_that("G1-06: with every step undone, normalisation refuses instead of takin
     norm$normalization_input_reference <- undo1224Head(fixture)
     fixture$manager$state_history <- list("initial")
     fixture$manager$current_state <- "initial"
-    expect_error(withDIAStateScope(fixture$manager, function() diaNormalizationSource(fixture$manager, norm)),
+    expect_error(withDIAStateScope(fixture$manager, function() diaNormalisationSource(fixture$manager, norm)),
         "There is no table to normalise yet")
 })
 

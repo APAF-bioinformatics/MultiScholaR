@@ -646,7 +646,7 @@ test_that("lipid summary report helper preserves template, render, and guard beh
   expect_null(guard_result$value)
   expect_identical(
     guard_notifications,
-    list(list(message = "Error: Project directories not properly initialized", type = "error", duration = 10))
+    list(list(message = "Error: Project directories not properly initialised", type = "error", duration = 10))
   )
 })
 

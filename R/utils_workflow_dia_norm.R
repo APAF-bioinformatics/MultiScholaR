@@ -152,7 +152,7 @@ buildProtNormQcPlotProduct <- function(
       !identical(sort(names(aesthetics)), c("color_var", "shape_var")) ||
       !is.character(plotType) || length(plotType) != 1L || is.na(plotType) ||
       !plotType %in% c("pca", "rle", "density", "correlation")) {
-    cli::cli_abort("invalid protein normalization QC product request",
+    cli::cli_abort("invalid protein normalisation QC product request",
       class = "saved_entity_invalid")
   }
   previous_plot <- ggplot2::get_last_plot()
@@ -1238,7 +1238,7 @@ buildProtNormExportSummaryContent <- function(
       "- Proteins: %d",
       "- Samples: %d",
       "- Contrasts: %d",
-      "- Normalization: %s",
+      "- Normalisation: %s",
       "- RUV Mode: %s",
       "- RUV K: %s",
       "- Correlation Threshold: %s",
@@ -1250,8 +1250,8 @@ buildProtNormExportSummaryContent <- function(
       "Contrasts:",
       "%s",
       "",
-      "This data is ready for differential expression analysis.",
-      "Use 'Load Filtered Session' in the DE tab to import.",
+      "This data is ready for differential abundance analysis.",
+      "Use 'Load Filtered Session' in the Differential abundance tab to import.",
       sep = "\n"
     ),
     formatTimeFn(timeFn(), "%Y-%m-%d %H:%M:%S"),

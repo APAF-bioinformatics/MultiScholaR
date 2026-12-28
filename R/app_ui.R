@@ -20,7 +20,7 @@
 disconnectNoticeText <- function() {
   paste("The connection to the analysis engine was lost. Result files already written are in your project folder,",
     "but the open analysis cannot be continued. Close MultiScholaR and start it again. If you exported a session on the",
-    "Normalization tab, you can load it on the differential analysis tab.")
+    "Normalisation tab, you can load it on the differential analysis tab.")
 }
 
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:

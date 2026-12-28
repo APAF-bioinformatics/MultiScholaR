@@ -63,7 +63,7 @@ test_that("generateProtDAHeatmap works with mock data", {
     args = list()
   )
   
-  # Mock DA results
+  # Mock differential abundance results
   da_results <- list(
     da_proteins_long = data.frame(
       Protein.Ids = c("P1", "P2", "P3"),

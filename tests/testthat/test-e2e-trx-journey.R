@@ -53,7 +53,7 @@ library(testthat)
   e2e_wait_for_selector(driver, "trx-tab-qc", timeout = timeout)
   e2e_click_testid(driver, "trx-qc-apply-filter", timeout = timeout)
   e2e_wait_for_r6_state(driver, "transcriptomics", "trx_expression_filtered", timeout = timeout)
-  e2e_set_input_and_idle(driver, .e2e_trx("qc", "trx_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, .e2e_trx("qc", "trx_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, .e2e_trx("qc", "s4_finalize-finalize_qc"), timeout = timeout)
 }
 

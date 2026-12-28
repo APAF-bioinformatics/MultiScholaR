@@ -489,7 +489,7 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
     errors <- character()
     modelMatrix <- NULL
     if (!omicsDesignScalarString(formulaString)) {
-        errors <- c(errors, paste(rules$label, "DA formula must be a non-empty scalar string."))
+        errors <- c(errors, paste(rules$label, "Differential analysis formula must be a non-empty scalar string."))
     }
     if (!is.data.frame(designMatrix) || nrow(designMatrix) == 0L) {
         errors <- c(errors, "Design matrix must be a non-empty data frame for contrast validation.")
@@ -515,13 +515,13 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
             terms <- omicsDesignContrastTerms(contrast)
             missingTerms <- setdiff(terms, modelTerms)
             if (length(terms) == 0L) {
-                errors <- c(errors, sprintf("%s DA contrast '%s' has no model terms.", rules$label, contrast))
+                errors <- c(errors, sprintf("%s differential analysis contrast '%s' has no model terms.", rules$label, contrast))
             }
             if (length(missingTerms) > 0L) {
                 named <- omicsDesignUncomparableGroups(designMatrix, contrast)
                 errors <- c(errors, if (length(named)) sprintf(paste("the group name '%s' cannot be used in a comparison.",
                     "Rename the group using only letters, numbers, '_' or '.', then save again."), named[[1L]]) else
-                    sprintf("%s DA contrast '%s' references terms absent from the model matrix: %s",
+                    sprintf("%s differential analysis contrast '%s' references terms absent from the model matrix: %s",
                         rules$label, contrast, paste(missingTerms, collapse = ", ")))
             }
         }

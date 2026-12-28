@@ -60,7 +60,7 @@ test_that("G1-36: finished work is unexported until it is marked, and again afte
   bus$tab_status$normalization <- "complete"
   lipid <- bus
   expect_identical(desktopUnsavedWork(list(lipidomics = lipid), character()),
-    "Lipidomics: press \"Export Normalized Data\" on the Normalization tab.")
+    "Lipidomics: press \"Export Normalised Data\" on the Normalisation tab.")
   markSessionExported(bus, session = session)
   expect_length(desktopUnsavedWork(list(proteomics = bus), session$userData$exported_work), 0L)
   Sys.sleep(0.01)

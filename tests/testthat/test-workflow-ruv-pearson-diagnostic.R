@@ -539,7 +539,7 @@ test_that("the diagnostic drives automatic RUV and Pearson Apply while the old r
         clicks <<- c(clicks, input_id)
         invisible(TRUE)
     }
-    result <- driver$runCheckpointNormalizationActions(NULL, "ruv_pearson")
+    result <- driver$runCheckpointNormalisationActions(NULL, "ruv_pearson")
     expect_identical(result$ruv, "automatic")
     expect_identical(result$correlation, "apply")
     expect_equal(result$correlation_threshold, 0.5)
@@ -547,7 +547,7 @@ test_that("the diagnostic drives automatic RUV and Pearson Apply while the old r
     expect_false(any(grepl("skip_correlation_filter$", clicks)))
     expect_identical(inputs$`proteomics_workflow-normalization-auto_percentage_max`, 20)
     clicks <- character()
-    result <- driver$runCheckpointNormalizationActions(NULL)
+    result <- driver$runCheckpointNormalisationActions(NULL)
     expect_identical(result, list(method = "cyclicloess", ruv = "skip", correlation = "skip",
         actions = c("run_normalization", "skip_correlation_filter", "export_filtered_session")))
     expect_true(any(grepl("skip_correlation_filter$", clicks)))

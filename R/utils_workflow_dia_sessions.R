@@ -1523,7 +1523,7 @@ ingestDIANativeLegacySession <- function(value, workflow_data, session, source_d
         # is refused by name; adoption carries peptide and protein states only.
         if (is.list(record) && isS4(record$data) && !methods::is(record$data, "PeptideQuantitativeData") &&
             !methods::is(record$data, "ProteinQuantitativeData")) {
-            cli::cli_abort("state {.val {name}} holds results that are not a peptide or protein table; a session saved after enrichment cannot be adopted (export the session from the Normalization tab, before enrichment)",
+            cli::cli_abort("state {.val {name}} holds results that are not a peptide or protein table; a session saved after enrichment cannot be adopted (export the session from the Normalisation tab, before enrichment)",
                 class = "workflow_session_unsupported")
         }
         if (!is.list(record) || isSavedWorkflowReference(record$data) ||
@@ -1684,7 +1684,7 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     manager$setWorkflowType(workflow_type)
     # The owner's saveState on a declared class is the reference commit (KIT-070).
     manager$saveState(state_name, object, list(loaded_from = path %||% NA_character_, adopted = TRUE),
-        "Loaded from filtered session for DA analysis")
+        "Loaded from filtered session for differential abundance analysis")
     context <- manager$.context
     snapshot <- context$snapshot
     # KIT-042 audit F-01: the adopted state's provenance is `legacy`, marked `adopted` (the adopting build did not run the step).

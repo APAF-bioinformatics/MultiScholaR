@@ -55,7 +55,7 @@ test_that("ruvIII_C_Varying records the replicate structure it used", {
     expect_identical(corrected@args$ruvIII_C_Varying$ruv_grouping_variable, "group")
 })
 
-test_that("RUV-III and the DA model read the same declared block on the same design (KIT-035)", {
+test_that("RUV-III and the differential expression model read the same declared block on the same design (KIT-035)", {
     design <- data.frame(Run = paste0("S", 1:8), group = rep(c("A", "B"), each = 4),
         tech_rep_group = c("A_1", "A_1", "A_2", "A_2", "B_3", "B_3", "B_4", "B_4"), stringsAsFactors = FALSE)
     declared <- resolveProtTechnicalReplicateBlock(design, "group", "tech_rep_group")

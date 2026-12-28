@@ -175,7 +175,7 @@ test_that("KIT-186 T6: the scripted path and replay of a none run: the formula c
             list(status = status)
         }, .package = "MultiScholaR")
     suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(owner, list())))
-    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     run <- suppressWarnings(suppressMessages(runTrxReferenceRuvs(owner, NULL, list(),
         design_parameters = trxRuvDesignParameters("none"))))
     expect_identical(run$value$k, 0L)
@@ -220,7 +220,7 @@ test_that("KIT-186 T6: the scripted path and replay of a none run: the formula c
 # and T6 fails at an expectation: the tab's last notification is the save warning and the publication's display is
 # `saved = FALSE` (ticket section 9).
 
-trxExportSaved <- "DA results saved to disk (tables and volcano plots)"
+trxExportSaved <- "Differential abundance results saved to disk (tables and volcano plots)"
 trxExportWarning <- "Warning: Could not save results to disk: non-numeric argument to mathematical function"
 
 #' The last three notifications as "[type] message".
@@ -230,8 +230,8 @@ trxExportTail <- function(out) {
 }
 
 #' The in-process tab's last three notifications on a completed export (KIT-186 S1 routes 3 and 4).
-trxExportInProcessTail <- c("[default] Running differential expression analysis...",
-    "[message] Differential expression analysis complete!", paste("[message]", trxExportSaved))
+trxExportInProcessTail <- c("[default] Running differential abundance analysis...",
+    "[message] Differential abundance analysis complete!", paste("[message]", trxExportSaved))
 
 trxExportExpectNoSaveWarning <- function(out) {
     shown <- vapply(out$notes, function(note) note$message, character(1))
@@ -341,7 +341,7 @@ test_that("KIT-192 T5: the legacy grid (gate off), in process: the export comple
     summary <- trxExportSummaryPath(fixture$paths)
     expect_true(file.exists(summary))
     lines <- if (file.exists(summary)) readLines(summary, warn = FALSE) else character()
-    expect_identical(lines[1L], "=== MultiScholaR RUV Parameter Optimization Summary ===")
+    expect_identical(lines[1L], "=== MultiScholaR RUV Parameter Optimisation Summary ===")
     expect_true("--- Full Grid Search Summary ---" %in% lines)
 })
 
@@ -357,7 +357,7 @@ test_that("KIT-192 T6: a scripted call of the DA publication on a none run retur
             list(status = status)
         }, .package = "MultiScholaR")
     suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(owner, list())))
-    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     suppressWarnings(suppressMessages(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))))
     suppressWarnings(suppressMessages(runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
         list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1), fixture$workflow$contrasts_tbl)))

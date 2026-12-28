@@ -9,7 +9,7 @@ test_that("(KIT-389) every omic's design tab shows the one-line explanation with
     for (omic in names(kit389Words)) {
         html <- as.character(htmltools::renderTags(mod_omic_design_ui("d", omicGuiConfig(omic)))$html)
         line <- sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
-            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these."), kit389Words[[omic]])
+            "spike-in standards); while a list is entered, RUV on the Normalisation tab uses only these."), kit389Words[[omic]])
         expect_match(html, line, fixed = TRUE, info = omic)
         expect_lt(regexpr(line, html, fixed = TRUE)[[1]], regexpr("Genes you list here|you list here are kept", html)[[1]],
             label = paste(omic, "line before the help"))

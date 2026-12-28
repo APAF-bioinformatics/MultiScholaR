@@ -154,7 +154,7 @@ k194Input <- function(method = "quantile", itsd = FALSE, ruv = NULL, threshold =
         min_pearson_correlation_threshold = threshold)
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
 k194Run <- function(fixture, nd, input = k194Input(), runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, list(), nd, fixture$addLog,
@@ -236,7 +236,7 @@ k194LoadLegacy <- function(fixture, state, root) {
     k194Load(fixture, k194LegacySession(fixture, object, state, file.path(root, paste0("legacy-", state))))
 }
 
-#' trx's "Run Normalization Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
+#' trx's "Run Normalisation Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
 #' recorded in `seen$notes` and the tab's log in `nd`.
 k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -295,7 +295,7 @@ k207Da <- function(fx) {
     invisible(fx)
 }
 
-#' A lipid or metab fixture after "Run Normalization Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
+#' A lipid or metab fixture after "Run Normalisation Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
 #' (when `da`); closed when the calling test ends.
 k207Normalised <- function(root, class, input = k194Input(), apply = TRUE, da = FALSE, env = parent.frame()) {
     fx <- k194Fixture(root, class)
@@ -505,7 +505,7 @@ k212Prot <- function(envir = parent.frame()) {
     args <- list(settings = settings, workflow = fixture$workflow, norm_data = norm, paths = fixture$paths, omic_type = "proteomics",
         experiment_label = "core", post_qc = function(reference) invisible(NULL), ruv_qc = function(reference) invisible(NULL),
         grouping = function() "group", pre_qc = NULL)
-    protNormCoreQuiet(do.call(runDIAReferenceNormalization, args[intersect(names(args), names(formals(runDIAReferenceNormalization)))]))
+    protNormCoreQuiet(do.call(runDIAReferenceNormalisation, args[intersect(names(args), names(formals(runDIAReferenceNormalisation)))]))
     protNormCoreQuiet(runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, 0.5, FALSE, "proteomics", "core",
         function() "group", function() list(color_var = "group", shape_var = NULL)))
     norm$correlation_filtering_complete <- TRUE
@@ -854,7 +854,7 @@ test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head mo
     expect_identical(k194Head(q$fx), "lipid_normalized", info = "E10 head precondition")
     expect_null(out$name, info = "E10 the loaded name")
     # The head has its correlation filter neither applied nor skipped again, so the DA is refused and publishes nothing.
-    expect_true(k194Noted(seen, "Not ready yet: finish the Normalization tab first"), info = "E10 the DA's refusal")
+    expect_true(k194Noted(seen, "Not ready yet: finish the Normalisation tab first"), info = "E10 the DA's refusal")
     expect_null(owner$.context$snapshot$da_results, info = "E10 nothing published")
 })
 
@@ -1094,7 +1094,7 @@ for (class in c("lipid", "metab")) {
         seen <- k194Notes()
         omic <- k194Omic(class)
         prefix <- kit172Binding(class)$prefix
-        # G8: run, Apply, DA, the owner's export (the tab's "Export Normalized Session"), reopened by Load Filtered Session.
+        # G8: run, Apply, DA, the owner's export (the tab's "Export Normalised Session"), reopened by Load Filtered Session.
         q <- k207Normalised(file.path(root, "g8"), class, da = TRUE)
         export_dir <- file.path(root, "g8-export")
         dir.create(export_dir)

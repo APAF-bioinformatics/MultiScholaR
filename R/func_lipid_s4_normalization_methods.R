@@ -117,7 +117,7 @@ setMethod(
         }
 
         if (length(assay_list) == 0) {
-            warning("LipidomicsAssayData object has no assays in 'lipid_data' slot. No normalization performed.")
+            warning("LipidomicsAssayData object has no assays in 'lipid_data' slot. No normalisation performed.")
             return(theObject)
         }
 
@@ -140,7 +140,7 @@ setMethod(
             stop("Slot 'design_matrix' is not a data.frame.")
         }
         if (!sample_id_col %in% colnames(design_matrix)) {
-            stop(sprintf("Sample ID column '%s' not found in design_matrix. Cannot identify sample columns for normalization.", sample_id_col))
+            stop(sprintf("Sample ID column '%s' not found in design_matrix. Cannot identify sample columns for normalisation.", sample_id_col))
         }
         design_samples <- tryCatch(as.character(design_matrix[[sample_id_col]]), error = function(e) {
             stop(sprintf("Could not extract sample IDs from design_matrix column '%s': %s", sample_id_col, e$message))
@@ -186,7 +186,7 @@ setMethod(
             if (!tibble::is_tibble(assay_tibble)) {
                 warning(sprintf("Assay '%s' is not a tibble. Attempting to coerce.", assay_index_name), immediate. = TRUE)
                 assay_tibble <- tryCatch(tibble::as_tibble(assay_tibble), error = function(e) {
-                    itsdFailed("malformed_assay", sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping normalization.", assay_index_name, e$message))
+                    itsdFailed("malformed_assay", sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping normalisation.", assay_index_name, e$message))
                     return(NULL) # Signal to skip this assay
                 })
                 if (is.null(assay_tibble)) {
@@ -194,7 +194,7 @@ setMethod(
                 } # Return original if coercion failed
             }
             if (!lipid_id_col %in% colnames(assay_tibble)) {
-                itsdFailed("malformed_assay", sprintf("Assay '%s': Lipid ID column '%s' not found. Skipping normalization.", assay_index_name, lipid_id_col))
+                itsdFailed("malformed_assay", sprintf("Assay '%s': Lipid ID column '%s' not found. Skipping normalisation.", assay_index_name, lipid_id_col))
                 return(assay_tibble)
             }
             # --- Validate ITSD Identification Prerequisites ---
@@ -203,7 +203,7 @@ setMethod(
             if (!use_manual_itsd) {
                 if (!regex_usable) {
                     notApplied("no_import_pattern", sprintf(
-                        "Assay '%s': The import gave no ITSD pattern. Cannot identify ITSDs. Skipping normalization.",
+                        "Assay '%s': The import gave no ITSD pattern. Cannot identify ITSDs. Skipping normalisation.",
                         assay_index_name))
                     return(assay_tibble)
                 }
@@ -211,7 +211,7 @@ setMethod(
                 if (!length(searched) && search_id) searched <- lipid_id_col
                 if (!length(searched)) {
                     notApplied("no_pattern_column", sprintf(
-                        "Assay '%s': None of the specified ITSD pattern columns ('%s') found. Cannot identify ITSDs. Skipping normalization.",
+                        "Assay '%s': None of the specified ITSD pattern columns ('%s') found. Cannot identify ITSDs. Skipping normalisation.",
                         assay_index_name, paste(itsd_pattern_columns, collapse = "', '")
                     ))
                     return(assay_tibble)
@@ -219,7 +219,7 @@ setMethod(
                 # Filter itsd_pattern_columns to only those present in the current assay
                 actual_itsd_cols <- searched
                 if (length(actual_itsd_cols) == 0) { # Should be caught above, but double check
-                    notApplied("no_pattern_column", sprintf("Assay '%s': No ITSD identification columns found after checking existence. Skipping normalization.", assay_index_name))
+                    notApplied("no_pattern_column", sprintf("Assay '%s': No ITSD identification columns found after checking existence. Skipping normalisation.", assay_index_name))
                     return(assay_tibble)
                 }
             }
@@ -229,7 +229,7 @@ setMethod(
             all_assay_cols <- colnames(assay_tibble)
             sample_cols <- intersect(all_assay_cols, design_samples)
             if (length(sample_cols) == 0) {
-                itsdFailed("malformed_assay", sprintf("Assay '%s': No sample columns identified matching design matrix sample IDs. Skipping normalization.", assay_index_name))
+                itsdFailed("malformed_assay", sprintf("Assay '%s': No sample columns identified matching design matrix sample IDs. Skipping normalisation.", assay_index_name))
                 return(assay_tibble)
             }
             # Ensure sample columns are numeric
@@ -248,7 +248,7 @@ setMethod(
                 # Manual mode: use provided feature IDs for this assay
                 assay_itsd_ids <- itsd_feature_ids[[assay_index_name]]
                 if (is.null(assay_itsd_ids) || length(assay_itsd_ids) == 0) {
-                    notApplied("no_standard_selected", sprintf("Assay '%s': No manual ITSD features provided in itsd_feature_ids. Skipping normalization.", assay_index_name))
+                    notApplied("no_standard_selected", sprintf("Assay '%s': No manual ITSD features provided in itsd_feature_ids. Skipping normalisation.", assay_index_name))
                     return(assay_tibble)
                 }
                 # Match feature IDs against lipid_id_col
@@ -257,7 +257,7 @@ setMethod(
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(
-                        "Assay '%s': None of the %d manual ITSD feature IDs matched rows in the data. Skipping normalization.",
+                        "Assay '%s': None of the %d manual ITSD feature IDs matched rows in the data. Skipping normalisation.",
                         assay_index_name, length(assay_itsd_ids)
                     ))
                     return(assay_tibble)
@@ -275,7 +275,7 @@ setMethod(
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(
-                        "Assay '%s': No ITSD features identified using regex '%s' in columns '%s'. Skipping normalization.",
+                        "Assay '%s': No ITSD features identified using regex '%s' in columns '%s'. Skipping normalisation.",
                         assay_index_name, itsd_regex, paste(actual_itsd_cols, collapse = "', '")
                     ))
                     return(assay_tibble)
@@ -306,7 +306,7 @@ setMethod(
                         dplyr::summarise(SampleNormFactor = itsd_aggregation_func(.data$Intensity, na.rm = TRUE), .groups = "drop")
                 },
                 error = function(e) {
-                    itsdFailed("factor_error", sprintf("Assay '%s': Error calculating normalization factors: %s. Skipping normalization.", assay_index_name, e$message))
+                    itsdFailed("factor_error", sprintf("Assay '%s': Error calculating normalisation factors: %s. Skipping normalisation.", assay_index_name, e$message))
                     return(NULL)
                 }
             )
@@ -322,7 +322,7 @@ setMethod(
                 # KIT-242 (VAL-242 OD-3 (d)): the sample is set missing in this assay only (the between-sample step then
                 # leaves it out of this assay), recorded per assay and sample, with a notice.
                 itsd_text <- sprintf(
-                    "Assay '%s': Aggregate ITSD signal (SampleNormFactor) is NA or zero for samples: %s. Normalized values will be NA for these samples.",
+                    "Assay '%s': Aggregate ITSD signal (SampleNormFactor) is NA or zero for samples: %s. Normalised values will be NA for these samples.",
                     assay_index_name, paste(problematic_factors$Sample, collapse = ", ")
                 )
                 if (itsd_current) {
@@ -339,7 +339,7 @@ setMethod(
             # Step 2: Calculate the average aggregate ITSD signal across all samples
             average_norm_factor <- mean(norm_factors_long$SampleNormFactor, na.rm = TRUE)
             if (is.na(average_norm_factor) || average_norm_factor == 0) {
-                itsdFailed("no_standard_signal", sprintf("Assay '%s': Average aggregate ITSD signal is NA or zero. Cannot perform average-centered normalization. Skipping.", assay_index_name))
+                itsdFailed("no_standard_signal", sprintf("Assay '%s': Average aggregate ITSD signal is NA or zero. Cannot perform average-centred normalisation. Skipping.", assay_index_name))
                 return(assay_tibble)
             }
 
@@ -358,7 +358,7 @@ setMethod(
                         ))
                 },
                 error = function(e) {
-                    itsdFailed("apply_error", sprintf("Assay '%s': Error applying normalization factors: %s. Returning unnormalized data for non-ITSD features.", assay_index_name, e$message))
+                    itsdFailed("apply_error", sprintf("Assay '%s': Error applying normalisation factors: %s. Returning unnormalised data for non-ITSD features.", assay_index_name, e$message))
                     return(non_itsd_data) # Return unnormalized if error
                 }
             )
@@ -384,7 +384,7 @@ setMethod(
         # This check might be redundant if errors return original, but good practice.
         successful_assays <- !sapply(normalized_assay_list, is.null)
         if (!all(successful_assays)) {
-            warning("Normalization failed or was skipped for some assays.", immediate. = TRUE)
+            warning("Normalisation failed or was skipped for some assays.", immediate. = TRUE)
             # Keep original data for failed assays
             normalized_assay_list[!successful_assays] <- assay_list[!successful_assays]
         }
@@ -398,7 +398,7 @@ setMethod(
 
         # --- Update Args Slot ---
         if (!is.list(theObject@args)) {
-            warning("Slot 'args' is not a list. Cannot record ITSD normalization status.", immediate. = TRUE)
+            warning("Slot 'args' is not a list. Cannot record ITSD normalisation status.", immediate. = TRUE)
         } else {
             # Ensure the specific list exists
             if (!"ITSDNormalization" %in% names(theObject@args)) {
@@ -716,7 +716,7 @@ setMethod(
         if (length(assay_list) == 0) {
             if (current_rule) abortOmicsNormalisation(NA_character_, "malformed_assay", normalisation_method_final,
                 "Between-sample normalisation was not run: the object holds no assay.")
-            warning("No assays found in `lipid_data` slot. Skipping normalization.")
+            warning("No assays found in `lipid_data` slot. Skipping normalisation.")
             return(theObject)
         }
         # Ensure list is named
@@ -748,7 +748,7 @@ setMethod(
             if (!tibble::is_tibble(assay_tibble)) {
                 warning(sprintf("Assay '%s' is not a tibble. Attempting coercion.", assay_name), immediate. = TRUE)
                 assay_tibble <- tryCatch(tibble::as_tibble(assay_tibble), error = function(e) {
-                    malformed(sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping normalization.", assay_name, e$message))
+                    malformed(sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping normalisation.", assay_name, e$message))
                     return(NULL) # Signal to skip
                 })
                 if (is.null(assay_tibble)) {
@@ -756,7 +756,7 @@ setMethod(
                 } # Return original if coercion failed
             }
             if (!lipid_id_col_name %in% colnames(assay_tibble)) {
-                malformed(sprintf("Assay '%s': Lipid ID column '%s' not found. Skipping normalization.", assay_name, lipid_id_col_name))
+                malformed(sprintf("Assay '%s': Lipid ID column '%s' not found. Skipping normalisation.", assay_name, lipid_id_col_name))
                 return(assay_tibble)
             }
             # KIT-242 (VAL-242: a malformed assay stops): duplicate feature identifiers (the QC tab's duplicate resolution
@@ -777,13 +777,13 @@ setMethod(
                 character(0)
             })
             if (length(design_samples) == 0) {
-                malformed(sprintf("Assay '%s': Could not extract valid sample IDs from design matrix column '%s'. Skipping normalization.", assay_name, sample_id_col_name))
+                malformed(sprintf("Assay '%s': Could not extract valid sample IDs from design matrix column '%s'. Skipping normalisation.", assay_name, sample_id_col_name))
                 return(assay_tibble)
             }
             all_assay_cols <- colnames(assay_tibble)
             sample_cols <- intersect(all_assay_cols, design_samples)
             if (length(sample_cols) == 0) {
-                malformed(sprintf("Assay '%s': No sample columns identified matching design matrix sample IDs. Skipping normalization.", assay_name))
+                malformed(sprintf("Assay '%s': No sample columns identified matching design matrix sample IDs. Skipping normalisation.", assay_name))
                 return(assay_tibble)
             }
             # Ensure sample columns are numeric
@@ -803,7 +803,7 @@ setMethod(
                         as.matrix()
                 },
                 error = function(e) {
-                    malformed(sprintf("Assay '%s': Error converting tibble to matrix: %s. Skipping normalization.", assay_name, e$message))
+                    malformed(sprintf("Assay '%s': Error converting tibble to matrix: %s. Skipping normalisation.", assay_name, e$message))
                     return(NULL)
                 }
             )
@@ -817,7 +817,7 @@ setMethod(
                 # KIT-242 (VAL-242 OD-1 (c)): a sample with no value is left out of the method and kept empty in this
                 # assay only; KIT-145's guard counts the other samples (item viii); a method failure stops.
                 if (nrow(assay_matrix) < 1 || ncol(assay_matrix) < 1) {
-                    malformed(sprintf("Assay '%s': Matrix is empty after preparation. Skipping normalization.", assay_name))
+                    malformed(sprintf("Assay '%s': Matrix is empty after preparation. Skipping normalisation.", assay_name))
                 }
                 normalised <- normaliseOmicsAssayMatrix(assay_matrix, assay_name, normalisation_method_final, "lipids")
                 normalized_matrix <- normalised$matrix
@@ -832,12 +832,12 @@ setMethod(
 
                 # Check if matrix is valid for normalization
                 if (nrow(assay_matrix) < 1 || ncol(assay_matrix) < 1) {
-                    warning(sprintf("Assay '%s': Matrix is empty after preparation. Skipping normalization.", assay_name), immediate. = TRUE)
+                    warning(sprintf("Assay '%s': Matrix is empty after preparation. Skipping normalisation.", assay_name), immediate. = TRUE)
                     return(assay_tibble)
                 }
                 # Check if all values are NA in any column (causes issues for some methods)
                 if (any(colSums(!is.na(assay_matrix)) == 0)) {
-                    warning(sprintf("Assay '%s': At least one sample column contains only NA values. Skipping normalization.", assay_name), immediate. = TRUE)
+                    warning(sprintf("Assay '%s': At least one sample column contains only NA values. Skipping normalisation.", assay_name), immediate. = TRUE)
                     return(assay_tibble)
                 }
 
@@ -861,13 +861,13 @@ setMethod(
                                     limma::normalizeMedianAbsValues(assay_matrix)
                                 },
                                 { # Default case for switch if none of the above match (should not happen due to checkParams)
-                                    warning(sprintf("Assay '%s': Unknown normalization method '%s'. Skipping normalization.", assay_name, normalisation_method_final), immediate. = TRUE)
+                                    warning(sprintf("Assay '%s': Unknown normalisation method '%s'. Skipping normalisation.", assay_name, normalisation_method_final), immediate. = TRUE)
                                     assay_matrix # Return original matrix
                                 }
                             )
                         },
                         error = function(e) {
-                            warning(sprintf("Assay '%s': Error during '%s' normalization: %s. Returning unnormalized data for this assay.", assay_name, normalisation_method_final, e$message), immediate. = TRUE)
+                            warning(sprintf("Assay '%s': Error during '%s' normalisation: %s. Returning unnormalised data for this assay.", assay_name, normalisation_method_final, e$message), immediate. = TRUE)
                             return(assay_matrix) # Return original matrix on error
                         }
                     )
@@ -904,7 +904,7 @@ setMethod(
                         dplyr::relocate(dplyr::all_of(metadata_cols), dplyr::all_of(sample_cols))
                 },
                 error = function(e) {
-                    malformed(sprintf("Assay '%s': Error reconstructing tibble after normalization: %s. Returning original data.", assay_name, e$message))
+                    malformed(sprintf("Assay '%s': Error reconstructing tibble after normalisation: %s. Returning original data.", assay_name, e$message))
                     return(assay_tibble) # Return original on error
                 }
             )
@@ -935,7 +935,7 @@ setMethod(
                 cleanDesignMatrix(theObject)
             },
             error = function(e) {
-                warning(sprintf("Error running cleanDesignMatrix after normalization: %s. Design matrix might not be fully synchronized.", e$message))
+                warning(sprintf("Error running cleanDesignMatrix after normalisation: %s. Design matrix might not be fully synchronized.", e$message))
                 return(theObject) # Return object even if cleaning fails
             }
         )

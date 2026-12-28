@@ -19,7 +19,7 @@ routeQc <- function(project, steps) {
         intensity = get(sprintf("run%sReferenceIntensityFilter", name))(owner, 1, 0.5, config, hydrate = FALSE),
         duplicates = get(sprintf("run%sReferenceDuplicateResolution", name))(owner, config, hydrate = FALSE),
         finalize = commitWorkflowOmicsStoreStep(owner, paste0(project$prefix, "_qc_finalize"),
-            paste0(project$prefix, "_qc_complete"), config, "QC processing complete - ready for normalization")))
+            paste0(project$prefix, "_qc_complete"), config, "QC processing complete - ready for normalisation")))
 }
 
 routeOperations <- function(owner) vapply(buildWorkflowAnalysisRecord(owner)$steps, function(step) step$operation, "")
@@ -28,15 +28,15 @@ routeOperations <- function(owner) vapply(buildWorkflowAnalysisRecord(owner)$ste
 routes <- list(
     "Intensity Filter" = function(project) routeQc(project, "intensity"),
     "Resolve Duplicates" = function(project) routeQc(project, "duplicates"),
-    "Finalize QC" = function(project) routeQc(project, "finalize"),
+    "Finalise QC" = function(project) routeQc(project, "finalize"),
     "Intensity Filter and Resolve Duplicates" = function(project) routeQc(project, c("intensity", "duplicates")),
-    "Intensity Filter and Finalize QC" = function(project) routeQc(project, c("intensity", "finalize")),
-    "Resolve Duplicates and Finalize QC" = function(project) routeQc(project, c("duplicates", "finalize")),
+    "Intensity Filter and Finalise QC" = function(project) routeQc(project, c("intensity", "finalize")),
+    "Resolve Duplicates and Finalise QC" = function(project) routeQc(project, c("duplicates", "finalize")),
     "all three" = function(project) routeQc(project, c("intensity", "duplicates", "finalize")),
-    "Resolve Duplicates and Finalize QC twice" = function(project) routeQc(project, rep(c("duplicates", "finalize"), 2L)),
-    "Resolve Duplicates, Finalize QC, Resolve Duplicates" = function(project)
+    "Resolve Duplicates and Finalise QC twice" = function(project) routeQc(project, rep(c("duplicates", "finalize"), 2L)),
+    "Resolve Duplicates, Finalise QC, Resolve Duplicates" = function(project)
         routeQc(project, c("duplicates", "finalize", "duplicates")),
-    "Finalize QC, Resolve Duplicates, Finalize QC" = function(project)
+    "Finalise QC, Resolve Duplicates, Finalise QC" = function(project)
         routeQc(project, c("finalize", "duplicates", "finalize")),
     "all three twice" = function(project) routeQc(project, rep(c("intensity", "duplicates", "finalize"), 2L)),
     "two Resets" = function(project) {
@@ -110,7 +110,7 @@ for (omic in c("lipidomics", "metabolomics")) {
 # Pressed again after a Reset and then both undone, neither name holds the table the Reset brought back; the list kept
 # with that table still names its steps.
 for (omic in c("lipidomics", "metabolomics")) {
-    test_that(sprintf("%s: Resolve Duplicates and Finalize QC pressed after a Reset and undone: the table's own are listed",
+    test_that(sprintf("%s: Resolve Duplicates and Finalise QC pressed after a Reset and undone: the table's own are listed",
         omic), {
         skip_if_not(workflowOwnerCapable())
         project <- lineProject(omic)
@@ -135,8 +135,8 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-for (again in list("filter" = 1L, "Finalize QC" = 2L, "filter and Finalize QC" = 1:2, "both twice" = c(1:2, 1:2),
-    "filter, Finalize QC, filter" = c(1L, 2L, 1L))) {
+for (again in list("filter" = 1L, "Finalise QC" = 2L, "filter and Finalise QC" = 1:2, "both twice" = c(1:2, 1:2),
+    "filter, Finalise QC, filter" = c(1L, 2L, 1L))) {
     test_that(sprintf("transcriptomics: after a Reset, step %s pressed again: no undone step is recorded",
         paste(again, collapse = " and ")), {
         skip_if_not_installed("edgeR")
@@ -150,7 +150,7 @@ for (again in list("filter" = 1L, "Finalize QC" = 2L, "filter and Finalize QC" =
         lineQuiet({
             for (step in again) if (step == 1L) runTrxReferenceExpressionFilter(project$owner, list()) else
                 commitWorkflowOmicsStoreStep(project$owner, "trx_qc_finalize", "trx_qc_complete", list(),
-                    "QC processing complete - ready for normalization")
+                    "QC processing complete - ready for normalisation")
         })
         borrowed$k264Run(project, data, borrowed$k264Design, borrowed$k264Start())
         operations <- routeOperations(project$owner)

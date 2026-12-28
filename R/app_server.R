@@ -85,7 +85,7 @@ projectOpenModal <- function(label, folder, integration = FALSE, earlier = FALSE
       "opened again; every later step is then run again. A saved design can be reused."
     )),
     shiny::p(paste0(
-      "To keep your normalised data, first press the export button on the Normalization tab of each analysis that has one.",
+      "To keep your normalised data, first press the export button on the Normalisation tab of each analysis that has one.",
       if (integration) paste(" For Integration, save the results on the Results tab and the record on the Record tab.",
         "The record contains the model file.") else ""
     )),
@@ -212,7 +212,7 @@ reopenedProjectText <- function(omic, paths) {
     full.names = TRUE)
   if (length(sessions) > 0L) {
     saved <- max(file.mtime(sessions))
-    tab <- if (omic %in% c("lipidomics", "metabolomics")) "Differential Analysis" else "Differential Expression"
+    tab <- if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance"
     return(paste0(
       first, " An exported session from ", as.integer(format(saved, "%d")), " ", month.name[as.integer(format(saved, "%m"))],
       " ", format(saved, "%Y"), " was found. To continue from the differential analysis, open '", tab,
@@ -746,7 +746,7 @@ app_server <- function(input, output, session) {
     open <- length(values$initialized_omics) > 0L
     if (!open && length(values$selected_omics) == 0) {
       showNotification(
-        "Please select at least one omics type to analyze",
+        "Please select at least one omics type to analyse",
         type = "warning"
       )
       return()

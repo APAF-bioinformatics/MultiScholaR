@@ -145,7 +145,7 @@
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 300
     said <- ""
-    while (!grepl("Next: press 'Run DA Analysis'|not opened|Error", said) && Sys.time() < until) {
+    while (!grepl("Next: press 'Run differential abundance'|not opened|Error", said) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
@@ -196,7 +196,7 @@
       "No comparison is saved, so every pair of groups is compared."), fixed = TRUE)
     expect_false(grepl("run Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
-    expect_match(got$said, "Next: press 'Run DA Analysis'", fixed = TRUE)
+    expect_match(got$said, "Next: press 'Run differential abundance'", fixed = TRUE)
     kept <- if (length(wanted)) "The comparisons saved since the export are kept." else
       "No comparison is saved since the export, so every pair of groups is compared."
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl("saved since the export", got$said,

@@ -78,7 +78,7 @@ test_that("(KIT-324 T5) the study parameter pieces state real values and leave o
     lines <- studyParameterProteinCountLines(list(final_for_de = 1503L), record)
     expect_identical(lines, c("Protein Filtering Summary:", "-------------------------",
         "* Proteins after QC filtering: 1503", "* Proteins after RUV filtering: 1503",
-        "* Final proteins for DE analysis: 1503", ""))
+        "* Final proteins for DA analysis: 1503", ""))
     expect_identical(studyParameterProteinCountLines(list(), NULL), character(0))
     # a count the record holds as NA is unknown and is not printed
     na_record <- list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(rows = NA_integer_))))

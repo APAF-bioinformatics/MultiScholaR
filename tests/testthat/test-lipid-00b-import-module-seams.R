@@ -191,7 +191,7 @@ test_that("resolveLipidImportSampleColumns preserves custom pattern matches with
       assayImportResult = list(sample_columns = c("detected_norm", "detected_raw")),
       vendorFormat = "custom",
       sampleColsPattern = "^sample_",
-      excludeNormalized = TRUE
+      excludeNormalised = TRUE
     ),
     c("Sample_A_Norm", "Sample_B")
   )
@@ -201,7 +201,7 @@ test_that("resolveLipidImportSampleColumns preserves detected and fallback exclu
   detected_assay <- data.frame(
     lipid_id = c("L1", "L2"),
     Sample_A = c(10, 11),
-    Sample_B_Normalized = c(20, 21),
+    Sample_B_Normalised = c(20, 21),
     check.names = FALSE
   )
   fallback_assay <- data.frame(
@@ -215,10 +215,10 @@ test_that("resolveLipidImportSampleColumns preserves detected and fallback exclu
   expect_identical(
     resolveLipidImportSampleColumns(
       assayData = detected_assay,
-      assayImportResult = list(sample_columns = c("Sample_A", "Sample_B_Normalized")),
+      assayImportResult = list(sample_columns = c("Sample_A", "Sample_B_Normalised")),
       vendorFormat = "msdial",
       sampleColsPattern = "",
-      excludeNormalized = TRUE
+      excludeNormalised = TRUE
     ),
     "Sample_A"
   )
@@ -229,7 +229,7 @@ test_that("resolveLipidImportSampleColumns preserves detected and fallback exclu
       assayImportResult = NULL,
       vendorFormat = "custom",
       sampleColsPattern = "^missing_",
-      excludeNormalized = TRUE
+      excludeNormalised = TRUE
     ),
     "Sample_C"
   )
@@ -416,7 +416,7 @@ test_that("buildLipidImportColumnMappingSection preserves mapping and validation
   expect_match(rendered, "lipid-annotation_col_custom", fixed = TRUE)
   expect_match(rendered, "lipid-annotation_status_custom", fixed = TRUE)
   expect_match(rendered, "lipid-sample_cols_pattern", fixed = TRUE)
-  expect_match(rendered, "Exclude Vendor-Normalized Columns", fixed = TRUE)
+  expect_match(rendered, "Exclude Vendor-Normalised Columns", fixed = TRUE)
   expect_match(rendered, "Sanitize Sample Names", fixed = TRUE)
   expect_match(rendered, "lipid-is_pattern", fixed = TRUE)
   expect_match(rendered, "lipid-sample_columns_display", fixed = TRUE)
@@ -2313,7 +2313,7 @@ test_that("resolveLipidImportSelectedSampleColumns keeps missing assay data guar
       assay1ImportResult = list(sample_columns = "Sample_A"),
       vendorFormat = "msdial",
       sampleColsPattern = "",
-      excludeNormalized = FALSE,
+      excludeNormalised = FALSE,
       resolveSampleColumns = function(...) {
         resolver_called <<- TRUE
         invisible(NULL)
@@ -2339,7 +2339,7 @@ test_that("resolveLipidImportSelectedSampleColumns preserves the forwarded sampl
     assay1ImportResult = assay_import_result,
     vendorFormat = "custom",
     sampleColsPattern = "^sample_",
-    excludeNormalized = TRUE,
+    excludeNormalised = TRUE,
     resolveSampleColumns = function(...) {
       resolver_args <<- list(...)
       "resolved-sample-columns"
@@ -2351,7 +2351,7 @@ test_that("resolveLipidImportSelectedSampleColumns preserves the forwarded sampl
   expect_identical(resolver_args$assayImportResult, assay_import_result)
   expect_identical(resolver_args$vendorFormat, "custom")
   expect_identical(resolver_args$sampleColsPattern, "^sample_")
-  expect_true(resolver_args$excludeNormalized)
+  expect_true(resolver_args$excludeNormalised)
 })
 
 test_that("buildLipidImportColumnSelectionReactives preserves reactive resolver wiring", {
@@ -2418,7 +2418,7 @@ test_that("buildLipidImportColumnSelectionReactives preserves reactive resolver 
   )
   expect_identical(captured$sample_columns$vendorFormat, "custom")
   expect_identical(captured$sample_columns$sampleColsPattern, "^sample_")
-  expect_true(captured$sample_columns$excludeNormalized)
+  expect_true(captured$sample_columns$excludeNormalised)
 })
 
 test_that("handleLipidImportLipidIdStatusRender preserves the dropdown lipid-ID validation payload", {

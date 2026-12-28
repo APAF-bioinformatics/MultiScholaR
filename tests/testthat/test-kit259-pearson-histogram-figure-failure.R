@@ -233,7 +233,7 @@ k259FailCorrelation <- function(state, env = parent.frame()) {
 
 test_that("KIT-259 B-E1: the post-normalisation generator replaces a figure it cannot draw by a placeholder", {
     dir <- withr::local_tempdir()
-    got <- k259Run(generateProtNormPostNormalizationQcArtifacts(k259Tight(), dir, list(color_var = "group", shape_var = "group"),
+    got <- k259Run(generateProtNormPostNormalisationQcArtifacts(k259Tight(), dir, list(color_var = "group", shape_var = "group"),
         messageFn = function(...) invisible(NULL), gcFn = function() invisible(NULL),
         buildCorrelationFn = function(...) stop("injected drawing failure")))
     expect_false(inherits(got$value, "error"))
@@ -260,7 +260,7 @@ test_that("KIT-259 B-E1: the post-normalisation generator replaces a figure it c
 test_that("KIT-259 B-G2: a figure that could not be written and a store condition still stop the generator", {
     for (class in c("workflow_figure_unwritten", "saved_entity_corrupt")) {
         dir <- withr::local_tempdir()
-        expect_error(k259Quiet(generateProtNormPostNormalizationQcArtifacts(k259Tight(), dir,
+        expect_error(k259Quiet(generateProtNormPostNormalisationQcArtifacts(k259Tight(), dir,
             list(color_var = "group", shape_var = "group"), messageFn = function(...) invisible(NULL),
             gcFn = function() invisible(NULL), buildCorrelationFn = function(...) rlang::abort("injected", class = class))),
             class = class)
@@ -322,7 +322,7 @@ test_that("KIT-259 B-E2, B-E6: in process, a figure that cannot be drawn complet
     expect_identical(sum(grepl(k259Warning, out$fail$notes)), 1L)
     expect_false(any(grepl("Error in normalization", out$fail$notes, fixed = TRUE)))
     expect_false(any(grepl("outputs are pending", out$apply$notes, fixed = TRUE)))
-    expect_true("[message 5] Correlation filtering completed! Ready for differential expression analysis." %in% out$apply$notes)
+    expect_true("[message 5] Correlation filtering completed! Ready for differential abundance analysis." %in% out$apply$notes)
 })
 
 test_that("KIT-259 B-E3: managed, a stage figure failing on the worker completes the chain with one warning", {

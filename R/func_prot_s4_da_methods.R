@@ -228,7 +228,7 @@
 
     # Check if the expected structure exists
     if (is.null(contrasts_results) || is.null(contrasts_results$results) || length(contrasts_results$results) == 0) {
-      stop("Error: DE analysis function did not return results in the expected format.")
+      stop("Error: differential abundance analysis function did not return results in the expected format.")
     }
 
     # Extract the results table (it's the first element in the nested list)
@@ -239,7 +239,7 @@
 
     # Ensure it's a data frame before proceeding
     if (!is.data.frame(da_results_table)) {
-      stop("Error: DE analysis results are not in the expected data frame format.")
+      stop("Error: differential abundance results are not in the expected data frame format.")
     }
 
     # CRITICAL FIX 3.0: The 'topTreat' table needs a 'comparison' column added to it,

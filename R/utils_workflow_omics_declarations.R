@@ -3196,7 +3196,7 @@ omicsItsdNormalisationStep <- function(binding, aggregation, feature_ids, descri
     parameters["itsd_feature_ids"] <- list(feature_ids)
     list(operation = paste0(binding$prefix, "_itsd_normalisation"), parameters = parameters,
         state_name = state_name %||% paste0(binding$prefix, "_itsd_norm"),
-        description = description %||% paste("ITSD normalization (aggregation:", aggregation, ")"))
+        description = description %||% paste("ITSD normalisation (aggregation:", aggregation, ")"))
 }
 
 #' @noRd
@@ -3210,7 +3210,7 @@ omicsLog2Step <- function(binding, offset, description = NULL, state_name = NULL
 omicsBetweenSampleNormalisationStep <- function(binding, method, description = NULL, state_name = NULL) {
     list(operation = paste0(binding$prefix, "_between_sample_normalisation"), parameters = list(normalisation_method = method),
         state_name = state_name %||% paste0(binding$prefix, "_normalized"),
-        description = description %||% paste("Between-sample normalization (method:", method, ")"))
+        description = description %||% paste("Between-sample normalisation (method:", method, ")"))
 }
 
 #' @param parameters The nine RUV parameters by their declared names (the tab's `ruv_params` plus the mode and grouping).

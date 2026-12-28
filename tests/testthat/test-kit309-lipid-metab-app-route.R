@@ -329,7 +329,7 @@ test_that("(KIT-309 T8, C-5) the hint is added to the four refusals' own wording
     for (refusal in refusals) {
         expect_identical(omicNormRuvControlListHint(refusal), paste0(refusal, ". ", hint))
         # the managed route's core prefixes the step
-        wrapped <- paste("Error applying normalization-ruv:", refusal)
+        wrapped <- paste("Error applying normalisation-ruv:", refusal)
         expect_identical(omicNormRuvControlListHint(wrapped), paste0(wrapped, ". ", hint))
     }
     # the same transcriptomics wording with some control ids matched is not "none matched"

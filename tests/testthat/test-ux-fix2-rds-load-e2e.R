@@ -44,7 +44,7 @@ library(testthat)
   if (reimport) tag <- paste0(tag, "-new")
   labels <- c(a = paste0("RDS-", tag, "-a"), b = paste0("RDS-", tag, "-b"), n = paste0("RDS-", tag, "-n"),
     m = paste0("RDS-", tag, "-m"))
-  # A loaded Normalization tab keeps the run's RUV options: the plain run chooses no RUV itself.
+  # A loaded Normalisation tab keeps the run's RUV options: the plain run chooses no RUV itself.
   usual <- normalise
   plain <- function(driver, timeout) {
     e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
@@ -239,10 +239,10 @@ library(testthat)
       e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = 240000L)
       e2e_wait_for_idle(driver, timeout = 240000L)
       said <- e2e_read_until(function() .rds_text(driver, ".shiny-notification"),
-        function(x) any(grepl("Normalization pipeline complete|[Rr]efused|was not |[Ee]rror", x)))
+        function(x) any(grepl("Normalisation pipeline complete|[Rr]efused|was not |[Ee]rror", x)))
       cat("\n---- normalisation run after a load ----\n", said, "\n")
       after <- finish(driver, labels[["m"]])
-      if (any(grepl("Normalization pipeline complete", said, fixed = TRUE))) {
+      if (any(grepl("Normalisation pipeline complete", said, fixed = TRUE))) {
         cat("\nCOMPARED | new normalisation after a load | parameters |", after$parameters, sep = "\n  ")
         judge("new method in study_parameters.txt", any(grepl("Method: *quantile", after$parameters)))
       } else same_analysis(after, loaded, "refused normalisation after a load")

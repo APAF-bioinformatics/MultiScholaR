@@ -218,7 +218,7 @@ omicImportColumnRow <- function(input, status) {
 omicImportAuxInputs <- function(ns, import) {
     inputs <- list(
         exclude_norm = shiny::tagList(
-            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalized Columns", value = TRUE),
+            shiny::checkboxInput(ns("exclude_norm"), "Exclude Vendor-Normalised Columns", value = TRUE),
             shiny::helpText("Excludes columns ending in _Norm, _Normalized, etc.")
         ),
         sanitize_names = shiny::tagList(
@@ -383,7 +383,7 @@ omicImportCountsStatus <- function(data, id_col, name_col,
 #' @noRd
 omicImportColumnStatus <- function(assay_data, column, modes) {
     status <- function(icon, color, text) {
-        shiny::tags$span(shiny::icon(icon, style = sprintf("color: %s;", color)), text)
+        shiny::tags$span(shiny::icon(icon, style = sprintf("colour: %s;", color)), text)
     }
     if (is.null(column) || !nzchar(column)) {
         if (modes["empty"] %in% "prompt") return(status("question-circle", "gray", " Enter column name"))

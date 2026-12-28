@@ -77,11 +77,11 @@ test_that("runProtNormModuleServerShell preserves normalization entry-shell orch
       captured$ruv_grouping_request <- groupingVariable
       paste0("resolved:", groupingVariable)
     },
-    generatePreNormalizationQcArtifactsFn = function(...) {
+    generatePreNormalisationQcArtifactsFn = function(...) {
       captured$pre_qc <- list(...)
       list(pre = "qc-paths")
     },
-    generatePostNormalizationQcArtifactsFn = function(...) {
+    generatePostNormalisationQcArtifactsFn = function(...) {
       captured$post_qc <- list(...)
       list(post = "qc-paths")
     },
@@ -118,8 +118,8 @@ test_that("runProtNormModuleServerShell preserves normalization entry-shell orch
   expect_identical(observers_args$experimentPaths, experiment_paths)
   expect_identical(observers_args$omicType, "proteomics")
   expect_identical(observers_args$experimentLabel, "Proteomics")
-  expect_true(is.function(observers_args$generatePreNormalizationQcFn))
-  expect_true(is.function(observers_args$generatePostNormalizationQcFn))
+  expect_true(is.function(observers_args$generatePreNormalisationQcFn))
+  expect_true(is.function(observers_args$generatePostNormalisationQcFn))
   expect_true(is.function(observers_args$generateRuvCorrectedQcFn))
   expect_true(is.function(observers_args$getPlotAestheticsFn))
   expect_true(is.function(observers_args$getRuvGroupingVariableFn))
@@ -131,13 +131,13 @@ test_that("runProtNormModuleServerShell preserves normalization entry-shell orch
   expect_identical(captured$plot_aesthetics_request$colorVariable, "batch")
   expect_identical(captured$plot_aesthetics_request$shapeVariable, "group")
 
-  observers_args$generatePreNormalizationQcFn()
+  observers_args$generatePreNormalisationQcFn()
   expect_identical(captured$pre_qc$stateManager, workflow_data$state_manager)
   expect_identical(captured$pre_qc$qcDir, experiment_paths$protein_qc_dir)
   expect_identical(captured$pre_qc$aesthetics, list(color_var = "batch", shape_var = "group"))
   expect_identical(norm_state$qc_plot_paths, list(pre = "qc-paths"))
 
-  observers_args$generatePostNormalizationQcFn("normalized-s4")
+  observers_args$generatePostNormalisationQcFn("normalized-s4")
   expect_identical(captured$post_qc$normalizedS4, "normalized-s4")
   expect_identical(norm_state$qc_plot_paths, list(post = "qc-paths"))
   expect_identical(norm_state$plot_refresh_trigger, 1)

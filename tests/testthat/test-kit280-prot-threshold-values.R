@@ -115,8 +115,8 @@ k280Route <- function(manager, ruv = c("skip", "manual"), contrast = "treated_vs
         completeDIAProteinAction(workflow, computeDIAReferenceProteinReplicateFilter(manager,
             getDIAStateReference(manager), list(grouping_variable = "group", parallel_cores = 1L), variant = "rows"),
             publish = FALSE)
-        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
-        commit <- diaNormalizationCommit(manager, parameters, run)
+        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalisationCommit(manager, parameters, run)
         if (!is.null(commit)) commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config,
             commit$description)
         correlated <- computeDIAReferenceCorrelation(manager, run$value$final, "group", 0.5)
@@ -263,8 +263,8 @@ k280ReplayOwner <- function(root, filter_options = list(), plain = FALSE, normal
         commitDIAReferenceState(manager, value$state_name, value$checkpoint, value$config, value$description)
     })
     normalisation <- function() withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), k280SkipParameters)
-        commit <- diaNormalizationCommit(manager, k280SkipParameters, run)
+        run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), k280SkipParameters)
+        commit <- diaNormalisationCommit(manager, k280SkipParameters, run)
         commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
     })
     utils::capture.output(suppressWarnings(suppressMessages({

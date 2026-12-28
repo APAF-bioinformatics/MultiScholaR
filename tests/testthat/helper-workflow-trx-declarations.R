@@ -124,7 +124,7 @@ trxDeclarationsJourney <- function(fixture, grid = trxRuvGridParameters(), m_sou
   config <- fixture$workflow$config_list
   out <- list()
   out$filter <- runTrxReferenceExpressionFilter(owner, config)
-  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", config, "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", config, "QC processing complete - ready for normalisation")
   out$ruvs <- runTrxReferenceRuvs(owner, grid, config)
   out$da <- runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner), list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1),
     fixture$workflow$contrasts_tbl)

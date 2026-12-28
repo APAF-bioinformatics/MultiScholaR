@@ -53,7 +53,7 @@ localMetabDaOutputBinding <- function(env, name, value, .local_envir = parent.fr
   }, envir = .local_envir)
 }
 
-test_that("metabolomics DA results output writes tables, volcanoes, and summary artifacts", {
+test_that("metabolomics differential abundance results output writes tables, volcanoes, and summary artifacts", {
   tmp_root <- tempfile("metab-da-output-shared-")
   da_output_dir <- file.path(tmp_root, "de-results")
   publication_graphs_dir <- file.path(tmp_root, "publication")
@@ -128,7 +128,7 @@ test_that("metabolomics DA results output writes tables, volcanoes, and summary 
   )))
 })
 
-test_that("metabolomics DA results output covers heatmap rendering and empty-result exit", {
+test_that("metabolomics differential abundance results output covers heatmap rendering and empty-result exit", {
   tmp_root <- tempfile("metab-da-output-heatmap-")
   da_output_dir <- file.path(tmp_root, "de-results")
   publication_graphs_dir <- file.path(tmp_root, "publication")

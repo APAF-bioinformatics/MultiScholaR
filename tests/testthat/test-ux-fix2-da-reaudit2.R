@@ -77,7 +77,7 @@ test_that("one group or one sample left: the proteomics analysis names the group
   contrasts <- data.frame(contrasts = "grouptreat-groupctrl")
   for (groups in list(rep("ctrl", 3L), "ctrl")) {
     expect_error(validateProtDaModelAndContrasts(correlationObject(groups), "~ 0 + group", contrasts),
-      "DA formula variable 'group' has a single level in the design; a model term needs at least two", fixed = TRUE)
+      "Differential analysis formula variable 'group' has a single level in the design; a model term needs at least two", fixed = TRUE)
   }
   shown <- tryCatch(validateProtDaModelAndContrasts(correlationObject(rep(c("ctrl", "other"), each = 3L)), "~ 0 + group",
     contrasts), error = conditionMessage)
@@ -125,7 +125,7 @@ test_that("the run handler names the empty table before the RUV step, and after 
   manager <- structure(list(workflow_type = "DIA_LIMPA", current_state = "correlation_filtered"), class = "DIAStateAdapter")
   expect_identical(press(manager), "No samples.")
   manager$current_state <- "protein_dpc_quant"
-  expect_identical(press(manager), "No data is loaded yet. Finish the Normalization tab, then come back here.")
+  expect_identical(press(manager), "No data is loaded yet. Finish the Normalisation tab, then come back here.")
   expect_match(omicGuiConfig("proteomics")$da$texts[["status_not_ready"]], "No data is loaded yet", fixed = TRUE)
 })
 
@@ -139,15 +139,15 @@ test_that("values before normalisation are kept when one side holds the identifi
 
 test_that("one group left, or a missing group, is said in plain words with the group names", {
   design <- data.frame(Run = c("a", "b"), group = c("WT", "WT"))
-  errors <- "Lipidomics DA formula cannot produce a model matrix: contrasts can be applied only to factors with 2 or more levels"
+  errors <- "Lipidomics differential abundance formula cannot produce a model matrix: contrasts can be applied only to factors with 2 or more levels"
   contrasts <- data.frame(contrasts = "groupKO-groupWT")
   expect_match(omicsDaPlainGroupErrors(errors, design, "group", contrasts), "^Only one group has samples [(]'WT'[)]")
   design$group <- c("WT", "RES")
-  missing <- "Lipidomics DA contrast 'groupKO-groupWT' references terms absent from the model matrix: groupKO"
+  missing <- "Lipidomics differential analysis contrast 'groupKO-groupWT' references terms absent from the model matrix: groupKO"
   expect_identical(omicsDaPlainGroupErrors(missing, design, "group", contrasts), paste("The comparison 'groupKO-groupWT'",
     "needs group 'KO', which has no sample. Groups with samples: 'RES' and 'WT'. Change the comparison on the Design tab,",
     "or keep samples of that group in the earlier steps."))
-  other <- "Lipidomics DA formula cannot produce a model matrix: object 'batch' not found"
+  other <- "Lipidomics differential abundance formula cannot produce a model matrix: object 'batch' not found"
   expect_identical(omicsDaPlainGroupErrors(other, design, "group", contrasts), other)
 })
 

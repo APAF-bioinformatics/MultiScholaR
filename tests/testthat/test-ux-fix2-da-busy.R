@@ -14,8 +14,8 @@ daBusyStep <- function(session, label) {
     action
 }
 
-daFigures <- "The Normalization tab is still making its figures. This can take a minute or more. You can run the differential analysis when they have finished."
-daFilter <- "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+daFigures <- "The Normalisation tab is still making its figures. This can take a minute or more. You can run the differential analysis when they have finished."
+daFilter <- "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
 
 test_that("the reason says which step holds the application", {
     session <- daBusySession()

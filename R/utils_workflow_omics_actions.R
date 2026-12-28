@@ -197,7 +197,7 @@ workflowOmicsVolcanoPageFactory <- function(binding, runner, manager) {
 #' The texts said while a managed step holds the application (DRAFT wording for the owner): a press would be refused.
 #' @noRd
 workflowBusyTexts <- function() list(
-    figures = paste("The Normalization tab is still making its figures. This can take a minute or more. You can run the",
+    figures = paste("The Normalisation tab is still making its figures. This can take a minute or more. You can run the",
         "differential analysis when they have finished."),
     da = "The differential analysis is already running. Its result will appear on this page.",
     step = "Another step is still running. You can run the differential analysis when it has finished.",
@@ -575,7 +575,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
     # KIT-305: set where the RUV result is delivered; a failure after it is not a RUV failure.
     ruv_delivered <- FALSE
     normData$ruv_run_stopped <- FALSE
-    progress <- runner$progress("Running normalization pipeline...")
+    progress <- runner$progress("Running normalisation pipeline...")
     total <- 6
     advance <- function(detail) progress$inc(1 / total, detail = detail)
     figures <- function(stage, done, before = NULL) omicsManagedProduct(paste0(prefix, "_qc_figures"),
@@ -590,8 +590,8 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         failed(refusal)
         return(invisible(FALSE))
     }
-    actions <- list(figures("post_filter", "Pre-normalization QC plots generated", function() {
-        advance("Capturing pre-normalization state...")
+    actions <- list(figures("post_filter", "Pre-normalisation QC plots generated", function() {
+        advance("Capturing pre-normalisation state...")
         addLog("Post-filtering state captured")
     }))
     if (isTRUE(settings$apply_itsd)) {
@@ -599,15 +599,15 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
             function(result) {
                 normData$post_itsd_obj <- result$stateReference
                 normData$itsd_outcome <- list(itsd = result$value$itsd, method = settings$norm_method)
-                addLog("ITSD normalization complete")
+                addLog("ITSD normalisation complete")
                 # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows
                 # used, named per assay in the log, and their counts in one notification.
                 omicsItsdReportResult(result$value, addLog, function(text) shiny::showNotification(text, type = "warning"))
                 notice <- omicsItsdRowsNotice(result$value)
                 if (!is.null(notice)) shiny::showNotification(notice, type = "message")
             }, function() {
-                advance("Applying ITSD normalization...")
-                addLog(paste("Applying ITSD normalization (aggregation:", settings$itsd_aggregation, ")"))
+                advance("Applying ITSD normalisation...")
+                addLog(paste("Applying ITSD normalisation (aggregation:", settings$itsd_aggregation, ")"))
             })))
     }
     actions <- c(actions, list(
@@ -619,23 +619,23 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
                 function(text) shiny::showNotification(text, type = "warning"))
         }, function() {
             if (!isTRUE(settings$apply_itsd)) {
-                advance("Applying ITSD normalization...")
-                addLog("ITSD normalization skipped")
+                advance("Applying ITSD normalisation...")
+                addLog("ITSD normalisation skipped")
             }
             advance("Applying log2 transformation...")
             addLog(omicsLog2StartText(settings$log_offset))
         }),
         omicsManagedCommit(omicsBetweenSampleNormalisationStep(binding, settings$norm_method), config, function(result) {
             normData$post_norm_obj <- result$stateReference
-            addLog("Between-sample normalization complete")
+            addLog("Between-sample normalisation complete")
             # KIT-242: an assay normalised without a sample with no value there, and samples removed from the design.
             omicsBetweenSampleReportResult(result$value, addLog, function(text) shiny::showNotification(text, type = "warning"))
             normData$normalization_complete <- TRUE
         }, function() {
-            advance("Applying between-sample normalization...")
-            if (!identical(settings$norm_method, "none")) addLog(paste("Applying between-sample normalization (method:", settings$norm_method, ")"))
+            advance("Applying between-sample normalisation...")
+            if (!identical(settings$norm_method, "none")) addLog(paste("Applying between-sample normalisation (method:", settings$norm_method, ")"))
         }),
-        figures("post_norm", "Post-normalization QC plots generated")))
+        figures("post_norm", "Post-normalisation QC plots generated")))
     if (ruv) {
         actions <- c(actions, list(omicsManagedCommit(omicsRuvStep(binding, settings$ruv_parameters), config, function(result) {
             # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
@@ -782,13 +782,13 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         shiny::req(current)
         # KIT-312: the same refusal as the managed route, before any step runs.
         omicsAssertNoProtectedListWithoutRuv(current@args, settings)
-        advance("Capturing pre-normalization state...")
+        advance("Capturing pre-normalisation state...")
         normData$post_filter_obj <- getWorkflowStateReference(manager)
         addLog("Post-filtering state captured")
-        figures(current, "post_filter", "Pre-normalization QC plots generated")
-        advance("Applying ITSD normalization...")
+        figures(current, "post_filter", "Pre-normalisation QC plots generated")
+        advance("Applying ITSD normalisation...")
         if (isTRUE(settings$apply_itsd)) {
-            addLog(paste("Applying ITSD normalization (aggregation:", settings$itsd_aggregation, ")"))
+            addLog(paste("Applying ITSD normalisation (aggregation:", settings$itsd_aggregation, ")"))
             # P-19: the ticked rows index the table the tab showed, so they are resolved from its feature ids, as the
             # managed twin resolves them; the head may have moved since (a second Run, a QC refilter).
             feature_ids <- omicsManualItsdFeatureIds(normData$itsd_selections, normData$itsd_candidate_ids, addLog)
@@ -796,7 +796,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             itsd_run <- runWorkflowOmicsReferenceItsdNormalisation(binding, manager, settings$itsd_aggregation, feature_ids, config)
             normData$post_itsd_obj <- itsd_run$reference
             normData$itsd_outcome <- list(itsd = itsd_run$value$itsd, method = settings$norm_method)
-            addLog("ITSD normalization complete")
+            addLog("ITSD normalisation complete")
             # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows used,
             # named per assay in the log, and their counts in one notification.
             omicsItsdReportResult(itsd_run$value, addLog, function(text) notify(text, type = "warning"))
@@ -804,7 +804,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             if (!is.null(notice)) notify(notice, type = "message")
             itsd_run <- NULL
         } else {
-            addLog("ITSD normalization skipped")
+            addLog("ITSD normalisation skipped")
         }
         current <- NULL
         advance("Applying log2 transformation...")
@@ -815,16 +815,16 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         # KIT-172: the counts of the log step, and the `scale` warning through the tab's notification.
         omicsLog2ReportResult(logged$value, settings$norm_method, addLog, function(text) notify(text, type = "warning"))
         logged <- NULL
-        advance("Applying between-sample normalization...")
-        if (settings$norm_method != "none") addLog(paste("Applying between-sample normalization (method:", settings$norm_method, ")"))
+        advance("Applying between-sample normalisation...")
+        if (settings$norm_method != "none") addLog(paste("Applying between-sample normalisation (method:", settings$norm_method, ")"))
         between_run <- runWorkflowOmicsReferenceBetweenSampleNormalisation(binding, manager, settings$norm_method, config)
         normData$post_norm_obj <- between_run$reference
-        addLog("Between-sample normalization complete")
+        addLog("Between-sample normalisation complete")
         # KIT-242: an assay normalised without a sample with no value there, and samples removed from the design.
         omicsBetweenSampleReportResult(between_run$value, addLog, function(text) notify(text, type = "warning"))
         between_run <- NULL
         normData$normalization_complete <- TRUE
-        figures(readWorkflowOmicsState(binding, manager, normData$post_norm_obj), "post_norm", "Post-normalization QC plots generated")
+        figures(readWorkflowOmicsState(binding, manager, normData$post_norm_obj), "post_norm", "Post-normalisation QC plots generated")
         if (!identical(settings$ruv_mode, "skip")) {
             # KIT-445 item 1: the progress line is announced only when RUV runs (a Skip run printed it as if it did).
             advance("Running RUV-III batch correction...")
@@ -973,8 +973,8 @@ reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
-        notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
-            "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
+        notify(if (isTRUE(heatmaps)) "Differential abundance results saved to disk (tables, volcano plots, heatmaps)" else
+            "Differential abundance results saved to disk (tables and volcano plots)", type = "message", duration = 5)
         if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", id = "da_heatmap_missing", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }

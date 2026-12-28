@@ -135,7 +135,7 @@ kit312RuvJourney <- function(listed_filter, ruv, env = parent.frame()) {
     kit312Quiet({
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE, protected_features = listed_filter)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -191,7 +191,7 @@ kit312ProtRun <- function(listed, env = parent.frame(), protected = listed) {
         separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
         ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = listed)
     kit312Quiet(withDIAStateScope(manager, function() {
-        run <- computeDIAReferenceNormalization(manager, source, parameters)
+        run <- computeDIAReferenceNormalisation(manager, source, parameters)
         list(value = run$value, final = readDIAExecutionComponents(manager, run$value$final),
             ids = as.character(object@protein_quant_table[[object@protein_id_column]]))
     }))
@@ -237,7 +237,7 @@ test_that("(KIT-312 T7) classic proteomics: the supplied list is the list the fi
         parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
             separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1,
             grouping = "group", ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = NULL)
-        kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)))
+        kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)))
     }
     expect_error(manual(listed), class = "workflow_execution_invalid")
     # the earlier rule (a 0.9.1 record): no check

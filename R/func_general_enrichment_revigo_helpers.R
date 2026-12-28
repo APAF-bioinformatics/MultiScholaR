@@ -380,7 +380,7 @@ filterResultsWithRevigo <- function( enriched_results_tbl
                          is.na(Eliminated))
 
     } else {
-      warning("filterResultsWithRevigo: Revigo summarizatio did not return any useful GO terms, return original input table.")
+      warning("filterResultsWithRevigo: Revigo summarisatio did not return any useful GO terms, return original input table.")
       enrich_revigo <- enriched_results_tbl
     }
 
@@ -449,7 +449,7 @@ filterResultsWithRevigoScholar <- function( enriched_results_tbl
                          is.na(Eliminated))
 
     } else {
-      warning("filterResultsWithRevigo: Revigo summarizatio did not return any useful GO terms, return original input table.")
+      warning("filterResultsWithRevigo: Revigo summarisatio did not return any useful GO terms, return original input table.")
       enrich_revigo <- enriched_results_tbl
     }
 

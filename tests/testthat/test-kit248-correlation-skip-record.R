@@ -116,10 +116,10 @@ kit248Owner <- function(route, path = "in process", envir = parent.frame()) {
 
 # ---- the tab's actions ----
 
-#' "Run Normalization & RUV" (classic: in process, quantile, RUV skipped; DIA with limpa: the pass-through).
+#' "Run Normalisation & RUV" (classic: in process, quantile, RUV skipped; DIA with limpa: the pass-through).
 kit248Normalise <- function(fixture, norm) kit248Quiet(if (identical(fixture$route, "DIA_LIMPA"))
     runDIAReferenceLimpaNormalisationPassThrough(kit248Settings("covariates"), fixture$workflow, norm, kit248Noop) else
-    runDIAReferenceNormalization(kit248Settings("skip"), fixture$workflow, norm, fixture$paths, "proteomics", "core",
+    runDIAReferenceNormalisation(kit248Settings("skip"), fixture$workflow, norm, fixture$paths, "proteomics", "core",
         kit248Noop, kit248Noop, function() "group"))
 
 #' The managed correlation click (protNormW2Correlation, test-prot-norm-core.R; KIT-244's kit244WorkerCorrelation).
@@ -359,7 +359,7 @@ test_that("KIT-248 E8: the Apply through the worker, then Skip, is recorded as t
     kit248ExpectSkipRecorded(fixture, "E8")
 })
 
-test_that("KIT-248 E12: Apply at t_hi, Run Normalization & RUV again, Skip is recorded as the skip (fails before)", {
+test_that("KIT-248 E12: Apply at t_hi, Run Normalisation & RUV again, Skip is recorded as the skip (fails before)", {
     thi <- kit248THi("LFQ")
     skip_if(is.null(thi), "no t_hi on this fixture (stop rule 2)")
     fixture <- kit248Owner("LFQ")

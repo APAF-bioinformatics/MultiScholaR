@@ -35,7 +35,7 @@ loadSelectedFunctions(
   symbols = c(
     "updateMetabNormDesignDrivenChoices",
     "initializeMetabNormAssayNames",
-    "runMetabNormAutoPreNormalizationQcObserverShell",
+    "runMetabNormAutoPreNormalisationQcObserverShell",
     "renderMetabNormItsdSelectionUi",
     "renderMetabNormItsdSelectionTable",
     "registerMetabNormItsdSelectionTracking",
@@ -48,8 +48,8 @@ loadSelectedFunctions(
     "runMetabNormRuvBindingObserverShell",
     "runMetabNormQcImageBindingShell",
     "runMetabNormAssayLabelBindingShell",
-    "runMetabNormNormalizationObserverWrapper",
-    "runMetabNormResetNormalizationObserverWrapper",
+    "runMetabNormNormalisationObserverWrapper",
+    "runMetabNormResetNormalisationObserverWrapper",
     "runMetabNormApplyCorrelationObserverWrapper",
     "runMetabNormSkipCorrelationObserverWrapper",
     "runMetabNormExportSessionObserverWrapper",
@@ -57,8 +57,8 @@ loadSelectedFunctions(
     "resolveMetabNormFinalQcRenderState",
     "buildMetabNormFinalQcPcaPlot",
     "getPlotAesthetics",
-    "appendMetabNormNormalizationLog",
-    "renderMetabNormNormalizationLog",
+    "appendMetabNormNormalisationLog",
+    "renderMetabNormNormalisationLog",
     "renderMetabNormCorrelationFilterSummary",
     "renderMetabNormFinalQcPlot",
     "renderMetabNormAssayLabel",
@@ -74,14 +74,14 @@ loadSelectedFunctions(
     "dispatchMetabNormExportSession",
     "handleMetabNormExportSessionOutcome",
     "resolveMetabNormManualItsdFeatureIds",
-    "runMetabNormPreNormalizationQcStep",
+    "runMetabNormPreNormalisationQcStep",
     "runMetabNormItsdProgressApplyShell",
-    "runMetabNormItsdNormalizationStep",
+    "runMetabNormItsdNormalisationStep",
     "runMetabNormLog2ProgressApplyShell",
     "runMetabNormLog2TransformationStep",
     "runMetabNormBetweenSampleProgressApplyShell",
-    "runMetabNormBetweenSampleNormalizationStep",
-    "runMetabNormPostNormalizationQcStep",
+    "runMetabNormBetweenSampleNormalisationStep",
+    "runMetabNormPostNormalisationQcStep",
     "runMetabNormRuvProgressApplyShell",
     "runMetabNormRuvOptimizationStep",
     "runMetabNormRuvCorrectionStep",
@@ -90,13 +90,13 @@ loadSelectedFunctions(
     "buildMetabNormTitlePlot",
     "loadMetabNormImageAsPlot",
     "generateMetabNormCompositeFromFiles",
-    "generateMetabNormPreNormalizationQc",
+    "generateMetabNormPreNormalisationQc",
     "runMetabNormCompositeQcFigureStep",
     "runMetabNormCompositeQcRefreshShell",
-    "runMetabNormNormalizationPipelineShell",
-    "runMetabNormNormalizationObserverShell",
+    "runMetabNormNormalisationPipelineShell",
+    "runMetabNormNormalisationObserverShell",
     "runMetabNormExportSessionObserverShell",
-    "runMetabNormResetNormalizationObserverShell",
+    "runMetabNormResetNormalisationObserverShell",
     "resolveMetabNormSkipCorrelationInputObject",
     "completeMetabNormSkipCorrelationState",
     "handleMetabNormSkipCorrelationOutcome",
@@ -361,7 +361,7 @@ test_that("metabolomics normalization module log append helper preserves timesta
   norm_data$normalization_log <- "[00:00:00] existing"
 
   visible <- withVisible(
-    appendMetabNormNormalizationLog(
+    appendMetabNormNormalisationLog(
       normData = norm_data,
       message = "new entry",
       timestampFn = function() "07:08:09"
@@ -383,18 +383,18 @@ test_that("metabolomics normalization module log render helper preserves empty a
 
   empty_norm_data <- list(normalization_log = character(0))
   expect_identical(
-    renderMetabNormNormalizationLog(
+    renderMetabNormNormalisationLog(
       normData = empty_norm_data,
       renderTextFn = render_text_capture
     ),
-    "Normalization log will appear here as you apply steps..."
+    "Normalisation log will appear here as you apply steps..."
   )
 
   populated_norm_data <- list(
     normalization_log = c("[07:08:09] first entry", "[07:08:10] second entry")
   )
   expect_identical(
-    renderMetabNormNormalizationLog(
+    renderMetabNormNormalisationLog(
       normData = populated_norm_data,
       renderTextFn = render_text_capture
     ),
@@ -861,7 +861,7 @@ test_that("metabolomics normalization module manual ITSD helper preserves featur
   expect_identical(capture$log, "Assay Plasma : 2 ITSD features selected")
 })
 
-test_that("metabolomics normalization module pre-normalization QC helper preserves capture and generation shell", {
+test_that("metabolomics normalization module pre-normalisation QC helper preserves capture and generation shell", {
   omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
   capture <- new.env(parent = emptyenv())
   capture$log <- character()
@@ -871,7 +871,7 @@ test_that("metabolomics normalization module pre-normalization QC helper preserv
   norm_data <- new.env(parent = emptyenv())
 
   visible <- withVisible(
-    runMetabNormPreNormalizationQcStep(
+    runMetabNormPreNormalisationQcStep(
       currentS4 = current_s4,
       stateReference = "post-filter-reference", # KIT-075: the pipeline passes the state's reference
       totalSteps = 6,
@@ -907,7 +907,7 @@ test_that("metabolomics normalization module pre-normalization QC helper preserv
   expect_false(visible$visible)
   expect_identical(
     capture$progress,
-    list(amount = 1 / 6, detail = "Capturing pre-normalization state...")
+    list(amount = 1 / 6, detail = "Capturing pre-normalisation state...")
   )
   expect_identical(norm_data$post_filter_obj, "post-filter-reference")
   expect_identical(
@@ -922,21 +922,21 @@ test_that("metabolomics normalization module pre-normalization QC helper preserv
   )
   expect_identical(
     capture$log,
-    c("Post-filtering state captured", "Pre-normalization QC plots generated")
+    c("Post-filtering state captured", "Pre-normalisation QC plots generated")
   )
   expect_identical(
     visible$value,
     list(
       currentS4 = current_s4,
       stage = "post_filter",
-      progressDetail = "Capturing pre-normalization state...",
+      progressDetail = "Capturing pre-normalisation state...",
       captureLogEntry = "Post-filtering state captured",
-      preQcLogEntry = "Pre-normalization QC plots generated"
+      preQcLogEntry = "Pre-normalisation QC plots generated"
     )
   )
 })
 
-test_that("metabolomics normalization module auto pre-normalization QC seam preserves assay detection and plot refresh shell", {
+test_that("metabolomics normalization module auto pre-normalisation QC seam preserves assay detection and plot refresh shell", {
   omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
   capture <- new.env(parent = emptyenv())
   capture$add_log <- character()
@@ -969,7 +969,7 @@ test_that("metabolomics normalization module auto pre-normalization QC seam pres
   norm_data$plot_refresh_trigger <- 4
   norm_data$pre_norm_qc_generated <- FALSE
 
-  generateMetabNormPreNormalizationQc(
+  generateMetabNormPreNormalisationQc(
     workflowData = workflow_data,
     experimentPaths = list(metabolite_qc_dir = "qc-dir"),
     normData = norm_data,
@@ -1031,7 +1031,7 @@ test_that("metabolomics normalization module auto pre-normalization QC seam pres
     c(
       "=== GENERATING PRE-NORMALIZATION QC PLOTS ===",
       "Set assay names: Plasma, Urine",
-      "Pre-normalization QC plots generated successfully"
+      "Pre-normalisation QC plots generated successfully"
     )
   )
   expect_identical(capture$add_log, character())
@@ -1039,7 +1039,7 @@ test_that("metabolomics normalization module auto pre-normalization QC seam pres
   expect_identical(capture$error, character())
 })
 
-test_that("metabolomics normalization module auto pre-normalization QC seam preserves error logging tail", {
+test_that("metabolomics normalization module auto pre-normalisation QC seam preserves error logging tail", {
   omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
   capture <- new.env(parent = emptyenv())
   capture$add_log <- character()
@@ -1066,7 +1066,7 @@ test_that("metabolomics normalization module auto pre-normalization QC seam pres
   norm_data$plot_refresh_trigger <- 0
   norm_data$pre_norm_qc_generated <- FALSE
 
-  generateMetabNormPreNormalizationQc(
+  generateMetabNormPreNormalisationQc(
     workflowData = workflow_data,
     experimentPaths = list(metabolite_qc_dir = "qc-dir"),
     normData = norm_data,
@@ -1102,12 +1102,12 @@ test_that("metabolomics normalization module auto pre-normalization QC seam pres
   expect_identical(capture$warn, character())
   expect_identical(
     capture$error,
-    "Error generating pre-normalization QC: qc failed"
+    "Error generating pre-normalisation QC: qc failed"
   )
   expect_identical(capture$add_log, "Error generating Pre-QC: qc failed")
 })
 
-test_that("metabolomics normalization module auto pre-normalization QC observer shell preserves tab-gated handoff", {
+test_that("metabolomics normalization module auto pre-normalisation QC observer shell preserves tab-gated handoff", {
   omicsStandInReaders() # KIT-075: the stand-in manager answers the readers
   capture <- new.env(parent = emptyenv())
   capture$info <- character()
@@ -1127,7 +1127,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   plot_generator <- function(...) invisible(NULL)
 
   visible <- withVisible(
-    runMetabNormAutoPreNormalizationQcObserverShell(
+    runMetabNormAutoPreNormalisationQcObserverShell(
       selectedTab = "norm",
       workflowData = list(state_manager = "state-manager"),
       experimentPaths = list(metabolite_qc_dir = "qc-dir"),
@@ -1153,7 +1153,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
         )
         expr
       },
-      generatePreNormalizationQcFn = function(
+      generatePreNormalisationQcFn = function(
         workflowData,
         experimentPaths,
         normData,
@@ -1193,7 +1193,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   expect_identical(
     capture$with_progress,
     list(
-      message = "Generating Pre-Normalization QC...",
+      message = "Generating Pre-Normalisation QC...",
       value = 0.5,
       detail = NULL
     )
@@ -1209,8 +1209,8 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   expect_identical(
     capture$info,
     c(
-      "Normalization tab selected - checking if pre-QC needed",
-      "Auto-triggering pre-normalization QC plots"
+      "Normalisation tab selected - checking if pre-QC needed",
+      "Auto-triggering pre-normalisation QC plots"
     )
   )
   expect_true(norm_data$pre_norm_qc_generated)
@@ -1224,7 +1224,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   )
 })
 
-test_that("metabolomics normalization module auto pre-normalization QC observer shell preserves generated short-circuit", {
+test_that("metabolomics normalization module auto pre-normalisation QC observer shell preserves generated short-circuit", {
   capture <- new.env(parent = emptyenv())
   capture$info <- character()
 
@@ -1232,7 +1232,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   norm_data$pre_norm_qc_generated <- TRUE
 
   visible <- withVisible(
-    runMetabNormAutoPreNormalizationQcObserverShell(
+    runMetabNormAutoPreNormalisationQcObserverShell(
       selectedTab = "norm",
       workflowData = list(state_manager = "state-manager"),
       experimentPaths = list(metabolite_qc_dir = "qc-dir"),
@@ -1249,7 +1249,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
         capture$with_progress <- TRUE
         invisible(NULL)
       },
-      generatePreNormalizationQcFn = function(...) {
+      generatePreNormalisationQcFn = function(...) {
         capture$generate <- TRUE
         invisible(NULL)
       },
@@ -1263,7 +1263,7 @@ test_that("metabolomics normalization module auto pre-normalization QC observer 
   expect_null(visible$value)
   expect_identical(
     capture$info,
-    "Normalization tab selected - checking if pre-QC needed"
+    "Normalisation tab selected - checking if pre-QC needed"
   )
   expect_null(capture$req)
   expect_null(capture$manager)
@@ -1851,7 +1851,7 @@ test_that("metabolomics normalization module RUV QC render seam preserves assay 
   )
   expect_identical(
     rendered_ui$children[[1]]$children[[2]]$children[[2]]$children[[1]]$children[[1]],
-    list(tag = "h6", text = "Optimization Summary")
+    list(tag = "h6", text = "Optimisation Summary")
   )
   expect_identical(
     rendered_ui$children[[1]]$children[[2]]$children[[2]]$children[[1]]$children[[2]],
@@ -1859,7 +1859,7 @@ test_that("metabolomics normalization module RUV QC render seam preserves assay 
   )
   expect_identical(
     rendered_ui$children[[1]]$children[[2]]$children[[2]]$children[[1]]$children[[4]],
-    list(tag = "h6", text = "Results Table")
+    list(tag = "h6", text = "abundance results")
   )
   expect_identical(
     rendered_ui$children[[2]]$children[[2]]$children[[2]]$children[[1]]$children[[5]],
@@ -1921,7 +1921,7 @@ test_that("metabolomics normalization module RUV cancor plot render helper prese
   expect_true(fallback_capture$fallback_called)
 })
 
-test_that("metabolomics normalization module RUV optimization summary render helper preserves success, failure, and pending text", {
+test_that("metabolomics normalization module RUV optimisation summary render helper preserves success, failure, and pending text", {
   render_text_capture <- function(expr) {
     eval.parent(substitute(expr))
   }
@@ -2049,7 +2049,7 @@ test_that("metabolomics normalization module RUV results table render helper pre
     normData = list(ruv_optimization_results = list()),
     renderDataTableFn = render_data_table_capture,
     datatableFn = function(...) {
-      stop("datatableFn should not run for missing optimization results")
+      stop("datatableFn should not run for missing optimisation results")
     }
   )
 
@@ -2327,11 +2327,11 @@ test_that("metabolomics normalization module ITSD progress/apply shell preserves
   expect_false(visible$visible)
   expect_identical(
     capture$progress,
-    list(amount = 1 / 6, detail = "Applying ITSD normalization...")
+    list(amount = 1 / 6, detail = "Applying ITSD normalisation...")
   )
   expect_identical(
     capture$log,
-    "Applying ITSD normalization (aggregation: median )"
+    "Applying ITSD normalisation (aggregation: median )"
   )
   expect_identical(
     capture$resolve$currentS4,
@@ -2355,10 +2355,10 @@ test_that("metabolomics normalization module ITSD progress/apply shell preserves
   )
   expect_identical(visible$value$currentS4, updated_s4)
   expect_true(visible$value$applied)
-  expect_identical(visible$value$progressDetail, "Applying ITSD normalization...")
+  expect_identical(visible$value$progressDetail, "Applying ITSD normalisation...")
   expect_identical(
     visible$value$applyLogEntry,
-    "Applying ITSD normalization (aggregation: median )"
+    "Applying ITSD normalisation (aggregation: median )"
   )
   expect_null(visible$value$skippedLogEntry)
   expect_identical(visible$value$itsdFeatureIds, itsd_feature_ids)
@@ -2403,14 +2403,14 @@ test_that("metabolomics normalization module ITSD progress/apply shell preserves
   expect_false(visible$visible)
   expect_identical(
     capture$progress,
-    list(amount = 1 / 6, detail = "Applying ITSD normalization...")
+    list(amount = 1 / 6, detail = "Applying ITSD normalisation...")
   )
-  expect_identical(capture$log, "ITSD normalization skipped")
+  expect_identical(capture$log, "ITSD normalisation skipped")
   expect_identical(visible$value$currentS4, current_s4)
   expect_false(visible$value$applied)
-  expect_identical(visible$value$progressDetail, "Applying ITSD normalization...")
+  expect_identical(visible$value$progressDetail, "Applying ITSD normalisation...")
   expect_null(visible$value$applyLogEntry)
-  expect_identical(visible$value$skippedLogEntry, "ITSD normalization skipped")
+  expect_identical(visible$value$skippedLogEntry, "ITSD normalisation skipped")
   expect_null(visible$value$itsdFeatureIds)
   expect_null(visible$value$itsdState)
 })
@@ -2431,7 +2431,7 @@ test_that("metabolomics normalization module ITSD step helper preserves apply/sa
   wrapper <- omicsMockWrapper("runMetabReferenceItsdNormalisation", list(reference = "step-reference")) # KIT-075: the reference, not the object
 
   visible <- withVisible(
-    runMetabNormItsdNormalizationStep(
+    runMetabNormItsdNormalisationStep(
       currentS4 = current_s4,
       itsdAggregation = "median",
       itsdFeatureIds = list(Plasma = c("M1", "M3")),
@@ -2445,16 +2445,16 @@ test_that("metabolomics normalization module ITSD step helper preserves apply/sa
 
   expect_false(visible$visible)
   expect_identical(wrapper$calls, list(list(workflow_data$state_manager, "median", list(Plasma = c("M1", "M3")),
-    workflow_data$config_list, "ITSD normalization (aggregation: median )")))
+    workflow_data$config_list, "ITSD normalisation (aggregation: median )")))
   expect_identical(norm_data$post_itsd_obj, "step-reference")
-  expect_identical(capture$log, "ITSD normalization complete")
+  expect_identical(capture$log, "ITSD normalisation complete")
   expect_identical(
     visible$value,
     list(
       currentS4 = "step-reference",
       stateName = "metab_itsd_norm",
-      description = "ITSD normalization (aggregation: median )",
-      logEntry = "ITSD normalization complete"
+      description = "ITSD normalisation (aggregation: median )",
+      logEntry = "ITSD normalisation complete"
     )
   )
 })
@@ -2607,11 +2607,11 @@ test_that("metabolomics normalization module between-sample progress/apply shell
   expect_false(visible$visible)
   expect_identical(
     capture$progress,
-    list(amount = 1 / 6, detail = "Applying between-sample normalization...")
+    list(amount = 1 / 6, detail = "Applying between-sample normalisation...")
   )
   expect_identical(
     capture$log,
-    "Applying between-sample normalization (method: median )"
+    "Applying between-sample normalisation (method: median )"
   )
   expect_identical(
     capture$run_step,
@@ -2627,11 +2627,11 @@ test_that("metabolomics normalization module between-sample progress/apply shell
   expect_identical(visible$value$currentS4, updated_s4)
   expect_identical(
     visible$value$progressDetail,
-    "Applying between-sample normalization..."
+    "Applying between-sample normalisation..."
   )
   expect_identical(
     visible$value$applyLogEntry,
-    "Applying between-sample normalization (method: median )"
+    "Applying between-sample normalisation (method: median )"
   )
   expect_identical(
     visible$value$betweenSampleState,
@@ -2676,7 +2676,7 @@ test_that("metabolomics normalization module between-sample progress/apply shell
   expect_false(visible$visible)
   expect_identical(
     capture$progress,
-    list(amount = 1 / 6, detail = "Applying between-sample normalization...")
+    list(amount = 1 / 6, detail = "Applying between-sample normalisation...")
   )
   expect_identical(capture$log, character())
   expect_identical(
@@ -2693,7 +2693,7 @@ test_that("metabolomics normalization module between-sample progress/apply shell
   expect_identical(visible$value$currentS4, current_s4)
   expect_identical(
     visible$value$progressDetail,
-    "Applying between-sample normalization..."
+    "Applying between-sample normalisation..."
   )
   expect_null(visible$value$applyLogEntry)
   expect_identical(
@@ -2718,7 +2718,7 @@ test_that("metabolomics normalization module between-sample step helper preserve
   wrapper <- omicsMockWrapper("runMetabReferenceBetweenSampleNormalisation", list(reference = "step-reference")) # KIT-075: the reference, not the object
 
   visible <- withVisible(
-    runMetabNormBetweenSampleNormalizationStep(
+    runMetabNormBetweenSampleNormalisationStep(
       currentS4 = current_s4,
       normMethod = "median",
       workflowData = workflow_data,
@@ -2731,17 +2731,17 @@ test_that("metabolomics normalization module between-sample step helper preserve
 
   expect_false(visible$visible)
   expect_identical(wrapper$calls, list(list(workflow_data$state_manager, "median", workflow_data$config_list,
-    "Between-sample normalization (method: median )")))
+    "Between-sample normalisation (method: median )")))
   expect_identical(norm_data$post_norm_obj, "step-reference")
-  expect_identical(capture$log, "Between-sample normalization complete")
+  expect_identical(capture$log, "Between-sample normalisation complete")
   expect_true(isTRUE(norm_data$normalization_complete))
   expect_identical(
     visible$value,
     list(
       currentS4 = "step-reference",
       stateName = "metab_normalized",
-      description = "Between-sample normalization (method: median )",
-      logEntry = "Between-sample normalization complete"
+      description = "Between-sample normalisation (method: median )",
+      logEntry = "Between-sample normalisation complete"
     )
   )
 })
@@ -2762,7 +2762,7 @@ test_that("metabolomics normalization module between-sample step helper preserve
   wrapper <- omicsMockWrapper("runMetabReferenceBetweenSampleNormalisation", list(reference = "step-reference")) # KIT-075: the reference, not the object
 
   visible <- withVisible(
-    runMetabNormBetweenSampleNormalizationStep(
+    runMetabNormBetweenSampleNormalisationStep(
       currentS4 = current_s4,
       normMethod = "none",
       workflowData = workflow_data,
@@ -2776,22 +2776,22 @@ test_that("metabolomics normalization module between-sample step helper preserve
   expect_false(visible$visible)
   # KIT-072: `none` is the declaration's identity; the state is still committed by the wrapper.
   expect_identical(wrapper$calls, list(list(workflow_data$state_manager, "none", workflow_data$config_list,
-    "Between-sample normalization (method: none )")))
+    "Between-sample normalisation (method: none )")))
   expect_identical(norm_data$post_norm_obj, "step-reference")
-  expect_identical(capture$log, "Between-sample normalization complete")
+  expect_identical(capture$log, "Between-sample normalisation complete")
   expect_true(isTRUE(norm_data$normalization_complete))
   expect_identical(
     visible$value,
     list(
       currentS4 = "step-reference",
       stateName = "metab_normalized",
-      description = "Between-sample normalization (method: none )",
-      logEntry = "Between-sample normalization complete"
+      description = "Between-sample normalisation (method: none )",
+      logEntry = "Between-sample normalisation complete"
     )
   )
 })
 
-test_that("metabolomics normalization module post-normalization QC helper preserves generation shell", {
+test_that("metabolomics normalization module post-normalisation QC helper preserves generation shell", {
   capture <- new.env(parent = emptyenv())
   capture$log <- character()
 
@@ -2799,7 +2799,7 @@ test_that("metabolomics normalization module post-normalization QC helper preser
   experiment_paths <- list(metabolite_qc_dir = "qc-dir")
 
   visible <- withVisible(
-    runMetabNormPostNormalizationQcStep(
+    runMetabNormPostNormalisationQcStep(
       currentS4 = current_s4,
       experimentPaths = experiment_paths,
       groupingVariable = "batch",
@@ -2837,13 +2837,13 @@ test_that("metabolomics normalization module post-normalization QC helper preser
       shape_variable = "group"
     )
   )
-  expect_identical(capture$log, "Post-normalization QC plots generated")
+  expect_identical(capture$log, "Post-normalisation QC plots generated")
   expect_identical(
     visible$value,
     list(
       currentS4 = current_s4,
       stage = "post_norm",
-      logEntry = "Post-normalization QC plots generated"
+      logEntry = "Post-normalisation QC plots generated"
     )
   )
 })
@@ -2988,7 +2988,7 @@ test_that("metabolomics normalization module RUV progress/apply shell preserves 
   )
 })
 
-test_that("metabolomics normalization module RUV optimization helper preserves opening shell", {
+test_that("metabolomics normalization module RUV optimisation helper preserves opening shell", {
   skip("KIT-072: quarantined; the helper was the test double's path and is removed (the step is the declared operation on the owner, tested in test-workflow-metab-declarations.R)")
   capture <- new.env(parent = emptyenv())
   capture$log <- character()
@@ -4073,14 +4073,14 @@ test_that("metabolomics normalization module export summary helper preserves sum
   expect_identical(
     capture$content,
     paste0(
-      "Metabolomics Normalized Session Data Export Summary\n",
+      "Metabolomics Normalised Session Data Export Summary\n",
       "===================================================\n\n",
       "Export Timestamp: 2026-04-17 12:34:56\n",
       "Session File: metab_filtered_session_data_20260417_123456.rds\n\n",
       "Data Summary:\n",
       "  Plasma: 2 features, 3 samples\n",
       "  Urine: 1 features, 2 samples\n\n",
-      "Normalization Parameters:\n",
+      "Normalisation Parameters:\n",
       "- Method: TIC\n",
       "- ITSD applied: Yes\n",
       "- ITSD aggregation: mean\n",
@@ -4088,13 +4088,13 @@ test_that("metabolomics normalization module export summary helper preserves sum
       "- RUV mode: RUVIII-C\n",
       "- RUV grouping variable: Batch\n",
       "- Correlation threshold: 0.8\n\n",
-      "RUV Optimization Results (per-assay):\n",
+      "RUV Optimisation Results (per-assay):\n",
       "  Plasma: k=2, %=15.5, controls=2\n\n",
       "Contrasts:\n",
       "B vs A\n",
       "C vs A\n\n",
-      "This data is ready for differential expression analysis.\n",
-      "Use 'Load Filtered Session' in the DE tab to import.\n"
+      "This data is ready for differential abundance analysis.\n",
+      "Use 'Load Filtered Session' in the Differential abundance tab to import.\n"
     )
   )
   expect_identical(
@@ -4150,12 +4150,12 @@ test_that("metabolomics normalization module export summary helper preserves emp
   expect_identical(
     capture$content,
     paste0(
-      "Metabolomics Normalized Session Data Export Summary\n",
+      "Metabolomics Normalised Session Data Export Summary\n",
       "===================================================\n\n",
       "Export Timestamp: 2026-04-17 13:00:00\n",
       "Session File: metab_filtered_session_data_latest.rds\n\n",
       "Data Summary:\n\n",
-      "Normalization Parameters:\n",
+      "Normalisation Parameters:\n",
       "- Method: Median\n",
       "- ITSD applied: No\n",
       "- ITSD aggregation: N/A\n",
@@ -4163,12 +4163,12 @@ test_that("metabolomics normalization module export summary helper preserves emp
       "- RUV mode: skip\n",
       "- RUV grouping variable: None\n",
       "- Correlation threshold: N/A\n\n",
-      "RUV Optimization Results (per-assay):\n",
+      "RUV Optimisation Results (per-assay):\n",
       "  (RUV skipped or not applied)\n\n",
       "Contrasts:\n",
       "None defined\n\n",
-      "This data is ready for differential expression analysis.\n",
-      "Use 'Load Filtered Session' in the DE tab to import.\n"
+      "This data is ready for differential abundance analysis.\n",
+      "Use 'Load Filtered Session' in the Differential abundance tab to import.\n"
     )
   )
   expect_identical(
@@ -4220,7 +4220,7 @@ test_that("metabolomics normalization module export ready helper preserves warni
   expect_identical(
     capture$notifications,
     list(list(
-      message = "Please complete normalization before exporting session data.",
+      message = "Please complete normalisation before exporting session data.",
       type = "warning",
       duration = 5
     ))
@@ -4649,7 +4649,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
   composite_qc_state <- list(qcDir = "/tmp/metab-qc", compositeSaved = TRUE)
 
   visible <- withVisible(
-    runMetabNormNormalizationPipelineShell(
+    runMetabNormNormalisationPipelineShell(
       workflowData = workflow_data,
       inputValues = input_values,
       experimentPaths = experiment_paths,
@@ -4670,7 +4670,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
       generateCompositeFromFilesFn = composite_generator,
       savePlotFn = save_plot,
       logWarnFn = warn_log,
-      runPreNormalizationQcStepFn = function(currentS4, totalSteps, experimentPaths, groupingVariable, shapeVariable, normData, addLogFn,
+      runPreNormalisationQcStepFn = function(currentS4, totalSteps, experimentPaths, groupingVariable, shapeVariable, normData, addLogFn,
           stateReference = NULL) {
         capture$order <- c(capture$order, "pre")
         capture$pre <- list(
@@ -4723,7 +4723,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
         )
         list(currentS4 = between_s4)
       },
-      runPostNormalizationQcStepFn = function(currentS4, experimentPaths, groupingVariable, shapeVariable, addLogFn) {
+      runPostNormalisationQcStepFn = function(currentS4, experimentPaths, groupingVariable, shapeVariable, addLogFn) {
         capture$order <- c(capture$order, "post")
         capture$post <- list(
           currentS4 = currentS4,
@@ -4867,7 +4867,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
   capture$pre_called <- FALSE
 
   expect_error(
-    runMetabNormNormalizationPipelineShell(
+    runMetabNormNormalisationPipelineShell(
       workflowData = list(
         state_manager = list(
           getState = function() NULL
@@ -4888,7 +4888,7 @@ test_that("metabolomics normalization module normalization pipeline shell preser
         }
         invisible(value)
       },
-      runPreNormalizationQcStepFn = function(...) {
+      runPreNormalisationQcStepFn = function(...) {
         capture$pre_called <- TRUE
         invisible(NULL)
       }
@@ -4935,7 +4935,7 @@ test_that("metabolomics normalization module run-normalization observer wrapper 
   norm_data <- list(stage = "post-filter")
 
   visible <- withVisible(
-    runMetabNormNormalizationObserverWrapper(
+    runMetabNormNormalisationObserverWrapper(
       workflowData = workflow_data,
       input = input,
       experimentPaths = experiment_paths,
@@ -5052,7 +5052,7 @@ test_that("metabolomics normalization module reset observer wrapper preserves de
   norm_data <- list(post_filter_obj = "post-filter")
 
   visible <- withVisible(
-    runMetabNormResetNormalizationObserverWrapper(
+    runMetabNormResetNormalisationObserverWrapper(
       workflowData = workflow_data,
       normData = norm_data,
       addLogFn = add_log,
@@ -5322,7 +5322,7 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   capture$notifications <- list()
 
   visible <- withVisible(
-    runMetabNormNormalizationObserverShell(
+    runMetabNormNormalisationObserverShell(
       workflowData = list(state_manager = "state-manager"),
       addLogFn = function(message) {
         capture$log <- c(capture$log, message)
@@ -5361,7 +5361,7 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   expect_identical(
     capture$with_progress,
     list(
-      message = "Running normalization pipeline...",
+      message = "Running normalisation pipeline...",
       value = 0,
       detail = NULL
     )
@@ -5369,15 +5369,15 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   expect_identical(
     capture$log,
     c(
-      "Starting normalization pipeline...",
+      "Starting normalisation pipeline...",
       "pipeline-body",
-      "Normalization pipeline complete!"
+      "Normalisation pipeline complete!"
     )
   )
   expect_identical(
     capture$notifications,
     list(list(
-      message = "Normalization pipeline complete!",
+      message = "Normalisation pipeline complete!",
       type = "message",
       duration = NULL
     ))
@@ -5399,7 +5399,7 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   capture$error <- character()
 
   visible <- withVisible(
-    runMetabNormNormalizationObserverShell(
+    runMetabNormNormalisationObserverShell(
       workflowData = list(state_manager = "state-manager"),
       addLogFn = function(message) {
         capture$log <- c(capture$log, message)
@@ -5438,7 +5438,7 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   expect_identical(
     capture$with_progress,
     list(
-      message = "Running normalization pipeline...",
+      message = "Running normalisation pipeline...",
       value = 0,
       detail = NULL
     )
@@ -5446,11 +5446,11 @@ test_that("metabolomics normalization module run-normalization observer shell pr
   expect_identical(
     capture$log,
     c(
-      "Starting normalization pipeline...",
+      "Starting normalisation pipeline...",
       "ERROR: pipeline failed"
     )
   )
-  expect_identical(capture$error, "Normalization pipeline error: pipeline failed")
+  expect_identical(capture$error, "Normalisation pipeline error: pipeline failed")
   expect_identical(
     capture$notifications,
     list(list(
@@ -5492,7 +5492,7 @@ test_that("metabolomics normalization module reset observer shell preserves stat
   norm_data$ruv_optimization_results <- list(Plasma = data.frame(best_k = 2))
 
   visible <- withVisible(
-    runMetabNormResetNormalizationObserverShell(
+    runMetabNormResetNormalisationObserverShell(
       workflowData = workflow_data,
       normData = norm_data,
       addLogFn = function(message) {
@@ -5523,11 +5523,11 @@ test_that("metabolomics normalization module reset observer shell preserves stat
   expect_null(norm_data$ruv_corrected_obj)
   expect_null(norm_data$correlation_filtered_obj)
   expect_identical(norm_data$ruv_optimization_results, list())
-  expect_identical(capture$log, "Reset to pre-normalization state")
+  expect_identical(capture$log, "Reset to pre-normalisation state")
   expect_identical(
     capture$notifications,
     list(list(
-      message = "Reset to pre-normalization state",
+      message = "Reset to pre-normalisation state",
       type = "message",
       duration = NULL
     ))
@@ -5537,7 +5537,7 @@ test_that("metabolomics normalization module reset observer shell preserves stat
     list(
       status = "success",
       stateSaved = TRUE,
-      logEntry = "Reset to pre-normalization state"
+      logEntry = "Reset to pre-normalisation state"
     )
   )
 })
@@ -5565,7 +5565,7 @@ test_that("metabolomics normalization module reset observer shell preserves erro
   norm_data$ruv_optimization_results <- list(Plasma = data.frame(best_k = 2))
 
   visible <- withVisible(
-    runMetabNormResetNormalizationObserverShell(
+    runMetabNormResetNormalisationObserverShell(
       workflowData = workflow_data,
       normData = norm_data,
       addLogFn = function(message) {
@@ -5671,7 +5671,7 @@ test_that("metabolomics normalization module skip-correlation state helper prese
 
   expect_false(visible$visible)
   expect_identical(commit$calls, list(list(workflow_data$state_manager, "metab_norm_complete", "metab_norm_complete",
-    workflow_data$config_list, "Normalization complete (correlation filtering skipped)")))
+    workflow_data$config_list, "Normalisation complete (correlation filtering skipped)")))
   expect_identical(
     visible$value,
     list(
@@ -5709,11 +5709,11 @@ test_that("metabolomics normalization module skip-correlation outcome helper pre
     visible$value,
     list(
       status = "success",
-      logEntry = "Correlation filtering skipped - ready for DE analysis",
+      logEntry = "Correlation filtering skipped - ready for differential abundance analysis",
       notificationMessage = "Normalisation complete. Next: open the differential analysis tab."
     )
   )
-  expect_identical(capture$log, "Correlation filtering skipped - ready for DE analysis")
+  expect_identical(capture$log, "Correlation filtering skipped - ready for differential abundance analysis")
   expect_identical(
     capture$notifications,
     list(list(
@@ -6433,7 +6433,7 @@ test_that("metabolomics normalization module apply-correlation outcome helper pr
   expect_identical(
     capture$notifications,
     list(list(
-      message = "Correlation filtering complete! Ready for DE analysis.",
+      message = "Correlation filtering complete! Ready for differential abundance analysis.",
       type = "message",
       duration = NULL
     ))

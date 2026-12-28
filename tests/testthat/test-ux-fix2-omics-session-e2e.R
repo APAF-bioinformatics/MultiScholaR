@@ -61,7 +61,7 @@ library(testthat)
       experiment_label = label, case_id = paste0(label, "-report"), description = "G1-35 session journey",
       timeout = 240000L))
   }
-  # The factor order of the design tab and the internal-standard tables of the Normalization tab, as the page shows them.
+  # The factor order of the design tab and the internal-standard tables of the Normalisation tab, as the page shows them.
   shown <- function(driver) {
     e2e_switch_workflow_tab(driver, omic, "design", timeout = 240000L)
     Sys.sleep(3)
@@ -211,9 +211,9 @@ library(testthat)
       e2e_wait_for_step_status(second, omic, step, "complete", timeout = 60000L)
     }
     notes <- e2e_read_until(function() .omics_session_text(second, ".shiny-notification"),
-      function(x) any(grepl("loaded. Next: press 'Run Differential Abundance'", x)))
+      function(x) any(grepl("loaded. Next: press 'Run differential abundance'", x)))
     cat("\n---- after load ----\n", notes, "\n")
-    expect_match(notes, "loaded. Next: press 'Run Differential Abundance'")
+    expect_match(notes, "loaded. Next: press 'Run differential abundance'")
     e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
@@ -336,6 +336,6 @@ test_that("E2E-G135 metabolomics: export, close, load into a new project, run: s
   .omics_session_journey("metabolomics", "metab_combined")
 })
 
-test_that("E2E-G135 lipidomics with RUV: the loaded Normalization tab shows the search, exports again and runs the same", {
+test_that("E2E-G135 lipidomics with RUV: the loaded Normalisation tab shows the search, exports again and runs the same", {
   .omics_session_journey("lipidomics", "lipid_canonical", ruv = TRUE)
 })

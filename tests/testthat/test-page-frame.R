@@ -165,15 +165,15 @@ test_that("quality control of lipids, metabolites and RNA says the design table'
         }
         expect_identical(step("not_ready")$text, "Next: go to Design, give every sample a group and save.")
         expect_identical(step("ready")$text, paste("Next: check the settings, then press Apply Filter. To go on without",
-            "a filter, open Finalize QC."))
+            "a filter, open Finalise QC."))
         expect_identical(step("done", step = "Intensity Filter")$text, "Next: open step 2, Duplicate Resolution.")
         refused <- step("refused", step = "Intensity Filter", variant = "again")
         expect_identical(refused$text,
             "Next: open step 2, Duplicate Resolution. To change this filter, press Undo first.")
         expect_identical(refused$button, "Open step 2: Duplicate Resolution")
-        expect_identical(step("done", step = "Finalize QC")$text, "Next: open Normalisation.")
+        expect_identical(step("done", step = "Finalise QC")$text, "Next: open Normalisation.")
         # M8: the last step never points to itself.
-        for (last in list(step("done", step = "Finalize QC"), step("refused", step = "Finalize QC", variant = "again"))) {
+        for (last in list(step("done", step = "Finalise QC"), step("refused", step = "Finalise QC", variant = "again"))) {
             expect_identical(last$text, "Next: open Normalisation.")
             expect_identical(last$button, "Open Normalisation")
         }
@@ -184,8 +184,8 @@ test_that("quality control of lipids, metabolites and RNA says the design table'
     expect_identical(step("ready"),
         "Next: resolve duplicate genes (only if an ID occurs twice), then apply the Expression Filter.")
     expect_identical(step("done", step = "Duplicate Genes"), "Next: open step 2, Expression Filter.")
-    expect_identical(step("done", step = "Expression Filter"), "Next: open Finalize QC.")
-    expect_identical(step("done", step = "Finalize QC"), "Next: open Normalisation.")
+    expect_identical(step("done", step = "Expression Filter"), "Next: open Finalise QC.")
+    expect_identical(step("done", step = "Finalise QC"), "Next: open Normalisation.")
 })
 
 test_that("normalisation counts its steps by omic and route", {

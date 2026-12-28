@@ -10,7 +10,7 @@ canProtNormExportFilteredSession <- function(
 #' @return A string.
 #' @noRd
 protNormCorrelationStepText <- function() {
-  paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the Normalization",
+  paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the Normalisation",
     "tab first, then export.")
 }
 
@@ -63,7 +63,7 @@ assertProtNormExportHeadCurrent <- function(manager, result) {
     if (is.null(result_spec) || identical(head_spec$components, result_spec$components)) return(invisible(TRUE))
     rlang::abort(paste0("the current table is not the normalisation tab's last result (from the correlation filter, ",
       "its Skip, or on DIA with limpa the RUV covariates step): a step was applied or reverted since that result was ",
-      "made, so the exported session would not describe the current table. Press \"Run Normalization & RUV\" again, ",
+      "made, so the exported session would not describe the current table. Press \"Run Normalisation & RUV\" again, ",
       "apply or skip the correlation filter (on DIA with limpa, then the RUV covariates step), then export."),
       class = "prot_norm_correlation_input_stale")
   })
@@ -420,7 +420,7 @@ revertProtNormStateManagerToPreNormalization <- function(
     rlang::abort(paste0("the table this normalisation started from can no longer be found in this session (for ",
       "example, the design was saved again after the normalisation, or the project was saved without that table), so ",
       "nothing was reset. In the Quality Control tab press \"Undo last step\" until the step you want is current, then press ",
-      "\"Run Normalization & RUV\" again."), class = "prot_norm_reset_source_unknown")
+      "\"Run Normalisation & RUV\" again."), class = "prot_norm_reset_source_unknown")
   }
 
   previous_state <- history[[max(which(held))]]
@@ -561,7 +561,7 @@ handleProtNormResetError <- function(
 ) {
   messageFn(paste("*** ERROR in normalization reset:", error$message, "***"))
   showNotificationFn(
-    paste("Error resetting normalization:", error$message),
+    paste("Error resetting normalisation:", error$message),
     type = "error",
     duration = 10
   )

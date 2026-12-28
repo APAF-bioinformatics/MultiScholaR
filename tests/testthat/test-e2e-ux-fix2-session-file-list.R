@@ -107,7 +107,7 @@ test_that("in a reopened project Copy remakes the session file when only the com
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 300
     heard <- ""
-    while (!grepl("Run DA Analysis|not opened", heard) && Sys.time() < until) {
+    while (!grepl("Run differential abundance|not opened", heard) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session"))
         app$press(driver, e2e_input_id("proteomics", "da", button))

@@ -172,7 +172,7 @@ newBetweenSampleNormObject <- function(assay_tbl, assay_names = "", args = list(
   object
 }
 
-test_that("metabolomics S4 between-sample normalization preserves assay reconstruction and design cleanup for method none", {
+test_that("metabolomics S4 between-sample normalisation preserves assay reconstruction and design cleanup for method none", {
   assay_tbl <- tibble::tibble(
     Name = c("M1", "M2"),
     annotation = c("alpha", "beta"),
@@ -208,7 +208,7 @@ test_that("metabolomics S4 between-sample normalization preserves assay reconstr
   expect_identical(normalized@design_matrix$Run, c("Sample_1", "Sample_2"))
 })
 
-test_that("metabolomics S4 between-sample normalization preserves all-NA sample fallback", {
+test_that("metabolomics S4 between-sample normalisation preserves all-NA sample fallback", {
   assay_tbl <- tibble::tibble(
     Name = c("M1", "M2"),
     annotation = c("alpha", "beta"),
@@ -224,7 +224,7 @@ test_that("metabolomics S4 between-sample normalization preserves all-NA sample 
 
   # KIT-242 (VAL-242 OD-1 (c); re-pinned by the owner's answer of 2026-11-26, VAL-352 (1)): a sample with no value in
   # the only assay leaves the assay and the design, with a classed warning; the earlier skip of the whole assay with
-  # "Skipping normalization." no longer holds.
+  # "Skipping normalisation." no longer holds.
   removed <- list()
   normalized <- withCallingHandlers(
     suppressMessages(normaliseBetweenSamples(original, normalisation_method = "quantile")),
@@ -243,7 +243,7 @@ test_that("metabolomics S4 between-sample normalization preserves all-NA sample 
   expect_identical(normalized@design_matrix$Run, "Sample_1")
 })
 
-test_that("metabolomics S4 between-sample normalization source retains method dispatch and design cleanup", {
+test_that("metabolomics S4 between-sample normalisation source retains method dispatch and design cleanup", {
   target_expr <- findSelectedExpression(
     paths = target_paths,
     matcher = function(expr) {

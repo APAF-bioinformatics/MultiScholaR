@@ -169,7 +169,7 @@ formatProtEnrichStatusText <- function(analysisComplete,
     "[WAITING] Ready for analysis\n",
     "",
     "Steps:",
-    "1. Select contrast from DE results",
+    "1. Select contrast from differential abundance results",
     "2. Set log fold change cutoffs",
     "3. Set Q-value cutoff (significance threshold)",
     "4. Click 'Run Enrichment Analysis'",
@@ -203,7 +203,7 @@ formatProtEnrichContrastsText <- function(contrastsAvailable) {
     return(paste(contrastsAvailable, collapse = "\n"))
   }
 
-  "No contrasts available.\nComplete differential expression\nanalysis first."
+  "No contrasts available.\nComplete differential abundance\nanalysis first."
 }
 
 #' The reason a list was not tested (KIT-215, VAL-170): each route has one.
@@ -371,7 +371,7 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
     "* Protein-protein interaction networks",
     "* Functional cluster identification",
     "* Network topology analysis",
-    "* Interactive network visualization",
+    "* Interactive network visualisation",
     sep = "\n"
   )
 }

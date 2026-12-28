@@ -220,7 +220,7 @@ finalizeProtImportProcessing <- function(
     , messageFn = message
     , completeSuccessState = completeProtImportSuccessState
 ) {
-  updateStatus("Finalizing import...")
+  updateStatus("Finalising import...")
   messageFn("[mod_prot_import] Finalizing import")
 
   updated_status <- completeSuccessState(

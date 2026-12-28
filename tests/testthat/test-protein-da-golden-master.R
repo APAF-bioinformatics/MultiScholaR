@@ -1,5 +1,5 @@
 # test-protein-da-golden-master.R
-# Golden Master tests for Protein Differential Abundance Analysis workflow
+# Golden Master tests for Protein Differential abundance analysis workflow
 
 library(testthat)
 

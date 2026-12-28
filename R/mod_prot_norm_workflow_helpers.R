@@ -105,9 +105,9 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       clearProtNormRuvCovariatesFailed(workflowData)
       markProtNormStepDone(workflowData)
       restoreProtNormCorrelationSummary(output, normData, renderTextFn)
-      text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
+      text <- "RUV-III covariates skipped by the user; the differential abundance model carries no W terms."
       output$ruv_covariates_summary <- renderTextFn(text)
-      showNotificationFn("RUV-III covariates skipped. Ready for differential expression analysis.", type = "message", duration = 10)
+      showNotificationFn("RUV-III covariates skipped. Ready for differential abundance analysis.", type = "message", duration = 10)
       return(invisible(NULL))
     }
     if (!mode %in% c("covariates", "correction")) stop("the RUV mode must be covariates, correction or skip")
@@ -176,16 +176,16 @@ protNormRuvFailedTexts <- function() {
     export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
       "Compute the RUV-III covariates again, or choose ", skip, confirm, ", then export."),
     summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, confirm, ", then save."),
+      "Go back to the Normalisation tab and compute the RUV-III covariates again, or choose ", skip, confirm, ", then save."),
     da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, confirm, " that you go on without the correction."))
+      "Go back to the Normalisation tab and compute the RUV-III covariates again, or choose ", skip, confirm, " that you go on without the correction."))
 }
 
 #' The no-RUV choice with its place on screen, for the refusal texts: "'No removal of unwanted variation' at the top of the
 #' Normalization tab" (the design section), or "'Skip RUV' in the options of the Normalization tab" (the mode radio, section off).
 #' @noRd
 protNormNoRuvPhrase <- function() paste0("'", protNormNoRuvLabel(), "' ",
-  if (omicGuiRuvDesignEnabled("proteomics")) "at the top of the Normalization tab" else "in the options of the Normalization tab")
+  if (omicGuiRuvDesignEnabled("proteomics")) "at the top of the Normalisation tab" else "in the options of the Normalisation tab")
 
 #' The name of the no-RUV choice as it is on screen on the DIA with limpa tab: the RUV design section's label, or the
 #' mode radio's "Skip RUV" when the section is off.
@@ -207,7 +207,7 @@ protNormRuvPendingForDa <- function(workflowData) {
 #' The refusal of the differential analysis while the RUV-III result is missing (KIT-345; DRAFT).
 #' @noRd
 protNormRuvPendingText <- function() paste0("Differential analysis needs the RUV-III covariates for the current data: press ",
-  "'Compute RUV-III Covariates' on the Normalization tab, or choose ", protNormNoRuvPhrase(), ".")
+  "'Compute RUV-III Covariates' on the Normalisation tab, or choose ", protNormNoRuvPhrase(), ".")
 
 #' What the correlation step says in place of "Ready for differential expression analysis." while the RUV choice still has to be
 #' applied (A3): NULL when nothing is pending.
@@ -447,8 +447,8 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
     "); ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
     "State saved as: 'ruv_covariates'")
   output$ruv_covariates_summary <- renderTextFn(text)
-  showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential expression analysis.", normData$best_k) else
-    sprintf("RUV-III factors appended as covariates (k = %s). Ready for differential expression analysis.", normData$best_k), type = "message", duration = 10)
+  showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential abundance analysis.", normData$best_k) else
+    sprintf("RUV-III factors appended as covariates (k = %s). Ready for differential abundance analysis.", normData$best_k), type = "message", duration = 10)
   settleNormReplacedSteps(workflowData, status_before, "proteomics")
   invisible(accepted)
 }
@@ -707,10 +707,10 @@ buildProtNormCompletionNotification <- function(ruvMode) {
         "Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice.")))
   }
   if (ruvMode == "skip") {
-    return("Normalization completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
+    return("Normalisation completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
   }
 
-  "Normalization and RUV correction completed! Next: the 'Correlation Filtering' tab."
+  "Normalisation and RUV correction completed! Next: the 'Correlation Filtering' tab."
 }
 
 notifyProtNormNormalizationPrereqWarning <- function(
@@ -723,7 +723,7 @@ notifyProtNormNormalizationPrereqWarning <- function(
     currentState
   ))
   showNotificationFn(
-    "Please complete the Quality Control filtering steps before accessing normalization.",
+    "Please complete the Quality Control filtering steps before accessing normalisation.",
     type = "warning",
     duration = 5
   )
@@ -738,7 +738,7 @@ handleProtNormPreQcGenerationError <- function(
 ) {
   messageFn(paste("*** ERROR generating pre-normalization QC:", error$message))
   showNotificationFn(
-    paste("Error generating pre-normalization QC:", error$message),
+    paste("Error generating pre-normalisation QC:", error$message),
     type = "error",
     duration = 10
   )
@@ -839,7 +839,7 @@ handleProtNormNormalizationError <- function(
 ) {
   messageFn(paste("Error in normalization workflow:", error$message))
   showNotificationFn(
-    paste("Error in normalization:", omicNormRuvControlListHint(cli::ansi_strip(conditionMessage(error)))),
+    paste("Error in normalisation:", omicNormRuvControlListHint(cli::ansi_strip(conditionMessage(error)))),
     type = "error",
     duration = 10
   )
@@ -1127,7 +1127,7 @@ runProtNormApplyCorrelationObserver <- function(
         normData = normData,
         correlationThreshold = threshold,
         skipped = FALSE,
-        successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
+        successNotification = "Correlation filtering completed! Ready for differential abundance analysis.",
         completionMessage = "Correlation workflow completed",
         messagePrefix = "Correlation"
       ))
@@ -1147,7 +1147,7 @@ runProtNormApplyCorrelationObserver <- function(
       normData = normData,
       correlationThreshold = input$min_pearson_correlation_threshold,
       skipped = FALSE,
-      successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
+      successNotification = "Correlation filtering completed! Ready for differential abundance analysis.",
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
     ))
@@ -1287,7 +1287,7 @@ runProtNormSkipCorrelationObserver <- function(
       normData = normData,
       correlationThreshold = 0,
       skipped = TRUE,
-      successNotification = "Correlation filtering skipped! Ready for differential expression analysis.",
+      successNotification = "Correlation filtering skipped! Ready for differential abundance analysis.",
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
     ))
@@ -1362,7 +1362,7 @@ runProtNormExportObserver <- function(
     showNotificationFn(
       sprintf(
         paste("Filtered session data exported successfully!\nSaved as: %s\nIn the folder %s; to continue later, open",
-          "this project and press 'Load Filtered Session' on the Differential Expression tab."),
+          "this project and press 'Load Filtered Session' on the Differential abundance tab."),
         export_result$exportArtifacts$sessionFilename,
         dirname(export_result$exportArtifacts$sessionFilepath %||%
           file.path(source_dir, export_result$exportArtifacts$sessionFilename))

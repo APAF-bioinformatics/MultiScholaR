@@ -72,7 +72,7 @@ test_that("G1-34: the shared states are named and Undo stops at the saved design
         expect_null(qcUndoPlan(fake(c("initial", design))), info = omic)
         history <- fake(c("initial", design, paste0(omic, "_qc_complete")))
         expect_identical(qcUndoConfirmText(history),
-            "Undo Finalize QC? The table goes back to how it was when you saved the design.", info = omic)
+            "Undo Finalise QC? The table goes back to how it was when you saved the design.", info = omic)
     }
 })
 

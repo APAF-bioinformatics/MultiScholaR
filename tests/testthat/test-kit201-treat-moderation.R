@@ -285,7 +285,7 @@ test_that("T-A5: a DA recorded before the change replays with the earlier TREAT 
     expect_false(is.null(workflowReplayRuleMarkers$treat_moderation))
     for (omic in c("proteomics", "lipidomics")) {
         make <- if (identical(omic, "proteomics")) kit201ProtOwner else kit201LipidOwner
-        # (a) made before the change: no marker in the DA model; the replay reproduces it exactly.
+        # (a) made before the change: no marker in the differential expression model; the replay reproduces it exactly.
         root_a <- withr::local_tempdir()
         a <- make(root_a, rule = "constant")
         withr::defer(closeDIAStateAdapter(a$manager))

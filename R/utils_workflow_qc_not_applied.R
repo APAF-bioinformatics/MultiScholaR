@@ -66,7 +66,7 @@ qcProteinCompleteSentence <- function(manager, count, current) {
     missing <- if (!is.null(history)) qcNotAppliedSentence(history, "proteomics",
         tryCatch(manager$workflow_type, error = function(e) NULL), qcSkippedSteps(manager))
     paste(c(sprintf("Quality control is complete: %d proteins remain.", count), missing,
-        "Next: open the Normalization tab."), collapse = " ")
+        "Next: open the Normalisation tab."), collapse = " ")
 }
 
 #' The report's sentence on the quality-control steps, from the analysis record beside the study parameters. A record

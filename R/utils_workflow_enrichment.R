@@ -1041,26 +1041,26 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     notify <- notify %||% function(message, type, duration) invisible(NULL)
     progress <- progress %||% function(value, detail) invisible(NULL)
     if (!isTRUE(config$da_source$manifest(manifest))) {
-        rlang::abort("Enrichment needs an accepted DA result manifest.", class = "workflow_enrichment_input")
+        rlang::abort("Enrichment needs an accepted differential abundance results manifest.", class = "workflow_enrichment_input")
     }
     checkEnrichmentCutoffs(parameters$up_cutoff, parameters$down_cutoff) # G1-18: before anything is read or written
     manager <- workflow$state_manager
     # KIT-016: the source state's design and id table, hydrated without the quant table, for this run only.
     source_object <- readDIAExecutionComponents(manager, manifest$source, fields = config$da_source$components)
     selected <- parameters$selected_contrast
-    progress(0.2, "Transforming DE data...")
-    progress(0.3, "Creating DE results S4 object...")
+    progress(0.2, "Transforming differential abundance data...")
+    progress(0.3, "Creating differential abundance results S4 object...")
     contrasts_tbl <- resolveProtEnrichContrastsTable(workflow)
     selection <- resolveProtEnrichSelectedDaResults(selected, manifest$results, contrasts_tbl)
     if (is.null(selection$selectedDaResults)) {
-        rlang::abort(sprintf("Could not find DE results for contrast '%s'. Available contrasts: %s", selected,
+        rlang::abort(sprintf("Could not find differential abundance results for contrast '%s'. Available contrasts: %s", selected,
             paste(selection$availableKeys, collapse = ", ")), class = "workflow_enrichment_input")
     }
     dependencies <- resolveProtEnrichRunDependencies(source_object, manifest$results, workflow, contrasts_tbl)
     contrasts_tbl <- dependencies$contrastsTbl
     if (is.null(contrasts_tbl) || is.null(dependencies$designMatrix)) {
         rlang::abort(paste("Missing contrasts_tbl or design_matrix required for enrichment analysis.",
-            "Please ensure DE analysis was completed successfully."), class = "workflow_enrichment_input")
+            "Please ensure differential abundance analysis was completed successfully."), class = "workflow_enrichment_input")
     }
     directories <- resolveProtEnrichOutputDirectories(paths)
     da_results <- config$da_source$read(contrasts_tbl = contrasts_tbl, design_matrix = dependencies$designMatrix,
@@ -1069,7 +1069,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     da_results <- withDaSignificanceColumn(da_results, daSignificanceColumn(daResultsSignificanceMethod(manifest)))
     missing <- names(Filter(is.null, da_results@da_data))
     if (isTRUE(refuse_missing_da) && length(missing)) {
-        rlang::abort(sprintf("The DA results table is missing for contrast %s.", paste(missing, collapse = ", ")),
+        rlang::abort(sprintf("The differential abundance results table is missing for contrast %s.", paste(missing, collapse = ", ")),
             class = "workflow_enrichment_input")
     }
     # KIT-119 (A107-06): each contrast's DA table as the run read it, before the organism filter.

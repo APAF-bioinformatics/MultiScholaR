@@ -1,4 +1,4 @@
-# KIT-261: on a managed session the normalisation tab's "Run Normalization Pipeline" button follows the omic's runner:
+# KIT-261: on a managed session the normalisation tab's "Run Normalisation Pipeline" button follows the omic's runner:
 # disabled, with the label "Please wait: a step is still running..." (a DRAFT for the owner's wording pass, VAL-41),
 # while any step of the omic runs; enabled with its own label when none does. KIT-194's refusal stays the server-side
 # guard. Lipidomics, metabolomics and transcriptomics (the frame's omics).
@@ -18,8 +18,8 @@
 #   Head (the fix): every expectation passes.
 
 k261Busy <- "Please wait: a step is still running..."
-k261Default <- "Run Normalization Pipeline"
-k261Refusal <- "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished."
+k261Default <- "Run Normalisation Pipeline"
+k261Refusal <- "A step is still running. Press \"Run Normalisation Pipeline\" again when it has finished."
 
 k261Omics <- list(
     lipidomics = list(prefix = "lipid", owner = function(root) lipidDeclarationsOwner(root),
@@ -29,7 +29,7 @@ k261Omics <- list(
         intensity = function(...) runMetabReferenceIntensityFilter(...),
         duplicates = function(...) runMetabReferenceDuplicateResolution(...)))
 
-#' A declaration fixture after quality control (intensity filter, duplicates, Finalize QC), in process: the head is
+#' A declaration fixture after quality control (intensity filter, duplicates, Finalise QC), in process: the head is
 #' `<prefix>_qc_complete`, where the user opens the normalisation tab.
 k261Fixture <- function(omic, root) {
     spec <- k261Omics[[omic]]
@@ -40,7 +40,7 @@ k261Fixture <- function(omic, root) {
         spec$intensity(owner, 1, 0.5, config, hydrate = FALSE)
         spec$duplicates(owner, config, hydrate = FALSE)
         commitWorkflowOmicsStoreStep(owner, paste0(spec$prefix, "_qc_finalize"), paste0(spec$prefix, "_qc_complete"), config,
-            "QC processing complete - ready for normalization")
+            "QC processing complete - ready for normalisation")
     })))
     fixture
 }
@@ -261,7 +261,7 @@ test_that("KIT-261 L3: the managed harness: opening the tab dispatches the entry
         k261Press(ctx, 1L)
         k261Tick(ctx)
         expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))
-        expect_identical(utils::tail(k261Log(ctx), 1L), "Normalization pipeline complete!")
+        expect_identical(utils::tail(k261Log(ctx), 1L), "Normalisation pipeline complete!")
     })
 })
 
@@ -291,7 +291,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     })
 }
 
-test_that("KIT-261 E3: lipidomics, Finalize QC's figure then the entry figures (queued behind it): busy throughout, enabled at the end", {
+test_that("KIT-261 E3: lipidomics, Finalise QC's figure then the entry figures (queued behind it): busy throughout, enabled at the end", {
     skip_if_not(workflowOwnerCapable())
     k261Run("lipidomics", function(ctx) {
         ctx$hold$ops <- c("lipid_filtering_metrics", "lipid_qc_figures")
@@ -398,8 +398,8 @@ for (omic in c("lipidomics", "metabolomics")) {
                 lines <- length(k261Log(ctx))
                 k261Press(ctx, 1L)
                 log <- k261Since(k261Log(ctx), lines)
-                expect_identical(utils::head(log, 2L), c("Starting normalization pipeline...", "Post-filtering state captured"))
-                expect_identical(utils::tail(log, 1L), "Normalization pipeline complete!", info = paste(log, collapse = " | "))
+                expect_identical(utils::head(log, 2L), c("Starting normalisation pipeline...", "Post-filtering state captured"))
+                expect_identical(utils::tail(log, 1L), "Normalisation pipeline complete!", info = paste(log, collapse = " | "))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete))
             }, managed = FALSE)
             expect_identical(ctx$rec$toggles, logical())
@@ -443,7 +443,7 @@ for (omic in c("lipidomics", "metabolomics")) {
                 expect_false(any(grepl("still running", k261Since(ctx$rec$notes, notes))))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))
                 expect_true(length(k261Snapshot(ctx)$history) > length(before$history))
-                expect_true("Normalization pipeline complete!" %in% k261Log(ctx))
+                expect_true("Normalisation pipeline complete!" %in% k261Log(ctx))
             })
         })
     })

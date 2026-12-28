@@ -227,7 +227,7 @@ mod_prot_design_builder_ui <- function(id) {
                     shiny::helpText(shiny::HTML(
                         "<b>Contrasts:</b> These define the specific statistical comparisons you want to make ",
                         "between the groups you've defined (e.g., 'TreatmentA vs Control', 'Timepoint2 vs Timepoint1'). ",
-                        "Contrasts are essential for differential expression/abundance analysis, allowing the statistical model ",
+                        "Contrasts are essential for differential abundance analysis, allowing the statistical model ",
                         "to test specific hypotheses about differences between your experimental groups. Define them in the 'Contrasts' tab ",
                         "after assigning metadata and creating groups."
                     )),

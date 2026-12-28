@@ -154,7 +154,7 @@ k194Input <- function(method = "quantile", itsd = FALSE, ruv = NULL, threshold =
         min_pearson_correlation_threshold = threshold)
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
 k194Run <- function(fixture, nd, input = k194Input(), runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, list(), nd, fixture$addLog,
@@ -236,7 +236,7 @@ k194LoadLegacy <- function(fixture, state, root) {
     k194Load(fixture, k194LegacySession(fixture, object, state, file.path(root, paste0("legacy-", state))))
 }
 
-#' trx's "Run Normalization Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
+#' trx's "Run Normalisation Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
 #' recorded in `seen$notes` and the tab's log in `nd`.
 k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -264,7 +264,7 @@ k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
 k207Texts <- list(
     summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
         "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
-        "if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and press 'Undo last step' once;",
+        "if you have only just pressed Reset, open the Quality Control tab, then Finalise QC, and press 'Undo last step' once;",
         "then press this button again."),
     summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
         "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
@@ -358,7 +358,7 @@ k207Da <- function(fx) {
     invisible(fx)
 }
 
-#' A lipid or metab fixture after "Run Normalization Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
+#' A lipid or metab fixture after "Run Normalisation Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
 #' (when `da`); closed when the calling test ends.
 k207Normalised <- function(root, class, input = k194Input(), apply = TRUE, da = FALSE, env = parent.frame()) {
     fx <- k194Fixture(root, class)
@@ -581,7 +581,7 @@ test_that("KIT-207 E9: transcriptomics, a second run without a new RUVIII export
     k194TrxRun(project, nd, list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10), seen)
     expect_identical(owner$current_state, "trx_ruvs", info = paste("E9 run precondition:", paste(seen$notes, collapse = " | ")))
     kit172Quiet(runTrxReferenceRuviiiExport(owner, "group"))
-    # A second "Run Normalization Pipeline" (D1 (b): a new trx_ruvs from the remembered start), k 1; no new export.
+    # A second "Run Normalisation Pipeline" (D1 (b): a new trx_ruvs from the remembered start), k 1; no new export.
     k194TrxRun(project, nd, list(ruv_mode = "manual", ruv_k = 1L, ruv_percentage = 10), seen)
     expect_identical(owner$current_state, "trx_ruvs", info = paste("E9 second run precondition:", paste(seen$notes, collapse = " | ")))
     export <- owner$.context$snapshot$exports$trx_ruviii_export

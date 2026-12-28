@@ -671,7 +671,7 @@ test_that("the normalisation publication draws in a short folder: from a long st
         ruv_result = list(optimization_results = data.frame())), reference = list(entity_id = "product"))
     expect_gte(nchar(file.path(paths$source_dir, ".workflow-export", strrep("a", 18L), "f", "protein_qc_dir",
         "post_norm_pca.png")), 260L)
-    expect_true(publishDIAReferenceNormalization(manager, list(ruv_mode = "skip", norm_method = "median"), run, workflow,
+    expect_true(publishDIAReferenceNormalisation(manager, list(ruv_mode = "skip", norm_method = "median"), run, workflow,
         norm_data, paths, "proteomics", "fixture", post_qc, function(object) NULL))
     expect_identical(figurePathPublishedFigure(file.path(paths$protein_qc_dir, "post_norm_pca.png")), "post_norm_pca.png")
     expect_identical(figurePathPublishedFigure(file.path(paths$protein_qc_dir, "proteomics_composite_QC_figure.png")),

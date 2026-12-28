@@ -217,7 +217,7 @@ kit220TrxPublished <- function(t, env = parent.frame()) {
             real_save(plot, directory, name, width, height)
         }, .package = "MultiScholaR", .env = env)
     suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(owner, list())))
-    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     suppressWarnings(suppressMessages(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("none"))))
     suppressWarnings(suppressMessages(runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
         list(da_q_val_thresh = t, treat_lfc_cutoff = 0), fixture$workflow$contrasts_tbl)))

@@ -94,7 +94,7 @@ test_that("KIT-259 I11-G1: 16 groups with the default 'Shape by': the PCA file i
     design$tech_rep_group <- paste(groups, seq_along(groups), sep = "_")
     object@design_matrix <- design
     dir <- withr::local_tempdir()
-    got <- k259bRun(generateProtNormPostNormalizationQcArtifacts(object, dir, list(color_var = "group", shape_var = "group"),
+    got <- k259bRun(generateProtNormPostNormalisationQcArtifacts(object, dir, list(color_var = "group", shape_var = "group"),
         messageFn = function(...) invisible(NULL), gcFn = function() invisible(NULL)))
     expect_false(inherits(got$value, "error"))
     unavailable <- Filter(function(w) inherits(w, "prot_norm_figure_unavailable"), got$warnings)
@@ -179,7 +179,7 @@ test_that("KIT-259 I04-E2: managed, a pre-normalisation figure redrawn because t
     testthat::local_mocked_bindings(
         withDIAStateScope = function(manager, fn) fn(),
         assertDIAExportReady = function(...) invisible(NULL),
-        diaNormalizationRequest = function(...) list(source = "source", parameters = list(), redraw_pre = TRUE),
+        diaNormalisationRequest = function(...) list(source = "source", parameters = list(), redraw_pre = TRUE),
         protNormFiguresAction = function(source, aesthetics, figures = "stage", deliver = function(result) invisible(NULL),
             composite = NULL) list(source = source, deliver = deliver),
         .package = "MultiScholaR")
@@ -191,7 +191,7 @@ test_that("KIT-259 I04-E2: managed, a pre-normalisation figure redrawn because t
             figure = "pre_norm_pca.png", reason = "injected")
         invisible(NULL)
     }
-    dispatchProtNormNormalization(runner, list(ruv_mode = "skip", color_variable = "group", shape_variable = "group"),
+    dispatchProtNormNormalisation(runner, list(ruv_mode = "skip", color_variable = "group", shape_variable = "group"),
         list(state_manager = NULL), NULL, NULL, "proteomics", "core", function(...) NULL, function(...) NULL,
         function() "group", function(...) NULL, function(...) NULL, preQc = preQc)
     expect_identical(captured$actions[[1L]]$source, "source")
@@ -467,7 +467,7 @@ for (name in names(k259bTemplates)) {
         lines <- readLines(system.file("reports", "proteomics", file, package = "MultiScholaR"), warn = FALSE,
             encoding = "UTF-8")
         start <- grep("^```\\{r QC_metrics,", lines)
-        end <- grep("^# Differential Abundance Analysis", lines)
+        end <- grep("^# Differential abundance analysis", lines)
         expect_length(start, 1L)
         expect_true(length(end) >= 1L)
         region <- lines[start:(end[end > start][[1L]] - 1L)]

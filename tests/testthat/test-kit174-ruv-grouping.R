@@ -16,7 +16,7 @@ kit174HelpText <- paste(
     "samples within it. Do not choose 'batch', or any column in which a value contains samples of",
     "more than one group: the correction would then be built from the differences between your",
     "groups, and the differences between batches would stay in the data. If you know each",
-    "sample's batch, add it to the Model Formula on the Differential Expression tab instead, for",
+    "sample's batch, add it to the Model Formula on the Differential abundance tab instead, for",
     "example ~ 0 + group + batch. If the design declares technical replicates, those are the",
     "replicates RUV-III uses; this column still picks the control proteins."
 )
@@ -106,7 +106,7 @@ kit174MockLogger <- function(seen, env = parent.frame()) {
 kit174ClassicRun <- function(column, design, declared = FALSE, input = list()) {
     seen <- kit174Seen()
     testthat::local_mocked_bindings(
-        runDIAReferenceNormalization = function(...) {
+        runDIAReferenceNormalisation = function(...) {
             seen$ran <- TRUE
             TRUE
         },
@@ -123,7 +123,7 @@ kit174ClassicRun <- function(column, design, declared = FALSE, input = list()) {
         shape_variable = "group", ruv_grouping_variable = column
     ), input)
     workflow <- list2env(list(state_manager = list(workflow_type = "LFQ"), design_matrix = design))
-    kit174Quiet(runProtNormNormalizationWorkflow(
+    kit174Quiet(runProtNormNormalisationWorkflow(
         input, workflow, list2env(list()), list(), "proteomics", "k174", \(...) NULL, \(...) NULL,
         \() column,
         showNotificationFn = kit174Note(seen),
@@ -167,7 +167,7 @@ kit174DiaRun <- function(column, design, mode = "covariates", declared = FALSE) 
     seen
 }
 
-#' The shared frame (lipidomics): "Run Normalization Pipeline" in process, the omic's runner
+#' The shared frame (lipidomics): "Run Normalisation Pipeline" in process, the omic's runner
 #' stubbed.
 kit174FrameRun <- function(column, design, input = list(), omic = "lipidomics") {
     seen <- kit174Seen()
@@ -241,7 +241,7 @@ test_that("T1 (KIT-174 (a)): the proteomics RUV grouping help is the approved te
     help <- omicGuiConfig("proteomics")$norm$panels$ruv_iii$help[["grouping"]]
     expect_identical(help, kit174HelpText)
     expect_false(grepl("select 'batch'", help, fixed = TRUE))
-    expect_true(grepl("Model Formula on the Differential Expression tab", help, fixed = TRUE))
+    expect_true(grepl("Model Formula on the Differential abundance tab", help, fixed = TRUE))
 })
 
 test_that("T2 (KIT-174 (a), shown): group as replicate sets removes batch, batch keeps it", {
@@ -447,7 +447,7 @@ test_that("T10 (live path, audit I01): classic proteomics reads the session's he
     seen <- kit174Seen()
     kit174MockLogger(seen)
     testthat::local_mocked_bindings(
-        runDIAReferenceNormalization = function(...) {
+        runDIAReferenceNormalisation = function(...) {
             seen$ran <- TRUE
             TRUE
         },
@@ -473,9 +473,9 @@ test_that("T10 (live path, audit I01): classic proteomics reads the session's he
             ruv_percentage = 50, color_variable = "group", shape_variable = NULL,
             ruv_grouping_variable = "batch")
         run <- function() {
-            kit174Quiet(shiny::isolate(runProtNormNormalizationWorkflow(
+            kit174Quiet(shiny::isolate(runProtNormNormalisationWorkflow(
                 settings, workflow, norm, paths, "proteomics", "k174",
-                generatePostNormalizationQcFn = \(...) NULL,
+                generatePostNormalisationQcFn = \(...) NULL,
                 generateRuvCorrectedQcFn = \(...) NULL, getRuvGroupingVariableFn = \() "batch",
                 showNotificationFn = kit174Note(seen),
                 handleErrorFn = function(error, ...) {

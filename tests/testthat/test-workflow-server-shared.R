@@ -321,7 +321,7 @@ test_that("VAL-26: TMT and LFQ open the QC tab after the design", {
           "normalization",
           list(state_manager = workflow_data$state_manager, tab_status = workflow_data$tab_status),
           list(pre_norm_qc_generated = FALSE),
-          generatePreNormalizationQcFn = function() calls$generated <- calls$generated + 1L,
+          generatePreNormalisationQcFn = function() calls$generated <- calls$generated + 1L,
           notifyInvalidStateFn = function(currentState) {
             calls$warned <- c(calls$warned, currentState)
             invisible(FALSE)
@@ -397,7 +397,7 @@ test_that("lipidomics workflow server wires modules, status progression, and lau
       expect_equal(captured$calls$norm$args$selected_tab(), "norm")
 
       progress_markup <- renderSharedOutput(output$workflow_progress)
-      expect_match(progress_markup, "Normalize", fixed = TRUE)
+      expect_match(progress_markup, "Normalise", fixed = TRUE)
       expect_match(progress_markup, "Summary", fixed = TRUE)
 
       updated_tabs <- workflow_data$tab_status
@@ -530,7 +530,7 @@ test_that("metabolomics workflow server wires modules, status progression, and l
       expect_equal(captured$calls$norm$args$selected_tab(), "norm")
 
       progress_markup <- renderSharedOutput(output$workflow_progress)
-      expect_match(progress_markup, "Normalize", fixed = TRUE)
+      expect_match(progress_markup, "Normalise", fixed = TRUE)
       expect_match(progress_markup, "Summary", fixed = TRUE)
 
       updated_tabs <- workflow_data$tab_status

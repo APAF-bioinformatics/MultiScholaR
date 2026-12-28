@@ -232,7 +232,7 @@ test_that("(W2) refuse_missing_da refuses a run whose DA table is missing, befor
     }))
     seen <- suppressWarnings(omicEnrichW1Drive(setup, steps))
     expect_identical(seen$refuse$refused, c(class = "workflow_enrichment_input",
-        message = "The DA results table is missing for contrast groupB-groupA.", history = "TRUE", products = "TRUE",
+        message = "The differential abundance results table is missing for contrast groupB-groupA.", history = "TRUE", products = "TRUE",
         filter = "TRUE", annotations = "TRUE", results = "TRUE"))
     expect_identical(seen$refuse$history, "<unchanged>")
 })
@@ -328,7 +328,7 @@ test_that("(F-16, D6 test 1) after a Run the record's enrichment step carries it
 # GUI audit R3 (2026-11-11): the enrichment repairs after the post-hoc audit, at core level, each written before its fix.
 # ------------------------------------------------------------------------------------------------
 
-#' DA results for enrichment holding `tables` by contrast.
+#' differential abundance results for enrichment holding `tables` by contrast.
 omicsEnrichCoreR3Da <- function(tables) methods::new("da_results_for_enrichment",
     contrasts = tibble::tibble(contrasts = names(tables)), da_data = tables,
     design_matrix = data.frame(sample = character(), stringsAsFactors = FALSE))

@@ -353,12 +353,12 @@ test_that("names are escaped, the FASTA sentence claims no validation and the ST
     uxsExpect(reportFastaText(facts, "standard_uniprot", 900), not = "validated",
         has = c("Protein annotation", "the file holds 900 sequences", "choose one accession per protein group"))
     none <- reportStringDbText(facts, "No STRING result table is in the publication folder.")
-    uxsExpect(none, not = c("12.0", "differentially expressed"),
+    uxsExpect(none, not = c("12.0", "differentially abundant"),
         has = "are not recorded for this analysis")
     facts$resources <- list(list(service = "string-db", release = "12.0",
         query_summary = "valuesranks enrichment submit, species 9606"))
     uxsExpect(reportStringDbText(facts, "files"), has = c("STRING version 12.0", "species 9606"),
-        not = "differentially expressed")
+        not = "differentially abundant")
     expect_identical(reportAccessionCounts(400, 400), ". The number of protein groups did not change (400)")
 })
 

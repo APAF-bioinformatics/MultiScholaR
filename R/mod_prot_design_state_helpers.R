@@ -56,7 +56,7 @@ protDesignUniprotModal <- function(session) {
       # KIT-412 (DRAFT): the owner sets the final wording. The lookup runs in a background task and can be cancelled.
       "This can take several minutes. You can wait here, or press Cancel to stop the lookup."
     ),
-    shiny::div(id = "uniprot_progress_text", "Initializing..."),
+    shiny::div(id = "uniprot_progress_text", "Initialising..."),
     shiny::tags$div(class = "progress",
       shiny::tags$div(
         id = "uniprot_progress_bar",

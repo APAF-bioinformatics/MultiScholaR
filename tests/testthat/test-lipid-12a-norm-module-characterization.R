@@ -151,8 +151,8 @@ test_that("mod_lipid_norm_ui preserves the public normalization shell", {
   ui <- mod_lipid_norm_ui("norm")
   html <- htmltools::renderTags(ui)$html
 
-  expect_match(html, "Normalization Options", fixed = TRUE)
-  expect_match(html, "Run Normalization Pipeline", fixed = TRUE)
+  expect_match(html, "Normalisation Options", fixed = TRUE)
+  expect_match(html, "Run Normalisation Pipeline", fixed = TRUE)
   expect_match(html, "Correlation Filtering", fixed = TRUE)
 })
 
@@ -170,7 +170,7 @@ test_that("mod_lipid_norm_server preserves startup log placeholder behavior", {
 
   expect_match(
     norm_log_html,
-    "Normalization log will appear here as you apply steps...",
+    "Normalisation log will appear here as you apply steps...",
     fixed = TRUE
   )
 })
@@ -214,10 +214,10 @@ test_that("lipid norm UI helpers preserve the generated control and QC shell", {
     build_tabs(shiny::NS("norm"))
   ))$html
 
-  expect_match(html, "Normalization Options", fixed = TRUE)
+  expect_match(html, "Normalisation Options", fixed = TRUE)
   expect_match(html, "ITSD Selection", fixed = TRUE)
   expect_match(html, "Correlation Filtering", fixed = TRUE)
-  expect_match(html, "Export Normalized Data", fixed = TRUE)
+  expect_match(html, "Export Normalised Data", fixed = TRUE)
 })
 
 test_that("lipid norm runtime helpers wire startup and server orchestration layers", {
@@ -227,7 +227,7 @@ test_that("lipid norm runtime helpers wire startup and server orchestration laye
     "createLipidNormStartupRuntime",
     "registerLipidNormPrimaryStartupOutputs",
     "registerLipidNormItsdSelectionRuntime",
-    "registerLipidNormPostNormalizationOutputs",
+    "registerLipidNormPostNormalisationOutputs",
     "registerLipidNormStartupObserverRuntime",
     "registerLipidNormServerRuntime",
     "runLipidNormModuleServerShell",
@@ -239,7 +239,7 @@ test_that("lipid norm runtime helpers wire startup and server orchestration laye
   create_startup <- getMultiScholaRBinding("createLipidNormStartupRuntime")
   register_primary <- getMultiScholaRBinding("registerLipidNormPrimaryStartupOutputs")
   register_itsd_runtime <- getMultiScholaRBinding("registerLipidNormItsdSelectionRuntime")
-  register_post_outputs <- getMultiScholaRBinding("registerLipidNormPostNormalizationOutputs")
+  register_post_outputs <- getMultiScholaRBinding("registerLipidNormPostNormalisationOutputs")
   register_startup_observers <- getMultiScholaRBinding("registerLipidNormStartupObserverRuntime")
   register_server_runtime <- getMultiScholaRBinding("registerLipidNormServerRuntime")
   run_shell <- getMultiScholaRBinding("runLipidNormModuleServerShell")
@@ -332,7 +332,7 @@ test_that("lipid norm runtime helpers wire startup and server orchestration laye
     getPlotAestheticsFn = startup$getPlotAesthetics,
     selectedTab = selected_tab,
     registerAssayNameInitializationObserverFn = function(...) startup_calls <<- c(startup_calls, "assay"),
-    registerSelectedTabPreNormalizationObserverFn = function(...) startup_calls <<- c(startup_calls, "selected_tab"),
+    registerSelectedTabPreNormalisationObserverFn = function(...) startup_calls <<- c(startup_calls, "selected_tab"),
     registerDesignDrivenChoiceObserverFn = function(...) startup_calls <<- c(startup_calls, "design")
   )
   expect_identical(startup_calls, c("assay", "selected_tab", "design"))
@@ -355,9 +355,9 @@ test_that("lipid norm runtime helpers wire startup and server orchestration laye
     registerStartupObserverRuntimeFn = function(...) server_calls <<- c(server_calls, "startup"),
     registerPrimaryStartupOutputsFn = function(...) server_calls <<- c(server_calls, "primary"),
     registerItsdSelectionRuntimeFn = function(...) server_calls <<- c(server_calls, "itsd"),
-    registerRunNormalizationObserverFn = function(...) server_calls <<- c(server_calls, "run"),
-    registerResetNormalizationObserverFn = function(...) server_calls <<- c(server_calls, "reset"),
-    registerPostNormalizationOutputsFn = function(...) server_calls <<- c(server_calls, "post"),
+    registerRunNormalisationObserverFn = function(...) server_calls <<- c(server_calls, "run"),
+    registerResetNormalisationObserverFn = function(...) server_calls <<- c(server_calls, "reset"),
+    registerPostNormalisationOutputsFn = function(...) server_calls <<- c(server_calls, "post"),
     registerApplyCorrelationFilterObserverFn = function(...) server_calls <<- c(server_calls, "apply"),
     registerSkipCorrelationFilterObserverFn = function(...) server_calls <<- c(server_calls, "skip"),
     registerExportSessionObserverFn = function(...) server_calls <<- c(server_calls, "export")
@@ -433,8 +433,8 @@ test_that("lipid norm observer helpers preserve assay and pre-QC behavior", {
     "registerLipidNormRuvCancorOutputs",
     "registerLipidNormItsdTableOutputs",
     "registerLipidNormItsdSelectionTracking",
-    "handleLipidNormPreNormalizationQc",
-    "handleLipidNormSelectedTabPreNormalizationTrigger"
+    "handleLipidNormPreNormalisationQc",
+    "handleLipidNormSelectedTabPreNormalisationTrigger"
   )
   skip_if_not_installed("ggplot2")
 
@@ -451,8 +451,8 @@ test_that("lipid norm observer helpers preserve assay and pre-QC behavior", {
   register_ruv_outputs <- getMultiScholaRBinding("registerLipidNormRuvCancorOutputs")
   register_itsd_tables <- getMultiScholaRBinding("registerLipidNormItsdTableOutputs")
   register_itsd_tracking <- getMultiScholaRBinding("registerLipidNormItsdSelectionTracking")
-  handle_pre_qc <- getMultiScholaRBinding("handleLipidNormPreNormalizationQc")
-  handle_selected_tab <- getMultiScholaRBinding("handleLipidNormSelectedTabPreNormalizationTrigger")
+  handle_pre_qc <- getMultiScholaRBinding("handleLipidNormPreNormalisationQc")
+  handle_selected_tab <- getMultiScholaRBinding("handleLipidNormSelectedTabPreNormalisationTrigger")
 
   updates <- list()
   workflow_data <- makeLipidNormCharacterizationHarness()$workflow_data
@@ -572,7 +572,7 @@ test_that("lipid norm observer helpers preserve assay and pre-QC behavior", {
     getPlotAestheticsFn = function() list(color_var = "group", shape_var = "batch"),
     reqFn = force,
     withProgressFn = function(message, value, expr) force(expr),
-    handlePreNormalizationQcFn = function(...) TRUE,
+    handlePreNormalisationQcFn = function(...) TRUE,
     logInfoFn = function(...) invisible(NULL)
   )
   expect_true(selected_result)
@@ -585,7 +585,7 @@ test_that("lipid norm observer helpers preserve assay and pre-QC behavior", {
     getPlotAestheticsFn = function() list(color_var = "group", shape_var = "batch"),
     reqFn = force,
     withProgressFn = function(message, value, expr) force(expr),
-    handlePreNormalizationQcFn = function(...) TRUE,
+    handlePreNormalisationQcFn = function(...) TRUE,
     logInfoFn = function(...) invisible(NULL)
   ))
 })
@@ -640,18 +640,18 @@ test_that("lipid norm support helpers preserve output registration and composite
 test_that("lipid norm workflow helpers preserve normalization, export, reset, and correlation paths", {
   testthat::skip("quarantined: Q-96 (KIT-105 W4) it drives the lipid norm helper functions W4 deleted with mod_lipid_norm_{ui,runtime,observer,support,workflow}_helpers.R; the tab is the shared frame mod_omic_norm.R and panel library mod_omic_norm_panels.R over the W2 core, covered by test-omic-norm-module.R (a) to (c), MCI-021, test-omics-norm-core.R and the lipid_canonical norm steps; blocks 1-3 stay live")
   skipIfMissingMultiScholaRBindings(
-    "handleLipidNormRunNormalization",
+    "handleLipidNormRunNormalisation",
     "handleLipidNormExportSession",
     "handleLipidNormSkipCorrelationFilter",
-    "handleLipidNormResetNormalization",
+    "handleLipidNormResetNormalisation",
     "handleLipidNormApplyCorrelationFilter"
   )
   skip_if_not_installed("ggplot2")
 
-  run_normalization <- getMultiScholaRBinding("handleLipidNormRunNormalization")
+  run_normalization <- getMultiScholaRBinding("handleLipidNormRunNormalisation")
   export_session <- getMultiScholaRBinding("handleLipidNormExportSession")
   skip_correlation <- getMultiScholaRBinding("handleLipidNormSkipCorrelationFilter")
-  reset_normalization <- getMultiScholaRBinding("handleLipidNormResetNormalization")
+  reset_normalization <- getMultiScholaRBinding("handleLipidNormResetNormalisation")
   apply_correlation <- getMultiScholaRBinding("handleLipidNormApplyCorrelationFilter")
 
   harness <- makeLipidNormCharacterizationHarness(owner = TRUE)
@@ -761,7 +761,7 @@ test_that("lipid norm workflow helpers preserve normalization, export, reset, an
   expect_true(norm_data$normalization_complete)
   expect_true(norm_data$ruv_complete)
   expect_true("lipid_ruv_corrected" %in% harness$workflow_data$state_manager$getHistory())
-  expect_true(any(grepl("Normalization pipeline complete", log_messages, fixed = TRUE)))
+  expect_true(any(grepl("Normalisation pipeline complete", log_messages, fixed = TRUE)))
 
   exported <- export_session(
     input = input,

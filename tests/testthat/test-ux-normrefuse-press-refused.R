@@ -75,7 +75,7 @@ test_that("Compute RUV-III Covariates and its choice of no RUV change nothing wh
     }
 })
 
-test_that("Finalize QC changes nothing while a step runs, and a second click on it says it is running", {
+test_that("Finalise QC changes nothing while a step runs, and a second click on it says it is running", {
     testthat::local_mocked_bindings(assertOmicQcHeadNotNormalised = touch, commitWorkflowOmicsStoreStep = touch)
     config <- list(binding = list(binding = list(prefix = "trx")), qc = list())
     refused(pressed(runOmicQcFinalize(bus(), "transcriptomics", NULL, list(), config)))
@@ -394,12 +394,12 @@ test_that("double press: the RNA expression filter", {
         list(workflow_data = bus(), omic_type = "transcriptomics", experiment_label = "x")))
 })
 
-test_that("double press: proteomics Run Normalization and session export, and the omics session export", {
+test_that("double press: proteomics Run Normalisation and session export, and the omics session export", {
     handlers <- list()
     register <- function(event, code, ...) handlers[[deparse(substitute(event))]] <<- function() code
     registerProtNormServerObservers(input = list(), output = list(), session = NULL, selectedTab = NULL,
         workflowData = bus(), normData = flags(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
-        observeEventFn = register, observeFn = function(...) NULL, runNormalizationWorkflowFn = touch,
+        observeEventFn = register, observeFn = function(...) NULL, runNormalisationWorkflowFn = touch,
         runExportObserverFn = touch, renderUIFn = function(...) NULL)
     second(pressed(handlers[["input$run_normalization"]](), "normalization-ruv"))
     refused(pressed(handlers[["input$export_filtered_session"]]()))
@@ -489,7 +489,7 @@ test_that("a proteomics Quality Control step repeats one notice, names the runni
     })
 })
 
-test_that("double press: Finalize QC and its question, and the runs that ask first", {
+test_that("double press: Finalise QC and its question, and the runs that ask first", {
     testthat::local_mocked_bindings(omicQcNoFilterApplied = touch, runOmicQcFinalize = touch, runOmicNormPipeline = touch,
         omicNormItsdQuestion = touch, qcQvalueLimitApplied = touch)
     finalise <- list(workflow_data = bus(), omic_type = "lipidomics", experiment_label = "x", config = omicGuiConfig("lipidomics"))
@@ -617,7 +617,7 @@ test_that("the browser holds a double click until the page is idle and gives the
     expect_identical(state("finalize_qc"), "false,true")
 })
 
-test_that("proteomics Run Differential Analysis during a step says so before it looks at the data", {
+test_that("proteomics Run differential abundance during a step says so before it looks at the data", {
     notices <- character()
     looked <- 0L
     testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui),

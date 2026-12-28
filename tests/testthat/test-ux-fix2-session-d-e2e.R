@@ -1,7 +1,7 @@
 library(testthat)
 
 # In the real app: an analysis with chosen options is exported and loaded, then new data is imported in the same window.
-# The Normalization and differential pages must show what a new project shows there, not what the load filled in, and the
+# The Normalisation and differential pages must show what a new project shows there, not what the load filled in, and the
 # new data must run. One case per family.
 
 .uxd_values <- function(driver, ids) lapply(stats::setNames(nm = ids), function(id) driver$get_value(input = id))
@@ -263,7 +263,7 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
       e2e_click_da_load_session(second, omic)
       until <- Sys.time() + 600
       said <- ""
-      while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+      while (!grepl("Next: press 'Run differential abundance'", said, fixed = TRUE) && Sys.time() < until) {
         Sys.sleep(1)
         for (confirm in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
           "var b=document.getElementById(%s); if (b) b.click(); true",

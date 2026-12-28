@@ -63,7 +63,7 @@ library(testthat)
       e2e_click_da_load_session(driver, "proteomics")
       until <- Sys.time() + 300
       said <- ""
-      while (!grepl("Next: press 'Run DA Analysis'|not opened|Error", said) && Sys.time() < until) {
+      while (!grepl("Next: press 'Run differential abundance'|not opened|Error", said) && Sys.time() < until) {
         Sys.sleep(2)
         for (button in c("confirm_load_session", "confirm_replace_session")) click(driver, da(button))
         said <- seen(driver)
@@ -146,7 +146,7 @@ library(testthat)
     tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-again"), {
       said <- load(again)
       if (copy) {
-        expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
+        expect_match(said, "Next: press 'Run differential abundance'", fixed = TRUE)
         expect_identical(page_list(again), if (length(change)) wanted else character(0))
         run_da(again)
         if (analyse) expect_identical(.uxs_tables(paths$source_dir, wanted), made$tables) else
@@ -172,7 +172,7 @@ library(testthat)
       # (the test app's file box cannot hand over an archive: the file and its pointer are put in the folder)
       file.copy(c(list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE),
         file.path(paths$source_dir, "filtered_session_latest.json")), project$source_dir)
-      expect_match(load(empty), "Next: press 'Run DA Analysis'", fixed = TRUE)
+      expect_match(load(empty), "Next: press 'Run differential abundance'", fixed = TRUE)
     }), finally = e2e_stop_driver(empty))
   })
 }

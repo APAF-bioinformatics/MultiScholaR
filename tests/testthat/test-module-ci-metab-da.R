@@ -77,7 +77,7 @@ test_that("MCI-016.1 reload matrix covers valid LC/GC/combined sessions and fail
   expect_match(mismatch$message, "assay_names do not match", fixed = TRUE)
 })
 
-test_that("MCI-016.2 formula and contrast preflight rejects invalid DA inputs before analysis", {
+test_that("MCI-016.2 formula and contrast preflight rejects invalid differential inputs before analysis", {
   object <- module_ci_metab_da_object(layout = "combined")
   valid_cases <- list(
     two_group = list(

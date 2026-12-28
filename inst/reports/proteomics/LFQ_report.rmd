@@ -805,7 +805,7 @@ FormatDEDetails <- function(numbers) {
   plots_base <- get0("report_publication_figures_dir", ifnotfound = NULL)
   volcano_text <- MultiScholaR:::reportVolcanoText(3, q_noun, ui_q_val_thresh, treat_state,
     ReportFoldChangeCriterion(treat_state), if (!is.null(plots_base)) file.path(plots_base, "Volcano_Plots"),
-    "differentially expressed proteins")
+    "differentially abundant proteins")
   # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
   residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "proteins")
   # KIT-236 (D10): the technical-replicate block, when the record holds it.
@@ -835,7 +835,7 @@ Differential abundance analysis of proteins was performed {matrix_text},
 package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}.{block_text} 
 {trend_robust_text} {fdr_text} 
-{treat_desc} Significant differentially expressed proteins were defined as those 
+{treat_desc} Significant differentially abundant proteins were defined as those 
 with {q_nouns} less than {ui_q_val_thresh}.
 
 {volcano_text} Full details of all proteins are provided in the supplementary results
@@ -876,7 +876,7 @@ FormatGOEnrichment <- function(numbers, findings = "") {
           "Downregulated proteins were defined as those with a log2 fold-change < {down_lfc_val}."
       )
   } else {
-      "• No fold change cutoff was applied to filter differentially expressed proteins."
+      "• No fold change cutoff was applied to filter differentially abundant proteins."
   }
 
   # KIT-173: the run records its method as "gprofiler2" or "clusterprofiler"; "gprofiler" is the legacy literal.
@@ -1510,7 +1510,7 @@ FormatDESummaryTable <- function(filepath, q_noun = "q-value") {
     sig_data <- data %>% 
       dplyr::filter(status %in% c("Significant and Up", "Significant and Down"))
     
-    if (nrow(sig_data) == 0) return("No significant differentially expressed proteins were found.")
+    if (nrow(sig_data) == 0) return("No significant differentially abundant proteins were found.")
     
     summary_text <- sig_data %>%
       dplyr::group_by(comparison) %>%
@@ -1528,7 +1528,7 @@ FormatDESummaryTable <- function(filepath, q_noun = "q-value") {
     # KIT-220 (VAL-191 (7)): the sentence states the threshold its counts were made at; a table written before the
     # q_threshold column existed was counted at 0.05.
     q_threshold <- if ("q_threshold" %in% names(data)) paste(unique(data$q_threshold), collapse = ", ") else "0.05"
-    return(paste0("The number of significant differentially expressed proteins is summarised in Figure 2 (", q_noun, " < ",
+    return(paste0("The number of significant differentially abundant proteins is summarised in Figure 2 (", q_noun, " < ",
       q_threshold, "). ", summary_text))
   }, error = function(e) {
     return(paste("Error reading DE summary table:", e$message))
@@ -1729,7 +1729,7 @@ if(dir.exists(num_sig_dir)) {
 
 ```{r NumSigDE Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "NumSigDaMolecules"),
-    pattern = "[.]png$", ignore.case = TRUE))) cat("*Figure 2: Number of significant differentially expressed proteins for each comparison.*\n\n")
+    pattern = "[.]png$", ignore.case = TRUE))) cat("*Figure 2: Number of significant differentially abundant proteins for each comparison.*\n\n")
 ```
 
 ```{r grid_layout, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
@@ -1750,7 +1750,7 @@ if(dir.exists(volcano_plots_dir)) {
 
 ```{r Volcano Plot Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots"),
-    pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 3: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
+    pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 3: Volcano plots of differentially abundant proteins one per comparison.*\n\n")
 ```
 
 # Analyst interpretation

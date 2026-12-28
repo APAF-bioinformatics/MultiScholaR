@@ -47,7 +47,7 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
             selected = "none", width = "100%"),
           shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
           shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
-            "so its DA results are approximate.")),
+            "so its differential abundance results are approximate.")),
           # DRAFT WORDING (VAL-1203): what each choice estimates.
           shiny::helpText(paste("Cyclic loess makes the typical protein of similar intensity the same in every sample, and quantile",
             "makes the whole distribution the same, so the fold changes are changes relative to the typical protein. None",

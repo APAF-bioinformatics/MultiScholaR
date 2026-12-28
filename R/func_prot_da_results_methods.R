@@ -385,7 +385,7 @@ setMethod(
               ggplot2::theme_bw() +
               ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)) +
               ggplot2::labs(
-                title = "Number of Significant DE Molecules",
+                title = "Number of Significant Differentially Abundant Molecules",
                 x = "Direction",
                 y = "Count"
               )

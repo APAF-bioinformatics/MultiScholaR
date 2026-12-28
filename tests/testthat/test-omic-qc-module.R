@@ -76,7 +76,7 @@ omicQcMisaligned <- function(object, how) {
     object
 }
 
-#' Start the QC tab and click Finalize QC once; returns the history and QC status before and after,
+#' Start the QC tab and click Finalise QC once; returns the history and QC status before and after,
 #' and the notifications.
 omicQcFinalize <- function(workflow, component, omic_type, paths = list()) {
     notes <- omicQcNotes()
@@ -100,7 +100,7 @@ omicQcFinalize <- function(workflow, component, omic_type, paths = list()) {
 expectOmicQcRefused <- function(out, text, info) {
     expect_identical(out$after, out$before, info = info)
     expect_false(identical(out$qc, "complete"), info = info)
-    errors <- out$notes[startsWith(out$notes, "[error] Error finalizing QC: ")]
+    errors <- out$notes[startsWith(out$notes, "[error] Error finalising QC: ")]
     expect_length(errors, 1L)
     expect_true(any(grepl(text, errors, fixed = TRUE)), info = paste(info, paste(out$notes, collapse = " | ")))
 }
@@ -159,7 +159,7 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
-# G3-02 (2026-12-25): one id more in the three shared omics, "Undo last step" on Finalize QC.
+# G3-02 (2026-12-25): one id more in the three shared omics, "Undo last step" on Finalise QC.
 # VAL-1257 (2026-12-25): the lipid and metabolite intensity filter's share help now says that pooled, QC, blank and empty
 # samples are left out; re-frozen from run 51729010070 (lipid_qc, metab_qc tabs; lipid_intensity, metab_intensity).
 # UX fix2 lane qcnorm (2026-12-24): re-frozen for the status line (G1-32, qc_step_status) and the live intensity rule
@@ -334,7 +334,7 @@ omicQcClickBeforeStart <- function(workflow, component, omic_type, state, button
 # made before the start also runs when the sub-modules start, so these show twice.
 omicQcDisplayOnly <- list(
     `duplicates-detect_duplicates` = "[warning] Detection complete: 4 duplicate IDs found",
-    `itsd-analyze_is` = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards"))
+    `itsd-analyze_is` = c("[default] Analysing internal standards...", "[message] Found 6 internal standards"))
 
 test_that("(c) F-24: a lipid Detect duplicates or Analyze internal standards click before the start is not run", {
     for (button in names(omicQcDisplayOnly)) {
@@ -398,7 +398,7 @@ omicQcItsdFrozen <- list(
         cv_data = "ca6a2853f7285199c6c3a898836020efaafacb3f1df0767b9c1f027a145b1321",
         intensity_data = "c6dd95ef95be2d6e6e15b3f9bc3d4c666f45a2b55ca5995c6a5b60d855341a1a",
         plots_drawn = 2L,
-        notes = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards")),
+        notes = c("[default] Analysing internal standards...", "[message] Found 6 internal standards")),
     # The metab fixture mirrors the lipid one, so its summary, tabs and text are lipid's; its plot
     # data differ.
     metab = list(summary = "1f7699e1d4858d18df5f3d63c9dcdf9fe89d908f097a29bcc81013fbbb205a71",
@@ -407,7 +407,7 @@ omicQcItsdFrozen <- list(
         cv_data = "7c7b28cd27350913929a6ee8382d2903fdc25ca956b0ace8976b669a0af8cfae",
         intensity_data = "1982b15542e3bf18f6c9734cb9cfe79bd213f21d773817ec0fefed66ef271500",
         plots_drawn = 2L,
-        notes = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards")))
+        notes = c("[default] Analysing internal standards...", "[message] Found 6 internal standards")))
 
 test_that("(d) analyze_is through the lipid and metab ITSD servers shows today's summary, tabs, text and plot data", {
     lipid <- omicQcItsdCapture(mod_lipid_qc_itsd_server, module_ci_lipid_qc_workflow(), "lipidomics")
@@ -711,7 +711,7 @@ test_that("W6 F104-04: trx's shared finalise reads a structural shell (no validi
     expect_identical(history, c("initial", "trx_raw_data_s4", "trx_qc_complete"))
     expect_identical(fixture$workflow$tab_status$quality_control, "complete")
     expect_identical(held$text, omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config, "transcriptomics"))
-    expect_identical(notes$notes, "[message] QC complete! Proceed to Normalization.")
+    expect_identical(notes$notes, "[message] QC complete! Proceed to Normalisation.")
 })
 
 test_that("W6 metab's and trx's QC copies are deleted; their exports are wrappers; the trx profile has no QC hook", {

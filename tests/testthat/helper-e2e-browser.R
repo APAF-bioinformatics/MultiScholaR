@@ -1559,7 +1559,7 @@ e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
   e2e_switch_workflow_tab(driver, "metabolomics", "qc", timeout = timeout)
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = timeout)
-  e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
   e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
@@ -1570,7 +1570,7 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
   e2e_switch_workflow_tab(driver, "lipidomics", "qc", timeout = timeout)
   e2e_wait_for_selector(driver, "lipid-tab-qc", timeout = timeout)
-  e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
   e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
@@ -1755,7 +1755,7 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_click_da_load_session(driver, "proteomics")
   e2e_wait_for_js(driver, sprintf(
     "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
-    jsonlite::toJSON("Next: press 'Run DA Analysis'.", auto_unbox = TRUE)), timeout = timeout)
+    jsonlite::toJSON("Next: press 'Run differential abundance'.", auto_unbox = TRUE)), timeout = timeout)
   for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
     e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
   }

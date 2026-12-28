@@ -400,8 +400,8 @@ test_that("T4 classic: a batch_in_model record made at the earlier rule replays 
         setDIAStepProvenance(manager, "design_builder")
         manager$saveState("protein_replicate_filtered", object, list(), "fixture")
         kit320Quiet(kit320Under(earlier, withDIAStateScope(manager, function() {
-            run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
-            commit <- diaNormalizationCommit(manager, parameters, run)
+            run <- computeDIAReferenceNormalisation(manager, getDIAStateReference(manager), parameters)
+            commit <- diaNormalisationCommit(manager, parameters, run)
             commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
         })))
         list(manager = manager, root = root)

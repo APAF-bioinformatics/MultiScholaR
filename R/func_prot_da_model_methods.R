@@ -602,12 +602,12 @@ setMethod(
 
     # Check if the expected structure exists
     if (is.null(contrasts_results) || is.null(contrasts_results$results) || length(contrasts_results$results) == 0) {
-      stop("Error: DE analysis function did not return results in the expected format.")
+      stop("Error: differential abundance analysis function did not return results in the expected format.")
     }
 
     # Ensure every table is a data frame before proceeding
     if (!all(vapply(contrasts_results$results, is.data.frame, logical(1)))) {
-      stop("Error: DE analysis results are not in the expected data frame format.")
+      stop("Error: differential abundance results are not in the expected data frame format.")
     }
 
     # CRITICAL FIX 3.0: Each 'topTreat' table needs a 'comparison' column added to it,

@@ -417,7 +417,7 @@ adjustProtDaResultTable <- function(table, p_value_name, q_value_name,
   }
   for (name in c(p_value_name, q_value_name, fdr_value_name)) {
     if (!is.character(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
-      cli::cli_abort("invalid DA result column", class = "saved_entity_invalid")
+      cli::cli_abort("invalid differential abundance results column", class = "saved_entity_invalid")
     }
   }
   valid <- which(!is.na(table$P.Value) & is.finite(table$P.Value))

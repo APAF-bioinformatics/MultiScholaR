@@ -439,29 +439,29 @@ copyToResultsSummary <- function(omic_type,
         if (identical(getDIAActiveManager()$workflow_type, "DIA_LIMPA") && length(limpa_tsv_paths) > 0L) {
             limpa_rds_path <- if (identical(limpa_tsv_paths[[1L]], norm_tsv_path)) norm_rds_path else ruv_rds_path
             files_to_copy <- c(files_to_copy, list(
-                list(source = limpa_tsv_paths[[1L]], dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results TSV", new_name = "normalised_results.tsv"),
-                list(source = limpa_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results RDS", new_name = "normalised_results.RDS")
+                list(source = limpa_tsv_paths[[1L]], dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results TSV", new_name = "normalised_results.tsv"),
+                list(source = limpa_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results RDS", new_name = "normalised_results.RDS")
             ))
             cat("COPY: Using normalized file names (DIA with limpa: the table precedes any RUV step)\n")
         } else if (file.exists(ruv_tsv_path)) {
             # RUV was applied - use RUV filenames
             files_to_copy <- c(files_to_copy, list(
-                list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results TSV", new_name = "RUV_normalised_results.tsv"),
-                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results RDS", new_name = "ruv_normalised_results.RDS")
+                list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results TSV", new_name = "RUV_normalised_results.tsv"),
+                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results RDS", new_name = "ruv_normalised_results.RDS")
             ))
             cat("COPY: Using RUV-normalized file names (RUV was applied)\n")
         } else if (file.exists(norm_tsv_path)) {
             # RUV was skipped - use normalized filenames
             files_to_copy <- c(files_to_copy, list(
-                list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results TSV", new_name = "normalised_results.tsv"),
-                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results RDS", new_name = "normalised_results.RDS")
+                list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results TSV", new_name = "normalised_results.tsv"),
+                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results RDS", new_name = "normalised_results.RDS")
             ))
             cat("COPY: Using normalized file names (RUV was skipped)\n")
         } else {
             # Neither exists - try RUV path anyway (will fail gracefully)
             files_to_copy <- c(files_to_copy, list(
-                list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results TSV", new_name = "normalised_results.tsv"),
-                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results RDS", new_name = "normalised_results.RDS")
+                list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results TSV", new_name = "normalised_results.tsv"),
+                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results RDS", new_name = "normalised_results.RDS")
             ))
             cat("COPY: Warning - neither RUV nor normalized files found, attempting RUV paths\n")
         }
@@ -479,7 +479,7 @@ copyToResultsSummary <- function(omic_type,
                     older = "the last one is older than the current table",
                     damaged = "the record of the last one cannot be read")
                 named <- sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
-                    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
+                    "Session' on the Normalisation tab, then 'Copy to Publication Directory' again)"), why)
                 if (isDIASessionOwnerPending(getDIAActiveManager())) named <- paste("Session file to reopen this analysis",
                     "(none can be made yet for a project started with 'Import Existing Design')")
                 failed_copies[[length(failed_copies) + 1]] <- list(type = "session_file",
@@ -604,21 +604,21 @@ copyToResultsSummary <- function(omic_type,
 
         if (file.exists(ruv_rds_path)) {
             files_to_copy <- c(files_to_copy, list(
-                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results RDS (Metab)", new_name = "ruv_normalised_results.RDS")
+                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results RDS (Metab)", new_name = "ruv_normalised_results.RDS")
             ))
             if (file.exists(ruv_tsv_path)) {
                 files_to_copy <- c(files_to_copy, list(
-                    list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results TSV (Metab)", new_name = "RUV_normalised_results.tsv")
+                    list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results TSV (Metab)", new_name = "RUV_normalised_results.tsv")
                 ))
             }
             cat("COPY: Using RUV-normalized file for metabolomics\n")
         } else if (file.exists(norm_rds_path)) {
             files_to_copy <- c(files_to_copy, list(
-                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results RDS (Metab)", new_name = "normalised_results.RDS")
+                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results RDS (Metab)", new_name = "normalised_results.RDS")
             ))
             if (file.exists(norm_tsv_path)) {
                 files_to_copy <- c(files_to_copy, list(
-                    list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results TSV (Metab)", new_name = "normalised_results.tsv")
+                    list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results TSV (Metab)", new_name = "normalised_results.tsv")
                 ))
             }
             cat("COPY: Using normalized file for metabolomics (RUV skipped)\n")
@@ -712,21 +712,21 @@ copyToResultsSummary <- function(omic_type,
 
         if (file.exists(ruv_rds_path)) {
             files_to_copy <- c(files_to_copy, list(
-                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results RDS (Lipid)", new_name = "ruv_normalised_results.RDS")
+                list(source = ruv_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results RDS (Lipid)", new_name = "ruv_normalised_results.RDS")
             ))
             if (file.exists(ruv_tsv_path)) {
                 files_to_copy <- c(files_to_copy, list(
-                    list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalized Results TSV (Lipid)", new_name = "RUV_normalised_results.tsv")
+                    list(source = ruv_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "RUV Normalised Results TSV (Lipid)", new_name = "RUV_normalised_results.tsv")
                 ))
             }
             cat("COPY: Using RUV-normalized file for lipidomics\n")
         } else if (file.exists(norm_rds_path)) {
             files_to_copy <- c(files_to_copy, list(
-                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results RDS (Lipid)", new_name = "normalised_results.RDS")
+                list(source = norm_rds_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results RDS (Lipid)", new_name = "normalised_results.RDS")
             ))
             if (file.exists(norm_tsv_path)) {
                 files_to_copy <- c(files_to_copy, list(
-                    list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalized Results TSV (Lipid)", new_name = "normalised_results.tsv")
+                    list(source = norm_tsv_path, dest = "Publication_tables", is_dir = FALSE, display_name = "Normalised Results TSV (Lipid)", new_name = "normalised_results.tsv")
                 ))
             }
             cat("COPY: Using normalized file for lipidomics (RUV skipped)\n")
@@ -818,7 +818,7 @@ copyToResultsSummary <- function(omic_type,
             cat(paste("Successfully saved DA results to:", da_results_excel_path, "\n"))
         },
         error = function(e) {
-            warning(sprintf("Failed to save DA results workbook %s: %s", da_results_excel_path, e$message))
+            warning(sprintf("Failed to save differential abundance results workbook %s: %s", da_results_excel_path, e$message))
             failed_copies[[length(failed_copies) + 1]] <<- list(type = "workbook_save", path = da_results_excel_path, error = e$message)
         }
     )
@@ -1079,18 +1079,18 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     folder <- function(name, label) list(source = file.path(graphs, name), dest = file.path("Publication_figures", name), is_dir = TRUE, display_name = label)
     figures <- function(dir, stem, dest, label) lapply(c(".png", ".pdf"), function(ext) file(dir, paste0(stem, ext), dest, paste(label, ext)))
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
-    specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
+    specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimisation Workbook"),
             file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)"),
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
         figures(graphs, "canonical_correlation_panels", "Publication_figures", "CCA Panels"),
-        figures(graphs, "normalization_comparison_grid", "QC_figures", "Normalization Comparison Grid"),
+        figures(graphs, "normalization_comparison_grid", "QC_figures", "Normalisation Comparison Grid"),
         figures(graphs, "ruviii_before_and_after", "QC_figures", "RUVIII Before and After"),
-        lapply(de_tables, function(name) file(da, name, "Publication_tables", paste("DE Results", name))))
+        lapply(de_tables, function(name) file(da, name, "Publication_tables", paste("Differential abundance results", name))))
     # KIT-326: the canonical-correlation workbook and panels are written only by the earlier RUV grid (the declared RUV
     # design, the default, has none), so they are listed only when they exist; every other file is still required.
     grid_only <- startsWith(vapply(specs, function(spec) spec$display_name, ""), "CCA Panels") |
-        vapply(specs, function(spec) identical(spec$display_name, "RUV Grid Optimization Workbook"), logical(1))
+        vapply(specs, function(spec) identical(spec$display_name, "RUV Grid Optimisation Workbook"), logical(1))
     specs <- specs[!(grid_only & !vapply(specs, function(spec) file.exists(spec$source), logical(1)))]
     # KIT-327: the figure of the RUV factors against the design, listed only when the run wrote one
     factors_design <- file.path(graphs, ruvFactorsDesignFileName())

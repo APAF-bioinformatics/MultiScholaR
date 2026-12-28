@@ -12,8 +12,8 @@ test_that("A8 the IQ rollup result text names the samples it dropped", {
 
 test_that("A11 the completion sentence is read from a route's last step and 'Pipeline complete!' is gone", {
   text <- paste("Peptide Count Filter Applied Successfully\n", "x\n",
-    "\nQuality control is complete: 393 proteins remain. Next: open the Normalization tab.")
-  expect_identical(qcCompletionNotice(text), "Quality control is complete: 393 proteins remain. Next: open the Normalization tab.")
+    "\nQuality control is complete: 393 proteins remain. Next: open the Normalisation tab.")
+  expect_identical(qcCompletionNotice(text), "Quality control is complete: 393 proteins remain. Next: open the Normalisation tab.")
   expect_null(qcCompletionNotice("Peptide Count Filter Applied Successfully"))
   for (f in c("R/mod_prot_qc_protein_replicate.R", "R/utils_workflow_dia_qc_rollup.R")) {
     source_text <- paste(readLines(testthat::test_path("..", "..", f), warn = FALSE), collapse = "\n")
@@ -27,12 +27,12 @@ test_that("A11 the replicate filter's toast carries the completion sentence", {
   workflow$state_manager <- new.env(parent = emptyenv())
   workflow$state_manager$current_state <- "protein_intensity_filtered"
   runProteinReplicateFilterApplyObserver(workflow, list(), "group", 4, new.env(), function(...) NULL, "proteomics", "x",
-    runApplyStepFn = function(...) list(resultText = "t\n\nQuality control is complete: 400 proteins remain. Next: open the Normalization tab.",
+    runApplyStepFn = function(...) list(resultText = "t\n\nQuality control is complete: 400 proteins remain. Next: open the Normalisation tab.",
       filteredS4 = NULL),
     updateOutputsFn = function(...) NULL, completeQcStatusFn = function(...) NULL,
     showNotificationFn = function(text, ...) notes[[length(notes) + 1L]] <<- text,
     removeNotificationFn = function(...) NULL, logInfoFn = function(...) NULL, logErrorFn = function(...) NULL)
-  expect_true("Quality control is complete: 400 proteins remain. Next: open the Normalization tab." %in% unlist(notes))
+  expect_true("Quality control is complete: 400 proteins remain. Next: open the Normalisation tab." %in% unlist(notes))
 })
 
 test_that("A21 a skipped step is announced as skipped with its reason in plain words", {
@@ -132,8 +132,8 @@ test_that("A11 A21 the managed step's toast text carries the completion or skip 
   expect_identical(qcStepOutcomeNotice("protein accession cleanup", "Protein Accession Cleanup Skipped\n Reason: nothing to do.\n")$text,
     "Protein accession cleanup was skipped: nothing to do.")
   expect_true(qcStepOutcomeNotice("protein accession cleanup", "Protein Accession Cleanup Skipped\n Reason: nothing to do.\n")$skipped)
-  expect_identical(qcStepOutcomeNotice("peptide count filter", "x\n\nQuality control is complete: 3 proteins remain. Next: open the Normalization tab.")$text,
-    "Quality control is complete: 3 proteins remain. Next: open the Normalization tab.")
+  expect_identical(qcStepOutcomeNotice("peptide count filter", "x\n\nQuality control is complete: 3 proteins remain. Next: open the Normalisation tab.")$text,
+    "Quality control is complete: 3 proteins remain. Next: open the Normalisation tab.")
   expect_identical(qcStepOutcomeNotice("q-value filter", "Q-value filter applied\n")$text, "q-value filter applied successfully")
 })
 

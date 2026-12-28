@@ -150,7 +150,7 @@ test_that("metabolomics ITSD summary, tabs, and plots preserve current rendering
   empty_summary_html <- renderDirectMetabItsdUi(
     buildMetabQcItsdSummaryUi(metrics = NULL)
   )
-  expect_match(empty_summary_html, "Click 'Analyze' to detect internal standards.", fixed = TRUE)
+  expect_match(empty_summary_html, "Click 'Analyse' to detect internal standards.", fixed = TRUE)
 
   summary_html <- renderDirectMetabItsdUi(
     buildMetabQcItsdSummaryUi(metrics = metrics)

@@ -128,7 +128,7 @@ library(testthat)
     methods::slot(object, if (identical(omic, "lipidomics")) "lipid_data" else "metabolite_data")
   }
   id <- intersect(c("lipid_id", "metabolite_id", "Protein.Ids", "uniprot_acc"), names(results))[[1L]]
-  cat("UXM", omic, route, "result columns:", paste(names(results), collapse = ", "), "\n")
+  cat("UXM", omic, route, "abundance results columns:", paste(names(results), collapse = ", "), "\n")
   for (assay in names(tables)) {
     table <- as.data.frame(tables[[assay]])
     values <- as.matrix(table[, design$Run])

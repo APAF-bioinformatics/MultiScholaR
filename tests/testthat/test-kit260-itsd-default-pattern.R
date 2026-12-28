@@ -160,7 +160,7 @@ for (class in c("metab", "lipid")) {
     withr::defer(closeDIAStateAdapter(fixture$owner))
     kit172Quiet(runWorkflowOmicsReferenceItsdNormalisation(binding, fixture$owner, "median", NULL, fixture$workflow$config_list))
     after <- fixture$owner$getState(paste0(prefix, "_itsd_norm"))
-    expect_identical(after@args$ITSDNormalization$itsd_counts_per_assay, list(A1 = 5L, A2 = 5L))
+    expect_identical(after@args$ITSDNormalisation$itsd_counts_per_assay, list(A1 = 5L, A2 = 5L))
     name_col <- kit260NameColumn(class)
     for (assay in c("A1", "A2")) {
       before_table <- kit260Assay(fixture$owner, binding, paste0(prefix, "_qc_complete"), assay)
@@ -326,7 +326,7 @@ test_that("KIT-260 E8: the stored 0.9.0 pattern governs; the record and the repo
     kit172Quiet(runWorkflowOmicsReferenceItsdNormalisation(binding, owner, "median", NULL, config))
     itsd <- owner$getState("metab_itsd_norm")
     # (i) The stored pattern governs: 13 rows used on the legacy object (as the base commit), 4 on the twin.
-    expect_identical(itsd@args$ITSDNormalization$itsd_counts_per_assay,
+    expect_identical(itsd@args$ITSDNormalisation$itsd_counts_per_assay,
       if (identical(case, "legacy")) list(A1 = 13L, A2 = 13L) else list(A1 = 4L, A2 = 4L), info = case)
     step <- kit260Step(owner, "metab_itsd_norm")
     # (ii) The note: in the record (the record viewer prints every outcome), and in the study parameters and the report.
@@ -689,7 +689,7 @@ test_that("KIT-260 I10: E6's managed arm through the worker's own delivery (the 
     inputs <- omicsTabInputs()
     inputs[c("apply_itsd", "itsd_aggregation", "norm_method", "ruv_mode", "log_offset")] <- list(TRUE, "median", "cyclicloess", "skip", 0)
     do.call(session$setInputs, inputs)
-    commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", list(), "QC processing complete - ready for normalisation")
     session$setInputs(run_normalization = 1)
     for (i in seq_len(10L)) {
       session$elapse(200)

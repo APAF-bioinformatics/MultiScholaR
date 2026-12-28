@@ -1574,6 +1574,6 @@ test_that("proteomics enrichment analysis setup preserves orchestration branches
       globalEnv = global_env,
       catFn = function(...) invisible(NULL)
     ),
-    "Could not find DE results"
+    "Could not find differential abundance results"
   )
 })

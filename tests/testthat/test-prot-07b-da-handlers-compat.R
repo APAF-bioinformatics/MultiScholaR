@@ -458,7 +458,7 @@ test_that("writeInteractiveVolcanoPlotProteomicsMain errors clearly for missing 
           theObject = obj,
           uniprot_tbl = NULL
         ),
-        "A DA/DE analysis results list must be supplied."
+        "A DA/differential abundance results list must be supplied."
       )
 
       expect_error(

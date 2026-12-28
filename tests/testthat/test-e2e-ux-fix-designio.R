@@ -102,7 +102,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
       expect_match(asked, "This project holds files or work that differ from the session saved", fixed = TRUE)
       expect_match(asked, "into a folder named replaced_by_session_load in", fixed = TRUE)
       expect_match(told, "1 file was moved aside into", fixed = TRUE)
-      expect_match(told, "Next: press 'Run Differential Abundance'.", fixed = TRUE)
+      expect_match(told, "Next: press 'Run differential abundance'.", fixed = TRUE)
     } else {
     load_again()
     said("Which model formula?")

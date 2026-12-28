@@ -257,7 +257,7 @@ test_that("internal standards that were ticked but not applied are not named as 
     })
     expect_identical(rows$head, "lipid_itsd_norm")
     expect_length(rows$notes, 1L)
-    expect_match(rows$notes, "Your table is at the Finalize QC step;", fixed = TRUE)
+    expect_match(rows$notes, "Your table is at the Finalise QC step;", fixed = TRUE)
 })
 
 for (class in c("lipid", "RNA")) local({

@@ -104,7 +104,7 @@ plr_journey <- function(lane_id) {
     e2e_click_da_load_session(driver, "proteomics")
     said <- ""
     until <- Sys.time() + 600
-    loaded <- "Session loaded successfully|Next: press 'Run DA Analysis'"
+    loaded <- "Session loaded successfully|Next: press 'Run differential abundance'"
     while (!grepl(loaded, said) && !grepl("Load error|Error loading|Failed to load", said) && Sys.time() < until) {
       Sys.sleep(1)
       modal <- .plr_text(driver, ".modal-body")

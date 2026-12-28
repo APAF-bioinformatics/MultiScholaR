@@ -369,9 +369,9 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         assay, searched[[assay]], looked), character(1))
     if (length(metrics_by_assay) == 0) {
         rlang::abort(paste(c(sprintf("No internal standards found in %s.", paste(none, collapse = ", ")), none_text,
-            paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalization' on the Normalization tab.",
+            paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalisation' on the Normalisation tab.",
                 "If it has, type how their names start, for example ^SPLASH, to see them here; to use them, tick them in",
-                "'ITSD Selection' on the Normalization tab.")), collapse = "\n"), class = "omics_itsd_none_found")
+                "'ITSD Selection' on the Normalisation tab.")), collapse = "\n"), class = "omics_itsd_none_found")
     }
     metrics <- do.call(rbind, metrics_by_assay)
     total <- nrow(metrics)

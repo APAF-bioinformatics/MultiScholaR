@@ -4,7 +4,7 @@ library(testthat)
 # defaults again. A value the user has since changed by hand, and a list the user typed, are left alone. The import is
 # each family's own commit.
 
-# The Normalization tab of `omic` after a load filled `filled`, the user holding `shown`; then `import(bus)`.
+# The Normalisation tab of `omic` after a load filled `filled`, the user holding `shown`; then `import(bus)`.
 # Returns the inputs that were put back to their defaults and the bus.
 uxdNorm <- function(omic, filled, shown, import) {
   reset <- character()

@@ -69,34 +69,34 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_metab_norm_ui("metab-norm"),
     c(
-      "Normalization Options",
+      "Normalisation Options",
       "RUV-III Batch Correction",
-      "Run Normalization Pipeline"
+      "Run Normalisation Pipeline"
     )
   )
 
   expectSharedUiContains(
     mod_prot_norm_ui("prot-norm"),
     c(
-      "Normalization Options",
+      "Normalisation Options",
       "RUV-III Batch Correction",
-      "Run Normalization &amp; RUV"
+      "Run Normalisation &amp; RUV"
     )
   )
 
   expectSharedUiContains(
     mod_prot_da_ui("prot-da"),
     c(
-      "DA Analysis Settings",
+      "Differential abundance settings",
       "Volcano Plot",
-      "DA Results Table"
+      "Differential abundance results"
     )
   )
 
   expectSharedUiContains(
     mod_lipid_da_ui("lipid-da"),
     c(
-      "Differential Abundance Analysis",
+      "Differential abundance analysis",
       "Volcano Plot",
       "Download All Results"
     )
@@ -171,7 +171,7 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
     mod_proteomics_ui("proteomics"),
     c(
       "Setup &amp; Import",
-      "Differential Expression",
+      "Differential abundance",
       "Session Summary &amp; Report",
       "proteomics-enrich"
     )
@@ -181,7 +181,7 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
     mod_lipidomics_ui("lipidomics"),
     c(
       "Lipidomics Workflow",
-      "Differential Analysis",
+      "Differential abundance",
       "Summary &amp; Export",
       "lipidomics-summary"
     )
@@ -191,7 +191,7 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
     mod_metabolomics_ui("metabolomics"),
     c(
       "Metabolomics Workflow",
-      "Differential Analysis",
+      "Differential abundance",
       "Summary &amp; Export",
       "metabolomics-summary"
     )

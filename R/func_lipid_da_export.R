@@ -416,7 +416,7 @@ outputLipidDaResultsAllContrasts <- function(
                     ) +
                         ggplot2::geom_bar(stat = "identity", position = "dodge") +
                         ggplot2::labs(
-                            title = "Number of Significant DE Lipids",
+                            title = "Number of Significant Differentially Abundant Lipids",
                             x = "Contrast",
                             y = "Number of Significant Lipids",
                             fill = "Assay"

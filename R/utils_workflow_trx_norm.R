@@ -181,7 +181,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
     addLog(if (identical(settings$ruv_design, "none")) "Running TMM; no unwanted variation is to be removed" else
         sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
     failed <- function(error) {
-        message <- paste("Normalization error:", trxConditionText(error))
+        message <- paste("Normalisation error:", trxConditionText(error))
         addLog(message)
         logger::log_error(message)
         notify(message, type = "error", duration = 15)
@@ -194,8 +194,8 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         setStatus("normalization", "complete")
-        addLog("Normalization complete - ready for differential expression")
-        notify("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", type = "message")
+        addLog("Normalisation complete - ready for differential expression")
+        notify("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.", type = "message")
     }
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) return(run$managed(binding, runner, manager, settings, normData, config, addLog, finish, failed))
@@ -211,7 +211,7 @@ resetTrxNormalisation <- function(manager, normData, config, addLog, notify, set
         already <- omicNormResetHasNothing(manager, normData$post_filter_obj)
         held <- already || omicNormResetStartHeld(manager, normData$post_filter_obj)
         if (!already && !is.null(normData$post_filter_obj) && held) {
-            commitWorkflowOmicsStoreStep(manager, "trx_reset", "trx_reset", config, "Reset to pre-normalization state",
+            commitWorkflowOmicsStoreStep(manager, "trx_reset", "trx_reset", config, "Reset to pre-normalisation state",
                 source = normData$post_filter_obj)
         }
         normData$normalization_complete <- FALSE
@@ -226,8 +226,8 @@ resetTrxNormalisation <- function(manager, normData, config, addLog, notify, set
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             notify(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {
-            addLog("Reset to pre-normalization state")
-            notify("Reset to pre-normalization state", type = "message")
+            addLog("Reset to pre-normalisation state")
+            notify("Reset to pre-normalisation state", type = "message")
         }
     }, error = function(error) notify(paste("Error:", trxConditionText(error)), type = "error"))
 }

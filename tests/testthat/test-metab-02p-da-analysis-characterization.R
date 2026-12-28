@@ -130,7 +130,7 @@ loadSelectedExpressions(
   env = environment()
 )
 
-test_that("metabolomics S4 DA analysis list method validates inputs and preserves names", {
+test_that("metabolomics S4 differential abundance analysis list method validates inputs and preserves names", {
   object_list <- list(
     primary = makeMetabCharacterizationObject(args = list(label = "alpha")),
     secondary = makeMetabCharacterizationObject(args = list(label = "beta"))
@@ -167,7 +167,7 @@ test_that("metabolomics S4 DA analysis list method validates inputs and preserve
   expect_identical(output$secondary$label, "beta")
 })
 
-test_that("metabolomics S4 DA analysis list method rejects non-MetaboliteAssayData entries", {
+test_that("metabolomics S4 differential abundance analysis list method rejects non-MetaboliteAssayData entries", {
   expect_error(
     .differentialAbundanceAnalysisMetabolomicsList(
       list(makeMetabCharacterizationObject(args = list(label = "alpha")), "bad-entry")
@@ -176,7 +176,7 @@ test_that("metabolomics S4 DA analysis list method rejects non-MetaboliteAssayDa
   )
 })
 
-test_that("metabolomics S4 DA analysis definition still delegates through the helper", {
+test_that("metabolomics S4 differential abundance analysis definition still delegates through the helper", {
   target_expr <- findSelectedExpression(
     paths = target_paths,
     matcher = function(expr) {

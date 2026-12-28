@@ -113,7 +113,7 @@ k257ProtTables <- c("ruv_normalised_results_cln_with_replicates.tsv", "normalise
 
 #' The tab's in-process normalisation click; `ruv_qc` is the tab's RUV figure generator (none by default).
 k257ProtClick <- function(fixture, norm, mode = "skip", ruv_qc = function(reference) invisible(NULL)) {
-    protNormCoreQuiet(runDIAReferenceNormalization(k257ProtSettings(mode), fixture$workflow, norm, fixture$paths,
+    protNormCoreQuiet(runDIAReferenceNormalisation(k257ProtSettings(mode), fixture$workflow, norm, fixture$paths,
         "proteomics", "core", function(reference) invisible(NULL), ruv_qc, function() "group", pre_qc = NULL))
 }
 
@@ -140,7 +140,7 @@ k257ProtCorrelation <- function(fixture, norm, threshold = 0.5, skipped = FALSE)
     final
 }
 
-#' "Run Normalization & RUV": the tab's entry (`runProtNormNormalizationWorkflow`), in process (`runner` NULL) or
+#' "Run Normalisation & RUV": the tab's entry (`runProtNormNormalisationWorkflow`), in process (`runner` NULL) or
 #' managed, its notices and errors recorded.
 k257ProtTab <- function(fixture, norm, mode = "skip", runner = NULL, settings = k257ProtSettings(mode)) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -151,9 +151,9 @@ k257ProtTab <- function(fixture, norm, mode = "skip", runner = NULL, settings = 
         seen$notes <- c(seen$notes, sprintf("[%s] %s", type, paste(as.character(ui), collapse = " ")))
         invisible(NULL)
     }
-    protNormCoreQuiet(shiny::isolate(runProtNormNormalizationWorkflow(input = settings,
+    protNormCoreQuiet(shiny::isolate(runProtNormNormalisationWorkflow(input = settings,
         workflowData = fixture$workflow, normData = norm, experimentPaths = fixture$paths, omicType = "proteomics",
-        experimentLabel = "core", generatePostNormalizationQcFn = function(reference) invisible(NULL),
+        experimentLabel = "core", generatePostNormalisationQcFn = function(reference) invisible(NULL),
         generateRuvCorrectedQcFn = function(reference) invisible(NULL), getRuvGroupingVariableFn = function() "group",
         showNotificationFn = note, handleErrorFn = function(error) {
             seen$errors <- c(seen$errors, list(error))
@@ -235,7 +235,7 @@ k257Notes <- function(env = parent.frame()) {
     seen
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed, on `paths`.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed, on `paths`.
 k257OmicRun <- function(fixture, nd, input = k257OmicInput(), paths = fixture$paths, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, paths, nd, fixture$addLog,
@@ -416,7 +416,7 @@ test_that("KIT-257 E9: managed, a normalisation pressed while a correlation's ac
     k257ProtClick(fixture, norm, "skip")
     table <- file.path(qc, "normalised_results_cln_with_replicates.tsv")
     rec <- k257Recorder(table, busy = TRUE)
-    protNormCoreQuiet(dispatchProtNormNormalization(rec$runner, k257ProtSettings("skip"), fixture$workflow, norm,
+    protNormCoreQuiet(dispatchProtNormNormalisation(rec$runner, k257ProtSettings("skip"), fixture$workflow, norm,
         fixture$paths, "proteomics", "core", function(reference) invisible(NULL), function(reference) invisible(NULL),
         function() "group", function(completed) completed, function(error) stop(error)))
     expect_length(rec$queued, 1L)
@@ -720,7 +720,7 @@ test_that("KIT-257 E10 (I05): a proteomics normalisation that stops after its st
     k257ProtCorrelation(fixture, norm, 0.5)
     expect_true(any(file.exists(file.path(qc, k257ProtTables[1:2]))))
     head <- k257ProtHead(fixture)
-    # The tab's error handler shows the error's message ("Error in normalization: ..."); the recorder keeps the error.
+    # The tab's error handler shows the error's message ("Error in normalisation: ..."); the recorder keeps the error.
     tab <- k257ProtTab(fixture, norm, "manual", settings = k257ProtSettings("manual", ruv_k = 50))
     shown <- if (length(tab$errors)) tab$errors[[1L]]$message else NA_character_
     k257Log("E10", "errors:", length(tab$errors), "shown:", shown)
