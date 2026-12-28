@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux layout, Normalisation page: audit repair round, journeys with RUV on; synthetic data",
+  "label": "uxlnm-audit-journey-3",
+  "package_commit": "c6688b4b4793c7f512574bb8804328a7bb1af2ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-model.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-kit228-integration-input-refused-save.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
