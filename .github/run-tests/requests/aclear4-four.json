@@ -1,0 +1,28 @@
+{
+  "requested_by": "Design page assign clear repair",
+  "label": "aclear4-four",
+  "package_commit": "a23e1aeffd1079f63ce311d15b834e44557646f8",
+  "base_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-transcriptomics-screen.R",
+    "test-e2e-trx-journey.R",
+    "test-ux-fix2-button-state.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
