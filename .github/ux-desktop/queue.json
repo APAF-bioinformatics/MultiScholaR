@@ -26,6 +26,9 @@
     "p-lipid-gone",
     "p-dia-step"
    ],
+   [
+    "l-lipid"
+   ],
    "end"
   ]
  },
@@ -55,6 +58,9 @@
    [
     "p-lipid-gone",
     "p-dia-step"
+   ],
+   [
+    "l-lipid"
    ],
    "end"
   ]
