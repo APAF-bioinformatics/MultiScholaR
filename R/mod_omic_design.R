@@ -437,7 +437,7 @@ omicsDesignProgress <- function(facts) {
     } else if (!is.null(facts$formula_box) && !nzchar(trimws(facts$formula_box))) {
         "The model formula is empty. Enter one, for example ~ 0 + group."
     }
-    list(runs = runs, missing = missing, suggested = suggested, groups = groups,
+    list(runs = runs, missing = missing, suggested = suggested, groups = groups, comparisons = NROW(contrasts),
         uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
 }
 
@@ -651,6 +651,7 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
             if (length(missing)) "incomplete" else "ready"
         } else value$state
         setOmicPageState(workflow_data, "design_matrix", c(list(state = state, button = "Save Design"),
+            if (identical(state, "ready") && value$progress$comparisons > 0L) list(variant = "compared"),
             if (length(missing) && length(value$progress$groups)) list(samples = omicsDesignNameList(missing, 10L))))
     })
     # another session or newly imported data: the notice about the earlier files goes with them

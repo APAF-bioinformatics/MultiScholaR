@@ -406,3 +406,18 @@ test_that("the files notice goes when another session is loaded or new data are 
         }
     })
 })
+
+test_that("the next line does not ask for a comparison that is already there", {
+    one <- data.frame(contrast_name = "WT.vs.KO", numerator = "WT", denominator = "KO")
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        for (contrasts in list(NULL, one)) {
+            workflow <- new.env(parent = emptyenv())
+            workflow$data_tbl <- data.frame(x = 1)
+            design_page_frame(workflow, omic, function(session, output) NULL,
+                facts = design_page_facts(contrasts = contrasts, omic = omic))
+            facts <- workflow$page_states$design_matrix
+            text <- omicNextStepTexts()[[omicNextStepKey(omic, NULL, "design_matrix", facts$state, facts)]]$text
+            expect_identical(grepl("add at least one comparison", text, fixed = TRUE), is.null(contrasts), info = omic)
+        }
+    }
+})
