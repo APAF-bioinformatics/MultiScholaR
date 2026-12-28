@@ -399,7 +399,8 @@ test_that("KIT-139: the corpus's samples are matched by the biological sample, w
         expect_false(isTRUE(preview$few_samples))
         expect_match(output$facts$html, texts[["align_provisional"]], fixed = TRUE)
         status <- output$alignment_status$html
-        expect_match(status, sprintf(texts[["align_key"]], "Metabolomics", "tech_rep_group"), fixed = TRUE)
+        expect_match(status, sprintf(integrationLayoutTexts()[["align_key_group"]], "Metabolomics",
+            preview$aligned$samples$biological_sample[[1L]]), fixed = TRUE)
         # One row per biological sample; the sample missing from metabolomics is shown as missing there (D4).
         table <- integrationAlignmentSampleTable(preview)
         expect_identical(table[[texts[["col_sample"]]]], sort(everyone, method = "radix"))
@@ -669,7 +670,8 @@ test_that("KIT-140: the Model tab trains on the confirmed table, states the resu
         expect_match(result, sprintf(texts[["result_converged"]], 2L, spec$maxiter$default), fixed = TRUE)
         expect_match(result, sprintf(texts[["result_factors"]], spec$num_factors$default, spec$num_factors$default), fixed = TRUE)
         expect_match(result, sprintf(texts[["result_samples"]], length(everyone), length(shared)), fixed = TRUE)
-        expect_match(result, sprintf(texts[["result_saved"]], strrep("a", 64L)), fixed = TRUE)
+        # The file's checksum is named on the Record tab only.
+        expect_false(grepl(strrep("a", 64L), result, fixed = TRUE))
         table <- output$variance_table
         for (i in seq_len(nrow(value$variance_total))) {
             expect_match(table, value$variance_total$view[[i]], fixed = TRUE)

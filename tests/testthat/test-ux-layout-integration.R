@@ -23,7 +23,14 @@ intLayoutFrame <- function(complete, open, page = NULL, more = list()) {
     status[complete] <- "complete"
     status[[min(length(complete) + 1L, length(status))]] <- "pending"
     status[complete] <- "complete"
-    bus <- c(list(tab_status = status, page_states = if (!is.null(page)) stats::setNames(list(page), open)), more)
+    # what stands behind a finished step, so that it does not read "Out of date"
+    behind <- list()
+    if ("integration_results" %in% complete) behind <- list(integration_results = list(), state_manager = list(.context =
+        list(snapshot = list(exports = list(integration_mofa_model = list(results = list()))))))
+    if ("integration_enrichment" %in% complete) behind$integration_enrichment <- list()
+    if ("integration_record" %in% complete) behind$integration_record <- list()
+    bus <- c(list(tab_status = status, page_states = if (!is.null(page)) stats::setNames(list(page), open)),
+        utils::modifyList(behind, more))
     tab <- shell$tabs[[match(open, names(status))]]$value
     shiny::isolate(integrationFrameValues("test", list(results_dir = "results"), bus, tab, shell))
 }
@@ -62,7 +69,8 @@ test_that("each page and state: the step list and the next line name the same st
         if (at > 1L) {
             frame <- intLayoutFrame(intLayoutKeys[seq_len(at - 2L)], key, list(state = "not_ready", button = label))
             work <- intLayoutWork(frame)
-            expect_identical(frame$states$state[[at]], "wait", info = paste(key, "not ready"))
+            expect_identical(frame$states$state[[at]], if (key == "integration_enrichment") "optional" else "wait",
+                info = paste(key, "not ready"))
             expect_identical(frame$next_step$page, work, info = paste(key, "not ready"))
             expect_false(is.null(frame$next_step$button), info = paste(key, "not ready"))
         }
