@@ -1,0 +1,20 @@
+{
+  "requested_by": "lane later-figures: named comparisons",
+  "label": "named-record-undo-611c8afa",
+  "package_commit": "611c8afacd5e07bcde67ffcbcddd79547c76b789",
+  "base_commit": "ad7515b1ec8a5360d877767b2e46821dc036411a",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-record-undo.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
