@@ -2,7 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
-* Saving the formula `~ group + 0` or `~ group - 1` on the Design page now writes the same comparisons as `~ 0 + group`, so the differential analysis runs. A comparison saved for another formula is refused naming the comparison, the formula and what to do (all omics).
+* DRAFT WORDING FOR THE OWNER. Saving the formula `~ group + 0` or `~ group - 1` on the Design page now writes the same comparisons as `~ 0 + group`, so the differential analysis runs. A comparison saved for another formula is refused naming the comparison, the formula and what to do (all omics).
 * Installed application on Windows: one cause of the analysis engine stopping by itself is removed (a fault in R 4.6.1 when its output goes to a pipe; the engine now writes straight into its log file). Background work without a STRING key is started so that the same fault should not end it; a STRING run with a key can still, rarely, say that it stopped unexpectedly.
 * DRAFT WORDING FOR THE OWNER. An analysis page whose server cannot start now says so on the page, with the reason and where the log is; before, its buttons did nothing and only the log said why.
 * DRAFT WORDING FOR THE OWNER. Experiment Setup no longer warns above 60 characters on Windows: it compares the paths the app will write (the quality-control figures and temporary copies included) with what the computer takes, refuses a folder in which nothing could be saved, warns where some results may not fit, and says so again when a design with long group names is saved.
