@@ -1,0 +1,42 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-8: present tip, DIA journey, page tests",
+  "package_commit": "7661898711166bb531934d819d040d75bfa5d2be",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-dia.R",
+    "test-ux-layout-tables.R",
+    "test-ux-layout-messages.R",
+    "test-ux-layout-earlier-report.R",
+    "test-ux-layout-outdated.R",
+    "test-page-frame.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "audit-cross.R",
+      "args": [],
+      "env": {},
+      "out": "out-cross",
+      "out_pattern": "\\.(txt|tsv)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [
+    "audit-layout-1228-base"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

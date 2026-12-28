@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit layout",
+  "label": "audit-layout-1228-7: present tip, RNA export and page tests, against the tester version",
+  "package_commit": "7661898711166bb531934d819d040d75bfa5d2be",
+  "base_commit": "a5a8b72d49600230e27567480dce142ead3b8114",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-layout-rna.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
