@@ -2,18 +2,49 @@
 # `ExtendedTask` (conventions/R-shiny.md: long work leaves the app's process). Start, progress, cancel and collect, and
 # nothing more. KIT-361 (STRING) and KIT-418 (Enrichment) reuse it.
 #
-# Arguments reach the child as `serialize()` bytes on its standard input: never on the command line, never in a file.
+# Arguments reach the child as `serialize()` bytes on its standard input, never on the command line. On Windows,
+# arguments that hold no key go instead through a file in the task's private folder, which the child removes once read:
+# R 4.6.1 can die at start when its standard input is a pipe (`R_is_redirection_tty`). A payload with a key is never
+# written to a file.
 # The child's console output goes to a log file in a private per-task folder, which also holds a one-line progress file
 # and the result (an RDS written under a temporary name and renamed when complete). A killed child therefore leaves no
 # file the main process reads. The child does not see `STRING_API_KEY`.
 
-#' The R code the child runs (written to the task's private folder). It reads its payload from standard input before it
-#' loads anything, evaluates the payload's `code` with `args` and `progress` in scope, and writes the outcome.
+#' Whether the arguments of a background task hold a key or another secret, or may hold one: by the names at any depth,
+#' by a key in an address, by the value of `STRING_API_KEY`, and `TRUE` for anything that cannot be looked through.
+#' @noRd
+backgroundHoldsKey <- function(x) {
+    if (is.null(x)) return(FALSE)
+    if (any(grepl("api[_.-]?key|token|secret|passw|authori[sz]ation|credential|bearer|^key$", names(x),
+        ignore.case = TRUE))) return(TRUE)
+    if (is.list(x)) return(any(vapply(unclass(x), backgroundHoldsKey, logical(1))))
+    if (is.factor(x)) x <- levels(x)
+    if (is.character(x)) {
+        key <- Sys.getenv("STRING_API_KEY")
+        return(any(grepl("api_key=", x, fixed = TRUE, useBytes = TRUE)) ||
+            (nzchar(key) && any(grepl(key, x, fixed = TRUE, useBytes = TRUE))))
+    }
+    !(is.atomic(x) && !isS4(x))
+}
+
+#' How a background child gets its payload: `"file"` on Windows when the arguments hold no key, otherwise `"pipe"`
+#' (its standard input). Any doubt, a failed check included, gives `"pipe"`.
+#' @noRd
+backgroundPayloadRoute <- function(args, os = .Platform$OS.type) {
+    if (!identical(os, "windows")) return("pipe")
+    holds <- tryCatch(backgroundHoldsKey(args), error = function(e) TRUE)
+    if (isFALSE(holds)) "file" else "pipe"
+}
+
+#' The R code the child runs (written to the task's private folder). It reads its payload, from the file named after the
+#' script or else from standard input, before it loads anything, evaluates the payload's `code` with `args` and `progress` in scope, and writes the outcome.
 #' @noRd
 backgroundTaskChildScript <- function() {
-    c('con <- file("stdin", "rb")',
+    c("from <- commandArgs(TRUE)",
+      'con <- file(if (length(from)) from else "stdin", "rb")',
       "payload <- unserialize(con)",
       "close(con)",
+      "if (length(from)) unlink(from, expand = FALSE)",
       "dir <- payload$dir",
       "progress <- function(current, total) {",
       '    try(writeLines(paste(current, total, sep = "\\t"), file.path(dir, "progress.txt")), silent = TRUE)',
@@ -43,36 +74,43 @@ backgroundTaskEnvironment <- function() {
 
 #' Start a background task: a plain child R process that evaluates `code` with `args` and `progress` in scope.
 #' @param code R code as text (package code, never user input); its value is the task's result.
-#' @param args Plain values (no S4 object, environment or reactive); sent on the child's standard input.
+#' @param args Plain values (no S4 object, environment or reactive); sent to the child by `route`.
+#' @param route `"pipe"` (the child's standard input) or `"file"` (never for arguments with a key).
 #' @return A task: a list with the private folder `dir` and the functions `is_alive()`, `progress()` (`list(current, total)` or NULL), `collect()`
 #'   (`list(status = "ok", value)`, `"error"`, `"crashed"` or `"cancelled"`), `cancel()` and `cleanup()` (removes
 #'   the task's private folder).
 #' @noRd
-backgroundTaskStart <- function(code, args = list()) {
+backgroundTaskStart <- function(code, args = list(), route = backgroundPayloadRoute(args)) {
     dir <- tempfile("msr-task-")
     dir.create(dir, recursive = TRUE, mode = "0700")
     script <- file.path(dir, "child.R")
     writeLines(backgroundTaskChildScript(), script)
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
     payload <- serialize(list(code = code, args = args, dir = dir), NULL)
-    process <- tryCatch(
-        processx::process$new(rscript, c("--vanilla", script), env = backgroundTaskEnvironment(), stdin = "|",
-            stdout = file.path(dir, "child.log"), stderr = "2>&1", cleanup = TRUE, cleanup_tree = TRUE,
-            supervise = TRUE, windows_hide_window = TRUE),
-        error = function(e) {
-            unlink(path.expand(dir), recursive = TRUE, force = TRUE, expand = FALSE)
-            stop(e)
-        })
+    payloadFile <- if (identical(route, "file")) file.path(dir, "payload.rds")
+    removePayload <- function() if (!is.null(payloadFile)) unlink(path.expand(payloadFile), force = TRUE, expand = FALSE)
+    process <- tryCatch({
+        if (!is.null(payloadFile)) writeBin(payload, payloadFile)
+        processx::process$new(rscript, c("--vanilla", script, payloadFile), env = backgroundTaskEnvironment(),
+            stdin = if (is.null(payloadFile)) "|", stdout = file.path(dir, "child.log"), stderr = "2>&1",
+            cleanup = TRUE, cleanup_tree = TRUE, supervise = TRUE, windows_hide_window = TRUE)
+    }, error = function(e) {
+        unlink(path.expand(dir), recursive = TRUE, force = TRUE, expand = FALSE)
+        stop(e)
+    })
     # The payload can exceed a pipe buffer (64 KiB on Linux): write until nothing is left, then close the input.
-    rest <- payload
-    tryCatch({
-        while (length(rest) > 0L && process$is_alive()) {
-            rest <- process$write_input(rest, sep = "")
-            if (length(rest) > 0L) Sys.sleep(0.005)
-        }
-        close(process$get_input_connection())
-    }, error = function(e) log_warn(paste("The background task's input could not be written:", conditionMessage(e))))
+    if (is.null(payloadFile)) {
+        rest <- payload
+        tryCatch({
+            while (length(rest) > 0L && process$is_alive()) {
+                rest <- process$write_input(rest, sep = "")
+                if (length(rest) > 0L) Sys.sleep(0.005)
+            }
+            close(process$get_input_connection())
+        }, error = function(e) log_warn(paste("The background task's input could not be written:", conditionMessage(e))))
+    }
     # The closures below keep this frame alive for the task's life: free the payload and the arguments now.
+    rest <- NULL
     rm(payload, rest, args)
     state <- new.env(parent = emptyenv())
     state$cancelled <- FALSE
@@ -81,6 +119,7 @@ backgroundTaskStart <- function(code, args = list()) {
         is_alive = function() process$is_alive(),
         progress = function() backgroundTaskReadProgress(dir),
         collect = function() {
+            removePayload() # the child removed it once read; this is for a child that never got that far
             if (isTRUE(state$cancelled)) return(list(status = "cancelled"))
             resultFile <- file.path(dir, "result.rds")
             outcome <- if (file.exists(resultFile)) tryCatch(readRDS(resultFile), error = function(e) NULL)
@@ -96,6 +135,7 @@ backgroundTaskStart <- function(code, args = list()) {
                 error = function(e) log_warn(paste("The background task could not be stopped:", conditionMessage(e))))
             tryCatch(process$wait(2000),
                 error = function(e) log_warn(paste("The stopped background task did not end in time:", conditionMessage(e))))
+            removePayload()
             invisible(NULL)
         },
         cleanup = function() {
