@@ -236,6 +236,7 @@ omicNextStepTexts <- function() {
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
+        setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
         setup_import.refused = say("Next: choose {file}, then press {button}."),
 
@@ -467,6 +468,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
+    if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
