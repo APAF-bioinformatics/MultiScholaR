@@ -69,3 +69,15 @@ ztJourney <- function(lane, tag) { ok <- TRUE; a <- ztApp(ztFam(lane), paste0(ta
   part("9r", if (!ztFirst) { go(d, "summary"); act(d, "copy"); versus(shared$copied, copyof(), "none saved and saved"); act(d, "report", 60); w <- report(); u <- shared$words; say("** REPORT lines without and with saved comparisons ", length(u), " and ", length(w), "; the same ", identical(u, w)); if (!identical(u, w)) say("   only without: ", paste(substr(utils::head(setdiff(u, w), 12), 1, 400), collapse = " || "), "\n   only with: ", paste(substr(utils::head(setdiff(w, u), 12), 1, 400), collapse = " || ")) })
   stop_app() })
   expect_true(TRUE) }
+# an enrichment is made, then other comparisons are saved, before a new analysis: what the page and the downloads say
+ztLater <- function(lane, tag, kinds = c("saved", "none")) { three <- list(c("WT", "KO"), c("WT", "HT"), c("KO", "HT")); for (kind in kinds) { a <- ztApp(ztFam(lane, if (kind == "saved") three), paste0(tag, kind)); a$kind <- kind; a$three <- three; with(a, {
+  words <- function(d, tag) { go(d, "enrich"); state(d, tag); for (x in opts(d)[1]) { pick(d, x); say("   ", x, " on the page: status {", substr(sub(".*(\\[OK\\]|\\[WARNING\\])", "\\1", txt(d, en("enrichment_status"))), 1, 700), "}; table {", substr(paste(unlist(board(d, "clusterprofiler")$rows), collapse = " "), 1, 260), "}") }
+    show <- function(f, what) if (length(f)) for (n in names(f)[grepl("summary.txt$", names(f))]) { z <- readLines(f[[n]], warn = FALSE); i <- grep("Results Summary", z); say("      ", what, ", ", n, ": ", paste(z[grepl("^Contrast", z)], collapse = " "), "; ", paste(z[i + 1:6][nzchar(z[i + 1:6])], collapse = " / "), "; files: ", paste(basename(names(f)[dirname(names(f)) == dirname(n)]), collapse = ", ")) }
+    show(unpack(fetch(d, "download_enrichment_results")), "Download"); if (gj(d, sprintf("String(!!document.getElementById(%s))", q(en("download_all_comparisons")))) == "true") show(unpack(fetch(d, "download_all_comparisons")), "Download all") }
+  d <- start("ZALABbefore"); fam$analyse(d, fam$seed, p); say("\nZV ", kind, ": DA page {", substr(compared(d), 1, 250), "}; file {", paste(file(), collapse = " / "), "}")
+  part("1", { runs(d, "999999", "1. enrichment"); words(d, "1. after the run") })
+  part("2", { lists(d, list(c("KO", "WT")), "2. the other direction saved, no new analysis"); words(d, "2. before a new analysis"); runs(d, "999999", "2. Run pressed"); go(d, "summary"); act(d, "save"); act(d, "copy") })
+  part("3", { lists(d, three, "3. the first comparisons saved back"); words(d, "3. before a new analysis") })
+  part("4", { lists(d, three[1:2], "4. one of the three removed"); words(d, "4. before a new analysis"); pick(d, "KO_vs_HT"); say("   the removed comparison on the page: {", substr(sub(".*(\\[OK\\]|\\[WARNING\\])", "\\1", txt(d, en("enrichment_status"))), 1, 700), "}") })
+  stop_app() }) }
+  expect_true(TRUE) }
