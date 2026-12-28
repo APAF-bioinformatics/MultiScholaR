@@ -313,8 +313,7 @@ validateOmicsDesignAlignment <- function(designMatrix, assayList, rules, columnM
             errors <- c(errors, "Design matrix is missing required 'replicates' column.")
         } else if (any(is.na(designMatrix$replicates))) {
             unnumbered <- as.character(designMatrix[[sampleIdCol]])[is.na(designMatrix$replicates)]
-            errors <- c(errors, sprintf(paste("Design matrix contains missing replicate assignments: runs %s have no",
-                "replicate number. Enter a replicate number for each of these runs."),
+            errors <- c(errors, sprintf("These runs have no replicate number: %s. Enter one for each.",
                 paste(unnumbered, collapse = ", ")))
         }
     }
@@ -1391,7 +1390,9 @@ omicsNoNumberWordNote <- function(design, runs) {
     words <- trimws(as.character(design$replicates[design$Run %in% runs]))
     words <- unique(words[!is.na(words) & !words %in% c("", "-")])
     if (!length(words)) return("")
-    sprintf(" The value %s is read as \"no number\": use another label.", paste0("\"", words, "\"", collapse = ", "))
+    sprintf(" The %s %s read as \"no number\": enter a number, or another label.",
+        if (length(words) > 1L) "values" else "value",
+        paste(paste0("\"", words, "\"", collapse = ", "), if (length(words) > 1L) "are" else "is"))
 }
 
 #' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of

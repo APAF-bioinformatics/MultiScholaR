@@ -7,7 +7,7 @@ test_that("a word typed where the replicate number goes is named, an empty place
   said <- omicsDesignSaveRefusal(design(c("Na", "1")), unmarkedWithoutColumn = FALSE)
   expect_null(said)
   said <- omicsDesignSaveRefusal(design(c("Na", "Na")), unmarkedWithoutColumn = FALSE)
-  expect_match(said, "The value \"Na\" is read as \"no number\": use another label.", fixed = TRUE)
+  expect_match(said, "The value \"Na\" is read as \"no number\": enter a number, or another label.", fixed = TRUE)
   said <- omicsDesignSaveRefusal(design(c("", NA)), unmarkedWithoutColumn = FALSE)
   expect_no_match(said, "no number\"", fixed = TRUE)
 })
