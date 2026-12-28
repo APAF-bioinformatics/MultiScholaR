@@ -1134,7 +1134,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             text_sample_columns = local_data$assay1_import_result$text_sample_columns,
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
     }
-    askBeforeImport <- installReimportGuard(input, session, workflow_data, config) # G1-07
+    askBeforeImport <- installReimportGuard(input, session, workflow_data, config, # G1-07, G1-41
+        resultsDir = experiment_paths$results_dir)
     shiny::observeEvent(input$process_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)

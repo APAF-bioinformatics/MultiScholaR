@@ -1228,16 +1228,12 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
         directory <- omicsDaSessionDir(experimentPaths)
-        if (omicsSessionFileIsOpen(workflowData, choice$path, directory, da$session_load$file)) {
+        if (omicsSessionFileIsOpen(workflowData, choice$path, experimentPaths, da$session_load$file)) {
             shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message",
                 duration = 8)
             return(invisible(NULL))
         }
         replaces <- daSessionWindowHoldsWork(session, workflowData, tab$da_results_list, binding$omic_type)
-        # Transcriptomics decides in its own handler about the project's files (another analysis, files to move aside).
-        if (is.function(da$session_load$handler)) {
-            return(load(choice$path, ask = if (replaces) question(choice$path, NULL, TRUE)))
-        }
         # The file the load would read: the chosen one, else the project's latest export.
         path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
         origin <- sessionOriginQuestion(path, experiment_label, directory)
