@@ -52,14 +52,19 @@ workflowContrastChars <- function(group_names = NULL, unknown = 15L) {
 workflowPathNeed <- function(project_chars, omic, contrast_chars = 15L) {
     scripts <- project_chars + nchar("/scripts/") + nchar(omic)
     comparison <- strrep("c", contrast_chars)
+    # The longest result file of each omic. The proteomics page is named `<A>_vs_<B>`, 7 characters shorter than
+    # `group<A>-group<B>`.
     member <- switch(omic,
-        proteomics = sprintf("da_output_dir/da_proteins_%s_long_annot.xlsx", comparison),
-        lipidomics = sprintf("da_output_dir/de_negmode_lipids_%s_long_annot.xlsx", comparison),
-        metabolomics = sprintf("da_output_dir/de_negmode_metabolites_%s_long_annot.xlsx", comparison),
+        proteomics = c(sprintf("da_output_dir/da_proteins_%s_long_annot.xlsx", comparison),
+            sprintf("publication_graphs_dir/Interactive_Volcano_Plots/%s.html", strrep("c", max(0L, contrast_chars - 7L)))),
+        lipidomics = c(sprintf("da_output_dir/de_negmode_lipids_%s_long_annot.xlsx", comparison),
+            sprintf("publication_graphs_dir/Heatmaps/negmode_%s_heatmap.png", comparison)),
+        metabolomics = c(sprintf("da_output_dir/de_negmode_metabolites_%s_long_annot.xlsx", comparison),
+            sprintf("publication_graphs_dir/Heatmaps/negmode_%s_heatmap.png", comparison)),
         transcriptomics = sprintf("publication_graphs_dir/NumSigDeMolecules/summary_barplot_%s.png", comparison),
         "")
     list(open = scripts + PATH_TAIL_OPEN, steps = scripts + PATH_TAIL_STEPS,
-        results = if (nzchar(member)) scripts + PATH_TAIL_STAGING + nchar(member) else 0L)
+        results = if (any(nzchar(member))) scripts + PATH_TAIL_STAGING + max(nchar(member)) else 0L)
 }
 
 #' The project folder of an omic's paths, or NULL.
@@ -90,6 +95,18 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
         if (need$results > limit && length(group_names)) " (or use shorter group names)" else "")
 }
 
+#' The files the export's check named as not written, as one sentence, or NULL when the error names none. A worker's
+#' error is cut at 1024 characters, so the list is what it still names.
+#' @param message The export's error, without terminal codes.
+#' @noRd
+workflowUnwrittenNames <- function(message) {
+    found <- regmatches(message, gregexpr("'[^'/\\\\]+\\.(tsv|xlsx|csv|png|pdf|html|tab|txt|md)'", message))[[1L]]
+    found <- unique(gsub("'", "", found))
+    if (!length(found)) return(NULL)
+    sprintf("Not written: %s%s.", paste(utils::head(found, 3L), collapse = ", "),
+        if (length(found) > 3L) " and others" else "")
+}
+
 #' Say that the differential analysis' results are not on disk, and keep a path-length reason where Copy and the Report
 #' read it (the pending marker of `removeWorkflowDaOwnFigures`).
 #' @param paths,omic,group_names As `workflowResultsPathProblem`.
@@ -100,13 +117,22 @@ workflowResultsPathProblem <- function(paths, omic, group_names = NULL, limit = 
 noteWorkflowDaUnsaved <- function(paths, omic, group_names = NULL, message = NULL, notify = shiny::showNotification) {
     marker <- workflowDaPublicationMarker(paths)
     if (is.null(marker) || !file.exists(marker)) return(NULL)
+    message <- cli::ansi_strip(paste(message, collapse = " "))
     reason <- workflowResultsPathProblem(paths, omic, group_names)
-    head <- "The results of this differential analysis are NOT saved on disk."
+    # The export's own check saw a path over the limit (a name the calculation does not know, such as an assay's).
+    project <- workflowProjectFolder(paths)
+    if (is.null(reason) && !is.null(project) && grepl("too[[:space:]]+long[[:space:]]+for[[:space:]]+Windows", message)) {
+        reason <- sprintf(paste("The project folder's path is too long for Windows: %s has %d characters. Make the project in",
+            "a shorter folder, for example directly under Documents (or use shorter group names), and run the analysis there."),
+            project, nchar(project, type = "chars"))
+    }
+    head <- paste(c("The results of this differential analysis are NOT saved on disk.", workflowUnwrittenNames(message)),
+        collapse = " ")
     if (!is.null(reason)) {
         tryCatch(writeLines(paste(head, reason), marker), error = function(error)
             logger::log_warn(logger::skip_formatter(paste("The reason could not be kept:", conditionMessage(error)))))
     }
-    text <- paste(head, reason %||% paste0("Saving failed: ", sub("[. ]+$", "", paste(message, collapse = " ")),
+    text <- paste(head, reason %||% paste0("Saving failed: ", sub("[. ]+$", "", message),
         ". Close any program that has a result file open, then run the differential analysis again."))
     logger::log_warn(logger::skip_formatter(text))
     notify(text, id = "da_not_saved", type = "error", duration = NULL)

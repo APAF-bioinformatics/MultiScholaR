@@ -366,7 +366,7 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
             if (isTRUE(tab$analysis_complete)) {
-                paste(c(daRunState(tab)$unsaved, omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts)), collapse = "\n\n")
+                omicDaUnsavedStatus(omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts), daRunState(tab)$unsaved)
             } else omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
     registerDaRunRefusalReset(tab, workflowData)
@@ -1039,6 +1039,13 @@ noteDaRunRefusal <- function(tab, workflowData, reason) {
     setDaRunState(tab, "refusal", list(reason = reason, signature = daRunSignature(workflowData)))
 }
 
+#' The status of a tab whose results are not on disk: the reason first, and no "Analysis Complete".
+#' @noRd
+omicDaUnsavedStatus <- function(status, unsaved) {
+    if (is.null(unsaved)) return(status)
+    paste(unsaved, sub("(\\[OK\\] )?Analysis [Cc]omplete\\.?", "Results on this page only", status), sep = "\n\n")
+}
+
 #' Forget a refused run once the data it was about has changed.
 #' @noRd
 registerDaRunRefusalReset <- function(tab, workflowData) {
@@ -1091,7 +1098,6 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -1153,6 +1159,8 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
         noteWorkflowDaUnsaved(experimentPaths, binding$omic_type, workflowData$design_matrix$group, export$message)
     }
     setDaRunState(tab, "unsaved", unsaved)
+    # "Complete" is said only when no result file failed to be written.
+    if (!identical(export$status, "error")) shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     if (identical(export$status, "error")) {
         status <- workflowData$tab_status
         status[[da$status_key]] <- "pending"
@@ -1560,7 +1568,7 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
             tab, workflowData, daRunShownSettings(tab$da_results_list))
-        paste(c(daRunState(tab)$unsaved, view), collapse = "\n\n")
+        omicDaUnsavedStatus(view, daRunState(tab)$unsaved)
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)

@@ -739,10 +739,11 @@ checkWorkflowFigureFiles <- function(files, message = "required figures were not
         paste("the longest of these paths is {max(lengths)} characters: the project folder's path is too long for Windows",
             "with long paths disabled, where a path may have at most 259 characters. Move the project to a folder with a",
             "shorter path, or enable Windows long paths.")
+    # The reason comes first: a worker's error is cut at 1024 characters.
     cli::cli_abort(c(message,
+        if (windows && any(lengths > 259L)) c("x" = hint),
         "x" = "missing or empty: {.file {basename(unwritten)}}",
-        "i" = "in {.path {unique(dirname(unwritten))}}",
-        if (windows && any(lengths > 259L)) c("x" = hint)),
+        "i" = "in {.path {unique(dirname(unwritten))}}"),
         class = c("workflow_figure_unwritten", class))
 }
 
