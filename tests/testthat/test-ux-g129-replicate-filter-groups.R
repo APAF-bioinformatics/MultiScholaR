@@ -138,3 +138,23 @@ test_that("the replicate step records the number it used, also when it is 2 or t
         expect_identical(readDIAStateMetadata(manager)$config$outcomes$replicate_min_groups, run$used)
     }
 })
+
+test_that("the result says how many proteins were removed and how many were measured in one group only", {
+    for (variant in c("rows", "whole")) {
+        said <- function(manager) paste(g129Replicate(manager, variant)$value$text, collapse = "")
+        # no intensity filter: P_one has values in one group only and goes
+        manager <- g129Owner(g129Object())
+        expect_match(said(manager), "Removed: 1 protein, 1 of them measured in one group only.",
+            fixed = TRUE, info = variant)
+        # one group in the data: every protein goes, and every one was measured in one group (the whole-object
+        # control arm cannot hold a result with no protein)
+        if (variant == "rows") {
+            manager <- g129Owner(g129Object("a"))
+            expect_match(said(manager), "Removed: 22 proteins, 22 of them measured in one group only.", fixed = TRUE)
+        }
+        # after the intensity filter has asked for three groups there is nothing left to remove
+        manager <- g129Owner(g129Object())
+        g129Intensity(manager, 3L)
+        expect_match(said(manager), "Removed: 0 proteins, 0 of them measured in one group only.", fixed = TRUE, info = variant)
+    }
+})
