@@ -1,0 +1,28 @@
+{
+  "requested_by": "coordinator: the one changed Home browser journey",
+  "label": "layhome3-82c6b009 Home journey after the sentence repair",
+  "package_commit": "82c6b00964c1faf86d1366c8d4caaa7e206d4c80",
+  "base_commit": "88151dcc4dd449d3067366f9e34a732346c72347",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-home.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
