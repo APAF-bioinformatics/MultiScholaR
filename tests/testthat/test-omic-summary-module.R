@@ -555,7 +555,7 @@ omicSummaryW1Files <- function(setup) {
     study <- file.path(paths$source_dir, "study_parameters.txt")
     study_text <- if (file.exists(study)) {
         lines <- omicSummaryW1MaskVersion(readLines(study, warn = FALSE))
-        cat(paste0("STUDY|", length(lines), "| ", omicSummaryW1Text(lines, roots)), sep = "\n")
+        writeLines(paste0("STUDY|", length(lines), "| ", omicSummaryW1Text(lines, roots), collapse = NULL), stderr())
         sprintf("%d lines %s", length(lines), substr(digest::digest(omicSummaryW1Text(lines, roots), algo = "sha256",
             serialize = FALSE), 1L, 16L))
     } else "<absent>"
