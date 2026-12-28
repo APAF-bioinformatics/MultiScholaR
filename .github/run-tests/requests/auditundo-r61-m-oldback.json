@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the integration input and diagnostics after Undo: synthetic app runs",
+  "label": "UX undo audit: r61-m-oldback",
+  "package_commit": "b61a9d422938adce6dce888c67a08d22e03abdf3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "metab_lc",
+        "line-P,m.cyclicloess+d.groups_all_features.1+q.apply,D,R,m.quantile+d.groups_all_features.2+q.skip,D,E,O,L,U.6,G-P,m.cyclicloess+d.groups_all_features.1+q.apply,G-panel-wide-dups-from.6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/r61-m-oldback"
+      },
+      "out": "ux-out/r61-m-oldback",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
