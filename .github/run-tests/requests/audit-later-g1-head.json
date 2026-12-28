@@ -1,0 +1,26 @@
+{
+  "requested_by": "audit of later group 1: probes and one app journey on the head",
+  "label": "audit-later-g1-head",
+  "package_commit": "4a8af409374269e026155da3206b7f712d639166",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-later-g1-probe.R",
+    "test-audit-later-g1-journey.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
