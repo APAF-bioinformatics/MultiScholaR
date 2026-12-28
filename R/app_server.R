@@ -983,6 +983,9 @@ app_server <- function(input, output, session) {
     label_problem(NULL)
   }
   observeEvent(input$experiment_label, label_problem(NULL))
+  # The long-path warning stands until what it is about changes, or Continue is accepted.
+  observeEvent(list(input$experiment_label, input$project_dir), removeNotification("setup_long_path_warning"),
+    ignoreInit = TRUE)
 
   # G4-05: the folder of an earlier project fills in its label and the folder that holds it.
   output$earlier_project_note <- shiny::renderUI({
@@ -1149,12 +1152,13 @@ app_server <- function(input, output, session) {
         setup_path_warned(measured)
         showNotification(
           setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
-          type = "warning", duration = 30, id = "setup_long_path_warning"
+          type = "warning", duration = NULL, id = "setup_long_path_warning"
         )
         return()
       }
     }
 
+    removeNotification("setup_long_path_warning")
     values$experiment_label <- label
     values$project_base_dir <- new_base_dir
     clearFolderProblem()
