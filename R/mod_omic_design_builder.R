@@ -144,9 +144,10 @@ omicsDesignKeepChoices <- function(...) {
 
 #' Where a press that lacks something is answered.
 #' @noRd
-omicsDesignAnswerUi <- function(id) {
+omicsDesignAnswerUi <- function(id, done = FALSE) {
     shiny::tags$div(class = "omic-design-answer", `aria-live` = "polite",
-        shiny::textOutput(paste0(id, "_why"), inline = TRUE))
+        shiny::textOutput(paste0(id, "_why"), inline = TRUE),
+        if (done) shiny::textOutput(paste0(id, "_done"), inline = TRUE))
 }
 
 #' The comparisons tab, shared with the proteomics builder. `tag` gives a control its test id.
@@ -204,6 +205,18 @@ registerOmicsDesignGuidance <- function(input, output, session, state) {
         "Nothing was assigned: choose the samples first.")
     needs("remove_samples", function() filled(input$samples_to_remove),
         "Nothing was removed: choose at least one sample.")
+    # what the last Assign did, beside the button, for as long as those samples have that group (DRAFT wording)
+    shiny::observeEvent(input$assign_metadata, if (is.function(state$assigned) && filled(input$selected_runs))
+        state$assigned(NULL), priority = 10)
+    output$assign_metadata_done <- shiny::renderText({
+        done <- if (is.function(state$assigned)) state$assigned()
+        if (is.null(done)) return("")
+        design <- state$design_matrix()
+        held <- design$group[match(done$runs, design$Run)]
+        if (!length(held) || anyNA(held) || any(held != done$group)) return("")
+        sprintf("Assigned %d %s to group %s.", length(held), if (length(held) == 1L) "sample" else "samples",
+            done$group)
+    })
     output$contrast_direction <- shiny::renderUI({
         first <- input$contrast_group1
         second <- input$contrast_group2
@@ -242,7 +255,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             omicsDesignReplicateNameControl(ns),
             shiny::uiOutput(ns("replicate_name_note")),
             shiny::actionButton(ns("assign_metadata"), "Assign"),
-            omicsDesignAnswerUi(ns("assign_metadata")),
+            omicsDesignAnswerUi(ns("assign_metadata"), done = TRUE),
             omicsDesignBatchControls(ns)),
         shiny::tabPanel("3 Comparisons", value = "Contrasts",
             omicsDesignComparisonControls(ns)),
@@ -665,6 +678,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
+                assigned = shiny::reactiveVal(NULL), # what the last Assign did, for the line beside its button
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
                 shown_tables = new.env(parent = emptyenv()), # what the page was last filled for
@@ -1392,6 +1406,10 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
             gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[
                 match(input$selected_runs, updatedDesignMatrix$Run)])
             if (!is.null(gapWarning)) shiny::showNotification(gapWarning, type = "warning", duration = NULL)
+        }
+        if (is.function(state$assigned)) {
+            rows <- which(updatedDesignMatrix$Run %in% input$selected_runs)
+            state$assigned(list(runs = updatedDesignMatrix$Run[rows], group = updatedDesignMatrix$group[rows][1L]))
         }
     })
     shiny::observeEvent(input$assign_batch, {

@@ -422,3 +422,34 @@ test_that("the next line does not ask for a comparison that is already there", {
         }
     }
 })
+
+test_that("Assign answers with one line: how many samples and which group, for as long as that holds", {
+    state <- list(groups = shiny::reactiveVal(character()), design_matrix = shiny::reactiveVal(
+        data.frame(Run = design_page_runs, factor1 = NA_character_, factor2 = NA_character_, factor3 = NA_character_,
+            group = NA_character_, replicates = NA_integer_)),
+        removed_samples = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL),
+        factors = shiny::reactiveVal(c("WT", "KO")), assigned = shiny::reactiveVal(NULL),
+        selected_runs_clear = shiny::reactiveVal(FALSE), factor_selects_clear = shiny::reactiveVal(FALSE))
+    shiny::testServer(function(input, output, session) {
+        registerOmicsDesignEdits(input, session, state, list(assign_metadata = applyOmicsDesignMetadataAssignment))
+        registerOmicsDesignGuidance(input, output, session, state)
+    }, {
+        session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", factor2_select = "",
+            factor3_select = "", assign_metadata = 1L)
+        expect_identical(output$assign_metadata_done, "Assigned 2 samples to group KO.")
+        session$setInputs(selected_runs = "WT_1", factor1_select = "WT", assign_metadata = 2L)
+        expect_identical(output$assign_metadata_done, "Assigned 1 sample to group WT.")
+        # a press that assigns nothing takes the line away
+        session$setInputs(factor1_select = "", assign_metadata = 3L)
+        expect_identical(output$assign_metadata_done, "")
+        session$setInputs(factor1_select = "WT", assign_metadata = 4L)
+        design <- state$design_matrix()
+        design$group <- NA_character_
+        state$design_matrix(design)
+        session$flushReact()
+        expect_identical(output$assign_metadata_done, "")
+    })
+    for (html in list(mod_omic_design_builder_ui("d", omicGuiConfig("lipidomics")), mod_prot_design_builder_ui("d"))) {
+        expect_match(as.character(htmltools::renderTags(html)$html), "id=\"d-assign_metadata_done\"", fixed = TRUE)
+    }
+})

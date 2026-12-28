@@ -71,7 +71,7 @@ mod_prot_design_builder_ui <- function(id, save_button = TRUE) {
                                 shiny::actionButton(ns("assign_metadata"), "Assign"),
                                 "prot-design-assign-metadata"
                             ),
-                            omicsDesignAnswerUi(ns("assign_metadata")),
+                            omicsDesignAnswerUi(ns("assign_metadata"), done = TRUE),
                             omicsDesignBatchControls(ns)
                         ),
 
