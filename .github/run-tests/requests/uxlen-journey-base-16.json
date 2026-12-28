@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-journey-base-16",
+  "package_commit": "4baf4dbbf4a1f1262bc1a435a929b0fa13c6e3ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-enrichment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_ENRICH_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
