@@ -559,7 +559,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
     # KIT-344 (M13): after Resolve the tables are cleared, but the summary says what was done, not "click Detect".
     output$duplicate_summary <- shiny::renderUI(if (is.null(duplicates()) && !is.null(resolved())) {
         removed <- sum(vapply(resolved(), function(stat) stat$removed, numeric(1)))
-        shiny::p(shiny::icon("check-circle", style = "colour: green"),
+        shiny::p(shiny::icon("check-circle", style = "color: green"),
             sprintf(" Duplicates resolved: %d duplicate rows removed.", removed))
     } else omicQcDuplicateSummaryUi(duplicates()))
     output$duplicate_tables <- shiny::renderUI(omicQcDuplicateTablesUi(duplicates(), session$ns, texts))

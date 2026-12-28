@@ -319,7 +319,7 @@ applyProtImportWorkflowWithStatus <- function(
   updateStatus("Storing imported data...")
 
   if (isTRUE(sanitizeNames)) {
-    updateStatus("Sanitizing sample names...")
+    updateStatus("Sanitising sample names...")
   }
 
   applyImportResult(

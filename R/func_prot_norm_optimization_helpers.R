@@ -895,7 +895,7 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
     warning(
       paste0(
         "'weighted_difference' is deprecated because it up-weights high-K values ",
-        "while the composite score penalizes high K. ",
+        "while the composite score penalises high K. ",
         "Use 'max_difference' or 'mean_difference' instead."
       ),
       call. = FALSE

@@ -97,7 +97,7 @@ protImportPanelUi <- function(ns, config) {
             # Sanitization and FASTA options
             shiny::wellPanel(
               shiny::checkboxInput(ns("sanitize_names"),
-                           "Sanitize Sample Names",
+                           "Sanitise Sample Names",
                            value = TRUE),
               shiny::helpText("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better compatibility with downstream analysis."),
               

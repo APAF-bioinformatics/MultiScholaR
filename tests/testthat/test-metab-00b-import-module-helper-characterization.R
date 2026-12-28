@@ -2249,7 +2249,7 @@ test_that("metabolomics process-import helper preserves accessor delegation and 
         id = "metab_import_working"
       ),
       list(
-        message = "Sample names sanitized for R compatibility.",
+        message = "Sample names sanitised for R compatibility.",
         type = "message",
         duration = NULL,
         id = NULL

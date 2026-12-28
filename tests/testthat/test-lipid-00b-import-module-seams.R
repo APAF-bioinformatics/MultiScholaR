@@ -417,7 +417,7 @@ test_that("buildLipidImportColumnMappingSection preserves mapping and validation
   expect_match(rendered, "lipid-annotation_status_custom", fixed = TRUE)
   expect_match(rendered, "lipid-sample_cols_pattern", fixed = TRUE)
   expect_match(rendered, "Exclude Vendor-Normalised Columns", fixed = TRUE)
-  expect_match(rendered, "Sanitize Sample Names", fixed = TRUE)
+  expect_match(rendered, "Sanitise Sample Names", fixed = TRUE)
   expect_match(rendered, "lipid-is_pattern", fixed = TRUE)
   expect_match(rendered, "lipid-sample_columns_display", fixed = TRUE)
   expect_match(rendered, "lipid-available_columns_display", fixed = TRUE)
@@ -2916,7 +2916,7 @@ test_that("sanitizeLipidImportSampleNames renames matched sample columns across 
   expect_identical(
     notifications,
     list(list(
-      message = "Sample names sanitized for R compatibility.",
+      message = "Sample names sanitised for R compatibility.",
       type = "message"
     ))
   )

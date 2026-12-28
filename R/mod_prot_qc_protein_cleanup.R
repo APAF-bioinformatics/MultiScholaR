@@ -49,7 +49,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           # Detected delimiters info box
           shiny::div(
             class = "qc-info-box qc-info-box-blue",
-            shiny::icon("info-circle", style = "colour: #2196F3;"),
+            shiny::icon("info-circle", style = "color: #2196F3;"),
             shiny::strong(" Detected Delimiters in Your Data:"),
             shiny::br(),
             shiny::textOutput(ns("detected_delimiters"), inline = TRUE)
@@ -58,7 +58,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           # Sample protein IDs display
           shiny::div(
             class = "qc-info-box qc-info-box-mono",
-            shiny::icon("list", style = "colour: #9E9E9E;"),
+            shiny::icon("list", style = "color: #9E9E9E;"),
             shiny::strong(" Sample Protein IDs:"),
             shiny::br(),
             shiny::verbatimTextOutput(ns("sample_protein_ids"))

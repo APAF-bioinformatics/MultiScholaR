@@ -223,7 +223,7 @@ omicImportAuxInputs <- function(ns, import) {
         ),
         sanitize_names = shiny::tagList(
             omicImportTestid(
-                shiny::checkboxInput(ns("sanitize_names"), "Sanitize Sample Names", value = TRUE),
+                shiny::checkboxInput(ns("sanitize_names"), "Sanitise Sample Names", value = TRUE),
                 import, "sanitize_names"
             ),
             # M11 (owner 2026-12-09; draft wording): the default stays on.
@@ -383,7 +383,7 @@ omicImportCountsStatus <- function(data, id_col, name_col,
 #' @noRd
 omicImportColumnStatus <- function(assay_data, column, modes) {
     status <- function(icon, color, text) {
-        shiny::tags$span(shiny::icon(icon, style = sprintf("colour: %s;", color)), text)
+        shiny::tags$span(shiny::icon(icon, style = sprintf("color: %s;", color)), text)
     }
     if (is.null(column) || !nzchar(column)) {
         if (modes["empty"] %in% "prompt") return(status("question-circle", "gray", " Enter column name"))
@@ -614,7 +614,7 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
         payload <- config$import$process(request, config)
         if (isTRUE(payload$sanitized)) {
             logInfo(sprintf("Sanitized %d sample column names.", length(payload$sample_columns)))
-            showNotification("Sample names sanitized for R compatibility.", type = "message")
+            showNotification("Sample names sanitised for R compatibility.", type = "message")
         }
         if (length(payload$zeros_as_missing)) {
             zero_notice <- sprintf("Assay '%s': %d zero value(s) read as missing (not detected).",

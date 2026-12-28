@@ -935,7 +935,7 @@ setMethod(
                 cleanDesignMatrix(theObject)
             },
             error = function(e) {
-                warning(sprintf("Error running cleanDesignMatrix after normalisation: %s. Design matrix might not be fully synchronized.", e$message))
+                warning(sprintf("Error running cleanDesignMatrix after normalisation: %s. Design matrix might not be fully synchronised.", e$message))
                 return(theObject) # Return object even if cleaning fails
             }
         )
