@@ -230,6 +230,20 @@ test_that("DIA: the states of the Quality control page", {
             Sys.sleep(3)
             screensShoot(driver, "dia-01-not-ready")
         })
+        # before any step: the lists hold the design's columns, and a chosen column can be given back for "None"
+        screensQcTab(driver, "peptide_qc", "Imputation")
+        exclusion <- e2e_input_id("proteomics", "qc", "peptide_qc-imputation-exclusion_column")
+        driver$wait_for_js(sprintf("document.getElementById('%s').options.length > 1", exclusion), timeout = 30000L)
+        offered <- unlist(driver$get_js(sprintf(
+            "Array.from(document.getElementById('%s').options).map(function(o) { return o.text; })", exclusion)))
+        screensNote("dia-lists", c("exclusion column offers:", offered))
+        expect_true(all(c("None", "group") %in% offered), info = paste(offered, collapse = " "))
+        for (value in c("group", "")) {
+            set("peptide_qc-imputation-exclusion_column", value)
+            Sys.sleep(2)
+            expect_identical(as.character(driver$get_js(sprintf("document.getElementById('%s').value", exclusion))), value)
+        }
+        screensShoot(driver, "dia-lists-before-first-step")
         screensQcTab(driver, "peptide_qc", "Q-Value Filter")
         screensQcPage(driver, "peptide_qc-qvalue_filter-apply_qvalue_filter", "dia-02-ready")
         for (step in protQcDiaTabs) {

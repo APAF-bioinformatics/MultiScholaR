@@ -289,3 +289,26 @@ test_that("a step the app would refuse is not called ready", {
     normalised <- bar(c("raw_data_s4", "qvalue_filtered"), "protein_qc-cleanup")
     expect_match(normalised, "has been normalised", fixed = TRUE)
 })
+
+test_that("the column lists are filled when they are drawn, before any step, and not sent back on a choice", {
+    box <- qcprotAuditPage("DIA", "raw_data_s4")
+    design <- data.frame(Run = c("s1", "s2"), group = c("a", "b"), batch = 1:2)
+    sent <- character()
+    testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, label = NULL, choices = NULL,
+        selected = NULL) sent <<- c(sent, inputId), .package = "shiny")
+    testthat::local_mocked_bindings(readProteinIntensityDesignMatrix = function(...) design)
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$flushReact()
+        expect_length(sent, 0L)
+        session$setInputs(`peptide_qc-replicate_filter-replicate_group_column` = "replicates",
+            `protein_qc-replicate_filter-protein_grouping_variable` = "group",
+            `peptide_qc-imputation-exclusion_column` = "")
+        session$flushReact()
+        expect_length(sent, 3L)
+        expect_length(unique(sent), 3L)
+        session$setInputs(`peptide_qc-imputation-exclusion_column` = "batch")
+        session$setInputs(`peptide_qc-imputation-exclusion_column` = "")
+        session$flushReact()
+        expect_length(sent, 3L)
+    })
+})
