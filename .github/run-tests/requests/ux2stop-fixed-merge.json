@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux fix2: the same 64 lipidomics RUV export windows with the run and skip waits; synthetic data",
+  "label": "ux2stop-fixed-merge",
+  "package_commit": "f9e0ab4d2883b20b6899524246fceb125ce534d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-omicsprobe-01.R",
+    "test-e2e-omicsprobe-02.R",
+    "test-e2e-omicsprobe-03.R",
+    "test-e2e-omicsprobe-04.R",
+    "test-e2e-omicsprobe-05.R",
+    "test-e2e-omicsprobe-06.R",
+    "test-e2e-omicsprobe-07.R",
+    "test-e2e-omicsprobe-08.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
