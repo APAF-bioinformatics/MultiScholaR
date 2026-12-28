@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX later round, Summary/report lane: the files with repaired fixtures on the head",
+  "label": "uxlr-fixed-eb558a22",
+  "package_commit": "eb558a22dc3ffdfab023cabc586ff57b2c997425",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R",
+    "test-kit212-da-current.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix-export-audit2.R",
+    "test-ux-fix-report-enrichment.R",
+    "test-omics-summary-core.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
