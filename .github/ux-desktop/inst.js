@@ -577,9 +577,13 @@ async function stateFlags(tag) {
 }
 const screenNow = () => page.eval(SCREEN).catch(() => 'page does not answer');
 const inputs = () => page.eval(`(()=>{const o={};document.querySelectorAll('[id^="${W}${STEP.da}-"]').forEach(e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&e.type!=='file')o[e.id.split('-').pop()]=e.type==='checkbox'?e.checked:String(e.value).slice(0,200);});return o;})()`).catch((e) => e.message);
+let daSaid = []; // the notices of the last analysis
 async function runDa(tag, load) {
   const from = rlogLines().length;
+  await watchNotes();
   await step(`analyse-${tag}`, () => analyse(load));
+  daSaid = [].concat(await readNotes());
+  log('DA SAID', tag, daSaid);
   const applied = () => rlogLines().slice(from).some((l) => /DA publication applied|DA publication finished|[Dd]ifferential.*complet/.test(l));
   for (let i = 0; i < 24 && omic === 'proteomics' && !applied(); i++) await sleep(5000);
   log('DA RAN', tag, { applied_line: applied() });
@@ -807,7 +811,7 @@ S.n = async () => {
   project(path.join('p', folder), name === 'long' ? 'study with a long name' : "Lab é [2] (x)".slice(0, name === 'odd' ? 20 : 0) || LABEL);
   if (name === 'groups' || name === 'far') { // folder and label together 58 characters (no warning yet), or 105
     const lead = WIN ? 'D:/ms/' : path.join(L.WORK, 'g/'); PROJECTS = lead + 'project folder of an ordinary user in their documents, with another folder below it for the study'.slice(0, (name === 'far' ? 105 : 58) - lead.length - label.length - 1); BASE = path.join(PROJECTS, label);
-    GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control' };
+    GROUPS = { KO: 'KO_treated_24_hours', WT: 'WT_untreated_control', Sera: 'KO_treated_24_hours', RPMI: 'WT_untreated_control' };
   }
   log('project folder', BASE, String(BASE.length));
   try { await upTo('da', { exportToo: true }); } catch (e) {
@@ -817,9 +821,20 @@ S.n = async () => {
   log('steps shown after DA', await page.eval(`Array.from(document.querySelectorAll('[data-testid^="${short}-tab-"]')).map(e=>e.innerText.trim())`).catch((e) => e.message));
   await page.notes('after DA');
   if (WIN) { const all = L.sh('pwsh', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '\\\\?\\${BASE.replace(/\//g, '\\').replace(/'/g, "''")}' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }`], { quiet: true, timeout: 120000 }); { const l = String(all).split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^\\\\\?\\/, '')).sort((x, y) => y.length - x.length); log('LONGEST PATHS', String(l.length), l.slice(0, 15).map((f) => `${f.length} ${f.slice(BASE.length)}`)); } }
+  if (name === 'far') { // results that cannot be written: said for good, never called complete, and no advice to run it again
+    const at = await page.eval(SCREEN); const now = JSON.stringify(at); const said = JSON.stringify(daSaid); shot('far-da');
+    log('FAR', { made: daTables('far').length, said: daSaid, at });
+    check('results not saved: the page says so and it stays', /NOT saved on disk/.test(now), at);
+    check('results not saved: the files are named', /Not written: /.test(now), now.slice(0, 900));
+    check('results not saved: nothing says complete', !/analysis complete/i.test(now + said), { said: daSaid, status: at.status });
+    await toSummary('far');
+    for (const b of ['save', 'copy', 'generate']) { const f = await sp('far', b, 600000); const t = JSON.stringify([f.shown, f.screen]); check(`results not saved: ${b} gives the reason and does not advise another run`, b === 'save' ? null : /too long/i.test(t) && !/run the (differential )?analysis again/i.test(t), { files: f.files, shown: f.shown, status: (f.screen || {}).status }); }
+    rErrors('results not saved'); await closeApp('far'); return;
+  }
   check(`folder "${folder}": DA tables`, daTables('names').length > 0, await screenNow());
   const refer = path.join(SHARED, `tables-${KEY}.json`);
-  if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), daTables('names')); check(`folder "${folder}": same tables as in a plain folder`, cmp.same, cmp); }
+  if (Object.keys(GROUPS).length) log('tables are not compared with the plain folder: the groups have other names');
+  else if (fs.existsSync(refer)) { const cmp = sameTables(JSON.parse(fs.readFileSync(refer, 'utf8')), daTables('names')); check(`folder "${folder}": same tables as in a plain folder`, cmp.same, cmp); }
   if (omic !== 'transcriptomics') {
   await step('heatmap', async () => { await goTab('da'); await innerTab('/heatmap/i'); await sleep(4000); await settle(180000); });
   okPress(`folder "${folder}": save heatmap`, await press('names', 'save-heatmap', '[id$="-save_heatmap"]'));
