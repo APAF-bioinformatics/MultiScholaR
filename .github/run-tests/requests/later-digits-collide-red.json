@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-digits-collide-red, synthetic data",
+ "label": "later-digits-collide-red",
+ "package_commit": "68d1e5657d633b79ff480c1592e5b59a134b3b6e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-group-digits.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
