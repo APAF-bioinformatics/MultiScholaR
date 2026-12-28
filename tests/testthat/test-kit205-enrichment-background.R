@@ -468,11 +468,16 @@ test_that("KIT-205 B9: KIT-203's label, note, notice and legend say tested prote
         fixed = TRUE))
     expect_false(grepl("measured proteins", html, fixed = TRUE))
     expect_identical(sort(unique(k205Outputs(ui))), c(
-        "enrichment_analysis-analysis_method_display", "enrichment_analysis-clusterprofiler_plot",
+        "enrichment_analysis-analysis_method_display", "enrichment_analysis-annotation_note",
+        "enrichment_analysis-bar_status", "enrichment_analysis-clusterprofiler_plot",
+        "enrichment_analysis-clusterprofiler_plot_about",
         "enrichment_analysis-clusterprofiler_results_table", "enrichment_analysis-clusterprofiler_summary_stats",
-        "enrichment_analysis-contrasts_display", "enrichment_analysis-enrichment_status",
-        "enrichment_analysis-gprofiler_plot", "enrichment_analysis-gprofiler_results_table",
-        "enrichment_analysis-gprofiler_summary_stats"))
+        "enrichment_analysis-da_threshold_note", "enrichment_analysis-data_sent",
+        "enrichment_analysis-download_all_comparisons_why",
+        "enrichment_analysis-download_enrichment_results_why", "enrichment_analysis-enrich_card",
+        "enrichment_analysis-enrichment_status", "enrichment_analysis-gprofiler_plot",
+        "enrichment_analysis-gprofiler_plot_about", "enrichment_analysis-gprofiler_results_table",
+        "enrichment_analysis-gprofiler_summary_stats", "enrichment_analysis-run_enrichment_analysis_why"))
 })
 
 test_that("KIT-325: FormatGOEnrichment names the method that decided the lists", {

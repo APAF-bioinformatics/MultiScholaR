@@ -414,7 +414,7 @@ test_that("the Run button is off and the status says why until a differential an
     tab$da_results_data <- list()
     session$flushReact()
     expect_identical(enabled, c(FALSE, TRUE))
-    expect_match(output$enrichment_status, "[WAITING] Ready for analysis", fixed = TRUE)
+    expect_match(output$enrichment_status, "Ready for analysis", fixed = TRUE)
   })
 })
 

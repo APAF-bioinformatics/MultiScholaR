@@ -179,11 +179,11 @@ test_that("MCI-010.3 thresholds, filters, top-N, and empty-result boundaries are
     formatRoundFn = module_ci_prot_enrich_format_round_capture,
     catFn = function(...) invisible(NULL)
   )
-  expect_true(all(gprofiler_table$data$directionality == "positive"))
+  expect_true(all(gprofiler_table$data$directionality == "Up"))
   expect_true(all(c("p_value", "pvalue", "qvalue") %in% attr(gprofiler_table, "rounded_columns")))
   expect_false("p.adjust" %in% names(gprofiler_table$data)) # G3-38: it repeats p_value, so the screen leaves it out
   expect_equal(formatProtEnrichGprofilerSummaryText(gprofiler_results, "down"), "Showing 5 down-regulated pathways\n\nResults displayed in table below.")
-  expect_equal(formatProtEnrichGprofilerSummaryText(gprofiler_results[0, ], "all"), "No gprofiler2 results available.")
+  expect_equal(formatProtEnrichGprofilerSummaryText(gprofiler_results[0, ], "all"), "No g:Profiler results available.")
 
   cluster_results <- rbind(
     module_ci_prot_enrich_cluster_table("up"),
@@ -197,9 +197,9 @@ test_that("MCI-010.3 thresholds, filters, top-N, and empty-result boundaries are
     formatRoundFn = module_ci_prot_enrich_format_round_capture,
     catFn = function(...) invisible(NULL)
   )
-  expect_true(all(cluster_table$data$directionality == "down"))
+  expect_true(all(cluster_table$data$directionality == "Down"))
   expect_equal(formatProtEnrichClusterProfilerSummaryText(cluster_results, "up"), "Showing 3 up-regulated GO terms\n\nResults displayed in table below.")
-  expect_equal(formatProtEnrichClusterProfilerSummaryText(cluster_results[0, ], "all"), "No clusterProfileR results available.")
+  expect_equal(formatProtEnrichClusterProfilerSummaryText(cluster_results[0, ], "all"), "No clusterProfiler results available.")
 
   stringdb_table <- renderProtEnrichStringDbResultsTable(
     stringdbResults = data.frame(
