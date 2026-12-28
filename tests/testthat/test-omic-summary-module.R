@@ -1023,6 +1023,9 @@ omicSummaryW1Case <- function(case) {
 # never press Save, so their captures now say the arguments are not saved.
 # Declared edit (audit N4): the study_parameters.txt written in that case says in its note that Save was not pressed,
 # so the two *_required_missing hashes of that file changed (the old note gives the old hashes).
+# Declared edit (report protein count): the proteomics study_parameters.txt of prot_owner, prot_owner_variants and
+# prot_native now ends with the analysed table's count (four lines: heading, rule, "Final proteins", blank). The fixture
+# commits its table without the tracked count, so the old file ("99 lines bc1cf8c572997ef3") had no such section.
 # The frozen captures, per case (the dump's entries, pasted).
 # OMIC_SUMMARY_FROZEN_START
 omicSummaryW1Frozen <- list()
@@ -4113,7 +4116,7 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "99 lines bc1cf8c572997ef3",
+        study_parameters = "103 lines a290184ff55d7263",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)),
@@ -4291,7 +4294,7 @@ omicSummaryW1Frozen[["prot_owner_variants"]] <- list(
             `integration/proteomics/integration_input.json` = "<present>",
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>"),
-        study_parameters = "99 lines bc1cf8c572997ef3",
+        study_parameters = "103 lines a290184ff55d7263",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)),
@@ -4418,7 +4421,7 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        study_parameters = "99 lines bc1cf8c572997ef3",
+        study_parameters = "103 lines a290184ff55d7263",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
         errors = character(0)))
