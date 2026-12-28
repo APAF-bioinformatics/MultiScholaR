@@ -109,3 +109,30 @@ for (omic in c("lipidomics", "metabolomics")) local({
     succeed()
   })
 })
+
+test_that("own folder: config.ini or contrasts that cannot be written", {
+  disk <- function(size) { d <- tempfile("small-"); dir.create(d)
+    if (system2("sudo", c("-n", "mount", "-t", "tmpfs", "-o", paste0("size=", size, ",mode=777"), "tmpfs", d)) != 0L) return(NULL); d }
+  design <- data.frame(Run = c("s1", "s2"), group = c("a", "b"), replicates = 1L)
+  config <- list(globalParameters = list(x = "1"), deAnalysisParameters = list(formula_string = "~ 0 + group + batch"))
+  for (case in c("config_readonly", "folder_readonly_contrasts", "config_missing_folder_readonly", "disk_full")) {
+    said <- quiet()
+    dir <- if (case == "disk_full") disk("12k") else { d <- tempfile("own-"); dir.create(d); d }
+    if (is.null(dir)) next
+    utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    writeLines("groupa-groupb", file.path(dir, "contrast_strings.tab"))
+    old <- c("[globalParameters]", "x = 1", "[deAnalysisParameters]", "formula_string = ~ 0 + group")
+    if (case != "config_missing_folder_readonly") writeLines(old, file.path(dir, "config.ini"))
+    if (case == "config_readonly") Sys.chmod(file.path(dir, "config.ini"), "0444")
+    if (grepl("folder_readonly", case)) Sys.chmod(dir, "0500")
+    if (case == "disk_full") { con <- file(file.path(dir, "filler"), "wb"); try(suppressWarnings(for (i in 1:20) writeBin(raw(1024), con)), silent = TRUE); try(close(con), silent = TRUE) }
+    r <- tryCatch(suppressWarnings(shiny::withReactiveDomain(omicsOwnerSession(), writeOmicsImportedDesignFiles(dir, file.path(dir, "design_matrix.tab"), design,
+      if (grepl("contrasts", case)) NULL else data.frame(contrasts = "groupa-groupb"), configList = config))), error = function(e) paste("THROWN", conditionMessage(e)))
+    ini <- file.path(dir, "config.ini")
+    message("AUS3 ", case, " | returned: ", r, " | said: '", paste(said$x, collapse = " // "), "' | config.ini now: ", if (file.exists(ini)) paste(readLines(ini, warn = FALSE), collapse = " / ") else "absent",
+      " | contrasts file there: ", file.exists(file.path(dir, "contrast_strings.tab")))
+    Sys.chmod(dir, "0700")
+    if (case == "disk_full") system2("sudo", c("-n", "umount", "-l", dir))
+  }
+  succeed()
+})

@@ -92,6 +92,11 @@ for (omic in c("lipidomics", "metabolomics")) local({
       say("files changed: ", differ(saved_files, sums()), " | tables as saved with the design: ",
         identical(held, lapply(list.files(app$source_dir, "^data_cln_", full.names = TRUE), readLines)))
       say("listed: ", app$listed(), " | marks ", marks())
+      ini <- file.path(app$source_dir, "config.ini")
+      text <- readLines(ini, warn = FALSE); writeLines(text[!grepl("formula_string|saved", text)], ini); Sys.chmod(ini, "0444")
+      say("own folder, config.ini cannot be written, said: ", folder_import(app$source_dir), " || shown: ", app$said())
+      say("then marks ", marks(), " | formula lines in config.ini: ", paste(grep("formula", readLines(ini, warn = FALSE), value = TRUE), collapse = " / "))
+      Sys.chmod(ini, "0644")
     })
     succeed()
   })
