@@ -15,6 +15,13 @@ screensShoot <- function(driver, name) {
     driver$run_js("document.body.classList.remove('dark-mode')")
 }
 
+# The run has drawn its plots once Skip stands in the bar. The step itself is complete only after Apply or Skip.
+screensWaitForRun <- function(driver, skip, timeout) {
+    e2e_wait_for_js(driver, script = sprintf(paste0("(function() { var b = document.getElementById('%s'); ",
+        "return !!b && b.offsetParent !== null && !b.disabled && !b.classList.contains('disabled'); })()"), skip),
+        timeout = timeout)
+}
+
 # One line about the page as the browser has it, for the run's console and the folder.
 screensNote <- function(name, text) {
     line <- paste0("SCREENS ", name, ": ", paste(text, collapse = " "))
@@ -97,7 +104,7 @@ test_that("proteomics: states of the Normalisation page", {
         driver$run_js(sprintf("document.getElementById('%s').click()", norm("run_normalization")))
         Sys.sleep(0.5)
         screensShoot(driver, "prot-norm-3-running")
-        e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+        screensWaitForRun(driver, norm("skip_correlation_filter"), timeout = 900000L)
         Sys.sleep(20)
         screensNormPage(driver, "proteomics", "normalization", "prot-norm-4-filter-open", filled = FALSE)
         e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 1, timeout = 120000L)
@@ -123,7 +130,7 @@ test_that("lipidomics: states of the Normalisation page", {
         e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 120000L)
         e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
         e2e_click_testid(driver, "lipid-norm-run", timeout = 600000L)
-        e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 600000L)
+        screensWaitForRun(driver, norm("skip_correlation_filter"), timeout = 600000L)
         Sys.sleep(20)
         screensNormPage(driver, "lipidomics", "norm", "lipid-norm-2-filter-open", filled = FALSE)
         e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = 240000L)
