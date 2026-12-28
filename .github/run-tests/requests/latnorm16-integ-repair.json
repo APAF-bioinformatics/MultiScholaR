@@ -1,0 +1,33 @@
+{
+ "requested_by": "UX later-norm lane: latnorm16-integ-repair",
+ "label": "latnorm16-integ-repair",
+ "package_commit": "1b465eabae8c137c8393399861660985e9605a0e",
+ "base_commit": "1fe126f80f1445051c3fe27a269fea9b9aeb1f6d",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-integration-picks.R",
+  "test-integration-gui.R",
+  "test-integration-outputs-mofa.R",
+  "test-integration-outputs.R",
+  "test-integration-record-page.R",
+  "test-integration-results-mofa.R",
+  "test-integration-results.R",
+  "test-kit240-integration-default.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
