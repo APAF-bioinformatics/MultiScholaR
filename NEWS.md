@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * DRAFT WORDING FOR THE OWNER. Lipidomics, metabolomics and transcriptomics: Copy to Publication Directory writes the comparisons the differential analysis tested into contrasts_tbl.tab, also when the Design page has been changed since, and no longer calls the copy incomplete for a project without comparisons.
+* DRAFT WORDING FOR THE OWNER. Session Summary, every omic: Copy to Publication Directory and Generate Report ask first when the differential analysis has not been run, with "Go on without it" and "Cancel".
 * DIA with limpa, installed application: the Accession Cleanup record of a run is kept, so accession_cleanup_results.RDS is written and study_parameters.txt states whether full UniProt metadata were used; and Copy now includes the correlation filter's figure.
 * study_parameters.txt no longer lists the enrichment settings of an earlier differential analysis when the current one has not been enriched.
 * DRAFT WORDING FOR THE OWNER. Summary and analysis pages: after a Copy stopped by older results files, Generate Report opens the dialog that moves them; without a current analysis the refusal leads to that dialog; the analysis page says when the comparisons were changed after the run; a report without an enrichment table says that no enrichment run of the analysis is recorded.
