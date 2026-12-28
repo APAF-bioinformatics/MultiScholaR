@@ -1130,7 +1130,13 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
     logger::log_info("=== EXPORT NORMALIZED SESSION BUTTON CLICKED ===")
     shiny::req(workflowData$state_manager)
     if (!normData$normalization_complete) {
-        shiny::showNotification("Please complete normalization before exporting session data.", type = "warning", duration = 5)
+        shown <- showExportBlockedLine(config$norm$panels$export$button, sprintf(paste("Nothing was exported, because there is no",
+            "normalised data in this window (also after a project is opened again). Press '%s', then export."),
+            config$norm$panels$actions$run_label %||% "Run Normalization Pipeline"),
+            function() !isTRUE(normData$normalization_complete))
+        if (!shown) {
+            shiny::showNotification("Please complete normalization before exporting session data.", type = "warning", duration = 5)
+        }
         return(invisible(FALSE))
     }
     report_failure <- function(e) {
@@ -1294,6 +1300,16 @@ omicNormGuardTexts <- function() {
             "of this session made (%s): they are from an earlier session, an opened session file, or a contrast the last analysis",
             "did not produce. Run the differential analysis, remove any of these files it does not make again, then press 'Save",
             "Workflow Arguments' before copying or generating the report."),
+        summary_da_files_rerun = paste("The results folder %s holds differential analysis files that no differential",
+            "analysis of this session made (%s): they are from an earlier session, an opened session file, or a contrast the",
+            "last analysis did not produce. Run the differential analysis, press 'Save Workflow Arguments', then 'Copy to",
+            "Publication Directory': if any of these files are then left over, a dialog lists them and can move them into a",
+            "folder of their own in this project."),
+        summary_da_file_rerun = paste("The results folder %s holds a differential analysis file that no differential",
+            "analysis of this session made (%s): it is from an earlier session, an opened session file, or a contrast the",
+            "last analysis did not produce. Run the differential analysis, press 'Save Workflow Arguments', then 'Copy to",
+            "Publication Directory': if this file is then left over, a dialog lists it and can move it into a folder of its",
+            "own in this project."),
         summary_da_files_offered = paste("The results folder %s holds differential analysis files that no differential",
             "analysis of this session made (%s): they are from an earlier session, an opened session file, or a contrast the",
             "last analysis did not produce. The dialog lists them and can move them into a folder of their own in this project."),

@@ -57,18 +57,32 @@ library(testthat)
     press(radio("ruv_design", "groups_all_features"), radio("ruv_k_rule", "user"))
     expect_identical(rule(), c(page = "user", app = "user"), label = "chosen right after the design")
 
+    own_number <- function(k) sprintf("$('[id=\"%s\"]').val(%d).trigger('change');", id("ruv_k_user"), k)
     press(radio("ruv_design", "first_pass_nulls"))
     expect_identical(rule(), c(page = "num_sv_be", app = "num_sv_be"), label = "a design change alone")
-    expect_identical(note(), "")
+    expect_match(note(), "'Your own number' is not kept when the approach changes", fixed = TRUE)
+    press(radio("ruv_design", "groups_all_features"))
+    expect_identical(note(), "", label = "a choice already put back is not reported again")
 
+    # A rule put back to the default by a change of design is forgotten.
+    press(radio("ruv_design", "first_pass_nulls"))
+    press(radio("ruv_k_rule", "sweep_bounded"))
+    press(radio("ruv_design", "supplied_controls"))
+    press(radio("ruv_design", "first_pass_nulls"))
+    press(radio("ruv_design", "groups_all_features"))
+    expect_identical(note(), "", label = "a rule already put back is not reported later")
+
+    press(radio("ruv_design", "first_pass_nulls"))
     press(radio("ruv_k_rule", "sweep_bounded"))
     press(radio("ruv_design", "groups_all_features"))
     expect_identical(rule(), c(page = "num_sv_be", app = "num_sv_be"), label = "a rule the design does not offer")
     expect_match(note(), "'Separation rule' is not offered for this approach", fixed = TRUE)
     press(radio("ruv_k_rule", "user"))
     expect_identical(note(), "")
-
+    press(own_number(2))
     press(radio("ruv_design", "first_pass_nulls"))
+    expect_match(note(), "'Your own number' (k = 2) is not kept when the approach changes", fixed = TRUE)
+
     press(radio("ruv_design", "groups_all_features"), radio("ruv_k_rule", "user"),
       sprintf("$('[id=\"%s\"]').val(1).trigger('change');", id("ruv_k_user")),
       sprintf("document.querySelector('[data-testid=\"%s-norm-run\"]').click();", if (omic == "proteomics") "prot" else "lipid"))

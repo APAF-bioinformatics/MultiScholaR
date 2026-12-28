@@ -509,8 +509,9 @@ omicNormRuvKRuleChoices <- function(design, table) {
 
 #' Plain JavaScript (jQuery, as the page has it). The rules for k follow the design in the page, at the click on the
 #' design, so that a rule chosen afterwards is never put back by the server's later answer, and a run takes what the
-#' page shows. A design change sets that design's own default rule. A rule the user chose that is not offered any more
-#' is replaced by the default, and a line under the choice says so until the next choice.
+#' page shows. A design change sets that design's own default rule and the choice made before it is forgotten. A line
+#' under the choice says so, until the next choice, where that default replaces the user's own number or a rule that is
+#' not offered any more.
 #' @noRd
 omicNormRuvKRuleScript <- function() {
     paste(
@@ -535,15 +536,20 @@ omicNormRuvKRuleScript <- function() {
         "        $('<input type=\"radio\">').attr({name: rule, value: value}), $('<span>').text(entry.labels[i]))));",
         "    });",
         "    var selected = keep && own && !lost ? own.value : entry['default'];",
+        "    var label = entry.labels[entry.rules.indexOf(selected)];",
+        "    var dropped = own && own.value !== selected && (lost || own.value === 'user');",
         "    setting = true;",
         "    box.find('input[value=\"' + selected + '\"]').prop('checked', true).trigger('change');",
         "    setting = false;",
         "    var note = id(sibling(design, 'k_rule_note'));",
-        "    if (lost) {",
-        "      note.text(\"'\" + own.label + \"' is not offered for this approach, so the number of factors is now chosen by '\" +",
-        "        entry.labels[entry.rules.indexOf(selected)] + \"'.\").show();",
-        "      delete chosen[design];",
+        "    if (dropped) {",
+        "      var k = own.value === 'user' ? id(sibling(design, 'k_user')).val() : '';",
+        # Shown before its text is set, so that a screen reader reads it.
+        "      note.show().text(\"'\" + own.label + \"'\" + (k ? ' (k = ' + k + ')' : '') +",
+        "        (lost ? ' is not offered for this approach' : ' is not kept when the approach changes') +",
+        "        \", so the number of factors is now chosen by '\" + label + \"'.\");",
         "    }",
+        "    if (!keep || lost) delete chosen[design];",
         "  };",
         "  $(document).on('change', '.shiny-input-radiogroup', function() {",
         "    var name = this.id, value = checked(name);",
@@ -551,12 +557,12 @@ omicNormRuvKRuleScript <- function() {
         # The design the page was built with counts as seen: showing the options again with it keeps the rule.
         "      if ((seen[name] || $('[data-k-rules-for=\"' + name + '\"]').data('design')) === value) return;",
         "      seen[name] = value;",
-        "      id(sibling(name, 'k_rule_note')).hide();",
+        "      id(sibling(name, 'k_rule_note')).hide().text('');",
         "      offer(name, false);",
         "    } else if (/ruv_k_rule$/.test(name) && !setting) {",
         "      var design = name.replace(/k_rule$/, 'design');",
         "      chosen[design] = {value: value, label: $.trim($(this).find('input:checked').parent().text())};",
-        "      id(sibling(design, 'k_rule_note')).hide();",
+        "      id(sibling(design, 'k_rule_note')).hide().text('');",
         "    }",
         "  });",
         # The route's own table (the server's `msr-ruv-k-rules`): offered again only where what is shown differs.

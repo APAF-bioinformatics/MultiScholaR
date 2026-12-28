@@ -760,10 +760,11 @@ peptideMissingValueImputationSkipped <- function(theObject, proportion_missing_v
 #' @param state_name,description,config Existing scientific state bookkeeping.
 #' @param section Existing configuration section.
 #' @param observed_inclusion_absence Optional globally validated absence report from the worker.
+#' @param accession_cleanup_results The peptide accession cleanup's record, or NULL.
 #' @return Display result containing references and summaries only.
 #' @noRd
 finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, description, config, section,
-    counts = NULL, observed_inclusion_absence = NULL) {
+    counts = NULL, observed_inclusion_absence = NULL, accession_cleanup_results = NULL) {
     manager <- workflow$state_manager
     context <- manager$.context
     setDIAStepProvenanceForSection(manager, section) # KIT-025: the in-process path names its operation
@@ -809,6 +810,8 @@ finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, desc
         lapply(methods::slotNames(prior), \(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL
     product <- list(filteringSummary = summary, resultText = result_text, priorProgress = prior_slots,
         qcParams = workflow$qc_params)
+    # The cleanup's record travels with the product, so that the page of a worker's run holds it too.
+    if (!is.null(accession_cleanup_results)) product$accessionCleanupResults <- accession_cleanup_results
     identity <- newSavedWorkflowScientificIdentity(checkpoint$components$peptide_data$entity_id,
         checkpoint$components$design_matrix$entity_id, digest::digest(config, algo = "sha256"),
         paste0(state_name, "-progress"), context$software)

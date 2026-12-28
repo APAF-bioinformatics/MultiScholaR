@@ -88,7 +88,7 @@ uxrExpectNoOld <- function(text, info) {
     expect_false(uxrHas(text, "Error running Main function"), info = info)
 }
 
-uxrNotRun <- "No enrichment result of the current differential analysis is included."
+uxrNotRun <- "No enrichment result of the current differential analysis is included"
 
 test_that("an enrichment that was not run is said not to be included, and no finding is printed", {
     skip_if_not(rmarkdown::pandoc_available())
