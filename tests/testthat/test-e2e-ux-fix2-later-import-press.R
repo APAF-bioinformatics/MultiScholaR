@@ -17,7 +17,9 @@ library(testthat)
   e2e_with_failure_artifacts(driver, paste0("UXP-", omic), {
     e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
     e2e_select_omics(driver, omic, timeout = 60000L)
-    e2e_wait_for_selector(driver, "btn-confirm-setup", timeout = 60000L)
+    e2e_click_testid(driver, "btn-start-analysis", timeout = 60000L)
+    e2e_wait_for_js(driver, paste0("(function(){var e=document.getElementById('experiment_label');",
+      "return !!e && e.offsetParent !== null && !!window.jQuery(e).data('shinyInputBinding');})()"), timeout = 60000L)
     e2e_set_input_and_idle(driver, "experiment_label", "", timeout = 60000L)
     e2e_click_testid(driver, "btn-confirm-setup", timeout = 60000L)
     said <- e2e_read_until(function() .uxm_text(driver, "experiment_label_problem"), "experiment label", 60000L)
