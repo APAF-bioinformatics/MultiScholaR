@@ -1,0 +1,29 @@
+{
+ "requested_by": "ux layout, unsaved results, second attempt (plan job timed out); synthetic data",
+ "label": "layout-unsaved-c2",
+ "package_commit": "3fb219c3bcf0b117df4290407d4bf26fecd0bfda",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-unsaved-load.R",
+  "test-ux-layout-unsaved-reset.R",
+  "test-e2e-ux-fix2-loaded-threshold.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
