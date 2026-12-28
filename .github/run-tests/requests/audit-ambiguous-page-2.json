@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: the refusal at the run and at a second Save, own script repaired",
+  "label": "audit-ambiguous-page-2",
+  "package_commit": "1b1bdb6e2067eba2d78ea17f59c6b51611ca3d8a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-ambiguous-page.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
