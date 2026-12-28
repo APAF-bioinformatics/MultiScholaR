@@ -65,7 +65,7 @@ test_that("UXN MaxQuant LFQ: a design saved without comparisons is said on the p
     e2e_wait_for_idle(driver, timeout = 240000L)
     status <- text_of(copy_id)
     cat("UXN copy status:", status, "\n")
-    expect_match(status, "Files copied to publication directory successfully [OK]", fixed = TRUE)
+    expect_match(status, "Copied [0-9]+ files? to ")
     table <- utils::read.delim(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab"))
     expect_identical(nrow(table), 1L)
     expect_identical(table$chosen_by, "every pair of groups (the design was saved without comparisons)")
