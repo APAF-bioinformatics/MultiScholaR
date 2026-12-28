@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX later-norm lane: latnorm14-ruvdiag-undo",
+ "label": "latnorm14-ruvdiag-undo",
+ "package_commit": "e3b46e8e0f48b6568ba0d2dc665b35dafdf83252",
+ "base_commit": "08da1ab6064b4645349ad43d7c23483b303d7580",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-ruv-diagnostics-undo.R",
+  "test-kit316-ruv-diagnostics-panel.R",
+  "test-kit316-ruv-diagnostics.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
