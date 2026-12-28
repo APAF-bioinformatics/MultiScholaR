@@ -36,7 +36,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         } else if (!replace && !is.null(input$session_archive_standard$datapath)) {
           selected_session <- input$session_archive_standard$datapath
           # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells.
-          selected_name <- input$session_archive_standard$name %||% selected_session
+          uploaded_name <- input$session_archive_standard$name
+          selected_name <- if (checkmate::test_string(uploaded_name, min.chars = 1L)) uploaded_name else selected_session
         }
         asked <<- selected_session
         asked_name <<- selected_name

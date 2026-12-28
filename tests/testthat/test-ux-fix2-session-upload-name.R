@@ -4,13 +4,13 @@ library(testthat)
 # ("0.tar"), so the kind of file is told by the name the user's file had. Made-up files only; the session opener is a
 # stand-in that records what it was given.
 
-.upload_name_load <- function(name, ask_first = FALSE) {
+.upload_name_load <- function(name, ask_first = FALSE, ext = tools::file_ext(name)) {
     root <- withr::local_tempdir()
     source_dir <- file.path(root, "source")
     dir.create(source_dir)
     member <- file.path(root, "member.bin")
     writeLines("made up", member)
-    upload <- file.path(root, paste0("0.", tools::file_ext(name)))
+    upload <- file.path(root, paste0("0.", ext))
     withr::with_dir(root, utils::tar(upload, "member.bin", tar = "internal"))
     seen <- new.env(parent = emptyenv())
     seen$archive <- seen$rds <- seen$notes <- seen$replace <- character()
@@ -29,6 +29,8 @@ library(testthat)
         },
         askOmicDaSessionReplace = function(session, message, load) load(),
         resolveDIAOwnedExport = function(manager, path) {
+            # as the app's own: no export of this window, so another file than an `.rds` goes on to the reader
+            if (!grepl("[.]rds$", path)) return(NULL)
             seen$rds <- c(seen$rds, basename(path))
             stop("stop after reading the path")
         })
@@ -69,4 +71,14 @@ test_that("an uploaded .rds is read as an .rds", {
     seen <- .upload_name_load("older.rds")
     expect_length(seen$archive, 0L)
     expect_identical(seen$rds, "0.rds")
+})
+
+test_that("an upload without a usable name is told by its path, as before", {
+    for (name in list("", NA_character_)) {
+        seen <- .upload_name_load(name, ext = "rds")
+        expect_identical(seen$rds, "0.rds", info = paste(seen$notes, collapse = " | "))
+        seen <- .upload_name_load(name, ext = "tar")
+        expect_length(seen$archive, 0L)
+        expect_match(seen$notes, "Choose a file whose name ends in .msdia.tar or .rds.", fixed = TRUE, all = FALSE)
+    }
 })
