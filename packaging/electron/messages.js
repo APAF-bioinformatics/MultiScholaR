@@ -163,5 +163,10 @@ function aboutBox(facts) {
   return { title: 'About MultiScholaR', message: `MultiScholaR ${facts.release}`, detail: detail.join('\n') };
 }
 
+// G6-03: the notice when steps run inside the application for a reason other than little memory.
+const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separately on this computer, so they run inside '
+  + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
+  + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
+
 module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING,
-  noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
+  IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };

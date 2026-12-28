@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
 * DRAFT WORDING FOR THE OWNER. Installed application: Help > About gives the version, build date, licence, project folder, log folder, how the steps run and how to cite, then the technical details, with a Copy button; Help > How to cite gives the package's own citation.
 * DRAFT WORDING FOR THE OWNER. Installed application: a new "Open results folder" action (File menu; a button for the header and the Summary page) opens the present project's folder. It takes the path from the analysis engine, never from the page, and is not shown outside the installed application.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.

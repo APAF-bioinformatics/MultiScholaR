@@ -803,8 +803,6 @@ function title() {
 
 let lowMemoryShown = false;
 
-const IN_PROCESS_NOTICE = 'Steps run inside the application on this computer: memory used by a step is kept until the application is restarted. Details are in the log.';
-
 // The in-process notice: once per start, in the page, dismissible, never blocking.
 function applyLauncher() {
   if (!mainWindow) return;
@@ -824,7 +822,7 @@ function applyLauncher() {
     bar.id = 'msr-launcher-notice';
     bar.setAttribute('role', 'status');
     bar.style.cssText = 'position:fixed;bottom:12px;right:12px;max-width:420px;z-index:100000;background:#fff8e1;color:#4e3b00;border:1px solid #e0c060;border-radius:6px;padding:10px 32px 10px 12px;font:13px/1.4 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
-    bar.textContent = ${JSON.stringify(IN_PROCESS_NOTICE)};
+    bar.textContent = ${JSON.stringify(texts.IN_PROCESS_NOTICE)};
     const close = document.createElement('button');
     close.textContent = '\\u00d7';
     close.setAttribute('aria-label', 'Dismiss');

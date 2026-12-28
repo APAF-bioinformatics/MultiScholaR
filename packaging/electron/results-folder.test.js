@@ -54,8 +54,8 @@ test('About gives version, licence, folders and the citation, and asks nobody to
   assert.match(texts.citeBox(undefined).detail, /not known yet/);
 });
 
-test('the folder boxes use no internal words', () => {
-  const boxes = [texts.noResultsFolder({ missing: null }).message, texts.noResultsFolder({ missing: '/p' }).detail,
-    texts.resultsFolderNotOpened('/p', 'no file manager').message];
+test('the notice and the folder boxes use no internal words', () => {
+  const boxes = [texts.IN_PROCESS_NOTICE, texts.noResultsFolder({ missing: null }).message,
+    texts.noResultsFolder({ missing: '/p' }).detail, texts.resultsFolderNotOpened('/p', 'no file manager').message];
   for (const text of boxes) assert.doesNotMatch(text, /launcher|systemd|in-process|session|R process|\bslice\b/i, text);
 });
