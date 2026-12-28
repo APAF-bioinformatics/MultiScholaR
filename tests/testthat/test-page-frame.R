@@ -299,7 +299,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("results", "done"), "Next: open Record. Enrichment is optional.")
     expect_identical(line("results", "refused", file = "results.xlsx"), "Next: free results.xlsx, then save again.")
     expect_identical(line("enrichment", "not_ready"), "Next: go to Model.")
-    expect_identical(line("enrichment", "not_ready", variant = "pathways"), "Next: download the pathway tables.")
+    expect_identical(line("enrichment", "not_ready", variant = "pathways"), "Next: press Download the pathway tables. This step is optional.")
     expect_identical(line("enrichment", "ready"), "Next: press Run the enrichment.")
     expect_identical(line("enrichment", "done"), "Next: open Record.")
     expect_identical(line("enrichment", "refused", remedy = "download them again"), "Next: download them again.")

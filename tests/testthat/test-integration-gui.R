@@ -450,7 +450,7 @@ test_that("KIT-139: internal standards, features seen once and few samples are s
             # KIT-260 (VAL-275, OD-4 (a); stored expectation approved by file): the marked rows named per data set.
             "lipidomics_LCMS_Pos: internal standards marked: itsd1 (ITSD1).",
             sprintf(texts[["fact_replicates_single"]], "proteomics", 5L),
-            sprintf(texts[["fact_sparse"]], "proteomics", 1L, 3L, 5L)))
+            sprintf(texts[["fact_sparse_one"]], "proteomics", 3L, 5L)))
         # KIT-240 r1.4 (AUDIT-KIT-240-impl I02): the rule applied at the defaults, half of the kept samples (5 here,
         # every sample kept as the default keeps missing ones), not "two samples"; the sample table counts the kept samples.
         expect_identical(nrow(preview$aligned$samples), 5L)
