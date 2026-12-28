@@ -994,7 +994,7 @@ guiEntryProtSteps <- function(lane) {
       api$defaults(mod_prot_da_ui, "differential_expression")
       api$set(list(`differential_expression-load_filtered_session` = 1L))
       # the load asks before it replaces the project's work; the refusal answers the confirmed press
-      api$set(list(`differential_expression-confirm_replace_session` = 1L))
+      api$set(list(`differential_expression-confirm_load_session` = 1L))
     })),
     Filter(Negate(is.null), norm_steps),
     list(
