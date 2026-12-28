@@ -1,0 +1,23 @@
+{
+  "requested_by": "audit: new session fields opened by the testers version, synthetic data",
+  "label": "audit-later-round3-fields-6fec",
+  "package_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-round3-fields.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
