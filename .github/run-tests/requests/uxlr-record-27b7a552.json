@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: final head: affected files and check",
+  "label": "uxlr-record-27b7a552",
+  "package_commit": "27b7a5524e2aafb52eeb7676b963fe161e2bfec0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
