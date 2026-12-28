@@ -31,7 +31,7 @@ library(testthat)
     e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
     e2e_set_input_and_idle(driver, dir_input, folder, timeout = 60000L)
     driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){",
-      "document.querySelectorAll('.shiny-notification-message').forEach(function(e){var t=e.innerText.trim(); ",
+      "document.querySelectorAll('.shiny-notification-content-text').forEach(function(e){var t=e.innerText.trim(); ",
       "if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
       "{childList:true,subtree:true,characterData:true}); true"))
     e2e_click_input_id(driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
