@@ -41,11 +41,23 @@ const PAGE_STOPPED = {
   detail: STOPPED,
 };
 
-const NOT_ANSWERING = {
-  title: 'MultiScholaR is not answering',
-  message: 'MultiScholaR is not answering. Drawing a large figure or table can take a while.',
-  detail: 'If you close or restart it, the open analysis is lost. Files already written to your project folder stay there.',
-};
+// `state`: what the page last gave (PAGE_STATE in main.js), or null when it never answered.
+function notAnswering(state) {
+  const kept = 'Files already written to your project folder stay there.';
+  const unsaved = state && Array.isArray(state.unsaved) ? state.unsaved.filter((line) => typeof line === 'string') : null;
+  let lost = `If you close or restart MultiScholaR, an analysis that is open is lost. ${kept}`;
+  if (unsaved && unsaved.length > 0) {
+    lost = `Not exported:\n${unsaved.join('\n')}\n\nIf you close or restart MultiScholaR, this work is lost. ${kept}`;
+  } else if (unsaved) {
+    lost = 'When MultiScholaR last answered, no finished step was waiting to be exported. If you close or restart it, '
+      + `anything typed and not saved is lost. ${kept}`;
+  }
+  return {
+    title: 'MultiScholaR is not answering',
+    message: 'MultiScholaR is not answering. Drawing a large figure or table can take a while.',
+    detail: lost,
+  };
+}
 
 // desktop-09: the launcher's reason when free memory was short (R/run_app.R, runPackagedTrialUnit), else null.
 function lowMemory(reason) {
@@ -106,4 +118,67 @@ async function stateWhenFree(open, read) {
   }
 }
 
-module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING };
+// G6-08: "Open results folder" without a folder to open, and a folder the system would not open.
+function noResultsFolder({ missing }) {
+  if (!missing) {
+    return { title: 'No results folder yet', message: 'No project is open yet. Start an analysis on the Home page first.' };
+  }
+  return {
+    title: 'Results folder not found',
+    message: 'The project folder is not there any more.',
+    detail: `${missing}\n\nIt may have been moved or deleted, or its drive is not connected.`,
+  };
+}
+
+function resultsFolderNotOpened(folder, reason) {
+  return {
+    title: 'Results folder not opened',
+    message: 'The folder could not be opened. You can open it yourself in your file manager.',
+    detail: `${folder}\n\n${reason}`,
+  };
+}
+
+// G6-10: Help > How to cite. The citation is the package's own (inst/CITATION), as R reports it.
+function citeBox(citation) {
+  return {
+    title: 'How to cite MultiScholaR',
+    message: 'How to cite MultiScholaR',
+    detail: citation || 'The citation is not known yet. Try again when MultiScholaR has finished starting.',
+  };
+}
+
+// G6-10: Help > About. `facts`: release, built (ISO date or none), project ({ folder, missing }), newProjects (the folder
+// a new project is suggested in, or none), logs, launcher, memoryEnforced, citation, technical (lines).
+function aboutBox(facts) {
+  let project = `No project is open.${facts.newProjects ? ` New projects are suggested in ${facts.newProjects}` : ''}`;
+  if (facts.project.folder) project = `This project is in ${facts.project.folder}`;
+  else if (facts.project.missing) project = `This project's folder is not there any more: ${facts.project.missing}`;
+  const steps = { systemd: 'run separately from the application', process: 'run separately from the application',
+    'in-process': 'run inside the application' }[facts.launcher] || 'not known yet';
+  const detail = [
+    ...(facts.built ? [`Built: ${String(facts.built).slice(0, 10)}`] : []),
+    'Licence: GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later)',
+    '',
+    `Project folder: ${project}`,
+    `Log folder: ${facts.logs}`,
+    `Analysis steps: ${steps}`,
+    // DRAFT wording (KIT-431). The state decides, not the operating system.
+    `Memory limit: ${facts.memoryEnforced ? 'enforced by the system'
+      : 'applied when steps are planned, not enforced by the system'}`,
+    '',
+    'How to cite:',
+    citeBox(facts.citation).detail,
+    '',
+    'Technical details',
+    ...facts.technical,
+  ];
+  return { title: 'About MultiScholaR', message: `MultiScholaR ${facts.release}`, detail: detail.join('\n') };
+}
+
+// G6-03: the notice when steps run inside the application for a reason other than little memory.
+const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separately on this computer, so they run inside '
+  + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
+  + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
+
+module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, notAnswering,
+  IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
