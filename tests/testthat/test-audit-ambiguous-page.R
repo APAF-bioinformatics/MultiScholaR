@@ -14,16 +14,18 @@ ampStart <- function(omic, label, groups, contrast) { lane <- read_e2e_manifest(
   Sys.sleep(6); list(d = d, root = root, paths = paths, before = before, lane = lane) }
 ampState <- function(s, omic, what) ampTell(omic, " ", what, " | page: ", ampNotes(s$d), " | design step: ", e2e_digest_step_status(e2e_state_digest(s$d), omic, "design_matrix"), " | new files: ", paste(setdiff(list.files(s$paths$source_dir), s$before), collapse = ","),
   " | comparisons file: ", paste(tryCatch(readLines(file.path(s$paths$source_dir, "contrast_strings.tab"), warn = FALSE), error = function(e) "none", warning = function(e) "none"), collapse = ","))
-for (case in list(list("lipidomics", c("A", "B", "groupA"), "B_vs_A"), list("proteomics", c("A", "B", "groupA", "groupB"), "B_vs_A"))) local({ case <- case
-  test_that(paste("AMP save", case[[1L]]), { skip_if_no_e2e_browser(); s <- ampStart(case[[1L]], paste0("AMP-s-", case[[1L]]), case[[2L]], case[[3L]]); on.exit(e2e_stop_driver(s$d))
-    ampState(s, case[[1L]], paste("Save of", case[[3L]], "with groups", paste(case[[2L]], collapse = ","))); Sys.sleep(20); ampState(s, case[[1L]], "26 s later"); expect_true(TRUE) }) })
 test_that("AMP run of an earlier folder", { skip_if_no_e2e_browser(); omic <- "proteomics"
   s <- ampStart(omic, "AMP-r", c("A", "B", "groupA", "groupB"), "groupB_vs_groupA"); on.exit(e2e_stop_driver(s$d), add = TRUE); ampState(s, omic, "Save of groupB_vs_groupA")
-  e2e_wait_for_step_status(s$d, omic, "design_matrix", "complete", timeout = 180000L); e2e_stop_driver(s$d)
+  e2e_wait_for_step_status(s$d, omic, "design_matrix", "complete", timeout = 180000L)
+  files <- list.files(s$root, recursive = TRUE, full.names = TRUE); files <- files[!grepl("[.](log|txt)$|/logs?/|workflow_state|[.]store", files)]; kept <- tools::md5sum(files); b <- function(x) e2e_input_id(omic, "design", paste0("builder-", x))
+  e2e_set_input_and_idle(s$d, b("main_tabs"), "Contrasts", timeout = 90000L); Sys.sleep(4); e2e_set_selectize_values(s$d, b("contrast_group1"), "B", timeout = 90000L, multiple = FALSE); e2e_set_selectize_values(s$d, b("contrast_group2"), "A", timeout = 90000L, multiple = FALSE)
+  e2e_click_input_id(s$d, b("add_contrast"), timeout = 90000L); e2e_click_input_id(s$d, b("save_results"), timeout = 90000L); Sys.sleep(6); e2e_click_optional_input_id(s$d, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 20000L); Sys.sleep(6)
+  ampState(s, omic, "second Save with B_vs_A added"); now <- tools::md5sum(names(kept)); ampTell("files watched: ", length(kept), " | changed by the refused Save: ", paste(basename(names(kept))[is.na(now) | now != kept], collapse = ","), " | new: ", paste(setdiff(basename(list.files(s$root, recursive = TRUE)), basename(files)), collapse = ","))
+  e2e_stop_driver(s$d)
   folder <- .uxf2_folder(s$paths$source_dir, "~ -1 + group"); writeLines("groupB-groupA", file.path(folder, "contrast_strings.tab"))
   d <- .uxf2_start(omic, "AMP-r2", s$root); on.exit(e2e_stop_driver(d), add = TRUE); paths <- e2e_proteomics_project_paths(s$root, "AMP-r2"); guiEntryInstallUniprotCache(paths)
-  e2e_switch_workflow_tab(d, omic, "design_matrix", timeout = 240000L); e2e_click_input_id(d, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
-  e2e_set_input_and_idle(d, e2e_input_id(omic, "design", "import_dir"), folder, timeout = 60000L); e2e_click_input_id(d, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+  e2e_switch_workflow_tab(d, omic, "design_matrix", timeout = 240000L); e2e_click_testid(d, "prot-design-import-existing", timeout = 120000L)
+  e2e_set_input_and_idle(d, e2e_input_id(omic, "design", "import_dir_text"), folder, timeout = 60000L); e2e_click_testid(d, "prot-design-import-confirm", timeout = 120000L)
   e2e_answer_start_again(d); e2e_click_optional_input_id(d, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 120000L); Sys.sleep(5); ampTell("after the folder import: ", ampNotes(d))
   e2e_wait_for_step_status(d, omic, "design_matrix", "complete", timeout = 180000L)
   e2e_run_prot_dia_qc(d, timeout = 240000L); e2e_wait_for_step_status(d, omic, "quality_control", "complete", timeout = 240000L)
