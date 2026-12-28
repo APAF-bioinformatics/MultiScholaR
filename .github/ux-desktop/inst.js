@@ -1651,6 +1651,46 @@ async function engineGone() {
   L.saveAppLogs('gone'); if (left.length) { engine.forEach(L.resume); L.killAll(); await sleep(2000); }
 }
 
+// m: a FORCED END of the engine (not a crash) shortly after "Use Existing Project". Ended is only the process id the application
+// recorded when it started its engine (r-started). Then the box, Restart, the project opened again, and the result files on disk.
+S.m = async () => {
+  project(`m-${KEY}`); await upTo('da', { exportToo: true });
+  await toSummary('m'); await sp('m', 'copy', 600000); await sleep(3000);
+  const sums = () => { const o = {}; for (const f of files(PROJECTS).keys()) { const n = rel(f); if (/\/(results|results_summary|integration)\//.test(`/${n}`)) o[n] = md5(f); } return o; };
+  const diff = (a, b) => ({ files: Object.keys(a).length, changed: Object.keys(a).filter((f) => b[f] && b[f] !== a[f]), missing: Object.keys(a).filter((f) => !b[f]), added: Object.keys(b).filter((f) => !a[f]) });
+  const same = (d) => d.files > 0 && !d.changed.length && !d.missing.length;
+  await closeApp('m-first'); const good = sums(); log('result files', String(Object.keys(good).length));
+  const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep); const rows = [];
+  for (const ms of [500, 1000, 2000, 4000]) for (let k = 1; k <= 5; k++) {
+    const t = `${ms}-ms-${k}`; const row = { ms, k };
+    try {
+      fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
+      const n = events('box').length; await start(); await tile();
+      await page.set('experiment_label', label); await page.set('project_dir', PROJECTS.replace(/\\/g, '/')); await page.testid('btn-confirm-setup'); await sleep(2500);
+      const pid = events('r-started').pop().pid; const others = L.rProcs().map((p) => p.pid).filter((p) => p !== pid);
+      await page.eval("document.querySelector('[data-testid=\"btn-reuse-project\"]').click()"); const t0 = Date.now();
+      await sleep(Math.max(0, ms - 60)); L.kill(pid); row.endedAfterMs = Date.now() - t0;
+      await waitUntil(() => events('box').length > n, 60000); await sleep(1500);
+      row.box = boxesNow(n); row.saysStopped = row.box.length === 1 && /engine stopped/.test(row.box[0]);
+      row.stillThere = L.rProcs().filter((p) => others.includes(p.pid)).length; if (k === 1) shot(`m-${ms}-box`);
+      row.disk = diff(good, sums()); row.sameAfterTheEnd = same(row.disk);
+      if (row.box.length) { await answer(`m-${t}`, 0); row.restarted = await again().then(() => true, (e) => e.message); }
+      row.stillThereAfterRestart = L.rProcs().filter((p) => others.includes(p.pid)).length;
+      if (row.restarted === true) {
+        await setup(); row.opens = await page.eval(`!!document.querySelector('[data-testid="${short}-tab-import"]')`); row.after = diff(good, sums()); row.sameAfterReopening = same(row.after);
+        if (k === 1) { const l = await loadSession(t); row.sessionLoads = !l.r.result && !bad(l.r).length; row.sameAfterTheSession = same(diff(good, sums())); shot(`m-${ms}-session`); }
+      }
+    } catch (e) { row.failed = e.message; shot(`m-${t}-failed`); }
+    log('FORCED END', JSON.stringify(row)); rows.push(row);
+    await closeApp(`m-${t}`).catch(() => {}); if (L.procs().length) { L.killAll(); await sleep(2000); }
+  }
+  for (const ms of [500, 1000, 2000, 4000]) {
+    const x = rows.filter((v) => v.ms === ms); const c = (f) => x.filter((v) => v[f] === true).length;
+    check(`forced end of the engine ${ms} ms after Use Existing Project`, ['saysStopped', 'restarted', 'opens', 'sameAfterTheEnd', 'sameAfterReopening'].every((f) => c(f) === 5),
+      { tries: x.length, saysStopped: c('saysStopped'), restarted: c('restarted'), opens: c('opens'), sameAfterTheEnd: c('sameAfterTheEnd'), sameAfterReopening: c('sameAfterReopening'), firstTrySession: x[0].sessionLoads, childLeft: x.map((v) => v.stillThere), endedAfterMs: x.map((v) => v.endedAfterMs), failed: x.map((v) => v.failed).filter(Boolean) });
+  }
+};
+
 // l: the three passes of the release workflow's lifecycle step (distributable.yml, "P3 lifecycle"), without cutting the network.
 S.l = async () => {
   const { spawnSync } = require('child_process');
@@ -1679,13 +1719,14 @@ const DUMPS = path.join(process.env.RUNNER_TEMP || L.WORK, 'crash-dumps');
 function dumpsOn() {
   if (!WIN) return;
   fs.mkdirSync(DUMPS, { recursive: true });
+  log('debugger for dumps', String(['C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe', 'C:\\Program Files\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe'].find((p) => fs.existsSync(p))));
   const k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps';
   L.sh('reg', ['add', k, '/v', 'DumpFolder', '/t', 'REG_EXPAND_SZ', '/d', DUMPS, '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpType', '/t', 'REG_DWORD', '/d', '1', '/f']);
   L.sh('reg', ['add', k, '/v', 'DumpCount', '/t', 'REG_DWORD', '/d', '30', '/f']);
 }
 function crashRecords(tag) {
-  if (!WIN) return;
+  if (!WIN) return 0;
   log('WINDOWS CRASH RECORDS', tag, L.sh('pwsh', ['-NoProfile', '-Command', "Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('o') + ' ' + ($_.Message -replace '\\s+',' ') }"], { quiet: true }));
   const cdb = ['C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe', 'C:\\Program Files\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe'].find((p) => fs.existsSync(p));
   const dumps = fs.existsSync(DUMPS) ? fs.readdirSync(DUMPS).filter((f) => /\.dmp$/.test(f)) : [];
@@ -1694,6 +1735,7 @@ function crashRecords(tag) {
     const text = cdb ? L.sh(cdb, ['-z', path.join(DUMPS, d), '-c', '.ecxr; kn 60; lm; ~*kn 12; q'], { timeout: 180000, quiet: true }) : '';
     fs.writeFileSync(path.join(L.OUT, `crash-${tag}-${d}.txt`), text.slice(0, 400000)); fs.rmSync(path.join(DUMPS, d), { force: true });
   }
+  return cdb ? dumps.length : 0; // without the debugger only the event log names the library: go on trying
 }
 // r: one project folder, put back to the same content before every try and opened again. r-<route>-stop<n>: as a differential
 // analysis left it that was stopped by force after 4 s; r-<route>-done<n>: as ordinary closing after a finished one left it.
@@ -1706,7 +1748,7 @@ S.r = async () => {
   const onDiskNow = sameTables(good, daTables('at-the-start')); check(`${arm}: the tables on disk before the first try are those from before`, null, onDiskNow);
   const keep = path.join(L.WORK, 'kept'); copyFolder(PROJECTS, keep);
   log('kept folder', String(files(keep).size), 'files of', String(files(PROJECTS).size));
-  const crashed = []; let opened = 0;
+  const crashed = []; let opened = 0; let ran = times;
   for (let k = 1; k <= times; k++) {
     fs.rmSync(PROJECTS, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); copyFolder(keep, PROJECTS);
     const dead = () => events('r-exited-unexpectedly');
@@ -1718,7 +1760,7 @@ S.r = async () => {
     } catch (e) { log('try', String(k), e.message); }
     log('TRY', arm, String(k), dead().length ? `CRASH ${JSON.stringify(dead()[0])}` : 'alive');
     if (dead().length) {
-      crashed.push({ try: k, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart }); shot(`r-crash-${k}`); await sleep(5000); crashRecords(`${arm}-${k}`);
+      crashed.push({ try: k, code: dead()[0].code, msSinceStart: dead()[0].msSinceStart }); shot(`r-crash-${k}`); await sleep(5000); const dumped = crashRecords(`${arm}-${k}`);
       check(`${arm}, crash at try ${k}: tables on disk are those from before`, null, sameTables(good, daTables(`after-crash-${k}`)));
       // the user's way on: Restart in the box, the same project, its saved session, the analysis
       const how = events('box').some((b) => /engine stopped/.test(b.message || '')); if (how) await answer(`r-restart-${k}`, 0); else { L.killAll(); await sleep(2000); }
@@ -1733,9 +1775,10 @@ S.r = async () => {
         check(`${arm}, crash at try ${k}: after Restart the project opens, its session loads, the analysis gives the same tables`, cmp.same && !l.r.result && !bad(l.r).length, { restartFromTheBox: how, cmp, said: l.r.shown });
       } catch (e) { check(`${arm}, crash at try ${k}: the project can be used again`, false, e.message); shot(`r-after-crash-${k}`); }
       L.killAll(); await sleep(2000); L.saveAppLogs(`crash-${k}`);
+      if (dumped) { log('a dump was read: the remaining tries are not run'); ran = k; break; }
     } else await closeApp(`try-${k}`);
   }
-  check(`${arm}: crashes out of tries`, crashed.length === 0, { crashes: crashed.length, tries: times, opened, crashed });
+  check(`${arm}: crashes out of tries`, crashed.length === 0, { crashes: crashed.length, tries: ran, opened, crashed });
 };
 
 L.scenario(ROUTE, async () => {
