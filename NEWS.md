@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Transcriptomics: in a count table whose first column is X, No or n and only numbers the rows, the gene-ID column that follows (for example Geneid or ensembl_gene_id) is proposed as the gene ID; before, the row numbers were proposed.
 * Proteomics: after a saved DIA with limpa session is loaded, the workflow choice on Setup & Import shows that workflow and new data can be imported; before, it still showed the iq workflow and the new data were refused.
 * After a session is loaded and other data are imported, the options the session had filled show what a new project shows for those data; an option you changed yourself is kept. Before, on DIA with limpa the approach for unwanted variation went back to "no RUV", so the differential analysis ran without it; and on lipidomics, metabolomics and transcriptomics the differential page kept the loaded session's significance threshold and fold-change cutoff.
 * DRAFT WORDING FOR THE OWNER. Load Filtered Session, lipidomics, metabolomics and transcriptomics: the window's own latest export with nothing changed since (table, design, formula and comparisons) is said to be already open, and nothing is touched; proteomics loads its own latest export as before and keeps the entries. Any other session file asks first where the window holds an analysis or unsaved Design entries, and says that unsaved entries will be lost. Before, entries typed on the Design page could be lost without a word.

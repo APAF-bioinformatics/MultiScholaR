@@ -95,8 +95,11 @@ proposeTrxGeneIdColumn <- function(data) {
     headers <- names(data)
     if ("GeneID" %in% headers) return("GeneID")
     names <- tolower(trimws(sub("\\.\\.\\.[0-9]+$", "", headers)))
-    if (!(omicsRowNumberColumns(data)[[1L]] && names[[1L]] %in% OMICS_ROW_NUMBER_NAMES)) return(headers[[1L]])
+    # A first column called X, No or n that numbers the rows is not the gene ID where a gene-ID column follows.
+    ordinal <- length(omicsOrdinalColumn(data)) > 0L
+    if (!ordinal && !(omicsRowNumberColumns(data)[[1L]] && names[[1L]] %in% OMICS_ROW_NUMBER_NAMES)) return(headers[[1L]])
     gene <- headers[names %in% OMICS_GENE_ID_NAMES]
+    if (!length(gene) && ordinal) gene <- headers[names %in% OMICS_ENSEMBL_ID_NAMES]
     if (length(gene)) return(gene[[1L]])
     if (trxColumnHoldsText(data[[2L]])) headers[[2L]] else headers[[1L]]
 }
