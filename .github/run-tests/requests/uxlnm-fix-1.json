@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout, Normalisation page: affected tests, journeys and screens; synthetic data",
+  "label": "uxlnm-fix-1",
+  "package_commit": "1788ab7fdd099ae58c3457c0dfebacd1111e4564",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit261-norm-run-button.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-omic-da-module.R",
+    "test-ux-layout-norm-preview.R",
+    "test-ux-layout-norm-page.R",
+    "test-prot-05b-norm-module-contracts.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
