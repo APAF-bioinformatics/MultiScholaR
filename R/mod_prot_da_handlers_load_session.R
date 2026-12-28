@@ -496,6 +496,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     source_dir <- experiment_paths$source_dir
+    # Nothing to load: the load says so and nothing is asked about replacing.
+    if (length(source_dir) && !isTRUE(file.exists(chosen_file()))) return(load_session())
     origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
     results <- !is.null(da_data$da_results_list)
     # The window's own latest export keeps the entries of this window, so only its results are asked about.
