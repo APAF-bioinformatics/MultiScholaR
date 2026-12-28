@@ -236,40 +236,81 @@ omicsHeatmapAlt <- function(contrast, top_n, noun) {
 
 # A comparison's name in a figure's title.
 
-#' A comparison as a figure names it: "A compared with B". The group names are the user's: from the contrast
-#' expression (`groupA-groupB`), which keeps a dot in a group name, or from the automatic name `A_vs_B`. A name the
-#' user gave the comparison, and anything else that cannot be read as two groups, is shown as it is. For drawing only:
-#' stored names, keys and file names keep their present form.
+#' A comparison as a figure names it: "A compared with B", the first group being the one a positive fold change means
+#' higher in. That is a claim about direction, so it is made only where the contrast expression is held: in `name`
+#' (`name=expression`, or the expression itself) or in `expression`. A name alone, a name in the reverse order of its
+#' expression, a name the user gave that is not two groups, and an expression that is not two groups and does not give
+#' this name, are all shown as they are. For drawing only: stored names, keys and file names keep their present form.
 #' DRAFT wording for the owner.
 #' @param name The comparison's name as listed, its expression, or `name=expression`.
-#' @param expression The contrast expression, when the caller holds it.
-#' @return A character scalar; `name` itself when it is missing or cannot be read.
+#' @param expression The contrast expression (`daComparisonExpression`), when the name does not carry it.
+#' @return A character scalar; `name` itself when it is missing or its direction cannot be told.
 #' @noRd
 daComparisonTitle <- function(name, expression = NULL) {
     if (length(name) != 1L || is.na(name)) return(name)
     name <- as.character(name)
     if (grepl("=", name, fixed = TRUE)) {
         if (is.null(expression)) expression <- sub("^[^=]*=", "", name)
-        name <- sub("=.*$", "", name)
+        name <- trimws(sub("=.*$", "", name))
     }
-    expression <- if (length(expression) == 1L && !is.na(expression)) as.character(expression) else name
-    expression <- gsub("\\s+", "", sub("^[^=]*=", "", expression))
-    groups <- regmatches(expression, regexec("^group([^-+*/()=]+)-group([^-+*/()=]+)$", expression))[[1L]][-1L]
-    automatic <- length(groups) == 2L && (identical(gsub("\\s+", "", name), expression) ||
-        identical(name, gsub(".", "_", paste0(groups[[1L]], "_vs_", groups[[2L]]), fixed = TRUE)))
-    if (!automatic) {
-        named <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
-        # A name whose order is the reverse of its expression's would state the wrong direction: shown as it is.
-        if (length(groups) == 2L && identical(named, gsub(".", "_", rev(groups), fixed = TRUE))) return(name)
-        groups <- named
+    known <- length(expression) == 1L && !is.na(expression)
+    expression <- gsub("\\s+", "", sub("^[^=]*=", "", if (known) as.character(expression) else name))
+    two <- "^group([^-+*/()=]+)-group([^-+*/()=]+)$"
+    groups <- regmatches(expression, regexec(two, expression))[[1L]][-1L]
+    if (length(groups) == 2L) {
+        listed <- gsub(".", "_", paste0(groups, collapse = "_vs_"), fixed = TRUE)
+        if (!identical(gsub("\\s+", "", name), expression) && !identical(name, listed)) {
+            named <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+            if (length(named) != 2L || !all(nzchar(named)) ||
+                identical(named, gsub(".", "_", rev(groups), fixed = TRUE))) return(name)
+            groups <- named
+        }
+    } else {
+        if (!known || !identical(name, omicsDesignFriendlyContrastName(expression))) return(name)
+        groups <- strsplit(name, "_vs_", fixed = TRUE)[[1L]]
+        if (length(groups) != 2L || !all(nzchar(groups))) return(name)
     }
-    if (length(groups) != 2L || !all(nzchar(groups))) return(name)
     paste(groups[[1L]], "compared with", groups[[2L]])
 }
 
-#' `daComparisonTitle` over a vector: the label function of a comparison axis or facet strip.
+#' The contrast expression a table holds for a comparison: a contrasts table (`contrasts`, `friendly_names`,
+#' `full_format`) or a results table (`comparison`, `friendly_name`, or `numerator` and `denominator`).
+#' @param table The table, or anything else (NULL is returned).
+#' @param name The comparison's name; a table with no column naming comparisons holds one comparison's rows.
+#' @return The expression, or NULL when the table holds none or more than one for the name.
 #' @noRd
-daComparisonLabels <- function(values) unname(vapply(as.character(values), daComparisonTitle, character(1)))
+daComparisonExpression <- function(table, name) {
+    if (!is.data.frame(table) || !nrow(table) || length(name) != 1L || is.na(name)) return(NULL)
+    key <- trimws(sub("=.*$", "", as.character(name)))
+    column <- function(id) if (id %in% names(table)) as.character(table[[id]]) else rep(NA_character_, nrow(table))
+    ids <- intersect(c("comparison", "friendly_name", "friendly_names", "contrasts", "full_format"), names(table))
+    found <- rep(NA_character_, nrow(table))
+    for (id in intersect(c("full_format", "contrasts", "comparison"), ids)) {
+        value <- sub("^[^=]*=", "", column(id))
+        take <- is.na(found) & grepl("group.*-.*group|^[(]*group.*-", value)
+        found[take] <- value[take]
+    }
+    numerator <- column("numerator")
+    denominator <- column("denominator")
+    take <- is.na(found) & !is.na(numerator) & !is.na(denominator)
+    found[take] <- paste0("group", sub("^group", "", numerator[take]), "-group", sub("^group", "", denominator[take]))
+    rows <- if (!length(ids)) rep(TRUE, nrow(table)) else {
+        Reduce(`|`, lapply(ids, function(id) trimws(sub("=.*$", "", column(id))) %in% c(key, name)),
+            !is.na(found) & vapply(found, function(value) !is.na(value) && (identical(value, key) ||
+                identical(omicsDesignFriendlyContrastName(value), key)), logical(1)))
+    }
+    value <- unique(gsub("\\s+", "", found[rows & !is.na(found)]))
+    if (length(value) == 1L) value
+}
+
+#' `daComparisonTitle` over an axis's or a facet strip's values, each with the expression `table` holds for it.
+#' @param table As `daComparisonExpression`.
+#' @return A label function.
+#' @noRd
+daComparisonLabeller <- function(table) {
+    function(values) unname(vapply(as.character(values), function(value)
+        daComparisonTitle(value, daComparisonExpression(table, value)), character(1)))
+}
 
 # G5-12: what a screen reader is told about the RUV and normalisation figures. Numbers come from the figure's own data
 # only; without them the text says what is drawn and no more. DRAFT wording for the owner (T-7).
@@ -332,8 +373,8 @@ omicsProtFinalQcAlt <- function(state) {
     }
     axes <- c(label("x"), label("y"))
     pca <- if (state$mode %in% c("combined", "pca_only")) paste(c(
-        if (is.data.frame(data) && nrow(data)) sprintf("PCA of %d samples after the correlation filter.", nrow(data))
-        else "PCA of the samples after the correlation filter.",
+        if (is.data.frame(data) && nrow(data)) sprintf("PCA of %d samples in the final data.", nrow(data))
+        else "PCA of the samples in the final data.",
         if (length(axes)) paste0(paste(axes, collapse = "; "), ".")), collapse = " ")
     steps <- if (state$mode %in% c("combined", "filtering_only")) "Charts of what remains after each filtering step."
     paste(c(pca, steps), collapse = " ")

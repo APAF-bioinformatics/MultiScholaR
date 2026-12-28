@@ -198,7 +198,8 @@ test_that("F3 the RUV association warning reads the limpa record's protein_ruv_c
 test_that("F4 the side-by-side enrichment plot has one overall title above the list labels", {
     bar <- function(label) plotly::plot_ly(x = 1:2, y = c(1, 2), type = "bar", name = label)
     testthat::local_mocked_bindings(resolveEnrichmentPlotly = function(results, contrast, direction) bar(direction))
-    built <- plotly::plotly_build(resolveEnrichmentDirectionPlot(NULL, "B_vs_A", c("up", "down")))
+    results <- createEnrichmentResults(tibble::tibble(contrasts = "groupB-groupA", friendly_names = "B_vs_A"))
+    built <- plotly::plotly_build(resolveEnrichmentDirectionPlot(results, "B_vs_A", c("up", "down")))
     expect_identical(built$x$layout$title$text, "Enrichment for B compared with A (up and down lists)")
     expect_gte(built$x$layout$margin$t, 80)
     expect_true(all(vapply(built$x$layout$annotations, function(a) a$y <= 1.05, logical(1))))
