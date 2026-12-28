@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout, Enrichment page: affected tests and screens; synthetic data",
+  "label": "uxlen-press-without",
+  "package_commit": "e6e07506944c7f2479aef4497480d9ef503c314f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-zz-press-enrich-1.R",
+    "test-e2e-zz-press-enrich-2.R",
+    "test-e2e-zz-press-enrich-3.R",
+    "test-e2e-zz-press-enrich-4.R",
+    "test-e2e-zz-press-enrich-5.R",
+    "test-e2e-zz-press-enrich-6.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_ENRICH_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
