@@ -76,13 +76,13 @@ readSessionFileOrigin <- function(path) {
     tryCatch({
         if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
         if (grepl("[.]tar$", path)) {
-            directory <- tempfile("session-origin-")
-            on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE))
-            # R's own tar: Windows' tar.exe cannot open a path with letters outside its code page.
-            utils::untar(path, files = "manifest.json", exdir = directory, tar = "internal")
-            manifest <- file.path(directory, "manifest.json")
-            origin <- jsonlite::read_json(manifest)$origin
-            list(project = origin$project, saved = origin$saved %||% format(file.mtime(manifest), "%Y-%m-%d %H:%M"))
+            # Read in R: Windows' tar.exe cannot open a path with letters outside its code page, and R's `untar` reads a
+            # large archive to its end.
+            manifest <- readDIANativeTarEntriesR(path, member = "manifest.json")
+            text <- rawToChar(manifest$bytes)
+            Encoding(text) <- "UTF-8"
+            origin <- jsonlite::fromJSON(text, simplifyVector = FALSE)$origin
+            list(project = origin$project, saved = origin$saved %||% format(manifest$mtime, "%Y-%m-%d %H:%M"))
         } else {
             session_data <- readRDS(path)
             list(project = session_data$experiment_label,

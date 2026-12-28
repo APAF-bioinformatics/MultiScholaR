@@ -23,6 +23,8 @@ test_that("a native archive in a folder with accents and Greek letters is read w
     archive <- file.path(root, "session.msdia.tar")
     withr::with_dir(staged, utils::tar(archive, "manifest.json", tar = "internal"))
     withr::local_envvar(TAR = "there-is-no-such-tar")
+    # Neither a system tar nor `untar`, which reads the whole archive.
+    testthat::local_mocked_bindings(untar = function(...) stop("untar was called"), .package = "utils")
     expect_identical(readSessionFileOrigin(archive),
         list(project = "essai étude αβγ", saved = "2026-12-20 14:05"))
 })
@@ -48,4 +50,18 @@ test_that("transcriptomics asks about another project's saved data too", {
         session$setInputs(load_filtered_session = 1)
         expect_true(is.function(asked))
     })
+})
+
+test_that("a member of 2 GiB or more is read past: its size is not lost", {
+    header <- raw(512L)
+    put <- function(at, value) header[at + seq_along(charToRaw(value)) - 1L] <<- charToRaw(value)
+    put(1L, "big.bin")
+    put(125L, "20000000000")
+    put(137L, "00000000000")
+    put(157L, "0")
+    put(258L, "ustar")
+    archive <- withr::local_tempfile(fileext = ".tar")
+    writeBin(header, archive)
+    expect_identical(readDIANativeTarEntriesR(archive), c(big.bin = 2147483648))
+    expect_null(readDIANativeTarEntriesR(archive, member = "manifest.json"))
 })
