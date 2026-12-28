@@ -119,6 +119,10 @@ test_that("proteomics says skipped after Skip and applied after Apply", {
         data$correlation_threshold <- 0.5
         session$flushReact()
         expect_match(said(), "Correlation filter applied.", fixed = TRUE)
+        # What Skip leaves on a session with a worker.
+        data$correlation_threshold <- 0
+        session$flushReact()
+        expect_match(said(), "Correlation filter skipped: every sample is kept.", fixed = TRUE)
     })
 })
 
