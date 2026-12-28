@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Linux installer: when the files cannot be written (for example the disk fills up) it now says in one message that nothing was installed, and leaves nothing half-installed; an earlier installation of the same version stays as it was.
 * DRAFT WORDING FOR THE OWNER. Installed application: the notice shown when the analysis steps cannot run separately now says in plain words what that means and what to do.
 * DRAFT WORDING FOR THE OWNER. Installed application: Help > About gives the version, build date, licence, project folder, log folder, how the steps run and how to cite, then the technical details, with a Copy button; Help > How to cite gives the package's own citation.
 * DRAFT WORDING FOR THE OWNER. Installed application: a new "Open results folder" action (File menu; a button for the header and the Summary page) opens the present project's folder. It takes the path from the analysis engine, never from the page, and is not shown outside the installed application.
