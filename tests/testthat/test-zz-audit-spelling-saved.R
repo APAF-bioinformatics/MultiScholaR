@@ -2,6 +2,7 @@
 library(testthat)
 as2Say <- function(...) message("AS2 ", gsub("\\s+", " ", paste0(...)))
 as2Quiet <- function(x) suppressWarnings(suppressMessages(x))
+as2Reason <- function(got, table, formula, design) if ("design" %in% names(formals(daRunReason))) daRunReason(got, table, formula, design) else daRunReason(got, table)
 as2S <- paste0("S", 1:20)
 set.seed(77); as2Y <- matrix(rnorm(25 * 20, 20, .3), 25, 20, dimnames = list(sprintf("F%02d", 1:25), as2S))
 as2Shift <- rbind(0, 1, 3, 6, 10)  # group 1..5 means
@@ -13,7 +14,7 @@ as2Object <- function(omic, design) {
   if (omic == "lipidomics") return(methods::new("LipidomicsAssayData", lipid_data = list(LCMS_Pos = cbind(data.frame(lipid_id = rownames(y), lipid = rownames(y)), as.data.frame(y))),
     lipid_id_column = "lipid_id", annotation_id_column = "lipid", database_identifier_type = "lipid_id", internal_standard_regex = "^IS_",
     design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = NA_character_, args = list()))
-  module_ci_prot_da_object(design = design, protein_quant_table = data.frame(uniprot_acc = rownames(y), as.data.frame(y), stringsAsFactors = FALSE))
+  module_ci_prot_da_object(design = design, protein_quant_table = data.frame(uniprot_acc = rownames(y), as.data.frame(y), stringsAsFactors = FALSE, row.names = NULL))
 }
 as2Run <- function(omic, object, table, formula) {
   if (omic == "lipidomics") {
@@ -33,7 +34,7 @@ as2Check <- function(what, omic, groups, num, den, contrast, formula) {
   got <- tryCatch(as2Quiet(as2Run(omic, as2Object(omic, design), table, formula)), error = function(e) conditionMessage(e))
   truth <- rowMeans(y[, design$group == num]) - rowMeans(y[, design$group == den])
   as2Say(what, " | ", omic, " | ", paste(groups, collapse = ","), " | ", num, " minus ", den, " as ", contrast, " | ", formula, " | ",
-    if (is.character(got)) paste("REFUSED", substr(daRunReason(got, table, formula, design), 1, 300)) else sprintf("%s: mean difference shown %.3f, true %.3f", if (max(abs(got - truth)) < 1e-6) "right" else "WRONG", mean(got), mean(truth)))
+    if (is.character(got)) paste("REFUSED", substr(as2Reason(got, table, formula, design), 1, 300)) else sprintf("%s: mean difference shown %.3f, true %.3f", if (max(abs(got - truth)) < 1e-6) "right" else "WRONG", mean(got), mean(truth)))
 }
 test_that("AS2 names", {
   odd <- c("0ctl", "A", "B", "groupA", "groupB")
@@ -57,7 +58,7 @@ test_that("AS2 folders", {
       again <- if ("design" %in% names(formals(buildOmicsDesignSaveContrastsTable))) buildOmicsDesignSaveContrastsTable(state, formula, design) else buildOmicsDesignSaveContrastsTable(state, formula)
       num <- sub("^groupgroupX", "groupX", sub("^groupKO", "KO", sub("-.*", "", line)))
       truth <- mean(as2Y[, design$Run[design$group == num]]) - mean(as2Y[, design$Run[design$group == "WT"]])
-      as2Say("folder | ", omic, " | ", line, " named ", table$friendly_names, " | ", formula, " | ", if (is.character(got)) paste("REFUSED", substr(daRunReason(got, table, formula, design), 1, 260)) else sprintf("%s %.3f (true %.3f)", if (abs(mean(got) - truth) < 1e-6) "right" else "WRONG", mean(got), truth),
+      as2Say("folder | ", omic, " | ", line, " named ", table$friendly_names, " | ", formula, " | ", if (is.character(got)) paste("REFUSED", substr(as2Reason(got, table, formula, design), 1, 260)) else sprintf("%s %.3f (true %.3f)", if (abs(mean(got) - truth) < 1e-6) "right" else "WRONG", mean(got), truth),
         " | saved again: ", again$contrasts)
     }
   }
