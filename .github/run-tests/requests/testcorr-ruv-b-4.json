@@ -1,0 +1,30 @@
+{
+ "requested_by": "test corrections lane: designio-h after the typed factor; two files whose shard setup failed in b-3; fix-model again (import step stayed pending)",
+ "label": "testcorr B: report journey with one typed factor, and the files without a result",
+ "package_commit": "f58e0b3d4860c9bd4625f3946425f4116d1346f7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-h-dia.R",
+  "test-e2e-ux-fix2-designio-h-tmt.R",
+  "test-e2e-ux-fix2-designio-h-lfq.R",
+  "test-e2e-ux-fix2-designio-h-limpa.R",
+  "test-ux-fix2-shell-second-project.R",
+  "test-ux-fix-trx-session-e2e.R",
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
