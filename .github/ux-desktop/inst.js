@@ -721,6 +721,7 @@ async function saveAll(leave = 0) {
       key('enter');
     }
   }
+  if (leave && !asked) check('Save All asked a question', null, 'no: the Save window came at once, so the question left open was NOT tested');
   shot('save-all-window');
   if (dialog) { await sleep(1500); if (WIN) await enterIn(dialog); else { const d = L.windows().find((w) => w.id === dialog.id) || dialog; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } }
   await sleep(6000);
