@@ -42,6 +42,8 @@ test_that("AUD classic DIA: a saved folder of another project imported after the
     }
     a$log("J waited", i * 5, "s; busy:", busy, "| disconnected:", d$get_js("!!document.getElementById('shiny-disconnected-overlay')"),
       "| dialogs:", paste(a$modal(), collapse = " ## "), "| said:", a$seen())
+    a$log("J save the changed design:", a$press(dsg("confirm_design_resave"))); Sys.sleep(20); a$settle(5)
+    a$log("J dialogs after it:", paste(a$modal(), collapse = " ## "), "| said:", a$seen())
     a$log("J history:", paste(a$hist(), collapse = ","))
     a$log("J Sample Quality asks after the folder import:", ask(sample)); a$goback()
     a$log("J history:", paste(a$hist(), collapse = ","))
