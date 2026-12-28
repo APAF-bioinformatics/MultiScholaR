@@ -525,9 +525,35 @@ workflowSummaryInputNotRemovedText <- function(folder) {
         "this save did not write it: delete that folder, or save again once it can be removed."), folder)
 }
 
+#' G1-42: the refusal of a Save in a session that never held a normalised table while an earlier integration file is on
+#' disk: the file is kept, and the message says that it is the earlier one, from when, and that this Save wrote none.
+#' A session whose analysis was started again may have held a table, so it is not counted.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @param inputFolder The omic's integration input folder.
+#' @return The condition (`workflow_summary_input_kept`), or NULL where the Save goes on as before.
+#' @noRd
+workflowSummaryKeptInput <- function(workflowData, omicType, inputFolder) {
+    manifest <- file.path(inputFolder, INTEGRATION_INPUT_MANIFEST)
+    if (!file.exists(manifest) || isTRUE(workflowData$analysis_restart > 0L)) return(NULL)
+    texts <- omicNormGuardTexts()
+    error <- tryCatch({
+        assertWorkflowSummaryHeadFinal(workflowData, omicType)
+        NULL
+    }, error = identity)
+    if (is.null(error) || !conditionMessage(error) %in% c(texts$summary_none, texts$summary_prot_none)) return(NULL)
+    written <- tryCatch(as.character(jsonlite::read_json(manifest)$written_at), error = function(e) character())
+    when <- if (length(written) == 1L) integrationSavedAtText(written) else format(file.mtime(manifest), "%Y-%m-%d %H:%M %Z")
+    # DRAFT wording for the owner: the refusal as it was, and what is on disk.
+    structure(class = c("workflow_summary_input_kept", class(error)), list(message = paste(conditionMessage(error),
+        "The file for the integration on disk is the earlier one, written", paste0(when, "."), "This Save wrote none."),
+        call = NULL))
+}
+
 #' Save the workflow's parameters: first the omic's earlier integration input is removed (KIT-228: one removal for every
 #' way the Save can end without a new input, so the integration cannot import an input this Save did not write; a removal
-#' that fails is named and the Save goes on), then the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`),
+#' that fails is named and the Save goes on; G1-42: a session that never held a normalised table saves and removes
+#' nothing), then the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`),
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
@@ -600,6 +626,13 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # superseded, so the input is removed here as on every Save; the retry path says so (below).
         # A loaded analysis that cannot have integration files leaves the earlier ones as they are.
         refusal <- omicsSummaryInputRefusal(workflowData, omicType)
+        # G1-42: so does a session that never held a normalised table: it has nothing newer than the earlier file.
+        kept <- if (!is.null(inputFolder)) workflowSummaryKeptInput(workflowData, omicType, inputFolder)
+        if (!is.null(kept)) {
+            notify(conditionMessage(kept), "error", NULL)
+            failed(kept)
+            return(invisible(NULL))
+        }
         if (!is.null(inputFolder) && is.null(refusal)) {
             earlier <- dir.exists(inputFolder)
             tryCatch(removeOmicIntegrationInput(earlierDir, omicType),

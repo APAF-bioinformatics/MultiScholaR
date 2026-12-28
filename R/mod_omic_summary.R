@@ -425,7 +425,13 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                 )
             })
         },
-        failed = function(error) values$workflow_args_saved <- FALSE)
+        failed = function(error) {
+            values$workflow_args_saved <- FALSE
+            # G1-42: the summary of an earlier press must not stand beside a file this press did not write
+            if (inherits(error, "workflow_summary_input_kept")) {
+                output$session_summary <- shiny::renderText(conditionMessage(error))
+            }
+        })
 }
 
 #' Whether a press of Copy or Generate Report asks first (G3-43): no differential analysis has been run and nothing

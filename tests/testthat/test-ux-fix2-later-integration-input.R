@@ -29,9 +29,12 @@ for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
         run <- laterSave(omic)
         expect_identical(readLines(run$input), "{\"earlier\": true}")
         expect_false(file.exists(file.path(run$dirs$source_dir, "study_parameters.txt")))
-        expect_identical(sum(grepl("Nothing was saved: this session holds no normalised table.", run$said,
+        expect_identical(sum(grepl("No normalisation has been run in this ", run$said,
             fixed = TRUE)), 1L)
         expect_false(any(grepl("was removed", run$said, fixed = TRUE)))
+        expect_identical(sum(grepl("The file for the integration on disk is the earlier one, written ", run$said,
+            fixed = TRUE)), 1L)
+        expect_identical(sum(grepl("This Save wrote none.", run$said, fixed = TRUE)), 1L)
     })
     test_that(paste("G1-42: after a new import in the same window the earlier file is still removed:", omic), {
         expect_false(file.exists(laterSave(omic, restarted = TRUE)$input))
