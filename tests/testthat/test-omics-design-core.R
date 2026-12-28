@@ -408,16 +408,17 @@ test_that("C4 the design edits are today's lipid pure functions", {
         assigned <- next_design
     }
     expect_identical(listOmicsDesignAssignedGroups(assigned), listLipidDesignAssignedGroups(assigned))
-    # A NULL second factor (only a script sends one; the builder's input is "") is taken as none, in both.
-    expect_identical(applyLipidDesignMetadataAssignment(assigned, "WT_1", "WT", NULL),
-        applyOmicsDesignMetadataAssignment(assigned, "WT_1", "WT", NULL))
+    # A NULL second factor fails in both; the builder never sends one (its input is "").
+    expect_error(applyLipidDesignMetadataAssignment(assigned, "WT_1", "WT", NULL), "replacement has length zero")
+    expect_error(applyOmicsDesignMetadataAssignment(assigned, "WT_1", "WT", NULL), "replacement has length zero")
     assigned <- applyOmicsDesignMetadataAssignment(assigned, samples[4:6], "KO", "", "", 1L)
     for (case in list(list("WT_1", "lowest"), list(c("WT_1", "KO_1"), "lowest"), list(c("WT_2", "WT_3"), "lowest"),
         list(c("WT_3", "WT_1"), "first"), list(c("KO_1", "KO_2"), "manual", 5L))) {
         expect_identical(applyOmicsDesignTechRepAssignment(assigned, case[[1]], case[[2]], case[[3]] %||% NULL),
             applyLipidDesignTechRepAssignment(assigned, case[[1]], case[[2]], case[[3]] %||% NULL))
     }
-    expect_identical(applyOmicsDesignTechRepAssignment(assigned, c("WT_2", "WT_3"), "other")$code, "bad_mode")
+    expect_error(applyOmicsDesignTechRepAssignment(assigned, c("WT_2", "WT_3"), "other"),
+        "Unsupported technical replicate assignment mode.", fixed = TRUE)
     contrasts <- buildOmicsDesignContrastState(NULL)
     for (pair in list(c("KO", "WT"), c("KO", "WT"), c("WT", "WT"), c("", "WT"), c("WT", "KO"))) {
         expect_identical(appendOmicsDesignContrast(contrasts, pair[[1]], pair[[2]]),
