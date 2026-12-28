@@ -340,7 +340,11 @@ resolveProtEnrichRawContrastName <- function(selectedContrast, contrastsTbl = NU
 #' @return The contrasts table or NULL.
 #' @noRd
 resolveProtEnrichContrastsTable <- function(workflowData, globalEnv = NULL, existsFn = exists, getFn = get) {
-  contrastsTbl <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$contrasts_tbl)
+  # The comparisons the differential analysis tested name its results; those saved on Design stand in before a run.
+  contrastsTbl <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$da_analysis_results_list)$contrasts
+  if (is.null(contrastsTbl) && !is.null(workflowData)) {
+    contrastsTbl <- shiny::isolate(workflowData$contrasts_tbl)
+  }
   if (is.null(contrastsTbl) && !is.null(globalEnv) && existsFn("contrasts_tbl", envir = globalEnv)) {
     contrastsTbl <- getFn("contrasts_tbl", envir = globalEnv)
   }
@@ -1050,7 +1054,9 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     selected <- parameters$selected_contrast
     progress(0.2, "Transforming differential abundance data...")
     progress(0.3, "Creating differential abundance results S4 object...")
-    contrasts_tbl <- resolveProtEnrichContrastsTable(workflow)
+    # The comparisons the differential analysis tested: one saved on Design that it could not test, or saved after it,
+    # has no results table.
+    contrasts_tbl <- manifest$contrasts %||% resolveProtEnrichContrastsTable(workflow)
     selection <- resolveProtEnrichSelectedDaResults(selected, manifest$results, contrasts_tbl)
     if (is.null(selection$selectedDaResults)) {
         rlang::abort(sprintf("Could not find differential abundance results for contrast '%s'. Available contrasts: %s", selected,

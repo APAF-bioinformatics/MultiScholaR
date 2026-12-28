@@ -193,6 +193,15 @@ collectProtNormExportSessionData <- function(
   )
   # Which imported sample each saved name is; absent for a design with no record.
   session_data$design_renames <- workflowData$design_renames
+  # A skipped correlation filter (added only then): the summary says so.
+  if (workflowCorrelationWasSkipped(workflowData$state_manager, "correlation_filtered")) session_data$correlation_skipped <- TRUE
+  # The method of the last differential analysis, under a name of its own: `da_ui_params` would mark the file as one
+  # rewritten from the Summary tab (`reopenedProtDaFormula`).
+  session_data$da_significance_method <- workflowData$da_ui_params$significance_method
+  # What a load of this file gives back; only what there is.
+  for (field in c("organism_name", "taxon_id", "column_mapping", "ruv_control_list")) {
+    if (length(workflowData[[field]])) session_data[[field]] <- workflowData[[field]]
+  }
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))

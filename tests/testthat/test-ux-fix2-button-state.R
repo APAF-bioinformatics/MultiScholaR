@@ -105,6 +105,10 @@ button_state_journey <- function(lane_id, buttons, tabs, tab, action, state) {
 
         e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
         e2e_upload_lane_inputs(driver, lane)
+        # The press is lost when it arrives while the uploads are still being taken in.
+        e2e_wait_for_idle(driver, timeout = 180000L)
+        Sys.sleep(3)
+        e2e_wait_for_idle(driver, timeout = 180000L)
         e2e_click_process_import(driver, "proteomics")
         e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
         e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)

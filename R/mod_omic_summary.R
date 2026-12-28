@@ -274,7 +274,10 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         } else if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
             shiny::showNotification(paste("The report was not made: the last copy to the publication directory stopped.",
                 "Reason:", sub("([^.!?])$", "\\1.", trimws(copied$error)),
-                "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
+                # a reason that already names the button is not followed by the same instruction again
+                if (grepl("'Copy to Publication Directory'", copied$error, fixed = TRUE))
+                    "Do that before generating the report." else
+                    "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
                 duration = 10)
         } else if (!isTRUE(values$files_copied)) {
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
@@ -455,7 +458,7 @@ omicSummaryAsksWithoutDa <- function(action, workflowData, omicType, paths, requ
 #' @noRd
 omicSummaryAskWithoutDa <- function(session, copied, action, omicType) {
     copied$without_da <- action
-    analysis <- if (omicType %in% c("proteomics", "transcriptomics")) "differential expression analysis" else
+    analysis <- if (identical(omicType, "transcriptomics")) "differential expression analysis" else
         "differential analysis"
     shiny::showModal(shiny::modalDialog(
         title = paste("No", analysis, "has been run"),
@@ -636,6 +639,25 @@ omicSummaryNotCopiedText <- function(optional) {
     }, character(1))
     text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
+    # DRAFT: the enrichment's tables are made again only by the enrichment
+    if (any(vapply(optional, function(failure) identical(failure$type, "enrichment_missing"), logical(1)))) {
+        text <- paste(text, "The enrichment result tables are not in this project's folder.",
+            "To include them, run the enrichment analysis again.")
+    }
+    # no record of the figure's table (DRAFT): say why and where a file of its name is; filtering again is not advised,
+    # it draws a poorer figure and puts the enrichment out of date
+    unrecorded <- Filter(function(failure) !is.null(failure$unrecorded_in), optional)
+    if (length(unrecorded)) {
+        folders <- unrecorded[[1L]]$unrecorded_in
+        return(paste(text, if (!length(folders)) {
+            "This project has no record of which table the filter figure belongs to, so none is copied."
+        } else {
+            paste0("This project was made with an earlier version, which did not record which table the figure belongs to. ",
+                if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs") else
+                    paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
+                " to this analysis before using it.")
+        }))
+    }
     # a filter figure that cannot be found is drawn again only by the filter itself
     no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
         isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found")), logical(1)))
@@ -699,10 +721,18 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' its download and the session summary.
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
+    earlier <- values$report_path
+    made <- if (!is.null(earlier)) file.mtime(earlier)
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
         progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
-    if (is.null(report$path)) return(invisible(report))
+    # the press may have added the template to the project
+    output$template_status <- shiny::renderText(workflowSummaryTemplateStatus(config, projectDirs, omicType))
+    if (is.null(report$path)) {
+        if (!is.null(earlier)) omicSummaryReportNotMade(output, values, label, description, projectDirs[[omicType]],
+            workflowData, earlier, made)
+        return(invisible(report))
+    }
     values$report_generated <- TRUE
     noteOmicMade(workflowData, "report")
     values$report_path <- report$path
@@ -740,6 +770,23 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         )
     })
     invisible(report)
+}
+
+#' After a press that made no report, the session summary no longer calls the earlier one the result (DRAFT wording).
+#' @param earlier,made The earlier report and its time before the press.
+#' @noRd
+omicSummaryReportNotMade <- function(output, values, label, description, paths, workflowData, earlier, made) {
+    saved <- omicSummaryArgsSaved(values, workflowData, paths)
+    stands <- if (!file.exists(earlier)) {
+        "\nThe earlier report is no longer in the results folder."
+    } else if (identical(file.mtime(earlier), made)) {
+        paste0("\nThe earlier report of ", format(made, "%Y-%m-%d %H:%M"), " is still there: ", earlier)
+    } else paste0("\nThe earlier report was replaced by an incomplete file: ", earlier)
+    status <- paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
+        ", New report not made")
+    text <- paste(omicSummaryArgsHeading(saved), label, "\nDescription:", description, "\nTimestamp:", Sys.time(),
+        status, stands)
+    output$session_summary <- shiny::renderText(text)
 }
 
 #' The GitHub push (`pushProjectToGithubFromDirs`), then the session summary.

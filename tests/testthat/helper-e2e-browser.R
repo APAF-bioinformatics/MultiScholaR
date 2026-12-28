@@ -592,7 +592,27 @@ e2e_upload_file <- function(
   names(args) <- input_id
   args$wait_ <- wait
   args$timeout_ <- timeout
+  # The driver waits for any two output messages, not for this file. This input's own progress bar says when the upload
+  # is over: complete, or an error (a refused file goes on, as before). An earlier file's text is cleared first.
+  bar <- sprintf("var p=document.getElementById(%s), b=p && p.querySelector('.progress-bar');",
+    jsonlite::toJSON(paste0(input_id, "_progress"), auto_unbox = TRUE))
+  on_bar <- function(code) paste0("(function(){", bar, code, "})()")
+  has_bar <- isTRUE(wait) && isTRUE(e2e_call_driver_method(driver, "get_js", required = FALSE, script = on_bar(paste0(
+    "if (!b) return false; b.textContent=''; b.style.width='0%'; b.classList.remove('progress-bar-danger');",
+    " b.dataset.e2eUpload='1'; return true;"))))
   do.call(driver$upload_file, args)
+  if (has_bar) {
+    limit <- max(timeout, 120000L)
+    # A bar drawn anew since then has no mark: nothing more can be told from it.
+    tryCatch(e2e_wait_for_js(driver, script = on_bar(paste0("return !b || !b.dataset.e2eUpload ||",
+      " b.textContent==='Upload complete' || b.classList.contains('progress-bar-danger');")), timeout = limit),
+      error = function(e) {
+        shown <- tryCatch(e2e_call_driver_method(driver, "get_js", script = on_bar("return b ? b.style.width : 'no bar';")),
+          error = function(e) "unknown")
+        stop(sprintf("Timed out after %.0f s: the upload of '%s' to %s has not ended; it stands at %s.\n%s", limit / 1000,
+          basename(path), input_id, paste(as.character(shown), collapse = " "), e2e_app_state(driver)), call. = FALSE)
+      })
+  }
   invisible(driver)
 }
 
@@ -1093,7 +1113,78 @@ e2e_click_norm_export <- function(driver, omic) {
   # The button is off until Apply or Skip has finished, and a click on a button that is off is lost.
   e2e_wait_for_js(driver, sprintf(paste0("(function() { var b = document.querySelector('[data-testid=\"%s\"]'); ",
     "return !!b && !b.disabled && !b.classList.contains('disabled'); })()"), test_id), timeout = 240000L)
-  e2e_click_testid(driver, test_id)
+  e2e_click_and_report_wait(driver, test_id)
+}
+
+# The click and the same 30 s wait as `e2e_click_testid()`. This wait has stopped when the press was queued behind a
+# normalisation run still going and was carried out 42 to 58 s later, with its file and notice. When it fails, the state
+# is written to the test's output, the app is given more time, and the test then fails with the first error all the same.
+e2e_click_and_report_wait <- function(driver, test_id) {
+  # When the page reports busy and idle, from before the click.
+  try(driver$get_js(paste0("window.__busy=[]; window.__from=performance.now(); if (!window.__busyOn) { window.__busyOn=true;",
+    "$(document).on('shiny:busy shiny:idle', function(e){window.__busy.push([e.type.slice(6),",
+    "Math.round(performance.now()-window.__from)]);}); } true")), silent = TRUE)
+  clicked <- Sys.time()
+  failed <- tryCatch({
+    e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
+    e2e_wait_for_idle(driver)
+    NULL
+  }, error = function(error) error)
+  if (is.null(failed)) return(invisible(driver))
+  e2e_report_stopped_wait(driver, test_id, clicked, failed)
+  stop(failed)
+}
+
+e2e_report_stopped_wait <- function(driver, test_id, clicked, failed, waits = c(30, 60, 180, 300)) {
+  elapsed <- function() round(as.numeric(difftime(Sys.time(), clicked, units = "secs")), 1)
+  say <- function(...) cat("\nSTOPPEDWAIT", ..., "\n")
+  show <- function(x) for (line in x) say("  ", substr(line, 1L, 300L))
+  try_show <- function(expr) show(tryCatch(expr, error = function(e) paste("not readable:", conditionMessage(e))))
+  say(test_id, "after", elapsed(), "s:", conditionMessage(failed))
+  try_show(utils::capture.output(print(failed$parent)))
+  files <- function() {
+    found <- list.files(tempdir(), "[.]msdia[.]tar|session_data.*[.]rds|session_latest[.]json|[.]partial|[.]tmp$",
+      recursive = TRUE, full.names = TRUE)
+    found <- found[file.mtime(found) >= clicked - 2]
+    if (!length(found)) return("no session file written or changed since the click")
+    vapply(found, function(file) {
+      readable <- tryCatch({
+        if (grepl("[.]msdia[.]tar$", file)) paste("archive of", length(utils::untar(file, list = TRUE)), "entries")
+        else if (grepl("[.]rds$", file)) paste("rds reads,", length(readRDS(file)), "fields")
+        else if (grepl("[.]json$", file)) paste("json reads,", length(jsonlite::read_json(file)), "fields")
+        else "not checked"
+      }, error = function(e) paste("NOT READABLE:", conditionMessage(e)), warning = function(w) paste("NOT READABLE:",
+        conditionMessage(w)))
+      sprintf("%s (%.0f bytes, written %.1f s after the click): %s", sub(tempdir(), "", file, fixed = TRUE),
+        file.size(file), as.numeric(difftime(file.mtime(file), clicked, units = "secs")), readable)
+    }, character(1), USE.NAMES = FALSE)
+  }
+  state <- function() {
+    say("at", elapsed(), "s")
+    try_show(paste("page:", driver$get_js(paste0(
+      "JSON.stringify({busy: document.documentElement.classList.contains('shiny-busy'), shown: Array.from(",
+      "document.querySelectorAll('.shiny-notification, .modal-body, .progress-message, .progress-detail'))",
+      ".map(function(e){return e.textContent.replace(/\\s+/g,' ').trim().slice(0,200);}),",
+      "disconnected: !!document.getElementById('shiny-disconnected-overlay'),",
+      "recalculating: Array.from(document.querySelectorAll('.recalculating')).map(function(e){return e.id;}).slice(0,10),",
+      "busyIdleChanges: (window.__busy||[]).length, lastChanges: (window.__busy||[]).slice(-20)})"))))
+    try_show(files())
+    try_show(system("ps -eo pid,ppid,stat,pcpu,pmem,rss,etime,comm --sort=-pcpu | head -12", intern = TRUE))
+    try_show(system("free -m; df -h /tmp", intern = TRUE))
+  }
+  state()
+  for (wait in waits) {
+    idle <- tryCatch({
+      driver$wait_for_idle(duration = 200, timeout = wait * 1000)
+      TRUE
+    }, error = function(e) FALSE)
+    say("waited up to", wait, "s more: idle", idle, "at", elapsed(), "s")
+    state()
+    if (idle) break
+  }
+  say("app log")
+  try_show(utils::tail(utils::capture.output(print(driver$get_logs())), 250L))
+  invisible(driver)
 }
 
 e2e_click_da_load_session <- function(driver, omic, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
@@ -1157,6 +1248,38 @@ e2e_read_lane_design <- function(lane) {
   )
 }
 
+# The design table of the Design page as shown (its current page of rows), one row per sample.
+e2e_design_table <- function(driver, table_id) {
+  rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(!t){return '[]';} var h=Array.from(t.querySelectorAll('thead tr:last-child th'))",
+    ".map(function(x){return x.textContent.trim();}); return JSON.stringify(Array.from(t.querySelectorAll('tbody tr')).filter(function(r){",
+    "return r.children.length===h.length;}).map(function(r){var o={}; Array.from(r.children).forEach(function(c,i){if(h[i]){o[h[i]]=",
+    "c.textContent.trim();}}); return o;}));})()"), jsonlite::toJSON(table_id, auto_unbox = TRUE)))
+  as.data.frame(jsonlite::fromJSON(as.character(rows)))
+}
+
+# Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
+# listed, by name, with that group. Read after the last Assign, not between two of them: a wait there would hide a page
+# that loses the next choice.
+e2e_expect_assigned <- function(driver, builder, assigned, timeout = 60000L) {
+  want <- stats::setNames(rep(names(assigned), lengths(assigned)), unlist(assigned, use.names = FALSE))
+  # the table shows ten rows a page: all of them for the check, then as before
+  rows <- function(n) e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
+    "(function(){var t=document.getElementById(%2$s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
+    "if(t&&$(t).DataTable().page.len()!==%1$d){$(t).DataTable().page.len(%1$d).draw();} return true;})()"), n, jsonlite::toJSON(builder("data_table"), auto_unbox = TRUE)))
+  shows <- function(table) identical(as.character(table$group[match(names(want), table$Run)]), unname(want))
+  # a table drawn again meanwhile is back at ten rows
+  table <- e2e_read_until(function() {
+    rows(1000L)
+    e2e_design_table(driver, builder("data_table"))
+  }, shows, timeout)
+  if (!shows(table)) stop("The design table does not show every assignment. Expected: ", paste(names(want), want, sep = "=",
+    collapse = ", "), ". Shown: ", paste(table$Run, table$group, sep = "=", collapse = ", "), call. = FALSE)
+  rows(10L)
+  invisible(table)
+}
+
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
@@ -1178,9 +1301,11 @@ e2e_complete_prot_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1192,6 +1317,7 @@ e2e_complete_prot_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   # a lane without comparisons saves the design as it is: every pair of groups is then compared
   if (!length(lane$expected_contrasts)) {
@@ -1263,9 +1389,11 @@ e2e_complete_metab_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1277,6 +1405,7 @@ e2e_complete_metab_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1327,9 +1456,11 @@ e2e_complete_lipid_design_from_manifest <- function(
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
+  assigned <- list()
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
     selected_runs <- e2e_match_available_values(group_design$sample, available_runs)
+    assigned[[group]] <- selected_runs
     e2e_set_selectize_values(driver, builder("selected_runs"), selected_runs, timeout = timeout)
     e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
     e2e_set_selectize_values(
@@ -1341,6 +1472,7 @@ e2e_complete_lipid_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
+  e2e_expect_assigned(driver, builder, assigned)
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1526,6 +1658,36 @@ e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_D
   invisible(driver)
 }
 
+# Run, Apply and Skip are waited for by what the tab says when its step has ended. A wait for idle does not say that: a
+# press made while the step still runs is queued behind it and carried out when it ends (42 to 58 s later on a runner
+# with RUV), so a later wait (the export's) would time the whole run. Each wait is at least four minutes.
+e2e_wait_for_norm_step <- function(driver, omic, step, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_wait_for_element(driver, e2e_input_selector(e2e_input_id(omic, "norm", "norm_next_step")),
+    sprintf("el.textContent.indexOf('Step %d of 2 done') >= 0", step), paste("at step", step, "of 2"),
+    max(timeout, 240000L))
+}
+
+# Proteomics has no such line: its tab says it in a notice, which is gone after 10 s. The notices are written down from
+# before the press: `e2e_note_notices()`, the press, `e2e_wait_for_noted()`.
+e2e_note_notices <- function(driver) {
+  e2e_call_driver_method(driver, "get_js", script = paste0(
+    "window.__noted = []; clearInterval(window.__noting); window.__noting = setInterval(function() {",
+    "document.querySelectorAll('.shiny-notification-content-text').forEach(function(c) {",
+    "if (c.textContent && window.__noted.indexOf(c.textContent) < 0) window.__noted.push(c.textContent); }); }, 50); true"))
+}
+
+e2e_wait_for_noted <- function(driver, pattern, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  script <- sprintf("(window.__noted || []).some(function(t) { return new RegExp(%s).test(t); })",
+    jsonlite::toJSON(pattern, auto_unbox = TRUE))
+  tryCatch(e2e_wait_for_js(driver, script = script, timeout = max(timeout, 240000L)), error = function(e) {
+    stop(sprintf("Timed out waiting for a notice matching '%s'. Notices: %s", pattern,
+      paste(unlist(driver$get_js("window.__noted || []")), collapse = " // ")), call. = FALSE)
+  })
+}
+
+.E2E_PROT_NORMALISED <- "Normalization completed|Normalization and RUV correction completed|Normalisation stage ready"
+.E2E_PROT_FILTER_SKIPPED <- "Correlation filtering skipped"
+
 e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
     ruv_design = "groups_all_features") {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
@@ -1535,7 +1697,9 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
   e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout)
+  e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = timeout)
   e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = timeout)
@@ -1558,7 +1722,9 @@ e2e_run_prot_normalization_export <- function(
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
   e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout, ruv_k = ruv_k)
+  e2e_note_notices(driver)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED, timeout)
   e2e_set_input_and_idle(
     driver,
     e2e_input_id("proteomics", "norm", "norm_qc_tabs"),
@@ -1566,6 +1732,7 @@ e2e_run_prot_normalization_export <- function(
     timeout = timeout
   )
   e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_noted(driver, .E2E_PROT_FILTER_SKIPPED, timeout)
   e2e_click_norm_export(driver, "proteomics")
   invisible(driver)
 }
@@ -1618,8 +1785,10 @@ e2e_run_metab_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
   e2e_choose_ruv_design(driver, "metabolomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
+  e2e_wait_for_norm_step(driver, "metabolomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_norm_step(driver, "metabolomics", 2L, timeout)
   e2e_click_norm_export(driver, "metabolomics")
   invisible(driver)
 }
@@ -1637,8 +1806,10 @@ e2e_run_lipid_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
   e2e_choose_ruv_design(driver, "lipidomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
+  e2e_wait_for_norm_step(driver, "lipidomics", 1L, timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
+  e2e_wait_for_norm_step(driver, "lipidomics", 2L, timeout)
   e2e_click_norm_export(driver, "lipidomics")
   invisible(driver)
 }
@@ -2206,13 +2377,47 @@ e2e_wait_for_step_status <- function(
   }
 
   testthat::fail(sprintf(
-    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s",
+    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s\n%s",
     omic,
     step,
     status,
     last_status %||% "<NULL>",
-    e2e_page_state(driver, "body")
+    e2e_page_state(driver, "body"),
+    e2e_app_state(driver)
   ))
+}
+
+# What the app itself shows and has logged when a step did not finish: the import button, each chosen file and how far
+# its upload is, the import tab's own message, open windows, the runner's memory, disk and R and browser processes, and
+# the end of the app's log. The log is last and kept short: an error text is cut after 8190 bytes.
+e2e_app_state <- function(driver, log_lines = 20L) {
+  read <- function(expr) tryCatch(paste(as.character(expr), collapse = "\n"), error = function(e) conditionMessage(e))
+  page <- read(e2e_call_driver_method(driver, "get_js", required = FALSE, script = paste0(
+    "(function(){var all=s=>Array.from(document.querySelectorAll(s));",
+    "var text=e=>e.innerText.replace(/\\s+/g,' ').slice(0,600);",
+    "return JSON.stringify({connected: !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()),",
+    " busy: document.documentElement.classList.contains('shiny-busy'),",
+    " buttons: all('[data-testid$=\"-import-process\"]').map(b=>({disabled: !!b.disabled,",
+    "  bound: b.classList.contains('shiny-bound-input'), pressed: window.jQuery ? jQuery(b).data('val') || 0 : null})),",
+    " files: all('input[type=file]').map(i=>{var p=document.getElementById(i.id+'_progress'), g=i.closest('.input-group');",
+    "  var bar=p && p.querySelector('.progress-bar'), name=g && g.querySelector('input[type=text]');",
+    "  return {input: i.id, file: name ? name.value : '', upload: bar ? (bar.textContent+' '+bar.style.width).trim() : ''};})",
+    "  .filter(f=>f.file || f.upload),",
+    " import_status: all('[id$=\"-import_status\"]').map(text).filter(t=>t),",
+    " windows: all('.modal.in, .modal.show').map(text)});})()")))
+  logs <- tryCatch(e2e_call_driver_method(driver, "get_logs", required = FALSE),
+    error = function(e) list(location = "shiny", level = "stderr", message = conditionMessage(e)))
+  # The driver gives all of the app's stderr (its messages, warnings and errors) before all of its stdout, without times.
+  log_end <- function(stream, n) read({
+    lines <- as.character(logs$message[logs$location == "shiny" & logs$level == stream])
+    substr(utils::tail(lines[nzchar(trimws(lines))], n), 1L, 200L)
+  })
+  shell <- function(command) read(suppressWarnings(system(command, intern = TRUE)))
+  paste(c("App state:", page, "Memory (MiB):", shell("free -m"), "Disk:", shell("df -h /tmp"),
+    "R and browser processes (KiB):",
+    shell("ps -eo pid,rss,etime,comm --sort=-rss | grep -E 'RSS|R$|Rscript|hrom' | head -8"),
+    "App log, printed lines (end):", log_end("stdout", 5L),
+    "App log, messages, warnings and errors (end):", log_end("stderr", log_lines)), collapse = "\n")
 }
 
 e2e_collect_console_errors <- function(driver, allow = character()) {

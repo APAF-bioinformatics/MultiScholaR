@@ -20,6 +20,8 @@ test_that("only the comparisons changed: the step stays Done and the line says w
         said <- function(open) omicWorkflowNextLine("lipidomics", NULL, open, facts, states, NULL)$text %||% ""
         expect_match(said("design_matrix"), "The comparisons on Design have changed since the analysis was run", fixed = TRUE)
         expect_no_match(said("quality_control"), "The comparisons on Design", fixed = TRUE)
+        # the differential page says it once, in its result card
+        expect_no_match(said("differential_analysis"), "The comparisons on Design", fixed = TRUE)
         # back to the tested comparisons: Done without the line
         save("KO-WT")
         facts <- omicSavedFacts(bus)
@@ -43,5 +45,20 @@ test_that("results that no longer hold, or a formula carried by the save, leave 
         bus$tab_status$differential_expression <- "complete"
         save("KO-WT", quiet = TRUE)
         expect_identical(omicSavedFacts(bus)$tab_status$differential_expression, "pending")
+    })
+})
+
+test_that("a new run whose results are not saved on disk is not shown as done", {
+    testthat::local_mocked_bindings(workflowDaResultStatus = function(manager) "current")
+    bus <- shiny::reactiveValues(config_list = list(), contrasts_tbl = data.frame(contrasts = "KO-WT"),
+        tab_status = list(design_matrix = "complete", differential_expression = "complete"))
+    shiny::isolate({
+        applyOmicsDesignUnchanged(bus, list(contrasts_tbl = data.frame(contrasts = "OE-WT"), config_list = list()),
+            "differential_expression", notify = function(...) NULL)
+        expect_identical(omicSavedFacts(bus)$tab_status$differential_expression, "complete")
+        protDaMarkNotDone(bus)
+        facts <- omicSavedFacts(bus)
+        expect_identical(facts$tab_status$differential_expression, "pending")
+        expect_false(facts$comparisons_changed)
     })
 })

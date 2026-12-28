@@ -60,6 +60,7 @@ invalidateDIAVisibleResults <- function(da_data, workflow) {
     if (changed) {
         da_data$da_results_list <- NULL
         da_data$analysis_complete <- FALSE
+        clearDaUnsaved(da_data)
         da_data$current_heatmap_plot <- NULL
         da_data$current_row_clusters <- da_data$current_col_clusters <- NULL
         workflow$da_analysis_results_list <- NULL
@@ -446,6 +447,7 @@ readDIAResultDisplay <- function(manifest, contrast, expression = FALSE) {
         "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment", "low_intensity_value", "gene_name", "gene_names", "Protein.Ids", "Entry",
         "description")), selected$columns)
     result <- readDIAContrastOutput(selected, "da_proteins_long", columns)
+    result$contrasts <- manifest$contrasts # names and expressions, for the titles
     if (expression) result$theObject <- readDIAExecutionComponents(manager, manifest$source,
         fields = c("protein_quant_table", "design_matrix"))
     result
@@ -463,8 +465,10 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     identity <- diaComponentScientificIdentity(manager, manifest$source, "DA-heatmap-clustering",
         c(parameters, list(result = selected$tables$da_proteins_long$entity_id)))
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "scientific_product", identity)
-    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(hit$value$value,
-        color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
+    # The title's direction is read from the manifest's contrasts, which the cached product does not hold.
+    expression <- daComparisonExpression(manifest$contrasts, contrast)
+    if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(c(hit$value$value,
+        list(contrast_expression = expression)), color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
     result_scope <- newWorkflowTableReadScope(manager$.context$store, selected$tables$da_proteins_long)
     on.exit(releaseWorkflowTableReadScope(result_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(result_scope)
@@ -507,7 +511,8 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
         newSavedWorkflowScientificProduct(product, "dia-heatmap-clustering"),
         basename(tempfile("dia-heatmap-")), identity, "scientific_product")
     rootDIAProduct(manager, reference, list(manifest$source, selected$tables$da_proteins_long))
-    renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram, parameters$scale_data)
+    renderProtDAHeatmapProduct(c(product, list(contrast_expression = expression)), color_scheme, show_gene_names,
+        show_dendrogram, parameters$scale_data)
 }
 
 #' Resolve one contrast's saved tables or display products for an output consumer.
@@ -745,6 +750,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
+    # What a session file records: the method also when it is the default. The head's arguments above stay as they were.
+    workflow$da_ui_params$significance_method <- daSignificanceMethod(settings$da_significance_method)
     recorded <- checkpoint$slots$args$daAnalysisUI
     if (identical(recorded[setdiff(names(recorded), "timestamp")],
         da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))])) return(NULL)
@@ -925,11 +932,22 @@ completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
     omicResultsChanged(workflow)
+    # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
+    # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
+    # Kept on the owner, not on the tab or the bus: a session load makes another owner.
+    manager <- workflow$state_manager
+    if (inherits(manager, "DIAStateAdapter")) {
+        manager$.context$listed_da_run <- if (!isTRUE(manifest$comparisons_generated) && NROW(workflow$contrasts_tbl))
+            manager$.context$snapshot$da_results
+    }
     workflow$da_analysis_results_list <- manifest
     status <- workflow$tab_status
     status$differential_expression <- status$differential_abundance <- "complete"
     status$enrichment_analysis <- "pending"
     workflow$tab_status <- status
+    # The enrichment of the earlier differential analysis no longer describes this one: study_parameters.txt leaves it out.
+    workflow$enrichment_ui_params <- NULL
+    workflow$enrichment_organism_filter <- NULL
     # G1-14: a session that holds no state from before normalisation writes its results without those columns
     if (inherits(workflow$state_manager, "DIAStateAdapter") && is.null(protDaStateBeforeNormalisation(workflow$state_manager)))
         noticeProtDaBeforeReason(PROT_DA_NO_BEFORE_REASON)

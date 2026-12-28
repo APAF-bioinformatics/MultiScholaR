@@ -21,7 +21,8 @@ omicDaBoxProblem <- function(name, value, proteomics) {
         treat_lfc_cutoff = omicNumberProblem(value, at_least = if (proteomics) 0),
         heatmap_top_n = if (proteomics) omicNumberProblem(value, at_least = 1, at_most = 10000, whole = TRUE) else
             omicNumberProblem(value, whole = TRUE, empty_ok = TRUE),
-        table_max_rows = if (proteomics) omicNumberProblem(value) else omicNumberProblem(value, at_least = 0, empty_ok = TRUE))
+        # proteomics' table takes an emptied box as 25 rows and clamps the rest
+        table_max_rows = if (!proteomics) omicNumberProblem(value, at_least = 0, empty_ok = TRUE))
 }
 
 #' Why Run cannot use the two boxes it reads, or NULL. Transcriptomics' run reads neither an empty nor a negative box as
@@ -95,8 +96,8 @@ omicDaReasonWords <- function(text) {
     if (!is.null(text)) trimws(gsub("[[:space:]]+", " ", sub("^\\s*\\[[A-Z ]+\\]", "", paste(text, collapse = " "))))
 }
 
-#' The page's state: `running` (this analysis), `refused` (the last run, on unchanged data), `done`, `not_ready` or
-#' `ready`.
+#' The page's state: `running` (this analysis), `refused` (the last run, on unchanged data), `unsaved` (the last run's
+#' results are not on disk: never `done`), `done`, `not_ready` or `ready`.
 #' @noRd
 omicDaPageState <- function(tab, workflowData, reason) {
     if (identical(reason, workflowBusyTexts()$da)) return("running")
@@ -108,6 +109,7 @@ omicDaPageState <- function(tab, workflowData, reason) {
             return("refused")
         }
     }
+    if (!is.null(daRunState(tab)$unsaved)) return("unsaved")
     if (isTRUE(tab$analysis_complete)) return("done")
     if (!is.null(reason)) "not_ready" else "ready"
 }
@@ -120,6 +122,15 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
     term <- omicDaTerm(da, TRUE)
     results <- tab$da_results_list
     if (state == "running") return(list(headline = paste0("Running ", tolower(term), ". Please wait...")))
+    if (state == "unsaved") {
+        refusal <- daRunState(tab)$refusal
+        return(list(headline = "Results not saved", settings = paste(c(daRunState(tab)$unsaved,
+            if (!is.null(results)) if (is.null(da$plugins)) "The results below are on this page only." else
+                "The results below are from the earlier run.",
+            if (!is.null(refusal) && identical(daRunSignature(workflowData), refusal$signature)) {
+                paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ".")
+            }), collapse = " ")))
+    }
     if (state == "refused") {
         return(list(headline = "Not done", settings = paste0(
             sub("[. ]+$", "", daRunState(tab)$refusal$reason), ".",
@@ -150,7 +161,32 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
         paste0("The last run was not done: ", sub("[. ]+$", "", refusal$reason), ". These results are from the run before it.")
     }
     list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
-        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused), collapse = " "))
+        settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."), refused,
+            omicDaComparisonsChangedText(tab, workflowData, da)), collapse = " "))
+}
+
+#' Said when the design's comparisons are no longer those the results on the tab were made from, else NULL. Proteomics'
+#' saved result holds its own; the other omics' are those of the run of this session.
+#' @noRd
+omicDaComparisonsChangedText <- function(tab, workflowData, da) {
+    results <- tab$da_results_list
+    saved <- isDIAResultManifest(results)
+    made <- if (saved) {
+        c(results$contrasts$friendly_names, vapply(results$not_estimable, \(one) as.character(one$comparison), ""))
+    } else {
+        daRunState(tab)$shown$comparisons
+    }
+    present <- workflowData$contrasts_tbl
+    # a design saved without comparisons had every pair tested, and still has none
+    if (!length(made) || saved && isTRUE(results$comparisons_generated) && !NROW(present)) return(NULL)
+    present <- if (!NROW(present)) character() else if (saved) {
+        normaliseProtDaContrastsTable(present)$friendly_names
+    } else {
+        as.character(present$contrasts)
+    }
+    if (setequal(made, present)) return(NULL)
+    sprintf(paste("The comparisons were changed on the Design step after this analysis. These results are of the",
+        "comparisons tested then; '%s' uses the new ones."), omicDaRunLabel(da))
 }
 
 #' The page's bar, button owners and card head, and what the shell's next line reads (`setOmicPageState()`).
@@ -176,7 +212,8 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
             shiny.silent.error = function(condition) NULL, error = function(condition) conditionMessage(condition))
         state <- omicDaPageState(tab, workflowData, reason)
         # a loaded session is what Run would test: the correlation filter of the project is not owed (C1)
-        list(state = state, button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name))
+        c(if (state == "unsaved") list(state = "refused", variant = "unsaved") else list(state = state),
+            list(button = omicDaRunLabel(da), loaded = !is.null(binding) && !is.null(tab$current_state_name)))
     })
     key <- if (is.null(binding)) "differential_expression" else "differential_analysis"
     shiny::observe(setOmicPageState(workflowData, key, page()))
@@ -189,12 +226,13 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
     shiny::observe(shinyjs::toggle(id = "da_result_tabs", condition = !is.null(tab$da_results_list)))
     output$bar_status <- shiny::renderUI({
         state <- page()$state
+        if (identical(page()$variant, "unsaved")) return(omicBarStatusUi(state, "The reason is below.", word = "Not saved"))
         omicBarStatusUi(state, switch(state, done = "The results are below.",
             running = "Other buttons are paused until it has finished.",
             refused = "The reason is below.", ready = "Check the settings, then press Run.", NULL))
     })
     output$da_card <- shiny::renderUI({
-        state <- page()$state
+        state <- if (identical(page()$variant, "unsaved")) "unsaved" else page()$state
         words <- omicDaCardText(state, tab, workflowData, da, input)
         shiny::tagList(shiny::tags$h3(words$headline),
             if (length(words$settings)) shiny::tags$p(words$settings))

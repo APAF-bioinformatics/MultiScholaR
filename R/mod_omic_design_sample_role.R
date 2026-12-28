@@ -243,6 +243,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         design[[OMICS_SAMPLE_ROLE_COLUMN]][chosen] <- input$sample_role_type
         state$design_matrix(design)
         omicsRememberOrdinary(state, input$sample_role_runs, identical(input$sample_role_type, "sample"))
+        omicsDesignPressUsed(session, list(sample_role_runs = input$sample_role_runs))
         shiny::updateSelectizeInput(session, "sample_role_runs", selected = character(0))
         shiny::showNotification(omicsSampleRoleSetText(as.character(design$Run)[chosen], input$sample_role_type),
             type = "message", duration = 15)

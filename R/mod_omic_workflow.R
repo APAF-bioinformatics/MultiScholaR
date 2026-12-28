@@ -196,7 +196,7 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
     if (identical(open, "setup_import") && isTRUE(pages$setup_import_changed)) {
         facts$outdated <- union(facts$outdated, "setup_import")
     }
-    states <- tryCatch(omicFactStates(omic, facts), error = function(error) NULL)
+    states <- tryCatch(omicFactStates(omic, facts, shell$tabs), error = function(error) NULL)
     next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
         error = function(error) omicNextLineFailed(conditionMessage(error)))
     # a page that says its own state always has a line
@@ -227,8 +227,8 @@ omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
     earlier <- isTRUE(facts$report_earlier) && (summary_page || identical(omicWorkStep(omic, states), "session_summary"))
     if (earlier && summary_page && identical(page$state, "done")) page$state <- "ready"
     line <- omicWorkflowStepLine(omic, route, open, facts, states, page)
-    if (isTRUE(facts$comparisons_changed) && open %in% c("design_matrix", "differential_expression",
-            "differential_analysis")) {
+    # the differential page says this in its result card (`omicDaComparisonsChangedText()`), so only Design says it here
+    if (isTRUE(facts$comparisons_changed) && identical(open, "design_matrix")) {
         line$text <- paste(paste("The comparisons on Design have changed since the analysis was run; its results are for",
             "the comparisons it tested."), line$text)
     }

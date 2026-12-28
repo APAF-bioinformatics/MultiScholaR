@@ -1583,6 +1583,7 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             none <- identical(label, "Nothing to undo on this tab")
             # The shared pages keep their own names, which their other texts use.
             if (is.character(label_button) && !none) label <- label_button
+            if (is.function(label_button) && !none) label <- label_button(label)
             if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })
@@ -1647,8 +1648,9 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
 #' already done is a plain notice, anything else the error.
 #' @noRd
 showQcApplyFailure <- function(e, errorMessage, showNotificationFn = shiny::showNotification) {
-    if (inherits(e, "prot_qc_step_applied")) showNotificationFn(conditionMessage(e), type = "warning", duration = 15)
-    else showNotificationFn(errorMessage, type = "error", duration = 15)
+    if (inherits(e, "prot_qc_step_applied")) {
+        showNotificationFn(protQcSay(conditionMessage(e), "attention"), type = "warning", duration = 15)
+    } else showNotificationFn(protQcSay(errorMessage), type = "error", duration = 15)
 }
 
 #' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal
@@ -1677,12 +1679,12 @@ protQcManagedApplyAllowed <- function(workflowData, label, state_name = NULL, ma
         if (inherits(e, "prot_qc_step_applied")) {
             # A12: the step is already done; a plain notice, not an error.
             logger::log_info(conditionMessage(e))
-            shiny::showNotification(conditionMessage(e), type = "warning", duration = 15)
+            shiny::showNotification(protQcSay(conditionMessage(e), "attention"), type = "warning", duration = 15)
             return(FALSE)
         }
         message <- paste0("Error applying ", label, ": ", conditionMessage(e))
         logger::log_error(message)
-        shiny::showNotification(message, type = "error", duration = 15)
+        shiny::showNotification(protQcSay(message), type = "error", duration = 15)
         FALSE
     })
 }

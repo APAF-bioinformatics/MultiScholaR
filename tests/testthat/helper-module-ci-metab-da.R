@@ -200,7 +200,7 @@ module_ci_metab_da_capture_ui <- function() {
   capture$text_updates <- list()
   capture$notifications <- list()
   capture$removed <- character()
-  capture$updateSelectInput <- function(session, inputId, choices, selected = NULL) {
+  capture$updateSelectInput <- function(session, inputId, choices = NULL, selected = NULL, ...) {
     capture$select_updates[[length(capture$select_updates) + 1L]] <- list(
       session = session,
       inputId = inputId,

@@ -256,7 +256,7 @@ omicNormDesignChoices <- function(session, workflowData) {
         shiny::updateSelectInput(session, id, choices = vars, selected = if (kept) held else default_var)
     }
     plot_vars <- intersect(design_cols, c("group", "factor1", "factor2", "batch", "technical_replicate_id", "sample_id"))
-    offer("color_variable", "Color by", plot_vars)
+    offer("color_variable", "Colour by", plot_vars)
     offer("shape_variable", "Shape by", plot_vars)
     offer("ruv_grouping_variable", "RUV Grouping Variable",
         intersect(design_cols, c("group", "factor1", "factor2", "batch")))
@@ -1208,7 +1208,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
 
 # ------------------------------------------------------------------------------------------------
 # KIT-194 (VAL-99 (1), VAL-105): the normalisation's state guards of lipidomics, metabolomics and transcriptomics.
-# Quality-control steps refuse a normalised table; "Run Normalization Pipeline" refuses a normalised input and, pressed
+# Quality-control steps refuse a normalised table; "Run Normalisation Pipeline" refuses a normalised input and, pressed
 # again at the tab's own result, runs again from the table the previous run started from (D1 (b)); the correlation
 # step, its Skip and the export refuse unless the head is the last run's result (or a correlation-step state made from
 # it). The lineage is read from what the records already carry (the products a normalisation commit adds, the save labels

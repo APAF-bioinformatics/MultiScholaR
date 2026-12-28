@@ -41,7 +41,7 @@ buildProtImportOrganismSelectionModal <- function(
       )
     # KIT-250: Cancel is the module's own button (a modalButton runs no server code); its observer clears the import.
     , footer = shiny::tagList(
-        shiny::actionButton(ns("cancel_organism"), "Cancel")
+        shiny::actionButton(ns("cancel_organism"), "Cancel", class = "msr-cancel")
         , shiny::actionButton(ns("confirm_organism"), "Confirm Selection", class = "btn-primary")
       )
   )
@@ -347,7 +347,11 @@ confirmProtImportOrganismSelection <- function(
     , type = "message"
   )
 
-  showNotification("Data import successful!", type = "message")
+  if (isTRUE(shiny::isolate(localData$design_saved))) {
+    showNotification(paste("Data import successful!", OMIC_SAVED_DESIGN_KEPT_TEXT), type = "message", duration = 15)
+  } else {
+    showNotification("Data import successful!", type = "message")
+  }
 
   TRUE
 }

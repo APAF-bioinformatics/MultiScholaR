@@ -13,7 +13,7 @@ integrationWriteRecord(project, format = "docx")
 }
 \value{
 A list: \code{directory}, the folder; \code{files}, the paths of the files written; \code{methods}, the methods
-paragraph.
+paragraph the files hold; \code{methods_short}, the shorter methods text the app's Record tab shows.
 }
 \description{
 Writes the analysis record (\code{analysis_record.json} and \code{analysis_record.xlsx}), the study

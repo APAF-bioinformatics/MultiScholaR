@@ -84,6 +84,10 @@ OMICS_ROW_NUMBER_NAMES <- c("", "row", "rownum", "row_number", "index", "unnamed
 OMICS_GENE_ID_NAMES <- c("entrezid", "entrez_id", "entrez", "entrezgene", "entrezgene_id", "entrez gene id",
     "ncbi_gene_id", "geneid", "gene_id")
 
+#' The usual names of an Ensembl gene-ID column (lower case).
+#' @noRd
+OMICS_ENSEMBL_ID_NAMES <- c("ensembl_gene_id", "ensembl_id", "ensemblid", "ensembl")
+
 #' The usual names of a gene-name column (lower case), in the order they are proposed.
 #' @noRd
 OMICS_GENE_NAME_SPELLINGS <- c("genename", "gene_name", "symbol", "gene_symbol", "genesymbol", "external_gene_name",
@@ -140,7 +144,8 @@ omicsRowNumberColumns <- function(table) {
 #' @noRd
 omicsOrdinalColumn <- function(table) {
     names <- tolower(trimws(names(table)))
-    if (length(names) > 1L && names[[1L]] %in% OMICS_ORDINAL_NAMES && any(names[-1L] %in% OMICS_GENE_ID_NAMES) &&
+    if (length(names) > 1L && names[[1L]] %in% OMICS_ORDINAL_NAMES &&
+        any(names[-1L] %in% c(OMICS_GENE_ID_NAMES, OMICS_ENSEMBL_ID_NAMES)) &&
         omicsRowNumberColumns(table)[[1L]]) names(table)[[1L]] else character()
 }
 

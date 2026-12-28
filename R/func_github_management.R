@@ -303,7 +303,7 @@ pushProjectToGithub <- function(base_dir,
   # Also keep the original exclusion logic for generic DIA_workflow files
   # *** AND explicitly exclude data_cln.tab ***
   normalized_workflow_file <- normalizePath(workflow_file_char, winslash = "/")
-  excluded_files <- c("DIA_workflow\\.R[mM][dD]$", "data_cln\\.tab$") # Add data_cln.tab pattern (fixed escape)
+  excluded_files <- c("DIA_workflow\\.R[mM][dD]$", "data_cln\\.tab$", "^cfg\\.tmp$") # cfg.tmp: a left-over of an interrupted config.ini write
   source_files_to_copy <- source_files[
     !grepl(paste(excluded_files, collapse="|"), basename(source_files)) & # Check basename against patterns
     normalizePath(source_files, winslash = "/") != normalized_workflow_file

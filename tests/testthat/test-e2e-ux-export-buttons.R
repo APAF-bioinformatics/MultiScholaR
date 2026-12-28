@@ -24,6 +24,8 @@ library(testthat)
   tryCatch(e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
     jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(id, auto_unbox = TRUE),
     jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
+    # What became of the last recorded press: the button before it, the click, the value sent.
+    cat("UXF", omic, "press record:", paste(driver$get_js("JSON.stringify(window.msrPresses || null)"), collapse = " "), "\n")
     cat("UXF", omic, "wanted:", text, "| last status:", paste(read(), collapse = " "), "| notices:", paste(.uxf_notes(driver), collapse = " "), "\n")
     stop(e)
   })
@@ -92,7 +94,9 @@ library(testthat)
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
     e2e_choose_ruv_design(driver, "proteomics", "none", timeout = 120000L)
+    e2e_note_notices(driver)
     e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
+    e2e_wait_for_noted(driver, .E2E_PROT_NORMALISED)
     # DIA_LIMPA saves no 'normalized' state (as test-e2e-proteomics-dia-limpa.R, which waits on none).
     if (!identical(lane_id, "prot_dia_limpa")) e2e_wait_for_r6_state(driver, "proteomics", "normalized",
       timeout = 240000L)
@@ -178,6 +182,14 @@ library(testthat)
     shown <- function() isTRUE(driver$get_js(paste0("(function(){ var e = document.querySelector(",
       "\"[data-testid='prot-summary-download-report']\"); return !!(e && e.offsetParent !== null); })()")))
     expect_true(e2e_read_until(shown, isTRUE))
+    # One run of the LFQ lane stopped after this press with the status unchanged, cause unknown: the press is recorded,
+    # so that a repeat shows whether the click arrived, was swallowed (no 'bubbled' entry), or was sent.
+    driver$run_js(paste0("(function(){ var b = document.querySelector(\"[data-testid='prot-summary-copy-publication']\");",
+      " window.msrPresses = [['before', b.className, b.disabled, document.documentElement.className]];",
+      " window.addEventListener('click', function(e){ var t = e.target.closest('.action-button');",
+      " if (t) msrPresses.push(['click', t.id, t.className, t.disabled, t === b]); }, true);",
+      " document.addEventListener('click', function(e){ msrPresses.push(['bubbled', e.defaultPrevented]); });",
+      " jQuery(document).on('shiny:inputchanged', function(e){ if (/copy_to/.test(e.name)) msrPresses.push(['sent', e.value]); }); })()"))
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     status <- .uxf_copy_status(driver, "proteomics", "Generate the report again", timeout = 240000L)
     cat("UXF", lane_id, "second copy:", status, "\n")

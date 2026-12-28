@@ -1062,7 +1062,7 @@ copyToResultsSummary <- function(omic_type,
 #' @return A list of file specifications in `copyToResultsSummary`'s shape, possibly empty.
 #' @noRd
 omicsDaHeatmapCopySpec <- function(current_paths) {
-    shown <- c(Heatmaps = "DA Heatmaps", Heatmap = "Saved Heatmaps")
+    shown <- c(Heatmaps = "Differential abundance heatmaps", Heatmap = "Saved Heatmaps")
     specs <- lapply(names(shown), function(folder) {
         source <- file.path(current_paths$publication_graphs_dir, folder)
         if (!length(list.files(source, recursive = TRUE))) return(NULL)

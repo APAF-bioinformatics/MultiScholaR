@@ -137,7 +137,7 @@ test_that("KIT-240 T3: the Model tab names the missing MOFA2, reticulate or mofa
             integration_model = NULL, tab_status = list())
         html <- NULL
         shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = list(),
-            probe = function() probe, withProgressFn = function(message, value, expr) force(expr)), {
+            probe = function() probe, withProgressFn = function(message, value, expr, ...) force(expr)), {
             session$flushReact()
             html <<- output$readiness$html
         })

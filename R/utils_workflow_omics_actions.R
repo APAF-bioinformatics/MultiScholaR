@@ -76,10 +76,11 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 }
                 queued <- run$queued
                 run$queued <- NULL
+                runner$unwritable <- !is.null(workflowPathFailureSentence(conditionMessage(error)))
                 # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
                 if (any(!vapply(queued, is_picture, logical(1)))) {
                     run$dropped_told <- TRUE
-                    shiny::showNotification(workflowDroppedText(), id = "workflow_step_dropped", type = "warning", duration = NULL)
+                    shiny::showNotification(workflowDroppedText(runner$unwritable), id = "workflow_step_dropped", type = "warning", duration = NULL)
                 }
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
@@ -112,6 +113,13 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         begin(resolve(actions), done, failed, dropped)
     }
     step$queued_saves <- function() any(!vapply(run$queued, is_picture, logical(1)))
+    #' Stop the running action at the user's request: its worker is stopped, nothing of it is kept, and what waited is dropped.
+    runner$cancel <- function() {
+        run$queued <- NULL
+        run$actions <- NULL
+        run$done <- NULL
+        step$cancel("cancelled")
+    }
     #' A failed publication waiting for its retry.
     runner$retrying <- function() !is.null(shiny::isolate(step$pending())) && length(run$actions) > 0L
     runner$progress <- function(message) {
@@ -149,7 +157,9 @@ workflowOmicsDisplay <- function(runner, key, operation, parameters, read = func
     }
     # The render comes back when the retry clears it.
     if (!is.null(runner$step$pending())) {
-        return(list(message = "An earlier step's files could not be written. Press that step's button again; this display follows."))
+        return(list(message = if (isTRUE(runner$unwritable)) paste("An earlier step's files could not be written: the project",
+            "folder's path is too long for Windows, so pressing that step's button again will not help.") else
+            "An earlier step's files could not be written. Press that step's button again; this display follows."))
     }
     if (key %in% runner$requested) return(NULL)
     runner$requested <- c(runner$requested, key)
@@ -280,8 +290,10 @@ workflowNoteRefusal <- function(session) {
 
 #' Said when a queued step is dropped because the one before it failed.
 #' @noRd
-workflowDroppedText <- function() {
-    paste("A step that was waiting did not run, because the step before it did not finish. Press its button again.")
+workflowDroppedText <- function(unwritable = FALSE) {
+    paste("A step that was waiting did not run, because the step before it did not finish.", if (unwritable)
+        "The project folder's path is too long for Windows, so pressing its button again will not help." else
+        "Press its button again.")
 }
 
 #' Marks actions that only draw: they save nothing, so their wait in the queue refuses no press.
@@ -958,8 +970,9 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
             done = function() finish(export),
             # The science is accepted; with the tab's rows the tab warns about the files, as it does in process.
             failed = function(error) {
-                if (!is.null(tab)) return(finish(list(success = FALSE, message = conditionMessage(error))))
+                if (!is.null(tab)) return(finish(list(success = FALSE, message = conditionMessage(error), detail = error$detail)))
                 if (is.function(invalidate)) invalidate()
+                noteWorkflowDaUnsaved(experiment_paths, binding$omic_type, message = error$detail %||% conditionMessage(error))
                 failed(error)
             })
     }, failed = failed)
@@ -969,7 +982,7 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 #' The tab's report of a worker's DA export, in the words of the in-process write (`list(status, success, message)`).
 #' @noRd
 reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn,
-    heatmaps = TRUE, heatmaps_missing = FALSE, analysis = "DA") {
+    heatmaps = TRUE, heatmaps_missing = FALSE, analysis = "Differential abundance") {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
@@ -982,5 +995,5 @@ reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification
     message <- export$message %||% "the export reported no success"
     logWarn(paste("   Could not write DA results to disk:", message))
     notify(paste("Warning: Could not save results to disk:", message), type = "warning", duration = 8)
-    list(status = "error", success = FALSE, message = message)
+    c(list(status = "error", success = FALSE, message = message), if (!is.null(export$detail)) list(detail = export$detail))
 }

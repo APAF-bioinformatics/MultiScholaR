@@ -6,6 +6,7 @@ perf102Code <- function(science = FALSE) {
     sys.source(testthat::test_path("..", "..", "R/utils_workflow_execution.R"), code)
     # KIT-024 added the in-process dispatch refusal (in utils_workflow_operations.R); the sourced copy gets a pass-through.
     code$assertWorkflowOperationDispatchable <- function(operation) invisible(NULL)
+    code$workflowNewRequestId <- utils::getFromNamespace("workflowNewRequestId", "MultiScholaR")
     # KIT-007 moved the operation facts into the registry (utils_workflow_operations.R); the sourced copy of the
     # execution file gets a minimal spec, as it already gets a stubbed validator in the tests.
     code$workflowActionSpec <- utils::getFromNamespace("workflowActionSpec", "MultiScholaR")

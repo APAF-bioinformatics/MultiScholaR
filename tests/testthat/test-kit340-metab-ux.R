@@ -26,8 +26,8 @@ test_that("M03: the export pop-up is true for the omic; the analysis noun comes 
         seen[[1L]]
     }
     expect_identical(said("transcriptomics"), "Differential expression results saved to disk (tables and volcano plots)")
-    expect_identical(said("metabolomics"), "DA results saved to disk (tables, volcano plots, heatmaps)")
-    expect_identical(said("lipidomics"), "DA results saved to disk (tables, volcano plots, heatmaps)")
+    expect_identical(said("metabolomics"), "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
+    expect_identical(said("lipidomics"), "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
     expect_true(omicDaSavesHeatmaps(da("metabolomics")))
     expect_true(omicDaSavesHeatmaps(da("lipidomics")))
     expect_false(omicDaSavesHeatmaps(da("transcriptomics")))

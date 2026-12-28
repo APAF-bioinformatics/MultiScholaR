@@ -150,6 +150,12 @@ assertProtSummaryHeadFinal <- function(manager) {
         if (normalised || isTRUE(manager$.context$normalisation_undone)) texts$summary_prot else texts$summary_prot_none
     })
     if (is.null(refusal)) return(invisible(TRUE))
+    # Where a path too long stopped the last publication, running the normalisation and saving again cannot help: the
+    # recorded length is given instead. `detail` is what `workflowSummarySaveFailureText` reads.
+    reason <- workflowPathPendingReason()
+    if (!is.null(reason)) rlang::abort(reason, class = "omic_norm_correlation_input_stale", detail = sprintf(
+        "the longest of these paths is %d characters: the project folder's path is too long for Windows",
+        as.integer(workflowPathFailureSeen$longest)))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
 }
 
@@ -201,7 +207,14 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
 assertWorkflowDaPublicationComplete <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (!is.null(marker) && file.exists(marker)) {
-        rlang::abort(omicNormGuardTexts()$da_publication_pending, class = "workflow_da_publication_pending")
+        # A reason kept in the marker (the folder's path is too long) replaces "run it again", which could not help.
+        kept <- tryCatch(readLines(marker, warn = FALSE), error = function(error) character())
+        # `folder, head, reason`; a moved project keeps the head only.
+        reason <- if (length(kept) != 3L) paste(kept, collapse = " ") else
+            if (identical(kept[[1L]], workflowProjectFolder(paths))) paste(kept[[2L]], kept[[3L]]) else
+                paste(kept[[2L]], "The project has been moved since then: run the differential analysis again.")
+        rlang::abort(if (nzchar(reason)) reason else omicNormGuardTexts()$da_publication_pending,
+            class = "workflow_da_publication_pending")
     }
     invisible(TRUE)
 }
@@ -326,6 +339,64 @@ workflowEnrichmentCurrentFiles <- function(workflowData, omicType) {
             conditionMessage(error))))
         character()
     })
+}
+
+#' The terms of a stored result or of a written table, one row per term and p-value, in a fixed order; `NULL` when the
+#' columns that name them are not there, and then nothing is judged.
+#' @param table A result's data frame. @noRd
+workflowEnrichmentTerms <- function(table) {
+    id <- intersect(c("ID", "term_id"), names(table))
+    p <- intersect(c("pvalue", "p_value"), names(table))
+    if (!length(id) || !length(p)) return(NULL)
+    terms <- unique(data.frame(id = as.character(table[[id[[1L]]]]), p = as.numeric(table[[p[[1L]]]])))
+    terms <- terms[order(terms$id, terms$p), , drop = FALSE]
+    rownames(terms) <- NULL
+    terms
+}
+
+#' The files of the current enrichment that its folder does not hold. `missing`: the table of a comparison and direction
+#' with a term is absent, or holds other terms or p-values (a later run that the loaded session does not have). `other`:
+#' the files in the folder under this enrichment's names that such a later run wrote; they are not copied.
+#' @param workflowData The workflow bus. @param omicType The omic. @param pathwayDir The enrichment's folder.
+#' @noRd
+workflowEnrichmentUnheld <- function(workflowData, omicType, pathwayDir) {
+    none <- list(missing = character(), other = character())
+    manager <- workflowData$state_manager
+    if (!identical(omicType, "proteomics") || !usesWorkflowReferenceStates(manager) || !length(pathwayDir)) return(none)
+    tryCatch(withWorkflowStateScope(manager, function() {
+        marker <- diaEnrichmentProduct(manager)
+        if (is.null(marker)) return(none)
+        data <- methods::slot(readDIAStateObject(manager, marker$state), "enrichment_data")
+        missing <- other <- character()
+        for (contrast in names(data)) for (direction in c("up", "down")) {
+            result <- data[[contrast]][[direction]]
+            if (is.null(result)) next
+            if (is.list(result) && !is.data.frame(result)) result <- result$result
+            # The writer's rule: a clusterProfiler object's rows are all of `@result`; its NROW drops those above the cutoffs.
+            if (methods::is(result, "enrichResult")) result <- result@result
+            table <- paste0(contrast, "_", direction, "_enrichment_results.tsv")
+            path <- file.path(pathwayDir, table)
+            held <- file.exists(path)
+            rows <- NROW(result)
+            same <- held && rows > 0L && {
+                stored <- workflowEnrichmentTerms(result)
+                written <- workflowEnrichmentTerms(as.data.frame(readr::read_tsv(path, show_col_types = FALSE, progress = FALSE)))
+                is.null(stored) || is.null(written) || isTRUE(all.equal(stored, written, tolerance = 1e-8))
+            }
+            if (rows > 0L && !same) missing <- c(missing, table)
+            if (held && !same) other <- c(other, table, paste0(gsub("[^A-Za-z0-9_.-]", "_", contrast), "_", direction,
+                "_enrichment_plot.", c("html", "png")))
+        }
+        list(missing = missing, other = other)
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The enrichment's files could not be checked:", conditionMessage(error))))
+        none
+    })
+}
+
+#' The `missing` tables of `workflowEnrichmentUnheld`. @noRd
+workflowEnrichmentMissingFiles <- function(workflowData, omicType, pathwayDir) {
+    workflowEnrichmentUnheld(workflowData, omicType, pathwayDir)$missing
 }
 
 #' KIT-219 (VAL-187): the Report is refused when the publication folder's `Enrichment_Plots` holds a file (listed
@@ -495,7 +566,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # KIT-228) and the user is told.
         # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way.
         if (inherits(error, c("omic_norm_correlation_input_stale", "workflow_summary_da_stale"))) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
             notifyInputRemoved("failed")
             failed(error)
             return(invisible(NULL))
@@ -506,7 +577,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
             "integration_input_invalid", "workflow_summary_file_unwritten"))
         if (named) {
-            notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
+            notify(workflowSummarySaveFailureText(error), "error", NULL)
         }
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!file.exists(basicParamsFile)) {
@@ -741,6 +812,8 @@ workflowDaComparisons <- function(workflowData) {
     table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
         stringsAsFactors = FALSE)
     if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
+    # only proteomics can run a design without comparisons
+    if (identical(manifest$schema, "dia.da_results.v1")) attr(table, "proteomics") <- TRUE
     # asked for and not tested because the model cannot estimate it: still a comparison of this run. Only its shown name
     # is kept (with "(assay x)" where one assay of several left it out).
     refused <- c(manifest$not_estimable, manifest$model$not_estimable)
@@ -758,9 +831,10 @@ workflowComparisonKeys <- function(contrasts) {
 
 #' Whether the design's comparisons are other than those the run was asked for: one added, removed or edited, or a run
 #' that generated every pair. A comparison the run could not estimate was asked for and is no change.
-#' @param design The design's contrasts table (with rows). @param analysed `workflowDaComparisons()`'s value.
+#' @param design The design's contrasts table; without rows, only a run that generated every pair is no change. @param analysed `workflowDaComparisons()`'s value.
 #' @noRd
 workflowComparisonsDiffer <- function(design, analysed) {
+    if (!NROW(design)) return(is.null(analysed$chosen_by))
     if (!is.null(analysed$chosen_by)) return(TRUE)
     design <- normaliseProtDaContrastsTable(design)
     wanted <- workflowComparisonKeys(design$contrasts)
@@ -778,6 +852,7 @@ workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
     analysed <- workflowDaComparisons(workflowData)
     if (is.null(analysed)) return(contrastsTbl)
     attr(analysed, "not_estimable") <- NULL
+    attr(analysed, "proteomics") <- NULL
     if (!NROW(contrastsTbl)) return(analysed)
     if (is.null(analysed$chosen_by) && setequal(
             workflowComparisonKeys(normaliseProtDaContrastsTable(contrastsTbl)$contrasts),
@@ -887,7 +962,9 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         enrichmentFiles <- workflowEnrichmentCurrentFiles(workflowData, omicType)
         # The list changes the copy only when the folder holds a file outside it; with none, the argument is left out and
         # the copy is the unchanged one (R2: the recorded copy calls of the W1 fixtures carry the argument list).
+        unheld <- workflowEnrichmentUnheld(workflowData, omicType, paths$pathway_dir)
         if (!is.null(enrichmentFiles)) {
+            enrichmentFiles <- setdiff(enrichmentFiles, unheld$other)
             onDisk <- if (isTRUE(dir.exists(paths$pathway_dir %||% ""))) list.files(paths$pathway_dir, recursive = TRUE)
             if (!length(setdiff(onDisk, enrichmentFiles))) enrichmentFiles <- NULL
         }
@@ -923,6 +1000,14 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             failed <- failures[workbook]
             failures <- failures[!workbook]
         }
+        # A project without the figure's note: the page says why the figure is left out, not to filter again.
+        if (!is.null(correlationPlot) && is.list(failures)) failures <- lapply(failures, function(failure) {
+            if (identical(failure$display_name, "Correlation Filtered Plots") &&
+                    isTRUE(startsWith(as.character(failure$error)[1L], "Source file not found"))) {
+                failure$unrecorded_in <- protCorrelationFigureUnrecorded(workflowData$state_manager, paths)
+            }
+            failure
+        })
         if (!is.null(config$copy$required) && length(failures) > 0L && !isTRUE(failures)) {
             isRequired <- vapply(failures, function(failure) {
                 !is.null(failure$display_name) && failure$display_name %in% config$copy$required
@@ -930,6 +1015,15 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             required <- failures[isRequired]
             optional <- failures[!isRequired]
         }
+        # An enrichment whose tables are not in the project is not copied: named, and noted for the report.
+        unheld <- unheld$missing
+        tables <- file.path(paths$results_summary_dir %||% "", "Publication_tables")
+        if (dir.exists(tables)) {
+            note <- file.path(tables, reportEnrichmentNotHeldName(omicType))
+            if (length(unheld)) writeLines(unheld, note) else if (file.exists(note)) unlink(path.expand(note), expand = FALSE)
+        }
+        if (length(unheld)) optional <- c(optional, list(list(type = "enrichment_missing",
+            display_name = sprintf("Enrichment results (%s)", paste(unheld, collapse = ", ")))))
         if (length(required) > 0L) {
             stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
                 "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
@@ -1157,6 +1251,12 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         if (missing && is.null(templateSource) && !isTRUE(report$render_after_failed_template)) {
             list(path = NULL, template = template, templateSource = NULL, bundleError = NULL)
         } else {
+            # a report another program holds open cannot be replaced: said before the long rendering, not after it
+            target <- workflowSummaryReportFile(paths, omicType, label, template)
+            if (!is.null(target) && file.exists(target) && !workflowSummaryFileWritable(target)) {
+                notify(workflowSummaryReportHeldText(target), "error", NULL)
+                return(list(path = NULL, template = template, templateSource = templateSource, bundleError = NULL))
+            }
             progress(0.5, "Rendering report...")
             done <- workflowSummaryReportSettings(config, workflowData, paths, omicType, label, description, catFn = catFn,
                 notify = notify)
@@ -1169,6 +1269,18 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         }
     })
 }
+
+#' The Word file `RenderReport` writes for a template, or NULL without a results folder.
+#' @noRd
+workflowSummaryReportFile <- function(paths, omicType, label, template) {
+    if (is.null(paths$results_summary_dir)) return(NULL)
+    file.path(paths$results_summary_dir, paste0(tools::file_path_sans_ext(template), "_", omicType, "_", label, ".docx"))
+}
+
+#' DRAFT WORDING FOR THE OWNER.
+#' @noRd
+workflowSummaryReportHeldText <- function(target) sprintf(paste("Report generation failed: %s could not be written.",
+    "It is probably open in another program, such as Word. Close it, then press 'Generate Report' again."), target)
 
 #' The settings and the analysis record of the current analysis for a report made without "Save Workflow Arguments". After
 #' the report the record is removed again, so that it does not count as a Save, and the settings file in the source folder
@@ -1367,8 +1479,10 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
                 notify(paste("The analysis record bundle was not exported:", conditionMessage(e)), "warning", NULL)
             })
     }
+    failure <- NULL
     tryCatch({
-        rendered <- renderFn(omic_type = omicType, experiment_label = label, rmd_filename = template)
+        rendered <- withCallingHandlers(renderFn(omic_type = omicType, experiment_label = label, rmd_filename = template),
+            multischolar_report_render_failed = function(e) failure <<- e)
         if (!is.null(rendered) && file.exists(rendered) && workflowSummaryReportHasError(rendered)) {
             notify(sprintf(paste("The report is not complete: part of it could not be written, and the file says which.",
                 "Press 'Save Workflow Arguments', then 'Generate Report' again. The incomplete file is %s."), rendered),
@@ -1389,7 +1503,16 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             notify("Report generated successfully!", "message", 5)
             if (isTRUE(config$report$record_after_success)) exportBundle()
         } else {
-            notify("Report generation failed - no output file created", "error", 10)
+            # DRAFT WORDING FOR THE OWNER; the message stays until closed
+            if (is.null(failure)) {
+                notify("Report generation failed: no report file was written.", "error", NULL)
+            } else if (file.exists(failure$output_file) && !workflowSummaryFileWritable(failure$output_file)) {
+                notify(workflowSummaryReportHeldText(failure$output_file), "error", NULL)
+            } else {
+                notify(paste("Report generation failed: the report could not be written. Error:",
+                    cli::ansi_strip(conditionMessage(failure))), "error", NULL)
+                notify(workflowSummaryFailureHint(), "warning", 10)
+            }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
@@ -1398,6 +1521,16 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
         notify(workflowSummaryFailureHint(), "warning", 10)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
+}
+
+#' What Save Workflow Arguments says about a file it could not write: in plain words where the path is too long.
+#' @noRd
+workflowSummarySaveFailureText <- function(error) {
+    # A retried publication's error keeps the worker's account, with the length and the files, in `detail`.
+    message <- cli::ansi_strip(error$detail %||% conditionMessage(error))
+    plain <- workflowPathFailureSentence(message)
+    paste(c("The session could not be saved:", plain %||% message, if (!is.null(plain)) workflowUnwrittenNames(message)),
+        collapse = " ")
 }
 
 #' Where to look after a failed report (A41): the installed application writes its log in the folder the Help menu opens;

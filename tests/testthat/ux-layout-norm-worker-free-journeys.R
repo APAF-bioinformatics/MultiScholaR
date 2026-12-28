@@ -48,6 +48,27 @@ normFreeLook <- function(driver, ids) {
         jsonlite::toJSON(unname(unlist(ids))))))
 }
 
+# What has failed so far: a failure is noted and the journey goes on; the test fails at its end.
+normFreeFailed <- new.env()
+
+normFreeCheck <- function(ok, text) {
+    if (!isTRUE(ok)) {
+        message("NORMFREE FAILED: ", text)
+        normFreeFailed$list <- c(normFreeFailed$list, text)
+    }
+}
+
+# The browser's log of the application since the last call, and what the browser has confirmed so far.
+normFreeLog <- function(driver, label) {
+    log <- utils::capture.output(print(driver$get_logs()))
+    log <- grep("shiny +R stderr|shiny +R stdout", log, value = TRUE)
+    seen <- normFreeFailed$seen %||% 0L
+    normFreeFailed$seen <- length(log)
+    if (length(log) > seen) message("NORMFREE log ", label, ":\n", paste(utils::tail(log, length(log) - seen), collapse = "\n"))
+    message("NORMFREE ", label, " confirmation state: ",
+        driver$get_js("JSON.stringify(window.MultiScholaRPerf107AckState || null)"))
+}
+
 normFreeShot <- function(driver, name) {
     shots <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
     dir.create(shots, recursive = TRUE, showWarnings = FALSE)
@@ -73,7 +94,7 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         message("NORMFREE ", omic, " ", label, ": NOT PRESSED, the button stayed off | ",
             paste(unlist(normFreeLook(driver, held)), collapse = " | "))
         normFreeShot(driver, paste(omic, label, "stayed-off", sep = "-"))
-        expect_true(ready, info = paste(omic, label))
+        normFreeCheck(FALSE, paste(omic, label, "not pressed"))
         return(invisible(NULL))
     }
     leave <- sprintf(paste0("var a = document.querySelector('#%s_workflow-workflow_tabs a[data-value=\"design\"]'); ",
@@ -93,10 +114,11 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         message("NORMFREE ", omic, " ", label, " Skip pressed while Run goes: shown ", stood$shown, ", off ", stood$off,
             " | notices: ", said$notices, " | why: ", said$why)
         normFreeShot(driver, paste(omic, label, "early-skip", sep = "-"))
-        expect_true(stood$shown && (stood$off || nzchar(said$notices)), info = paste(omic, label, "early Skip"))
+        normFreeCheck(stood$shown && (stood$off || nzchar(said$notices)), paste(omic, label, "early Skip"))
     }
     finished <- free <- NA_real_
     quiet <- NA_real_
+    last <- ""
     repeat {
         now <- proc.time()[["elapsed"]] - started
         seen <- normFreeLook(driver, held)
@@ -108,6 +130,10 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
                 finished <- quiet
         }
         off <- setdiff(strsplit(seen$off, " ")[[1L]], "")
+        # Every change of what holds the page, with its time.
+        holding <- paste("off:", seen$off, "| why:", seen$why, "| notices:", seen$notices, "| bar:", seen$bar)
+        if (!identical(holding, last)) message("NORMFREE ", omic, " ", label, " at ", round(now, 1), " s | ", holding)
+        last <- holding
         if (!is.na(finished) && !working && !length(off)) free <- now
         if (!is.na(free) || now > limit) break
         Sys.sleep(0.5)
@@ -115,10 +141,11 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
     message("NORMFREE ", omic, " ", label, ": finished ", round(finished, 1), " s, free ", round(free, 1), " s | ",
         paste(unlist(seen), collapse = " | "))
     normFreeShot(driver, paste(omic, label, "end", sep = "-"))
+    normFreeLog(driver, paste(omic, label))
     # The early press is not carried out later.
-    if (early) expect_no_match(seen$card, "Correlation filter: skipped", fixed = TRUE)
-    expect_false(is.na(finished), info = paste(omic, label, "did not finish"))
-    expect_true(!is.na(free) && free - finished <= 15, info = paste(omic, label, "buttons held"))
+    if (early) normFreeCheck(!grepl("Correlation filter: skipped", seen$card, fixed = TRUE), paste(omic, label, "early Skip ran later"))
+    normFreeCheck(!is.na(finished), paste(omic, label, "did not finish"))
+    normFreeCheck(!is.na(free) && free - finished <= 15, paste(omic, label, "buttons held"))
     if (away) {
         e2e_switch_workflow_tab(driver, omic, c(lipidomics = "norm", proteomics = "normalization")[[omic]],
             timeout = 120000L)
@@ -129,12 +156,13 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         }, error = function(error) FALSE)
         message("NORMFREE ", omic, " ", label, ": back on the page, the result is shown: ", normFreePress_shown)
         normFreeShot(driver, paste(omic, label, "back", sep = "-"))
-        expect_true(normFreePress_shown, info = paste(omic, label))
+        normFreeCheck(normFreePress_shown, paste(omic, label, "result not shown on return"))
     }
     invisible(NULL)
 }
 
 normFreeJourney <- function(driver, omic) {
+    normFreeFailed$list <- normFreeFailed$seen <- NULL
     normFreePress(driver, omic, "run", "Normalisation done", "1-run")
     normFreePress(driver, omic, "run", "Normalisation done", "1b-early-skip", early = TRUE)
     normFreePress(driver, omic, "apply", "Correlation filter: applied", "2-apply")
@@ -145,8 +173,8 @@ normFreeJourney <- function(driver, omic) {
     normFreePress(driver, omic, "run", "Normalisation done", "7-run-away", away = TRUE)
     log <- utils::capture.output(print(driver$get_logs()))
     message("NORMFREE ", omic, " log lines 'did not confirm': ", sum(grepl("did not confirm", log, fixed = TRUE)))
-    message(paste(grep("WARN|ERROR", log, value = TRUE), collapse = "\n"))
     expect_false(any(grepl("did not confirm", log, fixed = TRUE)), info = omic)
+    expect_identical(as.character(normFreeFailed$list), character(), info = omic)
 }
 
 test_that("DIA with the worker: Run, Apply, Skip, Reset, Run again, Run while on another page", {
