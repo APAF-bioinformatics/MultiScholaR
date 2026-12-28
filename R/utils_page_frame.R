@@ -28,7 +28,8 @@
 #' @noRd
 omicStepWords <- function() {
     c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
-        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish")
+        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
+        not_recorded = "Not recorded")
 }
 
 #' The state of each step, from the saved tab statuses only, so that it goes back when they do (undo, new import).
@@ -267,13 +268,17 @@ omicNextStepTexts <- function() {
         quality_control.ready.first_wide = say(paste("Next: check the settings, then press {button}. To go on without a",
             "filter, open {finish}.")),
         quality_control.ready.finish = say("Next: press {button}."),
+        quality_control.ready.detect = say("Next: press {button} to look for IDs that occur more than once."),
+        quality_control.ready.found = say("Next: {found} Press {button}."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
+        quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press {button}."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
             "the Expression Filter.")),
         quality_control.done = say("Next: open step {n}, {name}."),
         quality_control.done.trx = say("Next: open {finish}."),
         quality_control.done.last = say("Next: open Normalisation.", "normalization"),
         quality_control.refused = say("Next: correct '{box}', then press {button}."),
+        quality_control.refused.empty = say("Next: the filter left nothing. Press {button}, change the settings, then apply the filter again."),
         quality_control.refused.again = say("Next: open step {n}, {name}. To change this filter, press Undo first."),
 
         normalization.not_ready = say("Next: go to Quality control and finish its steps.", "quality_control"),
@@ -441,10 +446,16 @@ omicQcNextStep <- function(omic, route, state, facts) {
     key <- paste0("quality_control.", state)
     target <- at
     if (state == "ready" && wide && at == 1L) key <- "quality_control.ready.first_wide"
-    if (state == "ready" && omic == "transcriptomics" && at <= 2L) key <- "quality_control.ready.trx"
-    # Finalise QC has no settings to check
-    if (state == "ready" && omic != "proteomics" && at == length(titles)) key <- "quality_control.ready.finish"
+    if (state == "ready" && omic == "transcriptomics" && at <= 2L && !isTRUE(facts$searched)) key <- "quality_control.ready.trx"
+    # Finalise QC has no settings to check, and neither has RNA's Expression Filter once no duplicate is left to look for
+    bare <- at == length(titles) || (omic == "transcriptomics" && at == 2L && isTRUE(facts$searched))
+    if (state == "ready" && omic != "proteomics" && bare) key <- "quality_control.ready.finish"
+    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found"))) {
+        key <- paste0("quality_control.ready.", facts$variant)
+    }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
+    if (state == "refused" && identical(facts$variant, "removal")) key <- "quality_control.refused.removal"
+    if (state == "refused" && identical(facts$variant, "empty")) key <- "quality_control.refused.empty"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"
@@ -461,7 +472,9 @@ omicQcNextStep <- function(omic, route, state, facts) {
         target <- min(at + 1L, length(titles))
     }
     list(key = key, values = list(n = target, name = titles[[target]], finish = finish),
-        step = if (state %in% c("ready", "done", "refused")) titles[[target]], elsewhere = target != at)
+        step = if (state %in% c("ready", "done", "refused")) titles[[target]],
+        # `from`: the open tab, where the sentence speaks of another step
+        elsewhere = target != match(facts$from %||% titles[[at]], titles))
 }
 
 #' The entry of the text table for a page and state, before the step list has its say.
@@ -532,7 +545,7 @@ omicCheckFacts <- function(omic, facts) {
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
         "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
-        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
+        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
     missed <- setdiff(omicRequiredFacts(omic, page, facts), names(facts))
@@ -595,7 +608,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
         qc <- omicQcNextStep(omic, route, state, facts)
         key <- qc$key
         step <- qc$step
-        elsewhere <- state %in% c("done", "refused") && qc$elsewhere
+        elsewhere <- (state %in% c("done", "refused") || !is.null(facts$from)) && qc$elsewhere
         values[names(qc$values)] <- qc$values
     } else {
         key <- omicNextStepKey(omic, route, key_page, state, facts)

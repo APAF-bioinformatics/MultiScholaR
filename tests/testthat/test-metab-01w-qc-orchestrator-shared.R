@@ -150,6 +150,12 @@ withSharedMetabQcShinyMocks <- function(captured,
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },
+    # The page's step list is a reactive; here it reads its value on each call.
+    reactive = function(x, ...) {
+      expr <- substitute(x)
+      env <- parent.frame()
+      function() eval(expr, env)
+    },
     observeEvent = function(eventExpr, handlerExpr, ...) {
       if (isTRUE(eval(substitute(eventExpr), parent.frame()))) {
         eval(substitute(handlerExpr), parent.frame())
