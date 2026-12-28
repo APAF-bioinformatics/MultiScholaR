@@ -80,7 +80,7 @@ test_that("lipidomics: every state of the Summary and report page", {
         e2e_wait_for_selector(driver, "lipid-tab-import", timeout = 60000L)
         open("lipid-1-not-ready")
 
-        e2e_switch_workflow_tab(driver, omic, "setup_import", timeout = 120000L)
+        e2e_switch_workflow_tab(driver, omic, "import", timeout = 120000L)
         e2e_upload_lane_inputs(driver, lane)
         e2e_click_process_import(driver, omic)
         e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 120000L)
@@ -133,7 +133,7 @@ test_that("transcriptomics: the RUVIII export comes first", {
     root <- tempfile("screens-")
     dir.create(root)
     timeout <- 300000L
-    helpers <- new.env(parent = globalenv())
+    helpers <- new.env(parent = environment())
     for (e in parse(testthat::test_path("test-e2e-trx-journey.R"))) {
         if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
     }

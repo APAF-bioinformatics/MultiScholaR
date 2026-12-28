@@ -1091,6 +1091,8 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         shiny::tagList(if (!is.null(at)) shiny::tags$p(paste0("Pushed ", omicSummaryTime(at), ".")),
             if (!is.null(refusedOf("github"))) shiny::tags$p(refusedOf("github")))
     })
+    # the download is never off; its reason line needs a value too, or the browser shows a busy circle in the bar
+    output$download_report_why <- shiny::renderText("")
     # read where "Details" and the optional parts are closed too
     output$export_state_status <- shiny::renderText(NULL)
     for (name in c("session_summary", "export_state_status")) {

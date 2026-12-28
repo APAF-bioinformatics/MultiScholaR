@@ -140,6 +140,7 @@ test_that("without a differential analysis the line sends there first, and a sav
 test_that("an empty label turns the buttons off with the reason, and a refusal stays in the bar", {
     runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
         session$setInputs(experiment_label = "")
+        expect_identical(output$download_report_why, "")
         expect_match(output$save_workflow_args_why, "Save Workflow Arguments is off. Enter an experiment label", fixed = TRUE)
         expect_match(output$export_session_state_why, "Enter an experiment label", fixed = TRUE)
         session$setInputs(experiment_label = "demo", enable_github = TRUE)
