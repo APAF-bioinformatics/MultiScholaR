@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX later-norm lane: latnorm25-base",
+ "label": "latnorm25-base",
+ "package_commit": "21c6c34c5f5acc08fc1016b5164f8d3a6492c386",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-norm-module.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
