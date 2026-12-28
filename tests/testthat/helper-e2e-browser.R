@@ -1090,7 +1090,53 @@ e2e_click_norm_export <- function(driver, omic) {
     lipidomics = "lipid-norm-export-session",
     stop(sprintf("Unsupported omic: %s", omic), call. = FALSE)
   )
-  e2e_click_testid(driver, test_id)
+  e2e_probe_export_wait(driver, test_id)
+}
+
+# Probe (not for merge): the same click and the same 30 s wait; when it fails, what the app is doing is written down.
+e2e_probe_export_wait <- function(driver, test_id) {
+  clicked <- Sys.time()
+  elapsed <- function() round(as.numeric(difftime(Sys.time(), clicked, units = "secs")), 1)
+  say <- function(...) cat("\nEXPORTWAIT", ..., "\n")
+  show <- function(x) for (line in x) say("  ", substr(line, 1L, 300L))
+  run <- function(command) tryCatch(system(command, intern = TRUE), error = function(e) conditionMessage(e))
+  failed <- tryCatch({
+    e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
+    e2e_wait_for_idle(driver)
+    NULL
+  }, error = function(error) error)
+  if (is.null(failed)) {
+    say("ok after", elapsed(), "s")
+    return(invisible(driver))
+  }
+  say("STOPPED after", elapsed(), "s:", conditionMessage(failed))
+  show(utils::capture.output(print(failed$parent)))
+  page <- function() tryCatch(driver$get_js(paste0(
+    "JSON.stringify({busy: document.documentElement.classList.contains('shiny-busy'), shown: Array.from(",
+    "document.querySelectorAll('.shiny-notification, .modal-body, .progress-message, .progress-detail'))",
+    ".map(function(e){return e.textContent.replace(/\\s+/g,' ').trim().slice(0,200);}),",
+    "disconnected: !!document.getElementById('shiny-disconnected-overlay'),",
+    "recalculating: Array.from(document.querySelectorAll('.recalculating')).map(function(e){return e.id;}).slice(0,10)})")),
+    error = function(e) paste("page not readable:", conditionMessage(e)))
+  state <- function() {
+    say("at", elapsed(), "s: page", page())
+    show(run("ps -eo pid,ppid,stat,pcpu,pmem,rss,etime,cmd --sort=-pcpu | head -12"))
+    show(run("free -m; df -h /tmp"))
+  }
+  state()
+  for (wait in c(30, 60, 180, 300)) {
+    later <- tryCatch({
+      driver$wait_for_idle(duration = 200, timeout = wait * 1000)
+      TRUE
+    }, error = function(e) FALSE)
+    say("waited up to", wait, "s more: idle", later, "at", elapsed(), "s")
+    state()
+    if (later) break
+  }
+  logs <- tryCatch(utils::capture.output(print(driver$get_logs())), error = function(e) conditionMessage(e))
+  show(utils::tail(logs, 250L))
+  if (!later) stop(failed)
+  invisible(driver)
 }
 
 e2e_click_da_load_session <- function(driver, omic, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
