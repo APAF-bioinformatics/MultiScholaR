@@ -168,7 +168,8 @@ test_that("N8: an opened session hides lipid facts and counts that describe the 
         expect_match(uxfText(output$import_status), "pos.tsv", fixed = TRUE)
         # A session that carries no record of its own import leaves this window's record in place.
         owner <- shiny::isolate(workflow$state_manager)
-        workflow$state_manager <- NULL
+        # Opening attaches another state owner.
+        workflow$state_manager <- new.env()
         workflow$native_session_restored <- Sys.time()
         session$flushReact()
         expect_no_match(uxfText(output$card_head), "4 lipids", fixed = TRUE)
@@ -201,10 +202,10 @@ test_that("N1, N6: a red check turns the button off with its reason, and the bar
         expect_identical(shiny::isolate(workflow$page_states$setup_import$state), "not_ready")
         # The file is there, so the next line must not ask for it.
         expect_identical(shiny::isolate(workflow$page_states$setup_import$variant), "chosen")
-        line <- omicNextStep("transcriptomics", facts = list(page = "setup_import", state = "not_ready",
-            button = "Process Imported Data", variant = "chosen"))
-        expect_match(paste(unlist(line), collapse = " "),
-            "correct what is named beside the button, then press Process Imported Data", fixed = TRUE)
+        expect_identical(omicNextStepKey("transcriptomics", NULL, "setup_import", "not_ready",
+            list(variant = "chosen")), "setup_import.not_ready.chosen")
+        expect_match(paste(unlist(omicNextStepTexts()[["setup_import.not_ready.chosen"]]), collapse = " "),
+            "correct what is named beside the button", fixed = TRUE)
         uxfChoose(session, good)
         session$flushReact()
         session$setInputs(process_import = 1)
