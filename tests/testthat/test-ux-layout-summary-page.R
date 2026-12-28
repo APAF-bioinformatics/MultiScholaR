@@ -163,6 +163,16 @@ test_that("a report from an earlier session is not shown as done", {
     })
 })
 
+test_that("the note on older files that were moved stays on the page", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        testthat::local_mocked_bindings(setAsideWorkflowDaFiles = function(...) list(count = 2L, folder = "/moved/here"),
+            omicSummaryNotify = function(...) NULL)
+        expect_true(omicSummarySetAside("a.csv", paths, "lipidomics", workflow))
+        session$setInputs(experiment_label = "demo")
+        expect_match(as.character(output$part_copy$html), "Moved 2 files into /moved/here.", fixed = TRUE)
+    })
+})
+
 test_that("C3: an outdated optional enrichment does not hold the report back", {
     facts <- list(tab_status = summaryStatus("proteomics"), ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE,
         filter_open = FALSE, normalised = TRUE, no_samples = FALSE, comparisons = 1L,

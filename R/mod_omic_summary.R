@@ -54,7 +54,7 @@ mod_omic_summary_ui <- function(id, config) {
                 shiny::textInput(ns("experiment_label"), "Experiment Label:",
                     value = "", placeholder = config$placeholder),
                 shiny::textAreaInput(ns("description"), "Description:", value = "",
-                    placeholder = "One or two sentences describing the study; printed in the report.",
+                    placeholder = "One or two sentences describing the study; saved with the study parameters.",
                     rows = 3, resize = "vertical")),
             omicSummaryPartUi(ns, "copy", "2. Collect the results",
                 # KIT-445 (4a): a box only its button fills is shown once the button has been clicked: an output with
@@ -112,9 +112,14 @@ mod_omic_summary_ui <- function(id, config) {
 #' the choice's output, the Run button, the status and the figure.
 #' @noRd
 omicSummaryExportStepUi <- function(step, ns) {
+    # one sentence in view, the rest unchanged under "Why these defaults?"
+    help <- paste(step$help, collapse = " ")
+    first <- sub("^([^.]*\\.).*$", "\\1", help)
+    rest <- trimws(substring(help, nchar(first) + 1L))
     shiny::fluidRow(shiny::column(12, shiny::wellPanel(
         shiny::h4(step$title),
-        do.call(shiny::helpText, as.list(step$help)),
+        shiny::helpText(first),
+        if (nzchar(rest)) shiny::tags$details(shiny::tags$summary("Why these defaults?"), shiny::helpText(rest)),
         shiny::uiOutput(ns(step$choice$output)),
         # outlined until the next line asks for it: one filled button at a time
         testid(shiny::actionButton(ns(step$button$input), step$button$label, class = "btn-default",
@@ -162,6 +167,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
         marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$generation <- shiny::isolate(marks$generation) + 1L
+        workflowData$summary_moved <- NULL
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
         output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
         output$report_ready <- shiny::reactive(FALSE)
@@ -433,6 +439,7 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
         # The session file written before the move still holds the files, and loading it would bring them back.
         behind <- if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir, renew = TRUE)
         if (!is.null(behind)) omicSummaryNotify(behind, "warning", NULL)
+        workflowData$summary_moved <- list(omic = omicType, text = c(text, behind)) # the page keeps saying it
     }
     TRUE
 }
@@ -996,7 +1003,7 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         busy() %||% label() %||% if (value$since_copy) {
             "The differential analysis has changed since the copy. Do part 2 again."
         } else if (!isTRUE(values$files_copied) && is.null(copied$error)) {
-            "Do part 2 first: copy to the publication directory."
+            "Do part 2 first: press 'Copy to Publication Directory'."
         }
     }, steps[["report"]], output, toggle)
     registerOmicAction(session, "export_session_state", function() busy() %||% label(),
@@ -1058,7 +1065,8 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         state <- parts()$states[["copy"]]
         word <- values$files_copied_status
         omicSummaryPartNodes(state, marks$copy_at, omicSummaryWrites("copy", paths, omicType),
-            note = if (state == "done" && !is.null(word) && word != "Files copied") paste0(word, ". See below."),
+            note = c(if (state == "done" && !is.null(word) && word != "Files copied") paste0(word, ". See below."),
+                if (identical(workflowData$summary_moved$omic, omicType)) workflowData$summary_moved$text),
             refused = refusedOf("copy"))
     })
     output$part_report <- shiny::renderUI({
