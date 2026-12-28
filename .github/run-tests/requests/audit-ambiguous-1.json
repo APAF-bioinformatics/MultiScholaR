@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: which comparisons the two-meanings rule refuses, head and the head before",
+  "label": "audit-ambiguous-1",
+  "package_commit": "28372fc712519c756dab26fea055d8911782ccdf",
+  "base_commit": "6a0c028e3e1ab48e60521c150e253f5c7cd9dc6b",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-spelling-numbers.R",
+    "test-zz-audit-spelling-saved.R",
+    "test-zz-audit-ambiguous-real.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
