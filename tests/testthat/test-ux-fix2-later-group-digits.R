@@ -48,3 +48,28 @@ test_that("names with a sign are refused at Design Save; numbers and 1.5h are no
   expect_match(paste(check(c("1-day", "2-day"))$errors, collapse = " "), "cannot be used in a comparison")
   for (groups in list(c("1", "10"), c("1.5h", "1h"), c("WT1", "1"))) expect_true(check(groups)$valid)
 })
+
+test_that("a safe name is never the name of another group: 1 beside grp_1", {
+  set.seed(1)
+  samples <- paste0("S", 1:9)
+  values <- matrix(stats::rnorm(450, 20), 50, dimnames = list(NULL, samples))
+  values <- values + rep(c(0, 2, 5), each = 150)
+  design <- module_ci_prot_da_design(samples)
+  design$group <- rep(c("1", "grp_1", "KO"), each = 3)
+  object <- module_ci_prot_da_object(design = design,
+    protein_quant_table = data.frame(uniprot_acc = sprintf("P%05d", 1:50), values))
+  for (pair in list(c("KO", "1"), c("KO", "grp_1"), c("grp_1", "1"))) {
+    suppressMessages(capture.output(result <- differentialAbundanceAnalysis(object,
+      contrasts_tbl = data.frame(contrasts = sprintf("group%s-group%s", pair[[1L]], pair[[2L]])),
+      formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)))
+    table <- result$contrasts_results_table
+    if (!is.data.frame(table)) table <- table[[1L]]
+    id <- if ("uniprot_acc" %in% names(table)) table$uniprot_acc else rownames(table)
+    means <- function(g) rowMeans(values[, design$group == g])
+    expect_equal(table$logFC[order(id)], unname(means(pair[[1L]]) - means(pair[[2L]])), tolerance = 1e-8,
+      info = paste(pair, collapse = " - "))
+  }
+  expect_identical(daSafeGroupNames(c("1", "grp_1", "KO", "1")), c("ggrp_1", "grp_1", "KO", "ggrp_1"))
+  expect_identical(daSafeGroupNames(c("1h", "11h", "KO", NA)), c("grp_1h", "grp_11h", "KO", NA))
+  expect_error(daAssertSameGroups(c("a", "b", "c"), c("x", "x", "c")), "were not changed|would have merged")
+})
