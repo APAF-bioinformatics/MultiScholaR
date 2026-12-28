@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX later round, Summary/report lane: the new tests on the head",
+  "label": "uxlr-new2-7b8a7f1d",
+  "package_commit": "7b8a7f1d0bc4e82653eab43d4e23c2252faea2e1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-report-1228.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
