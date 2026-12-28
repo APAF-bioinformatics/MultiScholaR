@@ -61,6 +61,13 @@ test_that("every omic names its state and its button to the shell, with one fill
             page <- function() shiny::isolate(bus$page_states$normalization)
             filled <- function() names(Filter(isTRUE, rec$filled))
             expect_identical(page()$state, "not_ready", info = omic)
+            if ("export" %in% names(omicGuiConfig(omic)$norm$panels)) {
+                expect_match(session$getOutput("reset_normalization_why"), "^Reset to Pre-Normalisation is off.")
+            }
+            if (filter) {
+                expect_match(session$getOutput("apply_correlation_filter_why"), "^Apply Correlation Filter is off.")
+                expect_match(session$getOutput("skip_correlation_filter_why"), "^Skip the correlation filter is off.")
+            }
             bus$tab_status <- list(quality_control = "complete")
             session$flushReact()
             expect_identical(page()$state, "ready", info = omic)

@@ -288,9 +288,11 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     if ("export" %in% names(norm$panels)) buttons[[norm$panels$export$button]] <- list(
         label = norm$panels$export$label %||% "Export Normalised Data",
         reason = function() if (!normalised()) "Run the normalisation first.")
-    for (button in names(buttons)) {
+    # One call per button, each with its own values: a loop's variable would be read late, when the last one holds it.
+    lapply(names(buttons), function(button) {
+        force(button)
         registerOmicAction(session, button, buttons[[button]]$reason, buttons[[button]]$label, output, toggle)
-    }
+    })
     if ("actions" %in% names(norm$panels)) {
         registerOmicAction(session, "reset_normalization", function() {
             if (!normalised() && !isTRUE(normData$ruv_run_stopped) && is.null(normData$post_filter_obj)) {
@@ -300,6 +302,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     }
 
     shiny::observe({
+        # Read so that the state is sent again once the buttons are drawn: a message sent before that is lost.
+        for (button in names(buttons)) input[[button]]
         on <- normalised()
         if (has_filter) {
             show(id = "apply_correlation_filter-slot", condition = on)
@@ -316,6 +320,13 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         shiny::updateActionButton(session, "run_normalization",
             label = paste0(run_label, if (normalised()) " again"), icon = shiny::icon("play"))
     })
+
+    # An output that never gets a value keeps a turning circle; the handlers replace these at their press.
+    if (proteomics) {
+        output$final_qc_heading <- shiny::renderText("")
+        output$correlation_filter_summary <- shiny::renderText("")
+        output$ruv_covariates_summary <- shiny::renderText("")
+    } else output$norm_method_note <- shiny::renderUI(NULL)
 
     # G4-12: a finished run opens on the PCA.
     shiny::observeEvent(normData$normalization_complete, {

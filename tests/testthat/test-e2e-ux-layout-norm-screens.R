@@ -36,6 +36,11 @@ screensNormPage <- function(driver, omic, tab, name, filled = TRUE) {
     said <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .omic-bar .omic-status'))",
         ".map(function(e) { return e.innerText; }).join(' ')"))
     screensNote(name, c("buttons:", buttons, "| bar:", gsub("[[:space:]]+", " ", said)))
+    # No output of the page is left turning: nothing that is on the screen still waits for its first value.
+    turning <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .recalculating'))",
+        ".filter(function(e) { return e.offsetParent !== null; }).map(function(e) { return e.id; }).join(' ')"))
+    screensNote(name, c("turning:", turning))
+    expect_identical(as.character(turning), "", info = name)
     if (filled) expect_match(as.character(buttons), "filled", info = paste(name, buttons))
     driver$run_js("window.scrollTo(0, document.body.scrollHeight)")
     Sys.sleep(1)
