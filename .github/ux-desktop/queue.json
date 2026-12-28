@@ -2,14 +2,18 @@
  "linux": {
   "hang": [
    [
-    "p-lipid-gone",
-    "p-dia-step"
+    "p-lipid-both",
+    "p-lipid-after"
    ],
    [
     "z-lipid"
    ],
    [
     "l-lipid"
+   ],
+   [
+    "p-lipid-gone",
+    "p-dia-step"
    ],
    "end"
   ]
@@ -17,14 +21,18 @@
  "windows": {
   "hang": [
    [
-    "p-lipid-gone",
-    "p-dia-step"
+    "p-lipid-both",
+    "p-lipid-after"
    ],
    [
     "z-lipid"
    ],
    [
     "l-lipid"
+   ],
+   [
+    "p-lipid-gone",
+    "p-dia-step"
    ],
    "end"
   ]
