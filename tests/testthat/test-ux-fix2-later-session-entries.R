@@ -24,3 +24,14 @@ test_that("a saved sample type is not an unsaved entry", {
   expect_true(omicsDesignUnsavedEntries(page(c(NA, NA, "sample", "blank")), saved(qc)))
   expect_true(omicsDesignUnsavedEntries(page(c("blank", NA, "qc", "blank")), saved(qc)))
 })
+
+test_that("a label typed and not yet given to a sample is an unsaved entry", {
+  design <- data.frame(Run = c("r1", "r2"), group = c("a", "b"), factor1 = c("a", "b"), replicates = c(1L, 1L))
+  page <- function(labels) list(design_matrix = function() design, removed_samples = function() character(),
+    factors = function() labels, contrasts = function() buildOmicsDesignContrastState(NULL),
+    renames = function() character(), formula = function() "~ 0 + group")
+  saved <- list(design_matrix = design, contrasts_tbl = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+  expect_false(omicsDesignUnsavedEntries(page(c("a", "b")), saved))
+  expect_true(omicsDesignUnsavedEntries(page(c("a", "b", "treated")), saved))
+})
