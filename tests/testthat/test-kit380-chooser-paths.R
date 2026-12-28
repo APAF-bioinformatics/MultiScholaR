@@ -453,6 +453,9 @@ test_that("KIT-380 the DA saved session reads the typed file, and a refused path
       seen$loaded <- c(seen$loaded, path)
       stop("stop after reading the path")
     })
+  asked <- character()
+  testthat::local_mocked_bindings(showModal = function(ui, ...) asked <<- c(asked, as.character(ui)),
+    removeModal = function(...) invisible(NULL), .package = "shiny")
   module <- function(id) {
     shiny::moduleServer(id, function(input, output, session) {
       da_server_load_session_handler(input, output, session, da_data = shiny::reactiveValues(),
@@ -464,7 +467,12 @@ test_that("KIT-380 the DA saved session reads the typed file, and a refused path
   shiny::testServer(module, {
     session$setInputs(session_archive_typed = "relative.rds", load_filtered_session = 1L)
     expect_length(seen$loaded, 0L)
+    # The made-up file records no project that can be read, so the app asks before it loads; answered here.
     session$setInputs(session_archive_typed = session_file, load_filtered_session = 2L)
+    expect_length(seen$loaded, 0L)
+    expect_match(asked, "It could not be checked whether this saved data belongs to this project", all = FALSE,
+      fixed = TRUE)
+    session$setInputs(confirm_load_session = 1L)
     expect_identical(seen$loaded, kit380Norm(session_file))
   })
 })

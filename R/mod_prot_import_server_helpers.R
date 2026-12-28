@@ -577,7 +577,7 @@ registerProtImportObservers <- function(
   }
   # G1-07: a file of another route is refused by the import itself (the analysis stays), so it is not asked about.
   reimportGuard <- installReimportGuard(input, session, workflowData, omicGuiConfig("proteomics"),
-    observeEventFn = observeEventFn, announce = FALSE)
+    observeEventFn = observeEventFn, announce = FALSE, resultsDir = experimentPaths$results_dir)
   askBeforeImport <- function(proceed) {
     format <- activeFormatReactive()
     type <- workflowTypeForImportFormat(format, if (identical(format, "spectronaut")) {
