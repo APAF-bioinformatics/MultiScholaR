@@ -352,6 +352,6 @@ test_that("R2: another running step does not send the user to correct something"
         value <- data.frame(name = "x", size = 2, type = "text/plain", datapath = path)
         session$setInputs(search_results_standard = value, fasta_file_standard = value)
         session$flushReact()
-        expect_false(identical(shiny::isolate(workflow$page_states$setup_import$variant), "chosen"))
+        expect_null(shiny::isolate(workflow$page_states)[["setup_import"]])
     })
 })
