@@ -1,0 +1,33 @@
+{
+ "requested_by": "independent audit of the Home layout page; synthetic data",
+ "label": "audlayhome1",
+ "package_commit": "a550ec832b92f864532bf96a03ba84f6708f1794",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "ruv"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/audit-home-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "out": "audit-home-out",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
