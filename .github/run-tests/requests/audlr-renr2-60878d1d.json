@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of the report enrichment lane: tables of another run after a session load",
+  "label": "audlr-renr2-60878d1d",
+  "package_commit": "e5f5e6ee454f5c61165850467dec3e9fc5469d89",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-aud-renr.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
