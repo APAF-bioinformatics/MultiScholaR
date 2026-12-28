@@ -141,7 +141,8 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
                     heatmap_result
                 }
             } else {
-                # No significant genes found
+                # No significant genes found: Save Heatmap must not save an earlier comparison's map
+                omicDaForgetHeatmap(daData)
                 plot(1, 1,
                     type = "n", axes = FALSE, xlab = "", ylab = "",
                     main = paste("No significant genes found for contrast:", selectedContrast)
@@ -150,6 +151,7 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
             }
         },
         error = function(e) {
+            omicDaForgetHeatmap(daData)
             cat(paste("*** ERROR in heatmap generation:", e$message, "\n"))
             plot(1, 1,
                 type = "n", axes = FALSE, xlab = "", ylab = "",

@@ -1032,7 +1032,8 @@ for (case in list(list(row = "E1", class = "lipid", managed = FALSE), list(row =
             sprintf("notes=%s", paste(seen$notes, collapse = " | ")))
         expect_identical(second$status, first$status, info = paste(case$row, "DA2 precondition", second$errorMessage %||% ""))
         expect_identical(left, character(), info = paste(case$row, "planted heatmaps left"))
-        expect_identical(candidates, character(), info = paste(case$row, "planted candidates"))
+        # A heat map saved by hand is a candidate (Copy takes it), never one of the files a DA removes.
+        expect_identical(setdiff(candidates, basename(saved)), character(), info = paste(case$row, "planted candidates"))
         expect_false(file.exists(k243Marker(paths)), info = paste(case$row, "marker after a completed publication"))
         if (identical(case$class, "lipid")) {
             expect_identical(k243PlantedOf(saved), basename(saved), info = paste(case$row, "G8 Save Heatmap files"))
