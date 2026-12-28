@@ -106,4 +106,25 @@ async function stateWhenFree(open, read) {
   }
 }
 
-module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING };
+// G6-08: "Open results folder" without a folder to open, and a folder the system would not open.
+function noResultsFolder({ missing }) {
+  if (!missing) {
+    return { title: 'No results folder yet', message: 'No project is open yet. Start an analysis on the Home page first.' };
+  }
+  return {
+    title: 'Results folder not found',
+    message: 'The project folder is not there any more.',
+    detail: `${missing}\n\nIt may have been moved or deleted, or its drive is not connected.`,
+  };
+}
+
+function resultsFolderNotOpened(folder, reason) {
+  return {
+    title: 'Results folder not opened',
+    message: 'The folder could not be opened. You can open it yourself in your file manager.',
+    detail: `${folder}\n\n${reason}`,
+  };
+}
+
+module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING,
+  noResultsFolder, resultsFolderNotOpened };

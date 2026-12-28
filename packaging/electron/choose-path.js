@@ -35,7 +35,7 @@ function checkRequest(request) {
 // senderUrl: the URL of the frame that sent the call, or null when there is no frame. isMainFrame: that frame is the
 // window's top frame. isOurWindow: the sender is the application's own window. origin: the application's origin
 // (http://127.0.0.1:<port>), or null before the port is chosen. The origin is compared exactly, never by prefix.
-function checkChoosePathCall({ senderUrl, isMainFrame, isOurWindow, origin, request }) {
+function checkPageSender({ senderUrl, isMainFrame, isOurWindow, origin }) {
   if (senderUrl === null || senderUrl === undefined || isMainFrame !== true || isOurWindow !== true) {
     return { ok: false, reason: 'frame' };
   }
@@ -43,6 +43,13 @@ function checkChoosePathCall({ senderUrl, isMainFrame, isOurWindow, origin, requ
   let senderOrigin;
   try { senderOrigin = new URL(String(senderUrl)).origin; } catch (error) { return { ok: false, reason: 'origin' }; }
   if (senderOrigin !== origin) return { ok: false, reason: 'origin' };
+  return { ok: true };
+}
+
+// The same, and the request of a file or folder window.
+function checkChoosePathCall({ request, ...sender }) {
+  const verdict = checkPageSender(sender);
+  if (!verdict.ok) return verdict;
   if (!checkRequest(request)) return { ok: false, reason: 'arguments' };
   return { ok: true };
 }
@@ -58,4 +65,4 @@ function dialogOptions(request) {
   return options;
 }
 
-module.exports = { checkChoosePathCall, dialogOptions, KINDS, MAX_TITLE };
+module.exports = { checkChoosePathCall, checkPageSender, dialogOptions, KINDS, MAX_TITLE };

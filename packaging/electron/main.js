@@ -23,8 +23,9 @@ const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
-const { checkChoosePathCall, dialogOptions } = require('./choose-path');
+const { checkChoosePathCall, checkPageSender, dialogOptions } = require('./choose-path');
 const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
+const { readProjectFolder } = require('./results-folder');
 const texts = require('./messages');
 
 const isWindows = process.platform === 'win32';
@@ -60,6 +61,8 @@ const MISSING_WHICH = 'MultiScholaR needs the program "which" (/usr/bin/which), 
   + 'sudo apt install debianutils; openSUSE: sudo zypper install which), then start MultiScholaR again.';
 let mainWindow = null;
 let origin = null;
+let runFolder = null;
+let about = {}; // the citation, the licence and the default project folder, as R reports them (entry.R)
 let launcher = { launcher: 'unknown', reason: 'R has not reported its launcher' };
 // KIT-156: set when R reports the test setting (MULTISCHOLAR_TEST_FEATURES=1, packaging/electron/entry.R).
 let testFeatures = null;
@@ -318,6 +321,8 @@ function startR(port, runFolder, probe) {
         try { launcher = JSON.parse(line.slice('MSR-LAUNCHER '.length)); } catch (error) { launcher = { launcher: 'unreadable', reason: line }; }
         record('launcher', launcher);
         applyLauncher();
+      } else if (line.startsWith('MSR-ABOUT ')) {
+        try { about = JSON.parse(line.slice('MSR-ABOUT '.length)); } catch (error) { record('about-unreadable'); }
       } else if (line.startsWith('MSR-TEST-FEATURES ')) {
         try { testFeatures = JSON.parse(line.slice('MSR-TEST-FEATURES '.length)); } catch (error) { testFeatures = { unreadable: line }; }
         record('test-features', testFeatures);
@@ -617,8 +622,6 @@ async function pageStoppedBox() {
 // needs input and was not raised in the runs. The box closes by itself when the page answers again.
 const HANG_AFTER_MS = 30000;
 
-let lastProjectDir = null; // for "Open the project folder" while the page does not answer
-
 function watchPage(contents) {
   let waiting = null;
   const beat = setInterval(() => {
@@ -647,24 +650,20 @@ function watchPage(contents) {
       if (asked.box) asked.box.abort();
       if (waiting === asked) waiting = null;
     };
-    contents.executeJavaScript('(window.msrDesktop || {}).projectDir || null').then((folder) => {
-      lastProjectDir = folder;
-      done();
-    }, done);
+    contents.executeJavaScript('true').then(done, done);
   }, 5000);
 }
 
 // ------------------------------------------------------------------- closing (G1-36, owner decision P-2)
 // What the page knows: window.msrDesktop is filled by the package (R/utils_desktop_shell.R): `running`, the steps in the
-// background; `unsaved`, one sentence per analysis with finished steps that were not exported; `projectDir`. A step in
+// background; `unsaved`, one sentence per analysis with finished steps that were not exported. A step in
 // the application's own R process shows as Shiny's busy class, read twice so that a passing update does not count.
 const PAGE_STATE = `new Promise((resolve) => {
   const busy = () => document.documentElement.classList.contains('shiny-busy');
   const read = (stillBusy) => {
     const state = window.msrDesktop || {};
     resolve({ running: stillBusy || Object.keys(state.running || {}).length > 0, unsaved: state.unsaved || [],
-      analysed: !!state.analysed,
-      projectDir: state.projectDir || null });
+      analysed: !!state.analysed });
   };
   if (!busy()) read(false);
   else setTimeout(() => read(busy()), 700);
@@ -766,18 +765,33 @@ function watchDownload(item) {
   });
 }
 
-async function openProjectFolder() {
-  const state = await pageState();
-  let folder = state ? state.projectDir : lastProjectDir;
-  try { if (!folder || !fs.statSync(folder).isDirectory()) folder = null; } catch (error) { folder = null; }
-  record('open-project-folder', { found: Boolean(folder) });
-  if (folder) await shell.openPath(folder);
-  else {
-    const message = state ? 'No project folder has been set up yet. Start an analysis on the Home page first.'
-      : 'MultiScholaR is not answering, so the project folder is not known yet. Try again in a moment.';
-    await askBox({ title: 'No project folder', message }, ['OK'], { type: 'info' });
+// G6-08: File > "Open results folder" and the page's button. The path comes from the file R wrote into this start's
+// run folder (results-folder.js), never from the page.
+async function openResultsFolder() {
+  const found = readProjectFolder(runFolder);
+  let problem = found.folder ? null : texts.noResultsFolder(found);
+  if (found.folder) {
+    const failed = await shell.openPath(found.folder);
+    if (failed) problem = texts.resultsFolderNotOpened(found.folder, failed);
   }
+  record('open-results-folder', { opened: !problem });
+  if (problem) await askBox(problem, ['OK'], { type: 'info' });
 }
+
+ipcMain.handle('msr-open-results', async (event) => {
+  const frame = event.senderFrame;
+  const verdict = checkPageSender({
+    senderUrl: frame ? frame.url : null,
+    isMainFrame: Boolean(frame) && frame === event.sender.mainFrame,
+    isOurWindow: Boolean(mainWindow) && event.sender === mainWindow.webContents,
+    origin,
+  });
+  if (!verdict.ok) {
+    record('open-results-refused', { reason: verdict.reason });
+    throw new Error('The results folder cannot be opened from this page.');
+  }
+  await openResultsFolder();
+});
 
 // ------------------------------------------------------------------- window
 function title() {
@@ -867,7 +881,7 @@ function showAbout() {
 
 function buildMenu() {
   const template = [
-    { label: 'File', submenu: [{ label: 'Open the project folder', click: openProjectFolder }, { type: 'separator' }, { role: 'quit' }] },
+    { label: 'File', submenu: [{ label: 'Open results folder', click: openResultsFolder }, { type: 'separator' }, { role: 'quit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     {
@@ -1055,7 +1069,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       const probe = probeLauncher();
       record('probe', probe);
-      const runFolder = newRunFolder();
+      runFolder = newRunFolder();
       const port = await freePort();
       origin = `http://127.0.0.1:${port}`;
       createWindow();
