@@ -18,7 +18,7 @@ test_that("E2E lipidomics: pages and Copy describe the run after the comparisons
   builder <- function(x) e2e_input_id(omic, "design", paste0("builder-", x))
   driver <- .uxn_start(omic, label, root)
   text_of <- function(selector) as.character(driver$get_js(sprintf(
-    "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
+    "Array.from(document.querySelectorAll(%s)).map(function(e){return e.textContent;}).join('\\n')",
     jsonlite::toJSON(selector, auto_unbox = TRUE))))
   page <- function(x) text_of(sprintf("[id='%s']", e2e_input_id(omic, "da", x)))
   click_id <- function(part) {
@@ -165,7 +165,7 @@ test_that("E2E lipidomics: Copy and Generate Report ask first before a different
   paths <- family$paths(root, label)
   driver <- .uxn_start(omic, label, root)
   text_of <- function(selector) as.character(driver$get_js(sprintf(
-    "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
+    "Array.from(document.querySelectorAll(%s)).map(function(e){return e.textContent;}).join('\\n')",
     jsonlite::toJSON(selector, auto_unbox = TRUE))))
   settle <- function() {
     Sys.sleep(3)

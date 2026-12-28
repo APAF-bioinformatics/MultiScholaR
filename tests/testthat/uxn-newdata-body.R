@@ -211,7 +211,8 @@
     load = function(driver, archive) {
       e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
       e2e_click_da_load_session(driver, omic)
-      .uxn_answer_load(driver, omic, "Next: press 'Run differential abundance'")
+      # results brought back by the session are the finished step, and the message then points to the summary
+      .uxn_answer_load(driver, omic, "Next: (press 'Run differential abundance'|open 'Summary and report')")
     })
 }
 

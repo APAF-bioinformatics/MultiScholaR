@@ -14,7 +14,7 @@ library(testthat)
 }
 .uxp_design_tab <- function(app) .uxp_tab(app, if (identical(app$omic, "proteomics")) "design_matrix" else "design")
 .uxp_text <- function(app, id) gsub("[[:space:]]+", " ", app$driver$get_js(sprintf(
-  "(function(){var e=document.getElementById(%s); return e ? e.innerText : 'absent';})()",
+  "(function(){var e=document.getElementById(%s); return e ? e.textContent : 'absent';})()",
   jsonlite::toJSON(id, auto_unbox = TRUE))))
 .uxp_said <- function(app) gsub("[[:space:]]+", " ", app$driver$get_js(
   "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))

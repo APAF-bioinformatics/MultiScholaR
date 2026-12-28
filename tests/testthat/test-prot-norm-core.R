@@ -315,7 +315,7 @@ protNormCoreOmicsRuv <- function(omic) {
     counted <- protNormCoreQuiet(if (omic == "lipid") {
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -324,7 +324,7 @@ protNormCoreOmicsRuv <- function(omic) {
     } else {
         runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalisation")
+        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
         runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
         runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -1121,7 +1121,7 @@ test_that("KIT-111 W1 (a): the DIA_LIMPA pass-through, correlation and RUV covar
 # ------------------------------------------------------------------------------------------------
 
 #' The managed normalisation click: the gate and the request in the controller, the worker, the publication half.
-protNormW2Normalisation <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
+protNormW2Normalization <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
     manager <- fixture$manager
     request <- withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "normalization")
@@ -1197,7 +1197,7 @@ protNormW2Clicks <- function(fixture) {
     list(norm = norm, results = function() results,
         normalization = function(mode, ...) {
             settings <- utils::modifyList(protNormCoreSettings(mode), list(...))
-            capture(protNormW1Run(protNormW2Normalisation(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
+            capture(protNormW1Run(protNormW2Normalization(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
         },
         correlation = function(threshold, skipped = FALSE) {
             capture(protNormW1Run(if (skipped) runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, threshold,
