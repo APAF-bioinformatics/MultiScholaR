@@ -1481,6 +1481,54 @@ S.w = async () => {
   }
 };
 
+// z: when the "not answering" box may come (branch ux-fix2-later-desktop-1228, df0e3821).
+S.z = async () => {
+  project(`z-${KEY}`); await start(); await step('setup', setup);
+  const late = (n) => boxesNow(n).filter((b) => /not answering/.test(b));
+  const raise = { confirm: "window.__said=confirm('Test question')", alert: "alert('Test message');window.__said=true",
+    'confirm in a frame': "(()=>{const f=document.createElement('iframe');f.srcdoc='<p>frame</p>';f.onload=()=>{window.__said=f.contentWindow.confirm('Test question')};document.body.appendChild(f)})()" };
+  for (const [kind, code] of Object.entries(raise)) {
+    const n = events('box').length; const d = events('page-dialog').length; const name = kind.replace(/ /g, '-');
+    await page.eval(`(()=>{window.__said=null;setTimeout(()=>{${code}},300)})()`);
+    await sleep(5000); shot(`z-${name}-open`); await sleep(88000); shot(`z-${name}-after-90-s`);
+    const box = late(n); const seen = events('page-dialog').slice(d).map((e) => e.open);
+    if (box.length) await answer(`z-${name}-late`, 0);
+    key('enter'); await sleep(4000); shot(`z-${name}-answered`);
+    const said = await page.eval('window.__said', 5000).catch((e) => e.message);
+    check(`${kind} left open for 90 s: no "not answering" box`, box.length === 0, box);
+    check(`${kind}: page-dialog open and closed in the shell's log`, JSON.stringify(events('page-dialog').slice(d).map((e) => e.open)) === '[true,false]', { whileOpen: seen, after: events('page-dialog').slice(d).map((e) => e.open), failed: events('page-dialog-watch-failed') });
+    check(`${kind}: Enter answers it, the page goes on`, said === true, String(said));
+    if (said !== true) { L.killAll(); await sleep(2000); await start(); await step('setup', setup); }
+  }
+  const hang = (ms) => page.eval(`setTimeout(()=>{const e=Date.now()+${ms};while(Date.now()<e);},200)&&1`);
+  const folder = events('r-started').map((e) => e.runFolder).pop();
+  const steps = path.join(folder, 'running-steps.json'); const kept = fs.existsSync(steps) ? fs.readFileSync(steps, 'utf8') : null;
+  // a step running beside the engine (its record written by this test), then the engine itself without time to answer (held)
+  fs.writeFileSync(steps, '{"running":1}');
+  let n = events('box').length; await hang(60000); await sleep(66000);
+  check('page busy for 60 s while a step runs (simulated record): no box', late(n).length === 0, late(n)); if (late(n).length) await answer('z-step', 0);
+  if (kept === null) fs.rmSync(steps, { force: true }); else fs.writeFileSync(steps, kept);
+  const engine = L.rProcs().filter((p) => /entry\.R/.test(p.cmd)).map((p) => p.pid);
+  n = events('box').length; engine.forEach(L.suspend); await hang(60000); await sleep(66000);
+  check('page busy for 60 s while the engine cannot answer (held): no box', late(n).length === 0, { boxes: late(n), engine }); engine.forEach(L.resume);
+  if (late(n).length) await answer('z-engine', 0);
+  await sleep(8000); await settle(60000);
+  // a real hang; Enter presses the default button, which must be Wait
+  n = events('box').length; await hang(75000); await waitUntil(() => late(n).length > 0, 60000); await sleep(1500); shot('z-hang');
+  check('page busy for 75 s with nothing else going on: the box', late(n).length === 1, boxesNow(n));
+  const ended = events('end').length; key('enter'); await sleep(60000); shot('z-hang-over');
+  check('Enter in that box waits: the page goes on, nothing is lost', events('end').length === ended && await page.eval('1+1', 5000).catch(() => 0) === 2, { mains: mains().length });
+  // the whole application held for 90 s, as in a computer's sleep (without the system's resume message)
+  n = events('box').length; const all = L.procs().map((p) => p.pid); all.forEach(L.suspend); await sleep(90000); all.reverse().forEach(L.resume); await sleep(20000); shot('z-after-sleep');
+  check('application held for 90 s and let go: no box', late(n).length === 0, boxesNow(n)); if (late(n).length) await answer('z-sleep', 0);
+  await closeApp('z');
+  // the shell's own lifecycle test with the forced faults
+  const { spawnSync } = require('child_process');
+  const r = spawnSync('node', [path.join(process.env.GITHUB_WORKSPACE, 'packaging', 'electron', 'lifecycle-test.js'), 'installed-app test', L.EXE, L.APPDIR, '--expect-launcher', 'process', '--expect-test-features', 'off', '--fault-cases'], { encoding: 'utf8', timeout: 1500000, cwd: process.env.GITHUB_WORKSPACE, maxBuffer: 32 * 1024 * 1024 });
+  const out = `${r.stdout || ''}${r.stderr || ''}`; fs.writeFileSync(path.join(L.OUT, 'lifecycle.txt'), out);
+  check('lifecycle-test.js --fault-cases', r.status === 0, { status: r.status, bad: out.split('\n').filter((l) => /FAIL|not ok|NOT VERIFIED/.test(l)).slice(0, 12), cases: out.split('\n').filter((l) => /case [46]/.test(l)).slice(0, 12) });
+};
+
 L.scenario(ROUTE, async () => {
   log('scenario', ROUTE, 'commit', process.env.MSR_PACKAGE_COMMIT || '');
   if (!S[KIND]) throw new Error(`unknown scenario ${KIND}`);
