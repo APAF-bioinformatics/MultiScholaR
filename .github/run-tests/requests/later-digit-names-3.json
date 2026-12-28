@@ -1,0 +1,21 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-digit-names-3, synthetic data",
+ "label": "later-digit-names-3",
+ "package_commit": "9913cd25633fa7833e334065a10104e7fad0ab25",
+ "base_commit": "ba21ddf6023c4718f4ba0425fdd20ba1c733f68e",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-digit-names.R",
+  "test-ux-fix2-later-digit-names-session.R",
+  "test-ux-fix2-later-group-digits.R",
+  "test-workflow-saved-da.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
