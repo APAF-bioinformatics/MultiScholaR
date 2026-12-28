@@ -61,6 +61,9 @@ new_fake_e2e_driver <- function(digest = NULL, logs = list(), select_options = l
     },
     get_js = function(script) {
       record("get_js", list(script = script))
+      if (grepl("builder-data_table", script, fixed = TRUE)) {
+        return(as.character(jsonlite::toJSON(data.frame(Run = state$design$sample, group = state$design$group))))
+      }
       for (input_id in names(state$select_options)) {
         if (grepl(input_id, script, fixed = TRUE)) {
           return(as.list(state$select_options[[input_id]]))
@@ -463,6 +466,7 @@ test_that("proteomics DIA scenario helpers dispatch design, QC, normalization, a
   paths <- e2e_proteomics_project_paths(project_root, experiment_label)
   dir.create(paths$source_dir, recursive = TRUE)
 
+  driver$.state$design <- e2e_read_lane_design(lane)
   e2e_complete_prot_design_from_manifest(driver, lane)
   e2e_run_prot_dia_qc(driver)
   e2e_run_prot_normalization_export(driver)
@@ -547,6 +551,7 @@ test_that("lipidomics scenario helpers dispatch multi-assay design, QC, normaliz
   paths <- e2e_lipidomics_project_paths(project_root, experiment_label)
   dir.create(paths$source_dir, recursive = TRUE)
 
+  driver$.state$design <- e2e_read_lane_design(lane)
   e2e_complete_lipid_design_from_manifest(driver, lane)
   e2e_run_lipid_qc_finalize(driver)
   e2e_run_lipid_normalization_export(driver)
@@ -644,4 +649,51 @@ test_that("an import upload and its process button wait until the import page is
   expect_true(length(waits) >= 2L)
   expect_lt(waits[1L], match("upload_file", methods))
   expect_lt(waits[2L], match("click", methods))
+})
+
+test_that("an upload ends when its own progress bar says so; wait = FALSE and an input without a bar do not wait for it", {
+  upload <- tempfile(fileext = ".fasta")
+  writeLines(">a", upload)
+  id <- "proteomics_workflow-setup_import-fasta_file_standard"
+  asks_for_bar <- function(driver) {
+    calls <- driver$.state$calls
+    which(vapply(calls, function(call) identical(call$method, "wait_for_js") &&
+      grepl("Upload complete", call$args$script, fixed = TRUE), logical(1)))
+  }
+  upload_call <- function(driver) match("upload_file", vapply(driver$.state$calls, `[[`, character(1), "method"))
+
+  with_bar <- new_fake_e2e_driver()
+  with_bar$get_js <- function(script) if (grepl("return b ?", script, fixed = TRUE)) "37%" else TRUE
+  e2e_upload_file(with_bar, id, upload)
+  expect_length(asks_for_bar(with_bar), 1L)
+  expect_gt(asks_for_bar(with_bar), upload_call(with_bar))
+
+  no_wait <- new_fake_e2e_driver()
+  no_wait$get_js <- with_bar$get_js
+  e2e_upload_file(no_wait, id, upload, wait = FALSE)
+  expect_length(asks_for_bar(no_wait), 0L)
+  no_bar <- new_fake_e2e_driver()
+  e2e_upload_file(no_bar, id, upload)
+  expect_length(asks_for_bar(no_bar), 0L)
+
+  late <- with_bar
+  late$wait_for_js <- function(script, timeout) if (grepl("Upload complete", script, fixed = TRUE)) stop("time is up") else TRUE
+  expect_error(e2e_upload_file(late, id, upload), paste0("Timed out after 120 s: the upload of '", basename(upload), "' to ", id,
+    " has not ended; it stands at 37%."), fixed = TRUE)
+})
+
+test_that("a design helper stops where a sample has another group, none, or is not listed", {
+  assigned <- list(KO = c("a", "b"), WT = c("c", "d"))
+  builder <- function(input) paste0("builder-", input)
+  read <- function(...) {
+    driver <- new_fake_e2e_driver()
+    driver$.state$design <- data.frame(...)
+    e2e_expect_assigned(driver, builder, assigned, timeout = 300L)
+  }
+  expect_identical(read(sample = c("d", "a", "b", "c"), group = c("WT", "KO", "KO", "WT"))$Run, c("d", "a", "b", "c"))
+  said <- "does not show every assignment"
+  expect_error(read(sample = c("a", "b", "c", "d"), group = c("KO", "KO", "WT", "KO")), said)
+  expect_error(read(sample = c("a", "b", "c", "d"), group = c("KO", "", "WT", "WT")), said)
+  expect_error(read(sample = c("a", "b", "c"), group = c("KO", "KO", "WT")), said)
+  expect_error(read(sample = character(), group = character()), said)
 })

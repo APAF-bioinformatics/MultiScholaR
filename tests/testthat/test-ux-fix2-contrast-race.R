@@ -1,7 +1,8 @@
 library(testthat)
 
 # The builder's dropdown refreshes. A choice the user has just made can still be on its way to the server, so a refresh
-# carries the choices and no value (the browser keeps its own selection); only an Assign or an import empties a box.
+# carries the choices and no value (the browser keeps its own selection); only an import empties the boxes from there.
+# What an Assign empties: test-e2e-ux-fix2-assign-clear.R.
 # The browser half is driven by test-e2e-ux-fix2-contrast-race.R.
 
 uxRaceRefreshes <- function(env = parent.frame()) {
@@ -18,9 +19,7 @@ uxRaceRefreshes <- function(env = parent.frame()) {
 uxRaceState <- function() {
   list(design_matrix = shiny::reactiveVal(data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", NA))),
     removed_samples = shiny::reactiveVal(character(0)), factors = shiny::reactiveVal(c("KO", "WT")),
-    groups = shiny::reactiveVal(c("KO", "WT")), tech_rep_selection_clear = shiny::reactiveVal(FALSE),
-    selected_runs_clear = shiny::reactiveVal(FALSE), selections_reset = shiny::reactiveVal(FALSE),
-    factor_selects_clear = shiny::reactiveVal(FALSE))
+    groups = shiny::reactiveVal(c("KO", "WT")), selections_reset = shiny::reactiveVal(FALSE))
 }
 
 test_that("a refresh sends changed choices without a value, and nothing when the choices are the same", {
@@ -40,20 +39,11 @@ test_that("a refresh sends changed choices without a value, and nothing when the
   })
 })
 
-test_that("an Assign and an import still empty their boxes, also when the choices are the same", {
+test_that("an import still empties the sample boxes, also when the choices are the same", {
   sent <- uxRaceRefreshes()
   state <- uxRaceState()
   shiny::testServer(function(input, output, session) registerOmicsDesignSelectionInputs(input, session, state), {
     session$flushReact()
-    sent$all <- list()
-    state$selected_runs_clear(TRUE)
-    state$factor_selects_clear(TRUE)
-    state$design_matrix(data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", "WT")))
-    session$flushReact()
-    ids <- vapply(sent$all, `[[`, "", "id")
-    expect_identical(sort(ids), c("factor1_select", "factor2_select", "factor3_select", "selected_runs"))
-    expect_identical(sent$all[[which(ids == "selected_runs")]]$selected, character(0))
-    expect_identical(sent$all[[which(ids == "factor1_select")]]$selected, "")
     sent$all <- list()
     state$selections_reset(TRUE)
     state$design_matrix(data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", "KO")))

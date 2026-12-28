@@ -349,6 +349,11 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$ruv_run_inputs <- metadata$ruv_run_inputs
     restore <- metadata$ruv_run_inputs
     restore$min_pearson_correlation_threshold <- metadata$correlation_threshold %||% restore$min_pearson_correlation_threshold
+    # A skipped filter is saved with a threshold of 0, as an applied threshold of 0 is; only the filter's state says which.
+    if (!is.null(restore$min_pearson_correlation_threshold) && "correlation_filtered" %in% active_history &&
+        isTRUE(readDIAStateMetadata(manager, getDIAStateReference(manager, "correlation_filtered"))$config$skipped)) {
+      restore$min_pearson_correlation_threshold <- omicNormCorrelationThresholdDefault()
+    }
     if (isTRUE(metadata$normalization_method %in% omicGuiProteomicsNorm()$panels$between_sample$methods))
       restore$norm_method <- metadata$normalization_method
     if (length(restore)) normData$ruv_restore <- list(values = restore, at = Sys.time())

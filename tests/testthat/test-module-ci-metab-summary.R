@@ -154,7 +154,7 @@ test_that("MCI-017.2 publication copy preserves required outputs and reports opt
     )))
   })
   expect_equal(required_result$status, "error")
-  expect_match(required_result$errorMessage, "Required publication artifacts missing")
+  expect_match(required_result$errorMessage, "The copy is incomplete:")
   expect_false(isTRUE(required_values$files_copied))
 })
 

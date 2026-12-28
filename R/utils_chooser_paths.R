@@ -98,7 +98,8 @@ resolveChooserPath <- function(path, kind = c("file", "dir"), extensions = NULL,
 
 #' Take the text of a path box when it is new (KIT-380): resolve it, hand an accepted path to `accept`, and put the accepted
 #' path back in the box; a refused path is shown as a notification, changes nothing, and the box goes back to the last
-#' accepted path (`current()`). An empty box does nothing; any other text is resolved each time it is asked for, so a click
+#' accepted path (`current()`). An empty box changes nothing and, after a path was taken, says what is still chosen; any
+#' other text is resolved each time it is asked for, so a click
 #' that finds a refused text still stops, whichever of the two ran first.
 #' @param typed The box's text.
 #' @param seen An environment holding the text last taken (`seen$value`) and whether it was refused (`seen$refused`).
@@ -109,7 +110,16 @@ resolveChooserPath <- function(path, kind = c("file", "dir"), extensions = NULL,
 syncChooserTypedPath <- function(typed, seen, current, accept, kind, extensions = NULL, session, typedId,
                                  resolveFn = resolveChooserPath, notifyFn = shiny::showNotification) {
   typed <- if (is.null(typed) || length(typed) == 0L || is.na(typed[[1L]])) "" else as.character(typed[[1L]])
-  if (!nzchar(trimws(typed))) return(invisible(TRUE))
+  if (!nzchar(trimws(typed))) {
+    # Emptying the box does not take the choice back, so it says what is still chosen (once). DRAFT wording.
+    held <- if (nzchar(trimws(seen$value %||% ""))) current()
+    if (length(held) == 1L && nzchar(held)) {
+      notifyFn(sprintf("The box is empty, but this %s is still chosen: %s. To use another, type its path or choose it.",
+        if (identical(kind, "dir")) "folder" else "file", held), id = typedId, type = "warning", duration = 10)
+      seen$value <- ""
+    }
+    return(invisible(TRUE))
+  }
   # KIT-380 (I380-02): the text is resolved every time (accepting is idempotent), so a path entered again after its cause
   # is fixed is taken; the notification id keeps the observer and the click of one flush to one notification.
   seen$value <- typed

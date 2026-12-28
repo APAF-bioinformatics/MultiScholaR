@@ -362,6 +362,7 @@ Collate:
     'utils_workflow_execution.R'
     'utils_background_task.R'
     'utils_optional_packages.R'
+    'utils_path_length.R'
     'utils_reference_mapping_texts.R'
     'utils_reference_engine.R'
     'utils_reference_organisms.R'
