@@ -72,7 +72,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       current_contrasts <- da_data$contrasts_available
 
                       # If contrasts don't start with "group" but should (based on formula), fix them
-                      if (any(grepl("~ 0 \\+ group", input$formula_string))) {
+                      if (omicsDesignContrastsUseGroupPrefix(input$formula_string, current_s4$design_matrix)) {
 
                         # Check if any contrast references raw group names without prefix
                         needs_prefix <- any(sapply(groups, function(g) any(grepl(paste0("\\b", g, "\\b"), current_contrasts))))

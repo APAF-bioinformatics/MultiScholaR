@@ -612,7 +612,7 @@ omicsDesignSavedMessage <- function(design, contrasts) {
 #' a `~ 0 + group` formula, where a comparison's terms are groups.
 #' @noRd
 omicsDesignStaleContrasts <- function(design, removedSamples, contrasts, formulaString) {
-    if (!NROW(contrasts) || !omicsDesignScalarString(formulaString) || !grepl("~ *0 *\\+ *group", formulaString)) {
+    if (!NROW(contrasts) || !omicsDesignContrastsUseGroupPrefix(formulaString, design)) {
         return(character(0))
     }
     groups <- as.character(design$group[!design$Run %in% removedSamples])

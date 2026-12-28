@@ -1178,14 +1178,40 @@ buildOmicsDesignSaveDataList <- function(dataCln, assignedSamples, colMap, idKey
     })
 }
 
+#' Whether the model names the groups `group<name>`, so that comparisons must too. Decided by the model matrix's own
+#' column names, not by how the formula is spelt: `~ 0 + group`, `~ group + 0` and `~ group - 1` are one model. A model
+#' with an intercept has no column for its reference group. Without a design that the formula can be built on (no groups
+#' assigned yet, a column it names missing), the formula's terms decide: no intercept and `group` the first of them.
+#' @param formulaString The model formula. @param design A design table with a `group` column, or NULL.
+#' @return TRUE or FALSE.
+#' @noRd
+omicsDesignContrastsUseGroupPrefix <- function(formulaString, design = NULL) {
+    if (!omicsDesignScalarString(formulaString)) return(FALSE)
+    formula <- tryCatch(stats::as.formula(formulaString), error = function(e) NULL)
+    if (is.null(formula)) return(FALSE)
+    assigned <- if (is.data.frame(design) && "group" %in% names(design)) {
+        design[!is.na(design$group) & nzchar(trimws(as.character(design$group))), , drop = FALSE]
+    }
+    if (NROW(assigned)) {
+        columns <- tryCatch({
+            labelled <- asOmicsDesignLabels(assigned)
+            frame <- stats::model.frame(formula, labelled, na.action = stats::na.pass)
+            colnames(stats::model.matrix(formula, frame))
+        }, error = function(e) NULL)
+        if (!is.null(columns)) return(all(paste0("group", unique(as.character(assigned$group))) %in% columns))
+    }
+    terms <- tryCatch(stats::terms(formula), error = function(e) NULL)
+    !is.null(terms) && attr(terms, "intercept") == 0L && identical(attr(terms, "term.labels")[1L], "group")
+}
+
 #' C5. The contract's contrasts table from the builder's contrasts: the friendly name is the
 #' builder's `A.vs.B` with dots as `_` (`A_vs_B`); the contrast is `groupA-groupB` under a
 #' `~ 0 + group` formula, else `A-B`. NULL without contrasts.
 #' @return A data frame (`contrasts`, `friendly_names`, `full_format`), or NULL.
 #' @noRd
-buildOmicsDesignSaveContrastsTable <- function(contrastData, formulaString) {
+buildOmicsDesignSaveContrastsTable <- function(contrastData, formulaString, design = NULL) {
     if (is.null(contrastData) || nrow(contrastData) == 0) return(NULL)
-    groupPrefix <- grepl("~ *0 *\\+ *group", formulaString)
+    groupPrefix <- omicsDesignContrastsUseGroupPrefix(formulaString, design)
     friendlyNames <- gsub("\\.", "_", contrastData$contrast_name)
     contrastStrings <- if (groupPrefix) {
         paste0("group", contrastData$numerator, "-group", contrastData$denominator)
@@ -1489,8 +1515,8 @@ buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character
     configList <- recordOmicsRemovedSamples(configList, settled$removed, kept = designMatrixFinal$Run)
     list(design_matrix = designMatrixFinal,
         data_cln = buildOmicsDesignSaveDataList(dataCln, designMatrixFinal$Run, colMap, idKey),
-        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString), settled$design,
-            settled$left_out),
+        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString, settled$design),
+            settled$design, settled$left_out),
         config_list = configList)
 }
 

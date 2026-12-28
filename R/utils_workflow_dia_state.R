@@ -1319,13 +1319,14 @@ buildProtDesignInitialState <- function(
 
 buildProtDesignSaveResultsContrastsTable <- function(
     contrastData,
-    formulaString
+    formulaString,
+    design = NULL
 ) {
     if (is.null(contrastData) || nrow(contrastData) == 0) {
         return(NULL)
     }
 
-    formulaUsesGroupPrefix <- grepl("~ *0 *\\+ *group", formulaString)
+    formulaUsesGroupPrefix <- omicsDesignContrastsUseGroupPrefix(formulaString, design)
 
     contrastInfo <- lapply(seq_len(nrow(contrastData)), function(i) {
         friendlyName <- gsub("\\.", "_", contrastData$contrast_name[i])
@@ -1410,7 +1411,8 @@ buildProtDesignSaveResultsPayload <- function(
         data_cln = dataClnFinal,
         contrasts_tbl = omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
             contrastData = contrastData,
-            formulaString = formulaString
+            formulaString = formulaString,
+            design = settled$design
         ), settled$design, settled$left_out),
         config_list = configListFinal
     )
