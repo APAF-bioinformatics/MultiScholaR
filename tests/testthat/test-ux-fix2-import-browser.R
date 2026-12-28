@@ -445,6 +445,9 @@ test_that("decimal commas in the app: the card and the refusal give the reason",
   session <- ux2Start("ux2-comma")
   driver <- session$driver
   ux2Import(driver, ux2Write(table, "comma-"), "auto", ux2Fasta())
+  # The card is drawn after the upload: wait for it, do not read it the moment the app first says it is idle.
+  tryCatch(e2e_wait_for_js(driver, sprintf("document.getElementById('%s').innerText.trim().length > 0",
+    e2e_input_id("proteomics", "import", "format_detection")), timeout = 60000L), error = function(e) NULL)
   card <- ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection"))
   ux2Say("comma card: %s", card)
   expect_match(card, "written with a decimal comma", fixed = TRUE)
