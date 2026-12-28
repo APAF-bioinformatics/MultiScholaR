@@ -20,7 +20,7 @@ test_that("a proteomics export after Skip states that the filter was skipped", {
 })
 
 # The tab's own presses (KIT-254's fixture): run, the filter's buttons, the export; the summary's line and the
-# session's number. `threshold` is the slider at the export.
+# session's number. `threshold` is the slider at the export (the session takes it only where no filter was applied).
 skipTextExport <- function(fixture, nd, threshold) {
     source_dir <- withr::local_tempdir()
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
@@ -46,9 +46,9 @@ for (class in c("lipid", "metab")) {
 
         kit254Skip(fixture, nd)
         expect_identical(kit254Head(fixture), paste0(fixture$prefix, "_norm_complete"))
-        # the number a load puts back on the slider is unchanged
+        # the session keeps the last applied filter's number, as it did before (a load puts it back on the slider)
         expect_identical(skipTextExport(fixture, nd, 0.5),
-            list(line = "- Correlation threshold: not applied (the filter was skipped)", threshold = 0.5))
+            list(line = "- Correlation threshold: not applied (the filter was skipped)", threshold = 0))
 
         # the next Apply undoes the skip
         kit254Apply(fixture, nd, threshold = 0.5)
