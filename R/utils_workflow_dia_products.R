@@ -1229,7 +1229,8 @@ assertQcStepNotApplied <- function(workflowData, state_name) {
 #' @return TRUE invisibly, or an error of class `prot_qc_step_applied` (shown as a plain notice).
 #' @noRd
 assertPeptideStepBeforeRollup <- function(state_name, history) {
-    peptide <- c("intensity_filtered", "replicate_filtered", "sample_filtered", "peptide_accession_cleaned")
+    peptide <- c("protein_peptide_filtered", "precursor_rollup", "intensity_filtered", "replicate_filtered",
+        "sample_filtered", "imputed", "peptide_accession_cleaned", "log2_matrix")
     rollup <- intersect(c("protein_s4_created", "protein_dpc_quant"), history)
     if (!state_name %in% peptide || !length(rollup)) return(invisible(TRUE))
     name <- qcUndoStepTitle(rollup[[1L]])
@@ -2817,7 +2818,9 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
 diaCorrelationSource <- function(manager, norm_data) {
     source <- if (identical(manager$workflow_type, "DIA_LIMPA"))
         norm_data$normalization_input_reference %||% norm_data$ruv_normalized_obj else norm_data$ruv_normalized_obj
-    if (!isSavedWorkflowReference(source)) cli::cli_abort("normalization must complete before correlation filtering")
+    if (!isSavedWorkflowReference(source)) {
+        rlang::abort(omicNormNotNormalisedText(omicGuiConfig("proteomics")$norm$panels$actions$run_label))
+    }
     if (usesDIAReferenceStates(manager)) assertDIACorrelationHeadCurrent(manager, source)
     source
 }
@@ -2866,6 +2869,8 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
 computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
+    # What an Apply that failed left pending is not part of this one, or the record lists its sample pairs again.
+    clearDIAStepProvenance(manager)
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
     diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
     before_selection()

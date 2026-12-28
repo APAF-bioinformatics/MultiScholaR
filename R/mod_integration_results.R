@@ -151,12 +151,20 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             known_factors(NULL)
             shiny::updateSelectInput(session, "param_factors_shown", selected = "all")
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
+        # A box is sent again only when what it offers changed: the value the server holds is one a pick on its way
+        # would be overwritten by.
+        offered <- new.env(parent = emptyenv())
+        offer <- function(id, choices, selected) {
+            if (identical(offered[[id]], choices)) return(invisible(NULL))
+            offered[[id]] <- choices
+            shiny::updateSelectInput(session, id, choices = choices, selected = selected)
+        }
         shiny::observe({
             value <- results()
             if (!usable(value)) return()
             pick <- shiny::isolate(chosen(value))
-            shiny::updateSelectInput(session, "weights_factor", choices = value$shown, selected = pick$factor)
-            shiny::updateSelectInput(session, "weights_view", choices = value$views, selected = pick$view)
+            offer("weights_factor", value$shown, pick$factor)
+            offer("weights_view", value$views, pick$view)
             # KIT-152: the factors the settings offer are the model's (filled once per model).
             if (!identical(shiny::isolate(known_factors()), value$factors)) {
                 known_factors(value$factors)

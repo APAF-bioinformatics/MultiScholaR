@@ -1,8 +1,8 @@
 # After a skipped correlation filter the export summaries say it was skipped, not a threshold that was never applied.
 library(testthat)
 
-# The proteomics fixtures of the export tests, and the omics session fixtures.
-for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-workflow-omics-sessions.R")) {
+# The proteomics fixtures of the export tests, and the correlation-filter fixtures of the other omics (KIT-254).
+for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-kit254-omics-correlation-skip.R")) {
     for (expression in parse(testthat::test_path(file))) {
         if (is.call(expression) && identical(expression[[1L]], as.name("<-"))) eval(expression)
     }
@@ -19,24 +19,42 @@ test_that("a proteomics export after Skip states that the filter was skipped", {
         "- Correlation Threshold: not applied (the filter was skipped)")
 })
 
-for (omic in c("lipidomics", "metabolomics")) {
-    case <- omicsSessionCase(omic)
-    for (skipped in c(TRUE, FALSE)) {
-        test_that(sprintf("a %s export states %s", omic,
-            if (skipped) "that the filter was skipped" else "the threshold of an applied filter"), {
-            skip_if_not(workflowOwnerCapable())
-            source_dir <- withr::local_tempdir()
-            workflow <- omicsSessionWorkflow(case, source_dir, omicsOwnerSession(), commit = FALSE)
-            workflow$state_manager$saveState(case$states[[1]], case$object, workflow$config_list, "the design's object")
-            workflow$state_manager$saveState(case$states[[2]], case$object, c(workflow$config_list,
-                list(skipped = skipped)), "the correlation filter's object")
-            omicsSessionExport(case, workflow, source_dir)
-            summary <- readLines(file.path(source_dir, paste0(case$prefix, "_filtered_session_summary.txt")))
-            expect_identical(grep("Correlation threshold", summary, value = TRUE), paste("- Correlation threshold:",
-                if (skipped) "not applied (the filter was skipped)" else "0.75"))
-            session <- readRDS(file.path(source_dir, paste0(case$prefix, "_filtered_session_data_latest.rds")))
-            # the number a load puts back on the slider is unchanged
-            expect_identical(session$correlation_threshold, 0.75)
-        })
-    }
+# The tab's own presses (KIT-254's fixture): run, the filter's buttons, the export; the summary's line and the
+# session's number. `threshold` is the slider at the export.
+skipTextExport <- function(fixture, nd, threshold) {
+    source_dir <- withr::local_tempdir()
+    testthat::local_mocked_bindings(withProgress = function(message = NULL, value = NULL, expr) expr,
+        incProgress = function(...) invisible(NULL), showNotification = function(...) invisible(NULL),
+        removeNotification = function(...) invisible(NULL), .package = "shiny")
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    kit172Quiet(shiny::isolate(exportOmicNormSession(kit254Input(threshold = threshold), fixture$workflow,
+        list(source_dir = source_dir), "skip text", nd, function(...) invisible(NULL), fixture$config)))
+    summary <- readLines(file.path(source_dir, paste0(fixture$prefix, "_filtered_session_summary.txt")))
+    session <- readRDS(file.path(source_dir, paste0(fixture$prefix, "_filtered_session_data_latest.rds")))
+    list(line = grep("Correlation threshold", summary, value = TRUE), threshold = session$correlation_threshold)
+}
+
+for (class in c("lipid", "metab")) {
+    test_that(sprintf("%s: the export states a skip, an applied 0 and a filter applied after a skip", class), {
+        skip_if_not(workflowOwnerCapable())
+        fixture <- kit254Fixture(withr::local_tempdir(), class)
+        kit254Defer(fixture)
+        nd <- omicNormReactiveState()
+        kit254Run(fixture, nd)
+        applied <- function(threshold) list(line = paste("- Correlation threshold:", threshold), threshold = threshold)
+
+        kit254Apply(fixture, nd, threshold = 0)
+        expect_identical(skipTextExport(fixture, nd, 0), applied(0))
+
+        kit254Skip(fixture, nd)
+        expect_identical(kit254Head(fixture), paste0(fixture$prefix, "_norm_complete"))
+        # the number a load puts back on the slider is unchanged
+        expect_identical(skipTextExport(fixture, nd, 0.5),
+            list(line = "- Correlation threshold: not applied (the filter was skipped)", threshold = 0.5))
+
+        # the next Apply undoes the skip
+        kit254Apply(fixture, nd, threshold = 0.5)
+        expect_false(paste0(fixture$prefix, "_norm_complete") %in% kit254History(fixture))
+        expect_identical(skipTextExport(fixture, nd, 0.5), applied(0.5))
+    })
 }

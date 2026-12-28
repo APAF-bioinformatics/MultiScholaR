@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -1501,13 +1501,37 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   invisible(driver)
 }
 
-e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+# Chooses on the Normalization tab how unwanted variation is removed, with the tab's own control, as a user does.
+# Every journey says which design it runs: none relies on the default or on the older radio. NULL leaves the choice the
+# app ships with (the journeys that test the default).
+# `ruv_k` types the number of factors, for a journey that must apply RUV where the estimate may be none.
+e2e_choose_ruv_design <- function(driver, omic, design, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, ruv_k = NULL) {
+  if (is.null(design)) return(invisible(driver))
+  id <- e2e_input_id(omic, "norm", "ruv_design")
+  radio <- jsonlite::toJSON(sprintf("#%s input[value=\"%s\"]", id, design), auto_unbox = TRUE)
+  e2e_wait_for_element(driver, e2e_input_selector(id), "el.classList.contains('shiny-bound-input')", "bound", timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && !document.querySelector(%s).disabled", radio, radio),
+    timeout = timeout)
+  driver$get_js(sprintf("var r=document.querySelector(%s); if (r && !r.checked) r.click(); true", radio))
+  e2e_wait_for_idle(driver, timeout = timeout)
+  e2e_wait_for_js(driver, sprintf("!!document.querySelector(%s) && document.querySelector(%s).checked", radio, radio),
+    timeout = timeout)
+  if (!is.null(ruv_k)) {
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
+    e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), ruv_k, timeout = timeout)
+  }
+  invisible(driver)
+}
+
+e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "groups_all_features") {
   # KIT-104 F-25: the DIA_LIMPA normalisation as the entry lane runs it (guiEntryProtSteps): the run at the tab's
   # defaults (the route sets the RUV mode to covariates), the correlation filter at 0.5, the RUV-III covariates, then
   # the session export, waited on its notification.
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = timeout)
@@ -1524,11 +1548,13 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
 
 e2e_run_prot_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none",
+    ruv_k = NULL
 ) {
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
-  e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "proteomics", ruv_design, timeout = timeout, ruv_k = ruv_k)
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
   e2e_set_input_and_idle(
     driver,
@@ -1578,7 +1604,8 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
 e2e_run_metab_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("metabolomics", "norm", input)
 
@@ -1586,7 +1613,7 @@ e2e_run_metab_normalization_export <- function(
   e2e_wait_for_selector(driver, "metab-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "metabolomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
@@ -1596,7 +1623,8 @@ e2e_run_metab_normalization_export <- function(
 
 e2e_run_lipid_normalization_export <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    ruv_design = "none"
 ) {
   norm <- function(input) e2e_input_id("lipidomics", "norm", input)
 
@@ -1604,7 +1632,7 @@ e2e_run_lipid_normalization_export <- function(
   e2e_wait_for_selector(driver, "lipid-tab-norm", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_method"), "none", timeout = timeout)
-  e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
+  e2e_choose_ruv_design(driver, "lipidomics", ruv_design, timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)

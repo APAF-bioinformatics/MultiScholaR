@@ -22,6 +22,12 @@ desktopShellScript <- function() {
     "    });",
     "  }",
     "  if (window.Shiny) arm(); else document.addEventListener('DOMContentLoaded', arm);",
+    # G6-08. "Open results folder" sends no path: the window opens the folder R wrote (writeDesktopProjectFolder).
+    "  document.addEventListener('click', function(event) {",
+    "    if (!event.target || !event.target.closest || !event.target.closest('.msr-open-results')) return;",
+    "    event.preventDefault();",
+    "    if (window.msrShell && window.msrShell.openResultsFolder) window.msrShell.openResultsFolder();",
+    "  });",
     # G6-08. A table's CSV or Excel button names the file after the page title: every table was "MultiScholaR".
     "  var title = null;",
     "  document.addEventListener('click', function(event) {",
@@ -39,15 +45,70 @@ desktopShellScript <- function() {
   )
 }
 
+#' The "Open results folder" button (G6-08). It opens the present project's folder, which holds the results. Only the
+#' installed application (`MSR_BUNDLE`) has a window that can do that: elsewhere there is no button.
+#' @param class The button's CSS classes.
+#' @return A button, or NULL outside the installed application.
+#' @noRd
+desktopResultsFolderButton <- function(class = "btn btn-default") {
+  if (!nzchar(Sys.getenv("MSR_BUNDLE"))) return(NULL)
+  shiny::tags$button(type = "button", class = paste(class, "msr-open-results"),
+    shiny::icon("folder-open"), "Open results folder") # DRAFT wording
+}
+
+#' The same button as an item of `shinydashboard::dashboardHeader()`, which takes `li.dropdown` items only. Outside the
+#' installed application the item is empty and hidden.
+#' @noRd
+desktopResultsFolderHeaderItem <- function() {
+  button <- desktopResultsFolderButton("btn btn-default btn-sm")
+  shiny::tags$li(class = "dropdown", style = if (is.null(button)) "display: none;" else "padding: 10px 8px 0 0;",
+    button)
+}
+
+#' Tell the window which folder is the present project's: `project-folder.json` in this start's run folder. The window
+#' reads this file, never a path held by the page. Nothing is written outside the installed application.
+#' @param folder The project's folder, or NULL while there is none.
+#' @return NULL invisibly.
+#' @noRd
+writeDesktopProjectFolder <- function(folder) {
+  run_folder <- Sys.getenv("MSR_RUN_FOLDER")
+  if (!nzchar(Sys.getenv("MSR_BUNDLE")) || !dir.exists(run_folder)) return(invisible(NULL))
+  if (!is.null(folder)) folder <- enc2utf8(normalizePath(folder, winslash = "/", mustWork = FALSE))
+  target <- file.path(run_folder, "project-folder.json")
+  draft <- paste0(target, ".new")
+  writeLines(jsonlite::toJSON(list(projectDir = folder), auto_unbox = TRUE, null = "null"), draft, useBytes = TRUE)
+  if (!file.rename(draft, target)) logger::log_warn("The project folder could not be told to the window")
+  invisible(NULL)
+}
+
 #' Say that a step running outside a busy R process (a worker or a background task) started or ended.
 #' @param session The session, or NULL (no page to tell).
 #' @param id The step's key.
 #' @param running TRUE at the start, FALSE at the end.
 #' @noRd
 sendDesktopStep <- function(session, id, running) {
+  writeDesktopRunningSteps(id, running)
   if (is.null(session) || !is.function(session$sendCustomMessage)) return(invisible(NULL))
   tryCatch(session$sendCustomMessage("msr-step", list(id = id, running = running)),
     error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
+  invisible(NULL)
+}
+
+# The steps running beside this R process, by their keys.
+desktopRunningSteps <- new.env(parent = emptyenv())
+
+#' Tell the window how many steps run beside this process: `running-steps.json` in this start's run folder. While one
+#' does, the window does not report a silent page as hung. Nothing is written outside the installed application.
+#' @param id The step's key.
+#' @param running TRUE at the start, FALSE at the end.
+#' @return NULL invisibly.
+#' @noRd
+writeDesktopRunningSteps <- function(id, running) {
+  run_folder <- Sys.getenv("MSR_RUN_FOLDER")
+  if (!nzchar(Sys.getenv("MSR_BUNDLE")) || !dir.exists(run_folder)) return(invisible(NULL))
+  if (running) desktopRunningSteps[[id]] <- TRUE else suppressWarnings(rm(list = id, envir = desktopRunningSteps))
+  writeLines(jsonlite::toJSON(list(running = length(desktopRunningSteps)), auto_unbox = TRUE),
+    file.path(run_folder, "running-steps.json"))
   invisible(NULL)
 }
 
@@ -200,6 +261,7 @@ registerDesktopState <- function(session, values) {
         projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
       ))
       if (!identical(state, sent)) {
+        writeDesktopProjectFolder(state$projectDir)
         sent <<- state
         session$sendCustomMessage("msr-desktop-state", state)
       }

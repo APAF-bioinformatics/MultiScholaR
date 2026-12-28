@@ -88,8 +88,9 @@ qcStepsReportSentence <- function(record_path, only = NULL) {
     if (is.null(sentence)) "" else paste0("Quality control. ", sentence, "\n")
 }
 
-#' Whether the step may run now on DIA: without the Q-value filter the user is asked once per press (owner decision S-8),
-#' and the press that answers goes on. Any state that cannot be read asks nothing.
+#' Whether the step may run now on DIA: without the Q-value filter the user is asked before going on (owner decision S-8),
+#' once per import: the answer is kept in the session until the filter is undone, the analysis is started again or a
+#' session is loaded. Any state that cannot be read asks nothing.
 #' @param session The module's session. @param workflow_data The workflow bus. @param confirm_id The modal button's id.
 #' @param evidence TRUE for Protein Evidence: after a precursor rollup made without the Q-value filter the table no longer
 #'   holds what that step counts, so the question says so and offers no way on.
@@ -108,10 +109,40 @@ qcQvalueLimitApplied <- function(session, workflow_data, confirm_id, evidence = 
             footer = shiny::modalButton("Go back")))
         return(FALSE)
     }
+    if (identical(session$userData$qc_qvalue_declined, qcQvalueAnswerKey(workflow_data))) return(TRUE)
     shiny::showModal(shiny::modalDialog(title = "Q-value filter not applied",
         shiny::p("The Q-value filter has not been applied, so identifications above its 1 % limit stay in the results."),
         shiny::p("To apply it, go back and use the Q-Value Filter tab."),
         footer = shiny::tagList(shiny::modalButton("Go back"),
             shiny::actionButton(session$ns(confirm_id), "Go on without it", class = "btn-warning"))))
     FALSE
+}
+
+#' What an answer to the Q-value question belongs to: this project, this import and this loaded session.
+#' @noRd
+qcQvalueAnswerKey <- function(workflow_data) {
+    shiny::isolate(list(workflow_data$state_manager, workflow_data$analysis_restart, workflow_data$native_session_restored))
+}
+
+#' The server's half of the question, for one step's button.
+#' @param input,session The step module's. @param workflow_data The workflow bus. @param confirm_id The modal button's id.
+#' @param own A pattern of the step's own operations (`workflowPressRefused`).
+#' @param evidence As in `qcQvalueLimitApplied`.
+#' @return `function(apply)`: runs `apply()` now, or keeps it until the question is answered.
+#' @noRd
+installQcQvalueQuestion <- function(input, session, workflow_data, confirm_id, own, evidence = FALSE) {
+    pending <- NULL
+    shiny::observeEvent(input[[confirm_id]], {
+        if (workflowPressRefused(session, own = own)) return(invisible(NULL))
+        shiny::removeModal()
+        session$userData$qc_qvalue_declined <- qcQvalueAnswerKey(workflow_data)
+        apply <- pending
+        pending <<- NULL
+        if (!is.null(apply)) apply()
+    })
+    function(apply) {
+        if (qcQvalueLimitApplied(session, workflow_data, confirm_id, evidence)) return(apply())
+        pending <<- apply
+        invisible(NULL)
+    }
 }
