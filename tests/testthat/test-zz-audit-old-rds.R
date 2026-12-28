@@ -39,7 +39,7 @@ auRdsTry <- function(label, made, save) {
 }
 
 #' laterRdsRun of the branch, with the object changed first and the state's object changed before it is saved.
-auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = parent.frame(), threshold = 0.5) {
+auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = parent.frame(), threshold = 0.5, ...) {
     owner_name <- if (identical(omic, "lipidomics")) "lipidDeclarationsOwner" else "metabDeclarationsOwner"
     object_name <- sub("Owner$", "Object", owner_name)
     original <- get(owner_name)
@@ -52,7 +52,7 @@ auRdsRun <- function(omic, ruv, change = identity, strip = identity, env = paren
     # the owner, the grouping, then the threshold
     assign(filter_name, function(owner, grouping, ignored, ...) filter(owner, grouping, threshold, ...), envir = scope)
     environment(run) <- scope
-    run(omic, ruv, env = env, strip = strip)
+    run(omic, ruv, env = env, strip = strip, ...)
 }
 #' One sample made unlike its group in the named data sets, so that the correlation filter takes it out there.
 auRdsScramble <- function(omic, assays, run = 1L) function(object) {
@@ -103,6 +103,13 @@ for (omic in c("lipidomics", "metabolomics")) local({
             object
         })
         result <- auRdsTry(paste(omic, "earlier approach, v0.9.0 fields"), run$made, run$save)
+        expect_false(identical(result, FALSE))
+    })
+    test_that(paste("a declared design saved before the correlation filter:", omic), {
+        withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+        run <- auRdsRun(omic, laterRdsDesign("groups_all_features"),
+            state = paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "_ruv_corrected"))
+        result <- auRdsTry(paste(omic, "declared design, state _ruv_corrected"), run$made, run$save)
         expect_false(identical(result, FALSE))
     })
     test_that(paste("no RUV by today's Skip is still written:", omic), {
