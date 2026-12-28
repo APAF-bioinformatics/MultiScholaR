@@ -265,3 +265,93 @@ test_that("N7: the help explains Spectronaut's file, the counts table and the pe
     lipids <- as.character(mod_omic_import_ui("import", omicGuiConfig("lipidomics")))
     expect_no_match(lipids, "cannot be read", fixed = TRUE)
 })
+
+# R2: a later import with the organism window, cancelled, through the module's own observers. Made-up data only.
+auditCancelledImport <- function(opened_first, code) {
+    root <- withr::local_tempdir(.local_envir = parent.frame())
+    files <- file.path(root, c("a.tsv", "b.tsv"))
+    writeLines("Run\tProtein.Group\tStripped.Sequence\tPrecursor.Normalised", files[[1L]])
+    writeLines("Run\tProtein.Group\tStripped.Sequence\tPrecursor.Quantity", files[[2L]])
+    imported <- list(data = data.frame(Run = c("A", "B", "A"), Protein.Group = c("P1", "P2", "P3"),
+        Stripped.Sequence = c("pep1", "pep2", "pep3"), Precursor.Normalised = c(1, 2, 3)),
+        data_type = "peptide", column_mapping = list(protein_col = "Protein.Group", peptide_col = "Stripped.Sequence",
+            run_col = "Run", quantity_col = "Precursor.Normalised", qvalue_col = "Q.Value", pg_qvalue_col = "PG.Q.Value"))
+    call <- function(fun, args) do.call(fun, args[names(args) %in% names(formals(fun))])
+    quiet <- function(...) NULL
+    owner <- function(name) newDIAStateAdapter(newWorkflowEntityStore(file.path(root, name), name, "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    shiny::testServer(function(input, output, session) {
+        dir.create(file.path(root, "first"))
+        workflow <- shiny::reactiveValues(state_manager = owner("first"),
+            tab_status = list(setup_import = "pending", design_matrix = "disabled"), processing_log = list())
+        attachDIAStateSession(shiny::isolate(workflow$state_manager), session, workflow)
+        local_data <- createProtImportLocalData()
+        chosen <- shiny::reactiveVal(files[[1L]])
+        registerProtImportObservers(input, output, session, workflow, local_data, list(source_dir = root), FALSE,
+            function() chosen(), function() "p.fasta", function() "diann",
+            startProcessingFn = function(...) call(startProtImportProcessing, utils::modifyList(list(...), list(
+                announceStart = quiet, showModal = quiet, removeNotification = quiet))),
+            runFormatDetectionFn = quiet, toggleMixedSpeciesInputsFn = quiet,
+            readDataWithStatusFn = function(...) imported,
+            loadConfigurationResourcesFn = function(workflowData, ...) workflowData$config_list <- list(fixture = TRUE),
+            processFastaDataFn = function(workflowData, ...) workflowData$aa_seq_tbl_final <- data.frame(x = 1),
+            extractOrganismsFn = function(...) data.frame(uniprot_acc = c("P1", "P2", "P3"),
+                taxon_id = c(9606L, 9606L, 10090L), organism_name = c("Homo sapiens", "Homo sapiens", "Mus musculus")),
+            analyzeDistributionFn = function(...) data.frame(organism_name = c("Homo sapiens", "Mus musculus"),
+                taxon_id = c(9606L, 10090L), protein_count = c(2L, 1L), percentage = c(66.67, 33.33)),
+            showModalFn = quiet, updateStatusFn = quiet, showNotificationFn = quiet,
+            completeSuccessStateFn = function(...) do.call(completeProtImportSuccessState, utils::modifyList(list(...),
+                list(removeModal = quiet, showNotification = quiet, messageFn = quiet))),
+            cancelOrganismSelectionFn = function(...) call(cancelProtImportOrganismSelection,
+                utils::modifyList(list(...), list(removeModal = quiet, showNotification = quiet, logInfo = quiet))),
+            logInfo = quiet, logWarn = quiet, messageFn = quiet)
+    }, {
+        session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606,
+            mixed_species_fasta = FALSE, process_data = 1L)
+        expect_identical(workflow$tab_status$setup_import, "complete")
+        if (opened_first) {
+            dir.create(file.path(root, "opened"))
+            workflow$state_manager <- owner("opened")
+            attachDIAStateSession(workflow$state_manager, session, workflow)
+            workflow$native_session_restored <- Sys.time()
+            session$flushReact()
+        }
+        chosen(files[[2L]])
+        session$setInputs(mixed_species_fasta = TRUE, process_data = 2L)
+        expect_true(isTRUE(local_data$waiting_for_organism_selection))
+        session$setInputs(cancel_organism = 1L)
+        expect_match(local_data$import_error, "Your earlier import is unchanged", fixed = TRUE)
+        code(local_data, output)
+    })
+}
+
+test_that("R2: a cancelled second import leaves the first import's columns", {
+    skip_if_not(workflowOwnerCapable())
+    auditCancelledImport(FALSE, function(local_data, output) {
+        facts <- uxfText(output$card_facts)
+        expect_match(facts, "Precursor.Normalised", fixed = TRUE)
+        expect_no_match(facts, "Precursor.Quantity", fixed = TRUE)
+    })
+})
+
+test_that("R2: after an opened session, a cancelled import still shows nothing of the earlier import", {
+    skip_if_not(workflowOwnerCapable())
+    auditCancelledImport(TRUE, function(local_data, output) {
+        expect_true(isTRUE(local_data$restored))
+        expect_no_match(uxfText(output$card_facts), "Read from the file", fixed = TRUE)
+    })
+})
+
+test_that("R2: another running step does not send the user to correct something", {
+    testthat::local_mocked_bindings(workflowDaBusyText = function(...) "Another step is running.")
+    workflow <- shiny::reactiveValues(tab_status = list(setup_import = "pending", design_matrix = "disabled"),
+        processing_log = list(), data_tbl = NULL)
+    auditProteomics(workflow, function(session, output) {
+        path <- withr::local_tempfile()
+        writeLines("x", path)
+        value <- data.frame(name = "x", size = 2, type = "text/plain", datapath = path)
+        session$setInputs(search_results_standard = value, fasta_file_standard = value)
+        session$flushReact()
+        expect_false(identical(shiny::isolate(workflow$page_states$setup_import$variant), "chosen"))
+    })
+})
