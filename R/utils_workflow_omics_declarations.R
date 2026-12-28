@@ -3676,8 +3676,10 @@ acceptRuvDiagnosticsProduct <- function(manager, display) {
 #' @noRd
 ruvDiagnosticsStateOperation <- function(manager, source) {
     snapshot <- manager$.context$snapshot
+    # The history, and the line of the table: after "Undo last step" the history can end before a name a later run saved
+    # again, though the table's own step stands before it.
     state <- Find(function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id),
-        as.character(unlist(snapshot$state_history)))
+        unique(c(as.character(unlist(snapshot$state_history)), workflowLineHistory(manager))))
     if (is.null(state)) NULL else snapshot$step_provenance[[state]]$operation
 }
 
