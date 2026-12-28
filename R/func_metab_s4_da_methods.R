@@ -88,15 +88,12 @@ setMethod(
         starts_with_number <- grepl("^[0-9]", group_col)
         if (any(starts_with_number)) {
             original_groups <- unique(group_col)
-            safe_groups <- purrr::map_chr(original_groups, \(x) {
-                if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-            })
+            safe_groups <- daSafeGroupNames(original_groups)
             group_mapping <- setNames(original_groups, safe_groups)
 
             # Update design matrix with safe names
-            design_matrix[[theObject@group_id]] <- purrr::map_chr(group_col, \(x) {
-                if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-            })
+            design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
+            daAssertSameGroups(group_col, design_matrix[[theObject@group_id]])
 
             # Update contrasts table if it exists
             if (!is.null(contrasts_tbl)) {

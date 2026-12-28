@@ -76,10 +76,7 @@
 
       tryCatch(
         {
-          safe_groups <- purrr::map_chr(original_groups, \(x) {
-            result <- if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-            result
-          })
+          safe_groups <- daSafeGroupNames(original_groups)
           message("   differentialAbundanceAnalysisHelper: safe_groups processing SUCCESS")
         },
         error = function(e) {
@@ -95,9 +92,8 @@
       message("   differentialAbundanceAnalysisHelper: About to update design matrix with purrr::map_chr")
       tryCatch(
         {
-          design_matrix[[group_id]] <- purrr::map_chr(group_col, \(x) {
-            if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-          })
+          design_matrix[[group_id]] <- safe_groups[match(group_col, original_groups)]
+          daAssertSameGroups(group_col, design_matrix[[group_id]])
           message("   differentialAbundanceAnalysisHelper: design matrix update SUCCESS")
         },
         error = function(e) {

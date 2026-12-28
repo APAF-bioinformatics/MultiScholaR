@@ -137,7 +137,7 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
 #' @noRd
 joinDaReasons <- function(reasons) gsub(".;", ";", paste(reasons, collapse = "; "), fixed = TRUE)
 
-#' Comparisons with the safe names of the groups that start with a digit (`grp_<name>`), in the expression (with or
+#' Comparisons with the safe names of the groups that start with a digit (`daSafeGroupNames`), in the expression (with or
 #' without the `group` prefix) and in the comparison's name before `=`, which the fit reads as R too. Whole names only,
 #' each replaced once: `1` is not part of `10`, of `WT1` or of `1h`. In the comparison's name `_` separates words.
 #' @param contrasts Comparison strings (`name=expression` or the expression). @param group_mapping The original names,
@@ -153,6 +153,31 @@ daSafeGroupContrasts <- function(contrasts, group_mapping) {
     in_name <- paste0("(?<![A-Za-z0-9.])(group)?(", either, ")(?![A-Za-z0-9.])")
     in_expression <- paste0("(?<![A-Za-z0-9._])(group|(?<![*/]))(", either, ")(?![A-Za-z0-9._])")
     heads <- ifelse(grepl("=", contrasts, fixed = TRUE), sub("=.*$", "=", contrasts), "")
-    paste0(gsub(in_name, "\\1grp_\\2", heads, perl = TRUE),
-        gsub(in_expression, "\\1grp_\\2", substring(contrasts, nchar(heads) + 1L), perl = TRUE))
+    # the prefix the fit's names carry (`daSafeGroupNames`), the same for every renamed group
+    to <- paste0("\\1", substr(names(renamed)[[1L]], 1L, nchar(names(renamed)[[1L]]) - nchar(renamed[[1L]])), "\\2")
+    paste0(gsub(in_name, to, heads, perl = TRUE), gsub(in_expression, to, substring(contrasts, nchar(heads) + 1L), perl = TRUE))
+}
+
+#' The names the fit uses for the groups: one that starts with a digit gets `grp_` before it (the fit reads names as R),
+#' or `ggrp_` and so on where that would be the name of another group. Others are kept.
+#' @param groups The design's group of each sample. @return One name per element.
+#' @noRd
+daSafeGroupNames <- function(groups) {
+    groups <- as.character(groups)
+    digit <- grepl("^[0-9]", groups)
+    prefix <- "grp_"
+    while (any(paste0(prefix, groups[digit]) %in% groups)) prefix <- paste0("g", prefix)
+    groups[digit] <- paste0(prefix, groups[digit])
+    groups
+}
+
+#' Stop before the fit if renaming changed which samples share a group.
+#' @noRd
+daAssertSameGroups <- function(original, renamed) {
+    if (!identical(match(original, unique(original)), match(renamed, unique(renamed)))) {
+        # DRAFT wording for the owner.
+        stop("The analysis was stopped: the names used for the fit would have merged two groups. Rename the groups on ",
+            "the Design page so that no group is called grp_ followed by another group's name.", call. = FALSE)
+    }
+    invisible(TRUE)
 }
