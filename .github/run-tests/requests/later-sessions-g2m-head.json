@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-sessions-g2m-head, synthetic data",
+ "label": "later-sessions-g2m-head",
+ "package_commit": "e80d1f3495b4e6821899d1bfc0f8e937c8d5f8f0",
+ "base_commit": "b10220f98b074669f8c1ff46aaba03fd4cd8edd6",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-session-design-import.R",
+  "test-ux-fix2-design-folder.R",
+  "test-ux-fix2-failed-import-options.R",
+  "test-workflow-omics-import.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-session-d.R",
+  "test-ux-fix2-design-own-folder.R",
+  "test-omics-design-core.R",
+  "test-ux-fix-model.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": true,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
