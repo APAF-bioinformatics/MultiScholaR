@@ -73,9 +73,11 @@ readDIANativeTarEntriesR <- function(path, member = NULL) {
     text <- function(bytes) rawToChar(bytes[bytes != as.raw(0)])
     octal <- function(bytes) {
         if (length(bytes) && bytes[[1L]] >= as.raw(0x80)) cli::cli_abort("unsupported native archive size encoding", class = "saved_entity_path")
-        value <- strtoi(trimws(text(bytes)), base = 8L)
-        if (is.na(value)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
-        value
+        # As a double: `strtoi` gives NA from 2 GiB, and a header holds up to 8 GiB.
+        digits <- trimws(text(bytes))
+        if (!grepl("^[0-7]+$", digits)) cli::cli_abort("unsupported native archive entry size", class = "saved_entity_path")
+        value <- utf8ToInt(digits) - utf8ToInt("0")
+        sum(value * 8^(rev(seq_along(value)) - 1))
     }
     entries <- list(); long_name <- NULL; pax <- list()
     repeat {

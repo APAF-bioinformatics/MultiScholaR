@@ -51,3 +51,17 @@ test_that("transcriptomics asks about another project's saved data too", {
         expect_true(is.function(asked))
     })
 })
+
+test_that("a member of 2 GiB or more is read past: its size is not lost", {
+    header <- raw(512L)
+    put <- function(at, value) header[at + seq_along(charToRaw(value)) - 1L] <<- charToRaw(value)
+    put(1L, "big.bin")
+    put(125L, "20000000000")
+    put(137L, "00000000000")
+    put(157L, "0")
+    put(258L, "ustar")
+    archive <- withr::local_tempfile(fileext = ".tar")
+    writeBin(header, archive)
+    expect_identical(readDIANativeTarEntriesR(archive), c(big.bin = 2147483648))
+    expect_null(readDIANativeTarEntriesR(archive, member = "manifest.json"))
+})
