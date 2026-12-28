@@ -169,6 +169,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
         marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$retired <- marks$report_failed <- marks$integration_written <- marks$save_without_da <- NULL
+        marks$report_incomplete <- NULL
         marks$generation <- shiny::isolate(marks$generation) + 1L
         workflowData$summary_moved <- NULL
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
@@ -469,6 +470,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     retired <- omicSummaryRetireReport(output, values)
     marks <- attr(values, "marks")
     if (!is.null(marks) && !is.null(retired)) marks$retired <- if (is.null(copied$error)) "moved" else "kept"
+    if (!is.null(marks) && is.null(copied$error)) marks$report_incomplete <- NULL # the file went to the backup folder
     if (!is.null(copied$error)) {
         if (!is.null(retired) && file.exists(earlier)) retired <- paste(retired, "The earlier report is still in the results folder.")
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
@@ -610,9 +612,22 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         }, progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
     if (is.null(report$path)) {
+        # an incomplete report is this session's, not an earlier one's; where it took the earlier file's place, that
+        # one is no longer offered
+        if (isTRUE(startsWith(as.character(said$error)[1L], "The report is not complete"))) {
+            workflowData$report_incomplete <- TRUE
+            marks <- attr(values, "marks")
+            if (!is.null(marks)) marks$report_incomplete <- TRUE
+            if (!is.null(values$report_path) && grepl(basename(values$report_path), said$error, fixed = TRUE)) {
+                values$report_path <- NULL
+                output$report_ready <- shiny::reactive({ FALSE })
+                shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+            }
+        }
         # a reason that already says the report was not made is not told that twice
         omicSummaryRecord(values, "report", workflowData, refused = paste(c(
-            if (!isTRUE(startsWith(as.character(said$error)[1L], "The report was not made"))) "The report was not made.",
+            if (!isTRUE(grepl("^The report (was not made|is not complete)", as.character(said$error)[1L])))
+                "The report was not made.",
             said$error), collapse = " "))
         return(invisible(report))
     }
@@ -803,7 +818,7 @@ omicSummaryRecord <- function(values, part, workflowData, refused = NULL) {
         marks$refused <- NULL
         marks[[paste0(part, "_at")]] <- Sys.time()
         marks[[paste0(part, "_of")]] <- shiny::isolate(marks$generation)
-        if (part == "report") marks$retired <- marks$report_failed <- NULL
+        if (part == "report") marks$retired <- marks$report_failed <- marks$report_incomplete <- NULL
         if (part == "export") noteOmicMade(workflowData, "snapshot")
     } else {
         marks$refused <- list(part = part, text = cli::ansi_strip(as.character(refused)[[1L]]))
@@ -979,6 +994,8 @@ omicSummaryPartNodes <- function(state, at, writes, note = NULL, refused = NULL,
             ". The copy after it did not finish; that report is still in the results folder.")),
         failed = c("attention", "Not done", paste0("The last try made no report. The one ", tolower(substring(made, 1L, 1L)),
             substring(made, 2L), " is the earlier report.")),
+        incomplete = c("attention", "Incomplete", paste("The report just made is incomplete: its methods, results and",
+            "discussion could not be written, and the file says why.")),
         closed = c("not_ready", "Not done in this session",
             "Saved in an earlier session; that analysis is not open now."),
         open = c("not_ready", "Not done", NA),
@@ -1033,6 +1050,7 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             table = isTRUE(facts$normalised) || identical(status[["normalization"]], "complete"),
             comparisons = isTRUE(facts$comparisons_changed),
             since_copy = isTRUE(values$files_copied) && !current,
+            incomplete = isTRUE(marks$report_incomplete),
             # a report in the folder that was not made in this session
             earlier = is.null(marks$report_of) && isTRUE(omicEarlierReport(workflowData, status, paths)))
     })
@@ -1043,7 +1061,8 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         state <- if (value$closed) "not_ready" else omicSummaryPageState(step, value$da_done, value$goes_on)
         list(step = step, state = if (is.null(omicSummaryBusyReason(session))) state else "running", shown = state,
             ruviii = ruviii, without_da = value$goes_on,
-            variant = if (value$closed) "closed" else if (value$owed && step == "save") "integration")
+            variant = if (value$closed) "closed" else if (value$owed && step == "save") "integration" else
+                if (value$incomplete && step == "report") "incomplete")
     })
     shiny::observe({
         value <- page()
@@ -1208,7 +1227,7 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
     })
     output$part_report <- shiny::renderUI({
         now <- parts()
-        state <- if (now$earlier) "earlier" else now$states[["report"]]
+        state <- if (now$incomplete) "incomplete" else if (now$earlier) "earlier" else now$states[["report"]]
         if (state == "outdated" && !"report" %in% now$out) {
             state <- if (isTRUE(marks$report_failed)) "failed" else marks$retired %||% state
         }

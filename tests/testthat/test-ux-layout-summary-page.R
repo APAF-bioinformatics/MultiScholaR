@@ -341,3 +341,25 @@ test_that("a second copy says that only the earlier report moved, and a failed r
         expect_identical(summaryLine("lipidomics", workflow)$text, "Next, step 3 of 3: press Generate Report.")
     })
 })
+
+test_that("an incomplete report is said to be this session's, with what is missing", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
+        file <- file.path(paths$results_summary_dir, "report.docx")
+        testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            writeLines("r", file)
+            notify(paste("The report is not complete: part of it could not be written, and the file says which.",
+                "The incomplete file is", file), "error", NULL)
+            list()
+        }, omicSummaryNotify = function(...) NULL)
+        session$setInputs(generate_report = 1)
+        line <- summaryLine("lipidomics", workflow)$text
+        expect_match(line, "The report just made is incomplete: its methods, results and discussion", fixed = TRUE)
+        expect_false(grepl("earlier session", line, fixed = TRUE))
+        card <- as.character(output$part_report$html)
+        expect_match(card, "The report just made is incomplete", fixed = TRUE)
+        expect_false(grepl("earlier session", card, fixed = TRUE))
+        expect_false(grepl("The report was not made. The report is not complete",
+            as.character(output$bar_status$html), fixed = TRUE))
+    })
+})
