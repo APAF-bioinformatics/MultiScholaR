@@ -65,7 +65,8 @@
       runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0),
         da, workflow, paths)
       out$before <- .uxdns_read(manager, inputs, groups)
-      utils::capture.output(suppressMessages(runDIANativeSessionExport(manager, list(), paths$export)))
+      utils::capture.output(suppressMessages(runDIANativeSessionExport(manager, list(design_matrix = design, contrasts_tbl = contrasts,
+        final_protein_count = 200L, final_sample_count = 8L), paths$export)))
     })
   }, {
     session$setInputs(go = 1L)
@@ -82,7 +83,7 @@ test_that("saved results, the reopened session and the integration input carry t
   got <- .uxdns_round_trip()
   for (read in got) {
     expect_identical(unique(as.character(read$long$comparison)), "24h_vs_1h")
-    expect_identical(unique(as.character(read$long$left_group)), "24h")
+    expect_identical(unique(as.character(read$long$numerator)), "24h")
     expect_identical(unique(as.character(read$counts$comparison)), "24h_vs_1h")
     expect_identical(read$item$block$status, "current")
     expect_identical(read$item$block$comparisons[[1L]]$id, "24h_vs_1h=group24h-group1h")
