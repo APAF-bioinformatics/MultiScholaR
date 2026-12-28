@@ -171,7 +171,7 @@ async function answerSaved(known, nn, tag) {
 const stash = path.join(L.WORK, 'stash');
 // Enter in the system's Save window, again while that window is still there (a key now and then does not arrive on the runner).
 async function enterIn(dialog) {
-  for (let i = 0; i < 4; i++) { key('enter'); await sleep(4000); if (!L.windows().some((w) => w.id === dialog.id)) return; log('Save window still there, Enter again'); }
+  for (let i = 0; i < 4; i++) { key('enter'); await sleep(4000); if (!L.windows().some((w) => w.id === dialog.id)) return; log('Save window still there, brought to the front, Enter again'); L.ps('front', String(dialog.id)); await sleep(500); }
 }
 async function download(tag, button, sel) {
   const r = { n: ++seq, phase: tag, button };
