@@ -10,7 +10,8 @@ normWorkerDriver <- function(case_id) {
         function() {
             setwd(app_project_dir)
             options(multischolar.test_mode = TRUE, multischolar.workflow_launcher = "process")
-            library(MultiScholaR)
+            # the installed package, past the test run's own library(), which would load the source tree
+            attachNamespace(loadNamespace("MultiScholaR"))
             application <- MultiScholaR:::WorkflowExecutionApplication$new()
             directory <- tempfile("application-")
             dir.create(directory)
