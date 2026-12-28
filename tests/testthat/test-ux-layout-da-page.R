@@ -82,7 +82,7 @@ test_that("C1: a lipidomics session saved before the correlation filter is what 
     workflow$tab_status$differential_analysis <- "pending"
     run <- shiny::isolate(omicDaRunData(loaded$tab, workflow, config$da, config$binding$binding))
     expect_null(run$refusal)
-    workflow$da_page <- list(state = "ready", button = omicDaRunLabel(config$da), loaded = TRUE)
+    workflow$page_states <- list(differential_analysis = list(state = "ready", button = omicDaRunLabel(config$da), loaded = TRUE))
     frame <- shiny::isolate(omicWorkflowFrameValues("lipidomics", "Case", list(), workflow, "de", config$shell))
     expect_false(grepl("correlation filter", frame$next_step$text, fixed = TRUE))
     expect_identical(frame$next_step$text, "Next: check the settings, then press Run differential abundance.")

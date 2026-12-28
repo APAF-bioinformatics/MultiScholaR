@@ -277,7 +277,7 @@ test_that("differential analysis, enrichment and summary say the design table's 
 test_that("integration says the design table's sentences", {
     line <- function(page, state, ...) pfNext("integration", NULL, paste0("integration_", page), state, ...)
     expect_identical(line("import", "not_ready"),
-        "Next: finish at least two omics and press Save analysis settings on their Summary pages.")
+        "Next: finish at least two omics and press Save Workflow Arguments on their Summary pages.")
     expect_identical(line("import", "ready"), "Next: check the list, then press Import selected data.")
     expect_identical(line("import", "done"), "Next: open Sample matching and check the sample table.")
     expect_identical(line("import", "refused", omic_name = "Lipidomics", action = "save the analysis settings"),
@@ -305,7 +305,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("record", "not_ready"), "Next: go to Results and save the tables.")
     expect_identical(line("record", "ready"), "Next: press Save the record and the report.")
     expect_identical(line("import", "not_ready", variant = "one", omic_name = "Lipidomics", button = "Search again"),
-        "Next: go to Lipidomics and press Save analysis settings on its Summary page. Then press Search again here.")
+        "Next: go to Lipidomics and press Save Workflow Arguments on its Summary page. Then press Search again here.")
     expect_identical(line("alignment", "ready", variant = "mismatch"),
         "Next: correct the names below, or confirm the table if these really are different samples.")
     expect_identical(line("alignment", "ready", variant = "mismatch_none"),

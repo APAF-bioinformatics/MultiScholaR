@@ -100,11 +100,6 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
               )
             } else {
               cat(sprintf("*** State '%s' is not valid for DE analysis. User needs to complete normalization (with or without RUV) and correlation filtering. ***\n", current_state))
-              shiny::showNotification(
-                "Please complete the normalisation (with or without RUV) and correlation filtering steps before accessing differential abundance analysis.",
-                type = "warning",
-                duration = 5
-              )
             }
           } else {
             cat("*** workflow_data$state_manager is NULL - cannot check state ***\n")
