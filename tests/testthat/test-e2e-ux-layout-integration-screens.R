@@ -36,7 +36,7 @@ test_that("Integration pages: each state", {
     skip_if(!nzchar(out), "MULTISCHOLAR_INT_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
     corpus <- normalizePath(testthat::test_path("..", "testdata", "integration", "corpus"), mustWork = TRUE)
-    driver <- shinytest2::AppDriver$new(intScreensApp(), width = 1366L, height = 768L, timeout = 120000L,
+    driver <- shinytest2::AppDriver$new(intScreensApp(), width = 1366L, height = 768L, timeout = 30000L,
         load_timeout = 180000L)
     on.exit({
         cat(utils::tail(utils::capture.output(print(driver$get_logs())), 80L), sep = "\n")
@@ -47,9 +47,11 @@ test_that("Integration pages: each state", {
     js <- function(code) driver$get_js(code)
     idle <- function() {
         Sys.sleep(3)
-        try(driver$wait_for_idle(duration = 1000, timeout = 180000), silent = TRUE)
+        if (inherits(try(driver$wait_for_idle(duration = 1000, timeout = 30000), silent = TRUE), "try-error"))
+            note("not idle", "30 s")
     }
     shoot <- function(name) {
+        note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
         driver$run_js("window.scrollTo(0, 0)")
         for (theme in c("light", "dark")) {
