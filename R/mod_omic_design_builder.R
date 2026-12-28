@@ -230,7 +230,8 @@ registerOmicsDesignGuidance <- function(input, output, session, state) {
     needs <- function(button, ready, why) {
         said <- shiny::reactiveVal("")
         shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
-        shiny::observe(if (isTRUE(ready())) said(""))
+        # `ready()` is read only while a refusal is on show
+        shiny::observe(if (nzchar(said()) && isTRUE(ready())) said(""))
         output[[paste0(button, "_why")]] <- shiny::renderText(said())
     }
     needs("rename_sample", function() filled(input$sample_to_rename) && filled(input$new_sample_name),
@@ -1322,9 +1323,11 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         omic <- state$omic_type %||% ""
         design <- state$design_matrix()
         # a value from the start: an output that never had one keeps Shiny's busy circle
-        # nothing before two groups have samples: there is no model to count yet
-        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% "") ||
-            length(unique(design$group[!is.na(design$group) & design$group != ""])) < 2L) return(NULL)
+        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% ""))
+            return(NULL)
+        # before two groups have samples there is no model to count; DRAFT wording for the owner
+        if (length(unique(design$group[!is.na(design$group) & design$group != ""])) < 2L) return(shiny::p(
+            "Samples left over for the differential model: counted once at least two groups have samples."))
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
             lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })

@@ -131,6 +131,8 @@ omicsDesignKeepRefusal <- function(text) {
   domain <- shiny::getDefaultReactiveDomain()
   if (is.null(domain) || !is.environment(domain$userData)) return(invisible(NULL))
   stores <- domain$userData$omics_design_refusals
+  # A domain with no page registered, or with no namespace of its own, has no page to tell.
+  if (!length(stores) || !is.function(domain$ns)) return(invisible(NULL))
   here <- domain$ns("")
   for (page in names(stores)) if (startsWith(here, sub("^page:", "", page))) stores[[page]](text)
   invisible(NULL)

@@ -123,7 +123,7 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_prot_design_builder_ui("prot-builder"),
     c(
-      "Design Matrix Builder",
+      ">Design</h2>",
       "Rename Samples",
       "Assign Technical Replicates"
     )
@@ -132,9 +132,9 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_lipid_design_builder_ui("lipid-builder"),
     c(
-      "Design Matrix Builder",
+      ">Design</h2>",
       "Information &amp; Assignments",
-      "Defined Contrasts"
+      ">Comparisons</h4>"
     )
   )
 })
