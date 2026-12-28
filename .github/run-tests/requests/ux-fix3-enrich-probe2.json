@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix3-enrich-1229: UniProt taxonomy, the taxa below g:Profiler's 13 species (public reference data)",
+  "label": "enrich3 taxa below species",
+  "package_commit": "6a049716653a5eec144f71819647c330cc3d929f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "probe/uniprot-taxa.R",
+      "args": [],
+      "env": {},
+      "out": "probe-out",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
