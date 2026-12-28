@@ -1,0 +1,33 @@
+{
+  "requested_by": "UX later round, Summary/report lane: base comparison: gui entry and button state",
+  "label": "uxlr-base2-e69c8b7a",
+  "package_commit": "e69c8b7a84b71e95be390673223f4f308355b40c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-ux-fix2-button-state.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 75,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 150,
+    "test-gui-entry-lipidomics.R": 150,
+    "test-gui-entry-metabolomics.R": 150,
+    "test-gui-entry-transcriptomics.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
