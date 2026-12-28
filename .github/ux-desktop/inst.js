@@ -1635,7 +1635,7 @@ async function engineGone() {
   for (const min of [1, 3, 6, 7]) { while (sec() < min * 60) { await sleep(5000); const b = boxesNow(n); if (b.length > seen.length) { seen.push([sec(), b[b.length - 1]]); log('BOX', String(sec()), b[b.length - 1]); } } shot(`p-gone-${min}-min`); }
   check('engine held for 7 minutes, page left alone: boxes (57646800: one, after about 5.5 minutes)', null, { boxes: seen, screen: await page.eval('document.body.innerText.slice(0,300)', 8000).catch((e) => e.message) });
   if (lateBoxes(n).length) await answer('p-gone-wait', 0);
-  await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('a.btn,button')).filter(x=>x.offsetParent&&x.innerText.trim()&&!x.disabled)[0];const t=b&&b.innerText.trim();if(b)b.click();return t})()`, 8000).then((t) => log('pressed', String(t))).catch((e) => log('pressed', e.message));
+  await page.eval(`(()=>{const b=Array.from(document.querySelectorAll('a.btn,button')).filter(x=>x.offsetParent&&x.innerText.trim()&&!x.disabled&&!/select|browse|choose|copy path|results folder/i.test(x.innerText))[0];const t=b&&b.innerText.trim();if(b)b.click();return t})()`, 8000).then((t) => log('pressed', String(t))).catch((e) => log('pressed', e.message));
   await sleep(4000); shot('p-gone-pressed'); await sleep(56000); shot('p-gone-pressed-60-s'); log('boxes after the press', boxesNow(n));
   const q = events('close-question').length; const t1 = Date.now(); const gone = () => Math.round((Date.now() - t1) / 1000);
   L.closeWindow(); await waitUntil(() => events('close-question').length > q || !L.procs().length, 60000);
