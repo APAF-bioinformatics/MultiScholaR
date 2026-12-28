@@ -46,6 +46,7 @@ Collate:
     'func_omics_design_shared.R'
     'func_omics_design_reset.R'
     'func_omics_norm_shared.R'
+    'func_omics_palette.R'
     'func_pept_s4_core.R'
     'func_pept_s4_objects.R'
     'func_pept_s4_norm_methods.R'
