@@ -767,7 +767,7 @@ setMethod(
                 if (length(duplicated_ids)) {
                     abortOmicsNormalisation(assay_name, "malformed_assay", normalisation_method_final, sprintf(paste(
                         "Between-sample normalisation was not run: assay '%s' has %d duplicated feature identifiers (%s).",
-                        "Run 'Resolve Duplicates' in the Quality Control tab, then run the normalisation again."), assay_name,
+                        "Run 'Resolve Duplicates' in the Quality control tab, then run the normalisation again."), assay_name,
                         length(duplicated_ids), paste(utils::head(duplicated_ids, 3L), collapse = ", ")))
                 }
             }

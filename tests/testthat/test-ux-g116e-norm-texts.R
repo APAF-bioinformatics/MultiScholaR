@@ -24,7 +24,7 @@ test_that("DIA: Run Normalisation on a peptide table is refused in words before 
     expect_null(norm_data$normalization_input_reference)
 })
 
-test_that("the step titles are the Quality Control tab's names", {
+test_that("the step titles are the Quality control tab's names", {
     titles <- qcStepTitles("proteomics", "DIA")
     expect_identical(DIA_QC_PEPTIDE_STEP_TITLES[["intensity_filtered"]], titles[["intensity_filtered"]])
     expect_identical(DIA_QC_PEPTIDE_STEP_TITLES[["log2_matrix"]], "Log2 Matrix")

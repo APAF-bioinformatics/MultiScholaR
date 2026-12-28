@@ -296,9 +296,9 @@ reopenedProjectText <- function(omic, paths) {
   }
   paste0(
     first, " No exported session was found in this project. Import your data to start again; a saved design can be ",
-    "reused with 'Import Existing Design' on the Design page. Import the data first, then the design, and check ",
+    "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
     "the formula on the ", if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
-    " page. Earlier result files are kept in ", paths$results_dir, "."
+    " tab. Earlier result files are kept in ", paths$results_dir, "."
   )
 }
 

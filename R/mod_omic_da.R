@@ -1084,6 +1084,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     }
     tab$da_results_list <- results
     tab$analysis_complete <- TRUE
+    omicResultsChanged(workflowData)
     setDaRunState(tab, "shown", shown)
     setDaRunState(tab, "refusal", NULL)
     status <- workflowData$tab_status

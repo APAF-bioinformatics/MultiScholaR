@@ -127,6 +127,12 @@ appAccessibilityCss <- function() {
   body:not(.dark-mode) .stepper-step.step-current .stepper-label { color: #1f6fa8; }
   body:not(.dark-mode) .stepper-step.step-pending .stepper-label { color: #5f6b76; }
   .shiny-notification-close { min-width: 24px; min-height: 24px; text-align: center; }
+  /* Messages: solid in both themes, errors above warnings above the rest; the page script places the panel
+     (placeMessages). */
+  .shiny-notification { opacity: 1; flex: 0 0 auto; }
+  #shiny-notification-panel { display: flex; flex-direction: column; overflow-y: auto; }
+  .shiny-notification-warning { order: -1; }
+  .shiny-notification-error { order: -2; }
   @media (prefers-reduced-motion: reduce) { .stepper-circle.current { animation: none !important; } }
   .msr-visually-hidden {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -232,6 +238,26 @@ appAccessibilityScript <- function() {
       });
     }
 
+    // Where the messages stand: below the header and never over a page's action bar; a tall stack scrolls. No message
+    // is ever hidden or delayed.
+    function placeMessages() {
+      var panel = document.getElementById('shiny-notification-panel');
+      if (!panel) return;
+      var header = document.querySelector('.main-header');
+      var top = Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 4;
+      var height = window.innerHeight, bottom = 0, room = height - top;
+      var bar = Array.from(document.querySelectorAll('.omic-bar')).filter(function(x) { return x.getClientRects().length > 0; })[0];
+      if (bar) {
+        var box = bar.getBoundingClientRect();
+        if (box.bottom > top && box.top < height) {
+          var under = height - box.bottom - 4, over = box.top - top - 4;
+          if (under >= over) { room = under; } else { bottom = height - box.top + 4; room = over; }
+        }
+      }
+      var place = { bottom: Math.round(bottom) + 'px', maxHeight: Math.round(Math.max(room, 90)) + 'px' };
+      Object.keys(place).forEach(function(key) { if (panel.style[key] !== place[key]) panel.style[key] = place[key]; });
+    }
+
     // G5-09: the folder window is not a window of the page library. It gets the focus and keeps it (the setup window
     // behind it would take it back), with a role and a name; the focus returns to the button that opened it.
     var folderOpener = null;
@@ -291,7 +317,7 @@ appAccessibilityScript <- function() {
     function schedule() {
       if (pending) return;
       pending = true;
-      window.setTimeout(function() { pending = false; markPage(); announce(); folderWindow(); }, 50);
+      window.setTimeout(function() { pending = false; markPage(); announce(); folderWindow(); placeMessages(); }, 50);
     }
 
     function start() {
@@ -305,6 +331,8 @@ appAccessibilityScript <- function() {
       new MutationObserver(schedule).observe(document.body,
         { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
       schedule();
+      window.addEventListener('scroll', schedule, true);
+      window.addEventListener('resize', schedule);
 
       var outside = null;
       document.addEventListener('focusin', function(e) {
