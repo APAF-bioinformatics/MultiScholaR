@@ -2794,6 +2794,7 @@ intended to remain unchanged.
 
 #### Standardized Heatmap Saving
 
+- Design import refusals now say "the design file" (not "design_matrix.tab") and that the design can also be entered on the Design page.
 - **Manual Save Requirement**: Heatmaps are now saved manually via a new "Save Heatmap" button in the Heatmap tab, rather than automatically during DE analysis. This allows users to fine-tune clustering and aesthetics before exporting.
 - **Warning Banner**: Added an informative banner to the results tab in all omics modules (Proteomics, Metabolomics, Lipidomics) to remind users that heatmaps must be saved manually.
 - **Reproducibility Artifacts**: The save function now generates:

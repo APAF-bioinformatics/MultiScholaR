@@ -775,7 +775,8 @@ omicsDesignRunMismatchText <- function(differences) {
         if (length(differences$not_in_design)) sprintf("In your data but not in the design file (%d): %s.",
             length(differences$not_in_design), listed(differences$not_in_design)))
     paste(c("The samples in the design file are not the samples of your imported data, so the design was not used.",
-        parts, "The 'Run' column of the design file must list exactly the samples of your data."), collapse = " ")
+        parts, "The 'Run' column of the design file must list exactly the samples of your data.",
+        "You can also enter the design on the Design page."), collapse = " ")
 }
 
 #' KIT-350. The design's runs as the imported data names them. The import's own sample-name cleaning
@@ -1119,7 +1120,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
     absent <- setdiff(c("group", "replicates"), names(imported$design_matrix))
-    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: design_matrix.tab has no column",
+    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: the design file has no column",
         "named %s. Add it, or save the design again in MultiScholaR and import that folder."), design$label_lower,
         paste(absent, collapse = " or ")))
     designMatrix <- imported$design_matrix |>

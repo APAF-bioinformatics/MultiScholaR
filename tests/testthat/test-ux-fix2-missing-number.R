@@ -129,6 +129,6 @@ test_that("an imported proteomics design without a replicates column is refused 
   bus <- new.env()
   bus$design_matrix <- data.frame(Run = c("s1", "s2"), group = c("KO", "WT"))
   expect_error(MultiScholaR:::buildProtDesignStateCheckpoint(bus, "LFQ", "Import"), paste("Invalid proteomics design",
-    "import: design_matrix.tab has no column named replicates. Add it, or save the design again in MultiScholaR and",
+    "import: the design file has no column named replicates. Add it, or save the design again in MultiScholaR and",
     "import that folder."), fixed = TRUE, class = "omics_design_refused")
 })
