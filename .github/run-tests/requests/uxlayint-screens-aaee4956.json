@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX layout, Integration pages lane: affected tests and screenshots",
+  "label": "Integration layout: screenshots",
+  "package_commit": "aaee49562b53989b22ade327f4af292becb036ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens-integration",
+      "out_pattern": "[.](png|txt)$",
+      "timeout_minutes": 35
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
