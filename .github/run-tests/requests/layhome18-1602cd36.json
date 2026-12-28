@@ -1,0 +1,29 @@
+{
+ "requested_by": "layout Home lane: the press test with its title reading corrected, and the second-project journey; synthetic data",
+ "label": "layhome18-1602cd36",
+ "package_commit": "1602cd3637e73b8d2985af05b7c68ef38bddb3f0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-home-press.R",
+  "test-ux-layout-home-second-prot.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
