@@ -11,11 +11,11 @@ test_that("Continue with an empty label or folder says which box is empty and cr
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     shell2Start(session, "lipidomics", base, label = "")
     expect_null(values$project_base_dir)
-    expect_match(shell2Html(output$experiment_label_problem), "Type an experiment label", fixed = TRUE)
+    expect_match(shell2Html(output$experiment_label_problem), "Continue did nothing: type a name for the experiment.", fixed = TRUE)
     session$setInputs(experiment_label = "  ", project_dir = "", confirm_setup = 2)
     session$flushReact()
     expect_null(values$project_base_dir)
-    expect_match(shell2Html(output$experiment_label_problem), "Type an experiment label", fixed = TRUE)
+    expect_match(shell2Html(output$experiment_label_problem), "Continue did nothing: type a name for the experiment.", fixed = TRUE)
     expect_match(shell2Html(output$project_dir_problem), "folder to save the project in", fixed = TRUE)
     expect_identical(list.files(base), character())
   }))
