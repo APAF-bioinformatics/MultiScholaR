@@ -464,7 +464,9 @@ setupLockWorks <- function(path, runFn = processx::run) {
   code <- paste("lock <- tryCatch(filelock::lock(commandArgs(TRUE)[[1L]], timeout = 0), error = function(e) NULL);",
     "quit(status = if (is.null(lock)) 3L else 0L)")
   result <- tryCatch(runFn(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", code, path),
-    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30), error = function(error) NULL)
+    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30,
+    # No pipes: R 4.6.1 on Windows can die asking whether a pipe is a terminal. Only the exit status is read.
+    stdout = NULL, stderr = NULL), error = function(error) NULL)
   !identical(result$status, 3L)
 }
 
