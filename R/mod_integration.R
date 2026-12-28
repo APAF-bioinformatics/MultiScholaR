@@ -41,7 +41,7 @@ mod_integration_ui <- function(id) {
     # UX review G5-20: white on the usual green is under 3 to 1; this green gives 6 to 1.
     green <- shiny::tags$style(shiny::HTML("[data-testid^='integration-tab-'] .alert-success { background-color: #00703c !important; }"))
     shiny::tagList(green, integrationLayoutHead(), shiny::fluidRow(shiny::column(12, class = "integration-page",
-        shiny::h2(class = "sr-only", paste(shell$label, "Workflow")), shiny::uiOutput(ns("workflow_progress")), tabset)))
+        shiny::uiOutput(ns("workflow_progress")), tabset)))
 }
 
 #' The integration workflow's server (KIT-138): the bus, the tab servers in tab order, `active_tab`, the stepper and the
