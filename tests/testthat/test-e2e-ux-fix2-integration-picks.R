@@ -102,7 +102,10 @@ test_that("co-regulation: a factor picked while a model is taken in stays picked
     expect_gt(length(factors), 1L)
     again <- 0L
     lost <- character()
-    for (delay in c(0L, 20L, 60L, 150L, 300L, 450L)) {
+    # Control: the same pick with nothing sent stays.
+    value <- setdiff(factors, uipValue(app, "co-factor"))[[1L]]
+    expect_identical(uipPick(app, "0", "co-factor", value, 0L), value)
+    for (delay in c(0L, 20L, 60L, 150L, 300L, 450L, 8000L)) {
         again <- again + 1L
         value <- setdiff(factors, uipValue(app, "co-factor"))[[1L]]
         got <- uipPick(app, sprintf("Shiny.setInputValue('again', %d, {priority:'event'})", again), "co-factor", value, delay)
