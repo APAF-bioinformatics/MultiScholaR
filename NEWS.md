@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Interactive volcano: the 'Save Data' and 'Save Plot' menus are no longer cut off at the edge of the plot in a small window.
 * DRAFT WORDING FOR THE OWNER. Keyboard: a link 'Skip the interactive plot' before the interactive volcano (seen when it has the focus) opens the results table.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: each number box (FDR threshold, fold change, Top N, Max Rows) says its usual range underneath. A value the analysis or its table cannot use (for example an empty fold-change box) is named there, and the run button is off with the same sentence, instead of an error after the press.
 * DRAFT WORDING FOR THE OWNER. The report, the copy and the Summary step now read "Out of date" when what they were made from is no longer the present result (a new differential run, normalisation, filter, Undo, Reset, design change or loaded session, or a new enrichment run). An enrichment result that is out of date no longer holds back the Summary page.
