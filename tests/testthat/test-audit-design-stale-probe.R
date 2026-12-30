@@ -6,6 +6,9 @@ say <- function(...) cat("AUDIT", ..., "\n")
 one <- function(omic, case) {
   seen <- kit368Events()
   project <- .uxds_project(omic); w <- project$workflow; m <- w$state_manager; st <- project$config$design$state_name
+  if (is.null(project$session$ns)) project$session$ns <- function(id) id
+  if (is.null(project$session$userData)) project$session$userData <- new.env(parent = emptyenv())
+  local_mocked_bindings(registerOmicsDesignResaveConfirmation = function(...) invisible(NULL))
   dom <- function(x) shiny::withReactiveDomain(project$session, suppressMessages(x))
   dom(withWorkflowStateScope(m, function() m$saveState("later_step", m$getState(st), shiny::isolate(w$config_list), "later")))
   folder <- withr::local_tempdir()
@@ -19,8 +22,7 @@ one <- function(omic, case) {
   signal <- shiny::reactiveVal(NULL)
   if (grepl("write-fails", case)) local_mocked_bindings(writeOmicsImportedDesign = function(...) stop("the file is open in another program"))
   dom(runOmicsDesignImport(w, project$paths, folder, NULL, project$config, project$session, designImported = signal))
-  key <- omicsDesignResaveKey(project$session)
-  pending <- project$session$userData[[key]]
+  pending <- project$session$userData[[omicsDesignResaveKey(project$session)]]
   if (is.function(pending)) { say(omic, case, "asked first; confirmed"); dom(tryCatch(pending(), error = function(e) say("confirm error:", conditionMessage(e)))) }
   s <- shiny::isolate(signal())
   say(omic, "|", case, "| saved:", project$contrast, "| bus:", paste(shiny::isolate(w$contrasts_tbl)$contrasts, collapse = ","),
