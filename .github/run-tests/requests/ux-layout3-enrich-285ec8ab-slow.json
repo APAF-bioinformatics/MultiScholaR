@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-layout3-enrich-1229: the two long files, audit nits, head and base",
+  "label": "enrich long files",
+  "package_commit": "285ec8abd6a9f9a3c7ea65f49dac9c169d0635a7",
+  "base_commit": "519a53568571ebc362dae49ace8014ab287fca99",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-kit277-resave-carried-through.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
