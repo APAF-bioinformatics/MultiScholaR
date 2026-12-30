@@ -21,7 +21,7 @@ trxDensityStats <- function(mat, design) {
 trxDensityPlot <- function(stats, title, group_col = "group") {
     ggplot2::ggplot(stats, ggplot2::aes(x = .data$x, y = .data$y, group = .data$Run, color = .data[[group_col]])) +
         ggplot2::geom_line(alpha = 0.7) +
-        omicsGroupScales(as.character(stats[[group_col]])) +
+        omicsGroupScales(stats[[group_col]]) +
         ggplot2::labs(title = title, x = "logCPM", y = "Density", color = "Group") +
         ggplot2::theme_bw()
 }
