@@ -36,9 +36,8 @@ for (expression in parse(testthat::test_path("test-e2e-ux-fix2-design-own-folder
   cat("UXS", app$label, "saved first:", before, "\n")
   qc()
   e2e_wait_for_idle(app$driver, timeout = 240000L)
-  folder <- file.path(tempdir(), paste0("uxs-given-", app$label))
-  dir.create(folder)
-  file.copy(list.files(app$source_dir, full.names = TRUE), folder)
+  # The comparisons file of the project's own folder, as edited outside the app: the reverse comparison in its place.
+  folder <- app$source_dir
   writeLines(.uxs_reverse(before[[1L]]), file.path(folder, "contrast_strings.tab"))
   .uxp_design_tab(app)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
