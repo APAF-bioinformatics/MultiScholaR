@@ -674,8 +674,9 @@ for (class in c("lipid", "metab")) {
         info <- paste("I05", class, "| first notes:", paste(first$notes, collapse = " | "), "| second notes:",
             paste(again$notes, collapse = " | "))
         # Decision VAL-393 (option (a)): every Save removes the earlier input at its start, the re-press included; the
-        # re-press says so once. The resumed request's own "Saved the analysis file for combining with other omics." stays (a limit for the wording pass).
-        expect_true("[message] Saved the analysis file for combining with other omics." %in% first$notes, info = info)
+        # re-press says so once. G1-42 (lane H audit): the resumed request's own "Saved the analysis file for combining with
+        # other omics." is not said when the re-press removed the file.
+        expect_false("[message] Saved the analysis file for combining with other omics." %in% first$notes, info = info)
         expect_false(dir.exists(folder), info = info)
         expect_identical(sum(again$notes == paste0("[warning] ", k228Texts$retry(omic))), 1L, info = info)
         # C02: the resumed request is dropped as superseded: no input is left.

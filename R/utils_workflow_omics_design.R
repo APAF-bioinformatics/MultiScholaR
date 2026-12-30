@@ -1667,6 +1667,7 @@ removeOmicIntegrationInput <- function(integrationDir, omicType) {
     if (is.null(integrationDir) || !dir.exists(integrationDir)) return(invisible(character()))
     folder <- file.path(integrationDir, omicType)
     older <- workflowSummaryOlderInput(integrationDir, omicType) # asked before the folder goes
+    listed <- file.exists(file.path(folder, INTEGRATION_INPUT_MANIFEST))
     removed <- if (dir.exists(folder)) folder else character()
     if (length(older)) {
         # before the folder goes: a rename that fails leaves everything where it was
@@ -1678,6 +1679,8 @@ removeOmicIntegrationInput <- function(integrationDir, omicType) {
     removeIntegrationInput(folder)
     files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
     files <- files[!dir.exists(files)]
+    # without a manifest nothing beside the folder is deleted, also not this version's own file without an input
+    if (!listed) files <- files[!workflowSummaryNoInput(files)]
     if (length(files) && !all(file.remove(files))) {
         abortIntegrationInput(sprintf("the earlier integration input %s could not be removed", paste(basename(files), collapse = ", ")))
     }

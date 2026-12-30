@@ -387,3 +387,28 @@ test_that("a set-aside that fails leaves the folder where it was", {
     expect_true(dir.exists(folder))
     expect_true(file.exists(file))
 })
+
+# The finished table is written but there is no input to write (the writer's source is NULL): pressing again cannot help.
+for (omic in c("lipidomics", "metabolomics")) local({
+    omic <- omic
+    class <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
+    test_that(paste("a file with no input beside it gets a reason and no copies on later presses:", omic), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        q <- k207Normalised(file.path(root, "a"), class, da = TRUE)
+        dirs <- k207Dirs(file.path(root, "p"), omic)
+        top <- k207IntegrationDir(dirs[[omic]])
+        testthat::local_mocked_bindings(omicsIntegrationInputSource = function(...) NULL)
+        page <- new.env()
+        for (press in 1:3) page <- pageSave(q$fx$workflow, omic, dirs, output = page)
+        expect_match(page$session_summary, "_final_s4.RDS. The Integration page cannot use it", fixed = TRUE,
+            info = page$session_summary)
+        expect_false(grepl("once more", page$session_summary, fixed = TRUE))
+        expect_length(list.files(top, "^earlier_"), 0L)
+        # a removal by another route keeps it too
+        removeOmicIntegrationInput(top, omic)
+        expect_length(list.files(top, paste0("^", omic, "_later_final_s4")), 1L)
+        expect_length(list.files(top, "^earlier_"), 0L)
+    })
+})
