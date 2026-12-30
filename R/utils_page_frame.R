@@ -759,6 +759,17 @@ omicActionWhyUi <- function(id) {
     shiny::tagAppendAttributes(shiny::textOutput(paste0(id, "_why"), inline = TRUE), `data-omic-why` = id)
 }
 
+#' Keeps a `_why` sentence current on a tab that is not shown: the page script greys the button from that text, so a
+#' text left as it was before the tab was left would hold the button off although the server has turned it on.
+#' @param output The module's output.
+#' @param name The output's name, after its renderer is set.
+#' @noRd
+omicKeepWhyCurrent <- function(output, name) {
+    # a test's stand-in for `output` has no options
+    tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) NULL)
+    invisible(NULL)
+}
+
 #' The action bar around a page's own buttons. The buttons are passed as they are (ids and test ids unchanged); a
 #' button drawn by the server is passed as its `uiOutput` with the attribute `data-button` = the button's full id.
 #' Only `main` is filled; `main = NULL` leaves every button outlined. Beside them: `<id>-<bar>_status`
@@ -840,6 +851,7 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
         if (!is.null(why)) sprintf("%s is off. %s", label, why)
     })
     output[[paste0(button, "_why")]] <- shiny::renderText(sentence())
+    omicKeepWhyCurrent(output, paste0(button, "_why"))
     shiny::observe({
         # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
         session$input[[button]]

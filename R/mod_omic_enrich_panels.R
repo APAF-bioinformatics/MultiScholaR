@@ -1323,6 +1323,7 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     why <- no_download()
     if (!is.null(why)) paste("The two downloads are off.", why)
   })
+  omicKeepWhyCurrent(output, "download_enrichment_results_why")
 
   comparisons <- shiny::reactive({
     held <- tab$contrasts_available

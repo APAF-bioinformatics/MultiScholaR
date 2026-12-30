@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* A button that was off while a step ran no longer stays off on a tab you left during the step.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the result card calls the threshold by the box's name, 'FDR threshold' (it said 'q-value threshold'). No calculation changed.
 * DRAFT WORDING FOR THE OWNER. Problems are reported on the repository's issue page: messages that asked to keep or send log files now give its address, name the two files, and say that logs can hold sample names and file paths and that the page is public. Installed application: a new Help > Report a problem.
 * At first start the theme (light or dark) follows the computer's setting; before, it was always dark. A theme chosen with the switch is kept, also in the installed application. An earlier version stored "dark" by itself, so where one was used before, the page stays dark until the switch is used.
