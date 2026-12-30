@@ -1,0 +1,33 @@
+{
+ "requested_by": "ux layout: comparison names after merging ux-fix2-merged-1225 (2bffb525); synthetic data",
+ "label": "layout-merge2bff-a8baae9e",
+ "package_commit": "a8baae9e632194f7023e2e1ac8097aa399afa76f",
+ "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-ambiguous-names.R",
+  "test-ux-fix2-later-comparison-grid.R",
+  "test-ux-fix2-later-digit-names.R",
+  "test-ux-fix2-later-digit-names-session.R",
+  "test-ux-fix2-later-formula-spelling.R",
+  "test-ux-fix2-named-comparison-lines.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
