@@ -179,7 +179,9 @@ protQcStepGroupUi <- function(ns, tabset) {
       ".omic-card > .omic-figure-off { height: 0; overflow: hidden; visibility: hidden; }",
       # The counts figures that are drawn tall. shinyjqui's wrapper keeps the pixel size the figure first had, so it is
       # given the same height, and never more width than its column (the figure is then drawn again when it narrows).
-      ".omic-card .jqui-wrapper { max-width: 100% !important; }",
+      # every wrapper around a counts figure: the QC cards' and, by their outputs' ids, the two on Normalisation
+      ".omic-card .jqui-wrapper, .jqui-wrapper:has(> [id$=post_norm_filtering_summary]),",
+      ".jqui-wrapper:has(> [id$=final_qc_plot]) { max-width: 100% !important; }",
       ".omic-figure-tall .jqui-wrapper, .omic-figure-tall .shiny-plot-output,",
       ".jqui-wrapper:has(> .omic-figure-tall-plot), .shiny-plot-output.omic-figure-tall-plot {",
       "min-height: 1500px; max-width: 100% !important; }",

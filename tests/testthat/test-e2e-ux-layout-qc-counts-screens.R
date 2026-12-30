@@ -3,6 +3,7 @@
 library(testthat)
 
 countsShoot <- function(driver, dir, name) {
+    outside <- character()
     drawn <- function() driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-plot-output img'))",
         ".filter(i => i.offsetParent).map(i => i.width + 'x' + i.height + ':' + i.src.slice(-80)).join('|')"))
     for (width in c(1366L, 1024L)) {
@@ -13,17 +14,18 @@ countsShoot <- function(driver, dir, name) {
         Sys.sleep(5)
         expect_identical(drawn(), before, info = paste(name, width, "the figures are still being redrawn"))
         # every figure stays inside its column and the page, and its wrapper is as tall as the figure
-        expect_identical(driver$get_js(paste0("Array.from(document.querySelectorAll('.jqui-wrapper'))",
+        out <- as.character(driver$get_js(paste0("Array.from(document.querySelectorAll('.jqui-wrapper'))",
             ".filter(w => w.offsetParent).filter(w => { const b = w.getBoundingClientRect(), p = w.firstElementChild",
             ".getBoundingClientRect(), c = w.parentElement.getBoundingClientRect(), page = document.querySelector(",
             "'.content-wrapper').getBoundingClientRect(); return b.right > c.right + 1 || p.right > c.right + 1 ||",
-            " p.bottom > b.bottom + 1 || p.bottom > page.bottom + 1; }).map(w => w.firstElementChild.id).join()")), "",
-            info = paste(name, width))
+            " p.bottom > b.bottom + 1 || p.bottom > page.bottom + 1; }).map(w => w.firstElementChild.id).join()")))
+        if (nzchar(out)) outside <- c(outside, paste(name, width, out))
         driver$run_js("window.scrollTo(0, 0)")
         driver$get_screenshot(file.path(dir, sprintf("%s-%d.png", name, width)), selector = "scrollable_area")
     }
     driver$set_window_size(1366L, 768L, wait = FALSE)
     Sys.sleep(5)
+    outside
 }
 
 countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_tabs_lfq") {
@@ -49,6 +51,7 @@ countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_ta
     root <- tempfile("counts-screens-")
     dir.create(root)
     e2e_with_failure_artifacts(driver, case_id, {
+        outside <- character()
         lane <- read_e2e_manifest()[[lane_id]]
         e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
         e2e_select_omics(driver, "proteomics", timeout = 60000L)
@@ -67,22 +70,23 @@ countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_ta
         e2e_set_input_and_idle(driver, input(tabs), "Protein QC", timeout = 60000L)
         e2e_set_input_and_idle(driver, input("protein_qc-protein_filter_tabs"), "Protein Replicate Filter",
             timeout = 60000L)
-        countsShoot(driver, dir, paste0(prefix, "-qc-last"))
+        outside <- c(outside, countsShoot(driver, dir, paste0(prefix, "-qc-last")))
         if (peptide) {
             e2e_set_input_and_idle(driver, input("qc_tabs_lfq"), "Peptide QC", timeout = 60000L)
             e2e_set_input_and_idle(driver, input("peptide_qc-peptide_filter_tabs"), "Q-Value Filter",
                 timeout = 60000L)
-            countsShoot(driver, dir, paste0(prefix, "-qc-first"))
+            outside <- c(outside, countsShoot(driver, dir, paste0(prefix, "-qc-first")))
         }
         normalise(driver, timeout = 600000L)
         e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 600000L)
         e2e_switch_workflow_tab(driver, "proteomics", "normalization", timeout = 180000L)
         e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Post-Normalisation QC",
             timeout = 60000L)
-        countsShoot(driver, dir, paste0(prefix, "-norm"))
+        outside <- c(outside, countsShoot(driver, dir, paste0(prefix, "-norm")))
         e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering",
             timeout = 60000L)
-        countsShoot(driver, dir, paste0(prefix, "-final"))
+        outside <- c(outside, countsShoot(driver, dir, paste0(prefix, "-final")))
+        expect_identical(outside, character())
         saved <- list.files(root, "_combined_plots\\.png$", recursive = TRUE, full.names = TRUE)
         expect_gt(length(saved), 0L)
         saved <- utils::tail(saved[order(file.mtime(saved))], 3L)
