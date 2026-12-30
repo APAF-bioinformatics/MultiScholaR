@@ -793,7 +793,7 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     if (!workflowSummaryHasDaResults(paths, omicType)) {
         return("No differential analysis has been run, so the copy holds no differential results.")
     }
-    folders <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = c("Heatmaps", "Heatmap"), NULL)
+    folders <- switch(omicType, proteomics = , transcriptomics = "Heatmap", lipidomics = , metabolomics = c("Heatmaps", "Heatmap"), NULL)
     graphs <- paths$publication_graphs_dir
     if (is.null(folders) || is.null(graphs)) return(NULL)
     if (length(list.files(file.path(graphs, folders), recursive = TRUE))) return(NULL)

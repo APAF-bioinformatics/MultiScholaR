@@ -430,7 +430,9 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         ready <- !running() && !done() && is.null(failure()) && !is.null(workflow_data$state_manager)
         if (ready && !is.null(omicQcIntensityBoxProblem(workflow_data, config, input$min_values_per_group,
             input$min_groups)$problem)) {
-            return(omicBarStatusUi("not_ready", "Correct the number, then press Apply Filter.", off = apply_off()))
+            # the button is off: the bar names what to correct and no press; a normalised session has its own reason
+            return(omicBarStatusUi("not_ready",
+                if (is.null(omicQcHeadReason(workflow_data, config))) "Correct the number."))
         }
         omicQcBarStatus(title, running(), done(), "Check the settings, then press Apply Filter.",
             !is.null(workflow_data$state_manager), !is.null(failure()), apply_off())

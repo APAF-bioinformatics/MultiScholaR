@@ -937,6 +937,16 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
         for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
             value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
     }
+    # A step adopted from a session file (or a very old store) holds no provenance: Duplicate Removal's method, and its
+    # rule marker when it has one, are read from the step's saved settings, so that the report can name an earlier run.
+    if (identical(operation, "legacy") && identical(state, "duplicates_removed")) {
+        saved <- intersect(c("aggregation_method", "duplicate_removal_missing"), names(config))
+        parameters <- c(lapply(saved, function(name) {
+            marker <- name == "duplicate_removal_missing"
+            list(name = name, source = if (marker) "fixed" else "config",
+                value = encodeWorkflowRecordValue(config[[name]]), provenance = if (marker) "fixed" else "unknown")
+        }), Filter(function(parameter) !parameter$name %in% saved, parameters))
+    }
     parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
     parameters <- workflowRecordReplicateColumnEarlier(state, parameters, args, config)
     products <- lapply(unname(record$data$products %||% list()), function(product) {
@@ -1544,6 +1554,10 @@ workflowReplayRuleMarkers <- list(
     # G1-15 (VAL-1249): "sum" in the protein accession clean-up adds on the original scale and takes log2 again
     # ("linear"); records made before added the log2 values ("log2").
     accession_sum_scale = list(option = "MultiScholaR.accession_sum_scale", current = "linear", earlier = "log2"),
+    # Protein Duplicate Removal keeps a sample with no value missing ("missing"); records made before hold what the method
+    # gave for no value: -Inf with "max", Inf with "min", 0 with "sum" ("no_value_result").
+    duplicate_removal_missing = list(option = "MultiScholaR.duplicate_removal_missing", current = "missing",
+        earlier = "no_value_result"),
     # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
     # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
     # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never

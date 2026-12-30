@@ -1414,6 +1414,8 @@ test_that("KIT-243 G1, G10: transcriptomics in process; a second DA rewrites eve
     # G10: every figure name the DA writes planted, and one file no DA writes; DA2.
     graphs <- project$paths$publication_graphs_dir
     figures <- Filter(function(path) startsWith(path, paste0(graphs, "/")), k243Made(owner, project$paths, "transcriptomics"))
+    # P-10: trx's Save Heatmap files are never removed by a DA, as proteomics'.
+    figures <- figures[basename(dirname(figures)) != "Heatmap"]
     other <- file.path(graphs, "Volcano_Plots", "kit243_not_a_da_figure.png")
     k243Plant(c(figures, other))
     expect_identical(da()$status, "success", info = "G10 DA2 precondition")

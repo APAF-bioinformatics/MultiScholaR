@@ -104,7 +104,9 @@ test_that("MCI-031.4 the DA tab under the transcriptomics profile names the mode
     "trx-da-results-tabs", "de-formula_display",
     "trx-da-load-session", "Load Filtered Session")) expect_match(html, text, fixed = TRUE)
   # KIT-407: the DA tab offers limma-voom beside the default, so the name of that test is not a stray limma mention
-  expect_false(grepl("Q-value|q-value|TREAT|\\blimma\\b|Heatmap", gsub("limma-voom", "", html, fixed = TRUE)))
+  expect_false(grepl("Q-value|q-value|TREAT|\\blimma\\b", gsub("limma-voom", "", html, fixed = TRUE)))
+  # P-10: the heat map tab, as the other omics have it.
+  expect_match(html, "de-heatmap_plot", fixed = TRUE)
   lipid <- htmltools::renderTags(mod_lipid_da_ui("de"))$html
   for (text in c("FDR threshold:", "Heatmap", "lipid-da-run", "Load Filtered Session")) expect_match(lipid, text, fixed = TRUE)
 })
