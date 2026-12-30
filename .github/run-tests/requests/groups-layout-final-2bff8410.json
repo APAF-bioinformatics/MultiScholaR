@@ -1,0 +1,37 @@
+{
+ "requested_by": "lane-b join with the layout head 759a52e9: affected files",
+ "label": "groups-layout-final",
+ "package_commit": "2bff84108e7dc6d412a9e3dd7aee5445636d754c",
+ "base_commit": "759a52e91858a53f745a8493e6391a7d56a5feb4",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-qcprot.R",
+  "test-ux-fix3-page-nocomparison.R",
+  "test-ux-fix3-group-of-one.R",
+  "test-ux-fix3-group-of-one-tabs.R",
+  "test-ux-batch-gap.R",
+  "test-ux-layout-unsaved-load.R",
+  "test-ux-layout-outdated.R",
+  "test-e2e-ux-layout-da-page.R",
+  "test-e2e-ux-da-refused-run.R",
+  "test-e2e-ux-fix2-session-nocontrasts.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-session-nocontrasts.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
