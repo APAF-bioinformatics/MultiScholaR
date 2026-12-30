@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the left-out journey again, printing the result rows to trace a difference from the testers version; synthetic data",
+  "label": "uxlnm-late-2",
+  "package_commit": "1604b5dc91d1ce4633d5f45ac49643f30661f7aa",
+  "base_commit": "90a24cef0cd6e2937db720aab5c4b0b583bb2672",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-left-out.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
