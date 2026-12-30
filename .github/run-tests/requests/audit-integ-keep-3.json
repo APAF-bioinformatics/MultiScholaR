@@ -1,0 +1,27 @@
+{
+ "requested_by": "second audit of lane H (G1-42, 5ce5640d): kept and set-aside files, the Summary's text after every kind of Save; synthetic data",
+ "label": "audit-integ-keep-3",
+ "package_commit": "7d0bf216e7d43f58a9b7fb10dc5e334d278f0836",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-keep.R",
+  "test-zz-audit-integration-text.R",
+  "test-zz-audit-integration-more.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
