@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the reason unit file after making the stopped-run line safe; synthetic data",
+  "label": "uxlnm-reason-2",
+  "package_commit": "45f32749f9d7cda3b476e92b79c1082974cb77e2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-reason.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
