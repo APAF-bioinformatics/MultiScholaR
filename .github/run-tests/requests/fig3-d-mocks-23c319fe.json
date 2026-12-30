@@ -1,0 +1,29 @@
+{
+  "requested_by": "later-figures (lane D blockers)",
+  "label": "fig3-d-mocks-23c319fe",
+  "package_commit": "23c319fee85689de562bb3cbc56117a80672f9ed",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-metab-da-heatmap-shared.R",
+    "test-prot-08-volcano.R",
+    "test-kit128-tech-reps-trx.R",
+    "test-module-ci-trx-design.R",
+    "test-ux-fix3-group-colours.R",
+    "test-ux-fix3-figure-levels-results.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
