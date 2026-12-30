@@ -939,8 +939,10 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
 #' @param signal The frame's reactiveVal, or NULL (nothing is signalled).
 #' @param workflowData The workflow bus, read for the committed design and contrasts.
 #' @param groupOrder The group order the import used (the recorded one or first appearance), or NULL.
+#' @param kept For a folder whose design and data are the ones held: `comparisons` (they changed), `previous` (the
+#'   comparisons held before) and `formula` (the new formula, or NULL). The builder then keeps the rest of its page.
 #' @noRd
-signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
+signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL, kept = NULL) {
     # G1-07: the Setup summary describes the file imported before, not the other project's data that now replace it.
     # A plain environment (no application session) is read as it is: `isolate()` needs a Shiny session.
     read <- function(field) if (shiny::is.reactivevalues(workflowData)) shiny::isolate(workflowData[[field]]) else workflowData[[field]]
@@ -953,7 +955,7 @@ signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
     if (!is.function(signal)) return(invisible(NULL))
     signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L,
         design_matrix = shiny::isolate(workflowData$design_matrix),
-        contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), group_order = groupOrder))
+        contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), group_order = groupOrder, kept = kept))
     invisible(NULL)
 }
 
@@ -1043,6 +1045,18 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                 })
             return(invisible(NULL))
         }
+        couldNotShow <- function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            logOmicsDesignSaveError(e)
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
+                "Use Reset to show it."), type = "error", duration = 15)
+        }
+        if (!is.null(adopted$kept)) {
+            tryCatch(adapter$scope(function() adoptOmicsDesignComparisons(session, adopted, state)),
+                error = couldNotShow)
+            return(invisible(NULL))
+        }
         tryCatch(adapter$scope(function() {
             initial <- initialState()
             shiny::req(initial)
@@ -1081,14 +1095,47 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                     if (length(seeded$left_out) == 1L) "was" else "were",
                     paste(utils::head(seeded$left_out, 10L), collapse = ", ")), type = "warning", duration = 15)
             }
-        }), error = function(e) {
-            if (inherits(e, "shiny.silent.error")) stop(e)
-            logOmicsDesignSaveError(e)
-            # DRAFT wording for the owner.
-            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
-                "Use Reset to show it."), type = "error", duration = 15)
-        })
+        }), error = couldNotShow)
     }, ignoreInit = TRUE, priority = -1)
+    invisible(NULL)
+}
+
+#' An import of a folder whose design and data are the ones held: the builder takes the imported comparisons (when they
+#' changed) and formula, and keeps what is entered and not saved on the rest of the page. Comparisons entered or removed
+#' and not saved, and a formula typed and not saved, give way to the imported ones, and one line says so.
+#' @param adopted The import signal's value; `kept` as `finishOmicsImportUnchanged()` gives it.
+#' @noRd
+adoptOmicsDesignComparisons <- function(session, adopted, state) {
+    kept <- adopted$kept
+    replaced <- character()
+    if (isTRUE(kept$comparisons)) {
+        groups <- unique(stats::na.omit(as.character(adopted$design_matrix$group)))
+        pairs <- function(x) if (NROW(x)) sort(paste(x$numerator, x$denominator)) else character()
+        held <- pairs(shiny::isolate(state$contrasts()))
+        imported <- buildOmicsDesignContrastState(adopted$contrasts_tbl, groups)
+        if (!identical(held, pairs(buildOmicsDesignContrastState(kept$previous, groups))) &&
+                !identical(held, pairs(imported))) {
+            replaced <- "comparisons"
+        }
+        state$contrasts(imported)
+    }
+    if (length(kept$formula)) {
+        bare <- function(x) gsub("[[:space:]]", "", x)
+        typed <- shiny::isolate(session$input$formula_string)
+        if (length(typed) && length(kept$previousFormula) &&
+                !bare(typed) %in% bare(c(kept$previousFormula, kept$formula))) {
+            replaced <- c(replaced, "model formula")
+        }
+        shiny::updateTextInput(session, "formula_string", value = kept$formula)
+    }
+    if (length(replaced)) {
+        # DRAFT wording for the owner.
+        shiny::showNotification(if (identical(replaced, "model formula"))
+            "The model formula you had not saved was replaced by the imported one." else
+            sprintf("%s you had not saved were replaced by the imported ones.",
+                if (length(replaced) == 2L) "The comparisons and model formula" else "Comparisons"),
+            type = "warning", duration = 15)
+    }
     invisible(NULL)
 }
 
