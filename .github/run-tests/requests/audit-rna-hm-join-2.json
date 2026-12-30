@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit: the table name the RNA pages give, with and without RUV; synthetic data",
+  "label": "audit-rna-hm-join-2",
+  "package_commit": "5c6d5a9f60c5932b2eb2a314eb5365409557db00",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-rna-heatmap-4.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
