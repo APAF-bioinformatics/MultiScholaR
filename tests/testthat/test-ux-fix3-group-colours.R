@@ -72,6 +72,26 @@ test_that("the transcriptomics figures use the shared colours, also with a group
     }
 })
 
+test_that("RNA groups declared out of alphabetical order have the colours every other figure gives them", {
+    set.seed(5L)
+    runs <- paste0("r", 1:6)
+    rna <- data.frame(Run = runs, group = rep(c("WT", "KO"), each = 3L), replicates = rep(1:3, 2L))
+    counts <- data.frame(GeneID = paste0("g", 1:50), GeneName = paste0("n", 1:50),
+        matrix(stats::rpois(300L, 200), 50L, dimnames = list(NULL, runs)), check.names = FALSE)
+    object <- trxDesignObject(list(data_cln = list(rna = counts), design_matrix = rna, group_levels = c("WT", "KO")),
+        list(lipid_id_col = "GeneID", annotation_col = "GeneName"))
+    stats <- trxQcStageStats(object)
+    for (case in list(list(trxPcaPlot(stats$pca, "p"), stats$pca$pca_scores$group, "colour"),
+        list(trxRlePlot(stats$rle, "r"), stats$rle$rle_matrix$group, "fill"),
+        list(trxDensityPlot(stats$density, "d"), stats$density$group, "colour"))) {
+        aesthetic <- case[[3L]]
+        scale <- ggplot2::ggplot_build(case[[1L]])$plot$scales$get_scales(aesthetic)
+        # KO is blue and WT orange, as in the integration, diagnostics and protein figures; the legend keeps WT first
+        expect_identical(unname(scale$map(c("WT", "KO"))), c("#D55E00", "#0072B2"))
+        expect_identical(scale$get_limits(), c("WT", "KO"))
+    }
+})
+
 test_that("the integration figures use the shared colours", {
     results <- list(factor_values = data.frame(group = c("B", "A", "C", NA), Factor1 = c(1, 2, 3, 4),
         Factor2 = c(4, 3, 1, 2), views_missing = ""), shown = c("Factor1", "Factor2"))
