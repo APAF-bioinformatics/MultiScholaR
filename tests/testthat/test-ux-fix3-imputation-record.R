@@ -32,7 +32,13 @@ imputationCases <- list(
     "Skipped imputation from technical replicates: no_eligible_technical_replicate_groups"),
     study = "was skipped, so no missing value was imputed", report = "was not applied"),
   nothing_to_fill = list(record = imputationRecord(list(imputed_rows = 0L, imputation_status = "applied")),
-    study = "filled no missing value", report = "none was imputed"),
+    study = "filled no missing value", report = "was run and filled no value", not = "were imputed"),
+  no_count = list(record = imputationRecord(list(imputation_status = "applied")),
+    study = "was run and the number of values filled is not recorded",
+    report = "was run; the number of values filled is not recorded", not = "were imputed"),
+  skipped_description_only = list(record = imputationRecord(list(),
+    "Skipped imputation from technical replicates: no_eligible_technical_replicate_groups"),
+    study = "was skipped, so no missing value was imputed", report = "was not applied"),
   old_session = list(record = imputationRecord(complete = FALSE),
     study = "is not recorded for this analysis", report = "is not recorded"),
   no_record = list(record = NULL, study = "is not recorded for this analysis", report = "is not recorded"))
@@ -46,6 +52,8 @@ test_that("study_parameters.txt and the report say the same about the imputation
     folder <- withr::local_tempdir()
     if (!is.null(case$record)) jsonlite::write_json(case$record, file.path(folder, "analysis_record.json"),
       auto_unbox = TRUE, null = "null")
-    expect_match(reportImputationText(reportStepFacts(folder)), case$report, fixed = TRUE, info = name)
+    text <- reportImputationText(reportStepFacts(folder))
+    expect_match(text, case$report, fixed = TRUE, info = name)
+    if (!is.null(case$not)) expect_no_match(text, case$not, fixed = TRUE, info = name)
   }
 })
