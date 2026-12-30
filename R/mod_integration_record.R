@@ -179,6 +179,8 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 # that is not of the results just saved.
                 kept <- if (identical(saved$error$part, "results") && !is.null(saved$bundle)) {
                     sprintf(record_texts[["record_kept"]], integrationTimeText(saved$saved_at))
+                } else if (identical(saved$error$part, "results") && !is.null(at <- earlier_at())) {
+                    sprintf(record_texts[["record_earlier"]], integrationTimeText(at))
                 } else if (length(saved$error$old)) {
                     sprintf(record_texts[["record_old_file"]], paste(saved$error$old, collapse = ", "))
                 }
@@ -254,7 +256,8 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             grep("\\.(docx|html)$", files, value = TRUE)[1L]
         })
         page <- shiny::reactive({
-            state <- if (!is.null(saved$bundle)) "done" else
+            # After a press that failed the line asks for the same button, whatever an earlier report still holds.
+            state <- if (!is.null(saved$bundle) && is.null(saved$error$part)) "done" else
                 if (is.null(workflow_data$integration_model) || (!results_saved() && !saves_results())) "not_ready" else "ready"
             list(state = state, button = record_texts[["record_button"]],
                 folder = if (state == "done") saved$bundle$directory)
