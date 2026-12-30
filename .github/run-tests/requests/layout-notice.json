@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout: note of a reopened project, test before and after",
+  "label": "layout notice",
+  "package_commit": "f4e6c76f24deaf595cbd5648638de0d06526540a",
+  "base_commit": "f8f15041e34c0bdaf7283aa688d67b5b5affba1d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-home.R",
+    "test-ux-fix2-shell.R",
+    "test-app-shell-shared.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
