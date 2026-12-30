@@ -1,0 +1,50 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-copy-count-1",
+  "package_commit": "d85b86eadab1f13e8c0ea3ec2b1e9ae21f486710",
+  "tests": [
+    "test-general-filemgmt-report-helpers-shared.R",
+    "test-integration-model.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit212-da-current.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-kit339-ux-quick-fixes.R",
+    "test-kit432-user-annotation-run.R",
+    "test-long-project-paths.R",
+    "test-omics-summary-core.R",
+    "test-ux-fix2-correlation-figure.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-ux-fix-export-audit2.R",
+    "test-ux-fix-export-audit.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix-report-enrichment.R",
+    "test-ux-layout-summary-page.R",
+    "test-workflow-figure-paths.R",
+    "test-workflow-gui-diagnostic.R",
+    "test-workflow-memory-mechanism-member.R",
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-ux-fix2-report-enrichment-1228.R"
+  ],
+  "shards": 8,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "abdca885f70b5634dbbf3798965423509e441100"
+}
