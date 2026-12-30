@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: join of the enrichment page",
+  "label": "layout enrich join slow",
+  "package_commit": "c5dfab02761e7bcf9078df8797afe7b36a7371fb",
+  "base_commit": "ee813c0bbb9edc08c39154199527a67a2403cdc1",
+  "tools_ref": "",
+  "tests": [
+    "test-kit277-resave-carried-through.R",
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
