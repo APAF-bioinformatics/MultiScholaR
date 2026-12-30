@@ -168,3 +168,66 @@ test_that("a refused press gives its own reason", {
         expect_identical(shiny::isolate(data$run_reason), "Choose a number of factors.")
     }
 })
+
+# The same rule for the refusals that take their cause from the stopped run: the saves of the Summary page and the
+# notice on Apply and Skip.
+reasonSaveRefusal <- function(other) {
+    bus <- list(state_manager = structure(list(), class = "DIAStateAdapter"), ruv_run_failed = TRUE,
+        ruv_run_other = other)
+    conditionMessage(rlang::catch_cnd(assertWorkflowSummaryHeadFinal(bus, "lipidomics"), "error"))
+}
+
+test_that("a save after a run that another fault stopped does not name RUV", {
+    expect_identical(reasonSaveRefusal(list(reason = "the worker ran out of memory")),
+        "The last run did not finish. Reason: the worker ran out of memory")
+    expect_identical(reasonSaveRefusal(list(reason = NULL)), "The last run did not finish. Run it again.")
+    expect_match(reasonSaveRefusal(NULL), "correction for unwanted variation (RUV) that could not be applied",
+        fixed = TRUE)
+})
+
+test_that("a stopped run tells the Summary whether RUV was the cause", {
+    testthat::local_mocked_bindings(omicNormReadRuvDesign = function(...) list(ok = TRUE, choice = NULL),
+        omicNormRuvInput = function(input, ...) input, omicNormRuvInputValues = function(...) NULL,
+        normRunStartState = function(...) list(), omicNormApplyRunStart = function(...) TRUE,
+        clearOmicNormCorrelation = function(...) NULL, omicNormSkipEntry = function(...) FALSE,
+        omicNormWarnRuvGrouping = function(...) NULL, omicNormRunSettings = function(...) list(),
+        workflowOmicsManagedActions = function(...) NULL, settleNormFailedSteps = function(...) NULL,
+        omicNormItsdApplied = function(...) FALSE, omicNormForgetLostResult = function(...) NULL)
+    run <- function(error) {
+        config <- omicGuiConfig("lipidomics")
+        config$norm$run$in_process <- function(binding, manager, settings, normData, config_list, addLog, ...,
+            on_stopped) {
+            normData$run_reason <- conditionMessage(error)
+            omicsRuvRunStopped(normData, list(ruv_mode = "auto"), addLog, error, FALSE, function(text) NULL,
+                on_stopped)
+            FALSE
+        }
+        bus <- shiny::reactiveValues(state_manager = TRUE, tab_status = list(normalization = "pending"))
+        data <- shiny::reactiveValues()
+        shiny::testServer(function(input, output, session) NULL, shiny::isolate(runOmicNormPipeline(list(), bus,
+            list(), data, function(...) NULL, function() list(), config)))
+        shiny::isolate(bus$ruv_run_other)
+    }
+    expect_identical(run(simpleError("engine stopped")), list(reason = "engine stopped"))
+    expect_null(run(rlang::catch_cnd(rlang::abort("no values", class = "omics_ruv_failed"))))
+})
+
+test_that("the notice on Apply and Skip names RUV only where its step failed", {
+    said <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, ui), .package = "shiny")
+    stopped <- list(ruv_run_stopped = TRUE, ruv_complete = FALSE, normalization_complete = FALSE)
+    omicNormStoppedNotice(c(stopped, list(ruv_run_cause = FALSE, run_reason = "engine stopped")))
+    omicNormStoppedNotice(c(stopped, list(ruv_run_cause = FALSE)))
+    omicNormStoppedNotice(c(stopped, list(ruv_run_cause = TRUE)))
+    expect_identical(said[1:2], c("The last run did not finish. Reason: engine stopped",
+        "The last run did not finish. Run it again."))
+    expect_match(said[[3L]], "correction for unwanted variation", fixed = TRUE)
+})
+
+test_that("the page without a recorded reason says to run again, not that RUV failed", {
+    data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE, ruv_run_cause = FALSE)
+    for (part in reasonFailed("lipidomics", data)) {
+        expect_match(part, "The last run did not finish. Run it again.", fixed = TRUE)
+        expect_no_match(part, "unwanted variation", fixed = TRUE)
+    }
+})
