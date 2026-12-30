@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-fix3-imputation-words",
+  "package_commit": "acf9184279f60ff33e4adda03b31d978952c0574",
+  "base_commit": "ec3d6a7e7200e2134640b023f033336dd7ac6580",
+  "tests": [
+    "test-ux-fix3-imputation-record.R",
+    "test-ux-fix2-report-sentences.R",
+    "test-kit324-sepsis-limpa-path.R",
+    "test-kit263-prot-study-parameters-sections.R",
+    "test-kit213-study-parameters-labels.R",
+    "test-ux-fix2-da-arguments-current.R",
+    "test-general-filemgmt-config-direct-shared.R",
+    "test-general-filemgmt-config-roundtrip-contracts.R",
+    "test-general-filemgmt-s4-contracts.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
