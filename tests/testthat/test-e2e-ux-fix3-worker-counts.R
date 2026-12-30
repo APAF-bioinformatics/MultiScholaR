@@ -54,7 +54,8 @@ wc_case <- function(case_id, lane_id, run) {
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
     run(driver)
     Sys.sleep(10)
-    files <- list.files(root, "^display[.]rds$", recursive = TRUE, full.names = TRUE)
+    # the request folders are in ".workflow-export", a hidden directory
+    files <- list.files(root, "^display[.]rds$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
     files <- files[order(file.info(files)$mtime)]
     counts <- lapply(files, \(file) readRDS(file)$progress)
     for (i in seq_along(counts)) {
