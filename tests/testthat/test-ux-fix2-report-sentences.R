@@ -283,7 +283,7 @@ test_that("DIA: every recorded step that removes or adds data has its sentence",
         "protein_accession_cleaned", "protein_intensity_filtered", "duplicates_removed",
         "protein_replicate_filtered", "normalized", "correlation_filtered"), uxsStep)
     for (name in c("DIANN", "limpa")) {
-        uxsExpect(uxsReport(name, steps)$method, info = name, has = c("were imputed within technical-replicate",
+        uxsExpect(uxsReport(name, steps)$method, info = name, has = c("from technical replicates was run; the number of values filled is not recorded",
             "Duplicate Removal", "protein replicate filter", "sample-correlation filter was applied"),
             not = "log (base 2) transformed and")
     }

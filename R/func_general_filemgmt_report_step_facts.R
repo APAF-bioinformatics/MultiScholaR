@@ -204,8 +204,9 @@ reportPeptideReplicateText <- function(facts) {
 }
 
 #' What the record says the imputation of peptide values from technical replicates did, for every text that says it:
-#' "imputed", "none_filled" (it ran and filled no value), "skipped" (not applied: the user's skip, no technical
-#' replicates, or a complete history without the step) or "not_recorded".
+#' "imputed", "none_filled" (it ran and filled no value), "count_not_recorded" (it ran and the record holds no count),
+#' "skipped" (not applied: the user's skip, no technical replicates, or a complete history without the step) or
+#' "not_recorded".
 #' @param facts `reportStepFacts()` or `reportRecordFacts()`.
 #' @noRd
 reportImputationState <- function(facts) {
@@ -216,8 +217,9 @@ reportImputationState <- function(facts) {
     if (isFALSE(step$applied) || identical(status, "skipped") ||
         grepl(paste0("^(Skipped technical-replicate imputation|Skipped imputation from technical replicates|",
             "Missing value imputation skipped)"), description)) return("skipped")
-    if (identical(status, "no_op") || isTRUE(reportCount(step$step$outcomes$imputed_rows) == 0L)) "none_filled" else
-        "imputed"
+    count <- reportCount(step$step$outcomes$imputed_rows)
+    if (identical(status, "no_op") || isTRUE(count == 0L)) return("none_filled")
+    if (is.na(count)) "count_not_recorded" else "imputed"
 }
 
 #' Imputation of peptide values from technical replicates (DIA).
@@ -225,16 +227,20 @@ reportImputationState <- function(facts) {
 reportImputationText <- function(facts) {
     name <- "Imputation of missing peptide values from technical replicates"
     step <- reportStep(facts, "imputed")
-    if (identical(reportImputationState(facts), "skipped")) return(paste(name, "was not applied in this analysis."))
+    state <- reportImputationState(facts)
+    if (identical(state, "skipped")) return(paste(name, "was not applied in this analysis."))
     share <- suppressWarnings(as.numeric(reportStepParameter(step, "proportion_missing_values") %||% NA))[1L]
-    count <- reportCount(step$step$outcomes$imputed_rows)
-    reportStepText(facts, "imputed", paste0("Missing peptide values were imputed within technical-replicate groups: ",
-        "the missing value of a run was replaced by the mean of the runs of its group that had a value, when the ",
-        "share of the group's runs without one was at most ",
-        if (is.na(share)) "a set limit (not recorded)" else paste0(format(100 * share), "%"), ". ",
-        if (is.na(count)) "The number of values imputed is not recorded." else if (count == 0L)
-            "No value met that rule, so none was imputed." else paste(reportCounted(count, "value"),
-            if (count == 1L) "was imputed." else "were imputed.")), name)
+    limit <- if (is.na(share)) "a set limit (not recorded)" else paste0(format(100 * share), "%")
+    rule <- function(verb, was) paste0("the missing value of a run ", verb, " replaced by the mean of the runs of its ",
+        "group that had a value, when the share of the group's runs without one ", was, " at most ", limit, ".")
+    text <- switch(state,
+        none_filled = paste(name, "was run and filled no value. Its rule:", rule("is", "is")),
+        count_not_recorded = paste(name, "was run; the number of values filled is not recorded. Its rule:",
+            rule("is", "is")),
+        paste("Missing peptide values were imputed within technical-replicate groups:", rule("was", "was"),
+            reportCounted(reportCount(step$step$outcomes$imputed_rows), "value"),
+            if (isTRUE(reportCount(step$step$outcomes$imputed_rows) == 1L)) "was imputed." else "were imputed."))
+    reportStepText(facts, "imputed", text, name)
 }
 
 #' The samples a normalisation step removed because they had no value, or "".

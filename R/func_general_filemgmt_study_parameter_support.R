@@ -441,6 +441,8 @@ studyParameterQuantityLines <- function(workflow_type, record = NULL) {
             switch(reportImputationState(reportRecordFacts(record)),
                 imputed = "missing peptide values were imputed from technical replicates;",
                 none_filled = "the imputation from technical replicates was run and filled no missing value;",
+                count_not_recorded = paste("the imputation from technical replicates was run and the number of values",
+                    "filled is not recorded;"),
                 skipped = "the imputation from technical replicates was skipped, so no missing value was imputed;",
                 not_recorded = "whether missing values were imputed is not recorded for this analysis;"),
             "the peptide values are rolled up to protein values with the IQ MaxLFQ method."),
