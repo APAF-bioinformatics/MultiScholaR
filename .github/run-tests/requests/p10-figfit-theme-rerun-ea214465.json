@@ -1,0 +1,26 @@
+{
+  "requested_by": "P-10 figure fit: one rerun, Chrome did not start in run 52810821524",
+  "label": "p10-figfit-theme-rerun-ea214465",
+  "package_commit": "ea2144659a2ec71c8bd52bad950a231e11c5f821",
+  "base_commit": "079743505fd356b9f5aa4d6ddcc7754eeaedf8e9",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-report-problem-theme.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-trx-journey.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
