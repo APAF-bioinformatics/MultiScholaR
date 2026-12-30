@@ -1,0 +1,39 @@
+{
+ "requested_by": "ux layout: buttons after a step with the worker on another tab, plus report-problem tests; synthetic data",
+ "label": "layout-whyfix-e11b64ea",
+ "package_commit": "e11b64ea106329dba9be110d9534ff2050eb5d62",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-page-frame.R",
+  "test-ux-report-problem-theme.R",
+  "test-omic-enrich-module.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [],
+   "env": {},
+   "out": "ux-worker-shots",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
