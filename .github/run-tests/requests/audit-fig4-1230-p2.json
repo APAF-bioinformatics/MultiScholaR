@@ -1,0 +1,35 @@
+{
+  "requested_by": "audit of figure colours, group removed (synthetic data)",
+  "label": "audit-fig4-1230-p2",
+  "package_commit": "4f5079249b096cc88795bca2d300709fce2e0b29",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "trx_screen",
+        "trx_screen-noruv",
+        "prot_dia-gone",
+        "metab_gc"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
