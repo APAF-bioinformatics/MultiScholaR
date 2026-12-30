@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout, Normalisation page: refusals after a run another fault stopped, and a label-free journey with the replicate filter left out, beside the testers version; synthetic data",
+  "label": "uxlnm-late-1",
+  "package_commit": "cbd7c11afd4bd9af97dde690d9a0857af97d6c55",
+  "base_commit": "f9021942904ce1f9754a45e58014d53041d05e58",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-reason.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-e2e-ux-layout-norm-left-out.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
