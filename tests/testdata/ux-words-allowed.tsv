@@ -26,14 +26,14 @@ func_prot_qc_diagnostic_helpers.R	Input must be a ProteinQuantitativeData S4 obj
 func_prot_qc_peptide_audit_helpers.R	Peptide-QC audit requires an S4 quantitative data object.	not shown: an error for a programmer's wrong call
 func_prot_qc_peptide_audit_helpers.R	Peptide-QC audit does not support S4 class `%s`.	not shown: an error for a programmer's wrong call
 func_prot_qc_peptide_support.R	Input must be a PeptideQuantitativeData S4 object	not shown: an error for a programmer's wrong call
-mod_omic_enrich_panels.R	[OK] Analysis Complete	not shown: console
-mod_omic_enrich_panels.R	[OK] Results saved to workflow state	not shown: console
-mod_omic_enrich_panels.R	[WAITING] Ready for analysis 	waiting: ux-layout3-enrich-1229, ux-fix3-enrich-1229
+mod_omic_enrich_panels.R	[OK] Analysis Complete	not shown: the Enrichment page removes the tag
+mod_omic_enrich_panels.R	[OK] Results saved to workflow state	not shown: the Enrichment page removes the tag
+mod_omic_enrich_panels.R	[WAITING] Ready for analysis 	not shown: the Enrichment page removes the tag
 mod_omic_import.R	{ display: list-item; cursor: pointer; font-weight: 700; mar	not shown: CSS or JavaScript
 mod_omic_norm_panels.R	display: list-item; cursor: pointer; text-decoration: underl	not shown: CSS or JavaScript
 mod_prot_design_import_helpers.R	[OK] Found FASTA file:	not shown: console
 mod_prot_import_ui.R	A peptide checkpoint is a saved copy of a DIA project's pept	kept: the peptide checkpoint
-mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	waiting: ux-layout3-enrich-1229, ux-fix3-enrich-1229
+mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	shown only in the developers' test mode
 mod_prot_qc_peptide_sample.R	Peptide checkpoint opened. Latest step:	kept: the peptide checkpoint
 mod_prot_qc.R	.omic-fold > summary { display: list-item; cursor: pointer; 	not shown: CSS or JavaScript
 mod_prot_qc.R	Run IQ Rollup & Create S4 Object	waiting: ux-layout3-qc-1229
@@ -56,7 +56,7 @@ utils_integration_gui.R	if (true) { // KIT-138: the Integration tile stays enabl
 utils_integration_gui.R	// KIT-323: Integration is on by default with two or more om	not shown: CSS or JavaScript
 utils_integration_gui.R	 .integration-section { scroll-margin-top: 110px; border-top	not shown: CSS or JavaScript
 utils_omic_gui_config.R	must be the DIA adaptor's commit hook	not shown: an error for a programmer's wrong call
-utils_omic_gui_config.R	S4 object created from imported design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	S4 object created from imported design	waiting: ux-layout3-rna-1229
 utils_omic_gui_config.R	KIT-441 (VAL-1003): KIT-314 counted tables, scored-means.tsv	not shown: where a measured number came from
 utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 32 (scored/exact-gha; the shipped	not shown: where a measured number came from
 utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 38 (scored/confirm-gha; identical	not shown: where a measured number came from
@@ -92,12 +92,12 @@ utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 39 (scored/confirm-gha; C4 vo
 utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cel	not shown: where a measured number came from
 utils_omic_gui_config.R	0.42; controls positional (random rows) before KIT-190	not shown: where a measured number came from
 utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical	not shown: where a measured number came from
-utils_omic_gui_config.R	Export S4 compatibility RDS	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
-utils_omic_gui_config.R	[WAITING] Waiting for analysis... Click 'Run differential ab	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	Export S4 compatibility RDS	waiting: ux-layout3-rna-1229
+utils_omic_gui_config.R	[WAITING] Waiting for analysis... Click 'Run differential ab	waiting: ux-layout3-rna-1229
 utils_omic_gui_config.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_omic_gui_config.R	Initial Protein S4 object created from TMT data after design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_omic_gui_config.R	Initial Protein S4 object created from LFQ data after design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
-utils_omic_gui_config.R	Loaded lipid session assay_names do not match S4 lipid_data 	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	Loaded lipid session assay_names do not match S4 lipid_data 	waiting: ux-layout3-rna-1229
 utils_omic_gui_config.R	Initial LipidomicsAssayData S4 object created after design m	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_omic_gui_config.R	Initial MetaboliteAssayData S4 object created after design m	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_omic_gui_config.R	Initial TranscriptomicsAssayData S4 object created after des	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
@@ -108,7 +108,7 @@ utils_workflow_analysis_record.R	source commit	waiting: ux-fix3-dedup-oldsession
 utils_workflow_analysis_record.R	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
 utils_workflow_dia_da_validation.R	This file is a peptide checkpoint, but a saved session is ex	kept: the peptide checkpoint
 utils_workflow_dia_da_validation.R	'Open peptide checkpoint', or choose a saved session file.	kept: the peptide checkpoint
-utils_workflow_dia_da.R	[OK] Analysis Complete 	not shown: console
+utils_workflow_dia_da.R	[OK] Analysis Complete 	shown in the Details box of Differential analysis: the browser confirms a saved run by this text
 utils_workflow_dia_qc_rollup.R	 OR regexp_full_match(	not shown: SQL
 utils_workflow_dia_qc_rollup.R	, CAST(count(DISTINCT CASE WHEN regexp_full_match(CAST(	not shown: SQL
 utils_workflow_dia_qc_rollup.R	 IS NULL OR regexp_full_match(CAST(	not shown: SQL
