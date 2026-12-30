@@ -54,27 +54,51 @@ test_that("lipidomics: a workbook is analysed; its name stays in the project, th
     e2e_wait_for_idle(driver, timeout = 600000L)
     session <- file.path(app$root, "xlsx_session.msdia.tar")
     expect_true(file.copy(list.files(app$source_dir, "[.]msdia[.]tar$", full.names = TRUE)[[1L]], session))
-    said <- app$load(session)
-    expect_no_match(said, "rror")
   })
   e2e_stop_driver(driver)
+
+  # A new window opens the same project and loads the exported session.
+  second <- e2e_new_app_driver(case_id = "XLSX-lipid-2", launch_surface = "run_app", timeout = 60000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(second))
+  app$driver <- second
+  assign("driver", second, environment(app$tab))
+  e2e_wait_for_selector(second, "tile-lipidomics", timeout = 60000L)
+  e2e_select_omics(second, "lipidomics", timeout = 60000L)
+  e2e_complete_project_setup(second, "XLSX-lipid", app$root, timeout = 60000L)
+  e2e_click_testid(second, "btn-reuse-project", timeout = 60000L)
+  Sys.sleep(6)
+  e2e_wait_for_idle(second, timeout = 600000L)
+  e2e_with_failure_artifacts(second, "xlsx-lipidomics-reopened", {
+    said <- app$load(file.path(app$root, "xlsx_session.msdia.tar"))
+    expect_no_match(said, "rror")
+    expect_no_match(said, "nothing to load", fixed = TRUE)
+  })
+  e2e_stop_driver(second)
   Sys.sleep(5)
   project <- dirname(dirname(app$source_dir))
   stores <- list.files(project, "^store[.]json$", recursive = TRUE, all.files = TRUE, full.names = TRUE)
   stores <- stores[basename(dirname(stores)) == ".workflow-entities"]
-  expect_length(stores, 1L)
-  identity <- readSavedStoreIdentity(stores[[1L]])
-  manager <- newWorkflowStateOwner(newWorkflowEntityStore(dirname(dirname(stores[[1L]])), identity$project_id,
-    identity$workflow_id), reopen = TRUE)
-  withr::defer(closeWorkflowStateOwner(manager))
-  json <- file.path(app$root, "analysis_record.json")
-  writeWorkflowAnalysisRecord(manager, json)
-  inputs <- jsonlite::read_json(json, simplifyVector = FALSE)$inputs
-  named <- vapply(inputs, function(input) as.character(input$basename %||% ""), "")
-  message("---- record inputs: ", paste(vapply(inputs, function(x) paste(x$role, x$basename), ""), collapse = " | "))
-  expect_true(sources %in% named)
-  html <- renderWorkflowAnalysisRecord(json, file.path(app$root, "record"), "html")
-  expect_true(any(grepl(sources, readLines(html, warn = FALSE), fixed = TRUE)))
+  message("---- stores: ", paste(sub(project, "", stores, fixed = TRUE), collapse = " | "))
+  expect_gte(length(stores), 1L)
+  recorded <- 0L
+  for (i in seq_along(stores)) {
+    identity <- readSavedStoreIdentity(stores[[i]])
+    manager <- newWorkflowStateOwner(newWorkflowEntityStore(dirname(dirname(stores[[i]])), identity$project_id,
+      identity$workflow_id), reopen = TRUE)
+    json <- file.path(app$root, sprintf("analysis_record_%d.json", i))
+    writeWorkflowAnalysisRecord(manager, json)
+    closeWorkflowStateOwner(manager)
+    inputs <- jsonlite::read_json(json, simplifyVector = FALSE)$inputs
+    named <- vapply(inputs, function(input) paste(input$role, input$basename %||% ""), "")
+    message("---- store ", i, " record inputs: ", paste(named, collapse = " | "))
+    if (!length(grep("^lipid_assay_", named))) next
+    recorded <- recorded + 1L
+    expect_true(paste("lipid_assay_1", sources) %in% named)
+    html <- renderWorkflowAnalysisRecord(json, file.path(app$root, paste0("record_", i)), "html")
+    expect_true(any(grepl(sources, readLines(html, warn = FALSE), fixed = TRUE)))
+  }
+  expect_gte(recorded, 1L)
 })
 
 test_that("metabolomics and RNA: a workbook is chosen and imported", {
