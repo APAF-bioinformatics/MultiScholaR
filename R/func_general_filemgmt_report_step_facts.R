@@ -195,14 +195,15 @@ reportPeptideReplicateText <- function(facts) {
             reportEscapeMarkdown(column), "')"), " and removed the others."), "The peptide replicate filter")
 }
 
-#' Technical-replicate imputation of peptide values (DIA).
+#' Imputation of peptide values from technical replicates (DIA).
 #' @noRd
 reportImputationText <- function(facts) {
     name <- "Imputation of missing peptide values from technical replicates"
     step <- reportStep(facts, "imputed")
     description <- as.character(step$step$description %||% "")[1L]
     if (isTRUE(step$applied) && (identical(step$step$outcomes$imputation_status, "skipped") ||
-        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description))) {
+        grepl(paste0("^(Skipped technical-replicate imputation|Skipped imputation from technical replicates|",
+            "Missing value imputation skipped)"), description))) {
         return(paste(name, "was not applied in this analysis."))
     }
     share <- suppressWarnings(as.numeric(reportStepParameter(step, "proportion_missing_values") %||% NA))[1L]

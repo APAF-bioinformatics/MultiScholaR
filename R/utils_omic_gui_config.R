@@ -3001,8 +3001,8 @@ omicGuiProteomicsImport <- function() {
             "FragPipe LFQ" = "fragpipe", "MaxQuant LFQ" = "maxquant",
             "Proteome Discoverer TMT" = "pd_tmt"),
         default_format = "auto",
-        route_choice = c("DIA, iq MaxLFQ (optional replicate-mean imputation)" = "DIA",
-            "DIA with imputation leveraging limpa (Li et al. 2025)" = "DIA_LIMPA"),
+        route_choice = c("DIA, iq MaxLFQ (optional imputation from technical replicates)" = "DIA",
+            "DIA with limpa (models missing values)" = "DIA_LIMPA"),
         default_route = "DIA",
         # func_prot_import_detection.R:14
         detect = detectProteomicsFormat,

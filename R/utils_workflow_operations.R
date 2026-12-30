@@ -611,7 +611,7 @@ workflowParameterLabels <- local({
         minimum_peptides_per_sample = list(peptides_per_sample_cutoff = "Minimum peptides per sample",
             inclusion_list = "Samples kept regardless of the cutoff"),
         peptide_imputation = list(proportion_missing_values = "Maximum proportion of missing values imputed within a replicate group",
-            exclusion_column = "Column excluded from imputation", skip = "Skip replicate-mean imputation"),
+            exclusion_column = "Column excluded from imputation", skip = "Skip imputation from technical replicates"),
         peptide_qvalue_filter = list(qvalue_threshold = "Run-level q-value threshold",
             global_qvalue_threshold = "Global precursor q-value threshold", global_pg_qvalue_threshold = "Global protein-group q-value threshold",
             proteotypic_only = "Keep proteotypic peptides only", confidence_provenance_mode = "Source of the confidence columns"),

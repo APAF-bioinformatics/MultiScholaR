@@ -287,7 +287,7 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
       # KIT-118: the "Use Precursor.Normalised values" checkbox is gone: it changed nothing in the
       # analysis, which reads both columns whatever it said.
       shiny::helpText(paste("Both DIA-NN quantity columns are read. Protein quantification (IQ) and",
-        "the technical-replicate imputation use Precursor.Quantity; the peptide filters and limpa use",
+        "the imputation from technical replicates use Precursor.Quantity; the peptide filters and limpa use",
         "Precursor.Normalised."))
     ),
     "spectronaut" = shiny::tagList(
