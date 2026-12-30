@@ -1,0 +1,31 @@
+{
+  "requested_by": "audit: formula repair merged with named comparisons, synthetic data",
+  "label": "audit-formula-named-1",
+  "package_commit": "9f951408cf9ac5867401b364cebb8e3e507bfbfa",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-named-formula.R",
+    "test-zz-audit-spelling-saved.R",
+    "test-ux-fix2-named-comparison-lines.R",
+    "test-ux-fix2-later-comparison-grid.R",
+    "test-ux-fix2-later-ambiguous-names.R",
+    "test-ux-fix2-later-formula-spelling.R",
+    "test-ux-fix2-later-group-digits.R",
+    "test-module-ci-prot-design.R",
+    "test-omics-design-core.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
