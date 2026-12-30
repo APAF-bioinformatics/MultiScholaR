@@ -152,3 +152,20 @@ test_that("the dialog of one older file is titled in the singular", {
   omicSummaryOfferSetAside(session, new.env(), c("a.tsv", "b.tsv"), "copy")
   expect_match(shown$html, "Older results files are in the results folder", fixed = TRUE)
 })
+
+test_that("a correlation filter on a loaded table that cannot be normalised again names the import, not a new run", {
+  testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+    removeNotification = function(...) invisible(NULL), .package = "shiny")
+  testthat::local_mocked_bindings(assertOmicNormHeadIsResult = function(...) invisible(TRUE),
+    omicNormHeadNormalised = function(...) TRUE, omicNormPreNormalisationStep = function(...) NULL,
+    .package = "MultiScholaR")
+  said <- character()
+  result <- applyOmicNormCorrelation(list(min_pearson_correlation_threshold = 0.5),
+    list(state_manager = structure(list(), class = "DIAStateAdapter")),
+    list2env(list(ruv_complete = FALSE, normalization_complete = TRUE, ruv_run_inputs = list())),
+    function(line) said <<- c(said, line), list(binding = list(binding = list(omic_type = "lipidomics", prefix = "lipid"))))
+  expect_false(isTRUE(result))
+  errors <- grep("^ERROR in correlation filtering:", said, value = TRUE)
+  expect_match(errors, "import the data again", fixed = TRUE)
+  expect_no_match(errors, "Run the normalisation again", fixed = TRUE)
+})
