@@ -315,11 +315,11 @@ library(testthat)
   cat("UXR", app$label, "files changed by the new import:", paste(wrote, collapse = ", "), "\n")
   expect_length(intersect(wrote, c("design_matrix.tab", "contrast_strings.tab")), 0L)
   files <- .uxp_files(app$source_dir)
-  .uxp_watch(app)
-  .uxp_click(app, "save_results")
-  e2e_wait_for_idle(app$driver, timeout = 180000L)
-  refused <- e2e_read_until(function() .uxp_watched(app), "No samples have been assigned to groups")
-  expect_match(refused, "No samples have been assigned to groups", fixed = TRUE)
+  # Save Design is off while no sample has a group, and says so beside the button
+  off <- e2e_read_until(function() .uxp_text(app, .uxp_id(app, "save_results_why")), "No sample has a group yet")
+  expect_match(off, "Save Design is off. No sample has a group yet.", fixed = TRUE)
+  expect_true(app$driver$get_js(sprintf("document.getElementById(%s).disabled",
+    jsonlite::toJSON(.uxp_id(app, "save_results"), auto_unbox = TRUE))))
   expect_length(.uxp_changed(files, .uxp_files(app$source_dir)), 0L)
 
   .uxp_first_design(app, lane, rename = FALSE)

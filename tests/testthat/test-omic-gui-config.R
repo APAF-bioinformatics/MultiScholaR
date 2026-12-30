@@ -356,15 +356,15 @@ test_that("the design group holds today's values per omic", {
     expect_identical(vapply(design, `[[`, TRUE, "multi_assay_banner"), c(proteomics = FALSE,
         lipidomics = TRUE, metabolomics = TRUE, transcriptomics = FALSE))
     expect_identical(design$metabolomics$matrix_heading,
-        "Current Design Matrix (All Samples) - Metabolomics")
+        "Your design")
     # GUI audit R5, item 2 (P-12; user, 2026-11-11): trx's two builder texts name transcriptomics (they named lipidomics,
     # "... - Lipidomics" and "This lipidomics workflow ..."); lipid's are unchanged.
     expect_identical(design$transcriptomics$matrix_heading,
-        "Current Design Matrix (All Samples) - Transcriptomics")
+        "Your design")
     expect_identical(design$transcriptomics$multi_assay_note,
         paste("<b>Note:</b> The design below applies to every sample in your count table: the sample assignments,",
             "factors and contrasts are the same for all genes."))
-    expect_identical(design$lipidomics$matrix_heading, "Current Design Matrix (All Samples) - Lipidomics")
+    expect_identical(design$lipidomics$matrix_heading, "Your design")
     expect_identical(design$lipidomics$multi_assay_note,
         paste0("<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ",
             " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",

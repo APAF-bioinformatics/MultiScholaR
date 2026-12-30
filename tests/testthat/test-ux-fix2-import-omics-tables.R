@@ -78,6 +78,7 @@ test_that("the count of samples on the card is the number of samples imported", 
         shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
             experiment_paths = list(source_dir = file.path(dir, "source")),
             config = omicGuiConfig("transcriptomics")), {
+            session$flushReact() # the app has flushed before a file can be chosen; the upload watcher skips that one
             session$setInputs(assay1_file_std = data.frame(name = basename(path), size = file.size(path),
                 type = "text/plain", datapath = path))
             chosen <- annotation %||% preview$updates$annotation$selected
@@ -181,6 +182,7 @@ test_that("a numeric column under a gene-name spelling is warned about, and a te
         shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
             experiment_paths = list(source_dir = file.path(dir, "source")),
             config = omicGuiConfig("transcriptomics")), {
+            session$flushReact() # as above
             session$setInputs(assay1_file_std = data.frame(name = "counts.tsv", size = file.size(path),
                 type = "text/plain", datapath = path))
             chosen <- preview$updates$annotation$selected
@@ -229,6 +231,7 @@ uxtImportServer <- function(omic, table, code) {
         processing_log = list(), data_tbl = NULL)
     shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
         experiment_paths = list(source_dir = file.path(dir, "source")), config = omicGuiConfig(omic)), {
+        session$flushReact() # as above
         session$setInputs(assay1_file_std = data.frame(name = "table.tsv", size = file.size(path),
             type = "text/plain", datapath = path))
         code(session, output, shown)

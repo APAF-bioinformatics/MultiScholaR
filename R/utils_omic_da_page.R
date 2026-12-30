@@ -185,7 +185,7 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
     q <- results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
     lfc <- results$parameters$lfc %||% input$treat_lfc_cutoff
     formula <- daRunState(tab)$shown$formula
-    settings <- paste(c(if (length(q) == 1L) paste("q-value threshold", format(q)),
+    settings <- paste(c(if (length(q) == 1L) paste("FDR threshold", format(q)),
         if (length(lfc) == 1L) paste("fold-change cutoff", format(lfc)),
         if (length(formula) == 1L) paste("formula", formula)), collapse = "; ")
     counts <- results$significant_counts

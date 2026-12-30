@@ -66,7 +66,7 @@ protDesignUniprotModal <- function(session) {
         "0%"
       )
     ),
-    footer = shiny::actionButton(ns("uniprot_cancel"), "Cancel"),
+    footer = shiny::actionButton(ns("uniprot_cancel"), "Cancel", class = "msr-cancel"),
     easyClose = FALSE
   )
 }

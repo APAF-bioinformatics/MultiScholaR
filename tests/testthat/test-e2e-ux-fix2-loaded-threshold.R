@@ -98,7 +98,8 @@ uxt_journey <- function(family, tag) {
           family$load(driver, archive, paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
             "[.] Next: press 'Run differential abundance' again[.]"))
           said <- driver$get_js(paste0("(function(){var p=document.querySelector('#proteomics_workflow-differential_expression-da_card'),",
-            "n=document.querySelector('.omic-next'), f=document.querySelector('.omic-frame');",
+            "seen=function(q){return Array.from(document.querySelectorAll(q)).find(function(x){return x.offsetParent!==null;});},",
+            "n=seen('.omic-next'), f=seen('.omic-frame');",
             "return JSON.stringify({card: p ? p.innerText : '', next: n ? n.innerText : '',",
             "steps: f ? f.getAttribute('data-steps') : ''});})()"))
           cat("\nOUTDATED |", said, "\n")

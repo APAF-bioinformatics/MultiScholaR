@@ -28,10 +28,13 @@ ldrLoad <- function(file, source_dir, answer = TRUE) {
         withProgress = function(expr, ...) expr, incProgress = function(...) NULL, .package = "shiny")
     workflow <- shiny::reactiveValues(state_manager = NULL, design_matrix = NULL, contrasts_tbl = NULL)
     da_data <- shiny::reactiveValues()
+    # As a browser upload: the file arrives under Shiny's own name, the user's beside it.
+    upload <- file.path(withr::local_tempdir(), paste0("0.", tools::file_ext(file)))
+    expect_true(file.copy(file, upload))
     utils::capture.output(suppressMessages(shiny::testServer(function(input, output, session) {
         da_server_load_session_handler(input, output, session, da_data, workflow, list(source_dir = source_dir))
     }, {
-        session$setInputs(session_archive_standard = data.frame(name = basename(file), datapath = file))
+        session$setInputs(session_archive_standard = data.frame(name = basename(file), datapath = upload))
         session$setInputs(load_filtered_session = 1)
         expect_length(seen$asked, 1L)
         expect_match(seen$asked, "It could not be checked whether this saved data belongs to this project", fixed = TRUE)

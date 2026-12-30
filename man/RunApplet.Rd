@@ -15,7 +15,8 @@ RunApplet(
 \arguments{
 \item{applet_type}{The type of applet to run (e.g., "designMatrix").}
 
-\item{omic_type}{The omics context for the applet (e.g., "proteomics", "metabolomics").}
+\item{omic_type}{The omics context for the applet. Only "proteomics" has a design window; for the other omics,
+build the design in the app's Design step.}
 
 \item{experiment_label}{The label used when setting up directories (e.g., "workshop_data").
 This is used to find the correct paths within the project_dirs_object.}
@@ -23,7 +24,8 @@ This is used to find the correct paths within the project_dirs_object.}
 \item{project_dirs_object_name}{The name of the list object in the parent frame that holds
 the directory structures (typically the output of setupDirectories). Defaults to "project_dirs".}
 
-\item{force}{Logical; if TRUE, skips user confirmation for overwriting existing files.}
+\item{force}{Logical; if TRUE, replaces existing design files without asking. Otherwise the window asks before
+it replaces them.}
 }
 \value{
 Invisibly returns the result from the applet (e.g., design matrix, contrasts).
