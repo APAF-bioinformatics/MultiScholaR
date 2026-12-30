@@ -1365,6 +1365,14 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     used <- workflowData$da_ui_params$q_value_threshold
     if (length(used) == 1L) shiny::helpText(sprintf("Your differential analysis used %s.", protEnrichValue(used)))
   })
+  # VAL-1263: names looked up for every species wait for the organism's number. DRAFT WORDING FOR THE OWNER.
+  output$organism_note <- shiny::renderUI({
+    if (omicEnrichPageNoOrganism(input$organism_taxid) &&
+        UNIPROT_OWN_ORGANISM_COLUMN %in% names(workflowData$uniprot_dat_cln)) {
+      shiny::helpText(paste("Protein names were looked up for all species. Enter your organism's number here:",
+        "enrichment then uses only the entries of that organism."))
+    }
+  })
   entered_method <- function() {
     if (omicEnrichPageNoOrganism(input$organism_taxid)) return(NULL)
     # a number that is no taxonomy number is refused by the run; the notes here just name no tool

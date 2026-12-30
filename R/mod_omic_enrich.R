@@ -95,6 +95,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
         placeholder = "e.g., 9606 for human"
       ),
       shiny::helpText("NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis."),
+      shiny::uiOutput(ns("organism_note")),
       # Analysis method display
       shiny::tags$strong("Analysis Method"),
       shiny::textOutput(ns("analysis_method_display"), container = shiny::div),
