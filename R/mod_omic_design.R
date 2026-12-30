@@ -438,7 +438,8 @@ omicsDesignProgress <- function(facts) {
         "The model formula is empty. Enter one, for example ~ 0 + group."
     }
     list(runs = runs, missing = missing, suggested = suggested, groups = groups, comparisons = NROW(contrasts),
-        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
+        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), unbatched = unbatched,
+        blocker = blocker)
 }
 
 #' The three parts a design needs, in the order to work through them, each with its word and what is still missing,
@@ -613,8 +614,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
                 "The design was saved; a step after saving failed" else "The design was not saved",
                 body = shiny::p(refusal()$text)))
         }
-        if (identical(value$state, "done")) omicResultCard("done",
-            headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
+        if (!identical(value$state, "done")) return(NULL)
+        headline <- omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl)
+        # an imported design can hold a batch for some samples only, which Save Design refuses: it is not said saved
+        if (length(value$progress$unbatched)) {
+            return(omicResultCard("attention", headline = sub("^Design saved", "Design in use", headline)))
+        }
+        omicResultCard("done", headline = headline)
     })
     page
 }

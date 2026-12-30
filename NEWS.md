@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. A batch, plate or plex entered for some samples only (from an imported design): the Normalisation page says why the options with batch are missing and the Differential analysis page that batch is not in the model, both naming the samples; the Design page heads such a design "Design in use", not "Design saved".
 * DRAFT WORDING FOR THE OWNER. Metabolites: when a sample has no value in a column of the model formula (for example no batch), "Run differential abundance" is off and says which sample and column, as for lipids; before, the page read "Ready" and the press was refused.
 * DRAFT WORDING FOR THE OWNER. A step whose button is off no longer reads "Ready" or asks you to press it (for example Quality control of a loaded, normalised session): it reads "Not ready", and the sentence beside it gives the reason and what to do.
 * DRAFT WORDING FOR THE OWNER. Lipids, metabolites and RNA, a loaded saved session: "Run Normalisation Pipeline" and "Apply Correlation Filter" are off and say why (to filter or normalise again, import the data again); before, they could be pressed, refused, and the filter named a step that was refused too.

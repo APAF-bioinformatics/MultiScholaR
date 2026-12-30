@@ -993,6 +993,14 @@ omicsDesignBatchMissingRuns <- function(designMatrix, removedSamples = character
     as.character(designMatrix$Run[kept][missing])
 }
 
+#' `omicsDesignBatchMissingRuns()` of a design whose sample and group columns have other names.
+#' @noRd
+omicsBatchGapSamples <- function(design, sample_column = "Run", group_column = "group") {
+    if (!is.data.frame(design) || !all(c(sample_column, group_column, "batch") %in% names(design))) return(character(0))
+    omicsDesignBatchMissingRuns(data.frame(Run = as.character(design[[sample_column]]),
+        group = as.character(design[[group_column]]), batch = as.character(design$batch)))
+}
+
 #' KIT-314. DRAFT wording for the owner (VAL-560 F): the save refusal for a partly entered batch.
 #' @noRd
 omicsDesignBatchMissingText <- function(runs) {

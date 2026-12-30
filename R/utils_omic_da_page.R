@@ -231,6 +231,20 @@ omicDaComparisonsChangedText <- function(tab, workflowData, da) {
         "comparisons tested then; '%s' uses the new ones."), omicDaRunLabel(da))
 }
 
+#' The line of the differential page where batch is left out of the model because it is entered for some samples only.
+#' With batch in the formula nothing is said here: the run is then refused, which the page says itself.
+#' @param missing The samples without a batch. @param formula The formula box's text; NULL without a box.
+#' @return The sentence, or NULL.
+#' @noRd
+omicDaBatchGapText <- function(missing, formula = NULL) {
+    if (!length(missing)) return(NULL)
+    used <- if (length(formula) == 1L) tryCatch(all.vars(stats::as.formula(formula)), error = function(e) character(0))
+    if ("batch" %in% used) return(NULL)
+    # DRAFT wording for the owner.
+    sprintf("Batch is not in the model: %s %s no batch.", omicsDesignNameList(missing, 10L),
+        if (length(missing) == 1L) "has" else "have")
+}
+
 #' The page's bar, button owners and card head, and what the shell's next line reads (`setOmicPageState()`).
 #' @param binding The omic's binding, or NULL for proteomics.
 #' @noRd
@@ -275,8 +289,10 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
     output$da_card <- shiny::renderUI({
         state <- if (identical(page()$variant, "unsaved")) "unsaved" else page()$state
         words <- omicDaCardText(state, tab, workflowData, da, input)
+        workflowData$state_update_trigger
+        gap <- omicDaBatchGapText(omicsHeadBatchGap(workflowData$state_manager), input$formula_string)
         shiny::tagList(shiny::tags$h3(words$headline),
-            if (length(words$settings)) shiny::tags$p(words$settings))
+            if (length(words$settings)) shiny::tags$p(words$settings), if (!is.null(gap)) shiny::tags$p(gap))
     })
     # the status text is read where "Details" is closed too
     tryCatch(shiny::outputOptions(output, "da_status", suspendWhenHidden = FALSE), error = function(error) NULL)
