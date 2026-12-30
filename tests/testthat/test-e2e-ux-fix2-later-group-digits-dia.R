@@ -11,6 +11,24 @@
   table
 }
 
+# The written files (by their names, text and workbook cells) that hold `grp_` before a digit.
+.uxgd_fit_names <- function(root) {
+  files <- list.files(root, recursive = TRUE, all.files = TRUE)
+  holds <- function(file) {
+    path <- file.path(root, file)
+    text <- if (grepl("[.](tab|tsv|csv|txt|html|json|md|svg|yaml|yml|rmd|R)$", file, ignore.case = TRUE)) {
+      readLines(path, warn = FALSE)
+    } else if (grepl("[.]xlsx$", file)) {
+      unlist(lapply(openxlsx::getSheetNames(path), function(sheet) {
+        read <- openxlsx::read.xlsx(path, sheet = sheet)
+        c(sheet, names(read), unlist(lapply(read, as.character)))
+      }))
+    }
+    any(grepl("grp_[0-9]", c(file, text), useBytes = TRUE))
+  }
+  files[vapply(files, holds, logical(1L))]
+}
+
 .uxgd_run <- function(entry, renamed) {
   skip_if_no_e2e_browser()
   case_id <- paste0("UXGD-", entry, "-", renamed[[1L]] %||% "own")
@@ -73,6 +91,10 @@
     files <- list.files(paths$da_output_dir, "^da_proteins_.*_long_annot[.]tsv$", full.names = TRUE)
     expect_length(files, 1L)
     table <- .uxgd_numbers(files[[1L]])
+    # no file the run wrote carries the name the fit used for a group that starts with a digit
+    leaked <- .uxgd_fit_names(root)
+    message("UXGD ", case_id, " | files with the fit's names: ", paste(leaked, collapse = ", "))
+    if (!is.null(renamed)) expect_identical(leaked, character(), info = paste(case_id, "files"))
     # the whole table goes to the run's log, so that the numbers can be compared whatever an expectation says
     message(paste(c(paste("UXGD TABLE", case_id, c(paste(names(table), collapse = "\t"),
       do.call(paste, c(lapply(table, function(x) if (is.numeric(x)) sprintf("%.17g", x) else x), sep = "\t")))),

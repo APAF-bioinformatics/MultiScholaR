@@ -86,6 +86,7 @@
       )
 
       group_mapping <- setNames(original_groups, safe_groups)
+      original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
       message("   differentialAbundanceAnalysisHelper: group_mapping created")
 
       # Update design matrix with safe names
@@ -109,7 +110,9 @@
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+            original_contrasts <- daContrastStrings(contrasts_tbl)
+            contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+            safe_contrasts <- daContrastStrings(contrasts_tbl)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
@@ -138,7 +141,11 @@
 
 
     # Generate QC plots (RLE, PCA, density)
-    rle_plot <- plotRle(theObject = theObject, theObject@group_id) +
+    # the figures carry the user's group names, not the fit's
+    named_object <- if (exists("group_mapping")) {
+      daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+    } else theObject
+    rle_plot <- plotRle(theObject = named_object, theObject@group_id) +
       theme(axis.text.x = element_text(size = 13)) +
       theme(axis.text.y = element_text(size = 13)) +
       theme(axis.title.x = element_text(size = 12)) +
@@ -150,7 +157,7 @@
 
     return_list$rle_plot <- rle_plot
 
-    pca_plot <- plotPca(theObject,
+    pca_plot <- plotPca(named_object,
       grouping_variable = theObject@group_id,
       label_column = "",
       title = "",
@@ -167,7 +174,7 @@
 
     return_list$pca_plot <- pca_plot
 
-    pca_plot_with_labels <- plotPca(theObject,
+    pca_plot_with_labels <- plotPca(named_object,
       grouping_variable = theObject@group_id,
       label_column = theObject@sample_id,
       title = "",
@@ -222,6 +229,12 @@
     }
 
     # Extract the results table (it's the first element in the nested list)
+    # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
+    if (exists("group_mapping")) {
+      contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+      theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+      return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
+    }
     da_results_table <- contrasts_results$results[[1]]
 
     # Get the name of the contrast from the list element name
@@ -238,19 +251,7 @@
       tibble::rownames_to_column(var = args_row_id) |>
       dplyr::mutate(comparison = contrast_name)
 
-    # Map back to original group names in results if needed
-    if (exists("group_mapping")) {
-      contrasts_results_table <- da_results_table |>
-        dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-          result <- x
-          for (safe_name in names(group_mapping)) {
-            result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-          }
-          result
-        }))
-    } else {
-      contrasts_results_table <- da_results_table
-    }
+    contrasts_results_table <- da_results_table
 
     return_list$contrasts_results <- contrasts_results
     return_list$contrasts_results_table <- contrasts_results_table

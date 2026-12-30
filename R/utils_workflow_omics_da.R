@@ -75,7 +75,7 @@ sessionProjectName <- function(source_dir) {
 readSessionFileOrigin <- function(path) {
     tryCatch({
         if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
-        if (grepl("[.]tar$", path)) {
+        if (grepl("[.]tar$", path, ignore.case = TRUE)) {
             # Read in R: Windows' tar.exe cannot open a path with letters outside its code page, and R's `untar` reads a
             # large archive to its end.
             manifest <- readDIANativeTarEntriesR(path, member = "manifest.json")
