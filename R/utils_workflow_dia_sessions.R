@@ -1928,7 +1928,7 @@ protSessionRuvCovariatesComputed <- function(manager) {
     tryCatch(withWorkflowStateScope(manager, function() {
         any(vapply(intersect(c("ruv_covariates", "ruv_corrected"), diaStateHistory(manager)), function(state) {
             record <- readComponentMetadata(manager, getDIAStateReference(manager, state))
-            !is.null(record$products$ruv_covariates_science) && !identical(record$config$ruv_applied, FALSE)
+            !is.null(record$data$products$ruv_covariates_science) && !identical(record$config$ruv_applied, FALSE)
         }, logical(1)))
     }), error = function(error) {
         logger::log_warn(logger::skip_formatter(paste("The session's RUV record could not be read:",
