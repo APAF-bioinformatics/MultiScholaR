@@ -1,0 +1,18 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-digit-values-6fec, synthetic data",
+ "label": "later-digit-values-6fec",
+ "package_commit": "5003fba87da64c498b214bfe3436fac1c76a3702",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-later-digit-digest.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
