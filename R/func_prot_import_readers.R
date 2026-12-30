@@ -510,6 +510,10 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE, filter_contaminants 
     contaminants <- list(column_found = found, rows_removed = sum(!keep))
     log_info(sprintf("FragPipe import: removed %d contaminant rows", sum(!keep)))
     data <- data[keep, ]
+    if (contaminants$rows_removed && !nrow(data)) {
+      stop(paste("Nothing was imported: every row of this file is marked as a contaminant (its 'Protein' name starts with",
+        "'contam_'). Untick 'Remove contaminant rows' to keep them, or choose another file."), call. = FALSE)
+    }
   }
 
   # Extract sample names by removing " Intensity" or " MaxLFQ Intensity" suffix
@@ -625,6 +629,7 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   # goes when MaxQuant marked it; accession prefixes are not consulted. A row marked in two columns is counted at the
   # first, so the logged counts sum to the rows removed.
   flags_filtered <- character(0)
+  rows_read <- nrow(data)
   if (filter_contaminants) {
     flags_filtered <- intersect(c("Potential.contaminant", "Contaminant", "Reverse"), names(data))
     if (!any(c("Potential.contaminant", "Contaminant") %in% names(data))) {
@@ -645,6 +650,12 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
     by_site <- list(column_found = found, rows_removed = sum(!keep))
     log_info(sprintf("MaxQuant import: removed %d rows only identified by site", sum(!keep)))
     data <- data[keep, ]
+  }
+  if (rows_read && !nrow(data)) {
+    boxes <- c(if (isTRUE(filter_contaminants)) "'Filter contaminants'",
+      if (isTRUE(filter_identified_by_site)) "'Remove rows marked 'Only identified by site''")
+    stop(sprintf(paste("Nothing was imported: every row of this file is marked for removal. Untick %s to keep them, or",
+      "choose another file."), paste(boxes, collapse = " or ")), call. = FALSE)
   }
 
   # Find intensity columns

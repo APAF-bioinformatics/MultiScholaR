@@ -116,7 +116,11 @@ for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_lfq", "prot_tmt", "lipid_c
       head <- probe$head()
       # DIA: the two Quality Control steps that group runs by the number
       if (identical(lane_id, "prot_dia")) {
+        # the filter reads the numbers only on the column 'replicates'
+        box <- "quality_control-peptide_qc-replicate_filter-replicate_group_column"
+        api$set(stats::setNames(list("replicates"), box))
         out$filter_refused <- press("qc", "quality_control-peptide_qc-replicate_filter-apply_replicate_filter")
+        api$set(stats::setNames(list("group"), box))
         out$impute_refused <- press("qc", "quality_control-peptide_qc-imputation-apply_imputation")
       }
       out$norm_refused <- press(norm_tab, run_norm)
