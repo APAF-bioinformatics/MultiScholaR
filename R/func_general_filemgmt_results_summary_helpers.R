@@ -1180,8 +1180,13 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     specs <- specs[!(grid_only & !vapply(specs, function(spec) file.exists(spec$source), logical(1)))]
     # KIT-327: the figure of the RUV factors against the design, listed only when the run wrote one
     factors_design <- file.path(graphs, ruvFactorsDesignFileName())
+    # The sample-correlation figures of the stages, and the heat maps saved with 'Save Heatmap': each only when there.
+    # The three normalisation stages only: an export's own figure (ruviii) can be of an earlier normalisation.
+    correlations <- list.files(qc %||% character(), pattern = "^trx_(raw|tmm|ruvs)_correlation\\.png$")
     c(specs, if (file.exists(factors_design)) list(file(graphs, ruvFactorsDesignFileName(), "QC_figures",
-        "RUV factors against the study design")))
+        "RUV factors against the study design")),
+        lapply(correlations, function(name) file(qc, name, "QC_figures", paste("Sample correlation", name))),
+        omicsDaHeatmapCopySpec(current_paths))
 }
 
 #' The columns of the result tables that hold identifiers or names: they are read as text into the workbooks, so that

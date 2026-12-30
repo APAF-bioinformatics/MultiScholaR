@@ -191,7 +191,8 @@ test_that("KIT-101 F-03: the metab DA UI defines lipid's four tree-cut inputs an
   suppressMessages(shiny::testServer(mod_metab_da_server, args = list(workflow_data = workflow, experiment_paths = list(),
     omic_type = "metabolomics", experiment_label = "f03"), {
     do.call(session$setInputs, Filter(Negate(is.null), ui_defaults))
-    output$heatmap_plot
+    # The captured state is NULL: the plot then says that it could not be drawn.
+    tryCatch(output$heatmap_plot, shiny.silent.error = function(e) NULL)
     captured$cluster_summary <- list(treeCutMethod = input$heatmap_tree_cut_method,
       value = tryCatch(output$cluster_summary, shiny.silent.error = function(e) "<req>"))
   }))

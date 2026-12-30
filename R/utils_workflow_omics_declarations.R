@@ -3142,7 +3142,11 @@ omicsDaResultsWithRowReader <- function(binding, results, daData, workflowData) 
     manager <- if (is.list(workflowData) || is.environment(workflowData)) workflowData$state_manager
     if (is.null(results) || is.null(manager)) return(results)
     state <- daData$current_state_name
-    results$read_source <- function(ids) readWorkflowOmicsRows(binding, manager, state, function(page, id_column) page[[id_column]] %in% ids)
+    results$read_source <- function(ids) {
+        # Transcriptomics' heat map draws the RUVs step's logCPM, not the state's counts (`trxDaHeatmapValues`).
+        if (is.function(binding$heatmap_values)) return(binding$heatmap_values(manager, state, ids))
+        readWorkflowOmicsRows(binding, manager, state, function(page, id_column) page[[id_column]] %in% ids)
+    }
     results
 }
 
