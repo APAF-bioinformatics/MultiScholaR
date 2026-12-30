@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: DIA protein count trace merge",
+  "label": "audit-tr-merge-1230",
+  "package_commit": "e39711c9111153e4ffbef8d972618849f72f8798",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-trace-prot_dia.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
