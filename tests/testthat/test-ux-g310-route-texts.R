@@ -27,7 +27,7 @@ test_that("the LFQ and TMT normalisation page states whether the values are alre
   note <- function(format, used) protNormMethodRouteNote("LFQ", "cyclicloess", list(format = format, quantity_used = used))
   expect_match(note("maxquant", "lfq"), "already normalised between samples by MaxQuant", fixed = TRUE)
   expect_match(note("maxquant", "intensity"), "not normalised", fixed = TRUE)
-  expect_match(note("fragpipe", "maxlfq"), "already normalised", fixed = TRUE)
+  expect_match(note("fragpipe", "maxlfq"), "FragPipe normalises them between samples unless", fixed = TRUE)
   expect_match(note("fragpipe", "intensity"), "cannot tell", fixed = TRUE)
   expect_null(protNormMethodRouteNote("LFQ", "cyclicloess"))
   expect_match(protNormMethodRouteNote("TMT", "cyclicloess"), "not its normalised ones", fixed = TRUE)

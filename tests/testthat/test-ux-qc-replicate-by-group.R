@@ -80,3 +80,46 @@ test_that("the box is set to a project's own column, and to 'replicates' after a
     expect_null(sent(list(), "raw_data_s4"))
     expect_identical(sent(list(), c("raw_data_s4", "replicate_filtered")), "replicates")
 })
+
+# A page on the browser, a project opened on it: what is sent to the box and said on the card.
+qcrPage <- function(config = list(), states = "raw_data_s4") {
+    box <- new.env()
+    box$states <- states
+    manager <- function() list(workflow_type = "DIA", getHistory = function() as.list(box$states))
+    box$manager <- manager
+    box$data <- shiny::reactiveValues(state_manager = manager(), state_update_trigger = 0L,
+        tab_status = list(design_matrix = "complete"), filtering_progress = NULL, config_list = config, qc_params = list())
+    box
+}
+
+test_that("a list sent again before the browser has answered keeps the project's 'replicates' (two reads, no answer)", {
+    box <- qcrPage(list(removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates")))
+    design <- data.frame(Run = c("s1", "s2"), group = c("a", "b"), replicates = 1:2)
+    sent <- character()
+    testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, ..., selected = NULL) {
+        if (grepl("replicate_group_column", inputId)) sent <<- c(sent, selected)
+    }, .package = "shiny")
+    testthat::local_mocked_bindings(readProteinIntensityDesignMatrix = function(...) design)
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$setInputs(`peptide_qc-replicate_filter-replicate_group_column` = "group")
+        for (state in c("qvalue_filtered", "precursor_rollup")) {
+            box$states <- c(box$states, state)
+            box$data$state_update_trigger <- box$data$state_update_trigger + 1L
+            session$flushReact()
+        }
+        expect_identical(utils::tail(sent, 1L), "replicates")
+    })
+})
+
+test_that("another project takes the 'recorded without a press' line away", {
+    box <- qcrPage()
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$flushReact()
+        box$data$prot_qc_dedup_unpressed <- TRUE
+        box$data$state_manager <- box$manager()
+        box$states <- c(box$states, "protein_s4_initial")
+        box$data$state_update_trigger <- box$data$state_update_trigger + 1L
+        session$flushReact()
+        expect_false(isTRUE(shiny::isolate(box$data$prot_qc_dedup_unpressed)))
+    })
+})

@@ -1552,7 +1552,8 @@ protNormMethodRouteNote <- function(route, method, imported = NULL) {
     switch(paste(imported$format %||% "", imported$quantity_used %||% ""),
         "maxquant lfq" = "Your file: MaxQuant LFQ intensities, already normalised between samples by MaxQuant.",
         "maxquant intensity" = "Your file: plain MaxQuant intensities, not normalised.",
-        "fragpipe maxlfq" = "Your file: FragPipe MaxLFQ intensities, already normalised between samples.",
+        "fragpipe maxlfq" = paste("Your file: FragPipe MaxLFQ intensities. FragPipe normalises them between samples unless",
+            "'Normalize intensity across runs' was switched off."),
         "fragpipe intensity" = paste("Your file: FragPipe 'Intensity' columns. MultiScholaR cannot tell whether FragPipe",
             "normalised them."))
 }
