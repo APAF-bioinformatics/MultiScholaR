@@ -1036,7 +1036,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -1431,7 +1431,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -1780,7 +1780,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2020,7 +2020,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2252,7 +2252,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2505,7 +2505,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2801,7 +2801,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis..."),
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -2943,7 +2943,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis..."),
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -3085,7 +3085,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object..."),
+            "0.3 Preparing the differential abundance results for enrichment..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -3268,7 +3268,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
         updates = character(0),
         progress = c(
             "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
-            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
+            "0.3 Preparing the differential abundance results for enrichment...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",

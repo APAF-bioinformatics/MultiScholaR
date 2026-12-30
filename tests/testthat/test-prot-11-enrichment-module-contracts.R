@@ -4473,7 +4473,7 @@ test_that("runProtEnrichAnalysisBody delegates the extracted enrichment runner s
     recorded$progress,
     c(
       "0.2|Transforming differential abundance data...",
-      "0.3|Creating differential abundance results S4 object...",
+      "0.3|Preparing the differential abundance results for enrichment...",
       "0.5|Running enrichment analysis...",
       "0.8|Storing results..."
     )

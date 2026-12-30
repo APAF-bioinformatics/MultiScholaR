@@ -680,5 +680,5 @@ test_that("P14 chooses the fewest complete-sample batches that fit the admitted 
 test_that("the native rollup refuses an unqualified platform with a classed reason", {
     expect_error(testthat::with_mocked_bindings(diaRollupNativeInfo(),
         Sys.info = function() c(sysname = "Darwin", machine = "arm64"), .package = "base"),
-        "Linux x86_64", class = "dia_rollup_unavailable")
+        "Linux and Windows (x86-64)", class = "dia_rollup_unavailable", fixed = TRUE)
 })

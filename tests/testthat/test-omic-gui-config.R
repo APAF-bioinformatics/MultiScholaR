@@ -1356,7 +1356,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         assay_check_first = TRUE))
     expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds",
         register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "identical",
-        assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
+        assay_message = "The saved session's assay names do not match those of its metabolite data: session [%s], data [%s]",
         assay_check_first = TRUE))
     expect_identical(trx$session_load$handler, loadTrxDaSession)
     expect_identical(c(lipid$preflight_first, metab$preflight_first, trx$preflight_first), c(FALSE, TRUE, FALSE))

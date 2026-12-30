@@ -1173,7 +1173,7 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. The saved session's assay names do not match those of its lipid data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2071,7 +2071,7 @@ omicDaW1Frozen[["metab_mismatch"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. The saved session's assay names do not match those of its metabolite data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2106,7 +2106,7 @@ omicDaW1Frozen[["metab_reordered"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. The saved session's assay names do not match those of its metabolite data: session [GCMS, LCMS_Pos], data [LCMS_Pos, GCMS]"),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -4981,9 +4981,9 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. The saved",
         "session's assay names do not match those of its lipid data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"))
     expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
-        "assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"))
+        "The saved session's assay names do not match those of its metabolite data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"))
     expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
-        "Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"))
+        "The saved session's assay names do not match those of its metabolite data: session [GCMS, LCMS_Pos], data [LCMS_Pos, GCMS]"))
 })
 
 test_that("(c) the table filter: \"Combined\" selects every assay for metab and none for lipid and trx; a long table without friendly_name", {

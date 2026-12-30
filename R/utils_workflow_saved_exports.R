@@ -1249,10 +1249,10 @@ runWorkflowLegacyExport <- function(session_data = NULL, output_dir, request_id,
 #' @noRd
 validateExternalWorkflowLegacySession <- function(path, expected_state_names) {
     if (!file.exists(path) || is.na(file.size(path)) || file.size(path) <= 0) {
-        cli::cli_abort("external legacy session is missing", class = "saved_entity_missing")
+        cli::cli_abort("the saved session file is missing", class = "saved_entity_missing")
     }
     session <- tryCatch(readRDS(path), error = function(error) {
-        cli::cli_abort("external legacy session cannot be decoded",
+        cli::cli_abort("the saved session file cannot be read",
             class = "saved_entity_corrupt", parent = error)
     })
     history <- if (is.list(session))
@@ -1261,19 +1261,19 @@ validateExternalWorkflowLegacySession <- function(path, expected_state_names) {
         !identical(names(session$r6_complete_states), expected_state_names) ||
         !is.character(history) || !length(history) || anyNA(history) ||
         !all(history %in% expected_state_names)) {
-        cli::cli_abort("external legacy session structure is invalid",
+        cli::cli_abort("the saved session file is not laid out as a session",
             class = "saved_entity_corrupt")
     }
     for (state in session$r6_complete_states) {
         if (!is.list(state) || isSavedWorkflowReference(state$data)) {
-            cli::cli_abort("external legacy session is not self-contained",
+            cli::cli_abort("the saved session file is not complete on its own",
                 class = "saved_entity_corrupt")
         }
         if (isS4(state$data)) methods::validObject(state$data)
     }
     for (field in c("current_s4_object", "correlation_filtered_s4")) {
         if (isSavedWorkflowReference(session[[field]])) {
-            cli::cli_abort("external legacy session contains a live reference",
+            cli::cli_abort("the saved session file points to data it does not hold",
                 class = "saved_entity_corrupt")
         }
         if (isS4(session[[field]])) methods::validObject(session[[field]])

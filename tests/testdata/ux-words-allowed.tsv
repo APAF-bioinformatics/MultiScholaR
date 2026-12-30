@@ -31,10 +31,8 @@ mod_omic_enrich_panels.R	[OK] Results saved to workflow state	not shown: the Enr
 mod_omic_enrich_panels.R	[WAITING] Ready for analysis 	not shown: the Enrichment page removes the tag
 mod_omic_import.R	{ display: list-item; cursor: pointer; font-weight: 700; mar	not shown: CSS or JavaScript
 mod_omic_norm_panels.R	display: list-item; cursor: pointer; text-decoration: underl	not shown: CSS or JavaScript
-mod_prot_design_import_helpers.R	[OK] Found FASTA file:	not shown: console
 mod_prot_import_ui.R	A peptide checkpoint is a saved copy of a DIA project's pept	kept: the peptide checkpoint
 mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	shown only in the developers' test mode
-mod_prot_qc_peptide_sample.R	Peptide checkpoint opened. Latest step:	kept: the peptide checkpoint
 mod_prot_qc_protein_rollup.R	Run IQ Rollup & Create S4 Object	kept: a button name, until the owner's wording pass
 mod_prot_qc.R	.omic-fold > summary { display: list-item; cursor: pointer; 	not shown: CSS or JavaScript
 mod_prot_qc.R	Run IQ Rollup & Create S4 Object	kept: a button name, until the owner's wording pass
@@ -120,5 +118,4 @@ utils_workflow_dia_sessions.R	unchanged. Choose a file saved with 'Save peptide 
 utils_workflow_dia_state.R	component dimensions; no assay hydration or R heap-size esti	not shown: a memory record
 utils_workflow_dia_state.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout-groups-join-1231
 utils_workflow_dia_state.R	Initial Protein S4 object created from %s data after design 	waiting: ux-layout-groups-join-1231
-utils_workflow_enrichment.R	Creating differential abundance results S4 object...	not shown: an error for a programmer's wrong call
 utils_workflow_summary.R	Template: %s Report [OK]	not shown: the Summary page removes the tag

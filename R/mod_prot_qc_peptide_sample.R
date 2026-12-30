@@ -216,8 +216,10 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
         restored_cutoff(value)
       }
       sample_plot(NULL)
-      output$sample_results <- shiny::renderText(paste("Peptide checkpoint opened. Latest step:",
-        omicQcStepLabel(workflow_data$state_manager$current_state)))
+      # also when any saved DIA session is opened: neutral words, and the step's title, not the state's name
+      step <- qcUndoStepTitle(workflow_data$state_manager$current_state)
+      output$sample_results <- shiny::renderText(
+        if (is.na(step)) "Saved work opened." else paste0("Saved work opened. Latest step: ", step, "."))
     })
 
     shiny::observe({

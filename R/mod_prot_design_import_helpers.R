@@ -1019,7 +1019,7 @@ registerProtDesignImportModalShell <- function(
     if (length(importPath) > 0 && dir.exists(importPath)) {
       fastaFiles <- list.files(importPath, pattern = "\\.fasta$|\\.fa$|\\.faa$", ignore.case = TRUE)
       if (length(fastaFiles) > 0) {
-        paste("[OK] Found FASTA file:", fastaFiles[1])
+        paste("FASTA file found:", fastaFiles[1])
       } else {
         "[WARNING] No FASTA file detected in folder. Upload one above if needed for accession cleanup."
       }

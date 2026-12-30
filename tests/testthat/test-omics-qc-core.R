@@ -168,7 +168,7 @@ qcCoreFrozenNoneText <- function(assays, column, pattern) {
 qcCoreFrozenLipidItsd <- list(
     metrics = "2c2e01f2989192be3902d1ba0286ab8e2b7da9352dc789f1ec51de985ccebdab",
     long = "652c396da3b82cb719203b2854ddaadbf64de2992c6eda22a4ef60c2da542f22",
-    refusal_no_pattern = paste("[error] Error analysing internal standards: No internal standard pattern provided.",
+    refusal_no_pattern = paste("[error] Error analysing internal standards: No internal standard pattern was given.",
         "Enter the text pattern that identifies the internal standards."))
 
 test_that("analyzeWorkflowOmicsItsd for lipid: values, text and refusals (S-5)", {

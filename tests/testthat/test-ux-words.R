@@ -10,7 +10,9 @@ uxWordsForbidden <- paste0("\\bS4\\b|[Rr]egex|\\[OK\\]|\\[WAITING\\]|\\b[Nn]ativ
 uxWordsConsole <- c("message", "cat", "messageFn", "catFn", "reportMemoryDelta", "logInfo", "logInfoFn", "logErrorFn",
     "logWarnFn", "log_info", "log_warn", "log_debug", "log_error", "log_trace", "debugMessage")
 
-# The checks of the saved-session store, raised only when a stored file or a worker's answer is not what was written.
+# The checks of the saved-session store: they fire when a stored file, a worker's answer or an argument between parts of
+# the app is not as written, and name the store's parts for a bug report. A refusal a user can meet in ordinary use (a
+# running action, a missing package, a folder that cannot be written, a session file that cannot be read) is in plain words.
 uxWordsStore <- "utils_workflow_(saved_|dia_|execution|operations)"
 
 #' The string constants of one R file that hold a forbidden word, with the calls around each (innermost first).

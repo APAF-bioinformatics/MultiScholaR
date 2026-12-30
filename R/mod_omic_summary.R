@@ -955,7 +955,7 @@ omicSummaryWhyLine <- function(id) {
 #' @noRd
 omicSummaryPlainWords <- function(text) {
     if (is.null(text)) return(NULL)
-    text <- gsub("[[:space:]]*\\[OK\\]", "", text)
+    text <- gsub("[[:space:]]*\\[(OK|found)\\]", "", text) # "[OK]": records made before
     text <- sub("^[[:space:]]*", "", text)
     text <- gsub("\\[WARNING\\]", "Warning:", text)
     gsub("\\[(ERROR|FAIL)\\]", "Error:", text)

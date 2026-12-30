@@ -3397,7 +3397,7 @@ omicGuiMetabDa <- function() {
             no_data = "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."),
         session_load = list(file = "metab_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "identical",
-            assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
+            assay_message = "The saved session's assay names do not match those of its metabolite data: session [%s], data [%s]",
             # KIT-106 W2 (D7, from W1's captures): the assays are checked before the session is adopted (lipid too).
             assay_check_first = TRUE),
         preflight_first = TRUE,

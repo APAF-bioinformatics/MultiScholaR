@@ -386,7 +386,7 @@ test_that("KIT-380 the proteomics Import Existing Design uses the typed folder a
   shiny::testServer(module, {
     session$setInputs(import_dir_typed = folder)
     expect_identical(output$import_dir_path, kit380Norm(folder))
-    expect_identical(output$fasta_detection_status, "[OK] Found FASTA file: found.fasta")
+    expect_identical(output$fasta_detection_status, "FASTA file found: found.fasta")
     session$setInputs(import_fasta_typed = fasta)
     expect_identical(boot$importFastaPath(), kit380Norm(fasta))
     expect_identical(output$import_fasta_file_path, kit380Norm(fasta))

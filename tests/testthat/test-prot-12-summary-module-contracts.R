@@ -164,6 +164,8 @@ test_that("buildProtSummaryTemplateStatus reports available report templates", {
   )
 
   expect_identical(status, "Templates: DIA-NN [found], DIA-NN limpa [missing], TMT [found], LFQ [missing]")
+  # what the page shows: no tag
+  expect_identical(omicSummaryTemplateWords(status), "Templates: DIA-NN, DIA-NN limpa (missing), TMT, LFQ (missing)")
 })
 
 test_that("buildProtSummaryTemplateStatus warns when project directories are unavailable", {

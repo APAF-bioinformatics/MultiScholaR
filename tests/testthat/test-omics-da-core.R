@@ -167,7 +167,7 @@ test_that("(W2, D4, D7) the session load's refusals: a missing file, and the ass
         head <- metab$bus$state_manager
         out <- omicsDaCoreLoad(metab)
         expect_identical(out$status, "error")
-        expect_identical(out$message, sprintf("Session assay_names do not match current_s4_object assays: session=%s; object=%s",
+        expect_identical(out$message, sprintf("The saved session's assay names do not match those of its metabolite data: session [%s], data [%s]",
             paste(assays, collapse = ", "), "LCMS_Pos, GCMS"))
         expect_null(out$contrast_choices)
         expect_identical(unname(omicsDaCoreTab(metab$tab)), rep("<NULL>", 4L))

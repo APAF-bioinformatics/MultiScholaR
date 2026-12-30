@@ -77,7 +77,7 @@ test_that("MCI-022.1 reload matrix covers valid lipid sessions and failure branc
   mismatch <- module_ci_lipid_da_load(list(source_dir = mismatch_dir), module_ci_lipid_da_workflow(mismatch_session$current_s4_object),
     module_ci_lipid_da_data_env(), mismatch_capture)
   expect_identical(mismatch$status, "error")
-  expect_match(mismatch$message, "assay_names do not match", fixed = TRUE)
+  expect_match(mismatch$message, "assay names do not match", fixed = TRUE)
 })
 
 test_that("MCI-022.2 formula and contrast preflight rejects invalid differential inputs before analysis", {

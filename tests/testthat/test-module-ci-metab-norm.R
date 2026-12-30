@@ -108,7 +108,7 @@ test_that("MCI-015.2 ITSD matrix serializes regex, manual, absent, and invalid I
       invokeRestart("muffleWarning")
     }
   )
-  expect_true(any(grepl("No ITSD features identified", no_itsd_warnings, fixed = TRUE)))
+  expect_true(any(grepl("No internal standards were found with the text pattern", no_itsd_warnings, fixed = TRUE)))
   expect_identical(
     module_ci_metab_norm_feature_ids(no_itsd_norm, "GCMS"),
     module_ci_metab_norm_feature_ids(no_itsd, "GCMS")

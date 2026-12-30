@@ -969,7 +969,7 @@ createWorkflowSessionOwner <- function(workflow_data, experiment_paths, session,
     root <- normalizePath(experiment_paths$source_dir, winslash = "/", mustWork = TRUE)
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create native DIA storage", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, paste0(toupper(omic_type), "-pending"), "PENDING", max_cache_bytes = 0)
     manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
@@ -1032,7 +1032,7 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
     root <- normalizePath(paths$source_dir, winslash = "/", mustWork = TRUE)
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create native DIA storage", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, workflowNativeStoreLabel(format, workflow_type), workflow_type, max_cache_bytes = 0)
     bound <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
@@ -1126,7 +1126,7 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
     }
     if (!requireNamespace("qs2", quietly = TRUE) || !requireNamespace("duckdb", quietly = TRUE) ||
         !requireNamespace("arrow", quietly = TRUE)) {
-        cli::cli_abort("native DIA requires qs2, DuckDB and Arrow before import", class = "saved_entity_unsupported")
+        cli::cli_abort("the DIA import needs the qs2, duckdb and arrow packages: install them, then import again", class = "saved_entity_unsupported")
     }
     root <- normalizePath(paths$source_dir, winslash = "/", mustWork = TRUE)
     # KIT-044: the GNU preflight runs where the tools are present; otherwise the fallbacks' contracts apply
@@ -1138,13 +1138,13 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
                 tempfile("native-io-preflight-", tmpdir = root))
             if (!length(version) || !grepl(paste0("^", command,
                 " \\((GNU )?coreutils\\) "), version[[1L]])) {
-                cli::cli_abort("native export requires GNU coreutils", class = "saved_entity_unsupported")
+                cli::cli_abort("saving the session needs GNU coreutils", class = "saved_entity_unsupported")
             }
         }
     }
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create native DIA storage", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, workflowNativeStoreLabel(format, workflow_type), workflow_type, max_cache_bytes = 0)
     manager <- newDIAStateAdapter(store, manager)
@@ -2708,7 +2708,7 @@ validateDIAPeptideCheckpointMetadata <- function(metadata) {
 checkDIAPeptideCheckpointIdle <- function(workflow_data, session, saving = FALSE) {
     app <- session$userData$workflow_execution
     if (inherits(app, "WorkflowExecutionApplication") && !is.null(app$active)) {
-        cli::cli_abort("wait for the running action before saving or opening a checkpoint",
+        cli::cli_abort("wait for the running action before saving or opening a peptide checkpoint",
             class = "workflow_execution_busy")
     }
     manager <- workflow_data$state_manager
@@ -2842,7 +2842,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     noteOmicsDesignReplicateKeyCollisionOnOpen(checkpoint_design)
     for (reference in imported$extra_references) validateSavedWorkflowReference(manager$.context$store, reference)
     if (!identical(workflow_data$state_manager, previous)) {
-        cli::cli_abort("project changed during checkpoint open", class = "workflow_execution_stale")
+        cli::cli_abort("the project changed while the peptide checkpoint was being opened", class = "workflow_execution_stale")
     }
     manager$.context$experiment_paths <- paths
     manager$.context$gui_pilot_adopted <- inherits(previous, "DIAStateAdapter") &&
@@ -2872,7 +2872,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     restored_files <- files$created
     aside <- files$aside
     if (!identical(workflow_data$state_manager, previous)) {
-        cli::cli_abort("project changed during checkpoint open", class = "workflow_execution_stale")
+        cli::cli_abort("the project changed while the peptide checkpoint was being opened", class = "workflow_execution_stale")
     }
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data)
     workflowExecutionBoundary("peptide_checkpoint_after_owner_swap")

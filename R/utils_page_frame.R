@@ -848,10 +848,11 @@ omicReasonText <- function(why) {
     if (length(why)) paste(why, collapse = " ")
 }
 
-#' A reason that follows a full stop starts with a capital, unless it starts with a name written without one.
+#' A reason that follows a full stop starts with a capital, unless it starts with a name written without one: a package's,
+#' or the user's own groups in a comparison ("ctrl minus treat: ..."), which stay as typed.
 #' @noRd
 omicSentenceStart <- function(text) {
-    if (grepl("^(limpa|fastlimpadpc|iq|edgeR|clusterProfiler|mixOmics|g:Profiler|gprofiler2)\\b", text)) return(text)
+    if (grepl("^(limpa|fastlimpadpc|iq|edgeR|clusterProfiler|mixOmics|g:Profiler|gprofiler2)\\b", text) || grepl("^[^:]+ minus [^:]+:", text)) return(text)
     paste0(toupper(substring(text, 1L, 1L)), substring(text, 2L))
 }
 

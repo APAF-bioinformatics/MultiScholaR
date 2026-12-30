@@ -1105,5 +1105,9 @@ test_that("the reason after 'is off.' starts with a capital, except a name writt
         why("limpa is not installed.")
         session$flushReact()
         expect_identical(output$run_why, "Run differential abundance is off. limpa is not installed.")
+        why("ctrl minus treat: no sample is in group ctrl any more.")
+        session$flushReact()
+        expect_identical(output$run_why,
+            "Run differential abundance is off. ctrl minus treat: no sample is in group ctrl any more.")
     })
 })

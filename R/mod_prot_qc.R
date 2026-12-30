@@ -636,7 +636,6 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
             qcUndoStepTitle(table_made[[1L]]), ". To apply it, press 'Undo last step' until the table is back at the ",
             "peptide steps.")))
         }
-        if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
         if (step$key == "protein_qc-rollup" && !is.null(protQcImputationLost(now))) {
           return(omicBarStatusUi("not_ready", protQcImputationLost(now)))
         }
@@ -648,6 +647,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         if (step$key == "protein_qc-dpc_quant" && !length(limpaDpcEngineChoices())) {
           return(omicBarStatusUi("not_ready", "Neither fastlimpadpc nor limpa is installed."))
         }
+        if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
         if (step$key == "protein_qc-dpc_quant" && !all_steps[["peptide_qc-log2_matrix"]]$state %in% now) {
           return(omicBarStatusUi("not_ready", "This step needs the Log2 Matrix step first."))
         }

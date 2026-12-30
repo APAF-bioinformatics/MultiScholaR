@@ -1062,7 +1062,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     source_object <- readDIAExecutionComponents(manager, manifest$source, fields = config$da_source$components)
     selected <- parameters$selected_contrast
     progress(0.2, "Transforming differential abundance data...")
-    progress(0.3, "Creating differential abundance results S4 object...")
+    progress(0.3, "Preparing the differential abundance results for enrichment...")
     # The comparisons the differential analysis tested: one saved on Design that it could not test, or saved after it,
     # has no results table.
     contrasts_tbl <- manifest$contrasts %||% resolveProtEnrichContrastsTable(workflow)
