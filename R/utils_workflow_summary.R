@@ -564,7 +564,22 @@ workflowSummaryOlderInput <- function(integrationDir, omicType) {
     if (is.null(integrationDir) || !dir.exists(integrationDir) ||
         file.exists(file.path(integrationDir, omicType, INTEGRATION_INPUT_MANIFEST))) return(character())
     files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
-    files[!dir.exists(files)]
+    files <- files[!dir.exists(files)]
+    files[!workflowSummaryNoInput(files)]
+}
+
+#' The mark of a file this version's Save wrote without an input beside it: the file's digest, so that another file put
+#' under its name is not taken for it.
+#' @noRd
+workflowSummaryNoInputMark <- function(path) file.path(dirname(path), paste0(".no-input-", basename(path), recycle0 = TRUE))
+
+#' Whether each file is that one: not an older file, so a Save neither sets it aside nor copies it.
+#' @noRd
+workflowSummaryNoInput <- function(files) {
+    vapply(files, function(file) {
+        mark <- workflowSummaryNoInputMark(file)
+        file.exists(mark) && identical(readLines(mark, warn = FALSE), unname(tools::md5sum(file)))
+    }, logical(1), USE.NAMES = FALSE)
 }
 
 #' The mark a Save puts beside a file it is about to make and takes away when it has finished.
@@ -776,9 +791,13 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # F108-03: a write the gate refused shows no "Saved Integration" notice. KIT-108 W4: a route writer's
                 # notice is its own (proteomics': the native archive's, or the S4 RDS's).
                 # A second press that only finishes an earlier publication removes what that one wrote and writes
-                # nothing: a file is named, and said to be saved, only when its manifest is there.
+                # nothing: it is said to be saved only when its manifest is there.
                 present <- !isFALSE(written) && !is.null(inputFolder) &&
                     file.exists(file.path(inputFolder, INTEGRATION_INPUT_MANIFEST))
+                # A file written with no input: another press cannot make one from the same table.
+                alone <- !isFALSE(written) && !present && file.exists(file.path(integrationDir, filename))
+                if (alone) writeLines(unname(tools::md5sum(file.path(integrationDir, filename))),
+                    workflowSummaryNoInputMark(file.path(integrationDir, filename)))
                 if (present) {
                     notify(if (is.character(written)) written else
                         workflowSummaryText(config, "integration_saved", "Saved the analysis file for combining with other omics."), "message", 5)
@@ -795,7 +814,9 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # The page names a file only when this Save wrote it.
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!is.null(refusal))
                     paste("not written:", refusal, "Files from an earlier Save are unchanged.") else
-                    if (present) filename else if (!isFALSE(written))
+                    if (present) filename else if (alone) paste0(filename, ". The Integration page cannot use it: no input ",
+                        "for the integration could be made from the current table. Run the normalisation and the correlation ",
+                        "filter (or its Skip) again, then press 'Save Workflow Arguments'.") else if (!isFALSE(written))
                     "not written. Press 'Save Workflow Arguments' once more." else
                     workflowSummaryText(config, "integration_not_written", "not written"), integrationWritten = present,
                     integrationNote = note))
