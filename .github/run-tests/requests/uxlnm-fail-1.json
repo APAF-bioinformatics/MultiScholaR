@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux layout, Normalisation page: a failed run that left no result; red on base, green on head; synthetic data",
+  "label": "uxlnm-fail-1",
+  "package_commit": "89d239fb7a91d02fe1fdfbeb156ce7ecb4e78ff5",
+  "base_commit": "0c9bd21a00ed1a1d657088a5bd4d7b5ce9294d43",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-failed-run.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-norm-preview.R",
+    "test-trx-norm-module.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-kit257-norm-own-files.R",
+    "test-kit244-limpa-pass-through.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
