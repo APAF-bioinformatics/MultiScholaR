@@ -1,0 +1,23 @@
+{
+  "requested_by": "audit dedup card",
+  "label": "audit-dedup3-1231",
+  "package_commit": "a2bc85bc153d6e7f80938d21d811b4346854245e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-aud-dedup3-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
