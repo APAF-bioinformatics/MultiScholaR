@@ -66,6 +66,9 @@ qcw_case <- function(case_id, lane_id, steps) {
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     guiEntryInstallUniprotCache(paths)
     e2e_upload_lane_inputs(driver, lane)
+    if (identical(lane_id, "prot_dia_limpa")) {
+        e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    }
     e2e_click_process_import(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
