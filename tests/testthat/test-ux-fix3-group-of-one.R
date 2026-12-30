@@ -12,7 +12,7 @@ test_that("only the comparisons that use a group of one sample are left out, wit
     split <- daSplitEstimableDesign(one_group_design(), "~ 0 + group", contrasts)
     expect_identical(split$contrasts, contrasts[1L])
     expect_identical(vapply(split$not_estimable, `[[`, "", "comparison"), c("AvsC", "BvsC"))
-    for (item in split$not_estimable) expect_match(item$reason, "group C has one sample", fixed = TRUE)
+    for (item in split$not_estimable) expect_match(item$reason, "group C has one biological sample", fixed = TRUE)
 })
 
 test_that("two technical runs of one biological sample are one sample", {
@@ -55,7 +55,7 @@ test_that("removing samples on the Design page names the group that is left with
     }, {
         session$setInputs(samples_to_remove = "s4", remove_samples = 1L)
     })
-    expect_match(paste(said$text, collapse = " "), "Group B now has one sample", fixed = TRUE)
+    expect_match(paste(said$text, collapse = " "), "Group B now has one biological sample", fixed = TRUE)
 })
 
 test_that("a design without any replication keeps what the analysis does for it", {
@@ -68,7 +68,7 @@ test_that("a model with an intercept: a group's own coefficient uses the referen
     design <- one_group_design(c("A", "B", "B", "C", "C"))
     split <- daSplitEstimableDesign(design, "~ group", c("BvsA=groupB", "BvsC=groupB-groupC"))
     expect_identical(split$contrasts, "BvsC=groupB-groupC")
-    expect_match(split$not_estimable[[1L]]$reason, "group A has one sample", fixed = TRUE)
+    expect_match(split$not_estimable[[1L]]$reason, "group A has one biological sample", fixed = TRUE)
 })
 
 test_that("an analysis recorded before the rule replays as it was run", {
@@ -93,4 +93,29 @@ test_that("proteomics without a saved comparison: the list and the status say so
         expect_match(output$da_status, sentence, fixed = TRUE)
         expect_false(grepl("Click 'Run", output$da_status, fixed = TRUE))
     })
+})
+
+test_that("a removal that leaves every group with one sample is named too", {
+    before <- one_group_design(c("A", "A", "B", "B"))
+    said <- daOneSampleRemovalNotice(before, before[c(1L, 3L), ])
+    expect_match(said, "Group A now has one biological sample", fixed = TRUE)
+    expect_match(said, "Group B now has one biological sample", fixed = TRUE)
+    expect_match(said, "no comparison can be tested", fixed = TRUE)
+    expect_null(daOneSampleRemovalNotice(one_group_design(c("A", "B")), one_group_design(c("A", "B"))))
+})
+
+test_that("any saved step that removes samples names the group left with one", {
+    skip_if_not(workflowOwnerCapable())
+    fixture <- module_ci_trx_project(module_ci_trx_corpus())
+    design <- fixture$object@design_matrix
+    members <- design$Run[design$group == "Sera"]
+    keep <- members[design$replicates[design$group == "Sera"] == 1]
+    said <- new.env(parent = emptyenv())
+    said$text <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+        said$text <- c(said$text, paste(as.character(ui), collapse = ""))
+    }, getDefaultReactiveDomain = function() fixture$session, .package = "shiny")
+    step <- omicsSampleRemovalStep(transcriptomicsDeclarationBinding, setdiff(members, keep))
+    runWorkflowOmicsReferenceStep(fixture$owner, step, list())
+    expect_match(paste(said$text, collapse = " "), "Group Sera now has one biological sample", fixed = TRUE)
 })

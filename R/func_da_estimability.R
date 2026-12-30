@@ -59,23 +59,31 @@ daShownComparisonNames <- function(contrasts) {
     ifelse(grepl("=", contrasts, fixed = TRUE), trimws(sub("=.*$", "", contrasts)), trimws(gsub("\\bgroup", "", contrasts)))
 }
 
-#' The groups with one biological sample: technical replicates of a sample count once, and pooled, QC, blank and empty
-#' samples do not count. None where no group has two: a design without any replication is not a comparison's matter, and
-#' keeps what the analysis does for it.
+#' Biological samples per group: technical replicates of a sample count once; pooled, QC, blank and empty samples do
+#' not count.
 #' @param design The design table (`group`; `tech_rep_group` or `replicates` name the biological sample).
-#' @return The group names.
+#' @return Named integers, empty without groups.
 #' @noRd
-daOneSampleGroups <- function(design) {
+daGroupSizes <- function(design) {
     design <- as.data.frame(design)
-    if (!"group" %in% base::names(design) || !nrow(design)) return(character())
+    if (!"group" %in% base::names(design) || !nrow(design)) return(integer())
     group <- as.character(design$group)
     unit <- as.character(design[["tech_rep_group"]] %||% design[["replicates"]] %||% seq_along(group))
     unknown <- is.na(unit) | !nzchar(unit)
     unit[unknown] <- paste("row", which(unknown))
     counted <- omicsDesignSampleRoles(design) == "sample" & !is.na(group) & nzchar(group)
-    if (!any(counted)) return(character())
-    sizes <- vapply(split(unit[counted], group[counted]), function(u) length(unique(u)), integer(1L))
-    if (all(sizes < 2L)) return(character())
+    if (!any(counted)) return(integer())
+    vapply(split(unit[counted], group[counted]), function(u) length(unique(u)), integer(1L))
+}
+
+#' The groups with one biological sample. None where no group has two: a design without any replication is not a
+#' comparison's matter, and keeps what the analysis does for it.
+#' @inheritParams daGroupSizes
+#' @return The group names.
+#' @noRd
+daOneSampleGroups <- function(design) {
+    sizes <- daGroupSizes(design)
+    if (!length(sizes) || all(sizes < 2L)) return(character())
     base::names(sizes)[sizes == 1L]
 }
 
@@ -102,19 +110,58 @@ daOneSampleReasons <- function(x, contrasts, design) {
         alone <- intersect(used, single)
         if (!length(alone)) return(NA_character_)
         # DRAFT wording for the owner.
-        if (length(alone) == 1L) sprintf("group %s has one sample", alone) else
-            sprintf("groups %s have one sample each", paste(alone, collapse = " and "))
+        if (length(alone) == 1L) sprintf("group %s has one biological sample", alone) else
+            sprintf("groups %s have one biological sample each", paste(alone, collapse = " and "))
     }, "", USE.NAMES = FALSE)
 }
 
-#' What is said when samples are removed and a group is left with one.
+#' What is said when samples are removed and a group is left with one, also when that leaves every group with one.
 #' @param before,after The design before and after the removal.
-#' @return One sentence, or NULL when no group newly has one sample. DRAFT wording.
+#' @return One or more sentences, or NULL when no group newly has one sample. DRAFT wording.
 #' @noRd
 daOneSampleRemovalNotice <- function(before, after) {
-    single <- setdiff(daOneSampleGroups(after), daOneSampleGroups(before))
+    had <- daGroupSizes(before)
+    has <- daGroupSizes(after)
+    single <- base::names(has)[has == 1L]
+    single <- single[!is.na(had[single]) & had[single] > 1L]
     if (!length(single)) return(NULL)
-    paste(sprintf("Group %s now has one sample: comparisons that use it will not be tested.", single), collapse = " ")
+    if (all(has < 2L)) {
+        return(paste(paste(sprintf("Group %s now has one biological sample.", single), collapse = " "),
+            "No group has two, so no comparison can be tested."))
+    }
+    paste(sprintf("Group %s now has one biological sample: comparisons that use it will not be tested.", single),
+        collapse = " ")
+}
+
+#' Say so when a saved step leaves a group with one biological sample. One place for every step that removes samples: it
+#' is called where a table becomes the current one. A notice never stops the save.
+#' @param context The session owner's context. @param checkpoint The component checkpoint being saved.
+#' @return The sentence, invisibly, or NULL.
+#' @noRd
+sayOneSampleAfterStep <- function(context, checkpoint) {
+    tryCatch({
+        head <- context$snapshot$states[[context$snapshot$current_state %||% ""]]
+        component <- checkpoint$components$design_matrix
+        if (is.null(head) || is.null(component)) return(invisible(NULL))
+        earlier <- resolveDIAStateValue(context, head)$data$components$design_matrix
+        if (is.null(earlier) || identical(earlier, component)) return(invisible(NULL))
+        before <- as.data.frame(materializeDIATable(context, earlier))
+        after <- as.data.frame(materializeDIATable(context, component))
+        column <- intersect(c(checkpoint$slots$sample_id, "Run", base::names(after)[1L]), base::names(after))[1L]
+        # a removal only: other samples, as after a load or a new import, are another design
+        kept <- as.character(after[[column]])
+        if (nrow(after) >= nrow(before) || !all(kept %in% as.character(before[[column]]))) return(invisible(NULL))
+        notice <- daOneSampleRemovalNotice(before, after)
+        if (is.null(notice)) return(invisible(NULL))
+        logger::log_warn(notice)
+        if (!is.null(shiny::getDefaultReactiveDomain())) {
+            shiny::showNotification(notice, type = "warning", duration = NULL)
+        }
+        invisible(notice)
+    }, error = function(error) {
+        logger::log_warn(sprintf("The group sizes after this step could not be checked: %s", conditionMessage(error)))
+        invisible(NULL)
+    })
 }
 
 #' Why one comparison cannot be estimated: the first term of the formula without which it can be.

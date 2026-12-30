@@ -129,10 +129,6 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             head <- shiny::isolate(omicQcHeadMetadata(workflow_data, config))
             deliver <- function(result, figure) {
-                before <- as.data.frame(head$design_matrix)
-                ids <- as.character(before[[head$slots$sample_id %||% "Run"]])
-                single <- daOneSampleRemovalNotice(before, before[ids %in% result$value$remaining, , drop = FALSE])
-                if (length(single)) shiny::showNotification(single, type = "warning", duration = 15)
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
                 logger::log_info(paste("Removed samples:", paste(result$value$removed, collapse = ", ")))
                 shiny::removeNotification(working)

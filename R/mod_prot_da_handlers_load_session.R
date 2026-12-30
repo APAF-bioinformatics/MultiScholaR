@@ -163,7 +163,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Step 3: Restore workflow data
           shiny::incProgress(0.2, detail = "Restoring workflow data...")
 
-          # A session of a design without comparisons holds none: the Design page shows none and every pair is compared.
+          # A session of a design without comparisons holds none: the Design page shows none, and a run asks for one.
           workflow_data$contrasts_tbl <- if (NROW(session_data$contrasts_tbl) > 0L) session_data$contrasts_tbl
           workflow_data$design_matrix <- session_data$design_matrix
           # A session saved without the record leaves none: Undo then does not guess.
