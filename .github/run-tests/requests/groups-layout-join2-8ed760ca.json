@@ -1,0 +1,59 @@
+{
+ "requested_by": "lane-b join: the auditor's points and the layout head 0623c385, affected files only",
+ "label": "groups-layout-join2",
+ "package_commit": "8ed760ca2e3a5e854adc913e8a66a0eee07cec46",
+ "base_commit": "0623c38586584e4cf83a2cc5ca893ee3cb82e7c0",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-qc-states.R",
+  "test-ux-fix3-group-of-one.R",
+  "test-ux-fix3-group-of-one-tabs.R",
+  "test-kit341-sample-qc.R",
+  "test-page-frame.R",
+  "test-page-frame-browser.R",
+  "test-ux-layout-design-page.R",
+  "test-ux-layout-qc-page.R",
+  "test-ux-layout-qcprot.R",
+  "test-ux-layout-unsaved-load.R",
+  "test-ux-layout-outdated.R",
+  "test-ux-da-enrich-wording-1222.R",
+  "test-omic-da-module.R",
+  "test-kit243-summary-current-outputs.R",
+  "test-e2e-ux-no-comparisons.R",
+  "test-e2e-ux-fix2-session-nocontrasts.R",
+  "test-e2e-ux-fix2-session-refresh.R",
+  "test-e2e-ux-fix2-session-reopen.R",
+  "test-e2e-ux-fix2-designio-d-b2-dia.R",
+  "test-e2e-ux-fix2-designio-d-b2-fragpipe.R",
+  "test-e2e-ux-fix2-designio-d-b2-lfq.R",
+  "test-e2e-ux-fix2-designio-d-b2-limpa.R",
+  "test-e2e-ux-fix2-designio-d-b2-tmt.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 20,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-session-refresh.R": 120,
+  "test-e2e-ux-fix2-session-reopen.R": 120,
+  "test-omic-da-module.R": 90,
+  "test-kit243-summary-current-outputs.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
