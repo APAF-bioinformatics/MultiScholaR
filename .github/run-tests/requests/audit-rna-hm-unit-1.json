@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit: RNA heat map and sample correlation, unit probe; synthetic data",
+  "label": "audit-rna-hm-unit-1",
+  "package_commit": "0ed6d68157b8731f5063c850c9e58740f50a9fb0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-rna-heatmap.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
