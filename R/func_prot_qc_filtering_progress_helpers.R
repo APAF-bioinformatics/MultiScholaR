@@ -59,15 +59,22 @@ workflowPublicationPriorProgress <- function(manager, slots = NULL) {
   trimFilteringProgress(prior, diaStateHistory(manager))
 }
 
+# The progress label each Quality control step saves its counts under, by the state the step makes.
+PROT_QC_STEP_COUNT_LABELS <- c(qvalue_filtered = "2_qval_filtered", protein_peptide_filtered = "3_protein_peptide_filtered",
+    precursor_rollup = "4_precursor_rollup", intensity_filtered = "5_intensity_filtered",
+    sample_filtered = "6_sample_filtered", replicate_filtered = "7_replicate_filtered", imputed = "8_imputed",
+    log2_matrix = "4_log2_matrix", peptide_accession_cleaned = "7_annotation_cleanup",
+    protein_s4_created = "9_protein_s4_created", protein_accession_cleaned = "10_protein_accession_cleaned",
+    protein_intensity_filtered = "11_protein_intensity_filtered", duplicates_removed = "12_duplicates_removed",
+    protein_replicate_filtered = "13_protein_replicate_filtered", protein_dpc_quant = "9_protein_dpc_quant",
+    protein_normalised = "10_protein_normalised", peptide_count_filtered = "11_peptide_count_filtered")
+
 #' Drop the counts of the Quality control steps that are not in `history`.
 #' @param progress A `FilteringProgress`. @param history State names.
 #' @return The `FilteringProgress`, every slot kept parallel to `steps`.
 #' @noRd
 trimFilteringProgress <- function(progress, history) {
-  steps <- protQcPageSteps()
-  applied <- vapply(steps, \(step) step$state %in% history, logical(1))
-  saved <- vapply(steps, \(step) step$saved, character(1))
-  keep <- !progress@steps %in% setdiff(saved[!applied], saved[applied])
+  keep <- !progress@steps %in% PROT_QC_STEP_COUNT_LABELS[!names(PROT_QC_STEP_COUNT_LABELS) %in% history]
   if (all(keep)) return(progress)
   total <- length(progress@steps)
   for (name in methods::slotNames(progress)) {

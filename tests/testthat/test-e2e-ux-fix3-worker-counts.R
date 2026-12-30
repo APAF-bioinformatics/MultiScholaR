@@ -28,7 +28,10 @@ wc_patient <- function() {
     old <- env$e2e_click_input_id
     env$e2e_click_input_id <- function(driver, id, ...) {
         Sys.sleep(2)
-        try(driver$wait_for_js(sprintf("(function() { var e = document.getElementById('%s'); return !!e && !e.disabled; })()",
+        try(driver$wait_for_js(sprintf(paste0("(function() { var e = document.getElementById('%s');",
+            " var said = Array.from(document.querySelectorAll('.shiny-notification')).some(function(n) {",
+            " return /^Applying /.test(n.innerText); }); var a = window.MultiScholaRPerf107AckState;",
+            " return !!e && !e.disabled && !e.classList.contains('disabled') && !said && (!a || !a.received || a.sent); })()"),
             id), timeout = 120000L), silent = TRUE)
         old(driver, id, ...)
     }
@@ -57,7 +60,8 @@ wc_case <- function(case_id, lane_id, run) {
     # the request folders are in ".workflow-export", a hidden directory
     files <- list.files(root, "^display[.]rds$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
     files <- files[order(file.info(files)$mtime)]
-    counts <- lapply(files, \(file) readRDS(file)$progress)
+    # other actions keep a display of their own there, with no counts
+    counts <- Filter(Negate(is.null), lapply(files, \(file) readRDS(file)$progress))
     for (i in seq_along(counts)) {
         message("WC ", case_id, " publication ", i, ": ", paste(counts[[i]]@steps, collapse = " "), " | proteins ",
             paste(counts[[i]]@proteins, collapse = " "))
