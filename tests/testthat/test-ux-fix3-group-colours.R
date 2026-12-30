@@ -72,6 +72,53 @@ test_that("the transcriptomics figures use the shared colours, also with a group
     }
 })
 
+test_that("RNA groups declared out of alphabetical order keep one colour in every RNA figure, also with one removed", {
+    set.seed(5L)
+    runs <- paste0("r", 1:9)
+    declared <- c("WT", "KO", "Drug")
+    rna <- data.frame(Run = runs, group = rep(declared, each = 3L), replicates = rep(1:3, 3L))
+    counts <- data.frame(GeneID = paste0("g", 1:50), GeneName = paste0("n", 1:50),
+        matrix(stats::rpois(450L, 200), 50L, dimnames = list(NULL, runs)), check.names = FALSE)
+    object <- trxDesignObject(list(data_cln = list(rna = counts), design_matrix = rna, group_levels = declared),
+        list(lipid_id_col = "GeneID", annotation_col = "GeneName"))
+    # as every other figure of the analysis: by name, in the same order on every computer
+    expected <- c(Drug = "#0072B2", KO = "#D55E00", WT = "#009E73")
+    for (removed in c("", declared)) {
+        current <- object
+        kept <- setdiff(declared, removed)
+        gone <- rna$Run[rna$group == removed]
+        current@count_data[[1L]] <- current@count_data[[1L]][, setdiff(names(current@count_data[[1L]]), gone)]
+        current@design_matrix <- droplevels(current@design_matrix[!current@design_matrix$Run %in% gone, ])
+        current@args$group_levels <- kept
+        stats <- trxQcStageStats(current)
+        d4 <- list(scores = matrix(seq_len(2L * length(kept)), length(kept)), group = kept, labels = list())
+        plots <- list(list(trxPcaPlot(stats$pca, "p"), "colour"), list(trxRlePlot(stats$rle, "r"), "fill"),
+            list(trxDensityPlot(stats$density, "d"), "colour"),
+            list(plotRuvDiagD4(d4, list(diag_axis_pattern = "Pattern %s", diag_axis_group = "Group"),
+                group_levels = current@args$figure_levels$group), "colour"))
+        for (case in plots) {
+            scale <- ggplot2::ggplot_build(case[[1L]])$plot$scales$get_scales(case[[2L]])
+            expect_identical(unname(scale$map(kept)), unname(expected[kept]))
+        }
+        # with every group there, the RNA legends keep the declared order (without one, which only this hand-built object
+        # can be: the RNA steps refuse an empty declared group)
+        if (removed == "") {
+            expect_identical(ggplot2::ggplot_build(plots[[1L]][[1L]])$plot$scales$get_scales("colour")$get_limits(), kept)
+        }
+    }
+})
+
+test_that("the colours do not depend on the computer's language", {
+    design <- c("control", "WT", "KO")
+    expected <- c(KO = "#0072B2", WT = "#D55E00", control = "#009E73")
+    for (collation in c("C", "en_US.UTF-8")) {
+        withr::with_collate(collation, {
+            expect_identical(omicsGroupColours(design)[names(expected)], expected)
+            expect_identical(omicsGroupColours(factor(design, levels = design))[names(expected)], expected)
+        })
+    }
+})
+
 test_that("the integration figures use the shared colours", {
     results <- list(factor_values = data.frame(group = c("B", "A", "C", NA), Factor1 = c(1, 2, 3, 4),
         Factor2 = c(4, 3, 1, 2), views_missing = ""), shown = c("Factor1", "Factor2"))
