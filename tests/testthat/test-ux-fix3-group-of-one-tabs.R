@@ -57,6 +57,7 @@ test_that("RNA: a comparison naming the pool group is named with the reason, and
   dir <- ux3_trx_one_sample_dir()
   design <- utils::read.delim(file.path(dir, "design_matrix.tab"), stringsAsFactors = FALSE)
   design$group[design$group == "Extra"] <- "Pool"
+  design$sample_role <- ifelse(design$group == "Pool", "pooled", "sample")
   utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", quote = FALSE, row.names = FALSE)
   contrasts <- c("Pool_vs_RPMI=groupPool-groupRPMI", "Sera_vs_RPMI=groupSera-groupRPMI")
   fixture <- module_ci_trx_project(dir, contrasts = contrasts, levels = c("RPMI", "Sera", "Pool"))
