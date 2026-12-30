@@ -134,3 +134,20 @@ test_that("a session that lists the step's files asks about a changed one, also 
     asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
     expect_identical(asked$status, "asked", info = asked$message)
 })
+
+# The record read is a real one: the covariates step run on the limpa fixture of the RUV delivery tests.
+for (e in parse(testthat::test_path("test-kit273-limpa-ruv-delivery.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+}
+
+test_that("the session's record says whether the RUV covariates step ran, in both its modes", {
+    k273Need()
+    for (mode in list("covariates", "correction", NULL)) {
+        project <- k273Project("in process", mode)
+        k273ExpectSetup(project, mode %||% "no RUV")
+        if (!exists("protSessionRuvCovariatesComputed", asNamespace("MultiScholaR"))) {
+            fail("there is no reading of the record")
+        } else expect_identical(protSessionRuvCovariatesComputed(project$fixture$manager), !is.null(mode),
+            info = mode %||% "no RUV")
+    }
+})
