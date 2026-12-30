@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout: lipid Summary during a differential analysis with the separate worker, synthetic data",
+  "label": "layout summary running worker",
+  "package_commit": "735a230a57efba2d02f62a1f59137d3c61aad08f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/zz-summary-running-run.R",
+      "args": [],
+      "env": {},
+      "out": "ux-worker-shots",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
