@@ -96,11 +96,32 @@ test_that("E2E LFQ: every comparison removed after a run, then Copy: the earlier
     table <- list.files(paths$results_summary_dir, "^contrasts_tbl[.]tab$", recursive = TRUE, full.names = TRUE)
     lines <- unlist(lapply(table, readLines, warn = FALSE))
     note("copied contrasts_tbl.tab", lines)
-    missing <- setdiff(basename(made[grepl("[.](xlsx|tsv|csv)$", made)]), basename(copied))
-    note("result files of the run not in the publication folder", if (length(missing)) missing else "none")
     expect_match(said, "Copied [0-9]+ files? to ")
     expect_no_match(said, "could not be copied", fixed = TRUE)
     expect_true(any(grepl("KO_vs_WT", lines, fixed = TRUE)), info = paste(lines, collapse = " ; "))
-    expect_identical(missing, character(0))
+    # Copy writes the run's result tables as sheets of one workbook: the run's own table is compared with its sheet
+    book <- list.files(paths$results_summary_dir, "^DA_results_proteomics[.]xlsx$", recursive = TRUE, full.names = TRUE)
+    expect_length(book, 1L)
+    index <- openxlsx::read.xlsx(book, sheet = "DA_Results_Index")
+    expect_identical(index$Description, "proteins_groupKO-groupWT")
+    run <- utils::read.delim(file.path(results, grep("_long_annot[.]tsv$", made, value = TRUE)), check.names = FALSE,
+      quote = "\"", comment.char = "")
+    sheet <- openxlsx::read.xlsx(book, sheet = index$Sheet[[1L]])
+    id <- names(run)[[1L]]
+    values <- intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"), names(run))
+    note("compared columns", c(id, values, "rows", nrow(run), nrow(sheet)))
+    expect_true("log2FC" %in% values && any(c("fdr_qvalue", "fdr_value_bh_adjustment") %in% values))
+    expect_true(all(c(id, values) %in% names(sheet)), info = paste(names(sheet), collapse = ", "))
+    expect_gt(nrow(run), 0L)
+    expect_identical(nrow(sheet), nrow(run))
+    run <- run[order(as.character(run[[id]]), method = "radix"), , drop = FALSE]
+    sheet <- sheet[order(as.character(sheet[[id]]), method = "radix"), , drop = FALSE]
+    expect_identical(as.character(sheet[[id]]), as.character(run[[id]]))
+    for (column in values) {
+      was <- as.numeric(run[[column]])
+      now <- as.numeric(sheet[[column]])
+      expect_identical(is.na(now), is.na(was), info = column)
+      expect_lte(max(0, abs(now - was), na.rm = TRUE), 1e-8, label = paste("largest difference in", column))
+    }
   })
 })
