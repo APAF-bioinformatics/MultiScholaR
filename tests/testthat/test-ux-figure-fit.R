@@ -30,7 +30,7 @@ test_that("a heat map title that fits is drawn as ComplexHeatmap draws it", {
     grDevices::pdf(NULL, width = 6, height = 6)
     withr::defer(grDevices::dev.off())
     device <- grDevices::dev.cur()
-    drawn <- omicsDrawHeatmap(heatmap, list())
+    drawn <- omicsDrawHeatmap(heatmap, list(), keep_if_fits = TRUE)
     expect_identical(drawn@ht_list[[1L]]@column_title, "Top 3")
     expect_identical(grDevices::dev.cur(), device)
 })

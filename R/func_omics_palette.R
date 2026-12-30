@@ -122,14 +122,18 @@ omicsAnalysisArgs <- function(args) {
 #' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
 #' one column, so their titles cannot run into each other, with room at the right edge: the app's device draws text a
 #' little wider than it measures it, which cut the last letter off long names. The title is drawn over the whole width
-#' of the picture and wrapped to it where, centred over the heat map as usual, it would be cut off; a title that fits is
-#' drawn as usual. `plot` itself is not changed. Anything else is returned as it is.
+#' of the picture and wrapped to it, so that long comparison names are readable. `plot` itself is not changed. Anything
+#' else is returned as it is.
 #' @param args Further arguments of `ComplexHeatmap::draw()`: the app's legends and padding, or none for a saved file.
+#' @param keep_if_fits For a saved file: draw the title as ComplexHeatmap does where it is not cut off there.
 #' @noRd
-omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = grid::unit(c(2, 2, 2, 8), "mm"))) {
+omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = grid::unit(c(2, 2, 2, 8), "mm")),
+        keep_if_fits = FALSE) {
     if (!methods::is(plot, "Heatmap")) return(plot)
-    if (omicsHeatmapTitleFits(plot, args)) return(invisible(do.call(ComplexHeatmap::draw, c(list(plot), args))))
     title <- as.character(plot@column_title)
+    if (!length(title) || !nzchar(title[[1L]]) || (keep_if_fits && omicsHeatmapTitleFits(plot, args))) {
+        return(invisible(do.call(ComplexHeatmap::draw, c(list(plot), args))))
+    }
     gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
     grid::grid.newpage()
     # 0.92: the same margin for the app's device drawing text wider than it measures it
@@ -153,7 +157,6 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
 #' @noRd
 omicsHeatmapTitleFits <- function(plot, args) {
     title <- as.character(plot@column_title)
-    if (!length(title) || !nzchar(title[[1L]])) return(TRUE)
     size <- grDevices::dev.size("in")
     omicsOnScratchDevice(size[[1L]], size[[2L]], {
         do.call(ComplexHeatmap::draw, c(list(plot), args))
@@ -177,7 +180,9 @@ omicsHeatmapTitleFits <- function(plot, args) {
 omicsFitFigureTitle <- function(figure, width, height) {
     title <- figure$labels$title
     if (!length(title) || !nzchar(title)) return(figure)
-    wrapped <- omicsOnScratchDevice(width, height, {
+    # the device ggsave writes a png with, so that the title is measured as it will be drawn
+    device <- if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
+    wrapped <- omicsOnScratchDevice(width, height, device = device, code = {
         table <- ggplot2::ggplotGrob(figure)
         left <- sum(grid::convertWidth(table$widths[seq_len(table$layout$l[table$layout$name == "title"] - 1L)], "in",
             valueOnly = TRUE))
@@ -191,10 +196,10 @@ omicsFitFigureTitle <- function(figure, width, height) {
 
 #' `code` run on a bitmap device of this size that is thrown away, the current device kept.
 #' @noRd
-omicsOnScratchDevice <- function(width, height, code) {
+omicsOnScratchDevice <- function(width, height, code, device = grDevices::png) {
     current <- grDevices::dev.cur()
     file <- tempfile(fileext = ".png")
-    grDevices::png(file, width = width, height = height, units = "in", res = 72)
+    device(file, width = width, height = height, units = "in", res = 150)
     on.exit({
         grDevices::dev.off()
         if (current > 1L) grDevices::dev.set(current)
