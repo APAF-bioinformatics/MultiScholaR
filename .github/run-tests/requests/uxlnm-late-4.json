@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the one file left out of late-3; synthetic data",
+  "label": "uxlnm-late-4",
+  "package_commit": "4189caa1d157d5754a0b2454c7a49ef40950fae5",
+  "base_commit": "759a52e91858a53f745a8493e6391a7d56a5feb4",
+  "tools_ref": "",
+  "tests": [
+    "test-kit305-ruv-failed-run-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
