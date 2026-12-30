@@ -3413,8 +3413,8 @@ omicGuiMetabDa <- function() {
             # G2-05: a numeric identifier column is not a sample column.
             columnMapping = list(metabolite_id_col = currentS4@metabolite_id_column, annotation_col = currentS4@annotation_id_column))
         # a sample without a value in a column of the formula: said before Run, as lipidomics says it
-        values <- omicsDaDesignValuesRefusal(currentS4@design_matrix, formulaString, currentS4@metabolite_data,
-            currentS4@sample_id)
+        values <- omicsDaDesignValuesRefusal(omicsOrdinaryRows(currentS4@design_matrix), formulaString,
+            currentS4@metabolite_data, currentS4@sample_id)
         if (!is.null(values)) {
             preflight$valid <- FALSE
             preflight$errors <- c(preflight$errors, values)

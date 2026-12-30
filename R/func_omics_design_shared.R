@@ -118,14 +118,13 @@ omicsDaDesignValuesRefusal <- function(design, formula, assay_list, sample_colum
     }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
 }
 
-#' A missing-design-value message as a page says it before Run is pressed: the reason alone. A pressed run keeps the
-#' whole message.
+#' A missing-design-value message as a page says it before Run is pressed: without "The differential analysis was not
+#' run". A pressed run keeps the whole message.
 #' @param text A message, or several joined; NULL is returned as it is.
 #' @noRd
 omicsDaDesignValuesPageText <- function(text) {
     if (is.null(text)) return(NULL)
-    gsub(paste0("The differential analysis was not run: the (design has .*?uses that column\\.) Give these samples a ",
-        "value on the Design page, or take the column out of the formula\\."), "The \\1", text, perl = TRUE)
+    gsub("The differential analysis was not run: the design has ", "The design has ", text, fixed = TRUE)
 }
 
 #' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
@@ -1627,7 +1626,9 @@ validateLipidDaAnalysisPreflight <- function(
         formulaString = formulaString,
         allowEmpty = FALSE
     )
-    values <- omicsDaDesignValuesRefusal(currentS4@design_matrix, formulaString, currentS4@lipid_data, currentS4@sample_id)
+    # pooled and QC samples are left out of the run (`omicsModelObject()`), so they need no value
+    values <- omicsDaDesignValuesRefusal(omicsOrdinaryRows(currentS4@design_matrix), formulaString, currentS4@lipid_data,
+        currentS4@sample_id)
     errors <- c(alignment$errors, contrastValidation$errors, values)
     warnings <- c(alignment$warnings, contrastValidation$warnings)
 
