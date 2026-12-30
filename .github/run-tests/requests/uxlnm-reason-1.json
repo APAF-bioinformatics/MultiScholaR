@@ -1,0 +1,43 @@
+{
+  "requested_by": "ux layout, Normalisation page: a run that did not finish gives its reason; unit and browser journeys; synthetic data",
+  "label": "uxlnm-reason-1",
+  "package_commit": "a1b0f23153dec59ec67dfe141842279c0a43b418",
+  "base_commit": "f5fbd69698da82c79f50c3f42dd008ba85ed59b8",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-reason.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-e2e-ux-layout-norm-fail.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-norm-preview.R",
+    "test-trx-norm-module.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-kit257-norm-own-files.R",
+    "test-kit244-limpa-pass-through.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-norm-worker-fail-run.R",
+      "out": "ux-norm-fail-shots",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
