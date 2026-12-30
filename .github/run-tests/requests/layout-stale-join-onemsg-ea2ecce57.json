@@ -1,0 +1,29 @@
+{
+ "requested_by": "lane-b layout stale-join",
+ "label": "layout-stale-join-onemsg-ea2ecce57",
+ "package_commit": "ea2ecce57a32219f267b83e48492e8be83e8da4f",
+ "base_commit": "1e3159c8cc9705f392cfa6e9ba30b882b444dbd9",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-later-import-one-message.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
