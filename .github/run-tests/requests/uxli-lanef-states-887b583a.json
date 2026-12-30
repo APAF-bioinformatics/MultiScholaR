@@ -1,0 +1,25 @@
+{
+  "requested_by": "lane F",
+  "label": "lane f page states",
+  "package_commit": "887b583a5d41643ee484accd993a5e598f01dcd6",
+  "base_commit": "a38b1b8ba51a8fa6b80ccdaf12adf975a95f16c5",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-page-states.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
