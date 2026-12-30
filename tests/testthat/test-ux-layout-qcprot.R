@@ -484,7 +484,7 @@ test_that("'Undo restores them' is said only while the sample filter is the last
 
 test_that("without a DPC engine the next line does not ask for a press", {
     testthat::local_mocked_bindings(limpaDpcEngineChoices = function(...) character())
-    box <- qcprotAuditPage("DIA_LIMPA", c("raw_data_s4", "log2_matrix"))
+    box <- qcprotAuditPage("DIA_LIMPA", c("raw_data_s4", "log2_matrix", "peptide_accession_cleaned"))
     shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
         session$setInputs(`peptide_qc-peptide_filter_tabs` = "Log2 Matrix", `protein_qc-protein_filter_tabs` = "DPC Quantification")
         do.call(session$setInputs, stats::setNames(list("Protein QC"), omicGuiProteomicsQc()$tabset_id[["DIA_LIMPA"]]))

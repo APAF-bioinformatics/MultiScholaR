@@ -51,14 +51,14 @@ mod_prot_qc_peptide_replicate_ui <- function(id) {
 #' project's configuration, else "group". A step that was run and names none was run with "replicates", the start value
 #' of the versions that did not record it.
 #' @param config The project's configuration list. @param qcParams The session's QC settings. @param applied Whether
-#'   the step is in the history.
+#'   the step is in the history. @param start What a project that holds no column gets.
 #' @noRd
-protQcReplicateColumn <- function(config, qcParams, applied = FALSE) {
+protQcReplicateColumn <- function(config, qcParams, applied = FALSE, start = "group") {
   entered <- function(x) if (length(x) == 1L && !is.na(x) && nzchar(trimws(x))) as.character(x)
   recorded <- entered(qcParams$peptide_qc$replicate_filter$replicate_group_column)
   if (isTRUE(applied)) return(recorded %||% "replicates")
   section <- config$removePeptidesWithOnlyOneReplicate
-  recorded %||% entered(section$replicate_group_column) %||% entered(section$grouping_variable) %||% "group"
+  recorded %||% entered(section$replicate_group_column) %||% entered(section$grouping_variable) %||% start
 }
 
 #' @rdname mod_prot_qc_peptide_replicate

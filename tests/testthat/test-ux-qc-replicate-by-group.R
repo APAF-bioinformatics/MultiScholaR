@@ -77,6 +77,6 @@ test_that("the box is set to a project's own column, and to 'replicates' after a
     }
     old <- list(removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates"))
     expect_identical(sent(old, "raw_data_s4"), "replicates")
-    expect_identical(sent(list(), "raw_data_s4"), "group")
+    expect_null(sent(list(), "raw_data_s4"))
     expect_identical(sent(list(), c("raw_data_s4", "replicate_filtered")), "replicates")
 })

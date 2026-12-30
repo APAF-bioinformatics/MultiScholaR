@@ -1549,7 +1549,7 @@ protNormMethodRouteNote <- function(route, method, imported = NULL) {
     }
     # LFQ: what the values in the file already had done to them, as the import read them
     if (!identical(route, "LFQ")) return(NULL)
-    switch(paste(imported$format, imported$quantity_used),
+    switch(paste(imported$format %||% "", imported$quantity_used %||% ""),
         "maxquant lfq" = "Your file: MaxQuant LFQ intensities, already normalised between samples by MaxQuant.",
         "maxquant intensity" = "Your file: plain MaxQuant intensities, not normalised.",
         "fragpipe maxlfq" = "Your file: FragPipe MaxLFQ intensities, already normalised between samples.",

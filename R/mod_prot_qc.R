@@ -775,7 +775,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     })
 
     # The Replicate Filter's column starts at what this project holds: the value of an applied or saved step, else its
-    # configuration's. Sent after the list above, and again only when that value or the drawn box changes.
+    # configuration's. Sent after the list above, only when the box holds something else.
     held_column <- shiny::reactiveVal(NULL)
     shiny::observe({
       workflow_data$native_session_restored
@@ -783,12 +783,12 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       manager <- workflow_data$state_manager
       applied <- "replicate_filtered" %in% tryCatch(shiny::isolate(diaStateHistory(manager)),
         error = function(e) character())
-      held_column(protQcReplicateColumn(workflow_data$config_list, workflow_data$qc_params, applied))
+      held_column(protQcReplicateColumn(workflow_data$config_list, workflow_data$qc_params, applied, start = NULL))
     })
     shiny::observe({
       value <- held_column()
       key <- lists[[1L]]
-      if (key %in% drawn()) {
+      if (!is.null(value) && key %in% drawn() && !identical(shiny::isolate(input[[key]]), value)) {
         choices <- unique(c(value, names(shiny::isolate(design())) %||% c("group", "replicates")))
         shiny::updateSelectInput(session, key, choices = choices, selected = value)
       }
