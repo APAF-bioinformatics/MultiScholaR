@@ -20,6 +20,9 @@
 #' @return Invisible list of failed copies for error handling. With `enrichment_files` and at least one file of the
 #'   pathway enrichment folder left out, it also holds one record `list(type = "enrichment_not_current", files = ...,
 #'   display_name = ...)` naming the files left out; it is not a failure.
+#'   Earlier results in the results summary folder are moved to a backup folder first. The function stops, writing
+#'   nothing into that folder, when they cannot all be backed up (error class `results_summary_backup_failed`, the folder
+#'   unchanged) or cannot all be removed after the backup (`results_summary_clear_failed`).
 #' @importFrom rlang abort
 #' @importFrom tools file_path_as_absolute
 #' @export
@@ -249,66 +252,60 @@ copyToResultsSummary <- function(omic_type,
             return(invisible(list(status = "cancelled", omic_key = omic_label, message = paste0("Backup and overwrite for ", omic_label, " cancelled by user."))))
         }
 
-        # Proceed with backup and clearing
-        if (!dir.create(backup_dir, recursive = TRUE, showWarnings = FALSE) && !dir.exists(backup_dir)) {
-            logger::log_warn(sprintf("Failed to create backup directory: %s for %s. Original directory will not be cleared.", backup_dir, omic_label))
-            logger::log_warn(sprintf("Failed to create backup directory: %s for %s. Original directory will not be cleared.", backup_dir, omic_label))
-            failed_copies[[length(failed_copies) + 1]] <- list(type = "backup_dir_creation", path = backup_dir, error = "Failed to create backup directory")
-            # Do not proceed with unlink if backup dir creation fails
-        } else {
+        # The earlier results are backed up and the folder cleared, or the copy is refused: nothing is written over
+        # results that have no full backup.
+        made_backup <- !dir.exists(backup_dir)
+        backed_up <- dir.create(backup_dir, recursive = TRUE, showWarnings = FALSE) || dir.exists(backup_dir)
+        if (backed_up) {
             items_to_backup <- list.files(current_paths$results_summary_dir, full.names = TRUE, all.files = TRUE, no.. = TRUE)
-            backup_copy_successful <- TRUE
-            if (length(items_to_backup) > 0) {
-                dir.create(backup_dir, showWarnings = FALSE, recursive = TRUE) # Ensure backup_dir itself exists
-                copy_results <- file.copy(from = items_to_backup, to = backup_dir, overwrite = TRUE, recursive = TRUE, copy.mode = TRUE, copy.date = TRUE)
-                if (!all(copy_results)) {
-                    backup_copy_successful <- FALSE
-                    logger::log_warn(sprintf("Not all items were successfully copied from %s to backup directory %s.", current_paths$results_summary_dir, backup_dir))
-                }
+            copy_results <- file.copy(from = items_to_backup, to = backup_dir, overwrite = TRUE, recursive = TRUE,
+                copy.mode = TRUE, copy.date = TRUE)
+            # A file inside a folder can be missed or cut short without `file.copy` saying so: every file is compared.
+            earlier_files <- list.files(current_paths$results_summary_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+            backed_up <- all(copy_results) && identical(file.size(file.path(current_paths$results_summary_dir, earlier_files)),
+                file.size(file.path(backup_dir, earlier_files)))
+        }
+        if (!backed_up) {
+            # only the folder this press made, and only that one
+            if (made_backup && dir.exists(backup_dir)) {
+                unlink(path.expand(backup_dir), recursive = TRUE, force = TRUE, expand = FALSE)
             }
+            refusal <- sprintf(paste("The earlier results could not be backed up, so nothing was copied: close any files",
+                "open in %s, then press 'Copy to Publication Directory' again."), current_paths$results_summary_dir)
+            logger::log_error(logger::skip_formatter(refusal))
+            rlang::abort(refusal, class = "results_summary_backup_failed")
+        }
+        logger::log_info(sprintf("Successfully backed up content of %s to: %s", current_paths$results_summary_dir, backup_dir))
+        backup_info <- data.frame(original_dir = current_paths$results_summary_dir, backup_time = Sys.time(), omic_key = omic_label, stringsAsFactors = FALSE)
+        tryCatch(
+            write.table(backup_info, file = file.path(backup_dir, "backup_info.txt"), sep = "\\t", row.names = FALSE, quote = FALSE),
+            error = function(e) logger::log_warn(sprintf("Failed to write backup_info.txt: %s", e$message))
+        )
 
-            backup_has_content <- length(list.files(backup_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) > 0
-
-            if (backup_copy_successful && (backup_has_content || length(contents_of_summary_dir) == 0)) {
-                logger::log_info(sprintf("Successfully backed up content of %s to: %s", current_paths$results_summary_dir, backup_dir))
-                backup_info <- data.frame(original_dir = current_paths$results_summary_dir, backup_time = Sys.time(), omic_key = omic_label, stringsAsFactors = FALSE)
-                backup_info <- data.frame(original_dir = current_paths$results_summary_dir, backup_time = Sys.time(), omic_key = omic_label, stringsAsFactors = FALSE)
-                tryCatch(
-                    write.table(backup_info, file = file.path(backup_dir, "backup_info.txt"), sep = "\\t", row.names = FALSE, quote = FALSE),
-                    error = function(e) logger::log_warn(sprintf("Failed to write backup_info.txt: %s", e$message))
-                )
-
-                logger::log_info(sprintf("Clearing original results_summary_dir: %s", current_paths$results_summary_dir))
-                unlink_success <- tryCatch(
-                    {
-                        unlink(path.expand(current_paths$results_summary_dir), recursive = TRUE, force = TRUE, expand = FALSE)
-                        TRUE # Return TRUE on success
-                    },
-                    error = function(e) {
-                        logger::log_error(sprintf("Error unlinking %s: %s", current_paths$results_summary_dir, e$message))
-                        FALSE # Return FALSE on error
-                    }
-                )
-
-                if (unlink_success) {
-                    if (!dir.create(current_paths$results_summary_dir, recursive = TRUE, showWarnings = FALSE) && !dir.exists(current_paths$results_summary_dir)) {
-                        warning_msg <- sprintf("CRITICAL: Failed to recreate results_summary_dir %s after backup and unlink. Subsequent operations will likely fail.", current_paths$results_summary_dir)
-                        logger::log_error(warning_msg)
-                        failed_copies[[length(failed_copies) + 1]] <- list(type = "critical_dir_recreation", path = current_paths$results_summary_dir, error = warning_msg)
-                        # Potentially stop execution or return an error status here
-                    } else {
-                        logger::log_info(sprintf("Successfully cleared and recreated results_summary_dir: %s", current_paths$results_summary_dir))
-                    }
-                } else {
-                    warning_msg <- sprintf("Failed to clear original results_summary_dir %s after backup. Subsequent operations may overwrite or mix files.", current_paths$results_summary_dir)
-                    logger::log_warn(warning_msg)
-                    failed_copies[[length(failed_copies) + 1]] <- list(type = "dir_clear_failure", path = current_paths$results_summary_dir, error = warning_msg)
-                }
-            } else {
-                logger::log_warn(sprintf("Failed to copy all items to backup for %s, or backup is unexpectedly empty. Original directory %s was NOT cleared.", omic_label, current_paths$results_summary_dir))
-                logger::log_warn(sprintf("Failed to copy all items to backup for %s, or backup is unexpectedly empty. Original directory %s was NOT cleared.", omic_label, current_paths$results_summary_dir))
-                failed_copies[[length(failed_copies) + 1]] <- list(type = "backup_content_copy", source = current_paths$results_summary_dir, destination = backup_dir, error = "Failed to copy items to backup or backup empty; original not cleared")
+        logger::log_info(sprintf("Clearing original results_summary_dir: %s", current_paths$results_summary_dir))
+        # `unlink` reports a file it could not remove by its value, not by an error.
+        cleared <- tryCatch(
+            identical(as.integer(unlink(path.expand(current_paths$results_summary_dir), recursive = TRUE, force = TRUE,
+                expand = FALSE)), 0L),
+            error = function(e) {
+                logger::log_error(sprintf("Error unlinking %s: %s", current_paths$results_summary_dir, e$message))
+                FALSE
             }
+        )
+        if (!cleared) {
+            refusal <- sprintf(paste("The earlier results are backed up in %s but could not all be removed from %s, so",
+                "nothing new was copied: close any files open there, then press 'Copy to Publication Directory' again."),
+                backup_dir, current_paths$results_summary_dir)
+            logger::log_error(logger::skip_formatter(refusal))
+            rlang::abort(refusal, class = "results_summary_clear_failed")
+        }
+        if (!dir.create(current_paths$results_summary_dir, recursive = TRUE, showWarnings = FALSE) && !dir.exists(current_paths$results_summary_dir)) {
+            warning_msg <- sprintf("CRITICAL: Failed to recreate results_summary_dir %s after backup and unlink. Subsequent operations will likely fail.", current_paths$results_summary_dir)
+            logger::log_error(warning_msg)
+            failed_copies[[length(failed_copies) + 1]] <- list(type = "critical_dir_recreation", path = current_paths$results_summary_dir, error = warning_msg)
+            # Potentially stop execution or return an error status here
+        } else {
+            logger::log_info(sprintf("Successfully cleared and recreated results_summary_dir: %s", current_paths$results_summary_dir))
         }
     } else {
         logger::log_info(sprintf("Results summary directory for %s (%s) is empty. No backup needed. Proceeding to create subdirectories.", omic_label, current_paths$results_summary_dir))
