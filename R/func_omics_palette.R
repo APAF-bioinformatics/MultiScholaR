@@ -118,6 +118,13 @@ omicsAnalysisArgs <- function(args) {
     args
 }
 
+#' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
+#' one column, so their titles cannot run into each other. Anything else is returned as it is.
+#' @noRd
+omicsDrawHeatmap <- function(plot) {
+    if (methods::is(plot, "Heatmap")) ComplexHeatmap::draw(plot, merge_legend = TRUE) else plot
+}
+
 #' Each sample's colour by its group, in the samples' order, or NULL without groups.
 #' @noRd
 omicsSampleColours <- function(groups) {
