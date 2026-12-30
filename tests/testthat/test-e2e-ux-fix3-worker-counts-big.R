@@ -393,7 +393,8 @@ test_that("a large DIA table: the steps straight through, or through a saved pep
     first <- wcb_peptide(tools)
     message("WCB RESULT first pass Imputation: ", first)
     if (wcb_case == "workaround") {
-        expect_false(first)
+        # the first pass now succeeds; the case stays to cover checkpoint, restart and the later steps on a large table
+        expect_true(first)
         wcb_click(driver, "save_peptide_checkpoint")
         until <- Sys.time() + 600
         while (!nzchar(wcb_checkpoint_said(driver)) && Sys.time() < until) Sys.sleep(5)

@@ -44,7 +44,8 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
         .uxs3_import(project, folder)
       })
       expect_identical(told$contrasts_tbl$contrasts, project$reversed)
-      expect_identical(notice$text, "The design files in the project folder could not be updated and were left as they were.")
+      expect_identical(notice$text, paste("The design is loaded, but this project's design files were not updated:",
+        "the file is open in another program. Press Save on the Design page to try again."))
       .uxj_save(project)
       expect_identical(.uxs3_file(project), project$reversed)
       expect_null(notice$text)

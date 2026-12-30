@@ -134,6 +134,70 @@ omicsDesignKeepRefusal <- function(text) omicsDesignTellPage("omics_design_refus
 #' @noRd
 omicsDesignKeepBehind <- function(text) omicsDesignTellPage("omics_design_behind", text)
 
+#' The project's design files are behind the session (`why`: the sentence to show), or a write of them succeeded
+#' (`why` NULL). Kept on the session's owner, which the report and the session export read, and on the Design page.
+#' @noRd
+noteOmicsDesignFiles <- function(manager, why = NULL) {
+  if (inherits(manager, "DIAStateAdapter")) manager$.context$design_files_behind <- !is.null(why)
+  omicsDesignKeepBehind(why)
+  if (is.null(why)) removeOmicsDesignNote("design_files_behind")
+  invisible(NULL)
+}
+
+#' @noRd
+omicsDesignFilesAreBehind <- function(manager) {
+  inherits(manager, "DIAStateAdapter") && isTRUE(manager$.context$design_files_behind)
+}
+
+#' The Design step's place in the step list.
+#' @noRd
+setOmicsDesignStepStatus <- function(workflowData, value) {
+  status <- shiny::isolate(workflowData$tab_status)
+  status$design_matrix <- value
+  workflowData$tab_status <- status
+  invisible(NULL)
+}
+
+#' What an import says when the project's design files could not be written (DRAFT wording).
+#' @noRd
+omicsDesignImportBehindText <- function(error) {
+  why <- sub("^The design files in the project folder could not be updated: ", "", conditionMessage(error))
+  sprintf(paste("The design is loaded, but this project's design files were not updated: %s.",
+    "Press Save on the Design page to try again."), sub("[.]+$", "", why))
+}
+
+#' An import whose design files could not be written: logged, kept (`noteOmicsDesignFiles()`) and told until a later
+#' write succeeds or the user closes the notice.
+#' @param lead What the import did bring, said first; NULL for none.
+#' @noRd
+tellOmicsDesignImportBehind <- function(error, manager, lead = NULL) {
+  logger::log_error(logger::skip_formatter(paste("Design files not written to the project:", conditionMessage(error))))
+  text <- omicsDesignImportBehindText(error)
+  noteOmicsDesignFiles(manager, text)
+  if (!is.null(shiny::getDefaultReactiveDomain())) {
+    shiny::showNotification(paste(c(lead, text), collapse = " "), id = "design_files_behind", type = "error",
+      duration = NULL)
+    markOmicsDesignNote("design_files_behind", TRUE)
+  }
+  invisible(NULL)
+}
+
+#' After a session load: an earlier notice was about the replaced analysis. A file exported while the project's design
+#' files were behind says so, unless they hold its design now (DRAFT wording).
+#' @noRd
+sayOmicsSessionDesignBehind <- function(workflowData, sessionData, sourceDir) {
+  noteOmicsDesignFiles(shiny::isolate(workflowData$state_manager))
+  if (!isTRUE(sessionData$design_files_behind) || shiny::isolate(omicsDesignFilesHold(workflowData, sourceDir))) {
+    return(invisible(NULL))
+  }
+  text <- paste("This session was exported while the project's design files were not updated with its design.",
+    "Press Save on the Design page to update them.")
+  noteOmicsDesignFiles(shiny::isolate(workflowData$state_manager), text)
+  shiny::showNotification(text, id = "design_files_behind", type = "warning", duration = NULL)
+  markOmicsDesignNote("design_files_behind", TRUE)
+  invisible(NULL)
+}
+
 #' Hands `text` to what each Design page in this part of the session keeps under `slot`.
 #' @noRd
 omicsDesignTellPage <- function(slot, text) {

@@ -114,3 +114,5 @@ writeLines(summary, file.path(out, "summary.txt"))
 writeLines(summary)
 # Only the files that differ are worth keeping.
 for (path in both$path[both$same]) unlink(file.path(out, paste0(c("base__", "head__"), gsub("/", "__", path))))
+# a file that differs, or is on one side only, ends the script as failed
+if (!all(both$same)) quit(status = 1L)

@@ -193,6 +193,8 @@ collectProtNormExportSessionData <- function(
   )
   # Which imported sample each saved name is; absent for a design with no record.
   session_data$design_renames <- workflowData$design_renames
+  # The project's files did not hold this design when it was exported (added only then): a load says so.
+  if (omicsDesignFilesAreBehind(workflowData$state_manager)) session_data$design_files_behind <- TRUE
   # A skipped correlation filter (added only then): the summary says so.
   if (workflowCorrelationWasSkipped(workflowData$state_manager, "correlation_filtered")) session_data$correlation_skipped <- TRUE
   # The method of the last differential analysis, under a name of its own: `da_ui_params` would mark the file as one
@@ -294,6 +296,8 @@ runProtNormExportSessionWorkflow <- function(
     # Where the last design save could not write the project's files, the record is of the list this file holds.
     collected$metadata$project_inputs["contrasts"] <- list(diaRecordedComparisons(manager$.context,
       collected$metadata$contrasts_tbl$contrasts, sourceDir))
+    # A load says so: the project's files did not hold this design when it was exported.
+    if (omicsDesignFilesAreBehind(manager)) collected$metadata$design_files_behind <- TRUE
     prepare_outputs <- function(metadata, request) {
       saveProtNormExportMetadataFiles(metadata, sourceDir, messageFn = messageFn, strict = TRUE)
       for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) {
