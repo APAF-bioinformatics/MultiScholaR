@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX lane B: RNA pool group, red run",
+  "label": "rna-pool-red-dfeac1c64",
+  "package_commit": "dfeac1c6438f5e2d173227fb540cd15cdd43246e",
+  "base_commit": "63c6235f30c8bce9a48b08a315a28eadb426c285",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-rna-pool-group.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
