@@ -165,7 +165,11 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
     # A new normalisation makes the analysis out of date: its saved heat map is no longer one of the current files.
     again <- module_ci_trx_tabs_journey(fixture, norm = list(ruv_mode = "manual", ruv_k = 1, ruv_percentage = 10), da = FALSE)
     expect_identical(again$errors, character())
-    expect_true(all(seen$saved %in% basename(workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics"))))
+    state <- sprintf("status %s; still on disk: %s; notes: %s", workflowDaResultStatus(fixture$owner),
+        paste(list.files(file.path(fixture$paths$publication_graphs_dir, "Heatmap")), collapse = " "),
+        paste(vapply(again$notes, function(note) note$message, ""), collapse = " | "))
+    expect_true(all(seen$saved %in% basename(workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics"))),
+        info = state)
 })
 
 test_that("P-10: after a saved session is loaded the heat map's values are the exporting project's", {

@@ -423,11 +423,7 @@ test_that("the copy status says what was never made: no differential analysis, o
             "No differential analysis has been run, so the copy holds no differential results.", info = omic)
         name <- if (omic == "transcriptomics") "de_results_B-A.csv" else "de_B-A_long_annot.xlsx"
         writeLines("x", file.path(paths$da_output_dir, name))
-        folder <- switch(omic, proteomics = "Heatmap", transcriptomics = NULL, "Heatmaps")
-        if (is.null(folder)) {
-            expect_null(workflowSummaryNotMadeText(paths, omic))
-            next
-        }
+        folder <- switch(omic, proteomics = "Heatmap", transcriptomics = "Heatmap", "Heatmaps")
         expect_identical(workflowSummaryNotMadeText(paths, omic), "No heat map was saved, so the copy holds none.",
             info = omic)
         dir.create(file.path(paths$publication_graphs_dir, folder))

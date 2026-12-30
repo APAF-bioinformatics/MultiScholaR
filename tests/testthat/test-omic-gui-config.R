@@ -1160,6 +1160,315 @@ test_that("KIT-110 W3 (D8): the validator requires a norm field with the tab or 
             expectGuiConfigRefused(removed, paste0("norm$", field))
             # Trx with the tab added and the tab's other fields (lipid's values): this one is refused.
             with_tab <- trx
+            with_tab$norm$plot_tabs <- intersect(c("itsd", "ruv", "pca", "rle", "correlation_filter", "log"),
+                c(trx$norm$plot_tabs, tab))
+            others <- setdiff(guiConfigNormByTab[[tab]], field)
+            with_tab$norm[others] <- lipid$norm[others]
+            expectGuiConfigRefused(with_tab, paste0("norm$", field))
+            with_tab$norm[field] <- lipid$norm[field]
+            expect_identical(validateOmicGuiConfig(with_tab), with_tab, info = field)
+        }
+    }
+    # VAL-1254: trx has its own export; its two functions are both required.
+    with_export <- trx
+    with_export$norm$export$restore <- NULL
+    expectGuiConfigRefused(with_export, "norm$export$restore")
+    with_export$norm$export <- NULL
+    expectGuiConfigRefused(with_export, "norm$export")
+    # The test ids by panel: method with between_sample, ruv_mode with ruv_iii or ruv_grid, export with export.
+    for (id in names(guiConfigNormTestidPanels)) {
+        removed <- lipid
+        removed$norm$testids <- removed$norm$testids[names(removed$norm$testids) != id]
+        expectGuiConfigRefused(removed, paste0("norm$testids$", id))
+    }
+    removed <- trx
+    removed$norm$testids <- removed$norm$testids[names(removed$norm$testids) != "ruv_mode"]
+    expectGuiConfigRefused(removed, "norm$testids$ruv_mode")
+    # The optional fields, checked by type when present.
+    optional <- list(c("run", "settings"), c("run", "handler"), "reset", "assay_names", "image_stem", "stage_prefixes",
+        "output_assay_slots")
+    for (path in optional) {
+        removed <- trx
+        mistyped <- trx
+        if (length(path) == 2L) {
+            removed$norm[[path[[1L]]]][[path[[2L]]]] <- NULL
+            mistyped$norm[[path[[1L]]]][path[[2L]]] <- list(NA)
+        } else {
+            removed$norm[[path]] <- NULL
+            mistyped$norm[path] <- list(NA)
+        }
+        # KIT-115 item 7 (A110-04): an omic's own run handler is called with `run$settings(input)`, so the settings
+        # cannot be left out while the handler stays.
+        if (identical(path, c("run", "settings"))) {
+            expectGuiConfigRefused(removed, "norm$run$settings")
+            removed$norm$run$handler <- NULL
+        }
+        expect_identical(validateOmicGuiConfig(removed), removed, info = paste(path, collapse = "$"))
+        expectGuiConfigRefused(mistyped, paste0("norm$", paste(path, collapse = "$")))
+    }
+    bad <- trx
+    bad$norm$image_stem <- c("trx", "counts")
+    expectGuiConfigRefused(bad, "norm$image_stem")
+    bad <- trx
+    bad$norm$output_assay_slots <- 1.5
+    expectGuiConfigRefused(bad, "norm$output_assay_slots")
+    bad <- trx
+    bad$norm$stage_prefixes <- c(raw = "raw", tmm = "tmm", ruvs = "ruvs")
+    expectGuiConfigRefused(bad, "norm$stage_prefixes")
+    bad <- trx
+    bad$norm$testids[["reset"]] <- ""
+    expectGuiConfigRefused(bad, "norm$testids$reset")
+    removed <- trx
+    removed$norm$testids <- removed$norm$testids[names(removed$norm$testids) != "reset"]
+    expect_identical(validateOmicGuiConfig(removed), removed)
+    # The two new option sections: each of the grid's options; the default among its modes; the library's order.
+    for (option in c("modes", "default", "percentage_min", "percentage_max", "percentage_step", "k_penalty_weight",
+        "percentage", "k")) {
+        removed <- trx
+        removed$norm$panels$ruv_grid[[option]] <- NULL
+        expectGuiConfigRefused(removed, paste0("norm$panels$ruv_grid$", option))
+    }
+    bad <- trx
+    bad$norm$panels$ruv_grid$default <- "skip"
+    expectGuiConfigRefused(bad, "norm$panels$ruv_grid$default")
+    bad <- trx
+    bad$norm$panels <- bad$norm$panels[c("ruv_grid", "tmm_logcpm", "actions")]
+    expectGuiConfigRefused(bad, "norm$panels")
+})
+
+# ------------------------------------------------------------------------------------------------
+# KIT-106 W1: the da group (D1) and its validator (D8), written from the ticket's table at the start
+# commit b75561de.
+# ------------------------------------------------------------------------------------------------
+
+test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the start commit", {
+    configs <- lapply(stats::setNames(guiConfigOmics, guiConfigOmics), function(omic) omicGuiConfig(omic)$da)
+    lipid <- configs$lipidomics
+    metab <- configs$metabolomics
+    trx <- configs$transcriptomics
+    prot <- configs$proteomics
+    # The tab and status key: the shell's DA tab's, for every omic.
+    for (omic in guiConfigOmics) {
+        tab <- Filter(function(tab) tab$component %in% c("lipid_da", "metab_da", "trx_da", "prot_da"),
+            omicGuiConfig(omic)$shell$tabs)[[1L]]
+        expect_identical(c(configs[[omic]]$module_id, configs[[omic]]$status_key), c(tab$module_id, tab$status_key), info = omic)
+    }
+    expect_identical(c(lipid$module_id, lipid$status_key), c("de", "differential_analysis"))
+    expect_identical(c(prot$module_id, prot$status_key), c("differential_expression", "differential_expression"))
+    # KIT-109 (A106-05): proteomics' unread `status_keys` and `status_text` are gone (the plugin server read neither).
+    expect_null(prot$status_keys)
+    # The test ids.
+    for (prefix in c("lipid", "metab", "prot")) {
+        da <- list(lipid = lipid, metab = metab, prot = prot)[[prefix]]
+        expect_identical(da$testids, c(load_session = paste0(prefix, "-da-load-session"), run = paste0(prefix, "-da-run"),
+            download = paste0(prefix, "-da-download"), results_tabs = paste0(prefix, "-da-results-tabs")), info = prefix)
+    }
+    expect_identical(trx$testids, c(load_session = "trx-da-load-session", run = "trx-da-run",
+            download = "trx-da-download", results_tabs = "trx-da-results-tabs"))
+    # The model: the formula input (lipid, metab, proteomics), or trx's model shown with its realised formula.
+    for (da in list(lipid, metab)) {
+        expect_identical(da$model, list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
+            help = "Model formula from your design, if one was saved."))
+    }
+    expect_identical(prot$model$help, "Model formula from your design, if one was saved.")
+    expect_false(trx$model$editable)
+    expect_identical(trx$model[c("heading", "output")], list(heading = "Model", output = "formula_display"))
+    expect_identical(trx$model$formula, trxRealisedFormula)
+    # The threshold and fold-change inputs: today's values; trx's labels, and its fold change is not tested.
+    numbers <- list(value = 0.05, min = 0.001, max = 0.2, step = 0.005)
+    for (da in configs) expect_identical(da$threshold[names(numbers)], numbers)
+    for (da in configs) expect_identical(da$lfc[c("value", "min", "max", "step")], list(value = 0, min = 0, max = 2, step = 0.1))
+    expect_identical(c(lipid$threshold$label, metab$threshold$label, prot$threshold$label), rep("FDR threshold:", 3))
+    expect_identical(c(lipid$lfc$label, metab$lfc$label, prot$lfc$label), rep("Log Fold-Change Cutoff:", 3))
+    expect_identical(trx$threshold$label, "FDR (BH) threshold:")
+    expect_identical(trx$lfc$label, "Fold-change line (display only; no test):")
+    expect_identical(vapply(configs, function(da) da$lfc$tested, TRUE),
+        c(proteomics = TRUE, lipidomics = TRUE, metabolomics = TRUE, transcriptomics = FALSE))
+    # The table's columns, the summary and the nouns.
+    expect_identical(lipid$columns, list(id = "lipid_id", label = "lipid_name", fold_change = "logFC", pvalue = "raw_pvalue",
+        significance = "fdr_qvalue"))
+    expect_identical(metab$columns[c("id", "label")], list(id = "metabolite_id", label = "metabolite_name"))
+    expect_identical(trx$columns, list(id = "GeneID", label = "GeneName", fold_change = "logFC", pvalue = "PValue",
+        significance = "FDR", significance_label = "FDR (BH)"))
+    expect_identical(prot$columns, list(id_slot = "protein_id_column", fold_change = "log2FC", pvalue = "raw_pvalue",
+        significance = "fdr_qvalue"))
+    expect_identical(lapply(configs, `[[`, "summary"), list(proteomics = list(noun = "genes", significance_label = "q"),
+        # KIT-172: lipid and metab also show the count of rows not tested for an unobserved group.
+        lipidomics = list(noun = "lipids", significance_label = "Q", not_tested = TRUE),
+        metabolomics = list(noun = "metabolites", significance_label = "Q", not_tested = TRUE),
+        transcriptomics = list(noun = "genes", significance_label = "FDR (BH)")))
+    expect_identical(lipid$nouns, c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels",
+        cluster = "lipids"))
+    expect_identical(metab$nouns, c(top_n = "Top N Metabolites:", scaling = "Row (metabolite) scaling",
+        labels = "Show Metabolite Labels", cluster = "metabolites"))
+    expect_identical(prot$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
+        label_top = "Label Top Proteins", cluster = "proteins"))
+    # P-10: trx has the heat map tab, with genes' nouns.
+    expect_identical(trx$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
+        cluster = "genes"))
+    # The tabs, the assay and table-filter rules.
+    expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"))
+    expect_identical(trx$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Results Table"))
+    expect_identical(vapply(configs, `[[`, "", "assays"),
+        c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
+    expect_identical(vapply(configs, `[[`, "", "table_filter"),
+        c(proteomics = "store_page", lipidomics = "all_only", metabolomics = "all_or_combined", transcriptomics = "all_only"))
+    # The views: the static volcano, the heatmap with its tree-cut defaults, the table's defaults.
+    expect_identical(lipid$views$static_volcano, list(output = "volcano_static", plot = generateLipidDAVolcanoStatic,
+        show_labels = TRUE, n_labels = 15))
+    expect_identical(metab$views$static_volcano$plot, generateMetabDAVolcanoStatic)
+    expect_identical(trx$views$static_volcano, list(output = "volcano_static", plot = trxDaStaticVolcano,
+        show_labels = TRUE, n_labels = 15))
+    expect_identical(prot$views$static_volcano, list(output = "volcano_plot_static", plot = generateProtDAVolcanoStatic,
+        show_labels = TRUE, n_labels = 10))
+    expect_identical(lipid$views$heatmap, list(kernel = generateLipidDAHeatmap, labels_argument = "show_lipid_names",
+        tree_cut = list(default = "none", n_clusters = 4, cut_height = 10, min_cluster_size = 5), save_prefix = "lipid_",
+        save_note = TRUE))
+    expect_identical(metab$views$heatmap[c("kernel", "labels_argument", "save_prefix", "save_note")],
+        list(kernel = generateMetabDAHeatmap, labels_argument = "show_metabolite_names", save_prefix = "metab_", save_note = TRUE))
+    expect_identical(metab$views$heatmap$tree_cut, lipid$views$heatmap$tree_cut)
+    expect_identical(prot$views$heatmap, list(kernel = generateProtDAHeatmap, labels_argument = "show_gene_names",
+        tree_cut = list(default = "k_clusters", n_clusters = 4, cut_height = 0.5, min_cluster_size = 3), save_prefix = "prot_",
+        save_note = FALSE))
+    expect_identical(trx$views$heatmap[c("kernel", "labels_argument", "save_prefix", "save_note")],
+        list(kernel = generateTrxDAHeatmap, labels_argument = "show_gene_names", save_prefix = "trx_", save_note = FALSE))
+    for (da in configs) expect_identical(da$views$table, list(significance = "significant", max_rows = 1000))
+    # The run (proteomics: its plugin), the source, the session load and the preflight.
+    for (da in list(lipid, metab, trx)) expect_identical(da$run$managed, runWorkflowOmicsManagedDa)
+    expect_identical(c(lipid$run$in_process, metab$run$in_process, trx$run$in_process),
+        c(runLipidReferenceDaAnalysis, runMetabReferenceDaAnalysis, runTrxReferenceDaAnalysis))
+    expect_identical(lipid$source, list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
+        no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier."))
+    expect_identical(metab$source$read_metadata, readMetabWorkflowMetadata)
+    # KIT-106 W2 merge: trx's source read, model text, static volcano, contrast entries and export report are wired to
+    # the core (utils_workflow_trx_da.R), and lipid's preflight (func_omics_design_shared.R).
+    expect_identical(trx$source, list(class = "TranscriptomicsAssayData", read_metadata = trxDaReadMetadata,
+        no_data = "Run the normalisation first: the differential analysis runs on the normalised data."))
+    expect_identical(trx$model$text, trxDaModelText)
+    expect_identical(trx$views$static_volcano$plot, trxDaStaticVolcano)
+    expect_identical(c(trx$contrast_entries, trx$contrast_entry), c(trxDaContrastEntries, trxDaContrastEntry))
+    expect_identical(trx$run$export_report, trxDaExport)
+    expect_identical(lipid$preflight, validateLipidDaAnalysisPreflight)
+    expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "setequal",
+        assay_omic_type = "lipidomics",
+        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+        assay_check_first = TRUE))
+    expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "identical",
+        assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
+        assay_check_first = TRUE))
+    expect_identical(trx$session_load$handler, loadTrxDaSession)
+    expect_identical(c(lipid$preflight_first, metab$preflight_first, trx$preflight_first), c(FALSE, TRUE, FALSE))
+    # KIT-106 W4: metab's preflight adapts the frame's call (the state read for the run, the contrasts, the formula) to
+    # validateMetabDesignDaPreflight's arguments, as the start commit's tab called it; without a formula it is not called.
+    expect_identical(names(formals(metab$preflight)), c("currentS4", "contrastsTbl", "formulaString"))
+    preflight_args <- NULL
+    testthat::local_mocked_bindings(validateMetabDesignDaPreflight = function(...) {
+        preflight_args <<- list(...)
+        list(valid = FALSE, errors = "refused")
+    })
+    object <- module_ci_metab_da_object()
+    contrasts <- module_ci_metab_da_contrasts("multi_group")
+    expect_identical(metab$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = NULL), list(valid = TRUE))
+    expect_null(preflight_args)
+    expect_identical(metab$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = "~ 0 + group"),
+        list(valid = FALSE, errors = "refused"))
+    expect_identical(preflight_args, list(designMatrix = object@design_matrix, assayList = object@metabolite_data,
+        contrastsTbl = contrasts, formulaString = "~ 0 + group", sampleIdCol = object@sample_id, groupCol = object@group_id,
+        requireContrasts = TRUE, columnMapping = list(metabolite_id_col = object@metabolite_id_column,
+            annotation_col = object@annotation_id_column)))
+    # The texts, the download and proteomics' plugins.
+    for (da in list(lipid, metab)) {
+        expect_identical(da$texts, c(status_ready = "Ready. Press 'Run differential abundance' to test {tested}.",
+            status_waiting = "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter).",
+            contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
+    }
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential expression'",
+        "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
+        status_waiting = "Not ready: run the normalisation first."))
+    expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
+        status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalisation tab, then come back here.",
+        status_ready_n = "[READY] %s will be tested.\nPress 'Run differential abundance' to start.",
+        contrasts_none = "No contrasts available.\nComplete normalisation and\ncorrelation filtering first."))
+    expect_null(prot$status_text)
+    # GUI audit R5, item 4 (P-26): proteomics downloads its long results table as CSV, named as the feature omics' (was
+    # a placeholder line in `DA_results_<date>.zip`).
+    expect_identical(lapply(configs, `[[`, "download"), list(proteomics = list(stem = "proteomics_da_results_", extension = "csv"),
+        lipidomics = list(stem = "lipidomics_da_results_", extension = "csv"),
+        metabolomics = list(stem = "metabolomics_da_results_", extension = "csv"),
+        transcriptomics = list(stem = "transcriptomics_da_results_", extension = "csv")))
+    expect_identical(prot$plugins, c(init = "da_server_init_handlers", load = "da_server_load_session_handler",
+        run = "da_server_run_analysis_handler", archive = "prot_da_session_archive"))
+    expect_null(lipid$plugins)
+    # Each named plugin handler is today's server's (the archive chooser is W5's to name).
+    for (handler in prot$plugins[c("init", "load", "run")]) expect_true(is.function(get(handler, envir = asNamespace("MultiScholaR"))))
+})
+
+test_that("KIT-106 W1 (D8): each da field, required or conditional, is refused by class when missing or mistyped; the optional ones by type", {
+    lipid <- omicGuiConfig("lipidomics")
+    trx <- omicGuiConfig("transcriptomics")
+    prot <- omicGuiConfig("proteomics")
+    refused <- function(config, path, value = NULL, mistyped = list(NA)) {
+        parts <- strsplit(path, "$", fixed = TRUE)[[1L]]
+        removed <- config
+        removed[["da"]][[parts]] <- NULL
+        expectGuiConfigRefused(removed, paste0("da$", path))
+        bad <- config
+        bad[["da"]][[parts]] <- mistyped[[1L]]
+        expectGuiConfigRefused(bad, paste0("da$", path))
+    }
+    # The always-required fields' members.
+    for (path in c("model$editable", "model$help", "model$label", "model$default", "threshold$label", "threshold$value",
+        "threshold$min", "threshold$max", "threshold$step", "lfc$label", "lfc$value", "lfc$tested", "columns$fold_change",
+        "columns$pvalue", "columns$significance", "summary$noun", "summary$significance_label", "views$static_volcano",
+        "views$table", "views$static_volcano$output", "views$static_volcano$show_labels", "views$static_volcano$n_labels",
+        "views$table$significance", "views$table$max_rows", "download$stem", "download$extension",
+        # KIT-106 W6: required since the W2 merge wired them for every omic that uses them.
+        "views$static_volcano$plot", "source$read_metadata")) {
+        refused(lipid, path)
+    }
+    # KIT-106 W6: a shown model's text and realised formula are required (trx's).
+    for (path in c("model$heading", "model$output", "model$text", "model$formula")) refused(trx, path)
+    for (key in c("status_waiting", "contrasts_none")) {
+        bad <- lipid
+        bad$da$texts <- bad$da$texts[names(bad$da$texts) != key]
+        expectGuiConfigRefused(bad, paste0("da$texts$", key))
+    }
+    # The choices and the tabs from the frame's set in its order.
+    for (field in c("assays", "table_filter")) {
+        bad <- lipid
+        bad$da[[field]] <- "every"
+        expectGuiConfigRefused(bad, paste0("da$", field))
+    }
+    bad <- lipid
+    bad$da$tabs <- rev(bad$da$tabs)
+    expectGuiConfigRefused(bad, "da$tabs")
+    bad <- lipid
+    bad$da$tabs <- bad$da$tabs[c("heatmap", "table")]
+    expectGuiConfigRefused(bad, "da$tabs")
+    bad <- lipid
+    bad$da$tabs <- c(bad$da$tabs, summary = "Summary")
+    expectGuiConfigRefused(bad, "da$tabs")
+    # The identifier column, by its name or by the object's slot (one of the two).
+    bad <- lipid
+    bad$da$columns$id <- NULL
+    expectGuiConfigRefused(bad, "da$columns")
+    bad <- prot
+    bad$da$columns$id <- "uniprot_acc"
+    expectGuiConfigRefused(bad, "da$columns")
+    # The heatmap view with the heatmap tab: required for lipid, proteomics and trx.
+    for (config in list(lipid, prot, trx)) {
+        for (path in c("views$heatmap", "views$heatmap$kernel", "views$heatmap$labels_argument", "views$heatmap$tree_cut",
+            "views$heatmap$save_prefix", "views$heatmap$save_note", "views$heatmap$tree_cut$default",
+            "views$heatmap$tree_cut$n_clusters", "views$heatmap$tree_cut$cut_height", "views$heatmap$tree_cut$min_cluster_size")) {
+            refused(config, path)
+        }
+    }
+    bad <- lipid
+    bad$da$views$heatmap$tree_cut$default <- "always"
+    expectGuiConfigRefused(bad, "da$views$heatmap$tree_cut$default")
+    with_tab <- trx
     with_tab$da$views$heatmap <- NULL
     expectGuiConfigRefused(with_tab, "da$views$heatmap")
     with_tab$da$views$heatmap <- lipid$da$views$heatmap
