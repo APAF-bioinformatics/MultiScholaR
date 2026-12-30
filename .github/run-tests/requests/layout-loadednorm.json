@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout: Normalisation of a loaded session, tests before and after",
+  "label": "layout loaded norm",
+  "package_commit": "763887a1b792478c1c6849891e07e140dca29322",
+  "base_commit": "afae21dd5a4e84f67d09b8e133f7fb178cd006cf",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-audit.R",
+    "test-ux-layout-norm-page.R",
+    "test-omics-norm-state-guards.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
