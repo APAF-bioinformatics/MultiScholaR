@@ -58,8 +58,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     s4_params <- list()
     component_parameters <- isSavedWorkflowReference(final_s4_object) &&
         usesDIAReferenceStates(workflow_data$state_manager)
-    if (component_parameters) s4_params <- readDIAStateMetadata(
-        workflow_data$state_manager, final_s4_object)$data$slots$args
+    if (component_parameters) s4_params <- omicsAnalysisArgs(readDIAStateMetadata(
+        workflow_data$state_manager, final_s4_object)$data$slots$args)
     # Check if final_s4_object has @args slot
     s4_has_args <- tryCatch(
         {
@@ -76,7 +76,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
         tryCatch(
             {
-                if (!component_parameters) s4_params <- final_s4_object@args
+                if (!component_parameters) s4_params <- omicsAnalysisArgs(final_s4_object@args)
                 cat(sprintf("WORKFLOW ARGS: Found %d function groups in S4 @args\n", length(s4_params)))
 
                 # Log the function groups for debugging
@@ -93,8 +93,6 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     } else {
         cat("WORKFLOW ARGS: No S4 object provided or S4 @args is NULL\n")
     }
-
-    s4_params <- omicsAnalysisArgs(s4_params)
 
     # Fallback config_list: the workflow bus (the application), else the global environment (scripts)
     config_list <- if (!is.null(workflow_data) && is.list(workflow_data$config_list)) {

@@ -96,7 +96,7 @@ trxCcaPanels <- function(best, grid_summary, total_features) {
 trxPcaPlot <- function(stats, title, group_col = "group") {
     ggplot2::ggplot(stats$pca_scores, ggplot2::aes(x = PC1, y = PC2, color = .data[[group_col]])) +
         ggplot2::geom_point(size = 3.5) +
-        omicsGroupScales(stats$pca_scores[[group_col]]) +
+        omicsGroupScales(as.character(stats$pca_scores[[group_col]])) +
         ggplot2::labs(title = title, x = stats$pca_axis_labels[["x"]], y = stats$pca_axis_labels[["y"]], color = "Group") +
         ggplot2::theme_bw()
 }
@@ -106,7 +106,7 @@ trxPcaPlot <- function(stats, title, group_col = "group") {
 trxRlePlot <- function(stats, title, group_col = "group") {
     ggplot2::ggplot(stats$rle_matrix, ggplot2::aes(x = Run, y = rle_value, fill = .data[[group_col]])) +
         ggplot2::geom_boxplot(outlier.shape = NA) +
-        omicsGroupScales(stats$rle_matrix[[group_col]], "fill") +
+        omicsGroupScales(as.character(stats$rle_matrix[[group_col]]), "fill") +
         ggplot2::coord_cartesian(ylim = stats$rle_ylim) +
         ggplot2::geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
         ggplot2::labs(title = title, x = "Sample", y = "RLE", fill = "Group") +
