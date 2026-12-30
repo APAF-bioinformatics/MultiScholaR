@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout, Normalisation page: DIA with limpa, the result counts only for the table in use; red on the test commit; synthetic data",
+  "label": "uxlnm-limpa-4",
+  "package_commit": "2d5a73cac18abb6dfe3906b8b4df54bf77de7d0a",
+  "base_commit": "6af677b7b11088f116ff986c817f108524c840c9",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-limpa-done.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-e2e-proteomics-dia-limpa.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
