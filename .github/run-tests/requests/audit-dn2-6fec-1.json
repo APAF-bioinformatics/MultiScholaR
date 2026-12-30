@@ -1,0 +1,30 @@
+{
+  "requested_by": "audit: digit group names, DIA limpa LFQ TMT in the app (6fec), synthetic data",
+  "label": "audit-dn2-6fec-1",
+  "package_commit": "774222c785ec8f4066eb75b7447bb47d5cd2d1c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-digit-lane-prot_dia.R",
+    "test-audit-digit-lane-prot_dia_limpa.R",
+    "test-audit-digit-lane-prot_lfq.R",
+    "test-audit-digit-lane-prot_tmt.R",
+    "test-zz-audit-dn-session.R",
+    "test-zz-audit-dn-position.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
