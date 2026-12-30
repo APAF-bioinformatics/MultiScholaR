@@ -214,12 +214,13 @@ reportImputationState <- function(facts) {
     description <- as.character(step$step$description %||% "")[1L]
     status <- step$step$outcomes$imputation_status
     if (isFALSE(step$applied) || identical(status, "skipped") ||
-        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description)) return("skipped")
+        grepl(paste0("^(Skipped technical-replicate imputation|Skipped imputation from technical replicates|",
+            "Missing value imputation skipped)"), description)) return("skipped")
     if (identical(status, "no_op") || isTRUE(reportCount(step$step$outcomes$imputed_rows) == 0L)) "none_filled" else
         "imputed"
 }
 
-#' Technical-replicate imputation of peptide values (DIA).
+#' Imputation of peptide values from technical replicates (DIA).
 #' @noRd
 reportImputationText <- function(facts) {
     name <- "Imputation of missing peptide values from technical replicates"

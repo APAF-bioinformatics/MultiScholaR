@@ -73,6 +73,11 @@ protImportPanelUi <- function(ns, config) {
                           "DIA-NN workflow (choose before import):",
                           choices = import$route_choice,
                           selected = import$default_route, inline = FALSE),
+              # DRAFT WORDING FOR THE OWNER (D1): what each route does, no advice.
+              shiny::helpText(paste("DIA, iq MaxLFQ: removes peptides and proteins with too many missing values, and can",
+                "fill a missing peptide value with the average of its technical replicates.")),
+              shiny::helpText(paste("DIA with limpa: models why values are missing (weak signals are missed more often)",
+                "and uses that to estimate the protein amounts (Li et al. 2025).")),
               shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
               shiny::helpText(paste("A peptide checkpoint is a saved copy of a DIA project's peptide table, so that you can continue from it",
                 "later. Only the DIA route with iq can save and open one.")),
