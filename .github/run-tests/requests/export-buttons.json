@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: export-buttons, synthetic data",
+ "label": "export-buttons",
+ "package_commit": "4842823fc75d0a58c032b49945062ac1739e0a00",
+ "base_commit": "691c8714be7c568bf0a760b9d2fe0990ed42cce8",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-export-buttons.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
