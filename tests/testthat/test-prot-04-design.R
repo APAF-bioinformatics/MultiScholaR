@@ -6681,9 +6681,9 @@ test_that("mod_prot_design_ui preserves the import and preview wrapper scaffold"
 
   expect_match(html, "id=\"design-show_import_modal\"", fixed = TRUE)
   expect_match(html, "Import Existing Design", fixed = TRUE)
-  expect_match(html, "Saved Results Preview", fixed = TRUE)
-  expect_match(html, "Current Design Matrix", fixed = TRUE)
-  expect_match(html, "Defined Contrasts", fixed = TRUE)
+  expect_match(html, "Saved design (used by the next steps)", fixed = TRUE)
+  expect_match(html, ">Samples</h4>", fixed = TRUE)
+  expect_match(html, ">Comparisons</h4>", fixed = TRUE)
   expect_match(html, "design-design_matrix_preview", fixed = TRUE)
   expect_match(html, "design-contrasts_preview", fixed = TRUE)
   expect_match(html, "design-data_available", fixed = TRUE)
@@ -6906,7 +6906,7 @@ test_that("mod_prot_design_ui preserves the progress handler and empty-state gui
   expect_match(html, "$('#uniprot_progress_text').text(message.text);", fixed = TRUE)
   expect_match(html, "uniprot_progress_bar", fixed = TRUE)
   expect_match(html, "uniprot_progress_text", fixed = TRUE)
-  expect_match(html, "btn-info pull-right", fixed = TRUE)
+  expect_match(html, "btn-info", fixed = TRUE)
   expect_match(html, "fa-folder-open", fixed = TRUE)
   expect_match(html, "!output[&#39;design-data_available&#39;]", fixed = TRUE)
   expect_match(html, "alert alert-info", fixed = TRUE)
@@ -7070,7 +7070,7 @@ test_that("mod_prot_design_ui keeps the wrapper shell single-instance for non-de
   }
 
   expect_identical(count_occurrences("id=\"prot-design-show_import_modal\""), 1L)
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
   expect_identical(count_occurrences("id=\"prot-design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"prot-design-contrasts_preview\""), 1L)
   expect_identical(
@@ -7100,7 +7100,7 @@ test_that("mod_prot_design_ui keeps the wrapper shell single-instance for the de
   }
 
   expect_identical(count_occurrences("id=\"design-show_import_modal\""), 1L)
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
   expect_identical(count_occurrences("id=\"design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"design-contrasts_preview\""), 1L)
   expect_identical(
@@ -7150,13 +7150,13 @@ test_that("mod_prot_design_ui keeps the saved-results preview headings ordered f
     length(matches)
   }
 
-  current_heading_pos <- as.integer(regexpr("Current Design Matrix", html, fixed = TRUE))
+  current_heading_pos <- as.integer(regexpr(">Samples</h4>", html, fixed = TRUE))
   design_preview_pos <- as.integer(regexpr("id=\"design-design_matrix_preview\"", html, fixed = TRUE))
-  contrasts_heading_pos <- as.integer(regexpr("Defined Contrasts", html, fixed = TRUE))
+  contrasts_heading_pos <- as.integer(regexpr(">Comparisons</h4>", html, fixed = TRUE))
   contrasts_preview_pos <- as.integer(regexpr("id=\"design-contrasts_preview\"", html, fixed = TRUE))
 
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("id=\"design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"design-contrasts_preview\""), 1L)
   expect_gt(design_preview_pos, current_heading_pos)
@@ -7909,7 +7909,7 @@ test_that("mod_prot_design_ui emits the shared progress script ahead of the defa
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -7966,7 +7966,7 @@ test_that("mod_prot_design_ui emits the shared progress script ahead of the non-
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8032,7 +8032,7 @@ test_that("mod_prot_design_ui emits the shared progress script ahead of the defa
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8106,7 +8106,7 @@ test_that("mod_prot_design_ui keeps the default builder guidance paragraph order
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8173,7 +8173,7 @@ test_that("mod_prot_design_ui keeps the non-default builder guidance paragraph o
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8234,7 +8234,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback builder guidance pa
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8296,7 +8296,7 @@ test_that("mod_prot_design_ui keeps the default fallback builder guidance paragr
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8349,7 +8349,7 @@ test_that("mod_prot_design_ui keeps the default preview guidance paragraph order
   }
 
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8416,7 +8416,7 @@ test_that("mod_prot_design_ui keeps the non-default preview guidance paragraph o
   }
 
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8482,7 +8482,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback preview guidance pa
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8551,7 +8551,7 @@ test_that("mod_prot_design_ui keeps the default fallback preview guidance paragr
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8701,7 +8701,7 @@ test_that("mod_prot_design_ui keeps the default wrapper heading single-instance 
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8772,7 +8772,7 @@ test_that("mod_prot_design_ui keeps the non-default wrapper heading single-insta
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8901,7 +8901,7 @@ test_that("mod_prot_design_ui keeps the non-default wrapper heading single-insta
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -8958,12 +8958,12 @@ test_that("mod_prot_design_ui keeps the non-default saved-results preview headin
   }
 
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -8973,7 +8973,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-results preview headin
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -8983,9 +8983,9 @@ test_that("mod_prot_design_ui keeps the non-default saved-results preview headin
     fixed = TRUE
   ))
 
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("id=\"prot-design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"prot-design-contrasts_preview\""), 1L)
   expect_gt(current_heading_pos, preview_heading_pos)
@@ -9031,12 +9031,12 @@ test_that("mod_prot_design_ui keeps the default saved-results preview headings o
   }
 
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -9046,7 +9046,7 @@ test_that("mod_prot_design_ui keeps the default saved-results preview headings o
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -9056,9 +9056,9 @@ test_that("mod_prot_design_ui keeps the default saved-results preview headings o
     fixed = TRUE
   ))
 
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("id=\"design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"design-contrasts_preview\""), 1L)
   expect_gt(current_heading_pos, preview_heading_pos)
@@ -9124,7 +9124,7 @@ test_that("mod_prot_design_ui keeps the default wrapper heading single-instance 
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9197,7 +9197,7 @@ test_that("mod_prot_design_ui keeps the default wrapper heading ordered ahead of
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9286,7 +9286,7 @@ test_that("mod_prot_design_ui keeps the non-default wrapper heading ordered ahea
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9373,7 +9373,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview scaffold order
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9383,7 +9383,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview scaffold order
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -9393,7 +9393,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview scaffold order
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -9418,9 +9418,9 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview scaffold order
     fixed = TRUE
   ))
 
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("alert alert-info"), 1L)
   expect_gt(builder_binding_pos, 0L)
   expect_gt(builder_pos, builder_binding_pos)
@@ -9484,7 +9484,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview scaffold ordered a
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9494,7 +9494,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview scaffold ordered a
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -9504,7 +9504,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview scaffold ordered a
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -9529,9 +9529,9 @@ test_that("mod_prot_design_ui keeps the default saved-preview scaffold ordered a
     fixed = TRUE
   ))
 
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("alert alert-info"), 1L)
   expect_gt(builder_binding_pos, 0L)
   expect_gt(builder_pos, builder_binding_pos)
@@ -9588,7 +9588,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview scaff
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9598,7 +9598,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview scaff
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -9608,7 +9608,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview scaff
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -9633,9 +9633,9 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview scaff
     fixed = TRUE
   ))
 
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("alert alert-info"), 1L)
   expect_identical(count_occurrences("Design builder module not loaded"), 1L)
   expect_gt(builder_binding_pos, 0L)
@@ -9705,7 +9705,7 @@ test_that("mod_prot_design_ui keeps the default preview divider between the buil
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9716,7 +9716,7 @@ test_that("mod_prot_design_ui keeps the default preview divider between the buil
   ))
 
   expect_identical(count_occurrences("<hr/>"), 1L)
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
   expect_gt(builder_binding_pos, 0L)
   expect_gt(builder_pos, builder_binding_pos)
   expect_gt(divider_pos, builder_pos)
@@ -9778,7 +9778,7 @@ test_that("mod_prot_design_ui keeps the non-default preview divider between the 
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9789,7 +9789,7 @@ test_that("mod_prot_design_ui keeps the non-default preview divider between the 
   ))
 
   expect_identical(count_occurrences("<hr/>"), 1L)
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
   expect_gt(builder_binding_pos, 0L)
   expect_gt(builder_pos, builder_binding_pos)
   expect_gt(divider_pos, builder_pos)
@@ -9844,7 +9844,7 @@ test_that("mod_prot_design_ui keeps the default fallback preview divider between
     fixed = TRUE
   ))
   preview_heading_pos <- as.integer(regexpr(
-    "Saved Results Preview",
+    "Saved design (used by the next steps)",
     html,
     fixed = TRUE
   ))
@@ -9855,7 +9855,7 @@ test_that("mod_prot_design_ui keeps the default fallback preview divider between
   ))
 
   expect_identical(count_occurrences("<hr/>"), 1L)
-  expect_identical(count_occurrences("Saved Results Preview"), 1L)
+  expect_identical(count_occurrences("Saved design (used by the next steps)"), 1L)
   expect_identical(count_occurrences("Design builder module not loaded"), 1L)
   expect_gt(builder_binding_pos, 0L)
   expect_gt(fallback_pos, builder_binding_pos)
@@ -9913,7 +9913,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview content behind the
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -9923,7 +9923,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview content behind the
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -9937,8 +9937,8 @@ test_that("mod_prot_design_ui keeps the default saved-preview content behind the
     count_occurrences("data-display-if=\"output[&#39;design-design_matrix_exists&#39;]\""),
     1L
   )
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("id=\"design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"design-contrasts_preview\""), 1L)
   expect_gt(preview_guidance_pos, 0L)
@@ -9996,7 +9996,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview content behind
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     html,
     fixed = TRUE
   ))
@@ -10006,7 +10006,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview content behind
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     html,
     fixed = TRUE
   ))
@@ -10020,8 +10020,8 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview content behind
     count_occurrences("data-display-if=\"output[&#39;prot-design-design_matrix_exists&#39;]\""),
     1L
   )
-  expect_identical(count_occurrences("Current Design Matrix"), 1L)
-  expect_identical(count_occurrences("Defined Contrasts"), 1L)
+  expect_identical(count_occurrences(">Samples</h4>"), 1L)
+  expect_identical(count_occurrences(">Comparisons</h4>"), 1L)
   expect_identical(count_occurrences("id=\"prot-design-design_matrix_preview\""), 1L)
   expect_identical(count_occurrences("id=\"prot-design-contrasts_preview\""), 1L)
   expect_gt(preview_guidance_pos, 0L)
@@ -10080,7 +10080,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview well shell ins
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10090,7 +10090,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview well shell ins
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10157,7 +10157,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview well shell inside 
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10167,7 +10167,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview well shell inside 
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10227,7 +10227,7 @@ test_that("mod_prot_design_ui keeps the default fallback saved-preview well shel
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10237,7 +10237,7 @@ test_that("mod_prot_design_ui keeps the default fallback saved-preview well shel
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10298,7 +10298,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview well 
     fixed = TRUE
   ))
   current_heading_pos <- as.integer(regexpr(
-    "Current Design Matrix",
+    ">Samples</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10308,7 +10308,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview well 
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10380,7 +10380,7 @@ test_that("mod_prot_design_ui keeps the default saved-preview spacer between the
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10450,7 +10450,7 @@ test_that("mod_prot_design_ui keeps the non-default saved-preview spacer between
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10513,7 +10513,7 @@ test_that("mod_prot_design_ui keeps the non-default fallback saved-preview space
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))
@@ -10577,7 +10577,7 @@ test_that("mod_prot_design_ui keeps the default fallback saved-preview spacer be
     fixed = TRUE
   ))
   contrasts_heading_pos <- as.integer(regexpr(
-    "Defined Contrasts",
+    ">Comparisons</h4>",
     preview_subtree,
     fixed = TRUE
   ))

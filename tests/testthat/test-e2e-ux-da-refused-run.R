@@ -59,7 +59,7 @@ test_that("a setting the run would refuse turns Run off with the reason, and the
     }
     expect_match(why, "is off.", fixed = TRUE)
     # the results on the page keep the settings they were made with
-    expect_match(card, "q-value threshold 0.05", fixed = TRUE)
+    expect_match(card, "FDR threshold 0.05", fixed = TRUE)
     expect_match(card, "~ 0 + group", fixed = TRUE)
 
     e2e_set_input(driver, e2e_input_id("lipidomics", "da", "formula_string"), "~ 0 + group")

@@ -1148,7 +1148,7 @@ daRunRefusalView <- function(status, tab, workflowData, shown) {
 #' @noRd
 daEarlierResultsSentence <- function(shown) {
     parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
-        if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
+        if (length(shown$q) == 1L) paste("FDR threshold", format(shown$q)))
     paste0("The results shown are from the earlier analysis", if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
 }
 
