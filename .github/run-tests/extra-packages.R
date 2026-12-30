@@ -24,8 +24,15 @@ wanted <- unique(c(packages, unlist(tools::package_dependencies(packages, db = a
     which = c("Depends", "Imports", "LinkingTo"), recursive = TRUE))))
 needed <- setdiff(wanted, rownames(utils::installed.packages(lib.loc = .Library)))
 cat(sprintf("snapshot %s; not in the library: %s\n", snapshot, if (length(needed)) paste(needed, collapse = ", ") else "none"))
-if (length(needed)) utils::install.packages(needed, lib = .Library, repos = repos, dependencies = FALSE)
-missing <- setdiff(packages, rownames(utils::installed.packages(lib.loc = .Library)))
+# up to three tries: the package server sometimes drops a connection (runs 52742161136, 52744766793)
+missing <- needed
+for (attempt in 1:3) {
+    if (!length(missing)) break
+    if (attempt > 1L) Sys.sleep(20 * (attempt - 1L))
+    utils::install.packages(missing, lib = .Library, repos = repos, dependencies = FALSE)
+    missing <- setdiff(needed, rownames(utils::installed.packages(lib.loc = .Library)))
+    if (length(missing)) cat(sprintf("try %d of 3, not installed: %s\n", attempt, paste(missing, collapse = ", ")))
+}
 if (length(missing)) {
     cat(sprintf("::error::not installed: %s\n", paste(missing, collapse = ", ")))
     quit(save = "no", status = 1L)
