@@ -72,7 +72,13 @@ uxfContrast <- "
     // keeps the span it measures widths with in such a box.)
     for (var p = el.parentElement; p; p = p.parentElement) {
       var ps = getComputedStyle(p);
-      if ((p.offsetWidth === 0 || p.offsetHeight === 0) && ps.overflow === 'hidden' && ps.position !== 'static') return;
+      if ((p.offsetWidth === 0 || p.offsetHeight === 0) && ps.overflow === 'hidden' && ps.position !== 'static') {
+        var rg = document.createRange(); rg.selectNodeContents(el); var rc = rg.getClientRects(), vis = 0, inv = 0;
+        for (var q = 0; q < rc.length; q++) { var x = rc[q].left + rc[q].width/2, y = rc[q].top + rc[q].height/2;
+          if (rc[q].width > 0 && rc[q].height > 0 && x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) { inv++;
+            var at = document.elementFromPoint(x, y); if (at && (at === el || el.contains(at))) vis++; } }
+        (window.uxfSkip = window.uxfSkip || []).push((p.id || p.className) + ' | ' + el.tagName + '.' + el.className + ' | ' + own[0].textContent.trim().slice(0, 30) + ' | inview ' + inv + ' visible ' + vis);
+        return; }
     }
     var bg = behind(el);
     if (!bg) return;
@@ -107,6 +113,7 @@ uxfExpectContrast <- function(where) {
     uxfDriver$run_js(uxfSamples)
     Sys.sleep(0.6)
     expect_identical(uxfJs(uxfContrast), "", info = paste(where, if (dark) "dark" else "light"))
+    cat("AUD skip ", where, dark, uxfJs("(function() { var r = Array.from(new Set(window.uxfSkip || [])); window.uxfSkip = []; return r.length + ' :: ' + r.join(' ## '); })()"), "\n", file = stderr())
     uxfDriver$run_js("document.getElementById('uxf-samples').remove();")
   }
   uxfTheme(TRUE)
@@ -123,10 +130,13 @@ test_that("the contrast check finds visible low-contrast text and leaves out onl
     var low = 'color:#bbbbbb;background:#ffffff';
     box.innerHTML = '<p style=\"' + low + '\">Counter seen</p>' +
       '<div style=\"position:relative;width:200px;height:20px;overflow:hidden\"><span style=\"' + low + '\">Counter boxed</span></div>' +
-      '<div style=\"position:absolute;width:0;height:0;overflow:hidden\"><span style=\"position:absolute;' + low + '\">Counter clipped</span></div>';
+      '<div style=\"position:absolute;width:0;height:0;overflow:hidden\"><span style=\"position:absolute;' + low + '\">Counter clipped</span></div>' +
+      '<div style=\"position:relative;width:0;height:0;overflow:hidden\"><div style=\"position:fixed;top:5px;left:5px;z-index:99999\"><span style=\"' + low + '\">Counter fixed</span></div></div>' +
+      '<div style=\"width:0;height:0;overflow:hidden\"><span style=\"position:absolute;top:0;left:0;' + low + '\">Counter escaped</span></div>';
     document.body.appendChild(box);")
   found <- uxfJs(uxfContrast)
   uxfDriver$run_js("document.getElementById('uxf-counter').remove();")
+  cat("AUD contrast counter: ", found, "\n", file = stderr())
   expect_match(found, "Counter seen", fixed = TRUE)
   expect_match(found, "Counter boxed", fixed = TRUE)
   expect_no_match(found, "Counter clipped", fixed = TRUE)
