@@ -49,9 +49,10 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
 .uxd_lane <- function(lane_id, omic, pooled = FALSE) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
+  run_id <- paste0(lane_id, if (pooled) "-pooled") # a project name of its own in the one process
+  saved <- file.path(tempdir(), paste0("uxd-saved-", run_id, "-", Sys.getpid()))
   # The Design page refuses a batch entered for some samples only, so the gap comes from a saved folder's design file.
-  first <- .uxm_start(paste0("UXD-", lane_id), omic)
+  first <- .uxm_start(paste0("UXD-", run_id), omic)
   first$lane_id <- lane_id
   e2e_with_failure_artifacts(first$driver, first$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(first$paths)
@@ -73,7 +74,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   }
   utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
 
-  app <- .uxm_start(paste0("UXDB-", lane_id), omic)
+  app <- .uxm_start(paste0("UXDB-", run_id), omic)
   app$lane_id <- lane_id
   e2e_with_failure_artifacts(app$driver, app$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(app$paths)
