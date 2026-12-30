@@ -180,7 +180,8 @@ test_that("MCI-027.4 the design tab under the transcriptomics profile: the share
   }
   lipid <- htmltools::renderTags(mod_lipid_design_ui("design"))$html
   expect_match(lipid, "design-show_import_modal", fixed = TRUE)
-  expect_match(lipid, "Multi-Assay Workflow", fixed = TRUE)
+  # the note on several files is drawn from the imported data
+  expect_match(lipid, "design-multi_assay_note", fixed = TRUE)
 })
 
 test_that("KIT-128 the design tab says how many runs were summed into how many samples, and nothing without technical replicates", {

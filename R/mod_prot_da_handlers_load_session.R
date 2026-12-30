@@ -10,10 +10,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       chooserDefaultVolumes, c("tar", "rds"))
   }
   upload_arrived <- registerSessionUploadGate(input)
-  asked <- NULL # the file the load is reading
+  asked <- asked_name <- NULL # the file the load is reading, and the name it is told by
   # G2-06: with differential results on the page the load is asked about first, as for the other omics.
-  # `replace`: the user has answered that differing files may be set aside; `chosen`: the file that question was about.
-  load_session <- function(replace = FALSE, chosen = NULL) {
+  # `replace`: the user has answered that differing files may be set aside; `chosen`: the file that question was about,
+  # `chosen_name` the name it is told by.
+  load_session <- function(replace = FALSE, chosen = NULL, chosen_name = chosen) {
     if (!replace && is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     # KIT-380: the box's text is read when the button is clicked; a refused text loads nothing.
     if (!replace && !is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
@@ -29,14 +30,19 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         selected_session <- chosen
+        selected_name <- chosen_name
         if (!replace && !is.null(session_chooser)) {
-          selected_session <- session_chooser$path()
+          selected_session <- selected_name <- session_chooser$path()
         } else if (!replace && !is.null(input$session_archive_standard$datapath)) {
           selected_session <- input$session_archive_standard$datapath
+          # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells.
+          uploaded_name <- input$session_archive_standard$name
+          selected_name <- if (checkmate::test_string(uploaded_name, min.chars = 1L)) uploaded_name else selected_session
         }
         asked <<- selected_session
+        asked_name <<- selected_name
         native_pointer <- file.path(source_dir, "filtered_session_latest.json")
-        native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_session) ||
+        native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_name) ||
           is.null(selected_session) && file.exists(native_pointer)
         latest_session_file <- if (!is.null(selected_session)) selected_session else if (native_requested)
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
@@ -552,10 +558,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       },
       prot_session_confirm = function(condition) {
         file <- asked
+        name <- asked_name
         message <- conditionMessage(condition)
         unsaved <- daSessionUnsavedText(session, "proteomics")
         if (!is.null(unsaved)) message <- sub("Load it[?]$", paste(unsaved, "Load it?"), message)
-        askOmicDaSessionReplace(session, message, function() load_session(TRUE, file))
+        askOmicDaSessionReplace(session, message, function() load_session(TRUE, file, name))
       },
       error = function(e) {
         # CRITICAL FIX: Use paste() for logger calls in error handlers to avoid interpolation bug

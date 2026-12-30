@@ -628,13 +628,19 @@ dropOmicsPendingImport <- function(workflowData) {
     invisible(NULL)
 }
 
+#' What is said of a design file that could not be written.
+#' @noRd
+omicsDesignNotWrittenText <- function(error) {
+    if (inherits(error, "omics_design_set_not_written")) conditionMessage(error) else
+        "The design files in the project folder could not be updated and were left as they were."
+}
+
 #' A design file that could not be written: logged, and told to the user in plain words.
 #' @noRd
 notifyOmicsDesignNotWritten <- function(error, before = NULL, after = NULL) {
     logger::log_error(logger::skip_formatter(paste("Design files not written to the project:", conditionMessage(error))))
     if (!is.null(shiny::getDefaultReactiveDomain())) {
-        text <- if (inherits(error, "omics_design_set_not_written")) conditionMessage(error) else
-            "The design files in the project folder could not be updated and were left as they were."
+        text <- omicsDesignNotWrittenText(error)
         shiny::showNotification(paste(c(before, text, after), collapse = " "), type = "error", duration = NULL)
     }
     invisible(NULL)
@@ -1366,6 +1372,7 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
 rememberOmicsDesignCommit <- function(manager, design, data, config = NULL, controlList = NULL) {
     clearOmicsDesignDataPending()
     clearOmicsDesignRefusal()
+    omicsDesignKeepBehind(NULL) # a whole commit has written its files
     # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
     # KIT-312 (section C): and the supplied RUV control list.
     if (inherits(manager, "DIAStateAdapter")) {
@@ -1811,7 +1818,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
         assign(omicsDesignResaveKey(session), function() unchanged(), envir = session$userData)
         showModal(shiny::modalDialog(title = "Save the changed settings?",
             shiny::p(omicsDesignLimitedText(limited)),
-            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
+            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel", class = "msr-cancel"),
                 shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
             easyClose = FALSE))
         return(invisible("limited"))
@@ -1825,7 +1832,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
     assign(omicsDesignResaveKey(session), function() commit(cut = TRUE), envir = session$userData)
     showModal(shiny::modalDialog(title = "Save the changed design?",
         shiny::p(omicsDesignResaveConfirmText()),
-        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel", class = "msr-cancel"),
             shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
         easyClose = FALSE))
     invisible(verdict)

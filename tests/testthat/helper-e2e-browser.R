@@ -1690,7 +1690,7 @@ e2e_wait_for_noted <- function(driver, pattern, timeout = .E2E_BROWSER_DEFAULT_T
   })
 }
 
-.E2E_PROT_NORMALISED <- "Normalization completed|Normalization and RUV correction completed|Normalisation stage ready"
+.E2E_PROT_NORMALISED <- "Normali[sz]ation completed|Normali[sz]ation and RUV correction completed|Normali[sz]ation stage ready"
 .E2E_PROT_FILTER_SKIPPED <- "Correlation filtering skipped"
 
 e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
