@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the DIA with limpa unit file again after a test-mechanics correction; synthetic data",
+  "label": "uxlnm-limpa-3",
+  "package_commit": "d1b261816674ee797e9108021a28a87f3776d26c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-limpa-done.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
