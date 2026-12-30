@@ -1,0 +1,40 @@
+{
+  "requested_by": "ux layout: join of Copy backup (45d0551e)",
+  "label": "layout copy join",
+  "package_commit": "d0aafdd83d4b1d58d3e79c6421c11c0067cbae82",
+  "base_commit": "aaee6c33761379e1ff38720cf070951cbc7b7372",
+  "tools_ref": "",
+  "tests": [
+    "test-general-filemgmt-report-helpers-shared.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-ux-layout-summary-page.R",
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-ux-fix2-session-audit.R",
+    "test-ux-fix2-correlation-figure.R",
+    "test-ux-fix2-without-da-question.R",
+    "test-ux-fix-export-audit.R",
+    "test-ux-fix-export-audit2.R",
+    "test-ux-fix-export.R",
+    "test-ux-layout-button-names.R",
+    "test-kit339-ux-quick-fixes.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
