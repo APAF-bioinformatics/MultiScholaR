@@ -1,0 +1,44 @@
+{
+ "requested_by": "layout: the other files whose limpa cases stopped in the 691 sweep, on the repaired head; synthetic data",
+ "label": "layout-limpa-again2",
+ "package_commit": "945f5c41120729e4930dad39cc4e297664610ff8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-b-reload.R",
+  "test-e2e-ux-fix2-design-reopen.R",
+  "test-e2e-ux-fix2-session-reopen.R",
+  "test-e2e-ux-fix2-designio-b.R",
+  "test-e2e-ux-fix2-designio-d-b3-limpa.R",
+  "test-e2e-ux-fix2-designio-d-b2-limpa.R",
+  "test-e2e-ux-fix2-designio-d-b1-limpa.R",
+  "test-e2e-ux-fix2-later-import-route.R",
+  "test-e2e-ux-layout-norm-ruv.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-designio-b-reload.R": 150,
+  "test-e2e-ux-fix2-design-reopen.R": 150,
+  "test-e2e-ux-fix2-session-reopen.R": 150,
+  "test-e2e-ux-fix2-designio-b.R": 150,
+  "test-e2e-ux-fix2-designio-d-b3-limpa.R": 150,
+  "test-e2e-ux-fix2-designio-d-b2-limpa.R": 150,
+  "test-e2e-ux-fix2-designio-d-b1-limpa.R": 150,
+  "test-e2e-ux-fix2-later-import-route.R": 150,
+  "test-e2e-ux-layout-norm-ruv.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
