@@ -2,6 +2,51 @@
 # says the names were looked up for all species; a strain shows both numbers.
 library(testthat)
 
+test_that("S-25: the cutoff starts from the differential analysis, a typed value stays and a shown run keeps its own", {
+  sent <- numeric()
+  testthat::local_mocked_bindings(updateNumericInput = function(session, inputId, value, ...) sent <<- c(sent, value),
+    .package = "shiny")
+  workflow <- shiny::reactiveValues()
+  config <- omicGuiConfig("proteomics")$enrichment
+  ran <- shiny::reactiveVal(NULL)
+  stale <- shiny::reactiveVal(FALSE)
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichCutoffStart(session, output, input, workflow, config, ran, stale)
+  }, {
+    note <- function() paste(output$da_threshold_note$html, collapse = "")
+    session$setInputs(q_cutoff = 0.05)
+    session$flushReact()
+    expect_length(sent, 0L)
+    workflow$da_ui_params <- list(q_value_threshold = 0.01)
+    session$flushReact()
+    expect_identical(sent, 0.01)
+    session$setInputs(q_cutoff = 0.01)
+    expect_match(note(), "Taken from the differential analysis.", fixed = TRUE)
+    # the results shown are a run made with another value: the box keeps the run's
+    ran(list(q_cutoff = 0.1))
+    session$flushReact()
+    expect_identical(sent, c(0.01, 0.1))
+    session$setInputs(q_cutoff = 0.1)
+    expect_match(note(), "Your differential analysis used 0.01.", fixed = TRUE)
+    # that run out of date after another differential analysis: the box starts from the new one
+    stale(TRUE)
+    workflow$da_ui_params <- list(q_value_threshold = 0.02)
+    session$flushReact()
+    expect_identical(sent, c(0.01, 0.1, 0.02))
+    session$setInputs(q_cutoff = 0.02)
+    # typed by hand: nothing changes it any more
+    session$setInputs(q_cutoff = 0.2)
+    workflow$da_ui_params <- list(q_value_threshold = 0.03)
+    session$flushReact()
+    expect_identical(sent, c(0.01, 0.1, 0.02))
+    expect_match(note(), "Your differential analysis used 0.03.", fixed = TRUE)
+    # a loaded session starts over
+    workflow$session_reloaded <- 1
+    session$flushReact()
+    expect_identical(sent, c(0.01, 0.1, 0.02, 0.03))
+  })
+})
+
 test_that("VAL-1263 and S-13: the page says what an empty box means, and names both numbers of a strain", {
   testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
   workflow <- shiny::reactiveValues()

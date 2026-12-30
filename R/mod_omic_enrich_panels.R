@@ -1361,10 +1361,7 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
     used <- run_method(ran())$method
     if (!is.null(used)) shiny::updateTabsetPanel(session, "enrichment_method_tabs", selected = used)
   })
-  output$da_threshold_note <- shiny::renderUI({
-    used <- workflowData$da_ui_params$q_value_threshold
-    if (length(used) == 1L) shiny::helpText(sprintf("Your differential analysis used %s.", protEnrichValue(used)))
-  })
+  registerOmicEnrichCutoffStart(session, output, input, workflowData, config, ran, stale, selectedTab)
   # VAL-1263: names looked up for every species wait for the organism's number. DRAFT WORDING FOR THE OWNER.
   output$organism_note <- shiny::renderUI({
     if (omicEnrichPageNoOrganism(input$organism_taxid) &&
@@ -1456,4 +1453,51 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   # The status text is read where "Details" is closed too.
   tryCatch(shiny::outputOptions(output, "enrichment_status", suspendWhenHidden = FALSE), error = function(error) NULL)
   invisible(page)
+}
+
+#' The significance cutoff starts from the differential analysis's cutoff (S-25)
+#'
+#' The box is filled only while nobody has typed in it: with the cutoff of the run whose results are shown (a loaded
+#' session keeps its run's value), else, and for results that are out of date, with the differential analysis's. A value
+#' typed by hand stays; a session load starts over.
+#' @param ran,stale The run whose results are shown, and whether they are out of date.
+#' @noRd
+registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, config, ran, stale, selectedTab = NULL) {
+  initial <- config$cutoffs$q$value
+  held <- new.env(parent = emptyenv())
+  loads <- shiny::reactiveVal(0L)
+  start_over <- function() {
+    held$sent <- initial
+    held$typed <- FALSE
+  }
+  start_over()
+  same <- function(a, b) isTRUE(all.equal(as.numeric(a), as.numeric(b)))
+  analysis_value <- function() {
+    used <- workflowData$da_ui_params$q_value_threshold
+    if (length(used) == 1L && is.finite(used)) used
+  }
+  shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded), {
+    start_over()
+    loads(loads() + 1L)
+  }, ignoreInit = TRUE, priority = 10)
+  # a value the page did not send was typed by hand
+  shiny::observeEvent(input$q_cutoff, {
+    if (!any(vapply(held$sent, same, logical(1), input$q_cutoff))) held$typed <- TRUE
+  }, ignoreInit = TRUE)
+  shiny::observe({
+    # sent again when a tab is opened: a change sent before the page holds the box is lost
+    if (!is.null(selectedTab)) selectedTab()
+    loads()
+    shown <- ran()$q_cutoff
+    value <- if (length(shown) && !isTRUE(stale())) shown else analysis_value() %||% initial
+    if (held$typed || same(value, shiny::isolate(input$q_cutoff) %||% initial)) return()
+    held$sent <- c(held$sent, value)
+    shiny::updateNumericInput(session, "q_cutoff", value = value)
+  })
+  output$da_threshold_note <- shiny::renderUI({
+    used <- analysis_value()
+    if (is.null(used)) return(NULL)
+    shiny::helpText(if (same(used, input$q_cutoff %||% initial)) "Taken from the differential analysis." else
+      sprintf("Your differential analysis used %s.", protEnrichValue(used))) # DRAFT
+  })
 }
