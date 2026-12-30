@@ -97,6 +97,11 @@ test_that("S-25: a load that replaces a typed cutoff says so in the load's own n
     session$flushReact()
     expect_length(shown, 3L)
     expect_identical(shown[[3L]]$id, shown[[2L]]$id)
+    # an emptied box holds no typed value to name
+    session$setInputs(q_cutoff = NA_real_)
+    workflow$session_reloaded <- 3
+    session$flushReact()
+    expect_length(shown, 3L)
     expect_identical(shown[[3L]]$text, paste("Session loaded.", paste("The significance cutoff you had typed on the",
       "Enrichment page (0.2) was replaced by the loaded session's: the box now shows 0.05."), sep = "\n\n"))
   })

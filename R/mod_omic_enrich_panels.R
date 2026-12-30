@@ -1484,7 +1484,8 @@ registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, 
   loads <- shiny::reactiveVal(0L)
   held$replaced <- NULL # a typed value a load took away, until the load's notice names it
   start_over <- function() {
-    held$replaced <- if (shiny::isolate(typed())) shiny::isolate(input$q_cutoff)
+    box <- if (shiny::isolate(typed())) shiny::isolate(input$q_cutoff)
+    held$replaced <- if (length(box) == 1L && is.finite(box)) box # an emptied box holds no value to name
     held$sent <- numeric()
     typed(FALSE)
   }
