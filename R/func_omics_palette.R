@@ -103,7 +103,8 @@ omicsApplyFigureLevels <- function(design, levels) {
 #' @rdname omicsApplyFigureLevels
 #' @noRd
 omicsFigureDesign <- function(object) {
-    omicsApplyFigureLevels(object@design_matrix, if (is.list(object@args)) object@args$figure_levels)
+    args <- if (methods::.hasSlot(object, "args")) object@args
+    omicsApplyFigureLevels(object@design_matrix, if (is.list(args)) args$figure_levels)
 }
 
 #' The groups as a figure lists them: only those its samples are in.
@@ -119,10 +120,12 @@ omicsAnalysisArgs <- function(args) {
 }
 
 #' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
-#' one column, so their titles cannot run into each other. Anything else is returned as it is.
+#' one column, so their titles cannot run into each other, with room at the right edge: the app's device draws text a
+#' little wider than it measures it, which cut the last letter off long names. Anything else is returned as it is.
 #' @noRd
 omicsDrawHeatmap <- function(plot) {
-    if (methods::is(plot, "Heatmap")) ComplexHeatmap::draw(plot, merge_legend = TRUE) else plot
+    if (methods::is(plot, "Heatmap")) ComplexHeatmap::draw(plot, merge_legend = TRUE,
+        padding = grid::unit(c(2, 2, 2, 8), "mm")) else plot
 }
 
 #' Each sample's colour by its group, in the samples' order, or NULL without groups.
