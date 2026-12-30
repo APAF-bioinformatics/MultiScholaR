@@ -72,14 +72,19 @@ plr_journey <- function(lane_id) {
     # is lost.
     e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
       " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 240000L)
+    # every notice from before the press: one stays a few seconds only
+    e2e_note_notices(driver)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     said <- ""
     until <- Sys.time() + 180
     while (!grepl("Copy error|copied", said, ignore.case = TRUE) && Sys.time() < until) {
       Sys.sleep(2)
-      said <- .plr_text(driver, ".shiny-notification")
+      said <- paste(c(unlist(driver$get_js("window.__noted || []")), .plr_text(driver, ".shiny-notification")),
+        collapse = " | ")
     }
     cat("\n---- copy, ", label, " ----\n", said, "\n")
+    cat("\n---- copy status on the page ----\n", as.character(driver$get_js(sprintf("(document.getElementById('%s')||{}).textContent",
+      e2e_input_id("proteomics", "summary", "copy_status")))), "\n")
     if (grepl("Copy error", said, fixed = TRUE) || !grepl("copied", said, ignore.case = TRUE)) {
       stop("copy did not succeed: ", substr(said, 1L, 500L))
     }
