@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: limpa statistics at 6fec0c6c with the RUV section on",
+  "label": "audit-tr-6fecpanel-1230",
+  "package_commit": "794d29556acd65679e776240b63bbe3d17724862",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-trace-prot_dia_limpa.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
