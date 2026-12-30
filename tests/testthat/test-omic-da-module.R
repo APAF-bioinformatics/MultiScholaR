@@ -6021,6 +6021,10 @@ for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
                 expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
                 expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
             }
+            if (identical(name, "prot_no_contrasts")) {
+                expect_match(run$card, "A_vs_B: Total proteins: 6; ", fixed = TRUE)
+                expect_match(run$card, ": 4; Up-regulated: 1; Down-regulated: 3", fixed = TRUE)
+            }
         })
     })
 }
