@@ -39,18 +39,6 @@ test_that("each button of the bar has one sentence and stands once on the page",
     }
 })
 
-#' The page's server alone, on plain reactive values; what it shows, hides and fills is recorded.
-normLayoutServer <- function(omic, norm_data, bus, rec) {
-    function(input, output, session) {
-        # As the omic's reset handler, registered before the page: where the press does something, the table goes.
-        shiny::observeEvent(input$reset_normalization, if (isTRUE(rec$resets)) norm_data$normalization_complete <- FALSE)
-        registerOmicNormPage(input, output, session, bus, norm_data, omic, omicGuiConfig(omic)$norm,
-            toggle = function(id, condition) rec$on[[id]] <- condition,
-            show = function(id, condition) rec$shown[[id]] <- condition,
-            mark = function(id, class, condition) if (endsWith(id, "-slot")) rec$filled[[sub("-slot$", "", id)]] <- condition)
-    }
-}
-
 test_that("every omic names its state and its button to the shell, with one filled button at most", {
     for (omic in normLayoutOmics) {
         filter <- "correlation_filter" %in% omicGuiConfig(omic)$norm$plot_tabs
@@ -173,12 +161,6 @@ normLayoutRunning <- function(omic, data, bus, rec) {
         session$userData$workflow_omics_actions <- stats::setNames(list(list(step = list(active = act))), omic)
         normLayoutServer(omic, data, bus, rec)(input, output, session)
     }
-}
-
-normLayoutRecord <- function() {
-    rec <- new.env()
-    rec$on <- rec$shown <- rec$filled <- list()
-    rec
 }
 
 test_that("a running step is shown, and Run is off with its reason while it runs", {
