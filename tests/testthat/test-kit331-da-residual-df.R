@@ -458,7 +458,8 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     expect_null(omicNormRuvPlannedDfTags(modifyList(result, list(legacy = TRUE)), head_design, omicGuiRuvTexts("features")))
     zero <- omicNormRuvPlannedDfTags(list(design = "groups_all_features", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 0L))),
         head_design, omicGuiRuvTexts("features"))
-    expect_match(as.character(zero), "0 for the unwanted-variation factors", fixed = TRUE)
+    expect_match(as.character(zero), "(12 samples minus 2 group means).", fixed = TRUE)
+    expect_no_match(as.character(zero), "unwanted-variation factor", fixed = TRUE)
     # the slots exist beside the formula boxes and the run button, ungated
     expect_match(paste(as.character(mod_prot_design_builder_ui("d")), collapse = ""), 'id="d-residual_df_line"', fixed = TRUE)
     expect_match(paste(as.character(mod_lipid_da_ui("da")), collapse = ""), 'id="da-da_residual_df_lines"', fixed = TRUE)

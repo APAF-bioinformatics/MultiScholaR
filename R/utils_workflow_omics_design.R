@@ -588,7 +588,7 @@ writeOmicsBareContrastsFile <- function(sourceDir, contrasts) {
     if (!length(lines) || (lines[[1L]] != "contrasts" && !any(grepl("=", lines, fixed = TRUE)))) {
         return(invisible(NULL))
     }
-    if (length(list.files(sourceDir, pattern = "^filtered_session"))) {
+    if (length(list.files(sourceDir, pattern = "filtered_session"))) {
         shiny::showNotification(paste("The project's contrast_strings.tab is kept as it was written, with names in",
             "front of the comparisons, because the project holds a saved session made with that file. A report made",
             "without an analysis record may count its lines wrongly."), type = "warning", duration = NULL)
