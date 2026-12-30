@@ -65,3 +65,23 @@ for (managed in c(FALSE, TRUE)) {
         expect_true(shiny::isolate(norm$run_unfinished))
     })
 }
+
+test_that("DIA with limpa: a result of a table no longer in use is not claimed after a failed run", {
+    kit244NeedLimpa()
+    fixture <- kit244LimpaOwner(upto = "protein_dpc_quant")
+    manager <- fixture$manager
+    norm <- shiny::reactiveValues()
+    expect_null(limpaDonePress(fixture, norm, FALSE))
+    expect_true(shiny::isolate(norm$normalization_complete))
+    # Between-Sample Normalisation on top of the table the run read.
+    kit244Quiet(withDIAStateScope(manager, function() {
+        applied <- computeDIAReferenceProteinNormalisation(manager, getDIAStateReference(manager), list(norm_method = "none"))
+        setDIAStepProvenance(manager, "protein_between_sample_normalisation", "whole", "norm_method", NULL,
+            values = list(norm_method = "none"))
+        finishDIAReferenceProteinStep(fixture$workflow, applied, publish = FALSE)
+    }))
+    testthat::local_mocked_bindings(runDIAReferenceLimpaNormalisationPassThrough = function(...) stop("engine stopped"))
+    expect_identical(limpaDonePress(fixture, norm, FALSE), "engine stopped")
+    expect_false(shiny::isolate(norm$normalization_complete))
+    expect_true(shiny::isolate(norm$run_unfinished))
+})
