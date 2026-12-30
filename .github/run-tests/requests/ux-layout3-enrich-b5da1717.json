@@ -1,0 +1,47 @@
+{
+  "requested_by": "ux-layout3-enrich-1229: audit points N3 N4 N6 N7 N8 N11, affected files, head and base",
+  "label": "enrich audit points",
+  "package_commit": "b5da1717f31e21eaf45f2fcdf57b84e1315fd41b",
+  "base_commit": "519a53568571ebc362dae49ace8014ab287fca99",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-enrich-organism.R",
+    "test-ux-fix3-organism-empty.R",
+    "test-ux-layout3-enrich-page.R",
+    "test-ux-layout-enrich-page.R",
+    "test-val1203-organism-source.R",
+    "test-kit369-design-import-organism.R",
+    "test-kit350-design-only-import.R",
+    "test-kit345-prot-fixes.R",
+    "test-kit250-organism-dialog.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-enrichment-significance.R",
+    "test-kit205-enrichment-background.R",
+    "test-module-ci-prot-enrich.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-11-enrichment-module-contracts.R",
+    "test-prot-11a-enrichment-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-ux-fix2-later-session-design-import.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-omics-enrich-core.R",
+    "test-workflow-analysis-record.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
