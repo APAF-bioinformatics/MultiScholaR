@@ -178,6 +178,7 @@ protQcStepGroupUi <- function(ns, tabset) {
       # not zero, and without one a figure that arrives while the tab is closed is never drawn.
       ".omic-card > .omic-figure-off { height: 0; overflow: hidden; visibility: hidden; }",
       ".omic-figure-tall .shiny-plot-output, .shiny-plot-output.omic-figure-tall-plot { min-height: 1500px; }",
+      ".shiny-plot-output.omic-figure-tall-final { min-height: 2000px; }",
       ".omic-card .omic-report-wait { display: none; }",
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only

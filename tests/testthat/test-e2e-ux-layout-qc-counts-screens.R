@@ -66,10 +66,13 @@ countsJourney <- function(lane_id, prefix, qc, normalise, peptide) {
         e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Post-Normalisation QC",
             timeout = 60000L)
         countsShoot(driver, dir, paste0(prefix, "-norm"))
+        e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering",
+            timeout = 60000L)
+        countsShoot(driver, dir, paste0(prefix, "-final"))
         saved <- list.files(root, "_combined_plots\\.png$", recursive = TRUE, full.names = TRUE)
-        saved <- saved[order(file.mtime(saved))]
         expect_gt(length(saved), 0L)
-        file.copy(utils::tail(saved, 1L), file.path(dir, paste0(prefix, "-saved-", basename(utils::tail(saved, 1L)))))
+        saved <- utils::tail(saved[order(file.mtime(saved))], 3L)
+        file.copy(saved, file.path(dir, paste0(prefix, "-saved-", basename(saved))))
     })
 }
 
