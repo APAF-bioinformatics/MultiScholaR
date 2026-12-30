@@ -143,15 +143,37 @@ test_that("S-13: a run restored from a step without the species number is descri
 })
 
 test_that("VAL-1263: a number entered after the import reaches the next Save for Ensembl protein IDs only", {
-  bus <- function(ids, taxon = NA_integer_, entered = "9606") list(taxon_id = taxon, taxon_id_entered = entered,
-    data_cln = data.frame(Protein.Ids = ids), column_mapping = list(protein_col = "Protein.Ids"))
-  ensembl <- c("ENSP00000269305;ENSP00000398846", "ENSP00000275493")
-  expect_identical(protDesignLookupTaxon(bus(ensembl)), 9606L)
+  skip_if_not(workflowOwnerCapable())
+  root <- withr::local_tempdir()
+  manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "entered-number", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+  withr::defer(closeDIAStateAdapter(manager))
+  manager$.context$reference_states <- TRUE
+  # held as the running application holds it: the table is a stored reference, not a data frame
+  bus <- function(ids, taxon = NA_integer_, entered = "9606") setDIAOwnedPayload(list(state_manager = manager,
+    taxon_id = taxon, taxon_id_entered = entered, column_mapping = list(protein_col = "Protein.Ids")),
+    "data_cln", data.frame(Protein.Ids = ids, Intensity = seq_along(ids)), manager = manager)
+  ensembl <- c("ENSP00000269305;ENSP00000398846", "ENSP00000275493", "ENSP00000275493")
+  workflow <- bus(ensembl)
+  expect_true(isSavedWorkflowReference(workflow$data_cln))
+  expect_identical(protDesignLookupTaxon(workflow), 9606L)
   # UniProt accessions are looked up under every organism and cut at the run, so nothing changes for them
   expect_identical(protDesignLookupTaxon(bus(c("P04637", "P00533"))), NA_integer_)
   expect_identical(protDesignLookupTaxon(bus(ensembl, taxon = 10090)), 10090)
   expect_identical(protDesignLookupTaxon(bus(ensembl, entered = "")), NA_integer_)
   expect_identical(protDesignLookupTaxon(bus(ensembl, entered = "96a")), NA_integer_)
+  # the Save's lookup asks for the conversion under the number entered
+  asked <- character()
+  testthat::local_mocked_bindings(convertEnsemblToUniprot = function(ids, organism, ...) {
+    asked <<- c(asked, organism)
+    stop("stop here")
+  }, getUniprotAnnotations = function(...) data.frame(Entry = "P04637"))
+  utils::capture.output(suppressMessages(suppressWarnings(retrieveProtDesignUniprotAnnotations(manager = manager,
+    dataCln = workflow$data_cln, proteinColumn = "Protein.Ids", taxonId = protDesignLookupTaxon(workflow),
+    resultsDir = root))))
+  expect_identical(asked, "hsapiens")
+})
+
+test_that("VAL-1263: the number typed on the Enrichment page is kept for the next Save", {
   workflow <- shiny::reactiveValues()
   testthat::local_mocked_bindings(updateTextInput = function(...) invisible(NULL), .package = "shiny")
   shiny::testServer(function(input, output, session) {
@@ -162,4 +184,17 @@ test_that("VAL-1263: a number entered after the import reaches the next Save for
     expect_identical(shiny::isolate(workflow$taxon_id_entered), "9606")
     expect_null(shiny::isolate(workflow$taxon_id))
   })
+})
+
+test_that("VAL-1263: a project that holds no number at all gets the same sentence for Ensembl protein IDs", {
+  recorded <- character()
+  testthat::local_mocked_bindings(getUniprotAnnotations = function(...) data.frame(Entry = "P1"))
+  utils::capture.output(suppressMessages(withCallingHandlers(getUniprotAnnotationsFull(
+    data.frame(Protein.Ids = c("ENSP00000269305", "ENSP00000275493")), "Protein.Ids",
+    cache_dir = withr::local_tempdir(), taxon_id = NULL),
+    warning = function(w) {
+      recorded <<- c(recorded, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })))
+  expect_match(recorded, "no organism number is entered", all = FALSE, fixed = TRUE)
 })
