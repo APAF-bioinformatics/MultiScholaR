@@ -573,8 +573,13 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       # Duplicate Removal: the card names the method its step recorded, also when no press was seen (run by itself on
       # LFQ and TMT, or a session opened again); a method not recorded is not named.
       if ("duplicates_removed" %in% setdiff(now, held$history)) {
-        values$duplicates_removed <- tryCatch(manager$states$duplicates_removed$config$aggregation_method,
-          error = function(e) NULL)
+        # the record's settings only: `manager$states` would read the tables of every saved state for one word
+        values$duplicates_removed <- tryCatch({
+          record <- if (inherits(manager, "DIAStateAdapter")) {
+            readDIAStateMetadata(manager, getDIAStateReference(manager, "duplicates_removed"))
+          } else manager$states$duplicates_removed
+          record$config$aggregation_method
+        }, error = function(e) NULL)
         if (!is.null(values$duplicates_removed)) values$duplicates_removed <- list(values$duplicates_removed)
       }
       held$history <- now
