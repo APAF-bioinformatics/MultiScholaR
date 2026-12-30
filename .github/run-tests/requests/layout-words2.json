@@ -1,0 +1,29 @@
+{
+ "requested_by": "layout",
+ "label": "layout-words2",
+ "package_commit": "73939dfe6f6c1d5368c77319032f5f6a8c447446",
+ "base_commit": "691c8714be7c568bf0a760b9d2fe0990ed42cce8",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-words.R",
+  "test-prot-02c-qc-protein-module-contracts.R",
+  "test-ux-qc-revert-1222.R",
+  "test-workflow-execution-process.R",
+  "test-prot-02f-qc-protein-rollup-shared.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
