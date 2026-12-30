@@ -170,3 +170,18 @@ test_that("results of an old run without saved comparisons still say what they c
         expect_match(output$contrasts_display, "No comparison is saved", fixed = TRUE)
     })
 })
+
+test_that("the rule the removal button asks allows a group of one sample and refuses an emptied group, in every omic", {
+    design <- one_group_design(c("A", "A", "B", "B"))
+    refusal <- function(omic, chosen) omicsSampleRemovalRefusal(omic, design, "Run", "group", chosen)
+    for (omic in c("transcriptomics", "lipidomics", "metabolomics")) {
+        expect_null(refusal(omic, "s1"), info = omic)
+        expect_match(refusal(omic, c("s1", "s2")), "no sample in the group A", fixed = TRUE, info = omic)
+    }
+    # no group left with two samples: the RNA analysis has nothing to estimate the variation from
+    expect_match(refusal("transcriptomics", c("s1", "s3")), "no group with two samples", fixed = TRUE)
+    expect_null(refusal("lipidomics", c("s1", "s3")))
+    expect_null(refusal("metabolomics", c("s1", "s3")))
+    expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", "s1"),
+        "Group A will have 1 biological sample. Comparisons with this group will not be tested.")
+})

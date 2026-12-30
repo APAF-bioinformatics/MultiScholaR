@@ -111,9 +111,13 @@ test_that("removing samples warns when a group would keep fewer than two, and on
     design <- data.frame(Run = paste0("s", 1:6), group = rep(c("KO", "WT"), each = 3))
     expect_length(omicQcSamplesGroupWarning(design, "Run", "group", "s1"), 0L)
     expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", c("s1", "s2")),
-        "Group KO will have 1 sample. The differential analysis cannot measure the spread within this group.")
+        "Group KO will have 1 biological sample. Comparisons with this group will not be tested.")
     expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", c("s4", "s5", "s6")),
-        "Group WT will have no samples left.")
+        "Group WT will have no samples left. Comparisons with this group will not be tested.")
+    expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", c("s1", "s2", "s4", "s5")), c(
+        "Group KO will have 1 biological sample. Comparisons with this group will not be tested.",
+        "Group WT will have 1 biological sample. Comparisons with this group will not be tested.",
+        "No group will keep two biological samples, so no comparison can be tested."))
 })
 
 test_that("a second Apply Filter is off with its reason before the press, and Revert brings it back", {
