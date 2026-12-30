@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-summary-seven-screen-2",
+  "package_commit": "568b1196d90bde20c7f4ec13f3b3ef6dc50f88a7",
+  "base_commit": "2b99859b7e1c6d79e5e9b1e80d5b1d6122f8e287",
+  "tests": [
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
