@@ -126,7 +126,7 @@ test_that("metabolomics ITSD analysis preserves current validation errors", {
       currentS4 = makeMetabItsdObject(pattern = NA_character_),
       inputPattern = NULL
     ),
-    "No internal standard pattern provided",
+    "No internal standard pattern was given",
     fixed = TRUE
   )
 })
