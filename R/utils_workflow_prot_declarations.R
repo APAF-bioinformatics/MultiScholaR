@@ -118,20 +118,20 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     proteinObj <- peptideS4 <- proteinLog2Quant <- NULL
     droppedNote <- iqRollupDroppedNote(droppedSamples) # UX A8: named in the result text on every path
     text <- paste(c(
-        "IQ Protein Rollup & S4 Object Creation Completed Successfully\n",
+        "IQ Protein Rollup Completed Successfully\n",
         "============================================================\n",
         sprintf("Proteins quantified: %d\n", protein_count),
         sprintf("Samples: %d\n", samples),
         if (nzchar(droppedNote)) droppedNote,
         sprintf("Active protein key: %s\n", proteinColumn),
         "Algorithm: MaxLFQ (via IQ tool)\n",
-        "S4 Class: ProteinQuantitativeData\n",
+        "Data type: protein quantities\n",
         sprintf("Design matrix: %s\n", paste(design_columns, collapse = ", ")),
         sprintf("Output file: %s\n", basename(iqOutputFile)),
         "State saved as: 'protein_s4_created'\n",
         "\nReady for protein accession cleanup."), collapse = " ")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
-        state_name = "protein_s4_created", description = "IQ protein rollup completed and ProteinQuantitativeData S4 object created",
+        state_name = "protein_s4_created", description = "IQ protein rollup completed (ProteinQuantitativeData created)",
         config = list(iq_output_file = iqOutputFile, peptide_input_file = peptideValuesImputedFile,
             s4_class = "ProteinQuantitativeData", protein_id_column = proteinColumn,
             outcomes = if (length(droppedSamples)) list(dropped_samples = as.list(droppedSamples))),
@@ -1219,7 +1219,7 @@ computeDIAReferenceProteinDpcQuant <- function(manager, reference, parameters, w
         sprintf("DPC intercept / slope: %.4f / %.4f (%s)\n", config$dpc_intercept, config$dpc_slope_realised, config$slope_interpretation),
         sprintf("Missing values in peptides: %.1f%%; in proteins: %.1f%%\n", config$missing_percentage_peptides, config$missing_percentage_proteins),
         sprintf("Active protein key: %s\n", key),
-        "S4 Class: ProteinQuantitativeData\n",
+        "Data type: protein quantities\n",
         "State saved as: 'protein_dpc_quant'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_dpc_quant",

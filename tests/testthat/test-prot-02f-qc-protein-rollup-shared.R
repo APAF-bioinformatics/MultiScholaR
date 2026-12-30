@@ -375,7 +375,7 @@ test_that("proteomics protein rollup module preserves successful apply behavior"
   expect_true(captured$plot_update$overwrite)
   expect_match(
     captured$output$iq_rollup_results,
-    "IQ Protein Rollup & S4 Object Creation Completed Successfully",
+    "IQ Protein Rollup Completed Successfully",
     fixed = TRUE
   )
   expect_match(captured$output$iq_rollup_results, "Proteins quantified: 2", fixed = TRUE)

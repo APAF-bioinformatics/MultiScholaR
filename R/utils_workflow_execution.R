@@ -548,7 +548,7 @@ workflowProcessCeiling <- function(pid, cap) {
     job <- tryCatch(workflowJobCreate(pid, cap), error = function(error) error)
     if (inherits(job, "error")) return(list(job = NULL, reason = conditionMessage(job)))
     if (is.null(job)) return(list(job = NULL, reason = "not enforced on this platform"))
-    list(job = job, reason = sprintf("job-wide commit limit of %.0f bytes", cap))
+    list(job = job, reason = sprintf("job-wide memory limit of %.0f bytes", cap))
 }
 
 #' The R side of the job routines (KIT-431). Each is a thin call so that a test can replace it; the C routines return

@@ -36,7 +36,6 @@ mod_prot_import_ui.R	A peptide checkpoint is a saved copy of a DIA project's pep
 mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	shown only in the developers' test mode
 mod_prot_qc_peptide_sample.R	Peptide checkpoint opened. Latest step:	kept: the peptide checkpoint
 mod_prot_qc.R	.omic-fold > summary { display: list-item; cursor: pointer; 	not shown: CSS or JavaScript
-mod_prot_qc.R	Run IQ Rollup & Create S4 Object	waiting: ux-layout3-qc-1229
 mod_proteomics.R	Optional: open a saved peptide checkpoint (DIA)	kept: the peptide checkpoint
 mod_proteomics.R	Choose checkpoint	kept: the peptide checkpoint
 mod_proteomics.R	Choose a peptide checkpoint	kept: the peptide checkpoint
@@ -128,8 +127,4 @@ utils_workflow_dia_state.R	component dimensions; no assay hydration or R heap-si
 utils_workflow_dia_state.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_workflow_dia_state.R	Initial Protein S4 object created from %s data after design 	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
 utils_workflow_enrichment.R	Creating differential abundance results S4 object...	not shown: an error for a programmer's wrong call
-utils_workflow_execution.R	job-wide commit limit of %.0f bytes	waiting: ux-layout3-qc-1229
-utils_workflow_prot_declarations.R	IQ Protein Rollup & S4 Object Creation Completed Successfull	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
-utils_workflow_prot_declarations.R	S4 Class: ProteinQuantitativeData 	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
-utils_workflow_prot_declarations.R	IQ protein rollup completed and ProteinQuantitativeData S4 o	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
 utils_workflow_summary.R	Template: %s Report [OK]	waiting: ux-layout3-rna-1229, ux-fix3-integration-keep-1229
