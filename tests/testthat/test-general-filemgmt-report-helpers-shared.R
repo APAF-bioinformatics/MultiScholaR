@@ -1099,3 +1099,17 @@ test_that("a results folder whose name holds [1] leaves its neighbour alone when
   expect_false(file.exists(paste0(marked, "_complete_backup.txt")))
   expect_identical(readLines(paste0(neighbour, "_complete_backup.txt")), "neighbour note")
 })
+
+test_that("a folder that cannot itself be removed is named as in use", {
+  paths <- sharedEarlierResults()
+  before <- sharedHeld(paths$results_summary_dir)
+  emptied <- function(x, ...) {
+    if (!identical(x, path.expand(paths$results_summary_dir))) return(base::unlink(x, ...))
+    base::unlink(list.files(x, full.names = TRUE), recursive = TRUE, expand = FALSE)
+    1L
+  }
+  record <- sharedCopy(paths, unlink = emptied)
+  expect_match(record$error, paste("The folder", paths$results_summary_dir, "is itself in use by another program"),
+    fixed = TRUE)
+  expect_identical(sharedHeld(paths$results_summary_dir), before)
+})

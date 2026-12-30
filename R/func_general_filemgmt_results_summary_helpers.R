@@ -354,9 +354,15 @@ copyToResultsSummary <- function(omic_type,
                     !length(not_same(earlier_files, backup_dir, summary_dir))) {
                 # the folder is complete again, so this press's backup would only be a second copy of it
                 remove_backup()
-                refusal <- sprintf(paste("Not all of the earlier results could be moved out of %s (still there: %s), so",
-                    "nothing new was copied and the earlier results are complete in that folder: close any files open",
-                    "there, then press 'Copy to Publication Directory' again."), summary_dir, left[1L])
+                refusal <- if (length(left)) {
+                    sprintf(paste("Not all of the earlier results could be moved out of %s (still there: %s), so",
+                        "nothing new was copied and the earlier results are complete in that folder: close any files open",
+                        "there, then press 'Copy to Publication Directory' again."), summary_dir, left[1L])
+                } else {
+                    sprintf(paste("The folder %s is itself in use by another program, so nothing new was copied and the",
+                        "earlier results are complete in that folder: close any program using it, then press",
+                        "'Copy to Publication Directory' again."), summary_dir)
+                }
             } else {
                 tryCatch(writeLines(backup_dir, note), error = function(e)
                     logger::log_warn(sprintf("Could not note the complete backup in %s: %s", note, e$message)))
