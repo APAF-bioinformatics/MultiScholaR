@@ -1,0 +1,49 @@
+{
+  "requested_by": "UX lane B: items 3 and 4, crashed shards again and updated tests",
+  "label": "b-items34-engine2-9e3fa1070",
+  "package_commit": "9e3fa1070ab326c7c2963c97627996f42e9edb2e",
+  "base_commit": "4217db79c2cd4761cbf358e566b88f465d05cce0",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-nocontrasts.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R",
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-enrichment-significance.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit248-correlation-skip-record.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit445-gui-defects.R",
+    "test-omic-da-module.R",
+    "test-omic-design-module.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-ux-correlation-removed.R",
+    "test-ux-fix2-da-figure-words.R",
+    "test-ux-fix2-enrich-nocomparisons.R",
+    "test-ux-fix2-later-report-1228.R",
+    "test-ux-fix2-later-session-limits.R",
+    "test-ux-fix2-session-nocontrasts.R",
+    "test-ux-fix3-group-of-one.R",
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-session-reopen-listed.R": 200,
+    "test-e2e-ux-fix2-session-reopen.R": 200,
+    "test-e2e-ux-fix2-session-nocontrasts.R": 200
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
