@@ -1,0 +1,26 @@
+{
+  "requested_by": "P-3 (approved no. 13): workbook import; synthetic data",
+  "label": "P-3 import: workbook journeys, final",
+  "package_commit": "8dc7c871a5dbdfe27f200000def1df8b73c51c3f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix3-import-xlsx.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
