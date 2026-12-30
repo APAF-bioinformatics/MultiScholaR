@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout: join of the Normalisation page, affected files on head and base",
+  "label": "layout norm join question",
+  "package_commit": "14438f3032d7f443c59919c4584d4bf5e84c00e4",
+  "base_commit": "bf9c53396491b9bc5a1e9c59277118bdb179852d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-correlation-removed.R",
+    "test-ux-correlation-removed-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
