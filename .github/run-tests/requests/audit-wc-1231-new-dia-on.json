@@ -1,0 +1,37 @@
+{
+ "requested_by": "audit of e8eafd29 (worker step counts, repaired): dia-on; made-up data",
+ "label": "audit-wc-1231-new-dia-on",
+ "package_commit": "ef7ab61656ec00150fd12c67e7e4f4656c1df8e6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-wc-run.R",
+   "args": [
+    "dia:on"
+   ],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
