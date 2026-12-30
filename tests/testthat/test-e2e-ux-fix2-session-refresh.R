@@ -29,8 +29,8 @@ library(testthat)
     }
     root <- folder(case_id)
     paths <- e2e_proteomics_project_paths(root, case_id)
-    every <- if (lane_id %in% c("prot_tmt", "prot_lfq")) "WT-KO" else "KO-WT"
-    wanted <- if (length(change)) .uxr_pairs(change) else every
+    # with every comparison removed none is compared: the run is refused (owner decision of 29 Dec 2026)
+    wanted <- .uxr_pairs(change)
 
     start <- function(name, where, reopen = FALSE) {
       driver <- e2e_new_app_driver(case_id = name, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
@@ -102,7 +102,8 @@ library(testthat)
         e2e_run_prot_normalization_export(first, timeout = 900000L)
       }
       e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
-      run_da(first)
+      # without a saved comparison there is no run to make before the change
+      if (length(first_list)) run_da(first)
       if (!analyse) {
         # a first copy brings the session file up to the analysis: only the comparisons change after it
         e2e_switch_workflow_tab(first, "proteomics", "session_summary")
@@ -126,8 +127,8 @@ library(testthat)
       e2e_wait_for_idle(first, timeout = 600000L)
       # typed afterwards and not saved: it is not part of the project
       .uxr_add(first, "WT_vs_KO"[!("WT-KO" %in% wanted)])
-      if (analyse) run_da(first)
-      made$tables <- if (analyse) .uxs_tables(paths$source_dir, wanted)
+      if (analyse && length(wanted)) run_da(first)
+      made$tables <- if (analyse && length(wanted)) .uxs_tables(paths$source_dir, wanted)
       note("tables made", names(made$tables))
       if (copy) {
         e2e_switch_workflow_tab(first, "proteomics", "session_summary")
@@ -140,20 +141,20 @@ library(testthat)
         if (!analyse) expect_match(seen(first), "Publication files copied", fixed = TRUE)
       }
     }), finally = e2e_stop_driver(first))
-    if (analyse) expect_true(length(made$tables) > 0L)
+    if (analyse && length(wanted)) expect_true(length(made$tables) > 0L)
 
     again <- start(case_id, root, reopen = TRUE)
     tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-again"), {
       said <- load(again)
       if (copy) {
         expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
-        expect_identical(page_list(again), if (length(change)) wanted else character(0))
+        expect_identical(page_list(again), wanted)
         run_da(again)
         if (analyse) expect_identical(.uxs_tables(paths$source_dir, wanted), made$tables) else
           expect_true(length(.uxs_tables(paths$source_dir, wanted)) > 0L)
         file <- file.path(paths$source_dir, "contrast_strings.tab")
         expect_identical(.uxr_pairs(if (file.exists(file)) readLines(file) else character()),
-          if (length(change)) wanted else character(0))
+          wanted)
       } else {
         expect_match(said, "not opened", fixed = TRUE)
         expect_match(said, "make a new, empty project and load this session there", fixed = TRUE)
@@ -181,9 +182,7 @@ library(testthat)
 for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) .uxs_case(lane_id, "KO_vs_WT", "WT_vs_KO")
 # exported without comparisons, one added
 .uxs_case("prot_dia", character(0), "WT_vs_KO")
-# every comparison removed
-.uxs_case("prot_dia", "KO_vs_WT", character(0))
-# closed without Copy
+# closed without Copy; the second with every comparison removed
 .uxs_case("prot_dia", "KO_vs_WT", "WT_vs_KO", copy = FALSE)
 .uxs_case("prot_dia", "KO_vs_WT", character(0), copy = FALSE)
 # the other direction saved and copied without analysing again
