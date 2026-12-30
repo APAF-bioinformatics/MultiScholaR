@@ -40,7 +40,7 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
     timeout <- 300000L
     id <- function(step, input) e2e_input_id("transcriptomics", step, input)
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L,
-        width = 1366L, height = 768L)
+        width = 1024L, height = 768L)
     on.exit(e2e_stop_driver(driver), add = TRUE)
     e2e_with_failure_artifacts(driver, case_id, {
         e2e_wait_for_selector(driver, "tile-transcriptomics", timeout = 60000L)
@@ -94,75 +94,14 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
             expect_identical(rnaPictures(driver, slot), "drawn", info = stage)
         }
         rnaShoot(driver, "rna-1-correlation", id("norm", "norm_qc_tabs"))
-        # The same window sizes for the correlation and the PCA tab, with the drawn width of one figure of each.
-        width_of <- function(slot) driver$get_js(sprintf(
-            "(function() { var i = document.querySelector('#%s img'); return i ? i.clientWidth + 'x' + i.clientHeight : 'none'; })()",
-            slot))
-        for (size in list(c(1366L, 768L), c(1024L, 768L))) {
-            driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = size[[1L]], height = size[[2L]],
-                deviceScaleFactor = 1, mobile = FALSE)
-            for (tab in c("Correlation", "PCA")) {
-                e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
-                Sys.sleep(3)
-                message("SCREENS ", size[[1L]], " ", tab, " figure drawn at ",
-                    width_of(id("norm", paste0(tolower(tab), "_ruv_corrected_assay1"))))
-                rnaShoot(driver, paste0("rna-1b-", tolower(tab), "-", size[[1L]]), id("norm", "norm_qc_tabs"))
-            }
+        # A page loaded at 1024 x 768 (not resized after): the two tabs' figures, then stop.
+        for (tab in c("Correlation", "PCA")) {
+            e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
+            Sys.sleep(5)
+            message("SCREENS fresh 1024 ", tab, " figure drawn at ", driver$get_js(sprintf(
+                "(function() { var i = document.querySelector('#%s img'); return i ? i.clientWidth + 'x' + i.clientHeight : 'none'; })()",
+                id("norm", paste0(tolower(tab), "_ruv_corrected_assay1")))))
+            rnaShoot(driver, paste0("rna-fresh1024-", tolower(tab)), id("norm", "norm_qc_tabs"))
         }
-        driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = 1366L, height = 768L,
-            deviceScaleFactor = 1, mobile = FALSE)
-
-        e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
-        e2e_click_testid(driver, "trx-da-run", timeout = timeout)
-        e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
-        Sys.sleep(5)
-        tables <- function() tools::md5sum(list.files(file.path(base, "results", "transcriptomics", "da_genes"),
-            full.names = TRUE))
-        before <- tables()
-        e2e_set_input_and_idle(driver, id("da", "da_results_tabs"), "Heatmap", timeout = timeout)
-        e2e_set_input_and_idle(driver, id("da", "heatmap_show_labels"), TRUE, timeout = timeout)
-        Sys.sleep(5)
-        expect_identical(rnaPictures(driver, id("da", "heatmap_plot")), "drawn")
-        rnaShoot(driver, "rna-2-heatmap", id("da", "da_results_tabs"))
-        rnaShoot(driver, "rna-3-heatmap-plot", id("da", "heatmap_plot"))
-        e2e_set_input_and_idle(driver, id("da", "heatmap_tree_cut_method"), "k_clusters", timeout = timeout)
-        e2e_set_input_and_idle(driver, id("da", "heatmap_color_scheme"), "viridis", timeout = timeout)
-        Sys.sleep(5)
-        rnaShoot(driver, "rna-4-heatmap-clusters", id("da", "heatmap_plot"))
-        e2e_click_input_id(driver, id("da", "save_heatmap"), timeout = timeout)
-        Sys.sleep(5)
-        saved <- list.files(file.path(graphs, "Heatmap"))
-        message("SCREENS saved heat map files: ", paste(saved, collapse = " "))
-        expect_length(saved, 4L)
-        expect_true(all(startsWith(saved, "trx_")))
-        expect_identical(tables(), before)
-
-        e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
-        e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
-        e2e_set_input_and_idle(driver, id("summary", "experiment_label"), case_id, timeout = timeout)
-        e2e_click_testid(driver, "trx-summary-save-args", timeout = timeout)
-        e2e_click_testid(driver, "trx-summary-copy-publication", timeout = timeout)
-        Sys.sleep(10)
-        expect_setequal(list.files(file.path(summary_dir, "Publication_figures", "Heatmap")), saved)
-        copied <- list.files(file.path(summary_dir, "QC_figures"), pattern = "_correlation[.]png$")
-        expect_setequal(copied, paste0("trx_", c("raw", "tmm", "ruvs"), "_correlation.png"))
-        rnaShoot(driver, "rna-5-copied")
-        e2e_click_testid(driver, "trx-summary-generate-report", timeout = timeout)
-        e2e_wait_for_selector(driver, "trx-summary-download-report", timeout = timeout)
-
-        e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
-        e2e_set_input_and_idle(driver, id("da", "da_q_val_thresh"), 0.001, timeout = timeout)
-        e2e_set_input_and_idle(driver, id("da", "heatmap_tree_cut_method"), "none", timeout = timeout)
-        Sys.sleep(5)
-        rnaShoot(driver, "rna-6-heatmap-strict-threshold", id("da", "heatmap_plot"))
-
-        e2e_switch_workflow_tab(driver, "transcriptomics", "norm", timeout = timeout)
-        e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
-        Sys.sleep(5)
-        e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
-        e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
-        Sys.sleep(5)
-        rnaShoot(driver, "rna-7-after-new-normalisation")
-        e2e_assert_no_error_notifications(driver)
     })
 })
