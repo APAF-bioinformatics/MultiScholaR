@@ -142,7 +142,7 @@ omicImportFeatureTableUi <- function(ns, config) {
 omicImportFileHelp <- function(omic, id = NULL) {
     # P-3: what the reader reads, for all three omics. DRAFT WORDING FOR THE OWNER.
     file_types <- paste("The table can be an Excel workbook (.xlsx) or a text file separated by tabs, commas or",
-        "semicolons. In a workbook, the first sheet with data is read. Parquet and old .xls files cannot be read.")
+        "semicolons. In a workbook, the first visible sheet with data is read. Parquet and old .xls files cannot be read.")
     if (identical(omic, "transcriptomics")) {
         return(omicImportFileHelpUi(id = id, paste("Use raw read counts (whole numbers), for example from featureCounts,",
             "HTSeq or STAR. Give one table with one row per gene, a column with the gene ID and one column of counts per",
