@@ -824,8 +824,14 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
 #' @param state `not_ready`, `ready`, `running`, `done`, `refused`, `undone` or `attention` (amber: no usable result,
 #'   or out of date).
 #' @param word The page's own word, e.g. "Out of date".
+#' @param off The sentence of the step's button (`registerOmicAction()`) while it is off, else NULL. With it the bar
+#'   neither says "Ready" nor asks for a press: the sentence beside it gives the reason and the way forward.
 #' @noRd
-omicBarStatusUi <- function(state, text = NULL, word = NULL) {
+omicBarStatusUi <- function(state, text = NULL, word = NULL, off = NULL) {
+    if (!is.null(off) && state %in% c("ready", "undone", "not_ready")) {
+        state <- "not_ready"
+        text <- word <- NULL
+    }
     usual <- c(not_ready = "Not ready", ready = "Ready", running = "Running", done = "Done", refused = "Not done",
         undone = "Undone", attention = "Look at this")[[state]]
     shiny::tagList(shiny::tags$span(class = paste("omic-tag", paste0("omic-tag-", state)), word %||% usual),
@@ -840,6 +846,13 @@ omicReasonText <- function(why) {
     why <- trimws(why[!is.na(why)])
     why <- why[nzchar(why)]
     if (length(why)) paste(why, collapse = " ")
+}
+
+#' A reason that follows a full stop starts with a capital, unless it starts with a name written without one.
+#' @noRd
+omicSentenceStart <- function(text) {
+    if (grepl("^(limpa|fastlimpadpc|iq|edgeR|clusterProfiler|mixOmics|g:Profiler|gprofiler2)\\b", text)) return(text)
+    paste0(toupper(substring(text, 1L, 1L)), substring(text, 2L))
 }
 
 #' One reason gives both the grey state of a button and the sentence that says why, so the two cannot differ. The page
@@ -862,7 +875,7 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
                 paste("Whether", label, "can run could not be checked:", conditionMessage(condition))))
             "It could not be checked whether this step can run. The log says why."
         })
-        if (!is.null(why)) sprintf("%s is off. %s", label, why)
+        if (!is.null(why)) sprintf("%s is off. %s", label, omicSentenceStart(why))
     })
     output[[paste0(button, "_why")]] <- shiny::renderText(sentence())
     omicKeepWhyCurrent(output, paste0(button, "_why"))

@@ -43,6 +43,10 @@ formatPcaPercentExplained <- function(proportion) {
   round(proportion * 100, 0)
 }
 
+#' S-11: below this number of features the PCA uses all of them, else the `cv_percentile` selection.
+#' @noRd
+PCA_ALL_FEATURES_BELOW <- 200L
+
 #' G3-27: what a PCA was drawn from, in words: the features used of all, and a caution when they are too few.
 #' @param used,all Features used and in the table. @param cv_percentile The CV percentile of the selection.
 #' @param values_scale The line on the scale of the values, or NULL where the caller does not know it.
@@ -88,7 +92,7 @@ pcaScaleFromValues <- function(values) {
 #' @param title The title of the plot.
 #' @param geom.text.size The size of the text labels if `label_column` is provided. Defaults to 11.
 #' @param ncomp The number of principal components to compute. Defaults to 2.
-#' @param cv_percentile The percentile threshold for selecting features based on coefficient of variation. Defaults to 0.90 (top 10% most variable features).
+#' @param cv_percentile The percentile threshold for selecting features based on coefficient of variation. Defaults to 0.90 (top 10% most variable features). A table with fewer than 200 features is used whole.
 #' @param values_scale A line for the caption saying what scale the values have, or `NULL` (the default) for none.
 #' @param ... Additional arguments passed to other methods (not currently used).
 #'
@@ -170,7 +174,8 @@ plotPcaHelper <- function(data,
       # Find the CV threshold based on the specified percentile
       cv_threshold <- quantile(cvs, cv_percentile, na.rm = TRUE)
 
-      if (!is.na(cv_threshold) && cv_threshold > 0) {
+      # S-11: fewer than PCA_ALL_FEATURES_BELOW features are all used
+      if (nrow(data_abundant) >= PCA_ALL_FEATURES_BELOW && !is.na(cv_threshold) && cv_threshold > 0) {
         data_filtered <- data_abundant[which(cvs >= cv_threshold), , drop = FALSE]
         message(sprintf("   [plotPcaHelper] Filtering by CV. Rows before: %d, Rows after: %d", nrow(data), nrow(data_filtered)))
       } else {
@@ -357,7 +362,7 @@ plotPcaHelper <- function(data,
 
   # Add explicit color and shape scales to support >6 discrete levels
   # Get color palette (supports many levels)
-  categorical_colors <- getCategoricalColourPalette()
+  categorical_colors <- omicsGroupColours(temp_tbl[[grouping_variable]])
 
   # Add explicit color scale
   output <- output + scale_color_manual(values = categorical_colors)
@@ -437,7 +442,8 @@ plotPcaListHelper <- function(data,
       # Find the CV threshold based on the specified percentile
       cv_threshold <- quantile(cvs, cv_percentile, na.rm = TRUE)
 
-      if (!is.na(cv_threshold) && cv_threshold > 0) {
+      # S-11: fewer than PCA_ALL_FEATURES_BELOW features are all used
+      if (nrow(data_abundant) >= PCA_ALL_FEATURES_BELOW && !is.na(cv_threshold) && cv_threshold > 0) {
         data_filtered <- data_abundant[which(cvs >= cv_threshold), , drop = FALSE]
         message(sprintf("   [plotPcaHelper] Filtering by CV. Rows before: %d, Rows after: %d", nrow(data), nrow(data_filtered)))
       } else {
@@ -472,7 +478,7 @@ plotPcaListHelper <- function(data,
         geom_point() +
         xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
         ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
-        labs(title = title) +
+        labs(title = title, caption = pcaFeatureCaption(nrow(data_filtered), nrow(data), cv_percentile)) +
         theme(legend.title = element_blank())
     } else {
       output <- temp_tbl |>
@@ -481,9 +487,11 @@ plotPcaListHelper <- function(data,
         geom_text_repel(size = geom.text.size, show.legend = FALSE) +
         xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
         ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
-        labs(title = title) +
+        labs(title = title, caption = pcaFeatureCaption(nrow(data_filtered), nrow(data), cv_percentile)) +
         theme(legend.title = element_blank())
     }
+
+    output <- output + omicsGroupScales(temp_tbl[[grouping_variable]])
 
     # Strip captured environment to prevent memory bloat
     output$plot_env <- rlang::base_env()
@@ -542,7 +550,7 @@ plotPcaGgpairs <- function(
     GGally::ggpairs(
       columns = pc_list, aes(colour = !!sym(grouping_variable), fill = !!sym(grouping_variable), alpha = 0.4),
       legend = 1
-    )
+    ) + omicsGroupScales(design_matrix[[grouping_variable]])
 
   pca_plot_ggpairs
 }
@@ -599,7 +607,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
     df_temp <- cbind(df, rowinfo)
 
     my.x.factor.levels <- df_temp |>
-      arrange(rowinfo) |>
+      arrange(as.character(rowinfo)) |> # the samples' order, whatever the group list's
       distinct(rle.x.factor) |>
       dplyr::pull(rle.x.factor)
 
@@ -607,7 +615,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
       mutate(rle.x.factor = factor(rle.x.factor,
         levels = my.x.factor.levels
       )) |>
-      arrange(rowinfo)
+      arrange(as.character(rowinfo))
   }
 
   rleplot <- ggplot(df, aes(x = .data[["rle.x.factor"]])) +
@@ -638,7 +646,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
 
   if (!is.null(rowinfo)) {
     if (ncol(rowinfo) == 1) {
-      rleplot <- rleplot + aes(fill = rowinfo) + labs(fill = "")
+      rleplot <- rleplot + aes(fill = rowinfo) + omicsGroupScales(df$rowinfo, "fill") + labs(fill = "")
     }
   }
 

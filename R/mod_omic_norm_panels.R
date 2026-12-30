@@ -1063,6 +1063,7 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
     normData$ruv_design_result <- result
+    normData$ruv_record_result <- NULL # a run's own result, not a reopened record's
     invisible(result)
 }
 
@@ -1089,11 +1090,13 @@ diaRuvDesignResult <- function(saved, design) {
     if (is.null(saved$ruv_control_rule)) return(omicNormRuvLegacyResult(if (identical(saved$ruv_mode, "correction")) "legacy_correction" else "legacy"))
     r <- saved$ruv_result
     applied <- isTRUE(saved$ruv_applied)
-    omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
+    result <- omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
         saved$replicate_structure, list(all = list(k = saved$best_k, k_estimate = saved$ruv_k_estimate,
             k_estimate_reason = r$ruv_k_estimate_reason, applied = applied, reason = saved$ruv_not_applied_reason, estimate = r$k_estimate,
             association = r$ruv_group_association, design_correlation = r$ruv_first_pass)),
         separation_plot = r$k_sweep$cancor_plot, route = "dia_limpa")
+    if (identical(saved$ruv_mode, "correction")) result$corrected <- TRUE
+    result
 }
 
 #' The result of the lipid/metab new design's RUV product (KIT-129 fourth pass item 3), per assay; NULL for today's.
@@ -1474,9 +1477,52 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
     rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
-            shiny::tags$small(labels[[i]], style = "display: block; text-align: center;"),
+            # T-4: the third caption follows the run (`omicNormRuvStageHeading`), so it cannot name a correction that did not run
+            shiny::tags$small(if (i == 3L) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)), inline = TRUE) else
+                labels[[i]], style = "display: block; text-align: center; white-space: pre-line;"),
             shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
     shiny::tagList(rows)
+}
+
+#' What a reopened proteomics session's record says about its last RUV step, in the shape the heading reads; NULL where
+#' the record holds no RUV step.
+#' @param manager The bus's state manager.
+#' @noRd
+omicNormRuvRecordedResult <- function(manager) {
+    record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) {
+        logger::log_warn(paste("Could not read the RUV step from the analysis record:", conditionMessage(error)))
+        NULL
+    })
+    steps <- Filter(function(step) step$operation %in% c("normalization-ruv", "protein_ruv_covariates"), record$steps)
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    mode <- Filter(function(parameter) identical(parameter$name, "ruv_mode"), step$parameters)
+    list(design = step$outcomes$ruv_design %||% "legacy",
+        assays = list(all = list(applied = isTRUE(step$outcomes$ruv_applied))),
+        route = if (identical(step$operation, "protein_ruv_covariates")) "dia_limpa" else NA_character_,
+        corrected = length(mode) > 0L && identical(decodeWorkflowRecordValue(mode[[1L]]$value), "correction"))
+}
+
+#' The caption over the third stage's figures (T-4, approved 2026-12-29; DRAFT wording).
+#' @param label The omic's caption for a RUV step that corrected the values (`norm$stage_labels[[3]]`).
+#' @param result `normData$ruv_design_result`, or NULL.
+#' @param complete Whether the RUV step ran (DIA with limpa marks its covariates, not a corrected table).
+#' @param assay The assay the heading stands over; where the result holds that assay, it alone decides.
+#' @return "RUV step" before a run (or where the run is not known), "No RUV applied" where no factor was applied, "With
+#'   RUV factors in the model" for the DIA with limpa route's covariates, whose values are not corrected, else `label`.
+#' @noRd
+omicNormRuvStageHeading <- function(label, result, complete, assay = NULL) {
+    if (!isTRUE(complete) || is.null(result)) return("RUV step")
+    if (length(assay) && !is.null(result$assays[[assay]])) result$assays <- result$assays[assay]
+    if (identical(result$design, "none") || (length(result$assays) && !any(vapply(result$assays, function(assay)
+        isTRUE(assay$applied), logical(1))))) return("No RUV applied")
+    # DIA with limpa's covariates: the data analysed are not corrected, and the figures draw the adjusted matrix
+    if (identical(result$route, "dia_limpa") && !isTRUE(result$corrected)) {
+        return("With RUV factors in the model\nValues shown: adjusted for quality control only")
+    }
+    # RNA: the factors are in the test, and the figures draw the values corrected for display
+    if (identical(label, "With RUV factors in the model")) return(paste0(label, "\nValues shown: corrected for display only"))
+    label
 }
 
 #' The QC tabset `norm_qc_tabs`: the tabs of `view$plot_tabs` in their order, the stage grid of `view$assay_slots` rows

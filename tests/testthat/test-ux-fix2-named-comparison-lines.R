@@ -146,4 +146,9 @@ test_that("the project's own old-form file is written bare, unless a saved sessi
     updateOmicsOwnDesignFolder(folder, NULL, contrasts)
     expect_identical(readLines(file), old)
     expect_match(said, "kept as it was written", fixed = TRUE)
+    # a session file saved under the user's own name, with a prefix, keeps the file too
+    unlink(file.path(folder, "filtered_session_data_latest.rds"))
+    file.create(file.path(folder, "run1_filtered_session_data_20260101_000000.rds"))
+    updateOmicsOwnDesignFolder(folder, NULL, contrasts)
+    expect_identical(readLines(file), old)
 })

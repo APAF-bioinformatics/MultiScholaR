@@ -183,8 +183,8 @@ test_that("metabolomics DA volcano list-method preserves grouped plot names and 
   expect_identical(
     primary_plot$scale$values,
     c(
-      "Significant Up" = "red",
-      "Significant Down" = "blue",
+      "Significant Up" = "#D55E00",
+      "Significant Down" = "#0072B2",
       "Not significant" = "grey"
     )
   )

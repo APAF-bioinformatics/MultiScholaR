@@ -250,11 +250,11 @@ lipidDesignObject <- function(results, columnMapping) {
     args <- results$config_list
     # KIT-326 (VAL-754): the import's negative-intensity handling travels with the object, into the record's design step.
     if (is.character(columnMapping$negative_handling)) args$negative_handling <- columnMapping$negative_handling
-    createLipidomicsAssayData(lipid_data = results$data_cln, design_matrix = results$design_matrix,
+    omicsStampFigureLevels(createLipidomicsAssayData(lipid_data = results$data_cln, design_matrix = results$design_matrix,
         lipid_id_column = columnMapping$lipid_id_col,
         annotation_id_column = annotation, sample_id = "Run", group_id = "group",
         technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-        internal_standard_regex = pattern, args = args)
+        internal_standard_regex = pattern, args = args))
 }
 
 #' @noRd

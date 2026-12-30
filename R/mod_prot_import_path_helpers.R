@@ -156,9 +156,15 @@ inferProtImportFastaOrganism <- function(fastaPath, readLinesFn = readLines) {
   list(taxon_id = as.integer(taxa), organism_name = if (length(names_os)) names_os[[1L]] else paste("Taxon", taxa))
 }
 
-#' The organism an import uses (KIT-345, P01/P03; VAL-835). While the user has not touched the organism boxes, a FASTA whose
-#' entries all carry one `OX=` taxon sets both, each time a FASTA is imported; without one the Homo sapiens (9606) default stands
-#' and `source` is "default", which the import summary warns about. A value the user entered, or a mixed-species import (the
+#' TRUE when no organism number is held (an empty box, or a project that recorded none).
+#' @noRd
+protOrganismTaxonUnset <- function(taxonId) {
+  length(taxonId) != 1L || is.na(suppressWarnings(as.numeric(taxonId)))
+}
+
+#' The organism an import uses (KIT-345, P01/P03; VAL-835, VAL-1263). While the user has not touched the organism boxes, a
+#' FASTA whose entries all carry one `OX=` taxon sets both, each time a FASTA is imported; without one the boxes are left as
+#' they are (empty when nothing was ever read) and `source` is "default": nobody chose the value. A value the user entered, or a mixed-species import (the
 #' organism is chosen afterwards), is kept.
 #' @param touched TRUE when the user has edited either box.
 #' @param inferredBefore TRUE when the boxes hold an earlier import's inference.
@@ -170,8 +176,8 @@ resolveProtImportOrganism <- function(taxonId, organismName, fastaPath, mixedSpe
   if (isTRUE(touched)) return(list(taxon_id = taxonId, organism_name = organismName, source = "user"))
   inferred <- inferFn(fastaPath)
   if (!is.null(inferred)) return(list(taxon_id = inferred$taxon_id, organism_name = inferred$organism_name, source = "fasta"))
-  # No organism in the FASTA: the boxes go back to the default only when an earlier import's inference is what they hold.
-  if (isTRUE(inferredBefore)) return(list(taxon_id = 9606, organism_name = "Homo sapiens", source = "default"))
+  # No organism in the FASTA: the boxes are emptied only when an earlier import's inference is what they hold.
+  if (isTRUE(inferredBefore)) return(list(taxon_id = NA_real_, organism_name = "", source = "default"))
   list(taxon_id = taxonId, organism_name = organismName, source = "default")
 }
 

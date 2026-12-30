@@ -1638,7 +1638,7 @@ buildProtDesignStateCheckpoint <- function(
       values = list(sample_id = checkpoint$slots$sample_id, group_id = checkpoint$slots$group_id,
         technical_replicate_id = checkpoint$slots$technical_replicate_id))
     commitDIAReferenceState(workflowData$state_manager, "raw_data_s4", checkpoint,
-      checkpoint$slots$args, "Initial Peptide S4 object created after design matrix.")
+      omicsAnalysisArgs(checkpoint$slots$args), "Initial Peptide S4 object created after design matrix.")
     return("raw_data_s4")
   }
 
@@ -1709,6 +1709,7 @@ buildProtDesignStateCheckpoint <- function(
       technical_replicate_id = "tech_rep_group",
       args = workflowData$config_list
     )
+    s4Object <- omicsStampFigureLevels(s4Object)
     stateName <- "protein_s4_initial"
     description <- sprintf("Initial Protein S4 object created from %s data after design matrix.", workflowType)
   } else {
@@ -1802,6 +1803,7 @@ newDIAPeptideCheckpoint <- function(manager, reference, design, args) {
     args <- prepareDIAStateRecord(list(data = NULL, config = args))$config
     prototype <- PeptideQuantitativeDataDiann(empty, design,
         technical_replicate_id = "tech_rep_group", args = args)
+    prototype <- omicsStampFigureLevels(prototype)
     slots <- stats::setNames(lapply(methods::slotNames(prototype),
         \(name) methods::slot(prototype, name)), methods::slotNames(prototype))
     slots[c("peptide_data", "design_matrix")] <- NULL

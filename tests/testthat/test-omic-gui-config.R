@@ -1103,7 +1103,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$panels$actions, list())
     # The profile's tabs, captions and RUV texts (mod_transcriptomics.R:48-52), one assay row.
     expect_identical(norm$plot_tabs, c("ruv", "pca", "rle", "log"))
-    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"))
+    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
     # KIT-339 (T04): DRAFT help that names every option's control genes
@@ -1547,7 +1547,7 @@ test_that("KIT-107 W1 (D1): the enrichment group holds proteomics' enrichment ta
     expect_identical(enrichment$correction, list(choices = c(`g:SCS (Conservative)` = "gSCS", `FDR (Less Conservative)` = "fdr"),
         selected = "gSCS"))
     expect_false(enrichment$exclude_iea)
-    expect_identical(enrichment$taxon, list(default = "9606", prefill_from = "taxon_id"))
+    expect_identical(enrichment$taxon, list(default = "", prefill_from = "taxon_id"))
     # The result tabs (STRING-DB the placeholder), the organism filter's toggle, the completed state.
     expect_identical(enrichment$services, c("gprofiler2", "clusterprofiler", "stringdb"))
     expect_identical(enrichment$organism_filter$mixed_species_from, "mixed_species_analysis")

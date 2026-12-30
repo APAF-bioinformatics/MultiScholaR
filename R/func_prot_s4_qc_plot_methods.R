@@ -5,7 +5,7 @@ setMethod(
   definition = function(theObject, grouping_variable, yaxis_limit = c(), sample_label = NULL) {
     protein_quant_table <- theObject@protein_quant_table
     protein_id_column <- theObject@protein_id_column
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
     frozen_protein_matrix <- protein_quant_table |>
@@ -52,7 +52,7 @@ setMethod(
   definition = function(theObject, list_of_columns, yaxis_limit = c()) {
     protein_quant_table <- theObject@protein_quant_table
     protein_id_column <- theObject@protein_id_column
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
     frozen_protein_matrix <- protein_quant_table |>
@@ -135,7 +135,7 @@ setMethod(
 
     protein_quant_table <- theObject@protein_quant_table
     protein_id_column <- theObject@protein_id_column
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
     frozen_protein_matrix <- protein_quant_table |>
@@ -189,7 +189,7 @@ setMethod(
   definition = function(theObject, grouping_variables_list, label_column, title, font_size = 8, cv_percentile = 0.90) {
     protein_quant_table <- theObject@protein_quant_table
     protein_id_column <- theObject@protein_id_column
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
     frozen_protein_matrix <- protein_quant_table |>
@@ -272,7 +272,7 @@ setMethod(
   definition = function(theObject) {
     protein_quant_table <- theObject@protein_quant_table
     protein_id_column <- theObject@protein_id_column
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
 
@@ -365,7 +365,7 @@ setMethod(
       )
 
     # Add explicit fill scale to support >6 discrete levels
-    categorical_colors <- getCategoricalColourPalette()
+    categorical_colors <- omicsGroupColours(pca_data[[grouping_variable]])
     pc1_box <- pc1_box + scale_fill_manual(values = categorical_colors)
 
     # Create PC2 boxplot

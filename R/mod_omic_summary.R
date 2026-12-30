@@ -1316,9 +1316,11 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
 
     busy <- function() omicSummaryBusyReason(session)
     label <- function() if (!shiny::isTruthy(input$experiment_label)) "Enter an experiment label in part 1 first."
-    registerOmicAction(session, "save_workflow_args", function() busy() %||% label(), steps[["save"]], output, toggle)
-    registerOmicAction(session, "copy_to_publication", function() busy() %||% label(), steps[["copy"]], output, toggle)
-    registerOmicAction(session, "generate_report", function() {
+    off <- new.env(parent = emptyenv())
+    off$save <- registerOmicAction(session, "save_workflow_args", function() busy() %||% label(), steps[["save"]], output, toggle)
+    off$copy <- registerOmicAction(session, "copy_to_publication", function() busy() %||% label(), steps[["copy"]], output,
+        toggle)
+    off$report <- registerOmicAction(session, "generate_report", function() {
         value <- parts()
         # After a copy that stopped, the press stays on: it gives the reason and reopens the older-files question.
         busy() %||% label() %||% if (value$since_copy) {
@@ -1404,7 +1406,8 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
             return(omicBarStatusUi("attention", why, "Out of date"))
         }
         omicBarStatusUi("ready", switch(value$step, save = "Nothing is saved for the report yet.",
-            copy = "The analysis is saved.", report = "The results are copied."))
+            copy = "The analysis is saved.", report = "The results are copied."),
+            off = if (value$step %in% c("save", "copy", "report")) off[[value$step]]())
     })
 
     refusedOf <- function(part) if (identical(marks$refused$part, part)) marks$refused$text

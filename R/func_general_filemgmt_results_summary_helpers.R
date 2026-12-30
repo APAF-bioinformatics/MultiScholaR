@@ -1139,6 +1139,18 @@ omicsDaHeatmapCopySpec <- function(current_paths) {
     Filter(Negate(is.null), specs)
 }
 
+#' Whether the analysis record in `source_dir` says that the RUVs step applied no factor. FALSE without a record.
+#' @noRd
+trxRecordSaysNoRuv <- function(source_dir) {
+    path <- if (length(source_dir) == 1L) file.path(source_dir, "analysis_record.json") else ""
+    if (!file.exists(path)) return(FALSE)
+    record <- tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(error) NULL)
+    ruvs <- Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps %||% list())
+    if (!length(ruvs)) return(FALSE)
+    outcomes <- ruvs[[length(ruvs)]]$outcomes
+    isFALSE(outcomes$ruv_applied) || identical(as.numeric(unlist(outcomes$k)), 0)
+}
+
 #' The transcriptomics results-summary files (KIT-097's output map): KIT-095's publication operations' files by the
 #' notebook's names. The Glimma pages are store assets, not files, and are not copied.
 #' @param current_paths The experiment's paths.
@@ -1153,7 +1165,8 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     figures <- function(dir, stem, dest, label) lapply(c(".png", ".pdf"), function(ext) file(dir, paste0(stem, ext), dest, paste(label, ext)))
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
     specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimisation Workbook"),
-            file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)"),
+            # T-4: the name the run wrote; a project of an earlier version holds the first name whether RUV ran or not
+            trxResultsDisplayTable(file, qc, trxRecordSaysNoRuv(current_paths$source_dir)),
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
         figures(graphs, "canonical_correlation_panels", "Publication_figures", "CCA Panels"),
@@ -1190,4 +1203,17 @@ resultsSummaryReadTsv <- function(file) {
     ids <- intersect(headers, RESULTS_SUMMARY_ID_COLUMNS)
     readr::read_tsv(file, show_col_types = FALSE, col_types = do.call(readr::cols,
         stats::setNames(lapply(ids, function(x) readr::col_character()), ids)))
+}
+
+#' The transcriptomics display table Copy takes: the one of the name the run recorded writes (a table of the other name,
+#' left by an earlier run, is not preferred), else the one the folder holds.
+#' @noRd
+trxResultsDisplayTable <- function(file, qc, no_ruv) {
+    names <- trxDisplayLogCpmFiles(!no_ruv)
+    name <- if (length(qc) && !file.exists(file.path(qc, names[[1L]])) && file.exists(file.path(qc, names[[2L]]))) {
+        names[[2L]]
+    } else names[[1L]]
+    file(qc, name, "Publication_tables", if (no_ruv || identical(name, "normalised_log_values.tsv")) {
+        "TMM logCPM, no RUV applied (display only)"
+    } else "RUVs-corrected logCPM (display only)")
 }
