@@ -306,11 +306,16 @@ omicEnrichW1Clean <- function(x, roots, depth = 0L) {
             omicEnrichW1Clean(methods::slot(x, s), roots, depth + 1L)), slots)))
     }
     if (is.character(x) && is.null(dim(x)) && !is.object(x)) {
-        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else guiEntryMask(value, roots), "",
+        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else
+            omicEnrichW1Clock(guiEntryMask(value, roots)), "",
             USE.NAMES = FALSE), names(x)))
     }
     x
 }
+
+#' The page's finish time ("30 Dec 2026, 09:26"), which the entry suite's masks do not cover: as `<time>`, so that no
+#' record changes with the minute.
+omicEnrichW1Clock <- function(x) gsub("[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}, [0-9]{2}:[0-9]{2}", "<time>", x)
 
 #' The digest of a value with its process-local parts masked.
 omicEnrichW1Digest <- function(x, roots) omicEnrichW1Short(omicEnrichW1Clean(x, roots))
@@ -482,7 +487,7 @@ omicEnrichW1Returned <- function(values, roots) {
 
 #' A message as captured: the entry suite's masks, then without terminal styling or non-ASCII characters.
 omicEnrichW1Text <- function(x, roots) {
-    x <- gsub("\033\\[[0-9;]*m", "", guiEntryMask(x, roots))
+    x <- gsub("\033\\[[0-9;]*m", "", omicEnrichW1Clock(guiEntryMask(x, roots)))
     iconv(x, "UTF-8", "ASCII", sub = "")
 }
 

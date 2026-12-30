@@ -765,8 +765,10 @@ omicActionWhyUi <- function(id) {
 #' @param name The output's name, after its renderer is set.
 #' @noRd
 omicKeepWhyCurrent <- function(output, name) {
-    # a test's stand-in for `output` has no options
-    tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) NULL)
+    # a failure is logged and not passed on: the page still works, only a hidden tab's button may stay off
+    tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("The sentence", name, "cannot be kept current:", conditionMessage(e))))
+    })
     invisible(NULL)
 }
 

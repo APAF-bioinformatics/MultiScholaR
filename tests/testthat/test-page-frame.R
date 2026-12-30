@@ -1073,3 +1073,16 @@ test_that("a lipid or metabolite session loaded through the app's own load leads
         }
     }
 })
+
+test_that("a sentence that says why a button is off is redrawn on a tab that is not shown", {
+    kept <- character()
+    testthat::local_mocked_bindings(outputOptions = function(x, name, ...) {
+        if (isFALSE(list(...)$suspendWhenHidden)) kept <<- c(kept, name)
+    }, .package = "shiny")
+    shiny::testServer(function(input, output, session) {
+        registerOmicAction(session, "apply", function() NULL, "Apply", output, toggle = function(...) NULL)
+        omicQcRevertWhy(output, "revert", list(state_manager = NULL), session = NULL)
+    }, {
+        expect_identical(kept, c("apply_why", "revert_why"))
+    })
+})
