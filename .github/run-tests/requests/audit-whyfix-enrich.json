@@ -1,0 +1,18 @@
+{
+  "requested_by": "audit: enrichment module test on the commit that keeps the off reasons current and on its parent; synthetic data",
+  "label": "audit-whyfix-enrich",
+  "package_commit": "e11b64ea106329dba9be110d9534ff2050eb5d62",
+  "base_commit": "7024a03a4d05167ab6f4603fde58cc0f1dbe0f5c",
+  "tools_ref": "",
+  "tests": ["test-omic-enrich-module.R"],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
