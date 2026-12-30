@@ -28,7 +28,7 @@ normFreeDriver <- function(case_id) {
 # The page's ids for one omic.
 normFreeIds <- function(omic) {
     norm <- function(input) e2e_input_id(omic, "norm", input)
-    prefix <- c(lipidomics = "lipid", proteomics = "prot")[[omic]]
+    prefix <- c(lipidomics = "lipid", proteomics = "prot", metabolomics = "metab")[[omic]]
     list(run = paste0(prefix, "-norm-run"), apply = norm("apply_correlation_filter"),
         skip = norm("skip_correlation_filter"), reset = norm("reset_normalization"))
 }
@@ -118,13 +118,18 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         normFreeShot(driver, paste(omic, label, "early-skip", sep = "-"))
         normFreeCheck(stood$shown && (stood$off || nzchar(said$notices)), paste(omic, label, "early Skip"))
     }
-    finished <- free <- NA_real_
+    finished <- free <- ended <- NA_real_
     quiet <- NA_real_
+    early_done <- FALSE
     last <- ""
     repeat {
         now <- proc.time()[["elapsed"]] - started
         seen <- normFreeLook(driver, held)
         working <- grepl("Applying", seen$notices, fixed = TRUE) || grepl("still running", seen$why, fixed = TRUE)
+        if (working) ended <- now
+        # While the run's own progress note stands, the card must not say the run is done.
+        if (grepl("Running normalisation pipeline", seen$notices, fixed = TRUE) &&
+            grepl("Normalisation done", seen$card, fixed = TRUE)) early_done <- TRUE
         if (is.na(finished)) {
             if (!quiet_end) {
                 if (grepl(words, seen$card, fixed = TRUE)) finished <- now
@@ -140,16 +145,18 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         if (!is.na(free) || now > limit) break
         Sys.sleep(0.5)
     }
-    message("NORMFREE ", omic, " ", label, ": finished ", round(finished, 1), " s, free ", round(free, 1), " s | ",
+    normFreeCheck(!early_done, paste(omic, label, "card said done while the run went"))
+    message("NORMFREE ", omic, " ", label, ": finished ", round(finished, 1), " s, last step seen ", round(ended, 1),
+        " s, free ", round(free, 1), " s | ",
         paste(unlist(seen), collapse = " | "))
     normFreeShot(driver, paste(omic, label, "end", sep = "-"))
     normFreeLog(driver, paste(omic, label))
     # The early press is not carried out later.
     if (early) normFreeCheck(!grepl("Correlation filter: skipped", seen$card, fixed = TRUE), paste(omic, label, "early Skip ran later"))
     normFreeCheck(!is.na(finished), paste(omic, label, "did not finish"))
-    normFreeCheck(!is.na(free) && free - finished <= 15, paste(omic, label, "buttons held"))
+    normFreeCheck(!is.na(free) && free - max(finished, ended, na.rm = TRUE) <= 15, paste(omic, label, "buttons held"))
     if (away) {
-        e2e_switch_workflow_tab(driver, omic, c(lipidomics = "norm", proteomics = "normalization")[[omic]],
+        e2e_switch_workflow_tab(driver, omic, c(lipidomics = "norm", proteomics = "normalization", metabolomics = "norm")[[omic]],
             timeout = 120000L)
         normFreePress_shown <- tryCatch({
             driver$wait_for_js(sprintf(paste0("Array.from(document.querySelectorAll('[id$=\"-norm_card\"]'))",
@@ -205,6 +212,35 @@ test_that("lipidomics with the worker: Run, Apply, Skip, Reset, Run again, Run w
         e2e_set_input_and_idle(driver, e2e_input_id("lipidomics", "norm", "apply_itsd"), FALSE, timeout = 600000L)
         e2e_choose_ruv_design(driver, "lipidomics", "groups_all_features", timeout = 600000L)
         normFreeJourney(driver, "lipidomics")
+    })
+})
+
+test_that("metabolomics with the worker: Run, Apply, Skip, Reset, Run again, Run while on another page", {
+    skip_if_no_e2e_browser()
+    lane <- read_e2e_manifest()[["metab_lc"]]
+    case_id <- "UXN-metab"
+    root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+    dir.create(root, recursive = TRUE, showWarnings = FALSE)
+    e2e_metabolomics_project_paths(root, case_id)
+    driver <- normFreeDriver(case_id)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, case_id, {
+        e2e_wait_for_selector(driver, "tile-metabolomics", timeout = 60000L)
+        e2e_select_omics(driver, "metabolomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "metab-tab-import", timeout = 60000L)
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "metabolomics")
+        e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 180000L)
+        e2e_complete_metab_design_from_manifest(driver, lane, timeout = 180000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "design_matrix", "complete", timeout = 180000L)
+        e2e_run_metab_qc_finalize(driver, timeout = 600000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 600000L)
+        e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 600000L)
+        e2e_wait_for_selector(driver, "metab-tab-norm", timeout = 600000L)
+        e2e_set_input_and_idle(driver, e2e_input_id("metabolomics", "norm", "apply_itsd"), FALSE, timeout = 600000L)
+        e2e_choose_ruv_design(driver, "metabolomics", "groups_all_features", timeout = 600000L)
+        normFreeJourney(driver, "metabolomics")
     })
 })
 
