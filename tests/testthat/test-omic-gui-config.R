@@ -1378,6 +1378,14 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         contrastsTbl = contrasts, formulaString = "~ 0 + group", sampleIdCol = object@sample_id, groupCol = object@group_id,
         requireContrasts = TRUE, columnMapping = list(metabolite_id_col = object@metabolite_id_column,
             annotation_col = object@annotation_id_column)))
+    # A sample without a value in a column of the formula: metabolites are told before Run, as lipids are.
+    testthat::local_mocked_bindings(validateMetabDesignDaPreflight = function(...) list(valid = TRUE, errors = character()))
+    object@design_matrix$batch <- c("", rep_len(c("1", "2"), nrow(object@design_matrix) - 1L))
+    missing <- metab$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = "~ 0 + group + batch")
+    expect_false(missing$valid)
+    expect_match(missing$errors, sprintf("the design has no value in 'batch' for %s,",
+        object@design_matrix[[object@sample_id]][[1L]]), fixed = TRUE)
+    expect_true(metab$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = "~ 0 + group")$valid)
     # The texts, the download and proteomics' plugins.
     for (da in list(lipid, metab)) {
         expect_identical(da$texts, c(status_ready = "Ready. Press 'Run differential abundance' to test {tested}.",

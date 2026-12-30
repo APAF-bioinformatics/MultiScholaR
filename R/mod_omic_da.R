@@ -864,7 +864,7 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
         factors <- sum(grepl("^W_[0-9]+$", adjustment))
         parts <- c(if (factors > 0L) sprintf("%d unwanted factor%s from the normalisation", factors, if (factors == 1L) "" else "s"),
             if (length(adjustment) > factors) "the batch")
-        list(refusal = refusal, adjusts = if (length(parts)) sprintf(" It also adjusts for %s.", paste(parts, collapse = " and ")))
+        list(refusal = omicsDaDesignValuesPageText(refusal), adjusts = if (length(parts)) sprintf(" It also adjusts for %s.", paste(parts, collapse = " and ")))
     }, error = function(error) {
         logger::log_warn(sprintf("   The DA tab could not check the run beforehand: %s", conditionMessage(error)))
         list()
@@ -1632,7 +1632,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     tab <- omicDaPluginTabState()
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
-    registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
+    registerOmicDaPluginTextOutputs(output, tab, da, workflowData, input)
     registerOmicDaPage(session, output, input, tab, workflowData, da, NULL)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
     registerOmicDaSessionReset(input, session, workflowData, tab)
@@ -1727,9 +1727,18 @@ omicDaPluginRunBlocker <- function(workflowData) {
     NULL
 }
 
+#' Proteomics: why the run would refuse the design in use for the formula in the box (a sample with no value in one of
+#' its columns), or NULL. The same check and message as lipidomics and metabolomics.
+#' @noRd
+omicDaPluginDesignRefusal <- function(workflowData, formula) {
+    head <- omicsHeadStateDesign(workflowData$state_manager)
+    if (is.null(head)) return(NULL)
+    omicsDaDesignValuesPageText(omicsDaDesignValuesRefusal(head$design, formula, list(), head$slots$sample_id %||% "Run"))
+}
+
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
-registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
+registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL, input = NULL) {
     output$contrasts_display <- shiny::renderText({
         tab$analysis_complete
         # without a saved comparison there is nothing to list: what is missing is said instead (29 Dec 2026)
@@ -1754,7 +1763,10 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         shown <- diaDaStatusView(tab$analysis_complete,
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
-            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData) %||%
+                # one reason, in the order of the run button's: a missing comparison before a missing design value
+                if (!is.null(tab$current_s4_object) && NROW(workflowData$contrasts_tbl))
+                    omicDaPluginDesignRefusal(workflowData, input$formula_string))
         if (!isTRUE(tab$analysis_complete) && !is.null(tab$current_s4_object) && !is.null(workflowData) &&
                 !NROW(workflowData$contrasts_tbl) && is.null(omicDaPluginRunBlocker(workflowData))) {
             shown <- paste0("[NOT READY] ", protDaNoComparisonText())
