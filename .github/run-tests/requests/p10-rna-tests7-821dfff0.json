@@ -1,0 +1,27 @@
+{
+  "requested_by": "P-10 RNA: own file and the Summary journeys after the harness inputs and figure size; synthetic data",
+  "label": "p10-rna-tests7",
+  "package_commit": "821dfff046fc364d045310452c4998a74c90676f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-rna.R",
+    "test-omic-summary-module.R",
+    "test-omics-summary-core.R",
+    "test-trx-publication.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
