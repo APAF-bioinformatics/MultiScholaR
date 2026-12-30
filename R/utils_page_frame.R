@@ -559,7 +559,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated", "table_changed",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")

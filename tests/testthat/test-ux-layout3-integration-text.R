@@ -50,3 +50,15 @@ test_that("the Model tab shows the short help and folds the simulation text", {
     }
     expect_match(html, escaped("Slow is the most exact, fast for a first look."), fixed = TRUE)
 })
+
+test_that("the frame's next line is made with the facts the integration passes it", {
+    shell <- integrationGuiConfig()$shell
+    keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
+    status <- stats::setNames(as.list(rep("disabled", length(keys))), keys)
+    status[[1L]] <- "pending"
+    for (stale in c(FALSE, TRUE)) {
+        frame <- shiny::isolate(integrationFrameValues("test", list(results_dir = "results"),
+            list(tab_status = status, integration_model_stale = stale), shell$tabs[[1L]]$value, shell))
+        expect_false(grepl("could not be made", paste(frame$next_step$text, collapse = " "), fixed = TRUE))
+    }
+})
