@@ -67,16 +67,13 @@ uxfContrast <- "
     if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
-    // The dropdown library measures its text width in a span it parks far off the screen; nobody reads that one.
-    var box = el.getBoundingClientRect();
-    if (box.left < -9000 || box.top < -9000) return;
     var bg = behind(el);
     if (!bg) return;
     var a = lum(rgb(s.color)), b = lum(bg);
     var ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     var size = parseFloat(s.fontSize);
     var need = (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700)) ? 3 : 4.5;
-    if (ratio < need) bad.push(ratio.toFixed(2) + ' <' + el.tagName + ' class=\"' + el.className + '\"> ' + own[0].textContent.trim().slice(0, 50));
+    if (ratio < need) bad.push(ratio.toFixed(2) + ' <' + el.tagName + ' class=\"' + el.className + '\"> ' + own[0].textContent.trim().slice(0, 50) + (function() { var r = el.getBoundingClientRect(); var chain = []; for (var p = el; p && p !== document.body; p = p.parentElement) chain.push(p.tagName + (p.id ? '#' + p.id : '') + '.' + String(p.className).split(' ').join('.')); return ' [' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + '] ' + chain.join(' < ') + ' style=' + el.getAttribute('style') + ' color=' + s.color + ' bg=' + bg.join(','); })());
   });
   return Array.from(new Set(bad)).slice(0, 40).join('\\n');
 })()"
