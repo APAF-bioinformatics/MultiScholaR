@@ -915,15 +915,19 @@ app_ui <- function(request) {
           }
         }
 
-        /* A long name stays inside its own list box and wraps, at any character if it has no space */
-        .selectize-input > .item,
-        .selectize-dropdown-content .option {
+        /* A long name in a comparison list stays inside its own box and wraps, at any character if it has no space.
+           The comparison lists have an id ending in _contrast, the integration tab's in -comparison. */
+        select[id$='_contrast'] ~ .selectize-control .selectize-input > .item,
+        select[id$='_contrast'] ~ .selectize-control .selectize-dropdown-content .option,
+        select[id$='-comparison'] ~ .selectize-control .selectize-input > .item,
+        select[id$='-comparison'] ~ .selectize-control .selectize-dropdown-content .option {
           max-width: 100%;
           white-space: normal;
           overflow-wrap: anywhere;
         }
-        /* room for the arrow of a single-choice box, so that a wrapped name does not run under it */
-        .selectize-control.single .selectize-input {
+        /* room for the arrow of these boxes, so that a wrapped name does not run under it */
+        select[id$='_contrast'] ~ .selectize-control.single .selectize-input,
+        select[id$='-comparison'] ~ .selectize-control.single .selectize-input {
           padding-right: 32px;
         }
         /* The three stage figures of a normalisation tab: at least 250 px each, never more than three across. The

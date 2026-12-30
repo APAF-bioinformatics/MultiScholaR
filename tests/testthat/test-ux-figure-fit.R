@@ -43,3 +43,30 @@ test_that("a figure title is wrapped only when it does not fit the file", {
     expect_match(long$labels$title, "\n", fixed = TRUE)
     expect_identical(gsub("[ \n]", "", long$labels$title), gsub(" ", "", "Sample correlation: after TMM (no unwanted variation removed)"))
 })
+
+test_that("only the comparison lists wrap a long name; every other select box keeps its old style", {
+    testthat::skip_if_not_installed("chromote")
+    testthat::skip_if(is.null(chromote::find_chrome()), "no Chrome")
+    # a box as selectize builds it: the control after its select; the app's own styles, without the libraries'
+    box <- function(id) sprintf(paste0("<div><select id='%s'></select><div class='selectize-control single'>",
+        "<div class='selectize-input'><div class='item'>a</div></div><div class='selectize-dropdown'>",
+        "<div class='selectize-dropdown-content'><div class='option'>a</div></div></div></div></div>"), id)
+    page <- htmltools::renderTags(app_ui(NULL))
+    ids <- c("de-volcano_contrast", "de-heatmap_contrast", "de-table_contrast", "enrich-selected_contrast",
+        "coregulation-comparison", "de-heatmap_scaling", "de-heatmap_distance_method", "design-builder-contrast_group1")
+    styles <- regmatches(page$head, gregexpr("(?s)<style.*?</style>", page$head, perl = TRUE))[[1L]]
+    styles <- c(styles, regmatches(page$html, gregexpr("(?s)<style.*?</style>", page$html, perl = TRUE))[[1L]])
+    file <- withr::local_tempfile(fileext = ".html")
+    writeLines(c("<html><head>", styles, "</head><body>", vapply(ids, box, character(1)), "</body></html>"), file)
+    browser <- chromote::ChromoteSession$new()
+    withr::defer(browser$close())
+    browser$Page$navigate(paste0("file://", normalizePath(file)))
+    Sys.sleep(2)
+    found <- browser$Runtime$evaluate(paste0("Array.from(document.querySelectorAll('select')).map(function(s) { ",
+        "var c = s.nextElementSibling; var i = getComputedStyle(c.querySelector('.item')); ",
+        "var o = getComputedStyle(c.querySelector('.option')); ",
+        "return [i.overflowWrap, o.overflowWrap, getComputedStyle(c.querySelector('.selectize-input')).paddingRight]",
+        ".join(' '); }).join(';')"))$result$value
+    expect_identical(strsplit(found, ";", fixed = TRUE)[[1L]],
+        c(rep("anywhere anywhere 32px", 5L), rep("normal normal 0px", 3L)))
+})
