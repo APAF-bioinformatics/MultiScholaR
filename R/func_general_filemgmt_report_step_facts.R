@@ -22,6 +22,12 @@ reportStepFacts <- function(source_dir) {
     record <- if (nzchar(path) && file.exists(path)) {
         tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
     }
+    reportRecordFacts(record)
+}
+
+#' The facts of an analysis record already in memory (or of none: nothing is recorded).
+#' @noRd
+reportRecordFacts <- function(record) {
     steps <- record$steps %||% list()
     states <- vapply(steps, function(step) as.character(step$state %||% ""), character(1))
     # `quality_control_unrecorded` is written only for a project that holds its design: every step not in it and not
@@ -195,16 +201,28 @@ reportPeptideReplicateText <- function(facts) {
             reportEscapeMarkdown(column), "')"), " and removed the others."), "The peptide replicate filter")
 }
 
+#' What the record says the imputation of peptide values from technical replicates did, for every text that says it:
+#' "imputed", "none_filled" (it ran and filled no value), "skipped" (not applied: the user's skip, no technical
+#' replicates, or a complete history without the step) or "not_recorded".
+#' @param facts `reportStepFacts()` or `reportRecordFacts()`.
+#' @noRd
+reportImputationState <- function(facts) {
+    step <- reportStep(facts, "imputed")
+    if (is.na(step$applied)) return("not_recorded")
+    description <- as.character(step$step$description %||% "")[1L]
+    status <- step$step$outcomes$imputation_status
+    if (isFALSE(step$applied) || identical(status, "skipped") ||
+        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description)) return("skipped")
+    if (identical(status, "no_op") || isTRUE(reportCount(step$step$outcomes$imputed_rows) == 0L)) "none_filled" else
+        "imputed"
+}
+
 #' Technical-replicate imputation of peptide values (DIA).
 #' @noRd
 reportImputationText <- function(facts) {
     name <- "Imputation of missing peptide values from technical replicates"
     step <- reportStep(facts, "imputed")
-    description <- as.character(step$step$description %||% "")[1L]
-    if (isTRUE(step$applied) && (identical(step$step$outcomes$imputation_status, "skipped") ||
-        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description))) {
-        return(paste(name, "was not applied in this analysis."))
-    }
+    if (identical(reportImputationState(facts), "skipped")) return(paste(name, "was not applied in this analysis."))
     share <- suppressWarnings(as.numeric(reportStepParameter(step, "proportion_missing_values") %||% NA))[1L]
     count <- reportCount(step$step$outcomes$imputed_rows)
     reportStepText(facts, "imputed", paste0("Missing peptide values were imputed within technical-replicate groups: ",

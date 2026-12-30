@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics, DIA with iq MaxLFQ: study_parameters.txt says whether missing peptide values were imputed from technical replicates, the imputation was skipped, it filled nothing, or this is not recorded; before, it always said they were imputed. No calculation changed.
 * DRAFT WORDING FOR THE OWNER. Design import: a `contrast_strings.tab` written by an older version (lines such as `KO_vs_WT=groupKO-groupWT`, sometimes under a first line `contrasts`) is now read: the comparison after `=` is used and the app gives it its own name; where the file's name differs, a message that stays says both names and the direction. Before, the differential analysis did not finish (proteomics, metabolomics, transcriptomics) or ran under a garbled name such as `WT_vs_KO=groupKO_vs_WT` (lipidomics). A line whose comparison cannot be read is refused and quoted.
 
 * DRAFT WORDING FOR THE OWNER. A comparison with a name that could mean two things (a group called like the model's name for another group, such as A beside groupA, or like a column of the design, such as age) is no longer tested as one of them: it is refused, saying which name to change (all omics).
