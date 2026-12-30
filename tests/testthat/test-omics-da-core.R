@@ -147,8 +147,8 @@ test_that("(W2, D4, D7) the session load's refusals: a missing file, and the ass
     head <- lipid$bus$state_manager
     out <- omicsDaCoreLoad(lipid)
     expect_identical(out$status, "error")
-    expect_identical(out$message, paste("Loaded lipid session assay_names do not match S4 lipid_data assays:",
-        "session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
+    expect_identical(out$message, paste("The saved session's assay names do not match those of its lipid data:",
+        "session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"))
     expect_null(out$contrast_choices)
     expect_null(out$assay_choices)
     expect_null(out$formula)

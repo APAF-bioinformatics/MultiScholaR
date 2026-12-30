@@ -326,10 +326,10 @@ test_that("the design group holds today's values per omic", {
     # States, descriptions and provenance.
     expect_identical(design$lipidomics$state_name, "lipid_raw_data_s4")
     expect_identical(design$lipidomics$state_description,
-        "Initial LipidomicsAssayData S4 object created after design matrix")
+        "Initial lipid data created after design matrix")
     expect_identical(design$metabolomics$state_name, "metab_raw_data_s4")
     expect_identical(design$metabolomics$state_description,
-        "Initial MetaboliteAssayData S4 object created after design matrix")
+        "Initial metabolite data created after design matrix")
     expect_identical(design$proteomics$state_name, c(DIA = "raw_data_s4", DIA_LIMPA = "raw_data_s4",
         TMT = "protein_s4_initial", LFQ = "protein_s4_initial"))
     expect_identical(design$proteomics$state_description, c(
@@ -395,7 +395,7 @@ test_that("the design group holds today's values per omic", {
     expect_true("design_import" %in% names(design$transcriptomics))
     trxImport <- design$transcriptomics$design_import
     expect_true(trxImport$preflight)
-    expect_identical(trxImport$state_description, "TranscriptomicsAssayData S4 object created from imported design")
+    expect_identical(trxImport$state_description, "Initial data created from the imported design")
     expect_true(trxImport$record_design_file)
     expect_true(trxImport$check_files_first)
     expect_false(trxImport$preflight_contrasts)
@@ -414,7 +414,7 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$metabolomics$design_import$id_candidates$annotation,
         c("Metabolite name", "Metabolite.name", "Name", "name"))
     expect_identical(design$lipidomics$design_import$state_description,
-        "LipidomicsAssayData S4 object created from imported design")
+        "Initial data created from the imported design")
     # KIT-103 W7: the function fields are the core's (W2, W3), wired.
     expect_identical(design$lipidomics$build_object, lipidDesignObject)
     expect_identical(design$metabolomics$build_object, metabDesignObject)
@@ -537,7 +537,7 @@ test_that("the trx design values equal the transcriptomics profile's eight desig
             "the factor levels is the group level order the analysis uses."),
         run_order = identity, group_levels = trxDesignGroupLevels, validate = trxDesignCheck,
         build_object = trxDesignObject, record_provenance = recordTrxDesignProvenance, state_name = "trx_raw_data_s4",
-        state_description = "Initial TranscriptomicsAssayData S4 object created after design matrix")
+        state_description = "Initial RNA data created after design matrix")
     for (field in names(frozen)) {
         expect_identical(design[[field]], frozen[[field]], info = field)
     }
@@ -1352,7 +1352,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds",
         register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "setequal",
         assay_omic_type = "lipidomics",
-        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+        assay_message = "The saved session's assay names do not match those of its lipid data: session [%s], data [%s]",
         assay_check_first = TRUE))
     expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds",
         register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "identical",
@@ -1395,7 +1395,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential expression'",
         "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
         status_waiting = "Not ready: run the normalisation first."))
-    expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
+    expect_identical(prot$texts, c(status_waiting = "Waiting for the analysis.\nClick 'Run differential abundance' to start",
         status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalisation tab, then come back here.",
         status_ready_n = "[READY] %s will be tested.\nPress 'Run differential abundance' to start.",
         contrasts_none = "No contrasts available.\nComplete normalisation and\ncorrelation filtering first."))

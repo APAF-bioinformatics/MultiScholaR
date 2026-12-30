@@ -138,7 +138,7 @@ runDIANativeIO <- function(commands, log_path) {
         cli::cli_abort("native I/O log exceeds metadata limits", class = "saved_entity_limit")
     }
     if (!is.null(attr(output, "status"))) {
-        cli::cli_abort(paste("native export I/O failed:",
+        cli::cli_abort(paste("The saved file could not be written:",
             paste(utils::head(readLines(log_path, warn = FALSE), 10L), collapse = "\n")),
             class = "saved_entity_write")
     }
@@ -230,7 +230,7 @@ runDIANativeTar <- function(arguments, log_path, output_path = NULL) {
     }
     output <- readLines(log_path, warn = FALSE)
     if (!identical(status, 0L)) {
-        cli::cli_abort(paste("native archive command failed:",
+        cli::cli_abort(paste("The saved file could not be packed:",
             paste(utils::head(output, 10L), collapse = "\n")), class = "saved_entity_write")
     }
     output

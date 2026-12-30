@@ -1210,7 +1210,7 @@ omicGuiFeatureDesignImport <- function(annotation_candidates, qc_baseline, prefl
         id_candidates = list(id = c("Peak ID", "Alignment ID", "Alignment.ID", "peak id",
             "alignment id"), annotation = annotation_candidates),
         qc_baseline = qc_baseline, preflight = preflight, preflight_contrasts = preflight_contrasts,
-        state_description = paste(class, "S4 object created from imported design"),
+        state_description = "Initial data created from the imported design",
         reader = readOmicsDesignImport, record_design_file = record_design_file,
         check_files_first = check_files_first)
 }
@@ -2896,7 +2896,7 @@ omicGuiProteomicsDa <- function() {
                 tree_cut = list(default = "k_clusters", n_clusters = 4, cut_height = 0.5, min_cluster_size = 3),
                 save_prefix = "prot_", save_note = FALSE),
             table = list(significance = "significant", max_rows = 1000)),
-        texts = c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
+        texts = c(status_waiting = "Waiting for the analysis.\nClick 'Run differential abundance' to start",
             # DRAFT WORDING FOR THE OWNER (A26): before a run the status says what is missing, or how many comparisons will be tested.
             status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalisation tab, then come back here.",
             status_ready_n = "[READY] %s will be tested.\nPress 'Run differential abundance' to start.",
@@ -3177,7 +3177,7 @@ omicGuiLipidDa <- function() {
         session_load = list(file = "lipid_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
-            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            assay_message = "The saved session's assay names do not match those of its lipid data: session [%s], data [%s]",
             # Checked before the session is adopted, as metab's: a refused file leaves the open analysis as it was.
             assay_check_first = TRUE),
         preflight_first = FALSE,
@@ -3257,7 +3257,7 @@ omicGuiLipidDesign <- function() {
         run_order = gtools::mixedsort, run_order_rule = "mixedsort", group_levels = NULL,
         # utils_workflow_lipid_declarations.R:211; mod_lipid_design_builder_helpers.R:175-183
         record_provenance = recordLipidDesignProvenance, state_name = "lipid_raw_data_s4",
-        state_description = "Initial LipidomicsAssayData S4 object created after design matrix",
+        state_description = "Initial lipid data created after design matrix",
         validate = function(results, columnMapping) {
             validateOmicsDesignSave(results, columnMapping, "lipidomics")
         },
@@ -3494,7 +3494,7 @@ omicGuiMetabDesign <- function() {
         run_order = gtools::mixedsort, run_order_rule = "mixedsort", group_levels = NULL,
         # utils_workflow_metab_declarations.R:193; mod_metab_design.R:341-351
         record_provenance = recordMetabDesignProvenance, state_name = "metab_raw_data_s4",
-        state_description = "Initial MetaboliteAssayData S4 object created after design matrix",
+        state_description = "Initial metabolite data created after design matrix",
         validate = function(results, columnMapping) {
             validateOmicsDesignSave(results, columnMapping, "metabolomics")
         },
@@ -3831,7 +3831,7 @@ omicGuiTrxDesign <- function() {
         # mod_transcriptomics.R:39-41
         run_order = identity, run_order_rule = "input",
         record_provenance = recordTrxDesignProvenance, state_name = "trx_raw_data_s4",
-        state_description = "Initial TranscriptomicsAssayData S4 object created after design matrix",
+        state_description = "Initial RNA data created after design matrix",
         group_levels = trxDesignGroupLevels, validate = trxDesignCheck, build_object = trxDesignObject,
         # The removed runs on the result (mod_lipid_design_builder_server.R:180-183); no banner. KIT-350: the import
         # button (it was absent under a profile, mod_lipid_design_ui.R:34, :42): a design file applied to the data
