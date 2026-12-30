@@ -122,7 +122,7 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         seen$matrix <- shiny::isolate(drawnBy(session))@matrix
         seen$title <- shiny::isolate(drawnBy(session))@column_title
         # The design's full list of groups is recorded with the object, so a group keeps its colour.
-        seen$levels <- readWorkflowOmicsShell(transcriptomicsDeclarationBinding, fixture$owner)@args$figure_levels$group
+        seen$levels <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)$slots$args$figure_levels$group
         seen$clusters <- output$`de-cluster_summary`
         session$setInputs(`de-save_heatmap` = 1L)
         session$flushReact()

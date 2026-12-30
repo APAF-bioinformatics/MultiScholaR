@@ -19,11 +19,11 @@ trxDaHeatmapValuesNote <- function() {
 trxDaHeatmapValues <- function(manager, state, ids) {
     if (is.character(state)) state <- getWorkflowStateReference(manager, state)
     state <- state %||% getWorkflowStateReference(manager)
-    shell <- readWorkflowOmicsShell(transcriptomicsDeclarationBinding, manager, state)
+    meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, state)
     values <- withWorkflowStateScope(manager, function() trxSavedMatrix(manager, trxStateRuvs(manager, state)$corrected))
-    list(values = values[intersect(ids, rownames(values)), , drop = FALSE], design = as.data.frame(omicsFigureDesign(shell)),
-        sample_id = shell@sample_id, group_id = shell@group_id,
-        corrected = any(startsWith(names(shell@design_matrix), "W_")))
+    list(values = values[intersect(ids, rownames(values)), , drop = FALSE], design = as.data.frame(omicsApplyFigureLevels(meta$design_matrix, meta$slots$args$figure_levels)),
+        sample_id = meta$slots$sample_id, group_id = meta$slots$group_id,
+        corrected = any(startsWith(names(meta$design_matrix), "W_")))
 }
 
 #' The heat map of a comparison: the genes that pass the false discovery rate threshold, those with the largest fold
