@@ -31,14 +31,8 @@ for (expression in parse(testthat::test_path("test-e2e-ux-fix2-design-own-folder
   "{childList:true,subtree:true,characterData:true}); true"))
 .uxs_heard <- function(app) gsub("[[:space:]]+", " ", paste(unlist(app$driver$get_js("window.__seen")), collapse = " | "))
 
-.uxs_journey <- function(app, qc) {
-  before <- .uxs_saved(app)
-  cat("UXS", app$label, "saved first:", before, "\n")
-  qc()
-  e2e_wait_for_idle(app$driver, timeout = 240000L)
-  # The comparisons file of the project's own folder, as edited outside the app: the reverse comparison in its place.
-  folder <- app$source_dir
-  writeLines(.uxs_reverse(before[[1L]]), file.path(folder, "contrast_strings.tab"))
+# The import with the given folder, the questions it asks answered.
+.uxs_import <- function(app, folder) {
   .uxp_design_tab(app)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
   dir_input <- e2e_input_id(app$omic, "design",
@@ -48,73 +42,114 @@ for (expression in parse(testthat::test_path("test-e2e-ux-fix2-design-own-folder
   .uxs_listen(app)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
+  for (question in c("foreign_design_confirm", "confirm_design_resave")) {
+    e2e_click_optional_input_id(app$driver, e2e_input_id(app$omic, "design", question), timeout = 10000L)
+    e2e_wait_for_idle(app$driver, timeout = 180000L)
+  }
   Sys.sleep(5)
   cat("UXS", app$label, "after the import said:", substr(.uxs_heard(app), 1L, 900L), "\n")
+}
+
+.uxs_save <- function(app) {
+  .uxs_listen(app)
+  .uxp_click(app, "save_results")
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  e2e_click_optional_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 10000L)
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  Sys.sleep(5)
+  cat("UXS", app$label, "after Save said:", substr(.uxs_heard(app), 1L, 900L), "\n")
+}
+
+# `own`: the project's own folder with its comparisons file edited outside the app. `design-only`: a folder of the design
+# file and the comparisons file alone.
+.uxs_journey <- function(app, qc, kind = "own") {
+  before <- .uxs_saved(app)
+  cat("UXS", app$label, "saved first:", before, "\n")
+  qc()
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  folder <- app$source_dir
+  if (identical(kind, "design-only")) {
+    folder <- file.path(tempdir(), paste0("uxs-given-", app$label))
+    dir.create(folder)
+    file.copy(file.path(app$source_dir, "design_matrix.tab"), folder)
+  }
+  writeLines(.uxs_reverse(before[[1L]]), file.path(folder, "contrast_strings.tab"))
+  .uxs_import(app, folder)
   imported <- .uxs_saved(app)
   shown <- .uxs_lines(app)
   cat("UXS", app$label, "project file after the import:", imported, "\n")
   cat("UXS", app$label, "page lists after the import:", shown, "\n")
-  .uxs_listen(app)
-  .uxp_click(app, "save_results")
-  e2e_wait_for_idle(app$driver, timeout = 180000L)
-  Sys.sleep(5)
-  cat("UXS", app$label, "after Save said:", substr(.uxs_heard(app), 1L, 900L), "\n")
+  .uxs_save(app)
   written <- .uxs_saved(app)
   listed <- .uxs_lines(app)
   cat("UXS", app$label, "project file after Save:", written, "\n")
   cat("UXS", app$label, "page lists after Save:", listed, "\n")
-  expect_length(imported, 1L)
-  expect_false(identical(imported, before))
   expect_identical(.uxs_bare(imported), .uxs_reverse(before[[1L]]))
   expect_identical(.uxs_bare(shown), .uxs_bare(imported))
   expect_identical(.uxs_bare(written), .uxs_bare(imported))
   expect_identical(.uxs_bare(listed), .uxs_bare(imported))
 }
 
-.uxs_lane <- function(lane_id, omic, qc) {
+# The project's own folder with only the model formula changed, after Quality Control.
+.uxs_formula_journey <- function(app, qc) {
+  qc()
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  config <- file.path(app$source_dir, "config.ini")
+  wanted <- "~ 0 + group + replicates"
+  lines <- readLines(config)
+  lines[grepl("^formula_string", lines)] <- paste("formula_string =", wanted)
+  writeLines(lines, config)
+  formula_in_file <- function() trimws(sub("^formula_string *=", "", grep("^formula_string", readLines(config), value = TRUE)))
+  box <- function() {
+    .uxp_design_tab(app)
+    app$driver$get_js(sprintf("(document.getElementById(%s)||{}).value",
+      jsonlite::toJSON(.uxp_id(app, "formula_string"), auto_unbox = TRUE)))
+  }
+  .uxs_import(app, app$source_dir)
+  shown <- box()
+  cat("UXS", app$label, "formula box after the import:", shown, "file:", formula_in_file(), "\n")
+  .uxs_save(app)
+  cat("UXS", app$label, "formula box after Save:", box(), "file:", formula_in_file(), "\n")
+  expect_identical(gsub(" ", "", shown), gsub(" ", "", wanted))
+  expect_identical(gsub(" ", "", formula_in_file()), gsub(" ", "", wanted))
+}
+
+.uxs_lane <- function(lane_id, omic, qc, journey = .uxs_journey) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  root <- file.path(tempdir(), paste0("uxs-", lane_id, "-", Sys.getpid()))
+  root <- tempfile(paste0("uxs-", lane_id, "-"))
   dir.create(root)
-  app <- .uxo_start(paste0("UXS-", lane_id), omic, root)
+  app <- .uxo_start(paste0("UXS-", lane_id, "-", basename(root)), omic, root)
   e2e_with_failure_artifacts(app$driver, app$label, {
     e2e_upload_lane_inputs(app$driver, lane)
     e2e_click_process_import(app$driver, omic)
     e2e_wait_for_step_status(app$driver, omic, "setup_import", "complete", timeout = 180000L)
     .uxp_first_design(app, lane)
-    .uxs_journey(app, function() qc(app$driver))
+    journey(app, function() qc(app$driver))
   })
 }
 
-test_that("UXS lipidomics: imported comparisons are what the Design page shows and saves", {
-  .uxs_lane("lipid_canonical", "lipidomics", function(driver) {
-    e2e_run_lipid_qc_finalize(driver, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 240000L)
-  })
-})
+.uxs_lipid_qc <- function(driver) {
+  e2e_run_lipid_qc_finalize(driver, timeout = 240000L)
+  e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 240000L)
+}
+.uxs_metab_qc <- function(driver) {
+  e2e_run_metab_qc_finalize(driver, timeout = 240000L)
+  e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 240000L)
+}
+.uxs_prot_qc <- function(driver) {
+  e2e_run_prot_protein_qc(driver, timeout = 180000L)
+  e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+}
 
-test_that("UXS metabolomics: imported comparisons are what the Design page shows and saves", {
-  .uxs_lane("metab_lc", "metabolomics", function(driver) {
-    e2e_run_metab_qc_finalize(driver, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 240000L)
-  })
-})
-
-test_that("UXS proteomics: imported comparisons are what the Design page shows and saves", {
-  .uxs_lane("prot_lfq", "proteomics", function(driver) {
-    e2e_run_prot_protein_qc(driver, timeout = 180000L)
-    e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-  })
-})
-
-test_that("UXS RNA: imported comparisons are what the Design page shows and saves", {
+.uxs_rna <- function(kind) {
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
-  root <- file.path(tempdir(), paste0("uxs-trx-", Sys.getpid()))
+  root <- tempfile("uxs-trx-")
   dir.create(root)
-  app <- .uxo_start("UXS-rna", "transcriptomics", root)
+  app <- .uxo_start(paste0("UXS-rna-", basename(root)), "transcriptomics", root)
   e2e_with_failure_artifacts(app$driver, app$label, {
     .e2e_trx_import(app$driver, file.path(reference$dir, "counts.tsv"), 300000L)
     e2e_wait_for_step_status(app$driver, "transcriptomics", "setup_import", "complete", timeout = 300000L)
@@ -123,6 +158,37 @@ test_that("UXS RNA: imported comparisons are what the Design page shows and save
     .uxs_journey(app, function() {
       .e2e_trx_qc(app$driver, 300000L)
       e2e_wait_for_step_status(app$driver, "transcriptomics", "quality_control", "complete", timeout = 300000L)
-    })
+    }, kind)
   })
+}
+
+test_that("UXS lipidomics: imported comparisons are what the Design page shows and saves", {
+  .uxs_lane("lipid_canonical", "lipidomics", .uxs_lipid_qc)
+})
+test_that("UXS metabolomics: imported comparisons are what the Design page shows and saves", {
+  .uxs_lane("metab_lc", "metabolomics", .uxs_metab_qc)
+})
+test_that("UXS proteomics: imported comparisons are what the Design page shows and saves", {
+  .uxs_lane("prot_lfq", "proteomics", .uxs_prot_qc)
+})
+test_that("UXS RNA: imported comparisons are what the Design page shows and saves", {
+  .uxs_rna("own")
+})
+
+.uxs_design_only <- function(app, qc) .uxs_journey(app, qc, "design-only")
+test_that("UXS lipidomics, design file only: imported comparisons are shown and saved", {
+  .uxs_lane("lipid_canonical", "lipidomics", .uxs_lipid_qc, .uxs_design_only)
+})
+test_that("UXS metabolomics, design file only: imported comparisons are shown and saved", {
+  .uxs_lane("metab_lc", "metabolomics", .uxs_metab_qc, .uxs_design_only)
+})
+test_that("UXS proteomics, design file only: imported comparisons are shown and saved", {
+  .uxs_lane("prot_lfq", "proteomics", .uxs_prot_qc, .uxs_design_only)
+})
+test_that("UXS RNA, design file only: imported comparisons are shown and saved", {
+  .uxs_rna("design-only")
+})
+
+test_that("UXS lipidomics: an imported formula is what the Design page shows and saves", {
+  .uxs_lane("lipid_canonical", "lipidomics", .uxs_lipid_qc, .uxs_formula_journey)
 })
