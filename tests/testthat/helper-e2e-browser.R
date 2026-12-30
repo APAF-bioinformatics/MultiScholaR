@@ -178,6 +178,17 @@ e2e_wait_for_idle <- function(
     timeout = timeout,
     required = FALSE
   )
+  e2e_expect_output_states(driver)
+  invisible(driver)
+}
+
+# Shiny in the browser drops a whole message when an output is invalidated while it renders, so what the page then shows
+# may be stale. No journey may leave that line in the browser log.
+e2e_expect_output_states <- function(driver) {
+  if (!e2e_driver_has_method(driver, "get_logs")) return(invisible(driver))
+  found <- grep("in an unexpected state", as.character(unlist(driver$get_logs(), use.names = FALSE)),
+    value = TRUE, fixed = TRUE)
+  if (length(found)) testthat::fail(paste(c("the browser dropped a message of the app:", unique(found)), collapse = "\n"))
   invisible(driver)
 }
 
