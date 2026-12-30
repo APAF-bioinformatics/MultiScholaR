@@ -100,3 +100,60 @@ test_that("P-10: the correlation histogram counts sample pairs", {
     pairs <- data.frame(Run.x = c("a", "b"), Run.y = c("c", "d"), pearson_correlation = c(0.9, 0.95))
     expect_identical(trxPearsonPlot(pairs, "t")$labels$y, "Sample pairs")
 })
+
+# Causes that are not settings, in each omic whose tab uses the shared render.
+heatmapFailure <- function(omic, read_source, check) {
+    da <- omicGuiConfig(omic)$da
+    columns <- da$columns
+    long <- data.frame(GeneID = c("g1", "g2"), GeneName = c("a", "b"), comparison = "B_vs_A", friendly_name = "B_vs_A",
+        assay = "one")
+    long[[columns$fold_change]] <- c(2, 1)
+    long[[columns$significance]] <- 0.001
+    results <- list(da_genes_long = long, read_source = read_source)
+    paths <- list(publication_graphs_dir = withr::local_tempdir())
+    said <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, paste(as.character(ui), collapse = " ")),
+        .package = "shiny")
+    server <- function(input, output, session) {
+        tab <- shiny::reactiveValues(da_results_list = results, current_heatmap_plot = NULL, current_row_clusters = NULL,
+            current_col_clusters = NULL, analysis_complete = TRUE)
+        registerOmicDaHeatmapPlotOutput(output, input, tab, list(), da, list(long_table = "da_genes_long"))
+        shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, paths, da))
+    }
+    shiny::testServer(server, {
+        session$setInputs(heatmap_contrast = "B_vs_A", heatmap_assay = "Combined", heatmap_top_n = 2,
+            heatmap_clustering = "both", heatmap_scaling = "none", heatmap_cluster_method = "ward.D2",
+            heatmap_distance_method = "euclidean", heatmap_color_scheme = "RdBu", heatmap_show_labels = FALSE,
+            da_q_val_thresh = 0.05, heatmap_tree_cut_method = "none", heatmap_n_clusters = 4, heatmap_cut_height = 10,
+            heatmap_min_cluster_size = 5)
+        session$flushReact()
+        shown <- tryCatch(output$heatmap_plot, error = conditionMessage)
+        session$setInputs(save_heatmap = 1L)
+        session$flushReact()
+        check(paste(shown, collapse = " "), said[[length(said)]])
+    })
+    expect_length(list.files(paths$publication_graphs_dir, recursive = TRUE), 0L)
+}
+
+heatmapFeatureWords <- c(transcriptomics = "genes", lipidomics = "lipids", metabolomics = "metabolites")
+
+test_that("P-10: a table that cannot be read gives the neutral text, and Save says the drawing failed", {
+    for (omic in names(heatmapFeatureWords)) {
+        heatmapFailure(omic, function(ids) stop("cannot open the table"), function(shown, said) {
+            expect_identical(shown, sprintf(paste("The heat map could not be drawn. The Technical log may give the reason.",
+                "The Pearson and Spearman distances need at least two %s whose values differ; Euclidean and Manhattan",
+                "do not."), heatmapFeatureWords[[omic]]), info = omic)
+            expect_match(said, "There is no heat map to save: it could not be drawn.", info = omic, fixed = TRUE)
+        })
+    }
+})
+
+test_that("P-10: a missing package is named as before, and Save says the drawing failed", {
+    testthat::local_mocked_bindings(optionalPackageAvailable = function(package) FALSE)
+    for (omic in names(heatmapFeatureWords)) {
+        heatmapFailure(omic, function(ids) stop("not reached"), function(shown, said) {
+            expect_match(shown, "is required for", info = omic, fixed = TRUE)
+            expect_match(said, "There is no heat map to save: it could not be drawn.", info = omic, fixed = TRUE)
+        })
+    }
+})
