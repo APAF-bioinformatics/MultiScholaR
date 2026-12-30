@@ -83,7 +83,9 @@ trxDesignCheck <- function(results, columnMapping) {
         ordinary <- omicsDesignSampleRoles(as.data.frame(checked$design)) == "sample"
         sizes <- table(checked$group[ordinary & (if (units) !duplicated(replicate$block) else TRUE)])
         small <- setdiff(names(sizes)[sizes < 2L], omicsExcludedGroups(as.data.frame(checked$design)))
-        if (length(small)) {
+        # Owner decision of 29 Dec 2026: a group of one sample is allowed (its comparisons are not tested) while another
+        # group has two, from which the variation is estimated.
+        if (length(small) && !any(sizes >= 2L)) {
             trxAbort(sprintf("group(s) with fewer than two samples: %s", paste(small, collapse = ", ")),
                 c("trx_design_group_singleton", "trx_design_invalid", "trx_error"))
         }

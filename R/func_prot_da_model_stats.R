@@ -675,7 +675,8 @@ runTestsContrasts <- function(data,
   contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   message(sprintf("   runTestsContrasts: contr.matrix dims = %d x %d", nrow(contr.matrix), ncol(contr.matrix)))
   # VAL-1258: the app leaves such a comparison out before this call; a script gets its table as before, with a warning
-  unestimable <- daSplitEstimableContrasts(design_m, contrast_strings, design_matrix, formula_string)$not_estimable
+  unestimable <- daSplitEstimableContrasts(design_m, contrast_strings, design_matrix, formula_string,
+    one_sample = FALSE)$not_estimable
   if (length(unestimable)) {
     warning(paste("The model cannot estimate the comparison(s)",
       paste(vapply(unestimable, function(item) item$comparison, character(1L)), collapse = ", "),

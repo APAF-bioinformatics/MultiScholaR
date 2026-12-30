@@ -859,6 +859,7 @@ acceptDIADaManifest <- function(manager, manifest, results) {
     if (!is.null(manifest$not_estimable)) {
         manifest$model$not_estimable <- manifest$not_estimable
         manifest$model$estimability <- workflowReplayRuleMarkers$estimability$current
+        manifest$model$one_sample_group <- workflowReplayRuleMarkers$one_sample_group$current
         manifest$not_estimable <- NULL
     }
     # The same tables as the head's analysis (run again, nothing recomputed): the model that made them is the one already

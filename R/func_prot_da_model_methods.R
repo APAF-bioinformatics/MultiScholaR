@@ -586,6 +586,7 @@ setMethod(
     if (length(not_estimable)) {
         da_model$not_estimable <- lapply(not_estimable, `[`, c("comparison", "reason"))
         da_model$estimability <- workflowReplayRuleMarkers$estimability$current
+        da_model$one_sample_group <- workflowReplayRuleMarkers$one_sample_group$current
     }
 
     # The result from runTestsContrasts is a LIST with a 'results'

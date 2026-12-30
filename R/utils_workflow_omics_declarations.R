@@ -3491,6 +3491,7 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     if (length(not_estimable)) {
         model$not_estimable <- unique(not_estimable)
         model$estimability <- workflowReplayRuleMarkers$estimability$current
+        model$one_sample_group <- workflowReplayRuleMarkers$one_sample_group$current
     }
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),

@@ -57,3 +57,27 @@ test_that("removing samples on the Design page names the group that is left with
     })
     expect_match(paste(said$text, collapse = " "), "Group B now has one sample", fixed = TRUE)
 })
+
+test_that("a design without any replication keeps what the analysis does for it", {
+    contrasts <- "AvsB=groupA-groupB"
+    split <- daSplitEstimableDesign(one_group_design(c("A", "B", "C")), "~ 0 + group", contrasts)
+    expect_identical(split$contrasts, contrasts)
+})
+
+test_that("a model with an intercept: a group's own coefficient uses the reference group", {
+    design <- one_group_design(c("A", "B", "B", "C", "C"))
+    split <- daSplitEstimableDesign(design, "~ group", c("BvsA=groupB", "BvsC=groupB-groupC"))
+    expect_identical(split$contrasts, "BvsC=groupB-groupC")
+    expect_match(split$not_estimable[[1L]]$reason, "group A has one sample", fixed = TRUE)
+})
+
+test_that("an analysis recorded before the rule replays as it was run", {
+    options <- workflowDaReplayRuleOptions(list(estimability = "refused"))
+    expect_identical(options$MultiScholaR.one_sample_group_rule, "tested")
+    contrasts <- "AvsC=groupA-groupC"
+    split <- withr::with_options(options, suppressMessages(
+        daSplitEstimableDesign(one_group_design(), "~ 0 + group", contrasts)))
+    expect_identical(split$contrasts, contrasts)
+    expect_identical(workflowDaReplayRuleOptions(list(one_sample_group = "refused"))$MultiScholaR.one_sample_group_rule,
+        "refused")
+})
