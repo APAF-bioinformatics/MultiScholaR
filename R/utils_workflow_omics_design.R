@@ -516,10 +516,13 @@ keepOmicsEarlierDesign <- function(sourceDir, before) {
 #' @param configList Its model formula goes into `config.ini`; NULL leaves the file as it is.
 #' @param controlList The session's RUV control list, written when the folder records none.
 #' @param workflowType Proteomics' workflow type, which opening the folder needs in `config.ini`.
+#' @param notWritten What is said before and after the reason when the files cannot be written.
 #' @return Whether the project's folder holds the imported design.
 #' @noRd
 writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts, columnMapping = NULL,
-                                          configList = NULL, controlList = NULL, workflowType = NULL) {
+                                          configList = NULL, controlList = NULL, workflowType = NULL,
+                                          notWritten = c("The design was imported into this session.",
+                                              "Import the folder again to update them.")) {
     if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
@@ -528,8 +531,7 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
             updateOmicsOwnDesignFolder(sourceDir, configList, contrasts)
             TRUE
         }, error = function(error) {
-            notifyOmicsDesignNotWritten(error, "The design was imported into this session.",
-                "Import the folder again to update them.")
+            notifyOmicsDesignNotWritten(error, notWritten[[1L]], notWritten[[2L]])
             FALSE
         })))
     }
@@ -560,7 +562,7 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
         }, keepEarlier = TRUE, copied = wanted)
         invisible(TRUE)
     }, error = function(error) {
-        notifyOmicsDesignNotWritten(error, "The design was imported into this session.", "Import the folder again to update them.")
+        notifyOmicsDesignNotWritten(error, notWritten[[1L]], notWritten[[2L]])
         invisible(FALSE)
     })
 }
@@ -688,12 +690,12 @@ writeOmicsImportedConfig <- function(sourceDir, folder, configList, workflowType
 #' The wide omics' imported design written to the project (`writeOmicsImportedDesignFiles()`); the design table gets
 #' the technical-replicate key a save records.
 #' @noRd
-writeOmicsImportedDesign <- function(workflowData, imported, sourceDir, config, designMatrix = NULL) {
+writeOmicsImportedDesign <- function(workflowData, imported, sourceDir, config, designMatrix = NULL, ...) {
     designMatrix <- designMatrix %||% dplyr::mutate(imported$design_matrix, tech_rep_group = paste(group, replicates, sep = "_"))
     writeOmicsImportedDesignFiles(sourceDir, imported$design_file, designMatrix, imported$contrasts_tbl,
         columnMapping = imported$column_mapping,
         configList = if (!identical(config$shell$omic_type, "transcriptomics")) imported$config_list,
-        controlList = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$ruv_control_list)))
+        controlList = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$ruv_control_list)), ...)
 }
 
 #' C8. Commit a builder result, in the contract's order: the source directory, the omic's preflight
@@ -2123,6 +2125,41 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
                 carried <<- FALSE
             })
     }
+    invisible(carried)
+}
+
+#' An import whose design and data are the ones held takes over its comparisons and formula, tells the Design page of
+#' them, and only then writes the design files: files that cannot be written (one open in another program) leave the
+#' imported comparisons and formula in use all the same, so the message says that, and nothing says they were saved.
+#' @param contrasts,formula The imported comparisons; `omicsDesignFormulaChange()`'s value.
+#' @param apply Function of `notify`: takes them over (`runOmicsDesignUnchangedSave()`); FALSE when the formula could
+#'   not be carried.
+#' @param tell Function of the `kept` value of `signalOmicsDesignImported()`.
+#' @param write Function of the two texts around the reason (`writeOmicsImportedDesignFiles()`'s `notWritten`); FALSE
+#'   when the files could not be written. Not called when the formula could not be carried.
+#' @noRd
+finishOmicsImportUnchanged <- function(workflowData, contrasts, formula, omicType, apply, tell, write) {
+    previous <- workflowData$contrasts_tbl
+    previousFormula <- resolveOmicsDesignFormula(workflowData$config_list)
+    changed <- omicsDesignContrastsChanged(contrasts, previous)
+    held <- list()
+    carried <- isTRUE(apply(function(...) held[[length(held) + 1L]] <<- list(...)))
+    if (changed || !is.null(formula)) {
+        tell(list(comparisons = changed, previous = previous, previousFormula = previousFormula,
+            formula = if (!is.null(formula) && carried) formula[["to"]]))
+    }
+    # DRAFT wording for the owner.
+    what <- c(if (changed) "comparisons", if (!is.null(formula) && !identical(omicType, "transcriptomics")) "model formula")
+    said <- c(if (length(what)) sprintf("The imported %s %s in use. Run the differential analysis again for %s.",
+            paste(what, collapse = " and "), if (identical(what, "model formula")) "is" else "are",
+            if (identical(what, "model formula")) "it" else "them")
+        else "The design was imported into this session.",
+        "Close any program that has the files open, then press Save Design.")
+    written <- !carried || !isFALSE(tryCatch(write(said), error = function(e) {
+        notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+        FALSE
+    }))
+    for (note in held) if (written || identical(note$type, "error")) do.call(shiny::showNotification, note)
     invisible(carried)
 }
 

@@ -1045,8 +1045,16 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                 })
             return(invisible(NULL))
         }
+        couldNotShow <- function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            logOmicsDesignSaveError(e)
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
+                "Use Reset to show it."), type = "error", duration = 15)
+        }
         if (!is.null(adopted$kept)) {
-            adapter$scope(function() adoptOmicsDesignComparisons(session, adopted, state))
+            tryCatch(adapter$scope(function() adoptOmicsDesignComparisons(session, adopted, state)),
+                error = couldNotShow)
             return(invisible(NULL))
         }
         tryCatch(adapter$scope(function() {
@@ -1087,38 +1095,47 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                     if (length(seeded$left_out) == 1L) "was" else "were",
                     paste(utils::head(seeded$left_out, 10L), collapse = ", ")), type = "warning", duration = 15)
             }
-        }), error = function(e) {
-            if (inherits(e, "shiny.silent.error")) stop(e)
-            logOmicsDesignSaveError(e)
-            # DRAFT wording for the owner.
-            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
-                "Use Reset to show it."), type = "error", duration = 15)
-        })
+        }), error = couldNotShow)
     }, ignoreInit = TRUE, priority = -1)
     invisible(NULL)
 }
 
 #' An import of a folder whose design and data are the ones held: the builder takes the imported comparisons (when they
-#' changed) and formula, and keeps what is entered and not saved on the rest of the page. Comparisons entered and not
-#' saved give way to the imported ones, and one line says so.
-#' @param adopted The import signal's value; `kept` as `signalOmicsDesignImported()` takes it.
+#' changed) and formula, and keeps what is entered and not saved on the rest of the page. Comparisons entered or removed
+#' and not saved, and a formula typed and not saved, give way to the imported ones, and one line says so.
+#' @param adopted The import signal's value; `kept` as `finishOmicsImportUnchanged()` gives it.
 #' @noRd
 adoptOmicsDesignComparisons <- function(session, adopted, state) {
     kept <- adopted$kept
+    replaced <- character()
     if (isTRUE(kept$comparisons)) {
         groups <- unique(stats::na.omit(as.character(adopted$design_matrix$group)))
         pairs <- function(x) if (NROW(x)) sort(paste(x$numerator, x$denominator)) else character()
         held <- pairs(shiny::isolate(state$contrasts()))
         imported <- buildOmicsDesignContrastState(adopted$contrasts_tbl, groups)
         if (!identical(held, pairs(buildOmicsDesignContrastState(kept$previous, groups))) &&
-                length(setdiff(held, pairs(imported)))) {
-            # DRAFT wording for the owner.
-            shiny::showNotification("Comparisons you had not saved were replaced by the imported ones.",
-                type = "warning", duration = 15)
+                !identical(held, pairs(imported))) {
+            replaced <- "comparisons"
         }
         state$contrasts(imported)
     }
-    if (length(kept$formula)) shiny::updateTextInput(session, "formula_string", value = kept$formula)
+    if (length(kept$formula)) {
+        bare <- function(x) gsub("[[:space:]]", "", x)
+        typed <- shiny::isolate(session$input$formula_string)
+        if (length(typed) && length(kept$previousFormula) &&
+                !bare(typed) %in% bare(c(kept$previousFormula, kept$formula))) {
+            replaced <- c(replaced, "model formula")
+        }
+        shiny::updateTextInput(session, "formula_string", value = kept$formula)
+    }
+    if (length(replaced)) {
+        # DRAFT wording for the owner.
+        shiny::showNotification(if (identical(replaced, "model formula"))
+            "The model formula you had not saved was replaced by the imported one." else
+            sprintf("%s you had not saved were replaced by the imported ones.",
+                if (length(replaced) == 2L) "The comparisons and model formula" else "Comparisons"),
+            type = "warning", duration = 15)
+    }
     invisible(NULL)
 }
 

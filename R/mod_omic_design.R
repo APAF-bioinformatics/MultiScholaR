@@ -370,10 +370,12 @@ omicsDesignSaveFailed <- function(message, cond = NULL, stored = FALSE) {
 #' @param session The design tab's session (proteomics' UniProt progress messages).
 #' @param onCommitted Optional function called after the design is committed, whether at once or after the user
 #'   confirmed it over later steps (KIT-368: the import's signal). Not used by proteomics' commit.
+#' @param onKept Given by an import: called with what it took over when the design and data are the ones held
+#'   (`finishOmicsImportUnchanged()`). Not used by proteomics' commit.
 #' @return NULL, invisibly (proteomics: its save flow's result).
 #' @noRd
 runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigger, config,
-                                 session = shiny::getDefaultReactiveDomain(), onCommitted = NULL) {
+                                 session = shiny::getDefaultReactiveDomain(), onCommitted = NULL, onKept = NULL) {
     if (identical(config$design$commit, "prot_hook")) {
         return(runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger))
     }
@@ -400,10 +402,24 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
             written$omic_type <- config$shell$omic_type
-            tryCatch(writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
-                results$config_list), error = notifyOmicsDesignNotWritten)
-            runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
-                config_list = results$config_list), config, formula)
+            write <- function(said = list(NULL, NULL)) tryCatch({
+                writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
+                    results$config_list)
+                TRUE
+            }, error = function(e) {
+                notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+                FALSE
+            })
+            apply <- function(notify = shiny::showNotification) runOmicsDesignUnchangedSave(workflowData,
+                list(contrasts_tbl = results$contrasts_tbl, config_list = results$config_list), config, formula,
+                notify = notify)
+            if (is.function(onKept)) {
+                finishOmicsImportUnchanged(workflowData, results$contrasts_tbl, formula, config$shell$omic_type,
+                    apply, onKept, write)
+            } else {
+                write()
+                apply()
+            }
             showOmicsImportedComparisonNote(results$comparison_note)
         }, limited = if (asks) list(formula = formula) else character())
     invisible(NULL)
@@ -620,7 +636,8 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
             saved
         }
         runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger,
-            runBuilderSaveFlow = recordDesign)
+            runBuilderSaveFlow = recordDesign,
+            onKept = function(kept) signalOmicsDesignImported(designImported, workflowData, kept = kept))
     } else {
         # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
         runOmicsDesignGuardedSave(function() {
@@ -629,7 +646,8 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
                 onCommitted = function() {
                     signalOmicsDesignImported(designImported, workflowData, results$group_order)
                     showOmicsImportedComparisonNote(results$comparison_note)
-                })
+                },
+                onKept = function(kept) signalOmicsDesignImported(designImported, workflowData, kept = kept))
         })
         # The commit reports through notifications; what it did is read from the committed state.
         committed <- tryCatch(!is.null(workflowData$state_manager$getState(config$design$state_name)) &&
@@ -798,17 +816,17 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             commit = commit,
             unchanged = function() {
                 shiny::removeNotification("importing_design")
-                previous <- workflowData$contrasts_tbl
-                changed <- omicsDesignContrastsChanged(imported$contrasts_tbl, previous)
-                carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
-                    config_list = imported$config_list), config, formula)
-                showOmicsImportedComparisonNote(imported$comparison_note)
-                # Other comparisons with the same design and data are still this folder's design.
-                if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
                 # The Design page lists what the import brought, so that a Save writes it; the rest of the page is kept.
-                if (changed || !is.null(formula)) signalOmicsDesignImported(designImported, workflowData,
-                    kept = list(comparisons = changed, previous = previous,
-                        formula = if (!is.null(formula) && isTRUE(carried)) formula[["to"]]))
+                # Other comparisons with the same design and data are still this folder's design: they are written.
+                finishOmicsImportUnchanged(workflowData, imported$contrasts_tbl, formula, config$shell$omic_type,
+                    apply = function(notify) runOmicsDesignUnchangedSave(workflowData,
+                        list(contrasts_tbl = imported$contrasts_tbl, config_list = imported$config_list), config,
+                        formula, notify = notify),
+                    tell = function(kept) signalOmicsDesignImported(designImported, workflowData, kept = kept),
+                    write = function(said) !dir.exists(experimentPaths$source_dir) ||
+                        writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config,
+                            notWritten = said))
+                showOmicsImportedComparisonNote(imported$comparison_note)
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {
         msg <- paste("Error during import:", e$message)
