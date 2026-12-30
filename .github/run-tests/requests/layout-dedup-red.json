@@ -1,0 +1,28 @@
+{
+  "requested_by": "layout: Duplicate Removal card without a full read; synthetic data",
+  "label": "layout-dedup-red",
+  "package_commit": "d98a8362c21349ba37eb28ab6db5f4b0849331d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-qcprot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-ux-layout-qcprot.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
