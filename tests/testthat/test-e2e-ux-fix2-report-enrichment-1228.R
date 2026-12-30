@@ -105,6 +105,10 @@ library(testthat)
         found, fixed = TRUE), format(file.mtime(found), "%H:%M:%S"), file.size(found)), collapse = "; ")))
     }
     listing("before")
+    every <- list.files(base, recursive = TRUE, all.files = TRUE)
+    every <- grep("[.](tsv|tab|csv|xlsx|parquet)$", every, value = TRUE)
+    message(sprintf("---- PROBE %s tables outside the summary: %s", case_id,
+      paste(grep("results_summary|^scripts|/scripts/|publication_tables|integration", every, value = TRUE, invert = TRUE), collapse = "; ")))
     asked <- character()
     e2e_click_da_load_session(again, "proteomics")
     for (i in seq_len(30L)) {
