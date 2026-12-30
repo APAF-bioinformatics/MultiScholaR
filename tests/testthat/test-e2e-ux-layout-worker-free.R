@@ -134,7 +134,7 @@ for (round in 1:3) test_that(sprintf("away %d", round), {
       "p = document.getElementById(b.id.replace('apply_qvalue_filter', 'qvalue_plot')), i = p && p.querySelector('img'),",
       "a = document.querySelector('#proteomics_workflow-workflow_tabs li.active a');",
       "var v = JSON.stringify({rec: s.received, sent: s.sent, text: s.text_ready, plot: s.plot_ready, image: s.image_ready,",
-      "out: s.timed_out, off: b.disabled, pressed: b.classList.contains('msr-pressed'), img: !!i, w: p && p.offsetWidth,",
+      "why: (document.getElementById(b.id + '_why') || {}).textContent, run: Object.keys((window.msrDesktop || {}).running || {}), out: s.timed_out, off: b.disabled, pressed: b.classList.contains('msr-pressed'), img: !!i, w: p && p.offsetWidth,",
       "h: p && p.offsetHeight, recalc: p && p.classList.contains('recalculating'), tab: a && a.getAttribute('data-value'),",
       "note: Array.from(document.querySelectorAll('.shiny-notification-content-text')).map(function(e) {",
       "return e.textContent.slice(0, 60); })});",
@@ -148,9 +148,12 @@ for (round in 1:3) test_that(sprintf("away %d", round), {
     e2e_wait_for_r6_state(driver, "proteomics", "qvalue_filtered", timeout = 600000L)
     cat("\nDIAG", round, "state reached", driver$get_js("new Date().toISOString().slice(11, 23)"), "\n")
     Sys.sleep(45)
+    cat("\nDIAG", round, "back to the tab", driver$get_js("new Date().toISOString().slice(11, 23)"), "\n")
+    e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
+    Sys.sleep(10)
     cat(paste("DIAG", round, unlist(driver$get_js("window.__t"))), sep = "\n")
     log <- utils::capture.output(print(driver$get_logs()))
-    cat(paste("DIAGLOG", round, grep("confirm|qvalue|Q-value|Error|WARN", log, value = TRUE)), sep = "\n")
+    cat(paste("DIAGLOG", round, grep("DIAGBUSY|confirm|Q-value|Error|WARN", log, value = TRUE)), sep = "\n")
     expect_true(TRUE)
   })
 })
