@@ -1,0 +1,28 @@
+{
+  "requested_by": "later-figures (test-prot-qc-core #7 report)",
+  "label": "fig3-handoff-pair-1a2d41eb",
+  "package_commit": "8562f5a73513ee0d8a361d37e95e6e22b2463a08",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "handoff-dump.R",
+      "args": [
+        "24ffbf5e9",
+        "1a2d41ebd"
+      ],
+      "out": "handoff-out",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
