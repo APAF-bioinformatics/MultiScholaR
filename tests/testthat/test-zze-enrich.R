@@ -6,7 +6,7 @@ dg <- function(x) substr(digest::digest(x, algo = "sha256"), 1, 12)
 has <- function(f) exists(f, asNamespace("MultiScholaR"), inherits = FALSE)
 # The annotation UniProt would give: `own` entries belong to the organism, the others to cow; some cow entries carry a gene name of the organism.
 zeWorld <- function(taxon, own_taxon = taxon, own_lineage = "1 (no rank)") {
-  raw <- goPropT7Raw(); n <- nrow(raw); foreign <- seq(1L, n, by = 7L); set.seed(1)
+  raw <- goPropT7Raw(); raw$Gene.Names..ordered.locus. <- NULL; n <- nrow(raw); foreign <- seq(1L, n, by = 7L); set.seed(1)
   raw$Gene.Names <- paste0("GENE", seq_len(n), " ALT", seq_len(n)); raw$Gene.Names[foreign] <- paste0("COW", foreign)
   raw$Gene.Names[foreign[2:3]] <- c("GENE2 X", "GENE3"); raw$Gene.Names[5] <- ""; raw$Gene.Names[12] <- raw$Gene.Names[13]
   raw$Organism <- "Host"; raw$Organism[foreign] <- "Bos taurus (Bovine)"
@@ -65,7 +65,7 @@ test_that("an empty box gives what the typed number gives, on every route", {
     # the FASTA table is not in the session
     w <- zeWorld("9606"); none <- NULL; typed <- withMocked("no fasta typed", zeRun(withr::local_tempdir(), zeAnnotate(w$typed, w, FALSE), none, "DIA", "9606")); empty <- withMocked("no fasta empty", zeRun(withr::local_tempdir(), zeAnnotate(w$every, w, FALSE), none, "DIA", "9606")); zeCompare("no FASTA table", typed, empty)
     # a second lookup for a mixed FASTA with a number, in the same project folder, after a first one with an empty box
-    cache <- withr::local_tempdir(); w <- zeWorld("9606"); restore <- goPropReplaceBinding("MultiScholaR", "directUniprotDownload", function(input_tbl, output_path, taxon_id, ...) if (is.na(taxon_id)) w$every else w$every[, setdiff(names(w$every), c("Organism..ID.", "Taxonomic.lineage..Ids."))]); look <- function(taxon) suppressMessages(getUniprotAnnotations(data.frame(Protein.Ids = w$ids), cache_dir = cache, taxon_id = taxon, organism_filter = FALSE)); invisible(look(NA_real_)); second <- look(9606); restore()
+    cache <- withr::local_tempdir(); w <- zeWorld("9606"); restore <- goPropReplaceBinding("MultiScholaR", "directUniprotDownload", function(input_tbl, output_path, taxon_id, ...) if (is.na(taxon_id)) w$every else w$every[, setdiff(names(w$every), c("Organism..ID.", "Taxonomic.lineage..Ids."))]); look <- function(taxon) suppressMessages(getUniprotAnnotations(data.frame(Protein.Ids = w$ids), cache_dir = cache, taxon_id = taxon, organism_filter = FALSE)); on.exit(restore(), add = TRUE); invisible(look(NA_real_)); second <- look(9606); restore()
     say("mixed lookup with a number after an empty-box lookup in the same folder: has the organism columns ", "Organism..ID." %in% names(second)) }
   expect_true(TRUE) })
 
@@ -88,4 +88,13 @@ test_that("Ensembl identifiers and an empty box: the notice, and what typing the
   bus <- shiny::reactiveValues(taxon_id = NA_real_, organism_name = "", tab_status = list(setup_import = "complete"), data_tbl = data.frame(Protein.Ids = ids), data_cln = data.frame(Protein.Ids = ids))
   try1("import module", shiny::testServer(mod_prot_import_server, args = list(workflow_data = bus, experiment_paths = paths), { session$setInputs(taxon_id = NA, organism_name = ""); session$flushReact(); session$setInputs(taxon_id = 9606, organism_name = "Homo sapiens"); session$flushReact(); session$elapse(2000); say("number typed on the import page after the import; the project then holds: ", shiny::isolate(workflow_data$taxon_id)) }))
   try1("enrichment module", shiny::testServer(function(input, output, session) runOmicEnrichServer(input, output, session, "x", bus, paths, omicGuiConfig("proteomics")$enrichment, NULL), { session$setInputs(organism_taxid = "9606"); session$flushReact(); say("number typed on the enrichment page; the project then holds: ", shiny::isolate(bus$taxon_id)) }))
+  expect_true(TRUE) })
+
+test_that("a project without a number: the lookup, and what the enrichment page's box keeps", {
+  withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false")
+  testthat::local_mocked_bindings(req_perform = function(req, ...) { u <- httr2::url_parse(req$url)$query; say("asked UniProt: fields ", utils::URLdecode(u$fields), "; query ", utils::URLdecode(u$query)); httr2::response(200L, headers = list(`content-type` = "text/plain"), body = charToRaw("Entry\tGene Names\tGene Ontology IDs\tOrganism (ID)\tTaxonomic lineage (Ids)\nP04637\tTP53\tGO:0005634\t9606\t9605 (genus)\n")) }, .package = "httr2")
+  for (number in list(NULL, NA_real_, 9606)) { r <- quiet(try1("lookup", getUniprotAnnotationsFull(data.frame(Protein.Ids = "P04637"), "Protein.Ids", withr::local_tempdir(), taxon_id = number, api_delay = 0, organism_filter = !(is.null(number) || is.na(number))))); say("number ", if (is.null(number)) "NULL" else number, ": rows ", NROW(r), "; columns ", paste(names(r), collapse = ",")) }
+  sent <- character(); testthat::local_mocked_bindings(updateTextInput = function(session, inputId, value = NULL, ...) if (identical(inputId, "organism_taxid")) sent <<- c(sent, as.character(value)), .package = "shiny")
+  bus <- shiny::reactiveValues(); try1("prefill", shiny::testServer(function(input, output, session) registerOmicEnrichBusObservers(session, bus, omicGuiConfig("proteomics")$enrichment), { session$flushReact(); bus$taxon_id <- 9606; session$flushReact(); bus$taxon_id <- NULL; session$flushReact(); say("project with 9606, then a session that records no number: sent to the box '", paste(sent, collapse = "', '"), "'"); bus$taxon_id <- 10090; session$flushReact(); bus$taxon_id <- NA_real_; session$flushReact(); say("then 10090, then a new import with an empty box: '", paste(sent, collapse = "', '"), "'") }))
+  if (has("protEnrichOrganismScope")) { w <- zeWorld("9606"); quiet(try1("a number no entry has", zeRun(withr::local_tempdir(), zeAnnotate(w$every, w), w$fasta, "DIA", "10116"))) }
   expect_true(TRUE) })
