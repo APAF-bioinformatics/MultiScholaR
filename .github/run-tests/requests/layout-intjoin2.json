@@ -1,0 +1,39 @@
+{
+  "requested_by": "ux layout: join of Integration b4be2b42 and two test updates",
+  "label": "layout integration follow-up join",
+  "package_commit": "c30745bd5169bab6aa75035dff4ba86121dc9b74",
+  "base_commit": "397f8e2a46621e5c769bb4af0936bf2b4be404e9",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-page-states.R",
+    "test-integration-record-page.R",
+    "test-integration-removed-factors.R",
+    "test-page-frame.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-ux-layout3-integration-double-press.R",
+    "test-ux-layout3-integration-text.R",
+    "test-ux-layout-button-names.R",
+    "test-ux-layout-integration.R",
+    "test-ux-layout3-integration-failures.R",
+    "test-app-shell-shared.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
