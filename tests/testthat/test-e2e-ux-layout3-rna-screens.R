@@ -131,7 +131,7 @@ rnaJourney <- function(width) {
         expect_true(all(startsWith(saved, "trx_")))
         expect_identical(tables(), before)
         file.copy(file.path(graphs, "Heatmap", grep("[.]png$", saved, value = TRUE)),
-            file.path(screensDir(), "rna-saved-heatmap.png"))
+            file.path(Sys.getenv("MULTISCHOLAR_SCREENS_DIR"), "rna-saved-heatmap.png"))
 
         e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
         e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)

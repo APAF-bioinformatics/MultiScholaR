@@ -50,7 +50,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
         Sys.sleep(8)
         norm_tab <- if (omic == "proteomics") "normalization" else "norm"
         for (width in c(1366L, 1024L)) {
-            driver$set_window_size(width, 768L)
+            driver$set_window_size(width, 768L, wait_ = FALSE)
             e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
                 timeout = 120000L)
             Sys.sleep(8)
@@ -66,7 +66,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
                 " + ' of ' + window.innerWidth; })()")))
             fitShoot(driver, paste0(short, "-pca-", width), e2e_input_id(omic, "norm", "norm_qc_tabs"))
         }
-        driver$set_window_size(1366L, 768L)
+        driver$set_window_size(1366L, 768L, wait_ = FALSE)
         e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
             timeout = 120000L)
         Sys.sleep(5)
