@@ -127,6 +127,14 @@ protQcFold <- function(..., summary = "Why these defaults?") {
   shiny::tags$details(class = "omic-fold", shiny::tags$summary(summary), ...)
 }
 
+#' Whether the counts figure of the step that made `state` holds so many steps that it is drawn stacked and tall.
+#' @param history The state names of the session, oldest first. @param state The step's state.
+#' @noRd
+protQcCountsFigureTall <- function(history, state) {
+  at <- match(state, history)
+  !is.na(at) && sum(history[seq_len(at)] %in% names(PROT_QC_STEP_COUNT_LABELS)) > PROT_COUNTS_LONG_STEPS
+}
+
 #' The line under a figure of the counts after each step.
 #' @noRd
 protQcLookForDrop <- function() "a step that removes far more than the others."
@@ -169,6 +177,7 @@ protQcStepGroupUi <- function(ns, tabset) {
       # Before a step has run its figure takes no height but keeps its width: Shiny sends a plot's size only when it is
       # not zero, and without one a figure that arrives while the tab is closed is never drawn.
       ".omic-card > .omic-figure-off { height: 0; overflow: hidden; visibility: hidden; }",
+      ".omic-figure-tall .shiny-plot-output, .shiny-plot-output.omic-figure-tall-plot { min-height: 1500px; }",
       ".omic-card .omic-report-wait { display: none; }",
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only
@@ -609,6 +618,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         quiet <- !identical(table$state[match(step$key, table$key)], "now")
         shinyjs::toggleClass(id = full(step$apply), class = "omic-quiet", condition = quiet)
         shinyjs::toggleClass(id = full("figure"), class = "omic-figure-off", condition = !step$state %in% history())
+        shinyjs::toggleClass(id = full("figure"), class = "omic-figure-tall",
+          condition = protQcCountsFigureTall(history(), step$state))
         # today's text is drawn although "Details" is closed: with the worker the step is over only once it is on the page
         if (step$state %in% history()) {
           tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
