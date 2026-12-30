@@ -78,3 +78,59 @@ test_that("a session without the covariates step's files restores none and asks 
     expect_false(any(file.exists(file.path(empty$protein_qc_dir, uxcNames))))
     uxcKept(fixture, uxpOpen(fixture$paths, uxpHeld(fixture)))
 })
+
+# Sessions saved before they listed these files: the step's files are the session's own only where the session records
+# that the step ran and they are not newer than its save.
+uxcSavedAt <- function(fixture) file.mtime(fixture$archive)
+
+test_that("an earlier session takes the step's files as its own where it records the step and they are not newer", {
+    uxfShiny()
+    fixture <- uxcSaved(before = FALSE)
+    written <- uxcWrite(fixture$paths, at = uxcSavedAt(fixture) - 60)
+    before <- uxpTree(fixture$paths)
+    uxcRecords(TRUE)
+    uxcKept(fixture, uxpOpen(fixture$paths, uxpHeld(fixture)))
+    expect_identical(uxpTree(fixture$paths)[written], before[written])
+})
+
+test_that("an earlier session asks where it does not record the covariates step", {
+    uxfShiny()
+    fixture <- uxcSaved(before = FALSE)
+    uxcWrite(fixture$paths, at = uxcSavedAt(fixture) - 60)
+    uxcRecords(FALSE)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
+})
+
+test_that("an earlier session asks about tables a later RUV run wrote again, and about any file newer than it", {
+    uxfShiny()
+    uxcRecords(TRUE)
+    for (name in uxcNames[1:3]) {
+        fixture <- uxcSaved(before = FALSE)
+        uxcWrite(fixture$paths, at = uxcSavedAt(fixture) - 60)
+        later <- uxcWrite(fixture$paths, name, at = uxcSavedAt(fixture) + 5)
+        asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+        expect_identical(asked$status, "asked", info = paste(name, asked$message))
+        expect_true(all(file.exists(c(later, fixture$report))))
+    }
+})
+
+test_that("an earlier session asks about any other table it does not hold", {
+    uxfShiny()
+    uxcRecords(TRUE)
+    fixture <- uxcSaved(before = FALSE)
+    uxcWrite(fixture$paths, c(uxcNames, "another_table.tsv"), at = uxcSavedAt(fixture) - 60)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
+})
+
+test_that("a session that lists the step's files asks about a changed one, also with an earlier time", {
+    uxfShiny()
+    uxcRecords(TRUE)
+    fixture <- uxcSaved(before = TRUE)
+    changed <- file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]])
+    write("another run", changed, append = TRUE)
+    Sys.setFileTime(changed, uxcSavedAt(fixture) - 60)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
+})
