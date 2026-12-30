@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: Summary report-held test; synthetic data",
+  "label": "uxl-template-line-1",
+  "package_commit": "25153195af70ef7618c74d9cc34e6dfe444276e9",
+  "base_commit": "a85338ebb2a21ddfd72e8c733368e8a517b63f46",
+  "tests": [
+    "test-ux-fix2-report-held-1228.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
