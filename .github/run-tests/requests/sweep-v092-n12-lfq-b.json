@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-v092-n12-lfq-b, synthetic data",
+ "label": "sweep-v092-n12-lfq-b",
+ "package_commit": "a1c047c1dd84601a06c613ef6dd37ab8b0887a3c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/n12-lfq-b.R",
+   "timeout_minutes": 280
+  }
+ ],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
