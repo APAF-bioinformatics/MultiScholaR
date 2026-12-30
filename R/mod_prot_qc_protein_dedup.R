@@ -36,10 +36,10 @@ mod_prot_qc_protein_dedup_ui <- function(id) {
       shiny::p("If no protein ID occurs twice in your table, this step changes nothing."),
       shiny::selectInput(ns("duplicate_aggregation_method"), "Aggregation Method",
         choices = c("mean", "median", "max"), selected = "mean", width = "100%"),
+      # an earlier max, min or sum run: in view, above the fold so that it does not read as its answer
+      shiny::uiOutput(ns("duplicate_missing_note")),
       protQcFold(
-        shiny::helpText("Rows that share the same protein ID are combined into one, using the method above (default: mean).")),
-      # an earlier max, min or sum run: in view, not in the fold
-      shiny::uiOutput(ns("duplicate_missing_note"))
+        shiny::helpText("Rows that share the same protein ID are combined into one, using the method above (default: mean)."))
     ),
     results = "duplicate_removal_results", plot = "duplicate_removal_plot", look = protQcLookForDrop())
 }
