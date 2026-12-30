@@ -97,8 +97,11 @@ omicNormRecordedMethod <- function(manager, omic) {
             # "none" also stands for "not recorded" here, so it is not said.
             setdiff(diaLimpaNormMethod(manager), "none")
         } else {
-            state <- if (identical(omic, "proteomics")) "normalized" else
-                paste0(omicsDeclarationBindings()[[omic]]$prefix, "_normalized")
+            state <- if (identical(omic, "proteomics")) {
+                # a run with the RUV step saves its table as `ruv_corrected`: the newer of the two is the run's
+                Find(function(name) name %in% c("normalized", "ruv_corrected"),
+                    rev(as.character(unlist(manager$.context$snapshot$state_history))))
+            } else paste0(omicsDeclarationBindings()[[omic]]$prefix, "_normalized")
             values <- manager$.context$snapshot$step_provenance[[state]]$values
             values$normalisation_method %||% values$norm_method
         }
@@ -139,24 +142,45 @@ omicNormRunFacts <- function(workflowData, normData, omic) {
     c(first, omicNormRuvFacts(normData, omic))
 }
 
-#' The sentence on unwanted variation removed, or NULL.
+#' The sentence on unwanted variation: the factors removed, or that the run's count was 0 (DRAFT wording, VAL-41).
+#' NULL where RUV was not run, failed or its count is not known.
 #' @noRd
 omicNormRuvFacts <- function(normData, omic) {
     factors <- function(k) sprintf("%d factor%s", as.integer(k), if (k == 1) "" else "s")
     known <- function(k) is.numeric(k) && length(k) == 1L && !is.na(k) && k > 0
+    zero <- omicNormRuvZeroAssays(normData$ruv_design_result %||% normData$ruv_record_result)
+    nothing <- "Unwanted variation (RUV): no factor was found, so nothing was removed."
     if (identical(omic, "proteomics")) {
         k <- normData$best_k
         controls <- normData$control_genes_index
-        if (!known(k)) return(NULL)
+        if (!known(k)) return(if (length(zero)) nothing)
         return(sprintf("Unwanted variation (RUV): %s%s.", factors(k), if (length(controls) && sum(controls, na.rm = TRUE) > 0)
             sprintf(" estimated from %d control proteins", sum(controls, na.rm = TRUE)) else ""))
     }
     results <- normData$ruv_optimization_results
     k <- Filter(known, lapply(results, function(result) if (is.list(result)) result$best_k))
-    if (!length(k)) return(NULL)
+    zero <- setdiff(zero, names(k))
+    if (!length(k)) {
+        assays <- (normData$ruv_design_result %||% normData$ruv_record_result)$assays
+        if (!length(zero)) return(NULL)
+        if (length(zero) == length(assays)) return(nothing)
+    }
     each <- vapply(k, factors, "")
-    sprintf("Unwanted variation (RUV): %s.", if (length(each) == 1L) each else
-        paste(sprintf("%s in %s", each, names(k)), collapse = ", "))
+    removed <- if (length(each) == 1L && !length(zero)) each else if (length(each)) paste(sprintf("%s in %s", each, names(k)), collapse = ", ")
+    sprintf("Unwanted variation (RUV): %s.", paste(c(removed, sprintf("in %s: no factor found", zero)), collapse = ", "))
+}
+
+#' The assays of a run's RUV result whose estimated factor count was 0, so nothing was removed from them. A skipped RUV
+#' step, the batch designs, a typed number of factors and a count that is not recorded are not such a result.
+#' @param result `omicNormRuvDesignResult`'s value, or NULL.
+#' @return Assay names (`"all"` for proteomics and transcriptomics), possibly empty.
+#' @noRd
+omicNormRuvZeroAssays <- function(result) {
+    if (is.null(result) || isTRUE(result$design %in% c("none", RUV_BATCH_DESIGNS)) || identical(result$k_rule, "user")) {
+        return(character())
+    }
+    names(Filter(function(assay) isFALSE(assay$applied) && identical(as.integer(unlist(assay$k_estimate)), 0L),
+        result$assays))
 }
 
 #' The correlation filter's line: skipped, or applied with its threshold and the samples before and after.
