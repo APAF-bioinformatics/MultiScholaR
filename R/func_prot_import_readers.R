@@ -652,8 +652,9 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
     data <- data[keep, ]
   }
   if (rows_read && !nrow(data)) {
-    boxes <- c(if (isTRUE(filter_contaminants)) "'Filter contaminants'",
-      if (isTRUE(filter_identified_by_site)) "'Remove rows marked 'Only identified by site''")
+    # only the boxes that removed rows
+    boxes <- c(if (rows_read - nrow(data) > sum(by_site$rows_removed)) "'Filter contaminants'",
+      if (sum(by_site$rows_removed) > 0L) "'Remove rows marked 'Only identified by site''")
     stop(sprintf(paste("Nothing was imported: every row of this file is marked for removal. Untick %s to keep them, or",
       "choose another file."), paste(boxes, collapse = " or ")), call. = FALSE)
   }

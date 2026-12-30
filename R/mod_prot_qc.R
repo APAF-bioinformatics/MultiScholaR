@@ -721,7 +721,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       text <- protQcPeptideRuleText(design(), own(key, "min_reps_per_group"), own(key, "min_groups"),
         own(key, "use_strict_mode"))
       one_group <- route() == "DIA" && !isTRUE(own(key, "use_strict_mode")) &&
-        !identical(input[["peptide_qc-replicate_filter-replicate_group_column"]], "replicates") &&
+        identical(input[["peptide_qc-replicate_filter-replicate_group_column"]] %||% "group", "group") &&
         identical(as.numeric(own(key, "min_groups") %||% NA), 1)
       if (!is.null(text)) shiny::tagList(shiny::tags$p(shiny::tags$strong(text)),
         if (one_group) shiny::tags$p(paste("With Min Groups Required 1, a peptide seen in only one condition is kept. In",

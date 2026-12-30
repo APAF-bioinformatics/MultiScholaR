@@ -36,8 +36,8 @@ mod_prot_qc_peptide_replicate_ui <- function(id) {
       shiny::p("Removes a peptide unless, in at least one replicate group, it was measured in two or more runs."),
       shiny::p(paste("With the column 'group', the runs of one condition form a group. With 'replicates', runs with the",
         "same replicate number form one group, also when they belong to different conditions.")),
-      # True of the column 'group' and other condition columns, not of replicate numbers.
-      shiny::conditionalPanel("input.replicate_group_column != 'replicates'", ns = ns,
+      # True of the design's group column only.
+      shiny::conditionalPanel("input.replicate_group_column == 'group'", ns = ns,
         shiny::p(paste("With the start values this step normally removes nothing after the Intensity Filter, because that",
           "filter already asks for 2 runs in a condition, so '0 removed' is expected."))),
       shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
