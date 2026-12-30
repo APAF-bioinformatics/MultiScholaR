@@ -1668,12 +1668,14 @@ removeOmicIntegrationInput <- function(integrationDir, omicType) {
     folder <- file.path(integrationDir, omicType)
     older <- workflowSummaryOlderInput(integrationDir, omicType) # asked before the folder goes
     removed <- if (dir.exists(folder)) folder else character()
-    removeIntegrationInput(folder)
     if (length(older)) {
+        # before the folder goes: a rename that fails leaves everything where it was
         aside <- workflowSummarySetOlderAside(older)
+        removeIntegrationInput(folder)
         logger::log_info(workflowSummaryOlderInputText(aside, TRUE))
         return(invisible(structure(removed, set_aside = aside)))
     }
+    removeIntegrationInput(folder)
     files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
     files <- files[!dir.exists(files)]
     if (length(files) && !all(file.remove(files))) {

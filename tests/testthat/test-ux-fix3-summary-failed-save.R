@@ -301,13 +301,17 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expectFailedPage(page, "made-up failure while writing", omic)
         expect_false(file.exists(half))
         expect_identical(list.files(folder, all.files = TRUE, pattern = "unfinished|^earlier_"), character())
-        # the application stopped while writing: the next Save knows the file as its own broken one
+        # the application stopped while writing: the next Save sets the file aside, never deletes it, and says so
         dir.create(folder, showWarnings = FALSE, recursive = TRUE)
+        unlink(file.path(folder, omic), recursive = TRUE)
         writeLines("half", half)
         file.create(workflowSummaryUnfinishedMark(half))
         page <- pageSave(q$fx$workflow, omic, dirs)
-        expect_false(any(grepl("older file", page$said, fixed = TRUE)), info = paste(page$said, collapse = " | "))
-        expect_identical(list.files(folder, all.files = TRUE, pattern = "unfinished|^earlier_"), character())
+        aside <- file.path(folder, paste0("earlier_", basename(half)))
+        expect_identical(readLines(aside), "half")
+        expect_false(file.exists(workflowSummaryUnfinishedMark(half)))
+        expect_match(page$session_summary, paste0("A Save stopped while writing ", basename(aside), ", which may be incomplete."),
+            fixed = TRUE, info = page$session_summary)
     })
     test_that(paste("a Save of an analysis that cannot have the files names none as its own:", omic), {
         skip_if_not(workflowOwnerCapable())
@@ -333,4 +337,53 @@ test_that("the page says that a Save is running, and a stopped analysis engine i
     expect_identical(output$session_summary, "This Save is running. Its result replaces this line when it ends.")
     expect_identical(workflowSummaryFailureSentence(simpleError("managed action ended: worker_failed")),
         "The analysis engine stopped before the Save had finished.")
+})
+
+# The publication of a finished export fails; the second press only finishes that first Save (`k228RetryRunner`).
+for (omic in c("lipidomics", "metabolomics")) local({
+    omic <- omic
+    class <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
+    test_that(paste("a second press that only finishes an earlier Save names no file that is not there:", omic), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        q <- k207Normalised(file.path(root, "a"), class, da = TRUE)
+        dirs <- k207Dirs(file.path(root, "p"), omic)
+        top <- k207IntegrationDir(dirs[[omic]])
+        file <- file.path(top, paste0(omic, "_later_final_s4.RDS"))
+        runner <- k228RetryRunner(function() {
+            writeLines("whole", file)
+            writeOmicsIntegrationInput(kit172Binding(class), q$fx$workflow$state_manager, file.path(top, omic))
+        }, "done")
+        testthat::local_mocked_bindings(renderText = function(expr, ...) expr, .package = "shiny")
+        testthat::local_mocked_bindings(omicSummaryNotify = function(...) NULL,
+            workflowOmicsManagedActions = function(omic_type) runner)
+        output <- new.env()
+        press <- function() kit172Quiet(utils::capture.output(shiny::isolate(omicSummarySave(output, new.env(), "later", "",
+            dirs, omic, q$fx$workflow, omicGuiConfig(omic)$summary))))
+        press()
+        expectFailedPage(output, "publication pending", omic)
+        expect_true(file.exists(file), info = "the finished file of the worker stays")
+        press()
+        expect_false(file.exists(file))
+        expect_match(output$session_summary, "Integration file: not written. Press 'Save Workflow Arguments' once more.",
+            fixed = TRUE, info = output$session_summary)
+        # the third press writes it
+        runner <- NULL
+        press()
+        expect_match(output$session_summary, basename(file), fixed = TRUE)
+        expect_true(file.exists(k228Manifest(file.path(top, omic))))
+    })
+})
+
+test_that("a set-aside that fails leaves the folder where it was", {
+    root <- withr::local_tempdir()
+    dirs <- k207Dirs(root, "lipidomics")
+    file <- olderFile(dirs, "lipidomics")
+    folder <- k228Folder(dirs, "lipidomics")
+    dir.create(folder)
+    testthat::local_mocked_bindings(workflowSummarySetOlderAside = function(files) abortIntegrationInput("made-up refusal"))
+    expect_error(removeOmicIntegrationInput(dirname(file), "lipidomics"), class = "integration_input_invalid")
+    expect_true(dir.exists(folder))
+    expect_true(file.exists(file))
 })
