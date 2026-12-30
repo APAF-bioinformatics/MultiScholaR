@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-layout-import-behind-1231: design-stale journey in a browser",
+  "label": "design-stale journey",
+  "package_commit": "0bb72f1768b75b7af311a8e229e77213aef2da01",
+  "base_commit": "c868009485581661276765a4e40975e2bf34903f",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix3-design-stale.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
