@@ -514,6 +514,24 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
         outcome), name)
 }
 
+#' Said on the Duplicate Removal card and in the report when the recorded step ran with "max", "min" or "sum" before a
+#' sample with no value was kept missing (the step's record holds no `duplicate_removal_missing`); NULL otherwise, and
+#' where the method is not known. Conditional wording: the record does not say whether any protein had no value in a
+#' sample. "Undo" is named by the step itself, because the Undo button's "back to X" leaves X applied.
+#' DRAFT wording for the owner.
+#' @param facts `reportStepFacts()` or `reportRecordFacts()`.
+#' @noRd
+reportDuplicateMissingNote <- function(facts) {
+    step <- reportStep(facts, "duplicates_removed")
+    if (!isTRUE(step$applied)) return(NULL)
+    method <- as.character(reportStepParameter(step, "aggregation_method"))[1L]
+    if (!method %in% c("max", "min", "sum") || identical(workflowReplayRule(step$step, "duplicate_removal_missing"),
+        workflowReplayRuleMarkers$duplicate_removal_missing$current)) return(NULL)
+    paste0("If a protein had no value in a sample, Duplicate Removal with '", method, "' in an earlier version of ",
+        "MultiScholaR recorded a value there, which the Protein Replicate Filter counted as measured. To correct this, ",
+        "press Undo until Duplicate Removal itself is undone, then run it and every later step again.")
+}
+
 #' Duplicate removal on the protein table: the rows it merged, from the sizes of this step and the one before.
 #' @noRd
 reportDuplicateText <- function(facts) {
@@ -528,7 +546,8 @@ reportDuplicateText <- function(facts) {
     } else {
         sprintf("Duplicate Removal combined rows with the same protein ID: %d rows before, %d after.", before, rows)
     }
-    reportStepText(facts, "duplicates_removed", text, "Duplicate Removal")
+    reportStepText(facts, "duplicates_removed", paste(c(text, reportDuplicateMissingNote(facts)), collapse = " "),
+        "Duplicate Removal")
 }
 
 #' The protein replicate filter. The number of groups follows the record's rule: the intensity filter's "Min Groups
