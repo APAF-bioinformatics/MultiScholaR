@@ -1,0 +1,24 @@
+{
+  "requested_by": "P-10 RNA: own file after the out-of-date case fix; synthetic data",
+  "label": "p10-rna-tests6",
+  "package_commit": "01fb1ef349fd5089350c3e34845e5c6c71a738b8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-rna.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
