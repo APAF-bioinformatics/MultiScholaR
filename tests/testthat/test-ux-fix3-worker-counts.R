@@ -3,9 +3,9 @@ library(testthat)
 
 uxwcProgress <- function(steps) {
     methods::new("FilteringProgress", steps = steps, proteins = seq_along(steps),
-        total_peptides = seq_along(steps), proteins_per_run = lapply(seq_along(steps), \(i) data.frame(i = i)),
-        peptides_per_protein = lapply(seq_along(steps), \(i) data.frame(i = i)),
-        peptides_per_run = lapply(seq_along(steps), \(i) data.frame(i = i)))
+        total_peptides = seq_along(steps), proteins_per_run = lapply(seq_along(steps), \(i) data.frame(Run = "s1", n_proteins = i)),
+        peptides_per_protein = lapply(seq_along(steps), \(i) data.frame(Protein.Ids = "P1", n_peptides = i)),
+        peptides_per_run = lapply(seq_along(steps), \(i) data.frame(Run = "s1", n_peptides = i)))
 }
 
 test_that("counts of steps no longer in the history are left out, the rest stay parallel", {
