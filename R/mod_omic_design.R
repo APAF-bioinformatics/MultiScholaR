@@ -438,7 +438,8 @@ omicsDesignProgress <- function(facts) {
         "The model formula is empty. Enter one, for example ~ 0 + group."
     }
     list(runs = runs, missing = missing, suggested = suggested, groups = groups, comparisons = NROW(contrasts),
-        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
+        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), unbatched = unbatched,
+        blocker = blocker)
 }
 
 #' The three parts a design needs, in the order to work through them, each with its word and what is still missing,
@@ -599,9 +600,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     output[[id("design_steps")]] <- shiny::renderUI({
         value <- page()
         if (identical(value$state, "not_ready")) return(NULL)
-        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
-            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
-                laterFailed = is.null(behind()) && isTRUE(refusal()$stored)))
+        saved_line <- omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
+            laterFailed = is.null(behind()) && isTRUE(refusal()$stored))
+        # an imported design saved with a batch for some samples only: the line says both, as the card does
+        if (identical(value$state, "done") && length(progress()$unbatched)) {
+            saved_line <- paste(saved_line, "The batch is not complete.")
+        }
+        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()), saved_line)
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
@@ -613,8 +618,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
                 "The design was saved; a step after saving failed" else "The design was not saved",
                 body = shiny::p(refusal()$text)))
         }
-        if (identical(value$state, "done")) omicResultCard("done",
-            headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
+        if (!identical(value$state, "done")) return(NULL)
+        headline <- omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl)
+        # an imported design can hold a batch for some samples only, which Save Design refuses: it is not said saved
+        if (length(value$progress$unbatched)) {
+            return(omicResultCard("attention", headline = sub("^Design saved", "Design in use", headline)))
+        }
+        omicResultCard("done", headline = headline)
     })
     page
 }

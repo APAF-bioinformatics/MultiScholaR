@@ -46,17 +46,34 @@ test_that("Integration pages: each state", {
         file = file.path(out, "checks.txt"), append = TRUE)
     js <- function(code) driver$get_js(code)
     idle <- function() Sys.sleep(10)
-    # The browser now and then returns no picture file: the picture is then taken once more.
+    # The page has finished drawing: the server is idle, the fonts are there and two frames have been painted.
+    drawn <- function() {
+        driver$run_js("window.msrDrawn = false; document.fonts.ready.then(function() { requestAnimationFrame(function() { requestAnimationFrame(function() { window.msrDrawn = true; }); }); })")
+        driver$wait_for_js("window.msrDrawn && !document.documentElement.classList.contains('shiny-busy')",
+            timeout = 60000L)
+    }
+    # The browser now and then returns no picture file: the picture is then taken again from the browser itself, which
+    # waits longer for it. The seconds each capture took and what the page holds go to the notes.
     picture <- function(file, selector) {
         path <- file.path(out, file)
-        for (attempt in 1:2) {
+        for (attempt in 1:3) {
+            drawn()
+            started <- Sys.time()
             said <- tryCatch({
-                driver$get_screenshot(path, selector = selector)
+                if (attempt == 1L) {
+                    driver$get_screenshot(path, selector = selector)
+                } else {
+                    data <- driver$get_chromote_session()$Page$captureScreenshot(format = "png",
+                        captureBeyondViewport = identical(selector, "scrollable_area"), timeout_ = 90)$data
+                    writeBin(jsonlite::base64_dec(data), path)
+                }
                 NULL
             }, error = conditionMessage)
+            seconds <- round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1)
+            note("picture", paste(file, "attempt", attempt, "seconds", seconds, "elements",
+                js("document.getElementsByTagName('*').length"), "animations", js("document.getAnimations().length"),
+                paste(said, collapse = " ")))
             if (is.null(said) && file.exists(path)) return(invisible(path))
-            note("picture", paste(c(file, "attempt", attempt, "gave no file", said), collapse = " "))
-            Sys.sleep(3)
         }
         stop("No picture file: ", file)
     }
