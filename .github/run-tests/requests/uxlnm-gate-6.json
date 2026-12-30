@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the reason tests after a test-only repair; synthetic data",
+  "label": "uxlnm-gate-6",
+  "package_commit": "1e97540b306b89973c5c240b911e775a7e555a0b",
+  "base_commit": "8ca428211eda7dc949e8bc5318c35879a58e6f77",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-reason.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
