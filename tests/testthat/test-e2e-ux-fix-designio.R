@@ -2,19 +2,57 @@ library(testthat)
 
 # In the running app (lipidomics, MaxQuant LFQ): a sample with no batch stops the analysis with a sentence naming it; and
 # a reopened session whose formula differs from the project's config.ini, with nothing recorded to decide, shows both and
-# takes the one the user picks, then does not ask again. Lines starting `UXM` are what the run found.
+# takes the one the user picks, then does not ask again (lipids and proteins). Lines starting `UXM` are what the run found.
 
 # The project, design, QC and tab helpers of the model-formula app test.
 for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   if (is.call(.uxd_call) && identical(.uxd_call[[1L]], as.name("<-"))) eval(.uxd_call)
 }
 
-.uxd_lane <- function(lane_id, omic) {
+# What the differential analysis page shows: the Run button, the reason under it, the status and the card.
+.uxd_da_page <- function(app) {
+  ids <- vapply(c(button = "run_da_analysis", why = "run_da_analysis_why", status = "da_status", card = "da_card"),
+    function(x) e2e_input_id(app$omic, "da", x), character(1))
+  app$driver$get_js(sprintf(paste0("(function(ids){var o={};for(var k in ids){var e=document.getElementById(ids[k]);",
+    "o[k]=!e?null:k==='button'?!!e.disabled:(e.innerText||e.textContent).replace(/\\s+/g,' ').trim();}",
+    "return JSON.stringify(o);})(%s)"), jsonlite::toJSON(as.list(ids), auto_unbox = TRUE)))
+}
+
+.uxd_refused_before_run <- function(app, missing) {
+  run <- e2e_input_id(app$omic, "da", "run_da_analysis")
+  reason <- sprintf("design has no value in 'batch' for %s,", missing)
+  app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  Sys.sleep(5)
+  shown <- .uxd_da_page(app)
+  cat("UXM", app$omic, "with a sample that has no batch:", shown, "\n")
+  page <- jsonlite::fromJSON(shown)
+  expect_true(page$button)
+  expect_match(page$why, "Run differential abundance is off.", fixed = TRUE)
+  expect_match(page$why, paste("The", reason), fixed = TRUE)
+  expect_no_match(page$why, "was not run", fixed = TRUE)
+  expect_no_match(page$status, "was not run", fixed = TRUE)
+  expect_length(gregexpr(reason, page$why, fixed = TRUE)[[1L]], 1L)
+  expect_match(page$why, "Give these samples a value on the Design page, or take the column out of the formula.",
+    fixed = TRUE)
+  expect_match(page$status, "^(Not ready|\\[NOT READY\\])")
+  expect_no_match(page$status, "[READY]", fixed = TRUE)
+  expect_no_match(page$status, "Ready. Press", fixed = TRUE)
+  # A press sent past the greyed button: the run itself refuses, and nothing is written.
+  app$driver$get_js(sprintf("Shiny.setInputValue(%s, 99, {priority:'event'}); true", jsonlite::toJSON(run, auto_unbox = TRUE)))
+  Sys.sleep(30)
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  expect_match(jsonlite::fromJSON(.uxd_da_page(app))$card, reason, fixed = TRUE)
+  expect_length(list.files(app$paths$da_output_dir, recursive = TRUE), 0L)
+}
+
+.uxd_lane <- function(lane_id, omic, pooled = FALSE) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
+  run_id <- paste0(lane_id, if (pooled) "-pooled") # a project name of its own in the one process
+  saved <- file.path(tempdir(), paste0("uxd-saved-", run_id, "-", Sys.getpid()))
   # The Design page refuses a batch entered for some samples only, so the gap comes from a saved folder's design file.
-  first <- .uxm_start(paste0("UXD-", lane_id), omic)
+  first <- .uxm_start(paste0("UXD-", run_id), omic)
   first$lane_id <- lane_id
   e2e_with_failure_artifacts(first$driver, first$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(first$paths)
@@ -30,9 +68,13 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   design <- utils::read.delim(file.path(saved, "design_matrix.tab"), colClasses = "character", check.names = FALSE)
   missing <- design$Run[[1L]]
   design$batch[[1L]] <- ""
+  if (pooled) {
+    design$sample_role <- "sample"
+    design$sample_role[[1L]] <- "pooled"
+  }
   utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
 
-  app <- .uxm_start(paste0("UXDB-", lane_id), omic)
+  app <- .uxm_start(paste0("UXDB-", run_id), omic)
   app$lane_id <- lane_id
   e2e_with_failure_artifacts(app$driver, app$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(app$paths)
@@ -52,12 +94,22 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     .uxm_tab(app, "da")
     e2e_click_da_load_session(app$driver, omic)
     e2e_wait_for_idle(app$driver, timeout = 240000L)
-    e2e_click_da_run(app$driver, omic, timeout = 60000L)
-    if (identical(omic, "proteomics")) e2e_click_optional_input_id(app$driver, da("acknowledge_qvalue_warning"),
-      timeout = 30000L)
-    said("the design has no value in 'batch' for")
-    text <- .uxm_said(app, "after the run with a sample that has no batch")
-    expect_match(paste(text), sprintf("no value in 'batch' for %s", missing), fixed = TRUE)
+    if (pooled) {
+      # The run leaves a pooled sample out, so it needs no batch: Run is on and the analysis finishes.
+      Sys.sleep(5)
+      shown <- .uxd_da_page(app)
+      cat("UXM", omic, "with a pooled sample that has no batch:", shown, "\n")
+      expect_false(jsonlite::fromJSON(shown)$button)
+      e2e_click_da_run(app$driver, omic, timeout = 60000L)
+      e2e_wait_for_js(app$driver, sprintf(
+        "(document.getElementById(%s)||{textContent:''}).textContent.indexOf('Differential abundance finished') !== -1",
+        jsonlite::toJSON(da("da_card"), auto_unbox = TRUE)), timeout = 240000L)
+      expect_gt(length(list.files(app$paths$da_output_dir, recursive = TRUE)), 0L)
+      return(invisible(NULL))
+    }
+    # The page says it before the press: Run is off, and a press sent past it writes nothing.
+    .uxd_refused_before_run(app, missing)
+    if (identical(omic, "metabolomics")) return(invisible(NULL))
 
     # The project's config.ini now holds another formula and no time: nothing recorded says which is newer.
     config <- file.path(app$paths$source_dir, "config.ini")
@@ -94,9 +146,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
       expect_identical(unname(tools::md5sum(kept)), edited)
       expect_identical(.uxm_box(app), "~ 0 + group + batch")
       told <- paste(.uxm_said(app, "after the answer yes"), collapse = " ")
-      app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
-      e2e_click_da_run(app$driver, omic, timeout = 60000L)
-      said("the design has no value in 'batch' for")
+      .uxd_refused_before_run(app, missing)
       # What is not yet so is asserted last, after everything that is.
       expect_match(asked, "Replace this project's files?", fixed = TRUE)
       expect_match(asked, "This project holds files or work that differ from the session saved", fixed = TRUE)
@@ -125,6 +175,14 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
 
 test_that("UXD lipidomics: a missing batch stops the analysis; two formulas and no time ask", {
   .uxd_lane("lipid_canonical", "lipidomics")
+})
+
+test_that("UXD metabolomics: a missing batch stops the analysis", {
+  .uxd_lane("metab_lc", "metabolomics")
+})
+
+test_that("UXD metabolomics: a pooled sample without batch does not stop the analysis", {
+  .uxd_lane("metab_lc", "metabolomics", pooled = TRUE)
 })
 
 test_that("UXD MaxQuant LFQ: a missing batch stops the analysis; two formulas and no time ask", {

@@ -46,17 +46,66 @@ test_that("Integration pages: each state", {
         file = file.path(out, "checks.txt"), append = TRUE)
     js <- function(code) driver$get_js(code)
     idle <- function() Sys.sleep(10)
+    # MULTISCHOLAR_INT_SCREENS_FROM = "int-07": the journey runs whole, pictures are taken from that state on (one run
+    # on the runner is too slow for all of them).
+    from <- Sys.getenv("MULTISCHOLAR_INT_SCREENS_FROM", "int-01")
+    wanted <- function(name) substr(name, 1L, 6L) >= from
+    # the browser now and then does not answer a change of width at once
+    resize <- function(width, height) {
+        for (attempt in 1:3) {
+            said <- tryCatch({
+                driver$set_window_size(width, height, wait = FALSE)
+                NULL
+            }, error = conditionMessage)
+            if (is.null(said)) return(invisible(NULL))
+            note("width", paste(width, "attempt", attempt, said))
+            Sys.sleep(30)
+        }
+        stop("The width could not be set: ", width)
+    }
+    # The page has finished drawing: the server is idle, the fonts are there and two frames have been painted.
+    drawn <- function() {
+        driver$run_js("window.msrDrawn = false; document.fonts.ready.then(function() { requestAnimationFrame(function() { requestAnimationFrame(function() { window.msrDrawn = true; }); }); })")
+        driver$wait_for_js("window.msrDrawn && !document.documentElement.classList.contains('shiny-busy')",
+            timeout = 60000L)
+    }
+    # The browser now and then returns no picture file: the picture is then taken again from the browser itself, which
+    # waits longer for it. The seconds each capture took and what the page holds go to the notes.
+    picture <- function(file, selector) {
+        path <- file.path(out, file)
+        for (attempt in 1:3) {
+            drawn()
+            started <- Sys.time()
+            said <- tryCatch({
+                if (attempt == 1L) {
+                    driver$get_screenshot(path, selector = selector)
+                } else {
+                    data <- driver$get_chromote_session()$Page$captureScreenshot(format = "png",
+                        captureBeyondViewport = identical(selector, "scrollable_area"), timeout_ = 90)$data
+                    writeBin(jsonlite::base64_dec(data), path)
+                }
+                NULL
+            }, error = conditionMessage)
+            seconds <- round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1)
+            note("picture", paste(file, "attempt", attempt, "seconds", seconds, "elements",
+                js("document.getElementsByTagName('*').length"), "animations", js("document.getAnimations().length"),
+                paste(said, collapse = " ")))
+            if (is.null(said) && file.exists(path)) return(invisible(path))
+        }
+        stop("No picture file: ", file)
+    }
     shoot <- function(name) {
+        if (!wanted(name)) return(invisible(NULL))
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
         driver$run_js("window.scrollTo(0, 0)")
         for (theme in c("light", "dark")) {
             driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
             Sys.sleep(1)
-            driver$get_screenshot(file.path(out, paste0(name, "-", theme, ".png")), selector = "viewport")
+            picture(paste0(name, "-", theme, ".png"), "viewport")
             note(paste(name, theme, "contrast"), js(r"---((function() { function rgb(c) { var m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? m.concat(1) : m; } function lum(c) { return [0,1,2].map(function(i) { var v = c[i]/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }).reduce(function(a,v,i) { return a + v*[0.2126,0.7152,0.0722][i]; }, 0); } function over(a,b) { return [0,1,2].map(function(i) { return a[i]*a[3] + b[i]*(1-a[3]); }).concat(1); } function bg(e) { var s = []; while (e) { var c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) s.push(c); if (c[3] === 1) break; e = e.parentElement; } var r = [255,255,255,1]; s.reverse().forEach(function(c) { r = over(c, r); }); return r; } var page = document.querySelector('.integration-page'); if (!page) return 'no page'; var n = 0, bad = {}; page.querySelectorAll('*').forEach(function(e) { if (!e.offsetParent || e.closest('svg')) return; var t = Array.from(e.childNodes).filter(function(x) { return x.nodeType === 3 && x.textContent.trim(); }).map(function(x) { return x.textContent.trim(); }).join(' '); if (!t) return; var b = bg(e), f = over(rgb(getComputedStyle(e).color), b), l = [lum(f), lum(b)].sort(function(x,y) { return y-x; }), k = (l[0]+0.05)/(l[1]+0.05); n++; if (k < 4.5) bad[k.toFixed(2) + (e.closest('[disabled]') ? ' off' : '') + ' ' + e.tagName + '.' + e.className + ' "' + t.slice(0,50) + '"'] = 1; }); var fill = Array.from(page.querySelectorAll('.btn, button')).filter(function(e) { return e.offsetParent && !e.disabled && rgb(getComputedStyle(e).backgroundColor).slice(0,3).join() !== rgb(getComputedStyle(page).color).slice(0,3).join(); }).map(function(e) { return e.innerText.trim().slice(0,40) + '=' + getComputedStyle(e).backgroundColor; }); return n + ' texts; under 4.5: ' + (Object.keys(bad).slice(0,15).join(' | ') || 'none') + '; buttons: ' + fill.join(' | '); })())---"))
         }
-        driver$get_screenshot(file.path(out, paste0(name, "-whole-dark.png")), selector = "scrollable_area")
+        picture(paste0(name, "-whole-dark.png"), "scrollable_area")
         driver$run_js("document.body.classList.remove('dark-mode')")
         note(name, js(paste0("(function() { var p = document.querySelector('.integration-page'); if (!p) return 'no page'; ",
             "var b = p.querySelector('.tab-pane.active .omic-bar .omic-main .btn'); var r = b && b.getBoundingClientRect(); ",
@@ -82,17 +131,18 @@ test_that("Integration pages: each state", {
     }
     # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
     widths <- function(name) {
+        if (!wanted(name)) return(invisible(NULL))
         for (size in list(c(1280L, 720L), c(1024L, 768L), c(640L, 360L))) {
-            driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
+            resize(size[[1L]], size[[2L]])
             Sys.sleep(3)
             note(paste(name, "width", size[[1L]]), js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
                 "if (!pane) return 'no page'; var wide = window.innerWidth; var out = Array.from(pane.querySelectorAll('.btn, .form-control, table, img')).filter(",
                 "function(x) { var r = x.getBoundingClientRect(); var p = x.closest('[style*=overflow], .dataTables_scrollBody, .table-responsive, .shiny-html-output'); ",
                 "return r.width > 0 && r.right > wide + 1 && !(p && p.scrollWidth > p.clientWidth); }).map(function(x) { return x.tagName + '#' + x.id; }); ",
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
-            driver$get_screenshot(file.path(out, paste0(name, "-", size[[1L]], ".png")), selector = "viewport")
+            picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
         }
-        driver$set_window_size(1366L, 768L, wait = FALSE)
+        resize(1366L, 768L)
         Sys.sleep(2)
     }
     # The keyboard: Tab from the open tab's name reaches the bar's main button; Enter on it is the press.
@@ -166,14 +216,14 @@ test_that("Integration pages: each state", {
     for (section in c("groups", "top", "correlation", "files")) {
         driver$run_js(sprintf("var e = document.querySelector('[id$=section_%s]'); if (e) e.scrollIntoView()", section))
         Sys.sleep(3)
-        driver$get_screenshot(file.path(out, paste0("int-10-results-section-", section, "-light.png")), selector = "viewport")
+        picture(paste0("int-10-results-section-", section, "-light.png"), "viewport")
     }
     tryShoot({
         driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 0; $(e).trigger('change')")
         idle()
         driver$run_js("document.querySelector('[id$=section_top]').scrollIntoView()")
         Sys.sleep(2)
-        driver$get_screenshot(file.path(out, "int-11-results-number-refused-light.png"), selector = "viewport")
+        picture("int-11-results-number-refused-light.png", "viewport")
         driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 10; $(e).trigger('change')")
     })
     tab("enrichment")
@@ -203,6 +253,6 @@ test_that("Integration pages: each state", {
     }
     out_of_date("results", "int-17-results-out-of-date")
     out_of_date("record", "int-18-record-out-of-date")
-    expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
+    if (wanted("int-14")) expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
     expect_next_line_made(driver)
 })

@@ -22,3 +22,7 @@ for (noun in c("gene", "protein", "metabolite")) {
     ComplexHeatmap::draw(drawn$plot)
     grDevices::dev.off()
 }
+
+# last, so that the legend pictures above are drawn also after a failed test
+source(file.path("tests", "testthat", "ux-layout-run-check.R"))
+uxRunEnd(result)

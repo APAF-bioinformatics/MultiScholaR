@@ -315,6 +315,8 @@ writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, e
             tab_status = shiny::isolate(workflowData$tab_status), project_identity = ensureTrxSessionProject(source_dir),
             project_name = omicsSessionProjectFolder(source_dir),
             edited_template = trxSessionEditedTemplate(source_dir, omic_type), da_run = !is.null(manager$.context$snapshot$da_results))
+        # The project's files, carried in the archive, did not hold this design: a load says so.
+        if (omicsDesignFilesAreBehind(manager)) metadata$design_files_behind <- TRUE
         result <- runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
             dependencies = files, prepare_outputs = prepare_outputs)
         manager$.context$trx_saved_generation <- manager$.context$head$entity_id
@@ -1238,6 +1240,8 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             }
             markTrxSessionExported(workflowData, session)
         }
+        # once the design and formula are in place: said when the files the archive brought do not hold them
+        sayOmicsSessionDesignBehind(workflowData, loaded$metadata, source_dir)
         out
     }, error = function(error) {
         message <- cli::ansi_strip(conditionMessage(error))

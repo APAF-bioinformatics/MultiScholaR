@@ -41,7 +41,7 @@ screensNormPage <- function(driver, omic, tab, name, filled = TRUE) {
         "(e.disabled || e.classList.contains('disabled') ? ' off' : '') + ' ' + Math.round(r.top) + '-' + ",
         "Math.round(r.bottom); }).join('; ')"))
     said <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .omic-bar .omic-status'))",
-        ".map(function(e) { return e.innerText; }).join(' ')"))
+        ".filter(function(e) { return e.offsetParent !== null; }).map(function(e) { return e.innerText; }).join(' ')"))
     screensNote(name, c("buttons:", buttons, "| bar:", gsub("[[:space:]]+", " ", said)))
     # No output of the page is left turning: nothing that is on the screen still waits for its first value.
     turning <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .recalculating'))",
@@ -53,6 +53,7 @@ screensNormPage <- function(driver, omic, tab, name, filled = TRUE) {
     Sys.sleep(1)
     screensShoot(driver, paste0(name, "-scrolled"))
     driver$run_js("window.scrollTo(0, 0)")
+    invisible(as.character(buttons))
 }
 
 # The app's log, printed when a journey stops.
@@ -90,7 +91,10 @@ test_that("proteomics: states of the Normalisation page", {
     screensNormJourney("proteomics", "prot_dia", function(driver, lane, case_id, root) {
         e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
         guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
-        screensNormPage(driver, "proteomics", "normalization", "prot-norm-1-before-any-data")
+        # Quality control is not finished: Run is off and no button is filled
+        before <- screensNormPage(driver, "proteomics", "normalization", "prot-norm-1-before-any-data", filled = FALSE)
+        expect_match(before, "run_normalization outlined off", fixed = TRUE)
+        expect_no_match(before, "filled", fixed = TRUE)
         e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
         e2e_upload_lane_inputs(driver, lane)
         e2e_click_process_import(driver, "proteomics")
@@ -114,7 +118,8 @@ test_that("proteomics: states of the Normalisation page", {
         e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
         Sys.sleep(15)
         screensNormPage(driver, "proteomics", "normalization", "prot-norm-6-done", filled = FALSE)
-        expect_match(driver$get_js("document.querySelector('.tab-pane.active .omic-bar .omic-status').innerText"),
+        # the page's own status line: an inner tab of another page is also an active pane
+        expect_match(driver$get_js(sprintf("document.getElementById('%s').innerText", norm("bar_status"))),
             "Correlation filter skipped", fixed = TRUE)
     })
 })
