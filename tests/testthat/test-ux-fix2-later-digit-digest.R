@@ -40,6 +40,9 @@ test_that("table digests of designs that ran before", {
       for (i in seq_along(tables)) {
         cat("UXDN ", case[[1L]][[1L]], " ", name, " ", i, " ", canonical(tables[[i]]), "\n", sep = "", file = stderr())
         cat("UXDNVALUES ", case[[1L]][[1L]], " ", name, " ", i, " ", by_position(tables[[i]]), "\n", sep = "", file = stderr())
+        if (identical(name, "da_proteins_long")) for (j in seq_along(tables[[i]])) {
+          cat("UXDNCOLUMN ", case[[1L]][[1L]], " ", sprintf("%02d", j), " ", by_position(tables[[i]][j]), " ", paste(utils::head(as.character(tables[[i]][[j]]), 2L), collapse = ";"), "\n", sep = "", file = stderr())
+        }
         cat("UXDNCOLS ", case[[1L]][[1L]], " ", name, " ", paste(names(tables[[i]]), collapse = ","), "\n", sep = "", file = stderr())
       }
     }
