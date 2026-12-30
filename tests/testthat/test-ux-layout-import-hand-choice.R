@@ -21,12 +21,12 @@ hand_case <- function(body) {
     without = write("without.tsv", "Alignment ID"), unknown = write("unknown.tsv", c("Code", "Remark")),
     unknown2 = write("unknown2.tsv", c("Code", "Note")), bad = bad)
   config <- omicGuiConfig("metabolomics")
-  id <- config$import$inputs[["id_col"]]
+  column_id <- config$import$inputs[["id_col"]]
   asked <- NULL
   notes <- character()
   testthat::local_mocked_bindings(
     updateSelectInput = function(session, inputId, ..., choices = NULL, selected = NULL) {
-      if (identical(inputId, id)) asked <<- list(choices = unlist(choices), selected = selected)
+      if (identical(inputId, column_id)) asked <<- list(choices = unlist(choices), selected = selected)
       invisible(NULL)
     },
     showNotification = function(ui, ...) {
@@ -40,7 +40,7 @@ hand_case <- function(body) {
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
   suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
     session$flushReact()
-    choose <- function(value) do.call(session$setInputs, stats::setNames(list(value), id))
+    choose <- function(value) do.call(session$setInputs, stats::setNames(list(value), column_id))
     read <- function(name) {
       asked <<- NULL
       session$setInputs(assay1_file_std = data.frame(name = paste0(name, ".tsv"), size = file.size(files[[name]]),
