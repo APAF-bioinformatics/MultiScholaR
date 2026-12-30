@@ -1,0 +1,32 @@
+{
+ "requested_by": "layout: integration screens, capture repaired and timed; synthetic data",
+ "label": "layout-screens-integration5",
+ "package_commit": "fb40f98169810c4f8a0646f07a83531270924784",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-integration-screens-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 90,
+   "out": "layout-screens-integration"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
