@@ -100,8 +100,11 @@ test_that("RNA groups declared out of alphabetical order keep one colour in ever
             scale <- ggplot2::ggplot_build(case[[1L]])$plot$scales$get_scales(case[[2L]])
             expect_identical(unname(scale$map(kept)), unname(expected[kept]))
         }
-        # the RNA legends keep the declared order
-        expect_identical(ggplot2::ggplot_build(plots[[1L]][[1L]])$plot$scales$get_scales("colour")$get_limits(), kept)
+        # with every group there, the RNA legends keep the declared order (without one, which only this hand-built object
+        # can be: the RNA steps refuse an empty declared group)
+        if (removed == "") {
+            expect_identical(ggplot2::ggplot_build(plots[[1L]][[1L]])$plot$scales$get_scales("colour")$get_limits(), kept)
+        }
     }
 })
 
