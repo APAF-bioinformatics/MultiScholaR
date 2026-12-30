@@ -1,0 +1,34 @@
+{
+  "requested_by": "P-10 figure fit: screens; synthetic data",
+  "label": "p10-figfit-screens-before-bec524f2",
+  "package_commit": "bec524f2583b456909363264b2d95590c72a2a96",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-figure-fit-screens-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
