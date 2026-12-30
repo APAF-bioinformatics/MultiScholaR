@@ -185,12 +185,17 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     invisible(normData)
 }
 
-#' The next-step line beside the Run button, after a finished run: nothing while a run goes.
+#' The next-step line beside the Run button, after a finished run: nothing while a run goes, nor on a loaded table
+#' that cannot be filtered.
 #' @noRd
 registerOmicNormNextStep <- function(input, output, workflowData, normData, config) {
     omic <- config$binding$binding$omic_type
     output$norm_next_step <- shiny::renderUI({
         if (omicNormRunGoing(workflowOmicsManagedActions(omic)) || !isTRUE(normData$normalization_complete)) return(NULL)
+        # a loaded table on which no filter step can be done asks for none
+        loaded_only <- tryCatch(omicNormLoadedOnly(config$binding$binding, workflowData$state_manager, normData),
+            error = function(error) NULL)
+        if (!is.null(loaded_only)) return(NULL)
         shiny::helpText(omicNormNextStepText(omic, isTRUE(normData$correlation_filtering_complete),
             shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
     })
@@ -674,6 +679,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         shiny::showNotification(conditionMessage(started), type = "error", duration = 15)
         return(invisible(FALSE))
     }
+    # The filter of an earlier run is of another table than this run makes.
+    clearOmicNormCorrelation(normData)
     # KIT-174 (a), VAL-29: the RUV grouping warning (a new design's mode is its id; a legacy
     # design keeps the tab's mode).
     choice <- ruv_design$choice
@@ -718,6 +725,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                     shiny::showNotification(paste("Error:", shown), type = "error")
                 }
                 settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
+                omicNormForgetLostResult(manager, normData)
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
@@ -728,8 +736,23 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
             on_stopped = on_stopped, on_delivered = on_delivered)
     })
-    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
+    if (isFALSE(ran)) {
+        settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
+        omicNormForgetLostResult(manager, normData)
+    }
     invisible(ran)
+}
+
+#' After a run that did not finish: where the history no longer holds the result the tab showed (the run went back to the
+#' table it starts from), the tab does not say it is normalised.
+#' @noRd
+omicNormForgetLostResult <- function(manager, normData) {
+    final <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
+    if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(final)) return(invisible(FALSE))
+    held <- any(vapply(as.character(unlist(manager$getHistory())), function(state)
+        identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
+    if (!held) normData$normalization_complete <- normData$ruv_complete <- FALSE
+    invisible(!held)
 }
 
 #' KIT-247 (VAL-239, OD-2 (a); VAL-203's rule for lipidomics, metabolomics and transcriptomics): whether the table a
