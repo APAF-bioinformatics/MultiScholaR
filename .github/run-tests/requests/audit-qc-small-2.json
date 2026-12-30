@@ -1,0 +1,27 @@
+{
+ "requested_by": "audit of f75dae08: own checks again, the check itself corrected (the box is on the page before it is changed); synthetic data",
+ "label": "audit-qc-small-2",
+ "package_commit": "7df44a57cac65006f08348a58396134913495236",
+ "base_commit": "none",
+ "tests": [
+  "test-e2e-audit-qc-small.R"
+ ],
+ "shards": 1,
+ "scripts": [],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
