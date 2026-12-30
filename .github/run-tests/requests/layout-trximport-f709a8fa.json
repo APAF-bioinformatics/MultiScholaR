@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux layout: transcriptomics import test against ux-fix2-merged-1225; synthetic data",
+ "label": "layout-trximport-f709a8fa",
+ "package_commit": "f709a8fa7e1d7d9bae24351238f9417019edde4a",
+ "base_commit": "d35a096ad394fa3383afe92a34101cda8ac55fe8",
+ "tools_ref": "",
+ "tests": [
+  "test-module-ci-trx-import.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
