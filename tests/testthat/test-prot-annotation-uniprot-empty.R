@@ -743,8 +743,8 @@ k175Incomplete <- function(full) {
 }
 
 k175IncompleteNotice <- "Enrichment ran with incomplete protein annotation: 25 of 70 proteins have no annotation and were left out."
-k175Refusal <- paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-    "retrieve it, then run the later steps again.")
+k175Refusal <- paste("Enrichment needs protein annotation and this project has none. To retrieve it, import the data again",
+    "and run the steps again: after Quality Control, saving an unchanged design again does not look it up.")
 
 test_that("KIT-175 T3: a record with a failed row validates and reads back with release NA", {
     k175Offline()

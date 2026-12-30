@@ -1181,10 +1181,12 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         if (is.null(reference)) workflow$uniprot_dat_cln <- annotations
     }
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
+    none_for_number <- FALSE
     # VAL-1263: annotations looked up under every organism are cut to the organism entered.
     if (is.null(reference) && is.null(user_annotation) && !is.null(annotations)) {
         scoped <- protEnrichOrganismScope(annotations, da_results, parameters$organism_taxid,
             source_object@protein_id_column, workflow$aa_seq_tbl_final)
+        none_for_number <- nrow(annotations) > 0L && nrow(scoped$annotations) == 0L
         annotations <- scoped$annotations
         da_results <- scoped$da_results
     }
@@ -1195,13 +1197,16 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         # UniProt accession. Same predicate as the design notice (uniprotAnnotationNotice); the reference route is left alone.
         no_accessions <- is.null(reference) && identical(outcome$reason, "no_uniprot_accessions") &&
             !identical(as.integer(outcome$requested %||% NA), 0L)
-        rlang::abort(if (no_accessions) {
+        rlang::abort(if (none_for_number) {
+            sprintf(paste("Enrichment needs protein annotation for organism %s, and none of the looked-up proteins belongs",
+                "to it. Check the number in the organism box."), parameters$organism_taxid) # DRAFT
+        } else if (no_accessions) {
             paste("Enrichment needs protein annotation and this project has none. UniProt annotation needs UniProt",
                 "accessions (for example P04637) and none of your protein identifiers is one, so saving the design again",
                 "will not change this.")
         } else {
-            paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-                "retrieve it, then run the later steps again.")
+            paste("Enrichment needs protein annotation and this project has none. To retrieve it, import the data again",
+                "and run the steps again: after Quality Control, saving an unchanged design again does not look it up.") # DRAFT
         }, class = "workflow_enrichment_annotation")
     }
     if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
