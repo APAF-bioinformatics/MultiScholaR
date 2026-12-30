@@ -578,8 +578,9 @@ formatOmicsDesignRemovedSamples <- function(removedSamples) {
 #' The contrast note: the omic's text for a `~ 0 + group` formula, else its as-is text. A NULL
 #' formula is an error, as today (the output shows it until the formula input arrives).
 #' @noRd
-formatOmicsDesignContrastFactorsInfo <- function(formulaString, builderTexts) {
-    if (grepl("~ *0 *\\+ *group", formulaString)) {
+formatOmicsDesignContrastFactorsInfo <- function(formulaString, builderTexts, design = NULL) {
+    stopifnot(length(formulaString) == 1L)
+    if (omicsDesignContrastsUseGroupPrefix(formulaString, design)) {
         builderTexts[["contrast_group_prefix"]]
     } else {
         builderTexts[["contrast_as_is"]]
@@ -1308,7 +1309,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         formatOmicsDesignSessionInfo(activeTable(currentDesignMatrix), state$factors(), state$contrasts())
     })
     output$contrast_factors_info <- shiny::renderText({
-        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts)
+        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts, state$design_matrix())
     })
     # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
@@ -1335,7 +1336,8 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     output$defined_contrasts_display <- shiny::renderUI({
         contrastData <- state$contrasts()
         if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No comparisons defined yet."))
-        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula())$full_format
+        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula(),
+            state$design_matrix())$full_format
         stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), contrastData, state$formula())
         shiny::tagList(lapply(seq_along(contrastLines), function(i) {
             name <- contrastData$contrast_name[[i]]

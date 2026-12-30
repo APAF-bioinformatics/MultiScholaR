@@ -711,7 +711,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
 writeOmicEnrichAllComparisons <- function(file, comparisons, all_results, contrasts_tbl, write_archive) {
   root <- tempfile("enrichment_all_")
   dir.create(root)
-  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  on.exit(unlink(path.expand(root), recursive = TRUE, expand = FALSE), add = TRUE)
   folders <- make.unique(gsub("[^A-Za-z0-9_.-]", "_", comparisons), sep = "_")
   for (i in seq_along(comparisons)) {
     folder <- file.path(root, folders[[i]])
@@ -724,7 +724,7 @@ writeOmicEnrichAllComparisons <- function(file, comparisons, all_results, contra
     # The files are copied into the comparison's folder instead of being zipped on their own.
     write_archive(folder, comparisons[[i]], results, tempDir = scratch,
       zipFn = function(zipfile, files, flags) file.copy(files, zipfile))
-    unlink(scratch, recursive = TRUE)
+    unlink(path.expand(scratch), recursive = TRUE, expand = FALSE)
   }
   zip::zipr(zipfile = file, files = file.path(root, folders))
 }

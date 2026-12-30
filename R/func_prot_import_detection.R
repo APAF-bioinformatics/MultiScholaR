@@ -206,7 +206,7 @@ readProtImportHeaders <- function(
     if (tolower(fileExt(first_data_file)) == "xlsx") {
       temp_dir <- tempfileFn()
       dirCreate(temp_dir)
-      on.exit(unlinkFn(temp_dir, recursive = TRUE), add = TRUE)
+      on.exit(unlinkFn(path.expand(temp_dir), recursive = TRUE, expand = FALSE), add = TRUE)
 
       unzipFiles(filePath, files = first_data_file, exdir = temp_dir, junkpaths = TRUE)
       headers <- read_excel_header(file.path(temp_dir, basenameFn(first_data_file)))

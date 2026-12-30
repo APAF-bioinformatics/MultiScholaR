@@ -35,14 +35,15 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           selected_session <- selected_name <- session_chooser$path()
         } else if (!replace && !is.null(input$session_archive_standard$datapath)) {
           selected_session <- input$session_archive_standard$datapath
-          # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells.
+          # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells. A
+          # second download ("x.msdia (1).tar") and capitals are the same kind of file; its content decides.
           uploaded_name <- input$session_archive_standard$name
           selected_name <- if (checkmate::test_string(uploaded_name, min.chars = 1L)) uploaded_name else selected_session
         }
         asked <<- selected_session
         asked_name <<- selected_name
         native_pointer <- file.path(source_dir, "filtered_session_latest.json")
-        native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_name) ||
+        native_requested <- !is.null(selected_session) && grepl("[.]msdia[^/\\\\]*[.]tar$", selected_name, ignore.case = TRUE) ||
           is.null(selected_session) && file.exists(native_pointer)
         latest_session_file <- if (!is.null(selected_session)) selected_session else if (native_requested)
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
@@ -83,7 +84,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           } else {
             session_data <- resolveDIAOwnedExport(workflow_data$state_manager, latest_session_file)
             own_export <- owned_generation <- !is.null(session_data)
-            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("this file is not a saved",
+            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("This file is not a saved",
               "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
           }
           # The window's own export: the comparisons last saved in the window stay in use, not the file's older list.
