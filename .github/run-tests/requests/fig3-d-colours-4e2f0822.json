@@ -1,0 +1,24 @@
+{
+  "requested_by": "later-figures (lane D blockers)",
+  "label": "fig3-d-colours-4e2f0822",
+  "package_commit": "4e2f0822de226fac7d9542d2c456ec9dcbe2fc2a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-group-colours.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
