@@ -1,0 +1,31 @@
+{
+ "requested_by": "lane-b probe: silent Copy, six repeats, button state and server press count, with the DA card repair",
+ "label": "probe-copy-with-repair",
+ "package_commit": "2baab72d5ae3aa69b3155aab176a4fed118d60fc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-zz-probe-copy-1.R",
+  "test-e2e-zz-probe-copy-2.R",
+  "test-e2e-zz-probe-copy-3.R",
+  "test-e2e-zz-probe-copy-4.R",
+  "test-e2e-zz-probe-copy-5.R",
+  "test-e2e-zz-probe-copy-6.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
