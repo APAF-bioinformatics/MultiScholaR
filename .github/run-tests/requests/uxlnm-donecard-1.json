@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: card says done only when the run has finished, red on base and green on head; synthetic data",
+  "label": "uxlnm-donecard-1",
+  "package_commit": "f7fc4b58973b3571ec904f9d7644b430bcd64860",
+  "base_commit": "4e054f0417cd5a793784162c8cda57eec1aa284a",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-page.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
