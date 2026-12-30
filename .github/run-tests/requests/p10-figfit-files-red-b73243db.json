@@ -1,0 +1,26 @@
+{
+ "requested_by": "P-10 figure fit follow-up: saved figure titles; synthetic data",
+ "label": "p10-figfit-files-red-b73243db",
+ "package_commit": "b73243db3076312c3a66ba5857be99a8f7b59053",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-figure-fit.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-trx-journey.R": 120
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
