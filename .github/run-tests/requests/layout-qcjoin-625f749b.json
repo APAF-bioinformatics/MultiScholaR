@@ -1,0 +1,38 @@
+{
+ "requested_by": "ux layout: join of the accepted quality-control lane; synthetic data",
+ "label": "layout-qcjoin-625f749b",
+ "package_commit": "625f749b092cc4a12aaa2b7a559b5f273fdc99a3",
+ "base_commit": "8bac82d44d11473a7abb7cc2119a2b0497eb1cfd",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-proteomics-dia.R",
+  "test-kit236-report-sentences.R",
+  "test-page-frame.R",
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-g310-route-texts.R",
+  "test-ux-layout-qcprot.R",
+  "test-ux-layout-qc-page.R",
+  "test-ux-qc-import-row-filters.R",
+  "test-ux-qc-replicate-by-group.R",
+  "test-workflow-omics-import.R",
+  "test-workflow-partitions.R"
+ ],
+ "shards": 11,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
