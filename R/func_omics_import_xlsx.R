@@ -47,16 +47,24 @@ omicsImportAsText <- function(path) {
     path
 }
 
-#' The sentence that says which sheet of a workbook was read; NULL for a text file and a workbook with one sheet.
+#' What the page says about the workbook read: which sheet, when there are several, and how many hidden rows were read.
 #' @param path The chosen file.
+#' @return Sentences; NULL when there is nothing to say (a text file among them).
 #' @noRd
 omicsImportSheetNote <- function(path) {
     if (is.null(path) || !file.exists(path)) return(NULL)
     if (!identical(as.integer(readBin(path, "raw", n = 2L)), c(80L, 75L))) return(NULL)
     read <- tryCatch(omicsImportReadWorkbook(path), omics_import_unreadable = function(e) NULL)
-    if (is.null(read) || read$sheets == 1L) return(NULL)
-    sprintf(paste("Sheet '%s' was read: the first sheet with data of the %d sheets in the workbook. The other sheets",
-        "were not read."), omicsImportPrintable(read$sheet, 80L), read$sheets)
+    if (is.null(read)) return(NULL)
+    c(if (read$sheets > 1L) {
+        sprintf(paste("Sheet '%s' was read: the first %ssheet with data of the %d sheets in the workbook. The other",
+            "sheets were not read."), omicsImportPrintable(read$sheet, 80L), if (read$hidden) "visible " else "",
+            read$sheets)
+    }, if (read$hidden_rows == 1L) {
+        "1 hidden row was read too."
+    } else if (read$hidden_rows > 1L) {
+        sprintf("%d hidden rows were read too.", read$hidden_rows)
+    })
 }
 
 #' @noRd
@@ -64,14 +72,40 @@ omicsImportRefuse <- function(message, ...) {
     omicsImportAbort(sprintf(message, ...), "omics_import_unreadable")
 }
 
-#' Read a workbook and write its first sheet with data as a tab-separated copy.
-#' @return A list: `text` (the copy), `sheet` (its name) and `sheets` (the number of sheets).
+#' Read a workbook and write its first visible sheet with data as a tab-separated copy.
+#' @return A list: `text` (the copy), `sheet` (its name), `sheets` (the number of sheets), `hidden` (whether any sheet
+#'   is hidden) and `hidden_rows` (the hidden or filtered rows that were read).
 #' @noRd
 omicsImportReadWorkbook <- function(path) {
     key <- unname(tools::md5sum(path))
     done <- omicsImportWorkbookCache[[key]]
     if (!is.null(done) && file.exists(done$text)) return(done)
     name <- omicsImportPrintable(basename(path))
+    done <- tryCatch(omicsImportCopySheet(path, name),
+        error = function(e) {
+            # The refusals of the workbook itself pass as they are.
+            if (inherits(e, "omics_import_invalid")) stop(e)
+            if (omicsImportOutOfMemory(e)) {
+                omicsImportRefuse(paste("%s is too large to read with the memory available. Save the sheet as",
+                    "tab-delimited text ('Text (Tab delimited)' in Excel) and choose that file."), name)
+            }
+            omicsImportRefuse(paste("%s could not be read. Open it in Excel and save it again as .xlsx, or save the",
+                "sheet as tab-delimited text, and choose that file."), name)
+        })
+    assign(key, done, envir = omicsImportWorkbookCache)
+    done
+}
+
+#' Whether an error says that memory ran out (R's own allocator, or `readxl`'s C++).
+#' @noRd
+omicsImportOutOfMemory <- function(error) {
+    grepl("cannot allocate|memory exhausted|exhausted memory|vector memory|cons memory|bad_alloc|not enough memory",
+        conditionMessage(error), ignore.case = TRUE)
+}
+
+#' The work of `omicsImportReadWorkbook()`, without its cache and its guard against other errors.
+#' @noRd
+omicsImportCopySheet <- function(path, name) {
     damaged <- function(e = NULL) {
         omicsImportRefuse(paste("%s could not be opened as an Excel workbook: it may be damaged or incomplete.",
             "Open it in Excel, save it again as .xlsx and choose that file."), name)
@@ -81,34 +115,62 @@ omicsImportReadWorkbook <- function(path) {
         omicsImportRefuse(paste("%s is not a text table, so it was not read. It is not an Excel workbook (.xlsx)",
             "either. Choose an .xlsx workbook or a tab-separated text file."), name)
     }
-    sheets <- tryCatch(readxl::excel_sheets(path), error = damaged)
-    failed <- FALSE
-    for (index in seq_along(sheets)) {
-        # Read from A1, so that a row and column here are the cell's own address.
-        cells <- tryCatch(suppressWarnings(readxl::read_xlsx(path, sheet = index, col_names = FALSE,
-            col_types = "list", trim_ws = FALSE, .name_repair = "minimal", progress = FALSE,
-            range = readxl::cell_limits(c(1L, 1L), c(NA_integer_, NA_integer_)))),
-            error = function(e) NULL)
-        if (is.null(cells)) failed <- TRUE
-        if (is.null(cells) || !nrow(cells)) next
-        unreadable <- omicsImportSheetXmlCells(path, parts, index)
+    sheets <- readxl::excel_sheets(path)
+    listed <- omicsImportSheetList(path)
+    unchecked <- function(sheet) {
+        omicsImportRefuse(paste("%s: sheet '%s' could not be checked for formulas and errors, so it was not read.",
+            "Open the file in Excel, save it again as .xlsx and choose it."), name, sheet)
+    }
+    if (nrow(listed) != length(sheets)) unchecked(omicsImportPrintable(sheets[[1L]], 80L))
+    # Read from A1, so that a row and column here are the cell's own address.
+    read <- function(index) {
+        suppressWarnings(readxl::read_xlsx(path, sheet = index, col_names = FALSE, col_types = "list",
+            trim_ws = FALSE, .name_repair = "minimal", progress = FALSE,
+            range = readxl::cell_limits(c(1L, 1L), c(NA_integer_, NA_integer_))))
+    }
+    for (index in which(listed$worksheet & !listed$hidden)) {
+        cells <- read(index)
+        sheet <- omicsImportPrintable(sheets[[index]], 80L)
+        if (!listed$part[[index]] %in% parts) unchecked(sheet)
+        unreadable <- omicsImportSheetXmlCells(path, listed$part[[index]])
+        if (!unreadable$sheet_data) unchecked(sheet)
+        if (anyNA(unreadable$errors$row)) {
+            omicsImportRefuse(paste("%s: sheet '%s' holds Excel error values in cells that have no address, so they",
+                "cannot be placed. Open the file in Excel, save it again and choose it."), name, sheet)
+        }
         table <- omicsImportSheetText(cells, unreadable$errors)
         if (!any(nzchar(table$text)) && !length(unreadable$formulas)) next
-        sheet <- omicsImportPrintable(sheets[[index]], 80L)
         omicsImportCheckSheet(table, unreadable$formulas, name, sheet)
-        text <- table$text
-        text <- text[rowSums(text != "") > 0L, colSums(text != "") > 0L, drop = FALSE]
+        kept <- which(rowSums(table$text != "") > 0L)
+        text <- table$text[kept, colSums(table$text != "") > 0L, drop = FALSE]
+        if (ncol(text) == 1L) omicsImportOneColumnSheet(name, sheet, length(sheets))
         lines <- do.call(paste, c(lapply(seq_len(ncol(text)), function(i) text[, i]), sep = "\t"))
         copy <- tempfile("workbook-", fileext = ".tsv")
         writeLines(enc2utf8(lines), copy, useBytes = TRUE)
-        done <- list(text = copy, sheet = sheets[[index]], sheets = length(sheets))
-        assign(key, done, envir = omicsImportWorkbookCache)
         logger::log_info(gsub("[{}]", "", sprintf("Excel workbook %s: sheet '%s' (%d of %d) read", name, sheet,
             index, length(sheets))))
-        return(done)
+        # The first row kept is the column names (or, in an MS-DIAL table, the first line above them).
+        return(list(text = copy, sheet = sheets[[index]], sheets = length(sheets), hidden = any(listed$hidden),
+            hidden_rows = sum(unreadable$hidden_rows %in% kept[-1L])))
     }
-    if (failed) damaged()
+    for (index in which(listed$worksheet & listed$hidden)) {
+        if (nrow(read(index))) {
+            omicsImportRefuse(paste("Every sheet with data in %s is hidden, so none was read. Unhide the data sheet",
+                "in Excel, save the file and choose it."), name)
+        }
+    }
     omicsImportRefuse("%s holds no data in any sheet.", name)
+}
+
+#' Refuse a sheet of one column: often a sheet of notes standing before the data.
+#' @noRd
+omicsImportOneColumnSheet <- function(name, sheet, sheets) {
+    if (sheets > 1L) {
+        omicsImportRefuse(paste("%s: sheet '%s', which was read, holds one single column, so it is not the data table.",
+            "Put the data sheet first in the workbook, save the file and choose it."), name, sheet)
+    }
+    omicsImportRefuse(paste("%s: sheet '%s' holds one single column, so its columns could not be told apart. Put each",
+        "value in its own column, save the file and choose it."), name, sheet)
 }
 
 #' The cells of a sheet as the text a tab-separated file would hold.
@@ -158,9 +220,10 @@ omicsImportCheckSheet <- function(table, formulas, name, sheet) {
     listed <- function(x) paste0(paste(utils::head(x, 5L), collapse = ", "),
         if (length(x) > 5L) sprintf(" and %d more", length(x) - 5L) else "")
     if (length(formulas)) {
+        where <- if (all(is.na(formulas))) "the cells have no address" else listed(formulas[!is.na(formulas)])
         omicsImportRefuse(paste("%s: %d cell(s) of sheet '%s' hold a formula with no stored value (%s), so they would",
             "be read as empty. Open the file in Excel, save it again and choose it, or paste the cells as values."),
-            name, length(formulas), sheet, listed(formulas))
+            name, length(formulas), sheet, where)
     }
     text <- table$text
     filled <- rowSums(text != "")
@@ -203,68 +266,98 @@ omicsImportColumnLetters <- function(numbers) {
     }, "")
 }
 
-#' What `readxl` reads as empty although the cell holds something: formulas with no stored value and Excel errors.
-#' Read from the sheet's XML, a piece at a time.
-#' @return A list: `formulas` (cell addresses) and `errors` (`row`, `column`, `value`).
+#' A workbook's XML with one spelling: no namespace prefix on element names, attributes in double quotes with nothing
+#' round the `=`, and no line breaks.
 #' @noRd
-omicsImportSheetXmlCells <- function(path, parts, index, chunk = 4194304L) {
-    formulas <- character()
-    errors <- character()
-    values <- character()
-    part <- omicsImportSheetPart(path, index)
-    if (!is.na(part) && part %in% parts) {
-        connection <- unz(path, part, open = "rb")
-        on.exit(close(connection))
-        rest <- ""
-        repeat {
-            bytes <- readBin(connection, "raw", n = chunk)
-            if (!length(bytes)) break
-            piece <- paste0(rest, rawToChar(bytes))
-            Encoding(piece) <- "bytes"
-            ends <- gregexpr("</c>", piece, fixed = TRUE, useBytes = TRUE)[[1L]]
-            cut <- if (ends[[1L]] < 0L) 0L else ends[[length(ends)]] + 3L
-            whole <- substr(piece, 1L, cut)
-            rest <- substr(piece, cut + 1L, nchar(piece, type = "bytes"))
-            found <- function(pattern) {
-                regmatches(whole, gregexpr(pattern, whole, perl = TRUE, useBytes = TRUE))[[1L]]
-            }
-            if (length(grepRaw("<f", charToRaw(whole), fixed = TRUE))) {
-                formula <- "(?:<f(?: [^>]*)?/>|<f(?: [^>]*)?>[^<]*</f>)"
-                formulas <- c(formulas, found(paste0("<c [^>]*>", formula, "</c>")),
-                    found(paste0("<c (?![^>]* t=\"str\")[^>]*>", formula, "<v ?(?:/>|></v>)</c>")))
-            }
-            if (length(grepRaw("t=\"e\"", charToRaw(whole), fixed = TRUE))) {
-                hits <- found("<c [^>]*t=\"e\"[^>]*>(?:(?!</c>).)*?<v>[^<]*</v>")
-                errors <- c(errors, hits)
-            }
-        }
+omicsImportPlainXml <- function(x) {
+    Encoding(x) <- "bytes"
+    x <- gsub("[\t\r\n]+", " ", x, useBytes = TRUE)
+    x <- gsub("<(/?)[A-Za-z_][A-Za-z0-9_.-]*:", "<\\1", x, perl = TRUE, useBytes = TRUE)
+    if (any(grepl("='| =|= ", x, useBytes = TRUE))) {
+        x <- gsub("(\\s[A-Za-z_][A-Za-z0-9_:.-]*) *= *(?:\"([^\"<>]*)\"|'([^'\"<>]*)')", "\\1=\"\\2\\3\"", x,
+            perl = TRUE, useBytes = TRUE)
     }
-    address <- function(x) sub("^<c [^>]*?r=\"([A-Z]+[0-9]+)\".*$", "\\1", x, useBytes = TRUE)
-    cell <- address(errors)
-    letters <- sub("[0-9]+$", "", cell)
-    list(formulas = address(formulas), errors = data.frame(
-        row = as.integer(sub("^[A-Z]+", "", cell)),
-        column = vapply(letters, function(x) {
-            Reduce(function(total, letter) total * 26L + match(letter, LETTERS), strsplit(x, "")[[1L]], 0L)
-        }, numeric(1), USE.NAMES = FALSE),
-        value = sub("^.*<v>([^<]*)</v>$", "\\1", errors, useBytes = TRUE)))
+    x
 }
 
-#' The part of the workbook that holds sheet number `index`, from the workbook's own list; NA when it is not found.
+#' What `readxl` does not say about a sheet: formulas with no stored value and Excel errors, which it reads as empty,
+#' and hidden rows. Read from the sheet's XML, a piece at a time.
+#' @return A list: `sheet_data` (whether the sheet's cells were found), `formulas` (cell addresses, NA for a cell
+#'   without one), `errors` (`row`, `column`, `value`) and `hidden_rows` (row numbers).
 #' @noRd
-omicsImportSheetPart <- function(path, index) {
+omicsImportSheetXmlCells <- function(path, part, chunk = 4194304L) {
+    formulas <- character()
+    errors <- character()
+    rows <- character()
+    sheet_data <- FALSE
+    connection <- unz(path, part, open = "rb")
+    on.exit(close(connection))
+    rest <- ""
+    repeat {
+        bytes <- readBin(connection, "raw", n = chunk)
+        if (!length(bytes)) break
+        piece <- omicsImportPlainXml(paste0(rest, rawToChar(bytes)))
+        sheet_data <- sheet_data || grepl("<sheetData", piece, fixed = TRUE, useBytes = TRUE)
+        ends <- gregexpr("</c>", piece, fixed = TRUE, useBytes = TRUE)[[1L]]
+        cut <- if (ends[[1L]] < 0L) 0L else ends[[length(ends)]] + 3L
+        whole <- substr(piece, 1L, cut)
+        rest <- substr(piece, cut + 1L, nchar(piece, type = "bytes"))
+        found <- function(pattern) {
+            regmatches(whole, gregexpr(pattern, whole, perl = TRUE, useBytes = TRUE))[[1L]]
+        }
+        has <- function(x) grepl(x, whole, fixed = TRUE, useBytes = TRUE)
+        if (has("hidden=")) rows <- c(rows, found("<row [^>]*hidden=\"(?:1|true)\"[^>]*>"))
+        if (has("<f")) {
+            formula <- "(?:<f(?: [^>]*)?/>|<f(?: [^>]*)?>[^<]*</f>)"
+            formulas <- c(formulas, found(paste0("<c(?: [^>]*)?>", formula, "</c>")),
+                found(paste0("<c(?![^>]* t=\"str\")(?: [^>]*)?>", formula, "<v ?(?:/>|></v>)</c>")))
+        }
+        if (has("t=\"e\"")) {
+            errors <- c(errors, found("<c [^>]*t=\"e\"[^>]*(?<!/)>(?:(?!</c>).)*?<v(?: [^>]*)?>[^<]*</v>"))
+        }
+    }
+    # The `r` attribute of each element that has one.
+    reference <- function(x) {
+        value <- sub("^<[a-z]+ (?:[^>]*? )?r=\"([A-Z]*[0-9]+)\".*$", "\\1", x, perl = TRUE, useBytes = TRUE)
+        value[!grepl("^<[a-z]+ (?:[^>]*? )?r=\"[A-Z]*[0-9]+\"", x, perl = TRUE, useBytes = TRUE)] <- NA_character_
+        value
+    }
+    cell <- reference(errors)
+    letters <- sub("[0-9]+$", "", cell)
+    list(sheet_data = sheet_data, formulas = reference(formulas), errors = data.frame(
+        row = as.integer(sub("^[A-Z]+", "", cell)),
+        column = vapply(letters, function(x) {
+            if (is.na(x)) return(NA_real_)
+            Reduce(function(total, letter) total * 26 + match(letter, LETTERS), strsplit(x, "")[[1L]], 0)
+        }, numeric(1), USE.NAMES = FALSE),
+        value = sub("^.*<v(?: [^>]*)?>([^<]*)</v>$", "\\1", errors, perl = TRUE, useBytes = TRUE)),
+        hidden_rows = as.integer(reference(rows)))
+}
+
+#' The workbook's sheets in its own order: the part that holds each, whether it is a sheet of cells and whether it is
+#' hidden.
+#' @return A data frame: `part`, `worksheet`, `hidden`.
+#' @noRd
+omicsImportSheetList <- function(path) {
     read <- function(part) {
         connection <- unz(path, part, open = "rb")
         on.exit(close(connection))
-        paste(readLines(connection, warn = FALSE), collapse = " ")
+        omicsImportPlainXml(paste(readLines(connection, warn = FALSE), collapse = " "))
     }
-    tags <- function(text, tag) regmatches(text, gregexpr(paste0("<(?:[a-z]+:)?", tag, " [^>]*>"), text, perl = TRUE))[[1L]]
-    attribute <- function(x, name) sub(paste0("^.* ", name, "=\"([^\"]*)\".*$"), "\\1", x)
+    tags <- function(text, tag) {
+        regmatches(text, gregexpr(paste0("<", tag, " [^>]*>"), text, perl = TRUE, useBytes = TRUE))[[1L]]
+    }
+    attribute <- function(x, name) {
+        pattern <- paste0("^.* ", name, "=\"([^\"]*)\".*$")
+        value <- sub(pattern, "\\1", x, useBytes = TRUE)
+        value[!grepl(pattern, x, useBytes = TRUE)] <- NA_character_
+        value
+    }
     sheet <- tags(read("xl/workbook.xml"), "sheet")
     relations <- tags(read("xl/_rels/workbook.xml.rels"), "Relationship")
-    if (index > length(sheet)) return(NA_character_)
-    id <- attribute(sheet[[index]], "r:id")
-    target <- attribute(relations[attribute(relations, "Id") == id], "Target")
-    if (length(target) != 1L) return(NA_character_)
-    if (startsWith(target, "/")) substring(target, 2L) else paste0("xl/", target)
+    at <- match(attribute(sheet, "[A-Za-z0-9]+:id"), attribute(relations, "Id"))
+    target <- attribute(relations, "Target")[at]
+    data.frame(part = ifelse(startsWith(target, "/"), substring(target, 2L), paste0("xl/", target)),
+        worksheet = grepl("/worksheet$", attribute(relations, "Type")[at]),
+        hidden = attribute(sheet, "state") %in% c("hidden", "veryHidden"))
 }

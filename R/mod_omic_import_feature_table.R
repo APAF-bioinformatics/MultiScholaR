@@ -681,7 +681,8 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
 omicImportReading <- function(on) {
     shinyjs::runjs(if (on) {
         paste0("$('body').append('<div class=\\'omics-reading alert alert-info\\' style=\\'position: fixed; ",
-            "right: 20px; bottom: 20px; z-index: 2000;\\'>Reading the file ...</div>');")
+            "right: 20px; bottom: 20px; z-index: 2000; max-width: 24em;\\'>Reading the file ... A large Excel ",
+            "workbook can take a few minutes; a text file is much faster.</div>');")
     } else {
         "$('.omics-reading').remove();"
     })
