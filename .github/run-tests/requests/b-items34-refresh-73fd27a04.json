@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX lane B: items 3 and 4, crashed shards again and updated tests",
+  "label": "b-items34-refresh-73fd27a04",
+  "package_commit": "73fd27a04ebb03edd2725ba6ef253ad0c3bf6bf2",
+  "base_commit": "4217db79c2cd4761cbf358e566b88f465d05cce0",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-session-refresh.R": 200
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
