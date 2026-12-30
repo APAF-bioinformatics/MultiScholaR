@@ -1,6 +1,6 @@
 # A session file written by an older build (its own export), opened with the build under test. Made-up data only.
 # `make <library> <source dir> <method>` runs under the older library; no argument runs the whole check.
-args <- commandArgs(TRUE)
+argv <- commandArgs(TRUE)
 
 fixture <- function(n = 60L) {
   design <- kit$k280Design(c(control = 6L, treated = 3L))
@@ -18,12 +18,12 @@ fixture <- function(n = 60L) {
   object
 }
 
-if (length(args) && args[[1L]] == "make") {
-  .libPaths(c(args[[2L]], .libPaths()))
-  suppressPackageStartupMessages(library(MultiScholaR, lib.loc = args[[2L]]))
-  source_dir <- args[[3L]]
+if (length(argv) && argv[[1L]] == "make") {
+  .libPaths(c(argv[[2L]], .libPaths()))
+  suppressPackageStartupMessages(library(MultiScholaR, lib.loc = argv[[2L]]))
+  source_dir <- argv[[3L]]
   kit <- new.env(parent = asNamespace("MultiScholaR"))
-  lines <- readLines(file.path(args[[5L]], "tests/testthat/test-kit280-prot-threshold-values.R"))
+  lines <- readLines(file.path(argv[[5L]], "tests/testthat/test-kit280-prot-threshold-values.R"))
   eval(parse(text = lines[seq_len(grep("^# ---- T1", lines)[1L] - 1L)]), kit)
   local(envir = kit, {
     manager <- k280Owner(tempfile("old-owner-"), "DIA")
@@ -33,7 +33,7 @@ if (length(args) && args[[1L]] == "make") {
       config_list = list(globalParameters = list(workflow_type = "DIA")), design_matrix = object@design_matrix))
     k280Quiet(withDIAStateScope(manager, function() {
       finishDIAReferenceProteinStep(workflow, computeDIAReferenceProteinDuplicateRemoval(manager,
-        getDIAStateReference(manager), list(aggregation_method = args[[4L]])), publish = FALSE)
+        getDIAStateReference(manager), list(aggregation_method = argv[[4L]])), publish = FALSE)
       completeDIAProteinAction(workflow, computeDIAReferenceProteinReplicateFilter(manager,
         getDIAStateReference(manager), list(grouping_variable = "group", parallel_cores = 1L), variant = "rows"),
         publish = FALSE)
