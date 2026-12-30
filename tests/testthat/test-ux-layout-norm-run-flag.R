@@ -140,3 +140,77 @@ test_that("the filter preview is not asked for while the run goes", {
         expect_identical(asked$n, 1L)
     })
 })
+
+test_that("the next-step line is empty while the run goes and comes back after it", {
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+        config <- omicGuiConfig(omic)
+        shiny::testServer(function(input, output, session) {
+            flag <- shiny::reactiveVal(TRUE)
+            session$userData$flag <- flag
+            session$userData$workflow_omics_actions <- stats::setNames(list(list(sequence = flag)), omic)
+            registerOmicNormNextStep(input, output, shiny::reactiveValues(), data, config)
+        }, {
+            expect_no_match(paste(session$getOutput("norm_next_step")$html, collapse = ""), "help-block", fixed = TRUE, info = omic)
+            session$userData$flag(FALSE)
+            session$flushReact()
+            expect_match(runFlagHtml(session, "norm_next_step"),
+                if (omic == "transcriptomics") "Normalisation complete." else "Step 1 of 2 done", fixed = TRUE, info = omic)
+        })
+    }
+})
+
+test_that("the next step of DIA with limpa is empty while the run goes", {
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+    bus <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA_LIMPA"))
+    shiny::testServer(function(input, output, session) {
+        flag <- shiny::reactiveVal(TRUE)
+        session$userData$flag <- flag
+        session$userData$workflow_omics_actions <- list(proteomics = list(sequence = flag))
+        registerProtNormNextStep(output, session, bus, data)
+    }, {
+        expect_no_match(paste(session$getOutput("next_step")$html, collapse = ""), "Next", fixed = TRUE)
+        session$userData$flag(FALSE)
+        session$flushReact()
+        expect_match(runFlagHtml(session, "next_step"), "Next: apply or skip the correlation filter.", fixed = TRUE)
+    })
+})
+
+test_that("the export says a step is running during a run", {
+    for (omic in c("lipidomics", "metabolomics", "proteomics")) {
+        button <- omicGuiConfig(omic)$norm$panels$export$button
+        data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = TRUE)
+        bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+        shiny::testServer(runFlagSession(omic, data, bus, normLayoutRecord()), {
+            session$userData$flag(TRUE)
+            session$flushReact()
+            expect_match(session$getOutput(paste0(button, "_why")), "A step is still running.", fixed = TRUE, info = omic)
+            session$userData$flag(FALSE)
+            session$flushReact()
+            expect_no_match(paste(session$getOutput(paste0(button, "_why")), collapse = ""), "still running", fixed = TRUE, info = omic)
+        })
+    }
+})
+
+test_that("the step list does not call Normalisation done while the run goes", {
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics", "proteomics")) {
+        config <- omicGuiConfig(omic)
+        status <- omicWorkflowInitialBus(config$shell)$tab_status
+        status[c("setup_import", "quality_control", "normalization")] <- "complete"
+        testthat::local_mocked_bindings(omicSavedFacts = function(...) list(tab_status = status, normalised = TRUE))
+        shiny::testServer(function(input, output, session) {
+            flag <- shiny::reactiveVal(TRUE)
+            session$userData$flag <- flag
+            session$userData$workflow_omics_actions <- stats::setNames(list(list(sequence = flag)), omic)
+        }, {
+            said <- function() {
+                states <- shiny::isolate(omicWorkflowFrameValues(omic, "Case", list(), list(tab_status = status), NULL,
+                    config$shell))$states
+                states$state[states$key == "normalization"]
+            }
+            expect_identical(said(), "now", info = omic)
+            session$userData$flag(FALSE)
+            expect_identical(said(), "done", info = omic)
+        })
+    }
+})
