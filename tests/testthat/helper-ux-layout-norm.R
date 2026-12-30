@@ -20,8 +20,9 @@ normLayoutRecord <- function() {
 
 # The app of the failed-run journeys. The failure is made here, in this app's process, and nowhere in the package: while
 # the file `flag` stands, the run asks for its log step with an offset that is not a number.
-normFailApp <- function(flag, worker = FALSE) {
+normFailApp <- function(flag, worker = FALSE, directory = NULL) {
     app_flag <- flag
+    app_directory <- directory
     with_worker <- worker
     app_project_dir <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
     installed <- identical(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED"), "1")
@@ -35,8 +36,8 @@ normFailApp <- function(flag, worker = FALSE) {
         if (!with_worker) return(MultiScholaR::run_app(test_mode = TRUE))
         options(multischolar.workflow_launcher = "process")
         application <- MultiScholaR:::WorkflowExecutionApplication$new()
-        directory <- tempfile("application-")
-        dir.create(directory)
+        directory <- if (is.null(app_directory)) tempfile("application-") else app_directory
+        dir.create(directory, showWarnings = FALSE)
         application$config <- MultiScholaR:::workflowProcessApplicationConfig(directory, FALSE, 0L)
         application$pid <- Sys.getpid()
         MultiScholaR::run_app(test_mode = TRUE, workflow_execution = application)
@@ -44,7 +45,8 @@ normFailApp <- function(flag, worker = FALSE) {
     app
 }
 
-normFailDriver <- function(case_id, flag, worker = FALSE) shinytest2::AppDriver$new(app_dir = normFailApp(flag, worker),
+normFailDriver <- function(case_id, flag, worker = FALSE, directory = NULL) shinytest2::AppDriver$new(
+    app_dir = normFailApp(flag, worker, directory),
     name = case_id, seed = 20260428L, timeout = 90000L, load_timeout = 180000L, width = 1366L, height = 768L,
     options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
 
@@ -58,7 +60,7 @@ normFailJourney <- function(driver, omic, testid, flag) {
         if (fail) file.create(flag) else unlink(flag)
         e2e_note_notices(driver)
         e2e_click_testid(driver, testid, timeout = 240000L)
-        e2e_wait_for_noted(driver, notice, 600000L)
+        normFailWait(driver, omic, label, notice, function() paste(text("norm_card"), "| bar:", text("bar_status")))
         e2e_wait_for_idle(driver, timeout = 600000L)
         Sys.sleep(8)
         e2e_wait_for_idle(driver, timeout = 600000L)
@@ -85,4 +87,54 @@ normFailJourney <- function(driver, omic, testid, flag) {
     expect_match(done$card, "Normalisation done", fixed = TRUE)
     expect_no_match(paste(done$card, done$bar), "did not finish", fixed = TRUE)
     told(run(TRUE, failure, "3-second-run-fails"), "second run fails")
+}
+
+# Waits for a notice and writes down, with its time, what the page says and which workers run while it waits.
+normFailWait <- function(driver, omic, label, pattern, look, limit = 420) {
+    started <- proc.time()[["elapsed"]]
+    told <- 0
+    repeat {
+        noted <- unlist(driver$get_js("window.__noted || []"))
+        now <- proc.time()[["elapsed"]] - started
+        if (any(grepl(pattern, noted))) {
+            message("NORMFAIL ", omic, " ", label, ": told after ", round(now, 1), " s")
+            return(invisible(TRUE))
+        }
+        if (now - told >= 30 || now > limit) {
+            told <- now
+            message("NORMFAIL ", omic, " ", label, " at ", round(now, 1), " s | ", look(), " | workers: ",
+                paste(normFailWorkers()$command, collapse = " ; "), " | notices: ", paste(noted, collapse = " // "))
+        }
+        if (now > limit) stop("NORMFAIL ", omic, " ", label, ": nothing told after ", limit, " s", call. = FALSE)
+        Sys.sleep(1)
+    }
+}
+
+# The background workers of this test's own apps: those whose request file lies in a case folder of these journeys.
+normFailWorkers <- function() {
+    found <- list(handle = list(), command = character())
+    for (pid in ps::ps_pids()) {
+        handle <- tryCatch(ps::ps_handle(pid), error = function(error) NULL)
+        if (is.null(handle)) next
+        command <- tryCatch(paste(ps::ps_cmdline(handle), collapse = " "), error = function(error) "")
+        if (grepl("workflowWorkerMain", command, fixed = TRUE) && grepl("UXN-", command, fixed = TRUE)) {
+            found$handle <- c(found$handle, list(handle))
+            found$command <- c(found$command, paste(pid, command))
+        }
+    }
+    found
+}
+
+# Everything the case left, for the reader of the run: the project (with its .workflow-export folders), the application's
+# folder (the workers' own output) and the app's log, packed so that hidden folders are kept.
+normFailKeep <- function(driver, case_id, folders) {
+    shots <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
+    if (!nzchar(shots)) return(invisible(NULL))
+    dir.create(shots, recursive = TRUE, showWarnings = FALSE)
+    shots <- normalizePath(shots)
+    try(writeLines(utils::capture.output(print(driver$get_logs())), file.path(shots, paste0(case_id, "-app-log.txt"))))
+    try(driver$get_screenshot(file.path(shots, paste0(case_id, "-at-end.png"))))
+    system2("tar", c("czf", shQuote(file.path(shots, paste0(case_id, "-folders.tar.gz"))), "-C", shQuote(tempdir()),
+        shQuote(basename(folders[file.exists(folders)]))))
+    invisible(NULL)
 }
