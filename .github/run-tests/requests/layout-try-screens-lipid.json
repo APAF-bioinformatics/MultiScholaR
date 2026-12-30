@@ -1,0 +1,35 @@
+{
+ "requested_by": "layout: try the lipidomics screen case once; synthetic data",
+ "label": "layout-try-screens-lipid",
+ "package_commit": "6624b92872ea075f470fb0190f3bf881eb16a81b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-final-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_SCREENS_ONLY": "ux-final-lipid"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
