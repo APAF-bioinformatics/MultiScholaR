@@ -81,3 +81,16 @@ test_that("an analysis recorded before the rule replays as it was run", {
     expect_identical(workflowDaReplayRuleOptions(list(one_sample_group = "refused"))$MultiScholaR.one_sample_group_rule,
         "refused")
 })
+
+test_that("proteomics without a saved comparison: the list and the status say so, not that Run can be pressed", {
+    bus <- shiny::reactiveValues(contrasts_tbl = NULL, state_update_trigger = 0, design_matrix = one_group_design())
+    tab <- shiny::reactiveValues(contrasts_available = NULL, current_s4_object = list(), analysis_complete = FALSE)
+    shiny::testServer(function(input, output, session) {
+        registerOmicDaPluginTextOutputs(output, tab, omicGuiConfig("proteomics")$da, bus)
+    }, {
+        sentence <- "No comparison is saved. Go to Design"
+        expect_match(output$contrasts_display, sentence, fixed = TRUE)
+        expect_match(output$da_status, sentence, fixed = TRUE)
+        expect_false(grepl("Click 'Run", output$da_status, fixed = TRUE))
+    })
+})

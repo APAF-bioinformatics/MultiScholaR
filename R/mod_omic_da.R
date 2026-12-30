@@ -1680,8 +1680,13 @@ omicDaPluginRunBlocker <- function(workflowData) {
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText({
         tab$analysis_complete
+        # without a saved comparison there is nothing to list: what is missing is said instead (29 Dec 2026)
+        none <- !is.null(workflowData) && !NROW(workflowData$contrasts_tbl)
+        texts <- da$texts
+        if (none) texts[["contrasts_none"]] <- protDaNoComparisonText()
         omicsDaSampleRoleNote( # VAL-1253
-            omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
+            omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(
+                if (!none || isTRUE(tab$analysis_complete)) tab$contrasts_available, texts),
                 tab$da_results_list, !is.null(workflowData)),
                 omicDaComparisonsChanged(tab, workflowData)),
             if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list)
@@ -1697,6 +1702,10 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+        if (!isTRUE(tab$analysis_complete) && !is.null(tab$current_s4_object) && !is.null(workflowData) &&
+                !NROW(workflowData$contrasts_tbl) && is.null(omicDaPluginRunBlocker(workflowData))) {
+            shown <- paste0("[NOT READY] ", protDaNoComparisonText())
+        }
         if (isTRUE(tab$analysis_complete)) {
             shown <- omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData), "Run DA Analysis",
                 !NROW(workflowData$contrasts_tbl))
