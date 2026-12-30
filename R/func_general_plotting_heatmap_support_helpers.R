@@ -267,7 +267,7 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
       }
     )
     # What this attempt left unfinished goes; a file of an earlier save that it did not touch stays.
-    if (!done && file.exists(path) && !identical(file.info(path)[, c("size", "mtime")], before)) unlink(path)
+    if (!done && file.exists(path) && !identical(file.info(path)[, c("size", "mtime")], before)) unlink(path.expand(path), expand = FALSE)
     if (done) written <<- c(written, path) else failed <<- c(failed, path)
     logger::log_info(sprintf("   %s: %s", if (done) "Saved" else "Not saved", basename(path)))
   }
