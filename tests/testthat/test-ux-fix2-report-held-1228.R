@@ -63,37 +63,34 @@ test_that("after a failed press the summary names the earlier report as earlier,
     target <- file.path(dirs$lipidomics$results_summary_dir, "lipidomics_report_lipidomics_uxh.docx")
     writeLines("the earlier report", target)
     outcome <- new.env()
+    testthat::local_mocked_bindings(showNotification = function(...) NULL, showModal = function(...) NULL,
+        .package = "shiny")
     testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(...) {
         file.create(file.path(dirs$lipidomics$source_dir, "lipidomics_report.rmd"))
         list(path = outcome$path)
-    }, .package = "MultiScholaR")
-    config <- omicGuiConfig("lipidomics")$summary
-    shiny::testServer(function(input, output, session) {
-        values <- shiny::reactiveValues(workflow_args_saved = TRUE, files_copied = TRUE, report_path = NULL)
-        attr(values, "copied") <- new.env()
-        bus <- shiny::reactiveValues()
-        # as the page does: read again once a press has ended, which may have added the template to the project
-        ended <- shiny::reactiveVal(0L)
-        output$template_status <- shiny::renderText({
-            ended()
-            workflowSummaryTemplateStatus(config, dirs, "lipidomics")
-        })
-        shiny::observeEvent(input$press, {
-            omicSummaryReport(output, values, "uxh", "d", dirs, "lipidomics", bus, config)
-            ended(ended() + 1L)
-        })
-    }, {
-        expect_match(output$template_status, "not in your project yet", fixed = TRUE)
-        outcome$path <- target
-        session$setInputs(press = 1L)
-        expect_match(output$session_summary, ", Report generated", fixed = TRUE)
-        expect_false(grepl("not in your project yet", output$template_status, fixed = TRUE))
-        outcome$path <- NULL
-        session$setInputs(press = 2L)
-        expect_false(grepl(", Report generated", output$session_summary, fixed = TRUE))
-        expect_match(output$session_summary, "New report not made", fixed = TRUE)
-        expect_match(output$session_summary, paste0("is still there: ", target), fixed = TRUE)
-    })
+    }, copyWorkflowSummaryResults = function(...) list(error = NULL, optional = list(), failed = list()),
+        .package = "MultiScholaR")
+    # the page's own server: the template line is drawn again by the page, not by the test
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = dirs, omic_type = "lipidomics", experiment_label = "uxh",
+            workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxh", description = "d")
+            expect_match(output$template_status, "added to your project when you make the report", fixed = TRUE)
+            session$setInputs(copy_to_publication = 1)
+            session$setInputs(without_da_go = 1)
+            outcome$path <- target
+            session$setInputs(generate_report = 1)
+            session$setInputs(without_da_go = 2)
+            expect_match(output$session_summary, "Report generated", fixed = TRUE)
+            expect_identical(output$template_status, "")
+            outcome$path <- NULL
+            session$setInputs(generate_report = 2)
+            session$setInputs(without_da_go = 3)
+            expect_false(grepl("Report generated", output$session_summary, fixed = TRUE))
+            expect_match(output$session_summary, "New report not made", fixed = TRUE)
+            expect_match(output$session_summary, paste0("is still there: ", target), fixed = TRUE)
+            expect_false(grepl("added to your project", output$template_status, fixed = TRUE))
+        }))))
 })
 
 # A reason that already names the button is not followed by the same instruction again.

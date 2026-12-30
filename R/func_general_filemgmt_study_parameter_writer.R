@@ -1108,6 +1108,11 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         record_lines <- c("", "Analysis Record:", "----------------", "")
         if (!is.null(analysis_record$quality_control_note))
             record_lines <- c(record_lines, analysis_record$quality_control_note, "")
+        # A loaded session that holds no history: its earlier steps are missing below, and that is said.
+        if (is.null(analysis_record$quality_control_note) && !reportRecordFacts(analysis_record)$complete &&
+                any(vapply(analysis_record$steps, function(step) identical(step$operation, "legacy"), logical(1))))
+            record_lines <- c(record_lines, paste("The steps before the loaded state are not listed, because the loaded",
+                "session does not hold them."), "")
         for (step in analysis_record$steps) {
             if (identical(step$operation, "legacy") || !length(step$parameters) && !length(step$preceded_by)) next
             record_lines <- c(record_lines, sprintf("[%s. %s: %s]", step$order, step$state, step$operation))
