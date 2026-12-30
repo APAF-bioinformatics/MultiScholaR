@@ -76,7 +76,8 @@ test_that("proteins are told of a pooled sample without a batch before Run, as t
         materializeWorkflowTable = function(context, reference, ...) design, .package = "MultiScholaR")
     adapter <- structure(new.env(), class = "DIAStateAdapter")
     expect_identical(omicDaPluginDesignRefusal(list(state_manager = adapter), "~ 0 + group + batch"),
-        "The design has no value in 'batch' for P1, and the model formula uses that column.")
+        paste("The design has no value in 'batch' for P1, and the model formula uses that column.",
+            "Give these samples a value on the Design page, or take the column out of the formula."))
     expect_null(omicDaPluginDesignRefusal(list(state_manager = adapter), "~ 0 + group"))
     expect_identical(omicsHeadBatchGap(adapter), character(0))
 })
@@ -85,9 +86,39 @@ test_that("the page says the reason alone, and a pressed run keeps its whole mes
     pressed <- tryCatch(assertOmicsDaDesignValues(batch_gap_design(c("", "2", "1", "2")), "~ 0 + group + batch",
         sample_column = "Run"), error = conditionMessage)
     expect_match(pressed, "^The differential analysis was not run: ")
-    expect_identical(omicsDaDesignValuesPageText(pressed),
-        "The design has no value in 'batch' for KO_1, and the model formula uses that column.")
+    reason <- paste("The design has no value in 'batch' for KO_1, and the model formula uses that column.",
+        "Give these samples a value on the Design page, or take the column out of the formula.")
+    expect_identical(omicsDaDesignValuesPageText(pressed), reason)
     expect_identical(omicsDaDesignValuesPageText(paste("another reason;", pressed)),
-        "another reason; The design has no value in 'batch' for KO_1, and the model formula uses that column.")
+        paste("another reason;", reason))
     expect_null(omicsDaDesignValuesPageText(NULL))
+})
+
+test_that("lipids and metabolites: the page is ready exactly where the run takes the design (pooled sample without batch)", {
+    cases <- list(
+        list(object = module_ci_lipid_da_object(), contrasts = module_ci_lipid_da_contrasts("two_group"),
+            page = validateLipidDaAnalysisPreflight, run = lipidomicsDeclarationBinding$da_preflight),
+        list(object = module_ci_metab_da_object(), contrasts = module_ci_metab_da_contrasts("two_group"),
+            page = omicGuiConfig("metabolomics")$da$preflight, run = metabolomicsDeclarationBinding$da_preflight))
+    formula <- "~ 0 + group + batch"
+    for (case in cases) {
+        object <- case$object
+        last <- nrow(object@design_matrix)
+        object@design_matrix$batch <- rep_len(c("B1", "B2"), last)
+        object@design_matrix$batch[[last]] <- ""
+        ready <- function(object) isTRUE(case$page(currentS4 = object, contrastsTbl = case$contrasts,
+            formulaString = formula)$valid)
+        runs <- function(object) tryCatch({
+            case$run(omicsModelObject(object), case$contrasts, formula)
+            TRUE
+        }, error = function(e) FALSE)
+        # an ordinary sample without a batch: refused by both
+        object@design_matrix$sample_role <- "sample"
+        expect_false(runs(object))
+        expect_false(ready(object))
+        # the same sample as a pool: the run leaves it out, so the page is ready
+        object@design_matrix$sample_role[[last]] <- "pooled"
+        expect_true(runs(object))
+        expect_true(ready(object))
+    }
 })

@@ -33,6 +33,8 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   expect_no_match(page$why, "was not run", fixed = TRUE)
   expect_no_match(page$status, "was not run", fixed = TRUE)
   expect_length(gregexpr(reason, page$why, fixed = TRUE)[[1L]], 1L)
+  expect_match(page$why, "Give these samples a value on the Design page, or take the column out of the formula.",
+    fixed = TRUE)
   expect_match(page$status, "^(Not ready|\\[NOT READY\\])")
   expect_no_match(page$status, "[READY]", fixed = TRUE)
   expect_no_match(page$status, "Ready. Press", fixed = TRUE)
@@ -44,7 +46,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   expect_length(list.files(app$paths$da_output_dir, recursive = TRUE), 0L)
 }
 
-.uxd_lane <- function(lane_id, omic) {
+.uxd_lane <- function(lane_id, omic, pooled = FALSE) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
   saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
@@ -65,6 +67,10 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   design <- utils::read.delim(file.path(saved, "design_matrix.tab"), colClasses = "character", check.names = FALSE)
   missing <- design$Run[[1L]]
   design$batch[[1L]] <- ""
+  if (pooled) {
+    design$sample_role <- "sample"
+    design$sample_role[[1L]] <- "pooled"
+  }
   utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
 
   app <- .uxm_start(paste0("UXDB-", lane_id), omic)
@@ -87,6 +93,19 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     .uxm_tab(app, "da")
     e2e_click_da_load_session(app$driver, omic)
     e2e_wait_for_idle(app$driver, timeout = 240000L)
+    if (pooled) {
+      # The run leaves a pooled sample out, so it needs no batch: Run is on and the analysis finishes.
+      Sys.sleep(5)
+      shown <- .uxd_da_page(app)
+      cat("UXM", omic, "with a pooled sample that has no batch:", shown, "\n")
+      expect_false(jsonlite::fromJSON(shown)$button)
+      e2e_click_da_run(app$driver, omic, timeout = 60000L)
+      e2e_wait_for_js(app$driver, sprintf(
+        "(document.getElementById(%s)||{textContent:''}).textContent.indexOf('Differential abundance finished') !== -1",
+        jsonlite::toJSON(da("da_card"), auto_unbox = TRUE)), timeout = 240000L)
+      expect_gt(length(list.files(app$paths$da_output_dir, recursive = TRUE)), 0L)
+      return(invisible(NULL))
+    }
     # The page says it before the press: Run is off, and a press sent past it writes nothing.
     .uxd_refused_before_run(app, missing)
     if (identical(omic, "metabolomics")) return(invisible(NULL))
@@ -159,6 +178,10 @@ test_that("UXD lipidomics: a missing batch stops the analysis; two formulas and 
 
 test_that("UXD metabolomics: a missing batch stops the analysis", {
   .uxd_lane("metab_lc", "metabolomics")
+})
+
+test_that("UXD metabolomics: a pooled sample without batch does not stop the analysis", {
+  .uxd_lane("metab_lc", "metabolomics", pooled = TRUE)
 })
 
 test_that("UXD MaxQuant LFQ: a missing batch stops the analysis; two formulas and no time ask", {
