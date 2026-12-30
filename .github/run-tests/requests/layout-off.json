@@ -1,0 +1,49 @@
+{
+  "requested_by": "ux layout: no Ready beside a button that is off",
+  "label": "layout button off",
+  "package_commit": "62e883a9cf4c8c9c5e1694fa2328c1fb8fde2078",
+  "base_commit": "cc4cb6aadf4c2d8d56e246b0efad5cbdb0b7118b",
+  "tools_ref": "",
+  "tests": [
+    "test-page-frame.R",
+    "test-page-frame-browser.R",
+    "test-ux-layout-qc-states.R",
+    "test-ux-layout-qc-page.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-layout-summary-page.R",
+    "test-ux-layout-button-names.R",
+    "test-integration-page-states.R",
+    "test-integration-record-page.R",
+    "test-ux-layout-integration.R",
+    "test-ux-layout3-integration-text.R",
+    "test-ux-layout3-integration-double-press.R",
+    "test-ux-layout3-integration-failures.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-ux-layout-integration-training-browser.R",
+    "test-kit341-sample-qc.R",
+    "test-module-ci-lipid-qc.R",
+    "test-module-ci-metab-qc.R",
+    "test-module-ci-trx-qc.R",
+    "test-omic-qc-module.R",
+    "test-omic-summary-module.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-ux-fix2-later-report-1228.R",
+    "test-e2e-ux-layout-qc-screens.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
