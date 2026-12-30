@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX lane B: comparisons-only design import journey (corrected), journey",
+  "label": "design-stale-journey-0cfe38733",
+  "package_commit": "0cfe3873393f1c00faa01cffb17b56fdc69592e0",
+  "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix3-design-stale.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-kit277-resave-carried-through.R": 120
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
