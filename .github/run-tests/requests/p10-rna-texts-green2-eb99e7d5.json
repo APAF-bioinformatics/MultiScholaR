@@ -1,0 +1,26 @@
+{
+  "requested_by": "P-10 RNA: heat map failure texts after the repair; synthetic data",
+  "label": "p10-rna-texts-green2",
+  "package_commit": "eb99e7d537ac02ed1335018910583e6c922c6476",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-rna-audit.R",
+    "test-ux-fix2-later-da-heatmap.R",
+    "test-ux-fix2-da-pdf-greek.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
