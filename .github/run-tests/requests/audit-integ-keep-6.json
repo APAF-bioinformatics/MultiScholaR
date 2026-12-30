@@ -1,0 +1,29 @@
+{
+ "requested_by": "fourth audit of lane H (2a7041ec joined with the layout, d122cca1): older files, retried publication, a table without an input; synthetic data",
+ "label": "audit-integ-keep-6",
+ "package_commit": "1b0c4f3ada710044aeb3dae2b7d64ba8d8c5707a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-keep.R",
+  "test-zz-audit-integration-text.R",
+  "test-zz-audit-integration-more.R",
+  "test-zz-audit-integration-join.R",
+  "test-ux-fix3-integration-routes.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
