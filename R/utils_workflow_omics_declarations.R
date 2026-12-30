@@ -4071,6 +4071,11 @@ omicsIntegrationInputRead <- function(binding, manager) {
     args <- object@args
     # Loaded also when the file's one state is named as the normalisation or RUV step's (saved before the correlation filter).
     loaded <- omicsIntegrationInputLoaded(manager, decider)
+    # A loaded session holds no record of a selection made by hand: it is written as unknown, never as none.
+    if (loaded && omicsIntegrationInputLoaded(manager, intersect(names(lineage), paste0(prefix, "_itsd_norm")))) {
+        standards$rule$selected_by_hand <- NA
+        standards$rule$selected_count <- NA_integer_
+    }
     adopted <- if (loaded) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))), manager$.context)
     object <- assays <- NULL
     unrecorded <- omicsIntegrationInputUnrecorded(args, loaded)
