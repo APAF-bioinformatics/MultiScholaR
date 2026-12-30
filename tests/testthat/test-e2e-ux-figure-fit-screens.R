@@ -4,7 +4,7 @@
 library(testthat)
 
 screensDir <- function() Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
-fitLong <- function(groups) paste0(groups, "_heat_inactivated_donor_serum_condition")
+fitLong <- function(groups) paste0(groups, "_heat_inactivated_donor")
 
 fitShoot <- function(driver, name, id) {
     driver$run_js(sprintf("document.getElementById('%s').scrollIntoView({block: 'start'}); window.scrollBy(0, -130)", id))
@@ -112,4 +112,15 @@ test_that("lipid route: heat map and normalisation figures with long group names
             e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
             Sys.sleep(15)
         })
+})
+
+# The journeys above run with RUV; this is the third correlation figure of a run without it, as its file is written.
+test_that("the third correlation figure of an RNA run without RUV, its title on two lines", {
+    skip_if(!nzchar(screensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
+    dir.create(screensDir(), showWarnings = FALSE, recursive = TRUE)
+    path <- file.path(screensDir(), "rna-no-ruv-correlation-file.png")
+    pairs <- data.frame(pearson_correlation = seq(0.9, 0.99, length.out = 30L))
+    saveFigureFile(path, trxPearsonPlot(pairs, "Sample correlation: after TMM\n(no unwanted variation removed)"),
+        width = 7, height = 6, dpi = 150)
+    expect_true(file.exists(path))
 })

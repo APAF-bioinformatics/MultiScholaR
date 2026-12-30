@@ -1216,7 +1216,7 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         stats <- list(pca = trxPcaStats(mat, design), rle = trxRleStats(mat, design))
         directory <- omicsStagedPublicationDir(request, "gene_qc_dir")
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
-        shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
+        shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM\n(no unwanted variation removed)" else stage
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
