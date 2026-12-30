@@ -57,3 +57,45 @@ test_that("proteomics keeps the filter only while the history holds it", {
     # a run that failed after going back to its start
     expect_identical(after("protein_replicate_filtered"), c(FALSE, FALSE))
 })
+
+# The bar where a step's button is off: "Not ready", no "Ready", nothing to press.
+test_that("with Apply off, the bar is not Ready and still says the filter is owed", {
+    testthat::local_mocked_bindings(workflowSessionRunningStep = function(...) list(operation = "lipid_export"))
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+    shiny::testServer(normLayoutServer("lipidomics", data, bus, normLayoutRecord()), {
+        session$flushReact()
+        expect_match(session$getOutput("apply_correlation_filter_why"), "A step is still running.", fixed = TRUE)
+        bar <- as.character(session$getOutput("bar_status")$html)
+        expect_match(bar, "Not ready", fixed = TRUE)
+        expect_match(bar, "The correlation filter is neither applied nor skipped yet.", fixed = TRUE)
+        expect_no_match(bar, "Step 1 of|>Ready<")
+    })
+})
+
+test_that("with Run off before the run, neither bar nor card asks for a press", {
+    data <- shiny::reactiveValues(normalization_complete = FALSE, correlation_filtering_complete = FALSE)
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"))
+    shiny::testServer(function(input, output, session) {
+        session$userData$workflow_omics_actions <- list(lipidomics = list(step = list(active = function()
+            list(operation = "lipid_filter_preview"))))
+        normLayoutServer("lipidomics", data, bus, normLayoutRecord())(input, output, session)
+    }, {
+        session$flushReact()
+        expect_match(session$getOutput("run_normalization_why"), "A step is still running.", fixed = TRUE)
+        said <- paste(as.character(session$getOutput("bar_status")$html), as.character(session$getOutput("norm_card")$html))
+        expect_match(said, "Not ready", fixed = TRUE)
+        expect_no_match(said, "Press |>Ready<|Not run yet")
+    })
+})
+
+test_that("with only a loaded table, no next-step line asks for the filter", {
+    testthat::local_mocked_bindings(omicNormHeadNormalised = function(...) TRUE,
+        omicNormPreNormalisationStep = function(...) NULL)
+    data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+    bus <- shiny::reactiveValues(state_manager = structure(list(), class = "DIAStateAdapter"))
+    config <- omicGuiConfig("lipidomics")
+    shiny::testServer(function(input, output, session) registerOmicNormNextStep(input, output, bus, data, config), {
+        expect_no_match(paste(session$getOutput("norm_next_step")$html, collapse = ""), "help-block", fixed = TRUE)
+    })
+})
