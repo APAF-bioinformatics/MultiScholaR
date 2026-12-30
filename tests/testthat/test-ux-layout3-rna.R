@@ -134,6 +134,12 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         session$flushReact()
         seen$none <- tryCatch(output$`de-heatmap_plot`, error = conditionMessage)
         seen$none_plot <- shiny::isolate(drawnBy(session))
+        # A new normalisation in the same session (a new session does not know the table it started from).
+        session$setInputs(`norm-ruv_mode` = "manual", `norm-ruv_k` = 1, `norm-ruv_percentage` = 10,
+            `norm-run_normalization` = 2L)
+        session$flushReact()
+        seen$status_after <- workflowDaResultStatus(fixture$owner)
+        seen$unmade_after <- workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics")
     })
     expect_identical(out$errors, character())
     published <- utils::read.delim(tsv, check.names = FALSE)
@@ -163,13 +169,8 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
     expect_true(file.path(fixture$paths$publication_graphs_dir, "Heatmap") %in% sources)
     expect_null(workflowSummaryNotMadeText(fixture$paths, "transcriptomics"))
     # A new normalisation makes the analysis out of date: its saved heat map is no longer one of the current files.
-    again <- module_ci_trx_tabs_journey(fixture, norm = list(ruv_mode = "manual", ruv_k = 1, ruv_percentage = 10), da = FALSE)
-    expect_identical(again$errors, character())
-    state <- sprintf("status %s; still on disk: %s; notes: %s", workflowDaResultStatus(fixture$owner),
-        paste(list.files(file.path(fixture$paths$publication_graphs_dir, "Heatmap")), collapse = " "),
-        paste(vapply(again$notes, function(note) note$message, ""), collapse = " | "))
-    expect_true(all(seen$saved %in% basename(workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics"))),
-        info = state)
+    expect_false(identical(seen$status_after, "current"), info = seen$status_after)
+    expect_true(all(seen$saved %in% basename(seen$unmade_after)), info = seen$status_after)
 })
 
 test_that("P-10: after a saved session is loaded the heat map's values are the exporting project's", {
