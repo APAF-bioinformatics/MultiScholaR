@@ -1,0 +1,26 @@
+{
+ "requested_by": "lane-b: Copy after every comparison is removed from an analysed project",
+ "label": "removed-copy",
+ "package_commit": "47f003b11677728de773ca0ff1946a28f6c19c8f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix3-removed-copy.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
