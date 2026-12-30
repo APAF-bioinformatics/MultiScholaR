@@ -50,7 +50,7 @@ test_that("metabolomics with the worker: the worker process ends during the step
             "((document.getElementById(%s) || {}).textContent || '').replace(/\\s+/g, ' ')",
             jsonlite::toJSON(e2e_input_id("metabolomics", "norm", id), auto_unbox = TRUE))), collapse = "")
         look <- function() paste(text("norm_card"), "| bar:", text("bar_status"))
-        button <- "document.querySelector('[data-testid=\\"metab-norm-run\\"]')"
+        button <- "document.querySelector('[data-testid=\"metab-norm-run\"]')"
         free <- function() isTRUE(driver$get_js(paste0("(function(){ var b = ", button, "; return !!b && !b.disabled &&",
             " !b.classList.contains('disabled') && !b.classList.contains('msr-pressed'); })()")))
         e2e_note_notices(driver)
