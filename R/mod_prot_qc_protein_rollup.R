@@ -29,7 +29,7 @@ mod_prot_qc_protein_rollup_ui <- function(id) {
   ns <- shiny::NS(id)
 
   protQcStepTab(ns, "IQ Protein Rollup",
-    apply = shiny::actionButton(ns("apply_iq_rollup"), "Run IQ protein rollup", class = "btn-primary"),
+    apply = shiny::actionButton(ns("apply_iq_rollup"), "Run IQ Rollup & Create S4 Object", class = "btn-primary"),
     undo = shiny::actionButton(ns("revert_iq_rollup"), "Undo last step", class = "btn-warning"),
     settings = shiny::tagList(
       shiny::h4("IQ Protein Rollup"),

@@ -239,7 +239,7 @@ protQcPageSteps <- function() {
       "peptide_accession_cleaned", "7_annotation_cleanup", "peptide_accession_results", "Apply Cleanup",
       settings = c("Protein ID Delimiter" = "delimiter", "Aggregation Method" = "aggregation_method")),
     protein("rollup", "IQ Protein Rollup", "apply_iq_rollup", "revert_iq_rollup", "protein_s4_created",
-      "9_protein_s4_created", "iq_rollup_results", "Run IQ Rollup",
+      "9_protein_s4_created", "iq_rollup_results", "Run IQ Rollup & Create S4 Object",
       target = function(history) iqRollupRevertTarget(history)),
     protein("cleanup", "Accession Cleanup", "apply_accession_cleanup", "revert_accession_cleanup",
       "protein_accession_cleaned", "10_protein_accession_cleaned", "accession_cleanup_results", "Apply Cleanup",

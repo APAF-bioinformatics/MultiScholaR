@@ -35,7 +35,9 @@ mod_prot_design_import_helpers.R	[OK] Found FASTA file:	not shown: console
 mod_prot_import_ui.R	A peptide checkpoint is a saved copy of a DIA project's pept	kept: the peptide checkpoint
 mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	shown only in the developers' test mode
 mod_prot_qc_peptide_sample.R	Peptide checkpoint opened. Latest step:	kept: the peptide checkpoint
+mod_prot_qc_protein_rollup.R	Run IQ Rollup & Create S4 Object	kept: a button name, until the owner's wording pass
 mod_prot_qc.R	.omic-fold > summary { display: list-item; cursor: pointer; 	not shown: CSS or JavaScript
+mod_prot_qc.R	Run IQ Rollup & Create S4 Object	kept: a button name, until the owner's wording pass
 mod_proteomics.R	Optional: open a saved peptide checkpoint (DIA)	kept: the peptide checkpoint
 mod_proteomics.R	Choose checkpoint	kept: the peptide checkpoint
 mod_proteomics.R	Choose a peptide checkpoint	kept: the peptide checkpoint
