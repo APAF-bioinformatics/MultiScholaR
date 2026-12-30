@@ -15,6 +15,7 @@ for (type in c("LFQ", "TMT")) {
     test_that(paste("values:", type, "normalised and filtered with no Quality control step applied"), {
         skip_if_not_installed("mixOmics")
         fixture <- kit244Owner(type)
+        kit244Commit(fixture, "protein_s4_initial", fixture$original)
         norm <- new.env(parent = emptyenv())
         gateValue(fixture, paste(type, "imported"))
         kit244FullPress(fixture, norm, mode = "skip")
