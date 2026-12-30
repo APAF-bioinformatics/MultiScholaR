@@ -1,0 +1,18 @@
+{
+ "requested_by": "audit of ux-layout3-qc-1229 at 90898855: the Replicate Filter column box when an old project is opened, as it is; synthetic data",
+ "label": "audit-layout3-qc-probe-2",
+ "package_commit": "c52d9bdb943ae100ad2b3f9fde2d65a7ee75633f",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [{"path": "tests/testthat/zz-audit-qc3.R", "args": [], "env": {"AUDIT_BOX_ONLY": "1"}, "out": "layout-screens", "timeout_minutes": 25}],
+ "tools_ref": "",
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": ["chromote", "shinytest2"],
+ "env": {"TESTTHAT_MAX_FAILS": "Inf"},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
