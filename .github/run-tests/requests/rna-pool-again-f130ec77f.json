@@ -1,0 +1,31 @@
+{
+ "requested_by": "UX lane B: RNA pool group repair, affected files",
+ "label": "rna-pool-again-f130ec77f",
+ "package_commit": "f130ec77ffa6a0c9e94eda6dd6c6a281c7309a3d",
+ "base_commit": "63c6235f30c8bce9a48b08a315a28eadb426c285",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-rna-pool-group.R",
+  "test-e2e-ux-fix2-sample-role-pick.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-ux-fix2-record-undo.R": 150,
+  "test-e2e-ux-fix2-assign-clear.R": 150,
+  "test-e2e-ux-fix3-rna-pool-group.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
