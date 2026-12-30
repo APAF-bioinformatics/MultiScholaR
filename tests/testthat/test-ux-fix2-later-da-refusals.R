@@ -12,24 +12,36 @@ ldrFiles <- function(root) {
     c(cut = cut, wrong = wrong, text = text)
 }
 
-ldrLoad <- function(file, source_dir) {
+# `answer`: whether the question about a file whose project record cannot be read is answered with 'Load it'; without
+# it the user has pressed 'Cancel', which the server does not hear of.
+ldrLoad <- function(file, source_dir, answer = TRUE) {
     seen <- new.env(parent = emptyenv())
-    seen$notes <- character()
+    seen$notes <- seen$asked <- character()
     testthat::local_mocked_bindings(is_test_mode = function() TRUE) # the upload box, not the desktop file chooser
     testthat::local_mocked_bindings(
         showNotification = function(ui, action = NULL, duration = 5, closeButton = TRUE, id = NULL,
             type = c("default", "message", "warning", "error"), session = NULL) {
             seen$notes <- c(seen$notes, paste(as.character(ui), collapse = " "))
             invisible("notification")
-        }, withProgress = function(expr, ...) expr, incProgress = function(...) NULL, .package = "shiny")
+        }, showModal = function(ui, ...) seen$asked <- c(seen$asked, as.character(ui)),
+        removeModal = function(...) invisible(NULL),
+        withProgress = function(expr, ...) expr, incProgress = function(...) NULL, .package = "shiny")
     workflow <- shiny::reactiveValues(state_manager = NULL, design_matrix = NULL, contrasts_tbl = NULL)
     da_data <- shiny::reactiveValues()
+    # As a browser upload: the file arrives under Shiny's own name, the user's beside it.
+    upload <- file.path(withr::local_tempdir(), paste0("0.", tools::file_ext(file)))
+    expect_true(file.copy(file, upload))
     utils::capture.output(suppressMessages(shiny::testServer(function(input, output, session) {
         da_server_load_session_handler(input, output, session, da_data, workflow, list(source_dir = source_dir))
     }, {
-        session$setInputs(session_archive_standard = data.frame(name = basename(file), datapath = file))
+        session$setInputs(session_archive_standard = data.frame(name = basename(file), datapath = upload))
         session$setInputs(load_filtered_session = 1)
+        expect_length(seen$asked, 1L)
+        expect_match(seen$asked, "It could not be checked whether this saved data belongs to this project", fixed = TRUE)
+        if (answer) session$setInputs(confirm_load_session = 1)
     })))
+    expect_null(shiny::isolate(workflow$design_matrix))
+    expect_null(shiny::isolate(workflow$contrasts_tbl))
     seen$notes
 }
 
@@ -42,6 +54,17 @@ test_that("Load Filtered Session refuses a cut, wrong or text file as not a comp
         expect_identical(notes, trxSessionRefusalTexts("proteomics")$damaged, info = kind)
         expect_identical(list.files(source_dir, all.files = TRUE, no.. = TRUE), character(), info = kind)
     }
+})
+
+test_that("a file asked about and not confirmed is not read: nothing is loaded and nothing changes", {
+    opened <- 0L
+    testthat::local_mocked_bindings(openRefusableSessionArchive = function(...) opened <<- opened + 1L)
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source")
+    dir.create(source_dir)
+    expect_identical(ldrLoad(ldrFiles(root)[["wrong"]], source_dir, answer = FALSE), character())
+    expect_identical(opened, 0L)
+    expect_identical(list.files(source_dir, all.files = TRUE, no.. = TRUE), character())
 })
 
 test_that("a cut, wrong or text file is not opened as a peptide checkpoint, and nothing changes", {

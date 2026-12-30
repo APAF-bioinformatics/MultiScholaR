@@ -67,7 +67,8 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     state <- ifelse(done, "done", ifelse(keys %in% optional, "optional", "wait"))
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
-    state[keys %in% outdated & state != "now"] <- "outdated"
+    # a differential analysis whose results no longer match says so also where its step is the next to run
+    state[keys %in% outdated & (state != "now" | keys %in% c("differential_expression", "differential_analysis"))] <- "outdated"
     # C3: an outdated step is work to do, so no step after it is "Do this now".
     # (an optional one never holds a later step back)
     holds <- which(state == "outdated" & !keys %in% optional)
@@ -202,14 +203,16 @@ omicOutdated <- function(workflowData, paths = NULL) {
     out
 }
 
-#' The finished steps that are out of date (`omicOutdated()`), as status keys.
+#' The steps that are out of date (`omicOutdated()`), as status keys: the finished ones, and the differential analysis
+#' also where its step is pending again, because its stored results are then of earlier data.
 #' @noRd
 omicSavedOutdated <- function(workflowData, status) {
     out <- omicOutdated(workflowData)
     keys <- c(if ("differential" %in% out) c("differential_expression", "differential_analysis"),
         if ("enrichment" %in% out) "enrichment_analysis",
         if (any(c("report", "copy") %in% out)) "session_summary")
-    keys[vapply(keys, \(key) identical(status[[key]], "complete"), logical(1))]
+    keys[vapply(keys, \(key) identical(status[[key]], "complete") ||
+        startsWith(key, "differential") && identical(status[[key]], "pending"), logical(1))]
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -255,6 +258,7 @@ omicNextStepTexts <- function() {
         design_matrix.not_ready = say("Next: go to Import and import your data.", "setup_import"),
         design_matrix.incomplete = say("Next: give {samples} a group."),
         design_matrix.ready = say("Next: check the groups, add at least one comparison, then press {button}."),
+        design_matrix.ready.compared = say("Next: check the groups and comparisons, then press {button}."),
         design_matrix.ready.proteomics = say(paste("Next: check the groups and comparisons, then press {button}. Without",
             "comparisons, every pair of groups is compared.")),
         design_matrix.done = say("Next: open Quality control and work from left to right.", "quality_control"),
@@ -313,6 +317,9 @@ omicNextStepTexts <- function() {
             "lower threshold, or skip it."), "normalization"),
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
+        differential.ready.outdated = say("Next: press {button} again: the results are out of date."),
+        differential.not_ready.outdated = say(
+            "Next: the results are out of date. Read beside {button} why it cannot be used yet."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
@@ -500,6 +507,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
+    if (key == "differential.not_ready" && identical(variant, "outdated") && isFALSE(facts$normalised)) variant <- "run"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
     paste(c(key, variant), collapse = ".")
@@ -598,8 +606,12 @@ omicNextStep <- function(omic, route = NULL, facts) {
     step <- NULL
     elsewhere <- FALSE
     # a finished page whose result is out of date is not finished
+    if (isDa(page) && state %in% c("done", "ready") && page %in% facts$outdated) {
+        state <- "ready"
+        facts$variant <- "outdated"
+        facts$state <- state
+    }
     if (state == "done" && page %in% facts$outdated) {
-        if (isDa(page)) state <- "ready"
         if (page == "enrichment_analysis") {
             state <- "ready"
             facts$variant <- "stale"
@@ -747,6 +759,17 @@ omicActionWhyUi <- function(id) {
     shiny::tagAppendAttributes(shiny::textOutput(paste0(id, "_why"), inline = TRUE), `data-omic-why` = id)
 }
 
+#' Keeps a `_why` sentence current on a tab that is not shown: the page script greys the button from that text, so a
+#' text left as it was before the tab was left would hold the button off although the server has turned it on.
+#' @param output The module's output.
+#' @param name The output's name, after its renderer is set.
+#' @noRd
+omicKeepWhyCurrent <- function(output, name) {
+    # a test's stand-in for `output` has no options
+    tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) NULL)
+    invisible(NULL)
+}
+
 #' The action bar around a page's own buttons. The buttons are passed as they are (ids and test ids unchanged); a
 #' button drawn by the server is passed as its `uiOutput` with the attribute `data-button` = the button's full id.
 #' Only `main` is filled; `main = NULL` leaves every button outlined. Beside them: `<id>-<bar>_status`
@@ -828,6 +851,7 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
         if (!is.null(why)) sprintf("%s is off. %s", label, why)
     })
     output[[paste0(button, "_why")]] <- shiny::renderText(sentence())
+    omicKeepWhyCurrent(output, paste0(button, "_why"))
     shiny::observe({
         # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
         session$input[[button]]

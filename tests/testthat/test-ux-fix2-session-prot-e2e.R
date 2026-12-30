@@ -54,7 +54,7 @@ library(testthat)
       e2e_wait_for_idle(driver, timeout = 240000L)
       e2e_note_notices(driver)
       e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 240000L)
-      e2e_wait_for_noted(driver, "RUV-III.*Ready for differential expression")
+      e2e_wait_for_noted(driver, "RUV-III.*Ready for differential (abundance|expression)")
     } else {
       e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
       e2e_wait_for_noted(driver, .E2E_PROT_FILTER_SKIPPED)

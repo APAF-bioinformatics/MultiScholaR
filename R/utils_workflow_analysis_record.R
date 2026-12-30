@@ -132,15 +132,29 @@ workflowRecordProvenanceAliases <- c(no_default = "no_shipped_default")
 workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record, records, context) {
     selection <- vapply(omicsDeclarationBindings(), function(binding) identical(operation, paste0(binding$prefix, "_pearson_selection")),
         logical(1))
-    if (!any(selection)) return(outcomes)
+    proteomics <- identical(operation, "pearson-selection")
+    if (!any(selection) && !proteomics) return(outcomes)
     runs <- function(entry) {
         reference <- entry$data$components$design_matrix
         if (is.null(reference)) return(NULL)
         as.character(as.data.frame(materializeWorkflowTable(context, reference))[[entry$data$slots$sample_id %||% "Run"]])
     }
     previous <- record$previous_state
+    # A proteomics filter applied over an earlier one reads the normalisation's table again and replaces that filter, but
+    # the state's record names what was in use at the press: itself, or a RUV step run after the earlier filter and no
+    # longer in the history. The removed samples are then counted against the step before the filter in the history.
+    if (proteomics) {
+        history <- as.character(unlist(context$snapshot$state_history))
+        earlier <- history[seq_len(match("correlation_filtered", history, nomatch = 1L) - 1L)]
+        if (length(earlier) && !isTRUE(previous %in% earlier)) previous <- earlier[[length(earlier)]]
+    }
     before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
     removed <- if (is.null(before)) character() else setdiff(before, runs(record))
+    # Proteomics removes whole samples only: their names, and nothing for a step that removed none.
+    if (proteomics) {
+        if (length(removed)) outcomes$correlation_removed_from_design <- as.list(removed)
+        return(outcomes)
+    }
     excluded <- args$correlation_exclusions
     if (is.null(excluded) && !length(removed)) return(outcomes)
     outcomes$correlation_excluded_per_assay <- stats::setNames(lapply(names(excluded$excluded), function(assay) {

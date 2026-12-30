@@ -64,9 +64,21 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
     shiny::moduleServer(id, function(input, output, session) {
         record_texts <- integrationRecordTexts()
         saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE, replaced = FALSE,
-            outdated = FALSE)
+            outdated = FALSE, earlier = NULL)
+        # When the record of an earlier model of this project was saved, for the card of the new one.
+        keep_earlier <- function() {
+            if (!is.null(shiny::isolate(saved$bundle))) {
+                saved$earlier <- list(at = shiny::isolate(saved$saved_at),
+                    manager = shiny::isolate(workflow_data$state_manager))
+            }
+        }
+        earlier_at <- function() {
+            if (is.null(saved$bundle) && !is.null(saved$earlier) &&
+                identical(saved$earlier$manager, workflow_data$state_manager)) saved$earlier$at
+        }
         # A new model is a new analysis: its record is not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
+            keep_earlier()
             saved$bundle <- NULL
             saved$error <- NULL
             saved$unsaved <- FALSE
@@ -126,6 +138,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             saved$bundle <- bundle
             saved$outdated <- FALSE
             saved$saved_at <- Sys.time()
+            saved$earlier <- NULL
             workflow_data$integration_record <- list(directory = bundle$directory, files = bundle$files,
                 methods = bundle$methods, saved_at = saved$saved_at)
             if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
@@ -144,6 +157,12 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             }
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", record_texts[["record_not_ready"]]))
             bundle <- saved$bundle
+            if (!is.null(at <- earlier_at())) {
+                return(shiny::div(class = "alert alert-warning", role = "status",
+                    sprintf(record_texts[["record_earlier"]], integrationTimeText(at)),
+                    if (results_saved()) sprintf(record_texts[["record_earlier_save"]], record_texts[["record_button"]]) else
+                        sprintf(record_texts[["record_unsaved"]], texts[["save_button"]], record_texts[["record_button"]])))
+            }
             if (is.null(bundle)) {
                 if (!isTRUE(saved$unsaved) && !is.null(workflow_data$integration_results)) {
                     if (!isTRUE(saved$outdated)) return(NULL)
@@ -212,6 +231,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 done = layout[["record_bar_done"]]))
         })
         head <- shiny::reactive({
+            if (!is.null(earlier_at())) return(layout[["record_head_earlier"]])
             if (is.null(saved$bundle) || is.na(report())) return(layout[["record_head_none"]])
             sprintf(layout[["record_head_done"]], report())
         })

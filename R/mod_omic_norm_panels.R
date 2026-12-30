@@ -1596,7 +1596,9 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
                 style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
-            if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
+            if (!is.null(slot)) shiny::uiOutput(ns(slot)),
+            # The samples the filter removed: one output, so a layout can move it whole.
+            shiny::uiOutput(ns("correlation_removed_samples")))),
         shiny::column(8,
             shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
@@ -2016,7 +2018,9 @@ registerOmicNormItsdSelectionTracking <- function(input, normData) {
 #' @noRd
 omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
     shiny::renderText({
-        if (!normData$correlation_filtering_complete) return("Apply correlation filter to see results...")
+        normData$normalisation_runs
+        if (!normData$correlation_filtering_complete || !omicsCorrelationInUse(workflowData$state_manager))
+            return("Apply correlation filter to see results...")
         corr_results <- normData$correlation_results
         filtered_obj <- normData$correlation_filtered_obj
         original_obj <- if (!is.null(normData$ruv_corrected_obj)) normData$ruv_corrected_obj else normData$post_norm_obj
@@ -2043,6 +2047,26 @@ omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
             if (!is.null(excluded_line)) summary_lines <- c(summary_lines, paste0("\n  ", excluded_line))
         }
         paste(summary_lines, collapse = "")
+    })
+}
+
+#' The samples the correlation filter removed, for the omics whose summary is rendered from the tab's state.
+#' @noRd
+omicNormCorrelationRemovedSamples <- function(normData, workflowData, readMetadata) {
+    shiny::renderUI({
+        original_obj <- if (!is.null(normData$ruv_corrected_obj)) normData$ruv_corrected_obj else normData$post_norm_obj
+        filtered_obj <- normData$correlation_filtered_obj
+        if (!isTRUE(normData$correlation_filtering_complete) || is.null(original_obj) || is.null(filtered_obj)) return(NULL)
+        normData$normalisation_runs
+        if (!omicsCorrelationInUse(workflowData$state_manager)) return(NULL)
+        # a skipped filter has no correlations and removed nothing
+        if (!length(normData$correlation_results)) return(NULL)
+        before <- readMetadata(workflowData$state_manager, original_obj)
+        after <- readMetadata(workflowData$state_manager, filtered_obj)
+        sample <- before$slots$sample_id %||% "Run"
+        removal <- omicsCorrelationRemoval(before$design_matrix, sample, before$slots$group_id %||% "group",
+            setdiff(as.character(before$design_matrix[[sample]]), as.character(after$design_matrix[[sample]])))
+        shiny::tags$div(style = "white-space: pre-wrap; overflow-wrap: anywhere;", omicsCorrelationRemovalText(removal))
     })
 }
 

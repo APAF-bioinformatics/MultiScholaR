@@ -236,12 +236,25 @@ protNormFrameServer <- function(input, output, session, context) {
     # The summaries on the page are of the analysis before the load; a reopened project shows the boxes empty.
     normData$correlation_summary_ready <- NULL
     output$correlation_filter_summary <- shiny::renderText("")
+    normData$correlation_listed <- NULL
     output$ruv_covariates_summary <- shiny::renderText("")
   }, ignoreInit = TRUE)
   # The Summary's copy makes the session file through this tab's own export when the project has none.
   workflowData$export_session_for_copy <- function() {
     protNormExportSessionForCopy(input, workflowData, normData, experimentPaths)
   }
+  output$correlation_removed_samples <- omicsCorrelationRemovedOutput(normData)
+  # The filter's summary and list go once the table in use no longer comes through the filter.
+  shiny::observe({
+    normData$normalisation_runs
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    shiny::isolate(if (isTRUE(normData$correlation_shown) && !omicsCorrelationInUse(workflowData$state_manager)) {
+      normData$correlation_shown <- FALSE
+      normData$correlation_listed <- NULL
+      output$correlation_filter_summary <- shiny::renderText("")
+    })
+  })
   getPlotAesthetics <- context$plot_aesthetics
   getRuvGroupingVariable <- \() getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
   generators <- protNormQcGenerators(workflowData, normData, experimentPaths, getPlotAesthetics)
@@ -253,6 +266,14 @@ protNormFrameServer <- function(input, output, session, context) {
     generateRuvCorrectedQcFn = generators$ruv,
     getPlotAestheticsFn = getPlotAesthetics, getRuvGroupingVariableFn = getRuvGroupingVariable
   )
+  # "Apply anyway" and "Cancel" of the question before a whole group is lost.
+  shiny::observeEvent(input$confirm_correlation_loss, {
+    if (omicsCorrelationGroupConfirmed(normData)) runProtNormApplyCorrelationObserver(input = input, output = output,
+      workflowData = workflowData, normData = normData, experimentPaths = experimentPaths, omicType = omicType,
+      experimentLabel = experimentLabel, getRuvGroupingVariableFn = getRuvGroupingVariable,
+      getPlotAestheticsFn = getPlotAesthetics, generateRuvCorrectedQcFn = generators$ruv)
+  })
+  shiny::observeEvent(input$cancel_correlation_loss, omicsCorrelationGroupCancelled(normData))
   # KIT-316: the RUV choice diagnostics' requests of the proteomics routes (the frame's own omics register theirs).
   registerProtNormRuvDiagnosticsRequests(input, context$selected_tab, workflowData, normData, context$add_log)
   # KIT-122 (audit F2): the RUV summary reads its run's mode and grouping from the session's owner.
@@ -320,7 +341,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtering_complete <- "correlation_filtered" %in% active_history &&
       !is.null(normData$correlation_filtered_obj)
     if (!normalized_active) normData$normalized_protein_obj <- normData$ruv_normalized_obj <- NULL
-    if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- NULL
+    if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- normData$correlation_listed <- NULL
     ruv <- metadata$ruv_optimization_result
     if (!is.null(ruv$best_cancor_plot) && !inherits(ruv$best_cancor_plot, "grob"))
       ruv$best_cancor_plot <- ggplot2::ggplotGrob(stripProtNormQcPlotOwners(ruv$best_cancor_plot))

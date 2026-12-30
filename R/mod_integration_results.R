@@ -74,7 +74,9 @@ mod_integration_results_ui <- function(id) {
             testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved"),
             testid(shiny::uiOutput(ns("advisories")), "integration-results-advisories"),
             testid(shiny::uiOutput(ns("summary_intro")), "integration-results-summary-intro"),
-            testid(shiny::tableOutput(ns("summary_table")), "integration-results-summary-table"),
+            # one column per data set: the scroll bar stays under the table, not at the foot of the card
+            shiny::div(style = "overflow-x: auto;", tabindex = "0",
+                testid(shiny::tableOutput(ns("summary_table")), "integration-results-summary-table")),
             testid(shiny::uiOutput(ns("summary")), "integration-results-summary")),
         shinyjs::hidden(testid(shiny::div(id = ns("body"), links,
             # KIT-239 (INT-28): the limitations of the model, with this model's own numbers.

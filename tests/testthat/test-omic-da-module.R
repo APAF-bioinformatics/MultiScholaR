@@ -714,7 +714,7 @@ omicDaW1Drive <- function(setup, steps) {
             shown <- setdiff(out_names, if (!identical(setup$omic, "prot")) "volcano_glimma")
             # A download output renders its file when read: it is recorded by name (the download step reads it).
             values <- vapply(shown, function(name) {
-                if (startsWith(name, "download_")) return("<download>")
+                if (startsWith(name, "download_") && !endsWith(name, "_why")) return("<download>")
                 guiEntryOutputValue(read(name), setup$roots)
             }, "")
             returned <- session$userData$da
@@ -752,7 +752,11 @@ omicDaW1Drive <- function(setup, steps) {
             acc$extra <- list()
             acc$captures[[step]] <- record
         }
-        ctx <- list(set = set, read = read, bus = setup$bus, roots = setup$roots, tab = setup$tab,
+        results <- function() {
+            returned <- session$userData$da
+            shiny::isolate((if (shiny::is.reactivevalues(returned)) returned else acc$tab)$da_results_list)
+        }
+        ctx <- list(set = set, read = read, bus = setup$bus, roots = setup$roots, tab = setup$tab, results = results,
             keep = function(name, value) acc$extra[[name]] <- value)
         for (step in names(steps)) {
             steps[[step]](ctx)
@@ -1287,7 +1291,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
-            "[error 5 -] Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"),
+            "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps."),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2168,7 +2172,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
-        notes = "[error 5 -] Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+        notes = "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -4208,7 +4212,7 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[error 10 -] Error in differential abundance analysis: differential analysis contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ",
+            "[error 10 -] Error in differential abundance analysis: The comparison 'groupZ-groupA' needs group 'Z', which has no sample. Groups with samples: 'A' and 'B'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             "remove da_working"),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -4854,11 +4858,12 @@ omicDaRefusedLines <- list(
             "missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
     lipid_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
     metab_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
-    lipid_invalid_preflight = list(run_invalid = paste("Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent",
-        "from the model matrix: groupMISSING")),
-    metab_invalid_preflight = list(run_invalid = paste("Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent",
-        "from the model matrix: groupMISSING")),
-    prot_invalid_preflight = list(run_invalid = "differential analysis contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ"),
+    lipid_invalid_preflight = list(run_invalid = paste("The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample.",
+        "Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
+    metab_invalid_preflight = list(run_invalid = paste("The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample.",
+        "Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
+    prot_invalid_preflight = list(run_invalid = paste("The comparison 'groupZ-groupA' needs group 'Z', which has no sample.",
+        "Groups with samples: 'A' and 'B'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps")),
     prot_refusals = list(run_no_data = "Error in differential abundance analysis: no filtered protein data is loaded"))
 for (case in names(omicDaRefusedLines)) {
     for (step in names(omicDaRefusedLines[[case]])) {
@@ -4898,7 +4903,16 @@ expectOmicDaW1Case <- function(case) {
     testthat::expect_identical(names(seen), names(frozen), info = case)
     for (step in names(frozen)) {
         for (field in union(names(frozen[[step]]), names(seen[[step]]))) {
-            testthat::expect_identical(seen[[step]][[field]], frozen[[step]][[field]], info = paste(case, step, field))
+            if (identical(field, "values")) {
+                for (name in union(names(frozen[[step]]$values), names(seen[[step]]$values))) {
+                    testthat::expect_identical(unname(seen[[step]]$values[name]), unname(frozen[[step]]$values[name]),
+                        info = paste(case, step, name))
+                }
+            } else if (identical(field, "outputs")) {
+                testthat::expect_setequal(seen[[step]]$outputs, frozen[[step]]$outputs)
+            } else {
+                testthat::expect_identical(seen[[step]][[field]], frozen[[step]][[field]], info = paste(case, step, field))
+            }
         }
     }
 }
@@ -4932,9 +4946,9 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     running_abundance <- "[default NULL da_running] Running differential abundance analysis..."
     lipid <- omicDaW1Notes("lipid_invalid_preflight", "run_invalid")
     expect_identical(lipid, c(running_abundance, "remove da_running",
-        "[error 5 -] Lipidomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"))
+        "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps."))
     expect_identical(omicDaW1Notes("metab_invalid_preflight", "run_invalid"),
-        "[error 5 -] Metabolomics differential analysis contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING")
+        "[error 5 -] The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.")
     # Trx has no app-side preflight: the declaration refuses the contrast after the running notice.
     trx <- omicDaW1Notes("trx_refusals", "run_invalid")
     expect_identical(trx[1:2], c(running, "remove da_running"))
@@ -5509,7 +5523,17 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     unmanaged <- omicDaK112Drive(omicDaK112Steady, omicDaK112TwoContrasts(), managed = FALSE)$captures
     expect_identical(unmanaged$run$notes, c(omicDaK112Working, omicDaK112NoBefore,
         "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"))
-    expect_identical(omicDaK112Shared(run), omicDaK112Shared(unmanaged$run))
+    # The managed run is captured while its publication still runs: what says so is compared after the acknowledgement.
+    running <- c("bar_status", "da_card", "run_da_analysis_why", "load_filtered_session_why")
+    settled <- function(capture) {
+        shared <- omicDaK112Shared(capture)
+        shared$values <- shared$values[setdiff(names(shared$values), running)]
+        shared
+    }
+    expect_identical(settled(run), settled(unmanaged$run))
+    expect_identical(managed$ack$values[running], unmanaged$run$values[running])
+    expect_match(managed$ack$values[["bar_status"]], "Done", fixed = TRUE)
+    expect_identical(unname(managed$ack$values[c("run_da_analysis_why", "load_filtered_session_why")]), c("", ""))
 })
 
 test_that("KIT-112 W3 (D3): a worker failure shows the DA error, removes da_working and leaves no manifest; a later click completes", {
@@ -5818,7 +5842,7 @@ for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
             expect_match(status("refused"), "Analysis Complete", fixed = TRUE)
             expect_match(status("refused"), line, fixed = TRUE)
             expect_match(status("refused"), "The results shown are from the earlier analysis (", fixed = TRUE)
-            expect_match(status("refused"), "q-value threshold 0.05", fixed = TRUE)
+            expect_match(status("refused"), "FDR threshold 0.05", fixed = TRUE)
             expect_identical(captures$refused$values[["da_status"]] == captures$run$values[["da_status"]], FALSE)
             expect_no_match(status("again"), line, fixed = TRUE)
         })
@@ -5828,7 +5852,7 @@ for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
 test_that("a refused first run gives the reason alone, and a session load forgets it", {
     captures <- omicDaW1Case("lipid_invalid_preflight")$captures
     status <- paste(captures$run_invalid$values[["da_status"]], collapse = "\n")
-    expect_match(status, "The last run was refused: Lipidomics differential analysis contrast 'groupMISSING-groupWT'", fixed = TRUE)
+    expect_match(status, "The last run was refused: The comparison 'groupMISSING-groupWT'", fixed = TRUE)
     expect_no_match(status, "earlier analysis", fixed = TRUE)
 })
 
@@ -5925,4 +5949,83 @@ test_that("a session load forgets which comparisons were not tested, and a refus
         list(name = "proteomics, refused", setup = omicDaW1ProtSetup(state = FALSE, env = env), load = prot, left = said))) {
         expect_identical(run(case$setup, case$load)$look$not_tested, case$left, info = case$name)
     }
+})
+
+# ------------------------------------------------------------------------------------------------
+# The numbers on the finished card are those of the result table. These guard the page's numbers whatever the stored
+# records say. RNA's Run button is read where the bus is reactive (the managed fixture).
+# ------------------------------------------------------------------------------------------------
+
+omicDaCardPlain <- function(html) trimws(gsub("[[:space:]]+", " ", gsub("<[^>]+>", " ", html)))
+
+# One run, then the card and the result the tab holds.
+omicDaCardRun <- function(case) {
+    spec <- omicDaW1CaseSpec(case, environment())
+    seen <- new.env()
+    steps <- c(spec$steps[intersect(names(spec$steps), c("norm", "open", "load", "run", "run_no_contrasts"))], list(card = function(ctx) {
+        seen$card <- omicDaCardPlain(ctx$read("da_card")$html)
+        seen$results <- ctx$results()
+        # the proteomics owner lives only as long as the session
+        if (identical(spec$setup$omic, "prot")) {
+            seen$table <- as.data.frame(readDIAResultPage(seen$results, seen$results$contrasts$friendly_names[[1L]],
+                limit = 10000, manager = shiny::isolate(spec$setup$bus()$state_manager))$data)
+        }
+    }))
+    omicDaW1Drive(spec$setup, steps)
+    list(card = seen$card, results = seen$results, table = seen$table)
+}
+
+for (case in c("lipid_main", "metab_main", "trx_main")) {
+    local({
+        name <- case
+        test_that(sprintf("the finished card's up and down counts are the result table's: %s", name), {
+            run <- omicDaCardRun(name)
+            long <- run$results[[grep("_long$", names(run$results))[[1L]]]]
+            assays <- names(run$results$significant_counts)
+            counted <- lapply(stats::setNames(assays, assays), function(assay) {
+                table <- if ("assay" %in% names(long)) long[long$assay == assay, ] else long
+                list(up = sum(table$significant == "Up", na.rm = TRUE), down = sum(table$significant == "Down", na.rm = TRUE),
+                    ns = sum(table$significant == "NS", na.rm = TRUE))
+            })
+            expect_equal(run$results$significant_counts, counted)
+            cat("\nDACARD", name, run$card, "| rows", nrow(long), "| ns", vapply(counted, `[[`, 1, "ns"), "\n")
+            # the numbers as they are shown today: a change of any of them is a change of results
+            shown <- if (identical(name, "trx_main")) "counts: 13 up, 23 down" else
+                "LCMS_Pos: 5 up, 3 down. GCMS: 5 up, 3 down"
+            expect_match(run$card, shown, fixed = TRUE)
+            for (assay in assays) {
+                expect_match(run$card, sprintf("%s: %d up, %d down", assay, counted[[assay]]$up, counted[[assay]]$down),
+                    fixed = TRUE)
+            }
+        })
+    })
+}
+
+for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
+    local({
+        name <- case
+        test_that(sprintf("the finished card's counts are the full result table's: %s", name), {
+            skip_if_not(workflowOwnerCapable())
+            run <- omicDaCardRun(name)
+            contrast <- run$results$contrasts$friendly_names[[1L]]
+            table <- run$table
+            q <- table[[daSignificanceColumn(daResultsSignificanceMethod(run$results))]]
+            up <- sum(q < 0.05 & table$log2FC > 0, na.rm = TRUE)
+            down <- sum(q < 0.05 & table$log2FC < 0, na.rm = TRUE)
+            cat("\nDACARD", name, run$card, "| table", nrow(table), up, down,
+                guiEntryDigest(table[order(table[[1L]]), ]), "\n")
+            expect_match(run$card, paste0(contrast, ": Total proteins: ", nrow(table), "; "), fixed = TRUE)
+            expect_match(run$card, sprintf(": %d; Up-regulated: %d; Down-regulated: %d", up + down, up, down), fixed = TRUE)
+            # the numbers as they are shown today: a change of any of them is a change of results
+            if (name %in% c("prot_main", "prot_load")) {
+                expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
+                expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
+            }
+        })
+    })
+}
+
+test_that("after a finished RNA run, Run does not ask for the normalisation", {
+    captures <- omicDaW1Case("trx_managed")$captures
+    expect_false(grepl("Run the normalisation first", captures$run$values[["run_da_analysis_why"]], fixed = TRUE))
 })

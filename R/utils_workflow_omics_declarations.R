@@ -1741,6 +1741,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     run_x <- paste0(sample_id_col_name, ".x")
     run_y <- paste0(sample_id_col_name, ".y")
     by_name <- !is.null(names(correlations)) && all(nzchar(names(correlations))) && !is.null(names(assay_list))
+    assays_before <- assay_list
     excluded <- list()
     reached <- list()
     computed <- numeric()
@@ -1813,6 +1814,9 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
         message(sprintf("Total samples removed across all assays: %d", length(removed)))
     }
     methods::slot(theObject, slot) <- assay_list
+    # Kept only where there is one, so that a filter that empties no group leaves the object as before. Found here, on the
+    # compute side, because the page's process reads no assay table on the worker route.
+    theObject@args$correlation_blanked <- omicsCorrelationBlankedGroups(theObject, assays_before, assay_list)
     theObject@design_matrix <- design_matrix
     stays <- Filter(length, lapply(excluded, function(best) best[!(names(best) %in% removed)]))
     if (length(stays)) {
@@ -2196,7 +2200,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -2342,7 +2347,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -3944,6 +3950,51 @@ writeOmicsIntegrationInput <- function(binding, manager, dir) {
     invisible(TRUE)
 }
 
+#' Whether the analysis was loaded from a file that holds no history: no normalisation or RUV state in the lineage, or
+#' the one there was adopted from the file (its provenance says so), not run here.
+#' @noRd
+omicsIntegrationInputLoaded <- function(manager, decider) {
+    !length(decider) || isTRUE(manager$.context$snapshot$step_provenance[[decider]]$adopted)
+}
+
+#' Why a loaded analysis's integration input cannot be written, or NULL: RUV is recorded on its values and the values
+#' before correction are not there. A correction by the approach of earlier versions never stored them. v0.9.0 wrote no
+#' `ruv_correction_applied`, only the settings RUV ran with (`ruv_number_k`), so for its files nothing says for certain.
+#' @param args The object's `args`.
+#' @param loaded `omicsIntegrationInputLoaded()`.
+#' @noRd
+omicsIntegrationInputUnrecorded <- function(args, loaded) {
+    if (!loaded || !is.null(args$ruv_uncorrected_assays)) return(NULL)
+    applied <- function(k) any(suppressWarnings(as.integer(unlist(k))) > 0L, na.rm = TRUE)
+    record <- args$ruv_correction_applied
+    if (!applied(if (is.null(record)) args$ruv_number_k else record$k)) return(NULL)
+    paste0(if (is.null(record) && is.null(args$ruv_design)) paste("the loaded file does not record whether unwanted",
+        "variation (RUV) was removed from these values, and it does not hold the values before correction.") else
+        paste("unwanted variation (RUV) was removed from these values, and the loaded session does not hold the values",
+            "before correction."), " To make the files for combining, import the data again in a new project and run",
+        " the steps again.")
+}
+
+#' The Summary's question before a Save removes or writes anything: why this loaded lipidomics or metabolomics
+#' analysis cannot have integration files, or NULL. The object is read only for a loaded analysis.
+#' @noRd
+omicsSummaryInputRefusal <- function(workflowData, omicType) {
+    binding <- if (omicType %in% c("lipidomics", "metabolomics")) omicsDeclarationBindings()[[omicType]]
+    manager <- workflowData$state_manager
+    if (is.null(binding) || !inherits(manager, "DIAStateAdapter")) return(NULL)
+    # What cannot be read here is the writer's to report.
+    tryCatch(withWorkflowStateScope(manager, function() {
+        prefix <- binding$prefix
+        lineage <- protIntegrationInputLineage(manager, until = paste0(prefix, c("_itsd_norm", "_qc_complete")))
+        final <- utils::head(intersect(names(lineage), paste0(prefix, c("_correlation_filtered", "_norm_complete",
+            "_ruv_corrected", "_normalized"))), 1L)
+        decider <- utils::head(intersect(names(lineage), paste0(prefix, c("_ruv_corrected", "_normalized"))), 1L)
+        if (!length(final) || !omicsIntegrationInputLoaded(manager, decider)) return(NULL)
+        object <- readWorkflowOmicsState(binding, manager, getWorkflowStateReference(manager, final))
+        omicsIntegrationInputUnrecorded(object@args, TRUE)
+    }), error = function(error) NULL)
+}
+
 #' The lipidomics or metabolomics integration input (KIT-135; KIT-060 audit 4.3, row C4): the final state nearest the
 #' head in the head's own lineage (K061-1), the first of `<prefix>_correlation_filtered`, `<prefix>_norm_complete`,
 #' `<prefix>_ruv_corrected` and `<prefix>_normalized`, never a name kept in the history from an earlier run. Its assays
@@ -4010,18 +4061,36 @@ omicsIntegrationInputRead <- function(binding, manager) {
     }
     # KIT-255 (VAL-283): the samples the correlation filter set missing in an assay (place 3: the normalised matrix that entered RUV).
     excluded <- object@args$correlation_exclusions$excluded
+    # An analysis adopted from an `.rds` is one state, with no normalisation or RUV state in its history: its object records
+    # the design it was corrected with and the values before correction.
+    args <- object@args
+    # Loaded also when the file's one state is named as the normalisation or RUV step's (saved before the correlation filter).
+    loaded <- omicsIntegrationInputLoaded(manager, decider)
+    adopted <- if (loaded) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))), manager$.context)
     object <- assays <- NULL
-    correction <- if (identical(decider, ruvState)) omicsIntegrationInputCorrection(binding, manager, ruvState, lineage[[ruvState]],
-        views, samples)
+    unrecorded <- omicsIntegrationInputUnrecorded(args, loaded)
+    if (!is.null(unrecorded)) abortIntegrationInput(unrecorded)
+    correction <- if (!loaded && identical(decider, ruvState)) {
+        omicsIntegrationInputCorrection(binding, manager, ruvState, lineage[[ruvState]], views, samples)
+    } else if (!is.null(adopted)) {
+        omicsIntegrationInputCorrection(binding, manager, final, NULL, views, samples, outcomes = adopted$outcomes)
+    }
     # KIT-153 (INT-23): after RUV the final state's assays are the corrected matrices (of the views RUV was applied to);
     # each data set's own matrix is the normalised one the RUV step read, on the corrected matrix's features and samples.
     corrected <- list()
     normalisation_source <- list(name = final, entity_id = reference$entity_id, sha256 = reference$payload$sha256)
     if (!is.null(correction)) {
-        input <- omicsIntegrationInputRuvInput(binding, manager, lineage, ruvState)
-        input_assays <- methods::slot(input$object, binding$data_slot)
-        input_id <- methods::slot(input$object, binding$id_slot)
-        input$object <- NULL
+        input <- NULL
+        if (is.null(adopted)) {
+            input <- omicsIntegrationInputRuvInput(binding, manager, lineage, ruvState)
+            input_assays <- methods::slot(input$object, binding$data_slot)
+            input_id <- methods::slot(input$object, binding$id_slot)
+            input$object <- NULL
+        } else {
+            input_assays <- args$ruv_uncorrected_assays
+            if (isSavedWorkflowReference(input_assays)) input_assays <- resolveWorkflowStateValue(manager$.context, input_assays)
+            input_id <- id_column
+        }
         for (view in names(views)) {
             table <- as.data.frame(input_assays[[views[[view]]]], check.names = FALSE, stringsAsFactors = FALSE)
             uncorrected <- data.frame(feature_id = as.character(table[[input_id]]), table[intersect(held, names(table))],
@@ -4031,7 +4100,7 @@ omicsIntegrationInputRead <- function(binding, manager) {
             matrices[[view]] <- integrationInputUncorrectedOn(uncorrected, matrices[[view]], view)
         }
         input_assays <- NULL
-        normalisation_source <- list(name = input$name, entity_id = input$reference$entity_id,
+        if (!is.null(input)) normalisation_source <- list(name = input$name, entity_id = input$reference$entity_id,
             sha256 = input$reference$payload$sha256)
     }
     components <- readWorkflowStateMetadata(manager, reference)$data$components[[binding$data_slot]]
@@ -4130,11 +4199,13 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
 #' @param record The RUV state's record.
 #' @param views The view names' assays (named by view).
 #' @param samples The input's samples (for the grouping variable's levels).
+#' @param outcomes The step's outcomes, when no step history holds them (`omicsLoadedRuvStep`).
 #' @return The manifest's `correction`, or NULL when RUV was applied to no assay (a no-RUV or no-factor state is not
 #'   labelled corrected).
 #' @noRd
-omicsIntegrationInputCorrection <- function(binding, manager, state, record, views, samples) {
-    outcomes <- workflowRecordStepOutcomes(manager$.context, state, paste0(binding$prefix, "_ruv"), record, list())
+omicsIntegrationInputCorrection <- function(binding, manager, state, record, views, samples, outcomes = NULL) {
+    outcomes <- outcomes %||% workflowRecordStepOutcomes(manager$.context, state, paste0(binding$prefix, "_ruv"), record,
+        list())
     values <- manager$.context$snapshot$step_provenance[[state]]$values
     declared <- !is.null(outcomes$ruv_design) && !is.na(outcomes$ruv_design)
     k <- if (declared) outcomes$ruv_k_per_assay else outcomes$k_per_assay
