@@ -988,6 +988,11 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()
             })
+        # Earlier results that could not be backed up or moved: nothing was copied, so the copy is refused.
+        kept <- Filter(function(failure) is.list(failure) &&
+            isTRUE(failure$type %in% c("backup_dir_creation", "backup_content_copy", "dir_clear_failure")),
+            if (is.list(failures)) failures else list())
+        if (length(kept)) stop(kept[[1L]]$error)
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
         # Before an analysis a design without comparisons has no contrasts table to lack.
         if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
