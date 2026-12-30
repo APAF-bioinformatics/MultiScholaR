@@ -94,6 +94,21 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
             expect_identical(rnaPictures(driver, slot), "drawn", info = stage)
         }
         rnaShoot(driver, "rna-1-correlation", id("norm", "norm_qc_tabs"))
+        # The same window sizes for the correlation and the PCA tab, with the drawn width of one figure of each.
+        width_of <- function(slot) driver$get_js(sprintf(
+            "(function() { var i = document.querySelector('#%s img'); return i ? i.clientWidth + 'x' + i.clientHeight : 'none'; })()",
+            slot))
+        for (size in list(c(1366L, 768L), c(1024L, 768L))) {
+            driver$set_window_size(size[[1L]], size[[2L]])
+            for (tab in c("Correlation", "PCA")) {
+                e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
+                Sys.sleep(3)
+                message("SCREENS ", size[[1L]], " ", tab, " figure drawn at ",
+                    width_of(id("norm", paste0(tolower(tab), "_ruv_corrected_assay1"))))
+                rnaShoot(driver, paste0("rna-1b-", tolower(tab), "-", size[[1L]]), id("norm", "norm_qc_tabs"))
+            }
+        }
+        driver$set_window_size(1366L, 768L)
 
         e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
         e2e_click_testid(driver, "trx-da-run", timeout = timeout)

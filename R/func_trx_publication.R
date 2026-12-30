@@ -135,7 +135,8 @@ trxPearsonPairs <- function(mat, design) {
     pairs
 }
 
-#' The histogram of `trxPearsonPairs()`, drawn as lipidomics' and metabolomics' (`plotPearson`).
+#' The histogram of `trxPearsonPairs()`, drawn as lipidomics' and metabolomics' (`plotPearson`). Saved at the PCA's
+#' size; the text is large because the tab shows three of these side by side, about 240 pixels wide each.
 #' @noRd
 trxPearsonPlot <- function(pairs, title) {
     values <- pairs$pearson_correlation[is.finite(pairs$pearson_correlation)]
@@ -150,8 +151,9 @@ trxPearsonPlot <- function(pairs, title) {
         ggplot2::scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
         ggplot2::labs(title = title, x = "Pearson Correlation", y = "Counts",
             caption = sprintf("Lowest correlation: %.3f.", min(values))) +
-        ggplot2::theme_bw() +
-        ggplot2::theme(panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank())
+        ggplot2::theme_bw(base_size = 22) +
+        ggplot2::theme(panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
+            axis.text = ggplot2::element_text(size = 22), plot.margin = ggplot2::margin(6, 24, 6, 6))
 }
 
 #' PCA and RLE panels of named stages, as figures named `pca_<stage>` then `rle_<stage>`.

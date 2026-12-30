@@ -1192,7 +1192,7 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_correlation.png")),
-            trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), width = 10, height = 8, dpi = 150)
+            trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), width = 7, height = 6, dpi = 150)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png", "_correlation.png"))),
             "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
