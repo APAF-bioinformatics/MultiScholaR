@@ -24,7 +24,10 @@ auditDia <- function(numbers, column = "group") kit247Lane("prot_dia", "design_r
   for (id in peptide[seq_len(match("qc_peptide_replicate_filter", peptide) - 1L)]) out$before <- go(id)
   if (identical(column, "group")) out$filter <- go("qc_peptide_replicate_filter") else {
     probe$clear_notes()
-    api$set(stats::setNames(list(column), "quality_control-peptide_qc-replicate_filter-replicate_group_column"))
+    box <- "quality_control-peptide_qc-replicate_filter-replicate_group_column"
+    api$defaults(mod_prot_qc_peptide_replicate_ui, "quality_control-peptide_qc-replicate_filter") # the box is on the page first, as in a browser
+    api$set(stats::setNames(list(column), box))
+    cat("AUDIT box at the press:", api$input(box), "\n", file = stderr())
     kit247Click(api, "quality_control-peptide_qc-replicate_filter-apply_replicate_filter"); probe$flush()
     out$filter <- list(head = probe$head(), notes = probe$notes())
   }
