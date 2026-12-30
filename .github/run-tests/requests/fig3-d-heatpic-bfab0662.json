@@ -1,0 +1,24 @@
+{
+  "requested_by": "later-figures (lane D blockers)",
+  "label": "fig3-d-heatpic-bfab0662",
+  "package_commit": "bfab06625028d747592af542f8c53216c1410c42",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "heatmap-check.R",
+      "out": "heatmap-check-out",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
