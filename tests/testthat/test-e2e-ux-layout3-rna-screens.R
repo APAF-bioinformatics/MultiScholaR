@@ -24,14 +24,17 @@ rnaPictures <- function(driver, id) {
         id))
 }
 
-test_that("transcriptomics: the correlation tab and the heat map in the app", {
+# One project from the tile to the given window: at 1366 the whole walk, at 1024 (a page loaded at that size, not
+# resized) the correlation, PCA and heat map only. The groups' names are long, so the comparison's title is.
+rnaJourney <- function(width) {
     skip_if(!nzchar(Sys.getenv("MULTISCHOLAR_SCREENS_DIR")), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
     lane <- read_e2e_manifest()[["trx_screen"]]
     design <- e2e_read_lane_design(lane)
     groups <- unlist(lane$groups)
     contrast <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
-    case_id <- "ux-layout3-rna-screens"
+    long <- stats::setNames(paste0(groups, c("_glucose_limited_minimal_medium", "_heat_inactivated_pooled_serum")), groups)
+    case_id <- paste0("ux-layout3-rna-screens-", width)
     root <- tempfile("screens-")
     dir.create(root)
     base <- e2e_project_base_dir(root, case_id)
@@ -40,7 +43,7 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
     timeout <- 300000L
     id <- function(step, input) e2e_input_id("transcriptomics", step, input)
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L,
-        width = 1366L, height = 768L)
+        width = width, height = 768L)
     on.exit(e2e_stop_driver(driver), add = TRUE)
     e2e_with_failure_artifacts(driver, case_id, {
         e2e_wait_for_selector(driver, "tile-transcriptomics", timeout = 60000L)
@@ -56,7 +59,7 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
         e2e_wait_for_selector(driver, "trx-tab-design", timeout = timeout)
         e2e_set_input_and_idle(driver, builder("main_tabs"), "Factors", timeout = timeout)
         for (group in groups) {
-            e2e_set_input_and_idle(driver, builder("new_factor"), group, timeout = timeout)
+            e2e_set_input_and_idle(driver, builder("new_factor"), long[[group]], timeout = timeout)
             e2e_click_input_id(driver, builder("add_factor"), timeout = timeout)
         }
         e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
@@ -65,12 +68,12 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
             e2e_set_selectize_values(driver, builder("selected_runs"),
                 e2e_match_available_values(design$sample[design$group == group], available), timeout = timeout)
             e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = timeout)
-            e2e_set_selectize_values(driver, builder("factor1_select"), group, timeout = timeout, multiple = FALSE)
+            e2e_set_selectize_values(driver, builder("factor1_select"), long[[group]], timeout = timeout, multiple = FALSE)
             e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
         }
         e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
-        e2e_set_selectize_values(driver, builder("contrast_group1"), contrast[[1L]], timeout = timeout, multiple = FALSE)
-        e2e_set_selectize_values(driver, builder("contrast_group2"), contrast[[2L]], timeout = timeout, multiple = FALSE)
+        e2e_set_selectize_values(driver, builder("contrast_group1"), long[[contrast[[1L]]]], timeout = timeout, multiple = FALSE)
+        e2e_set_selectize_values(driver, builder("contrast_group2"), long[[contrast[[2L]]]], timeout = timeout, multiple = FALSE)
         e2e_click_input_id(driver, builder("add_contrast"), timeout = timeout)
         e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
         e2e_wait_for_step_status(driver, "transcriptomics", "design_matrix", "complete", timeout = timeout)
@@ -87,30 +90,20 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
         e2e_choose_ruv_design(driver, "transcriptomics", "groups_all_features", timeout = timeout)
         e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
         e2e_wait_for_step_status(driver, "transcriptomics", "normalization", "complete", timeout = timeout)
-        e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), "Correlation", timeout = timeout)
-        Sys.sleep(5)
-        for (stage in c("post_filter", "post_norm", "ruv_corrected")) {
-            slot <- id("norm", paste0("correlation_", stage, "_assay1"))
-            expect_identical(rnaPictures(driver, slot), "drawn", info = stage)
-        }
-        rnaShoot(driver, "rna-1-correlation", id("norm", "norm_qc_tabs"))
-        # The same window sizes for the correlation and the PCA tab, with the drawn width of one figure of each.
         width_of <- function(slot) driver$get_js(sprintf(
             "(function() { var i = document.querySelector('#%s img'); return i ? i.clientWidth + 'x' + i.clientHeight : 'none'; })()",
             slot))
-        for (size in list(c(1366L, 768L), c(1024L, 768L))) {
-            driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = size[[1L]], height = size[[2L]],
-                deviceScaleFactor = 1, mobile = FALSE)
-            for (tab in c("Correlation", "PCA")) {
-                e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
-                Sys.sleep(3)
-                message("SCREENS ", size[[1L]], " ", tab, " figure drawn at ",
-                    width_of(id("norm", paste0(tolower(tab), "_ruv_corrected_assay1"))))
-                rnaShoot(driver, paste0("rna-1b-", tolower(tab), "-", size[[1L]]), id("norm", "norm_qc_tabs"))
+        for (tab in c("Correlation", "PCA")) {
+            e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
+            Sys.sleep(5)
+            for (stage in c("post_filter", "post_norm", "ruv_corrected")) {
+                slot <- id("norm", paste0(tolower(tab), "_", stage, "_assay1"))
+                expect_identical(rnaPictures(driver, slot), "drawn", info = paste(tab, stage))
             }
+            message("SCREENS ", width, " ", tab, " figure drawn at ",
+                width_of(id("norm", paste0(tolower(tab), "_ruv_corrected_assay1"))))
+            rnaShoot(driver, paste0("rna-1-", tolower(tab), "-", width), id("norm", "norm_qc_tabs"))
         }
-        driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = 1366L, height = 768L,
-            deviceScaleFactor = 1, mobile = FALSE)
 
         e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
         e2e_click_testid(driver, "trx-da-run", timeout = timeout)
@@ -123,12 +116,13 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
         e2e_set_input_and_idle(driver, id("da", "heatmap_show_labels"), TRUE, timeout = timeout)
         Sys.sleep(5)
         expect_identical(rnaPictures(driver, id("da", "heatmap_plot")), "drawn")
-        rnaShoot(driver, "rna-2-heatmap", id("da", "da_results_tabs"))
-        rnaShoot(driver, "rna-3-heatmap-plot", id("da", "heatmap_plot"))
+        rnaShoot(driver, paste0("rna-2-heatmap-", width), id("da", "da_results_tabs"))
+        rnaShoot(driver, paste0("rna-3-heatmap-plot-", width), id("da", "heatmap_plot"))
         e2e_set_input_and_idle(driver, id("da", "heatmap_tree_cut_method"), "k_clusters", timeout = timeout)
         e2e_set_input_and_idle(driver, id("da", "heatmap_color_scheme"), "viridis", timeout = timeout)
         Sys.sleep(5)
-        rnaShoot(driver, "rna-4-heatmap-clusters", id("da", "heatmap_plot"))
+        rnaShoot(driver, paste0("rna-4-heatmap-clusters-", width), id("da", "heatmap_plot"))
+        if (width < 1366L) return(invisible(NULL))
         e2e_click_input_id(driver, id("da", "save_heatmap"), timeout = timeout)
         Sys.sleep(5)
         saved <- list.files(file.path(graphs, "Heatmap"))
@@ -165,4 +159,8 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
         rnaShoot(driver, "rna-7-after-new-normalisation")
         e2e_assert_no_error_notifications(driver)
     })
+}
+
+for (width in c(1366L, 1024L)) test_that(sprintf("transcriptomics: the correlation tab and the heat map at %d pixels", width), {
+    rnaJourney(width)
 })
