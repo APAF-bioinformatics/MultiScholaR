@@ -973,7 +973,14 @@ forgetProtNormReplacedResult <- function(workflowData, normData) {
   if (!inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
   history <- diaStateHistory(manager)
   if (!"correlation_filtered" %in% history) clearOmicNormCorrelation(normData)
-  if (!any(c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered") %in% history)) {
+  # DIA with limpa saves no "normalized" state: its run designates the table it read, and that table being still the
+  # one in use is what shows that the run's result is there.
+  designated <- function() {
+    source <- shiny::isolate(normData$normalization_input_reference)
+    identical(manager$workflow_type, "DIA_LIMPA") && isSavedWorkflowReference(source) &&
+      identical(getWorkflowStateReference(manager)$entity_id, source$entity_id)
+  }
+  if (!any(c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered") %in% history) && !designated()) {
     if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
     normData$normalization_complete <- normData$ruv_complete <- FALSE
   }

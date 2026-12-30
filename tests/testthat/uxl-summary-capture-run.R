@@ -22,3 +22,5 @@ result <- testthat::test_file(body, load_package = "installed", package = "Multi
     reporter = "summary")
 unlink(body)
 print(as.data.frame(result)[c("test", "nb", "failed", "skipped", "error")])
+source(file.path("tests", "testthat", "ux-layout-run-check.R"))
+uxRunEnd(result)
