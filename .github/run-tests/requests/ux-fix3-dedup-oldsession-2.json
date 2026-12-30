@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-fix3-dedup-oldsession-2",
+  "package_commit": "51b562bf756b2ec35416414ecf4b364d16a61b82",
+  "base_commit": "none",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "dev/old-session-check.R",
+      "args": [],
+      "out": "old-session-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
