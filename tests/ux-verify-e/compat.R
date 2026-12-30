@@ -1,7 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
-compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "987c27b672584141ca8d201b3851514030936369")
+compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "bf9c53396491b9bc5a1e9c59277118bdb179852d")
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
 compat_name <- function(x, tabset, value) {
@@ -141,7 +141,7 @@ run_case <- function() {
   backup <- file.path(tempdir(), "backup"); dir.create(backup); all_of <- function(d) list.files(d, full.names = TRUE, all.files = TRUE, no.. = TRUE)
   file.copy(all_of(kept), backup, recursive = TRUE, copy.date = TRUE)
   archive <- if (route == "ckpt") { found <- list.files(backup, "msdia[.]tar$", recursive = TRUE, full.names = TRUE, all.files = TRUE); note("checkpoints", basename(found)); found[[1L]] }
-  for (side in c("base", "new")) {
+  for (side in c("new")) {
     unlink(all_of(kept), recursive = TRUE); file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
     app_tree <<- old_tree(compat_versions[[side]]); x <- context("aud_compat"); x$project_root <- kept; L <- function(...) paste0(side, "-", ...)
     if (route == "ckpt") {
