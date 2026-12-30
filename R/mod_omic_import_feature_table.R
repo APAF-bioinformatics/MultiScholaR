@@ -140,18 +140,20 @@ omicImportFeatureTableUi <- function(ns, config) {
 #' @param omic `lipidomics`, `metabolomics` or `transcriptomics`.
 #' @noRd
 omicImportFileHelp <- function(omic, id = NULL) {
+    # P-3: what the reader reads, for all three omics. DRAFT WORDING FOR THE OWNER.
+    file_types <- paste("The table can be an Excel workbook (.xlsx) or a text file separated by tabs, commas or",
+        "semicolons. In a workbook, the first sheet with data is read. Parquet and old .xls files cannot be read.")
     if (identical(omic, "transcriptomics")) {
         return(omicImportFileHelpUi(id = id, paste("Use raw read counts (whole numbers), for example from featureCounts,",
             "HTSeq or STAR. Give one table with one row per gene, a column with the gene ID and one column of counts per",
             "sample, with the column names in the first row, not the separate output file of each sample. TPM, FPKM, CPM",
-            "and log values cannot be used.")))
+            "and log values cannot be used."), file_types))
     }
     one <- if (identical(omic, "lipidomics")) "lipid" else "metabolite"
     omicImportFileHelpUi(id = id,
         sprintf(paste("Your table needs one row per %s and one column per sample, column names in the first row, one",
             "column with a unique ID for each %s, and peak areas or heights that are not log-transformed."), one, one),
-        paste("The table must be a text file, tab-separated or comma-separated, not Excel or Parquet: in Excel use",
-            "Save As, then 'Text (Tab delimited)'."),
+        file_types,
         paste("Import one or two files. Each file is one assay, for example positive and negative mode, or LC and GC.",
             "Both files must use the same sample column names and the same ID column name."))
 }
@@ -171,13 +173,12 @@ omicImportAssayPanel <- function(ns, import, slot, label, value, placeholder, us
             shiny::br(),
             shiny::verbatimTextOutput(outputId = ns(paste0(slot, "_path")), placeholder = TRUE),
             chooserPathInput(ns, paste0(slot, "_typed")), # KIT-380 (DRAFT)
-            shiny::helpText(paste("Files shown: .tsv, .tab, .txt, .csv, .xlsx, .parquet. An .xlsx or .parquet file can be",
-                "picked, but the import refuses it: save it as text first."))
+            shiny::helpText("Files shown: .tsv, .tab, .txt, .csv, .xlsx.")
         )
     } else {
         shiny::tagList(
             shiny::fileInput(inputId = ns(paste0(slot, "_file_std")), label = NULL,
-                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx", ".parquet")),
+                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx")),
             # Emptied on click, so that picking the same file name again reads the file again.
             shiny::tags$script(shiny::HTML(sprintf("$(document).on('click', '#%s', function() { this.value = ''; });",
                 ns(paste0(slot, "_file_std"))))))
@@ -1018,14 +1019,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             file_id <- paste0(slot, "_file")
             # KIT-380: a typed or pasted path goes through the same setter a Browse selection does.
             registerChooserTypedPath(input, session, paste0(slot, "_typed"), "file",
-                c("tsv", "tab", "txt", "csv", "xlsx", "parquet"),
+                c("tsv", "tab", "txt", "csv", "xlsx"),
                 current = function() if (unchanged(slot)) local_data[[paste0(slot, "_file")]],
                 accept = function(path) {
                     select_file(slot, path)
                     forget_choice(slot)
                 })
             shinyFiles::shinyFileChoose(omicImportFlatModalInput(input), file_id, roots = volumes, session = session,
-                filetypes = c("tsv", "tab", "txt", "csv", "xlsx", "parquet"))
+                filetypes = c("tsv", "tab", "txt", "csv", "xlsx"))
             shiny::observeEvent(input[[file_id]], {
                 chosen <- input[[file_id]]
                 if (is.null(chosen) || is.integer(chosen)) return()

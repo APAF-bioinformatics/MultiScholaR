@@ -30,3 +30,17 @@ test_that("a session saved with the earlier words still reads as not imputed", {
     expect_match(reportImputationText(list()), "was not applied in this analysis", fixed = TRUE, info = description)
   }
 })
+
+# P-3: true only together with the .xlsx reader (ux-fix3-import-1229).
+test_that("lipid, metabolite and RNA imports name the file types the reader reads", {
+  for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    html <- html_of(omicImportFileHelp(omic))
+    expect_match(html, "Excel workbook (.xlsx)", fixed = TRUE, info = omic)
+    expect_match(html, "Parquet and old .xls files cannot be read", fixed = TRUE, info = omic)
+    expect_no_match(html, "not Excel", fixed = TRUE, info = omic)
+    config <- omicGuiConfig(omic)
+    ui <- html_of(omicImportFileSection(shiny::NS("x"), config$import, FALSE))
+    expect_match(ui, ".xlsx", fixed = TRUE, info = omic)
+    expect_no_match(ui, ".parquet", fixed = TRUE, info = omic)
+  }
+})
