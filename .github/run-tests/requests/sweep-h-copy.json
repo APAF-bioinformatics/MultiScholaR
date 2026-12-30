@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-h-copy, synthetic data",
+ "label": "sweep-h-copy",
+ "package_commit": "e3670b4b652777da2662e82ee77f29f0a0e3d105",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-h-dia.R",
+  "test-e2e-ux-fix2-designio-h-lfq.R",
+  "test-e2e-ux-fix2-designio-h-tmt.R",
+  "test-e2e-ux-fix2-designio-h-limpa.R",
+  "test-e2e-ux-quick-press.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
