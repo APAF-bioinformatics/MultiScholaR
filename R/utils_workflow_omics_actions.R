@@ -746,7 +746,7 @@ omicsRuvStoppedText <- function(ruv_cause = TRUE) {
 #' @return TRUE when the run was stopped here, else FALSE (invisibly).
 #' @noRd
 omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, notify, on_stopped = NULL) {
-    if (isTRUE(delivered) || settings$ruv_mode %in% c("skip", "none")) return(invisible(FALSE))
+    if (isTRUE(delivered) || isTRUE(settings$ruv_mode %in% c("skip", "none"))) return(invisible(FALSE))
     normData$normalization_complete <- FALSE
     normData$ruv_complete <- FALSE
     normData$ruv_run_stopped <- TRUE

@@ -71,3 +71,10 @@ test_that("a new import or a loaded session takes the reason away", {
         expect_false(data$run_unfinished)
     })
 })
+
+test_that("a failed run with no RUV mode in its settings is stopped as one that asked for RUV, without an error", {
+    data <- new.env()
+    expect_true(omicsRuvRunStopped(data, list(), function(...) NULL, simpleError("engine stopped"), FALSE,
+        function(text) NULL))
+    expect_false(data$normalization_complete)
+})
