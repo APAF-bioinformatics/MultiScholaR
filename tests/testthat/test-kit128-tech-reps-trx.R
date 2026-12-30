@@ -96,8 +96,9 @@ test_that("KIT-128: the design check counts a group's biological units, not its 
   # Group A is one unit sequenced twice; group B keeps two units of two libraries.
   design <- design[c(1L, 2L, 9L, 10L, 11L, 12L), ]
   check <- trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B")), list(sample_columns = design$Run))
-  expect_false(check$valid)
-  expect_match(check$errors, "fewer than two samples", fixed = TRUE)
+  # Allowed since 29 Dec 2026: group B has two units; comparisons with group A, one unit, are not tested.
+  expect_true(check$valid)
+  expect_identical(daOneSampleGroups(design), "A")
   # Two units per group pass, as two libraries per group without technical replicates do.
   design <- kit128TrxDesign()[c(1L, 2L, 3L, 4L, 9L, 10L, 11L, 12L), ]
   expect_true(trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B")), list(sample_columns = design$Run))$valid)

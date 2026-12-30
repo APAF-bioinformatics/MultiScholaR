@@ -143,11 +143,11 @@ test_that("MCI-027.3 mismatched, unassigned, duplicate, unknown-level, empty and
   partial <- design[design$Run != design$Run[[1L]], ]
   fixture <- fresh()
   refused(fixture, module_ci_trx_build_design(fixture, partial, c("RPMI", "Sera"), technical = FALSE), "trx_design_runs_extra")
-  # A group of one run.
+  # Every group of one run: nothing to estimate the variation from. (One such group beside larger ones is allowed.)
   single <- design
-  single$group[single$Run == single$Run[single$group == "RPMI"][[1L]]] <- "Solo"
+  single$group <- paste0("solo", seq_len(nrow(single)))
   fixture <- fresh()
-  refused(fixture, module_ci_trx_build_design(fixture, single, c("RPMI", "Sera", "Solo"), technical = FALSE), "trx_design_group_singleton")
+  refused(fixture, module_ci_trx_build_design(fixture, single, single$group, technical = FALSE), "trx_design_group_singleton")
 })
 
 test_that("MCI-027.3 removed runs leave the design and the counts; three groups are accepted with their order", {
