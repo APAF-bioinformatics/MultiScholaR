@@ -1,0 +1,38 @@
+{
+ "requested_by": "lane-b items 3/4",
+ "label": "groups-join-page",
+ "package_commit": "e2c17214cbd1843055c35e3d3a6ed7c1ad28b8f8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-page-nocomparison.R",
+  "test-ux-fix3-group-of-one.R",
+  "test-e2e-ux-layout-da-page.R",
+  "test-page-frame.R",
+  "test-page-frame-browser.R",
+  "test-ux-layout-da-comparisons.R",
+  "test-ux-layout-da-number-boxes.R",
+  "test-ux-layout-da-page.R",
+  "test-ux-layout-da-skip-volcano.R",
+  "test-ux-layout-outdated.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
