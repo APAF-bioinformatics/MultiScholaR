@@ -619,9 +619,9 @@ omicSummaryW1Drive <- function(setup, steps) {
         mount <- setup$server(acc)
         function(input, output, session) {
             session$onUnhandledError(function(error) {
-                message("TRACE ", conditionMessage(error), " | call: ", paste(deparse(conditionCall(error)), collapse = " "))
-                message(paste("TRACE ", utils::capture.output(shiny::printStackTrace(error, full = TRUE), type = "message"),
-                    collapse = "\n"))
+                cat("TRACE", conditionMessage(error), "| call:", paste(deparse(conditionCall(error)), collapse = " "), "\n",
+                    utils::capture.output(shiny::printStackTrace(error, full = TRUE), type = "message"),
+                    file = "/tmp/p10-trace.txt", sep = "\nTRACE ", append = TRUE)
                 acc$errors <- c(acc$errors, paste("<unhandled>", conditionMessage(error)))
             })
             mount(input, output, session)
@@ -4565,4 +4565,9 @@ test_that("(W3, F108-03) trx: the save before the RUVIII export shows the gate's
     expect_match(saved$values[["session_summary"]], "Integration file: not written (no integration export yet)", fixed = TRUE)
     expect_identical(saved$reactive_values[["workflow_args_saved"]], "TRUE")
     expect_identical(list.files(spec$setup$paths$integration_dir), character())
+})
+
+test_that("trace: print it", {
+    if (file.exists("/tmp/p10-trace.txt")) writeLines(grep("unused arg", readLines("/tmp/p10-trace.txt"), value = TRUE, invert = TRUE), stderr())
+    expect_true(file.exists("/tmp/p10-trace.txt"))
 })
