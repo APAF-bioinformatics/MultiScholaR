@@ -157,7 +157,8 @@ module_ci_trx_builder_contrasts <- function(entries) {
 #' corpus's counts and design (with its technical replicates when `technical`), the design state with its provenance,
 #' the filter and the QC finalise through the wrappers.
 #' @param contrasts Contrast entries; the corpus's contrast file when NULL.
-module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env = parent.frame(), levels = c("RPMI", "Sera")) {
+module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env = parent.frame(),
+                                  levels = c("RPMI", "Sera")) {
   testthat::skip_if_not(workflowOwnerCapable())
   root <- withr::local_tempdir(.local_envir = env)
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", .local_envir = env)

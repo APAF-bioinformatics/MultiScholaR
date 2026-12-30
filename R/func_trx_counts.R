@@ -51,7 +51,7 @@ validateTrxCounts <- function(counts) {
 #' @param import The omic's `config$import`; not used (the count table has one format and reader).
 #' @noRd
 previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
-    omicsImportCheckTextFile(path)
+    path <- omicsImportAsText(path)
     layout <- omicsImportTextLayout(path)
     # KIT-237 R2: read in full (altrep = FALSE); a lazy read keeps the file mapped, and Windows then refuses to
     # overwrite or delete it while the session holds the table. The values are the same.

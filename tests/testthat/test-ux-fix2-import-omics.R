@@ -100,8 +100,11 @@ test_that("G2-07: files that are not text are refused with a sentence and nothin
             expect_s3_class(error, "omics_import_invalid")
             message <- conditionMessage(error)
             expect_true(validUTF8(message) && !grepl("[^ -~]", message), info = paste(omic, basename(path)))
-            expected <- if (basename(path) %in% c("empty.csv", "blank.txt")) "This file is empty." else
-                paste(basename(path), "is not a text table, so it was not read.")
+            # P-3: Excel is read now; a broken workbook and Parquet have their own sentences.
+            expected <- switch(basename(path), empty.csv = , blank.txt = "This file is empty.",
+                book.xlsx = "book.xlsx could not be opened as an Excel workbook",
+                table.parquet = "table.parquet is a Parquet file, which cannot be read here.",
+                paste(basename(path), "is not a text table, so it was not read."))
             expect_match(message, expected, fixed = TRUE, info = paste(omic, basename(path)))
         }
     }
