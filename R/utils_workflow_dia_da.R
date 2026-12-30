@@ -1187,9 +1187,11 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
                 "%s has a Gene Ontology annotation that this analysis tests (0 of %d tested proteins annotated), so",
                 "nothing would be tested."), shown(name), tested(name)), ""))
         if (any(empty | unannotated)) {
-            sentences <- c(sentences, "Check that the protein annotation was retrieved for this organism (save the",
-                "design again). This happens when the annotation was not retrieved for these proteins, or when their",
-                "identifiers are not UniProt accessions.")
+            # VAL-1263 audit (N11): an enrichment runs after Quality Control, where an unchanged design's Save looks nothing up.
+            sentences <- c(sentences, "Check that the protein annotation was retrieved for this organism. This happens when",
+                "the annotation was not retrieved for these proteins, or when their identifiers are not UniProt accessions.",
+                "To retrieve it, import the data again and run the steps again: after Quality Control, saving an unchanged",
+                "design again does not look it up.") # DRAFT
         }
         sentences <- c(sentences, vapply(which(no_term), function(i) sprintf(paste("In comparison %s, %d of the tested",
             "proteins have a Gene Ontology annotation, and no Gene Ontology term holds between 10 and 500 of them, so",

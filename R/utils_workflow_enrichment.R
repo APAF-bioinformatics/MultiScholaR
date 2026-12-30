@@ -977,7 +977,8 @@ workflowEnrichmentFastaNotice <- function(found) {
     # DRAFT WORDING (VAL-1204)
     if (is.null(found$counts)) {
         return(paste("The number of gene names taken from the FASTA file is not known for this project's protein",
-            "annotation, which was saved before this count existed. Save the design again to count them."))
+            "annotation, which was saved before this count existed. To count them, import the data again and run the steps again:",
+            "after Quality Control, saving an unchanged design again does not look the annotation up.")) # DRAFT
     }
     counts <- found$counts$counts
     each <- sprintf("comparison %s: %d of %d genes in your significant list, %d of %d genes tested", found$counts$labels,
