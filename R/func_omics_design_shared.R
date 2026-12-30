@@ -118,6 +118,16 @@ omicsDaDesignValuesRefusal <- function(design, formula, assay_list, sample_colum
     }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
 }
 
+#' A missing-design-value message as a page says it before Run is pressed: the reason alone. A pressed run keeps the
+#' whole message.
+#' @param text A message, or several joined; NULL is returned as it is.
+#' @noRd
+omicsDaDesignValuesPageText <- function(text) {
+    if (is.null(text)) return(NULL)
+    gsub(paste0("The differential analysis was not run: the (design has .*?uses that column\\.) Give these samples a ",
+        "value on the Design page, or take the column out of the formula\\."), "The \\1", text, perl = TRUE)
+}
+
 #' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
 #' replicate number (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design) and a column named
 #' for a person, an animal, a pairing, a batch or a replicate, in any capitals, in the plural, and with or without an

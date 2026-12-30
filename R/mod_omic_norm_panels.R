@@ -1262,8 +1262,8 @@ omicNormRuvMarkBatchOptions <- function(options, texts, batch, supplied = FALSE)
     })
 }
 
-#' The design table and slots of the head state, from the state's metadata and design table only, the ordinary samples'
-#' rows (VAL-1257: as the run judges them); NULL without a session state or when it cannot be read.
+#' The design table (every row) and slots of the head state, from the state's metadata and design table only; NULL
+#' without a session state or when it cannot be read.
 #' @param manager The bus's state manager.
 #' @noRd
 omicsHeadStateDesign <- function(manager) {
@@ -1272,7 +1272,7 @@ omicsHeadStateDesign <- function(manager) {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(NULL)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        list(design = omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))),
+        list(design = as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)),
             slots = spec$slots)
     }), error = function(error) NULL)
 }
@@ -1285,7 +1285,9 @@ omicNormRuvHeadBatchDeclaration <- function(manager) {
     if (!omicGuiRuvBatchOptionsEnabled()) return(NULL)
     head <- omicsHeadStateDesign(manager)
     if (is.null(head)) return(NULL)
-    tryCatch(omicBatchDeclaration(head$design, head$slots$group_id %||% "group"), error = function(error) NULL)
+    # VAL-1257: the batch is judged on the ordinary samples, as the run judges it.
+    tryCatch(omicBatchDeclaration(omicsOrdinaryRows(head$design), head$slots$group_id %||% "group"),
+        error = function(error) NULL)
 }
 
 #' The samples without a batch in the head state's design, where others have one; `character(0)` otherwise.
@@ -1294,7 +1296,8 @@ omicNormRuvHeadBatchDeclaration <- function(manager) {
 omicsHeadBatchGap <- function(manager) {
     head <- omicsHeadStateDesign(manager)
     if (is.null(head)) return(character(0))
-    omicsBatchGapSamples(head$design, head$slots$sample_id %||% "Run", head$slots$group_id %||% "group")
+    omicsBatchGapSamples(omicsOrdinaryRows(head$design), head$slots$sample_id %||% "Run",
+        head$slots$group_id %||% "group")
 }
 
 #' The line under the RUV options where the two batch options are missing because of a partly entered batch.

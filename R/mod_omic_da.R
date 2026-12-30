@@ -844,7 +844,7 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
         factors <- sum(grepl("^W_[0-9]+$", adjustment))
         parts <- c(if (factors > 0L) sprintf("%d unwanted factor%s from the normalisation", factors, if (factors == 1L) "" else "s"),
             if (length(adjustment) > factors) "the batch")
-        list(refusal = refusal, adjusts = if (length(parts)) sprintf(" It also adjusts for %s.", paste(parts, collapse = " and ")))
+        list(refusal = omicsDaDesignValuesPageText(refusal), adjusts = if (length(parts)) sprintf(" It also adjusts for %s.", paste(parts, collapse = " and ")))
     }, error = function(error) {
         logger::log_warn(sprintf("   The DA tab could not check the run beforehand: %s", conditionMessage(error)))
         list()
@@ -1708,7 +1708,7 @@ omicDaPluginRunBlocker <- function(workflowData) {
 omicDaPluginDesignRefusal <- function(workflowData, formula) {
     head <- omicsHeadStateDesign(workflowData$state_manager)
     if (is.null(head)) return(NULL)
-    omicsDaDesignValuesRefusal(head$design, formula, list(), head$slots$sample_id %||% "Run")
+    omicsDaDesignValuesPageText(omicsDaDesignValuesRefusal(head$design, formula, list(), head$slots$sample_id %||% "Run"))
 }
 
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).

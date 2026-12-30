@@ -20,7 +20,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
 
 .uxd_refused_before_run <- function(app, missing) {
   run <- e2e_input_id(app$omic, "da", "run_da_analysis")
-  reason <- sprintf("the design has no value in 'batch' for %s,", missing)
+  reason <- sprintf("design has no value in 'batch' for %s,", missing)
   app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
   e2e_wait_for_idle(app$driver, timeout = 240000L)
   Sys.sleep(5)
@@ -29,7 +29,9 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   page <- jsonlite::fromJSON(shown)
   expect_true(page$button)
   expect_match(page$why, "Run differential abundance is off.", fixed = TRUE)
-  expect_match(page$why, reason, fixed = TRUE)
+  expect_match(page$why, paste("The", reason), fixed = TRUE)
+  expect_no_match(page$why, "was not run", fixed = TRUE)
+  expect_no_match(page$status, "was not run", fixed = TRUE)
   expect_length(gregexpr(reason, page$why, fixed = TRUE)[[1L]], 1L)
   expect_match(page$status, "^(Not ready|\\[NOT READY\\])")
   expect_no_match(page$status, "[READY]", fixed = TRUE)

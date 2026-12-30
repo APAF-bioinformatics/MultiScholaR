@@ -600,9 +600,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     output[[id("design_steps")]] <- shiny::renderUI({
         value <- page()
         if (identical(value$state, "not_ready")) return(NULL)
-        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
-            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
-                laterFailed = is.null(behind()) && isTRUE(refusal()$stored)))
+        saved_line <- omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
+            laterFailed = is.null(behind()) && isTRUE(refusal()$stored))
+        # an imported design saved with a batch for some samples only: the line says both, as the card does
+        if (identical(value$state, "done") && length(progress()$unbatched)) {
+            saved_line <- paste(saved_line, "The batch is not complete.")
+        }
+        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()), saved_line)
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()

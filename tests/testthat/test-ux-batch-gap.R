@@ -38,16 +38,19 @@ test_that("a design with a partly entered batch is not headed as saved", {
                 toggle = function(...) NULL)
         }, {
             session$flushReact()
-            shown <<- paste(as.character(output[["builder-design_card"]]$html), collapse = "")
+            shown <<- paste(c(as.character(output[["builder-design_card"]]$html),
+                as.character(output[["builder-design_steps"]]$html)), collapse = "")
         })
         shown
     }
     for (batch in list(c("1", "2", "1", "2"), c("", "", "", ""))) {
         expect_match(card(batch), "Design saved: 4 samples in 2 groups", fixed = TRUE)
+        expect_false(grepl("batch is not complete", card(batch), fixed = TRUE))
     }
     partial <- card(c("", "2", "1", "2"))
     expect_match(partial, "Design in use: 4 samples in 2 groups", fixed = TRUE)
     expect_false(grepl("Design saved", partial, fixed = TRUE))
+    expect_match(partial, "no changes since. The batch is not complete.", fixed = TRUE)
 })
 
 test_that("the head state's gap leaves pooled samples out and reads the design's own columns", {
@@ -61,4 +64,30 @@ test_that("the head state's gap leaves pooled samples out and reads the design's
     adapter <- structure(new.env(), class = "DIAStateAdapter")
     expect_identical(omicsHeadBatchGap(adapter), "S2")
     expect_identical(omicsHeadBatchGap(new.env()), character(0))
+})
+
+test_that("proteins are told of a pooled sample without a batch before Run, as the run would refuse it", {
+    design <- data.frame(Run = c("S1", "S2", "P1"), group = c("A", "B", "Pool"), batch = c("1", "2", ""),
+        sample_role = c("sample", "sample", "pooled"))
+    testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, operation) operation(),
+        getWorkflowStateReference = function(manager, state_name = NULL) "reference",
+        readWorkflowStateMetadata = function(manager, reference = NULL) list(data = list(
+            components = list(design_matrix = "design"), slots = list(sample_id = "Run", group_id = "group"))),
+        materializeWorkflowTable = function(context, reference, ...) design, .package = "MultiScholaR")
+    adapter <- structure(new.env(), class = "DIAStateAdapter")
+    expect_identical(omicDaPluginDesignRefusal(list(state_manager = adapter), "~ 0 + group + batch"),
+        "The design has no value in 'batch' for P1, and the model formula uses that column.")
+    expect_null(omicDaPluginDesignRefusal(list(state_manager = adapter), "~ 0 + group"))
+    expect_identical(omicsHeadBatchGap(adapter), character(0))
+})
+
+test_that("the page says the reason alone, and a pressed run keeps its whole message", {
+    pressed <- tryCatch(assertOmicsDaDesignValues(batch_gap_design(c("", "2", "1", "2")), "~ 0 + group + batch",
+        sample_column = "Run"), error = conditionMessage)
+    expect_match(pressed, "^The differential analysis was not run: ")
+    expect_identical(omicsDaDesignValuesPageText(pressed),
+        "The design has no value in 'batch' for KO_1, and the model formula uses that column.")
+    expect_identical(omicsDaDesignValuesPageText(paste("another reason;", pressed)),
+        "another reason; The design has no value in 'batch' for KO_1, and the model formula uses that column.")
+    expect_null(omicsDaDesignValuesPageText(NULL))
 })
