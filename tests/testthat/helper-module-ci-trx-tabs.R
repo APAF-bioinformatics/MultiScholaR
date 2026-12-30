@@ -157,7 +157,7 @@ module_ci_trx_builder_contrasts <- function(entries) {
 #' corpus's counts and design (with its technical replicates when `technical`), the design state with its provenance,
 #' the filter and the QC finalise through the wrappers.
 #' @param contrasts Contrast entries; the corpus's contrast file when NULL.
-module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env = parent.frame()) {
+module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env = parent.frame(), levels = c("RPMI", "Sera")) {
   testthat::skip_if_not(workflowOwnerCapable())
   root <- withr::local_tempdir(.local_envir = env)
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", .local_envir = env)
@@ -176,7 +176,7 @@ module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env 
     tab_status = list(quality_control = "complete", normalization = "pending", differential_analysis = "disabled", session_summary = "disabled")))
   workflow$state_manager <- createDIASessionOwner(workflow, paths, session, omic_type = "transcriptomics")
   shiny::withReactiveDomain(session, bindWorkflowOwnerTypeAtDesign(workflow, "TRANSCRIPTOMICS", "trx_counts"))
-  object <- createTranscriptomicsAssayData(list(counts = counts), design, c("RPMI", "Sera"),
+  object <- createTranscriptomicsAssayData(list(counts = counts), design, levels,
     roles = list(technical_replicate_id = if (technical) "tech_rep_group" else NA_character_))
   owner <- workflow$state_manager
   recordTrxDesignProvenance(owner, object, source_dir = paths$source_dir)
