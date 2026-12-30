@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout, Normalisation page: DIA with limpa, a finished run; unit files, red on the test commit; synthetic data",
+  "label": "uxlnm-limpa-1",
+  "package_commit": "6003bc9939913db701399b250e9fc8540e3ecc93",
+  "base_commit": "81b2dfc2e15eee6a5e50f2c4ce84ca48244aae30",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-limpa-done.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-run-flag.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
