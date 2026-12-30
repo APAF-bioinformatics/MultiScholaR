@@ -918,6 +918,11 @@ omicSummaryW1TrxNorm <- function(ctx) {
 }
 omicSummaryW1TrxDa <- function(ctx) {
     ctx$set(da_q_val_thresh = 0.05, treat_lfc_cutoff = 1, .ns = "de-")
+    # P-10: the heat map's inputs as the page sends them from its load (the DA tab is not part of `setup$ui`).
+    ctx$set(heatmap_top_n = 50, heatmap_clustering = "both", heatmap_scaling = "row", heatmap_cluster_method = "ward.D2",
+        heatmap_distance_method = "euclidean", heatmap_color_scheme = "RdBu", heatmap_show_labels = FALSE,
+        heatmap_tree_cut_method = "none", heatmap_n_clusters = 4, heatmap_cut_height = 10, heatmap_min_cluster_size = 5,
+        .ns = "de-")
     ctx$set(run_da_analysis = 1L, .ns = "de-")
 }
 omicSummaryW1Ruviii <- function(m_source, n) function(ctx) {

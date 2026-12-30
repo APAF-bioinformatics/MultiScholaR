@@ -612,6 +612,10 @@ test_that("(W3, F108-03) a save the integration gate refuses shows the gate's wa
     config$integration$write <- function(workflowData, path) {
         written <<- c(written, path)
         writeLines("integration", path)
+        # as the real writer: the integration input's folder and manifest beside the file
+        folder <- file.path(dirname(path), "transcriptomics")
+        dir.create(folder, showWarnings = FALSE)
+        writeLines("{}", file.path(folder, "integration_input.json"))
     }
     args <- function(...) file.path(paths$source_dir, "study_parameters.txt")
     record <- function(manager, path) invisible(path)

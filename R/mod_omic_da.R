@@ -525,14 +525,32 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             if (!is.null(nothing)) omicDaForgetHeatmap(tab)
             shiny::validate(shiny::need(is.null(nothing), nothing))
         }
-        state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
+        # Forgotten before drawing: a drawing that fails must not leave the previous one for Save Heatmap.
+        omicDaForgetHeatmap(tab)
+        state <- tryCatch(omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
             input$heatmap_contrast, input$heatmap_assay, input$heatmap_top_n, input$heatmap_clustering, input$heatmap_scaling,
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
             input$da_q_val_thresh, input$heatmap_tree_cut_method, input$heatmap_n_clusters, input$heatmap_cut_height,
-            input$heatmap_min_cluster_size, da$views$heatmap)
+            input$heatmap_min_cluster_size, da$views$heatmap), error = function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            tab$heatmap_not_drawn <- TRUE
+            if (inherits(e, "multischolar_package_missing")) stop(e)
+            logger::log_error(logger::skip_formatter(paste("The heat map could not be drawn:", conditionMessage(e))))
+            NULL
+        })
+        # A kernel that catches its own error gives NULL: that is a failed drawing too.
+        if (is.null(state)) tab$heatmap_not_drawn <- TRUE
+        shiny::validate(shiny::need(!is.null(state), omicDaHeatmapNotDrawnText(da$nouns[["cluster"]])))
         omicsDrawHeatmap(omicDaStoreHeatmap(state, tab))
     })
     invisible(output)
+}
+
+#' What the heat map tab says in place of a drawing that failed, whatever the cause (DRAFT wording).
+#' @noRd
+omicDaHeatmapNotDrawnText <- function(noun) {
+    sprintf(paste("The heat map could not be drawn. The Technical log may give the reason. The Pearson and Spearman",
+        "distances need at least two %s whose values differ; Euclidean and Manhattan do not."), noun)
 }
 
 #' Forget the last drawn heatmap and its clusters: the tab no longer shows it, so Save Heatmap must not save it under the
@@ -541,6 +559,8 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
 omicDaForgetHeatmap <- function(tab) {
     tab$current_heatmap_plot <- NULL
     tab$current_row_clusters <- tab$current_col_clusters <- NULL
+    # Written only after a failure, so a tab that never had one holds no such value.
+    if (isTRUE(shiny::isolate(tab$heatmap_not_drawn))) tab$heatmap_not_drawn <- FALSE
 }
 
 #' Keep a heatmap's clusters and drawing on the tab (mod_lipid_da_display_helpers.R:202-212 at 2269a45f).
@@ -1291,9 +1311,9 @@ omicDaCompleteText <- function(da) sprintf("%s analysis complete!", omicDaTerm(d
 omicDaRunningText <- function(da) sprintf("Running %s analysis...", omicDaTerm(da))
 
 #' Whether the omic's DA export writes heatmaps with the results: the omics with a heatmap tab do (lipidomics,
-#' metabolomics: `Heatmaps/` and the combined PDF); transcriptomics, with no heatmap tab, does not.
+#' metabolomics: `Heatmaps/` and the combined PDF), except transcriptomics, whose are saved with 'Save Heatmap' only.
 #' @noRd
-omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs)
+omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs) && !identical(da$views$heatmap$save_prefix, "trx_")
 
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.
 #' Unset output directories skip it (mod_lipid_da_analysis_helpers.R:347-349 at 2269a45f).
@@ -1517,8 +1537,13 @@ saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
     logger::log_info("Save Heatmap button clicked")
     say <- function(text, type, duration) shiny::showNotification(text, type = type, duration = duration)
     if (is.null(plot)) {
-        say(paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
-            "tab, then press 'Save Heatmap'."), "warning", 10)
+        say(if (isTRUE(tab$heatmap_not_drawn)) {
+            paste("There is no heat map to save: it could not be drawn. The Technical log may give the reason. Once the",
+                "heat map shows on this tab, press 'Save Heatmap'.")
+        } else {
+            paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
+                "tab, then press 'Save Heatmap'.")
+        }, "warning", 10)
         return(invisible(NULL))
     }
     if (is.null(experimentPaths$publication_graphs_dir)) {

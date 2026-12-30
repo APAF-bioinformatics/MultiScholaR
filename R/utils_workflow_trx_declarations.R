@@ -1220,7 +1220,10 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
-        checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png"))), "a figure was drawn but its file was not written")
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_correlation.png")),
+            note(trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown))), width = 7, height = 6, dpi = 150)
+        checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png", "_correlation.png"))),
+            "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
     })
 }
@@ -1774,6 +1777,7 @@ transcriptomicsDeclarationBinding <- list(
     filtering_metrics = trxFilteringMetrics,
     final_pca = trxFinalPca,
     volcano_widget = trxVolcanoWidget,
+    heatmap_values = function(manager, state, ids) trxDaHeatmapValues(manager, state, ids),
     integration_export = trxWriteIntegrationExport,
     # KIT-136: the declared integration input, written beside the integration export (`trxWriteIntegrationInput`).
     integration_input = trxWriteIntegrationInput

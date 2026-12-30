@@ -6,4 +6,5 @@ result <- testthat::test_local(".", filter = "e2e-ux-fix3-worker-counts", load_p
     stop_on_failure = FALSE, reporter = "summary")
 table <- as.data.frame(result)
 print(table[c("test", "nb", "failed", "skipped", "error")])
-if (sum(table$failed) > 0L || any(table$error)) quit(status = 1L)
+source(file.path("tests", "testthat", "ux-layout-run-check.R"))
+uxRunEnd(result)

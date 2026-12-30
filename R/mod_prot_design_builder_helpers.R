@@ -15,25 +15,27 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
 
 #' A save that keeps the design in the window although its files could not be written.
 #' @noRd
-writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir, said = list(NULL, NULL)) {
+writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir, imported = FALSE, lead = NULL) {
   tryCatch({
     persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir)
     noteProtDesignFilesBehind(workflowData, FALSE)
     invisible(TRUE)
   }, error = function(e) {
-    noteProtDesignFilesBehind(workflowData, TRUE, omicsDesignNotWrittenText(e))
-    notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+    if (imported) {
+      tellOmicsDesignImportBehind(e, shiny::isolate(workflowData$state_manager), lead)
+    } else {
+      noteProtDesignFilesBehind(workflowData, TRUE, omicsDesignNotWrittenText(e))
+      notifyOmicsDesignNotWritten(e)
+    }
     invisible(FALSE)
   })
 }
 
-#' Whether the project's design files lag behind the window, kept on the session's owner.
+#' Whether the project's design files lag behind the window (`noteOmicsDesignFiles()`).
 #' @noRd
 noteProtDesignFilesBehind <- function(workflowData, behind, why = NULL) {
-  manager <- shiny::isolate(workflowData$state_manager)
-  if (inherits(manager, "DIAStateAdapter")) manager$.context$design_files_behind <- behind
-  omicsDesignKeepBehind(if (isTRUE(behind)) why %||% omicsDesignNotWrittenText(simpleError("behind")))
-  invisible(NULL)
+  noteOmicsDesignFiles(shiny::isolate(workflowData$state_manager),
+    if (isTRUE(behind)) why %||% omicsDesignNotWrittenText(simpleError("behind")))
 }
 
 #' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
@@ -305,12 +307,15 @@ runProtDesignBuilderObserverShell <- function(
         quiet = !is.null(formula))
       TRUE
     }
-    write <- function(said = list(NULL, NULL)) {
+    write <- function(lead = NULL) {
       workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
         results$sample_renames)
       sourceDir <- experimentPaths$source_dir
       if (is.null(sourceDir) || !dir.exists(sourceDir)) return(TRUE)
-      writeProtDesignFilesOrNote(results, workflowData, sourceDir, said)
+      wasBehind <- omicsDesignFilesAreBehind(manager)
+      done <- writeProtDesignFilesOrNote(results, workflowData, sourceDir, imported = is.function(onKept), lead = lead)
+      if (done && wasBehind) setOmicsDesignStepStatus(workflowData, "complete")
+      done
     }
     carry <- function(notify = shiny::showNotification) {
       if (is.null(formula)) return(TRUE)
