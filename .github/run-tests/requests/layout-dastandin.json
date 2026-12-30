@@ -1,0 +1,27 @@
+{
+ "requested_by": "layout",
+ "label": "layout-dastandin",
+ "package_commit": "8dd5682bfe9ab44a1f676a988a8480bb58ef7fbe",
+ "base_commit": "4a8aadef122dfcfd94cec55ba9815422e8f73ada",
+ "tools_ref": "",
+ "tests": [
+  "test-module-ci-lipid-da.R",
+  "test-module-ci-metab-da.R",
+  "test-ux-fix2-later-session-limits.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
