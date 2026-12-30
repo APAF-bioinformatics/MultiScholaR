@@ -1,0 +1,37 @@
+{
+ "requested_by": "Independent audit of the stale-comparisons repair: audit-design-stale-merged-1",
+ "label": "audit-design-stale-merged-1",
+ "package_commit": "b2485237136824cd6251edf1f4b2e1d566692840",
+ "base_commit": "4217db79c2cd4761cbf358e566b88f465d05cce0",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-design-stale-probe.R",
+  "test-e2e-ux-fix3-design-stale.R",
+  "test-kit368-builder-adopts-import.R",
+  "test-ux-fix2-design-folder.R",
+  "test-kit277-resave-carried-through.R",
+  "test-kit350-design-only-import.R",
+  "test-ux-fix2-design.R",
+  "test-ux-fix2-named-comparison-lines.R",
+  "test-ux-fix2-later-formula-spelling.R",
+  "test-ux-fix2-later-ambiguous-names.R",
+  "test-ux-fix2-later-da-refusals.R",
+  "test-ux-fix2-later-comparison-grid.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

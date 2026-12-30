@@ -1,0 +1,38 @@
+{
+ "requested_by": "Independent audit of the stale-comparisons repair: audit-design-stale-layout-1",
+ "label": "audit-design-stale-layout-1",
+ "package_commit": "5a320dfc52c73478eb5c68861fd74eb5914c7213",
+ "base_commit": "2b99859b7e1c6d79e5e9b1e80d5b1d6122f8e287",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-design-stale-probe.R",
+  "test-e2e-ux-fix3-design-stale.R",
+  "test-kit368-builder-adopts-import.R",
+  "test-ux-fix2-design-folder.R",
+  "test-kit277-resave-carried-through.R",
+  "test-kit350-design-only-import.R",
+  "test-ux-fix2-design.R",
+  "test-ux-fix2-named-comparison-lines.R",
+  "test-ux-fix2-later-formula-spelling.R",
+  "test-ux-fix2-later-ambiguous-names.R",
+  "test-ux-fix2-later-da-refusals.R",
+  "test-ux-fix2-later-comparison-grid.R",
+  "test-ux-layout-design-page.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
