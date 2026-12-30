@@ -1,0 +1,70 @@
+{
+ "requested_by": "layout: e2e files that need the installed package, on 691c8714; synthetic data",
+ "label": "layout-e2e-691-screens-a",
+ "package_commit": "691c8714be7c568bf0a760b9d2fe0990ed42cce8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-home-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  },
+  {
+   "path": "tests/testthat/ux-layout-import-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  },
+  {
+   "path": "tests/testthat/ux-layout-design-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  },
+  {
+   "path": "tests/testthat/ux-layout-qc-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  },
+  {
+   "path": "tests/testthat/ux-layout-screens-qcprot-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
