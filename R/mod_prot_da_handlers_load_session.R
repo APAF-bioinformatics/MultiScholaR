@@ -543,11 +543,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
         # Create summary message
         shown <- isTRUE(shiny::isolate(da_data$analysis_complete))
-        # with no comparison saved the run is refused: the next thing is to save one
-        next_press <- if (!NROW(session_data$contrasts_tbl) && !step_done && !ruv_failed) {
-          paste(c(if (shown) "Its differential abundance results are shown.", paste("Next:", protDaNoComparisonText())),
-            collapse = " ")
-        } else protDaLoadedNextText(shown, step_done, ruv_failed, identical(workflowDaResultStatus(manager), "stale"))
+        next_press <- protDaLoadedNextText(shown, step_done, ruv_failed,
+          identical(workflowDaResultStatus(manager), "stale"), none = !NROW(session_data$contrasts_tbl))
         summary_msg <- sprintf(
           "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
@@ -647,7 +644,14 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
 #' @param done The differential step is marked done.
 #' @param ruvFailed A RUV-III request of this window failed and stands.
 #' @noRd
-protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE) {
+protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE, none = FALSE) {
+  # with no comparison saved the run is refused: the next thing is to save one
+  if (none && !done && !ruvFailed) {
+    was <- if (outdated) {
+      paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(), ".")
+    } else if (shown) "Its differential abundance results are shown."
+    return(paste(c(was, paste("Next:", protDaNoComparisonText())), collapse = " "))
+  }
   if (outdated && !ruvFailed) {
     return(paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
       ". Next: press 'Run differential abundance' again."))
