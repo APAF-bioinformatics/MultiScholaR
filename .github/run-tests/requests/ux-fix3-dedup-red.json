@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-fix3-dedup-red",
+  "package_commit": "c95dc15824429a907fcea54a8201868d606bc39c",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-fix3-dedup-missing.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
