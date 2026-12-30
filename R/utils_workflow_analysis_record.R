@@ -937,6 +937,16 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
         for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
             value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
     }
+    # A step adopted from a session file (or a very old store) holds no provenance: Duplicate Removal's method, and its
+    # rule marker when it has one, are read from the step's saved settings, so that the report can name an earlier run.
+    if (identical(operation, "legacy") && identical(state, "duplicates_removed")) {
+        saved <- intersect(c("aggregation_method", "duplicate_removal_missing"), names(config))
+        parameters <- c(lapply(saved, function(name) {
+            marker <- name == "duplicate_removal_missing"
+            list(name = name, source = if (marker) "fixed" else "config",
+                value = encodeWorkflowRecordValue(config[[name]]), provenance = if (marker) "fixed" else "unknown")
+        }), Filter(function(parameter) !parameter$name %in% saved, parameters))
+    }
     parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
     products <- lapply(unname(record$data$products %||% list()), function(product) {
         if (!isSavedWorkflowReference(product)) return(NULL)

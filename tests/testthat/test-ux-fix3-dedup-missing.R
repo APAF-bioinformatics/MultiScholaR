@@ -138,7 +138,7 @@ dedupOwner <- function(type, method, earlier, env = parent.frame()) {
         list(aggregation_method = method)), publish = FALSE))))
   manager
 }
-dedupNote <- "Undo back to Duplicate Removal"
+dedupNote <- "until Duplicate Removal itself is undone"
 dedupReport <- function(manager) reportDuplicateText(reportRecordFacts(buildWorkflowAnalysisRecord(manager)))
 
 test_that("the report names an earlier max run, and nothing else", {
@@ -162,4 +162,60 @@ test_that("the card says it for an earlier max run only", {
     })
   }
   expect_match(as.character(mod_prot_qc_protein_dedup_ui("card")), "card-duplicate_missing_note", fixed = TRUE)
+})
+
+# A session file is adopted with no provenance for its steps: the method comes from the step's saved settings.
+dedupAdopted <- function(manager, forget = character(), env = parent.frame()) {
+  records <- manager$states
+  records$duplicates_removed$config[forget] <- NULL
+  value <- list(workflow_type = "DIA", r6_complete_states = records, r6_state_history = manager$getHistory(),
+    r6_current_state_name = manager$current_state, current_s4_object = manager$getState(),
+    design_matrix = manager$getState()@design_matrix, final_protein_count = 1L, final_sample_count = 9L)
+  source <- withr::local_tempdir(.local_envir = env)
+  workflow <- new.env(parent = emptyenv())
+  workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+  session <- new.env(parent = emptyenv())
+  session$userData <- new.env(parent = emptyenv())
+  session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+  withr::local_options(multischolar.dia_native_sessions = TRUE)
+  dedupKit$k280Quiet(ingestDIANativeLegacySession(value, workflow, session, source))
+  withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = env)
+  workflow$state_manager
+}
+
+test_that("a session file's steps are named from their saved settings, where the method is known", {
+  old <- dedupAdopted(dedupOwner("DIA", "max", TRUE))
+  steps <- buildWorkflowAnalysisRecord(old)$steps
+  expect_identical(Filter(function(step) identical(step$state, "duplicates_removed"), steps)[[1L]]$operation, "legacy")
+  expect_match(dedupReport(old), dedupNote, fixed = TRUE)
+  expect_no_match(dedupReport(dedupAdopted(dedupOwner("DIA", "max", FALSE))), dedupNote, fixed = TRUE)
+  expect_no_match(dedupReport(dedupAdopted(dedupOwner("DIA", "mean", TRUE))), dedupNote, fixed = TRUE)
+  expect_no_match(dedupReport(dedupAdopted(dedupOwner("DIA", "max", TRUE), "aggregation_method")), dedupNote,
+    fixed = TRUE)
+})
+
+test_that("doing what the sentence says, with the app's own Undo, ends as if the value had been kept missing", {
+  marker <- workflowReplayRuleMarkers$duplicate_removal_missing
+  run <- function(earlier) {
+    manager <- dedupOwner("DIA", "max", earlier)
+    workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list()), config_list = list()))
+    replicate <- function() dedupKit$k280Quiet(withDIAStateScope(manager, function() completeDIAProteinAction(workflow,
+      computeDIAReferenceProteinReplicateFilter(manager, getDIAStateReference(manager),
+        list(grouping_variable = "group", parallel_cores = 1L), variant = "rows"), publish = FALSE)))
+    replicate()
+    list(manager = manager, workflow = workflow, replicate = replicate)
+  }
+  old <- run(TRUE)
+  expect_true(any(is.infinite(unlist(old$manager$getState("protein_replicate_filtered")@protein_quant_table[-1L]))))
+  expect_match(dedupReport(old$manager), dedupNote, fixed = TRUE)
+  while ("duplicates_removed" %in% diaStateHistory(old$manager))
+    dedupKit$k280Quiet(withDIAStateScope(old$manager, function() runProteinDuplicateRemovalRevertStep(old$workflow)))
+  dedupKit$k280Quiet(withDIAStateScope(old$manager, function()
+    runProteinDuplicateRemovalStep(old$workflow, "max")))
+  old$replicate()
+  reference <- run(FALSE)
+  table <- function(manager) as.data.frame(manager$getState("protein_replicate_filtered")@protein_quant_table)
+  expect_false(any(is.infinite(unlist(table(old$manager)[-1L]))))
+  expect_equal(table(old$manager), table(reference$manager))
+  expect_no_match(dedupReport(old$manager), dedupNote, fixed = TRUE)
 })

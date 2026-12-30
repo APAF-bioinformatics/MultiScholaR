@@ -427,7 +427,9 @@ computeDIAReferenceProteinDuplicateRemoval <- function(manager, reference, param
         "State saved as: 'duplicates_removed'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "duplicates_removed", description = "Removed duplicate proteins by aggregation",
-        config = list(aggregation_method = method, duplicates_found = duplicates, num_duplicates = length(duplicates)),
+        # the rule marker is kept in the step's saved settings too: a session file adopted on loading keeps these only
+        config = c(list(aggregation_method = method, duplicates_found = duplicates, num_duplicates = length(duplicates)),
+            workflowFixedInForce(list(duplicate_removal_missing = "missing"))),
         section = "resolveProteinDuplicateRows", protein_count = protein_count,
         execution = list(variant = variant, worker_cap = worker_cap, rows = protein_count, duplicates = length(duplicates)),
         text = text, field = "deduplicatedS4", qc_name = NULL, qc = NULL, duplicates = duplicates)
