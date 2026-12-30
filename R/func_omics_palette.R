@@ -7,14 +7,15 @@ OMICS_GROUP_COLOURS <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", 
 #' Colours for groups. Up to eight stay apart for the three kinds of colour blindness; beyond that they are lighter
 #' and darker shades of the eight, which colour alone cannot keep apart.
 #' A group has the same colour in every figure of an analysis: give all of the design's groups, not only those a figure
-#' shows, and pick the figure's groups by name. The order is the factor levels where the groups are a factor (as
-#' `omicsFigureDesign()` makes them), else alphabetical, so that sorting or removing samples changes no colour.
+#' shows, and pick the figure's groups by name. The order is alphabetical (the same on every computer), over all of a
+#' factor's levels (as `omicsFigureDesign()` makes them), so that sorting or removing samples changes no colour. A factor's
+#' own order is for legends and axes, not colours.
 #' @param design_groups The design's group column (or its group levels).
 #' @return A colour vector named by group (empty for no groups).
 #' @noRd
 omicsGroupColours <- function(design_groups) {
-    groups <- if (is.factor(design_groups)) levels(design_groups) else
-        sort(unique(as.character(design_groups)))
+    groups <- if (is.factor(design_groups)) levels(design_groups) else unique(as.character(design_groups))
+    groups <- sort(groups, method = "radix")
     groups <- groups[!is.na(groups) & nzchar(groups)]
     n <- length(groups)
     base <- length(OMICS_GROUP_COLOURS)
@@ -65,14 +66,14 @@ omicsSignificanceColours <- function(names) {
     ifelse(names %in% names(shared), unname(shared[names]), names)
 }
 
-#' The values of each text column of a design, in their order: factor levels, else alphabetical.
+#' The values of each text column of a design: factor levels, else alphabetical (the same on every computer).
 #' @noRd
 omicsDesignFigureLevels <- function(design, sample_id = character()) {
     columns <- setdiff(names(design), sample_id)
     columns <- columns[vapply(design[columns], function(x) is.factor(x) || is.character(x), logical(1))]
     lapply(stats::setNames(nm = columns), function(column) {
         x <- design[[column]]
-        if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x)]))
+        if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x)]), method = "radix")
     })
 }
 
