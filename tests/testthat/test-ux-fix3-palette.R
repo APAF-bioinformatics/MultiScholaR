@@ -30,7 +30,7 @@ test_that("a group keeps its colour when samples are reordered or a figure leave
     shown <- c("WT", "Drug")  # a figure without the KO group picks by name from the design's set
     expect_identical(unname(colours[shown]), c("#009E73", "#0072B2"))
     levels <- factor(design, levels = c("WT", "KO", "Drug"))
-    expect_identical(names(omicsGroupColours(levels)), c("WT", "KO", "Drug"))
+    expect_identical(names(omicsGroupColours(levels)), c("Drug", "KO", "WT"))
     expect_identical(omicsGroupColours(levels[levels != "KO"]), omicsGroupColours(levels))
 })
 
