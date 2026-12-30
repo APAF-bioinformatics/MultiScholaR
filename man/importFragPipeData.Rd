@@ -4,12 +4,16 @@
 \alias{importFragPipeData}
 \title{Import FragPipe Data}
 \usage{
-importFragPipeData(filepath, use_maxlfq = TRUE)
+importFragPipeData(filepath, use_maxlfq = TRUE, filter_contaminants = FALSE)
 }
 \arguments{
 \item{filepath}{Path to FragPipe output file}
 
 \item{use_maxlfq}{Whether to use MaxLFQ intensities}
+
+\item{filter_contaminants}{Whether to drop the rows whose "Protein" name starts with "contam_", FragPipe's mark of a
+contaminant. Off unless asked: the rows stay. When on, `import_options$fragpipe_contaminants` holds `column_found`
+and `rows_removed`.}
 }
 \value{
 List with data, data_type, column_mapping, and import_options (KIT-409: \code{format}, \code{use_maxlfq} as asked and
