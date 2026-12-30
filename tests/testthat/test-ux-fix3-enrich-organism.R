@@ -198,3 +198,74 @@ test_that("VAL-1263: a project that holds no number at all gets the same sentenc
     })))
   expect_match(recorded, "no organism number is entered", all = FALSE, fixed = TRUE)
 })
+
+test_that("VAL-1263: a project or an import without a number leaves the Enrichment box empty; a typed one stays", {
+  shown <- list()
+  testthat::local_mocked_bindings(updateTextInput = function(session, inputId, value, ...) shown <<- c(shown, value),
+    .package = "shiny")
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichBusObservers(session, workflow, list(taxon = list(prefill_from = "taxon_id")))
+  }, {
+    session$setInputs(organism_taxid = "")
+    workflow$taxon_id <- 9606
+    session$flushReact()
+    session$setInputs(organism_taxid = "9606")
+    # a project without a number is opened: the bus holds none
+    workflow$taxon_id <- NULL
+    workflow$native_session_restored <- 1
+    session$flushReact()
+    expect_identical(shown[[length(shown)]], "")
+    session$setInputs(organism_taxid = "")
+    # typed for this import: other steps and another tab leave it
+    session$setInputs(organism_taxid = "10090")
+    count <- length(shown)
+    workflow$processing_log <- list(setup_import = list(timestamp = 1))
+    session$flushReact()
+    session$setInputs(organism_taxid = "10090")
+    expect_identical(shown[[length(shown)]], "")
+    count <- length(shown)
+    workflow$processing_log <- list(setup_import = list(timestamp = 1), quality_control = list(done = TRUE))
+    session$flushReact()
+    expect_length(shown, count)
+    # the next import, again without a number
+    workflow$processing_log <- list(setup_import = list(timestamp = 2))
+    session$flushReact()
+    expect_length(shown, count + 1L)
+    expect_identical(shown[[length(shown)]], "")
+  })
+})
+
+test_that("VAL-1203: a number read from an imported folder keeps the folder's source, not 'user'", {
+  folder <- withr::local_tempdir()
+  jsonlite::write_json(list(organism = list(taxon_id = "10090", organism_name = "Mus musculus", source = "fasta")),
+    file.path(folder, "analysis_record.json"), auto_unbox = TRUE)
+  got <- protDesignFolderOrganism(folder, NA_integer_, "")
+  bus <- list2env(list(prot_design_folder_organism = protDesignFolderSource(folder, NA_integer_)))
+  expect_identical(protDesignOrganismSource(bus, got$taxon_id, got$organism_name), "fasta")
+  # typed in the window
+  expect_null(protDesignFolderSource(folder, 562))
+  bus$prot_design_folder_organism <- NULL
+  expect_identical(protDesignOrganismSource(bus, 562, "Escherichia coli"), "user")
+})
+
+test_that("VAL-1263: the design window and the save question say what an empty organism means", {
+  change <- protDesignOrganismChange(list(taxon_id = NA_integer_, organism_name = ""), 9606, "Homo sapiens")
+  expect_identical(change, c(from = "none entered", to = "Homo sapiens (9606)"))
+})
+
+test_that("VAL-1263: a number none of the looked-up proteins belongs to is refused for that reason", {
+  skip_if_not_installed("GO.db")
+  skip_if_not_installed("clusterProfiler")
+  withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false")
+  every <- goPropT7Raw()
+  every$Organism..ID. <- 9606L
+  every$Taxonomic.lineage..Ids. <- "1 (no rank)"
+  annotations <- goPropAnnotate(every, withr::local_tempdir())
+  said <- tryCatch({
+    utils::capture.output(suppressMessages(suppressWarnings(
+      goPropRunProject(withr::local_tempdir(), annotations, organism_taxid = "10116"))))
+    ""
+  }, error = function(e) conditionMessage(e))
+  expect_match(said, "for organism 10116, and none of the looked-up proteins belongs to it", fixed = TRUE)
+})
