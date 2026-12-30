@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux layout: loaded sessions and the test repairs on the current head; synthetic data",
+ "label": "layout-head-e9773916",
+ "package_commit": "e9773916f2bda3f84babd94440d1fa22caefc1b9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-loaded-threshold.R",
+  "test-page-frame.R",
+  "test-omic-enrich-module.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
