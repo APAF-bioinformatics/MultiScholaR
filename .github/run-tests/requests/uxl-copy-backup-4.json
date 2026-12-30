@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout Summary and report: repair after audit; synthetic data",
+  "label": "uxl-copy-backup-4",
+  "package_commit": "fb0ea11aa5a54f05e62a74339f4e269227ef1856",
+  "base_commit": "9a9bac71cb4af7ccbf108673c4cb2146b800e6eb",
+  "tests": [
+    "test-general-filemgmt-report-helpers-shared.R",
+    "test-ux-fix2-unlink-join.R"
+  ],
+  "shards": 2,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
