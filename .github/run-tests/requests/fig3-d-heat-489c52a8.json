@@ -1,0 +1,28 @@
+{
+  "requested_by": "later-figures (lane D blockers)",
+  "label": "fig3-d-heat-489c52a8",
+  "package_commit": "489c52a83022bb027fd459d5692beb6706cc98fa",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-heatmap-legends.R",
+    "test-module-ci-lipid-da.R",
+    "test-metab-da-heatmap-shared.R",
+    "test-ux-fix2-later-da-heatmap.R",
+    "test-ux-fix2-da-empty-and-legend.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
