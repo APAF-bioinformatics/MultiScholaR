@@ -170,7 +170,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         marks$refused <- marks$save_at <- marks$copy_at <- marks$report_at <- marks$export_at <- marks$github_at <- NULL
         marks$report_of <- marks$export_of <- marks$record_file <- marks$save_notes <- marks$report_notes <- NULL
         marks$retired <- marks$report_failed <- marks$integration_written <- marks$save_without_da <- NULL
-        marks$report_incomplete <- marks$copy_failed <- NULL
+        marks$report_incomplete <- marks$copy_failed <- marks$report_mtime <- NULL
         marks$generation <- shiny::isolate(marks$generation) + 1L
         workflowData$summary_moved <- NULL
         output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
@@ -194,10 +194,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)
-        # read again after a report press, which may have added the template to the project
-        input$generate_report
-        input$without_da_go
-        input$set_aside_unmade
+        # read again after a report press has ended, which may have added the template to the project
+        marks$report_presses
         # nothing once a report is made: the page then names the report itself
         if (!is.null(values$report_path)) return("")
         omicSummaryTemplateWords(workflowSummaryTemplateStatus(config, projectDirs, omicType))
@@ -237,6 +235,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         copied$without_da <- NULL
         shiny::removeModal()
         press <- if (identical(action, "report")) omicSummaryReportPress else omicSummaryCopyPress
+        # as a press of Copy does: the note on moved files belongs to the copy that moved them
+        if (!identical(action, "report")) workflowData$summary_moved <- NULL
         press(input, output, session, values, projectDirs, omicType, workflowData, config)
     })
 
@@ -736,6 +736,8 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
     earlier <- values$report_path
     made <- if (!is.null(earlier)) file.mtime(earlier)
+    pressed <- attr(values, "marks")
+    if (!is.null(pressed)) on.exit(pressed$report_presses <- (shiny::isolate(pressed$report_presses) %||% 0L) + 1L)
     keep <- omicSummaryKeeping(values, "report")
     said <- new.env(parent = emptyenv()) # the error the report gave, if any
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label,
@@ -769,6 +771,7 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
     values$report_generated <- TRUE
     noteOmicMade(workflowData, "report")
     values$report_path <- report$path
+    if (!is.null(pressed)) pressed$report_mtime <- file.mtime(report$path)
     omicSummaryRecord(values, "report", workflowData)
     if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
         shiny::showNotification(paste("The report was made without differential results: no differential analysis has",
@@ -1215,8 +1218,11 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         since_copy <- isTRUE(values$files_copied) && !current
         comparisons <- isTRUE(facts$comparisons_changed)
         changed <- if (comparisons && !since_copy) "comparisons" else "analysis"
-        report_record <- shiny::isolate(workflowData$made_from[["report"]])$record
-        same_analysis <- is.null(report_record) || identical(report_record, omicResultIdentity(workflowData)$record)
+        # the report's own results: a new enrichment is a change too, so then more than the file is at stake
+        reported <- shiny::isolate(workflowData$made_from[["report"]])
+        present <- if (!is.null(reported$record)) omicResultIdentity(workflowData)
+        same_analysis <- is.null(reported$record) || identical(reported$record, present$record) &&
+            identical(reported$enrichment, present$enrichment)
         cause <- list(copy = if (isTRUE(marks$copy_failed) && !"copy" %in% out) "stopped" else changed,
             # why the report does not stand: what happened to the file, unless the analysis itself changed
             report = if (!is.null(marks$retired) && (same_analysis || !"report" %in% out)) marks$retired else
@@ -1324,6 +1330,13 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
     }, steps[["report"]], output, toggle)
     registerOmicAction(session, "export_session_state", function() busy() %||% label(),
         "Export Session State (.RDS)", output, toggle)
+    # An empty label turns three buttons of the bar off for one reason, which the bar says once.
+    shiny::observe({
+        repeated <- !shiny::isTruthy(input$experiment_label) && is.null(busy())
+        shiny::withReactiveDomain(session, for (id in c("copy_to_publication_why", "generate_report_why")) {
+            shinyjs::toggle(id, condition = !repeated)
+        })
+    })
     if (!nzchar(Sys.getenv("MSR_BUNDLE"))) {
         registerOmicAction(session, "push_to_github", function() {
             busy() %||% if (!isTRUE(values$report_generated)) {
@@ -1346,8 +1359,9 @@ registerOmicSummaryPage <- function(input, output, session, values, projectDirs,
         }
         now <- parts()
         if (!is.null(refused)) {
-            earlier <- if (refused$part == "report" && !is.null(values$report_path))
-                "Download Report gives the earlier report."
+            # only while the file is there as it was made
+            earlier <- if (refused$part == "report" && !is.null(values$report_path) &&
+                identical(file.mtime(values$report_path), marks$report_mtime)) "Download Report gives the earlier report."
             return(omicBarStatusUi("refused", paste(c(refused$text, earlier), collapse = " ")))
         }
         if (value$shown == "done") {

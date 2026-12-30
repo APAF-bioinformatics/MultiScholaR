@@ -480,12 +480,73 @@ test_that("after a report press that made nothing, the template line is read aga
     runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
         session$setInputs(save_workflow_args = 1, copy_to_publication = 1)
         expect_match(output$template_status, "is added to your project", fixed = TRUE)
+        added <- new.env()
         testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            added$template <- TRUE # the press adds the template, then fails
             notify("The report was not made: the folder cannot be written to.", "error", NULL)
             list()
-        }, workflowSummaryTemplateStatus = function(...) "Report template: in your project.",
+        }, workflowSummaryTemplateStatus = function(...) if (isTRUE(added$template)) "Report template: in your project." else
+            "The report template is not in your project yet; it will be added when you create the report.",
             omicSummaryNotify = function(...) NULL)
         session$setInputs(generate_report = 1)
         expect_identical(output$template_status, "Report template: in your project.")
+    })
+})
+
+test_that("a new enrichment since the report is not told as only a moved file", {
+    present <- new.env()
+    present$enrichment <- "first"
+    testthat::local_mocked_bindings(omicResultIdentity = function(workflowData) list(record = "a",
+        enrichment = present$enrichment, comparisons = "b-a"))
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        present$enrichment <- "second"
+        workflow$state_update_trigger <- 1
+        session$setInputs(copy_to_publication = 2)
+        expect_false(grepl("Only the earlier report", as.character(output$bar_status$html), fixed = TRUE))
+        expect_false(grepl("Only the earlier report", as.character(output$part_report$html), fixed = TRUE))
+    })
+})
+
+test_that("the earlier report is offered in the bar only while its file is there as it was made", {
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(save_workflow_args = 1, copy_to_publication = 1, generate_report = 1)
+        unlink(file.path(paths$results_summary_dir, "report.docx"))
+        testthat::local_mocked_bindings(renderWorkflowSummaryReport = function(..., notify) {
+            notify("The report was not made: the folder cannot be written to.", "error", NULL)
+            list()
+        }, omicSummaryNotify = function(...) NULL)
+        session$setInputs(generate_report = 2)
+        bar <- as.character(output$bar_status$html)
+        expect_match(bar, "The report was not made", fixed = TRUE)
+        expect_false(grepl("Download Report gives", bar, fixed = TRUE))
+    })
+})
+
+test_that("Go on without it takes the note on moved files away, as a press of Copy does", {
+    testthat::local_mocked_bindings(omicSummaryAsksWithoutDa = function(...) TRUE,
+        omicSummaryAskWithoutDa = function(session, copied, action, omicType) copied$without_da <- action)
+    runSummary("lipidomics", da = FALSE, function(session, output, workflow, reference, paths) {
+        workflow$summary_moved <- list(omic = "lipidomics", text = "Moved 2 files.")
+        session$setInputs(copy_to_publication = 1)
+        expect_false(is.null(shiny::isolate(workflow$summary_moved)))
+        session$setInputs(without_da_go = 1)
+        expect_null(shiny::isolate(workflow$summary_moved))
+    })
+})
+
+test_that("an empty label is said once in the bar", {
+    shown <- new.env()
+    testthat::local_mocked_bindings(.package = "shinyjs", toggle = function(id, ..., condition) shown[[id]] <- condition)
+    runSummary("lipidomics", da = TRUE, function(session, output, workflow, reference, paths) {
+        session$setInputs(experiment_label = "")
+        session$flushReact()
+        expect_match(output$save_workflow_args_why, "Enter an experiment label", fixed = TRUE)
+        expect_false(shown$copy_to_publication_why)
+        expect_false(shown$generate_report_why)
+        session$setInputs(experiment_label = "demo")
+        session$flushReact()
+        expect_true(shown$copy_to_publication_why)
+        expect_true(shown$generate_report_why)
     })
 })
