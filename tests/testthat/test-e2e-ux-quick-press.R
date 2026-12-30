@@ -1,7 +1,7 @@
 library(testthat)
 
-# Run, Skip and Export on the Normalisation tab pressed at once, without waiting for anything between them. The presses
-# are carried out in turn: the export file is written after the run and the page says so. Made-up data only.
+# Run and Skip on the Normalisation tab pressed at once, without waiting between them. Export is off, with its reason,
+# until it can be done; pressed then, the file is written and the page says so. Made-up data only.
 
 # The first Chrome start on a runner can take longer than chromote's 10 s, and the first journey is then skipped.
 if (e2e_browser_dependencies_available()) {
@@ -48,11 +48,20 @@ if (e2e_browser_dependencies_available()) {
     written <- function() list.files(root, "filtered_session_latest[.]json$|session_data_latest[.]rds$",
       recursive = TRUE)
     expect_identical(written(), character(0), label = "no export before the presses")
-    buttons <- id(c("run_normalization", "skip_correlation_filter",
-      if (prot) "export_filtered_session" else "export_session"))
+    export <- id(if (prot) "export_filtered_session" else "export_session")
+    off <- function() driver$get_js(sprintf(paste0("(function(){var b=document.getElementById('%s');",
+      " return !!b && (b.disabled || b.classList.contains('disabled'));})()"), export))
+    why <- function() driver$get_js(sprintf(paste0("(function(){var w=document.querySelector('[data-omic-why=\"%s\"]');",
+      " return w ? w.textContent.trim() : '';})()"), export))
+    expect_true(off())
+    expect_match(why(), "is off. Run the normalisation first.", fixed = TRUE)
+    buttons <- id(c("run_normalization", "skip_correlation_filter"))
     e2e_note_notices(driver)
     driver$run_js(paste0(paste0("document.getElementById('", buttons, "').click();", collapse = ""), "true"))
-    # One limit for the whole run and the two steps queued behind it.
+    # One limit for the whole run and the step queued behind it.
+    e2e_wait_for_js(driver, sprintf(paste0("(function(){var b=document.getElementById('%s');",
+      " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), export), timeout = 900000L)
+    driver$run_js(sprintf("document.getElementById('%s').click();", export))
     e2e_wait_for_noted(driver, "exported successfully", timeout = 900000L)
     expect_gt(length(written()), 0L, label = "export files after the presses")
     # Proteomics has no step line. For lipids the line says that Skip was carried out, and the summary that RUV ran.
@@ -62,10 +71,10 @@ if (e2e_browser_dependencies_available()) {
   })
 }
 
-test_that("E2E quick presses, lipidomics with RUV: Run, Skip and Export at once give the export and its notice", {
+test_that("E2E quick presses, lipidomics with RUV: Run and Skip at once, then Export as soon as it is on", {
   .quick_press_journey("lipidomics", "lipid_canonical", "groups_all_features", ruv_k = 1)
 })
 
-test_that("E2E quick presses, proteomics: Run, Skip and Export at once give the export and its notice", {
+test_that("E2E quick presses, proteomics: Run and Skip at once, then Export as soon as it is on", {
   .quick_press_journey("proteomics", "prot_tmt", "none")
 })
