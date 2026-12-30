@@ -9,6 +9,8 @@ omicsOwnerSession <- function() {
   session$reactlog <- function(...) invisible(NULL)
   # The values the server sends to inputs of the page, by id.
   session$sendInputMessage <- function(inputId, message) session$userData$sent_inputs[[inputId]] <- message$value
+  # Notices the app takes down or shows go nowhere (`shiny::removeNotification` calls this on the session).
+  session$sendNotification <- function(type, message) invisible(NULL)
   session
 }
 
