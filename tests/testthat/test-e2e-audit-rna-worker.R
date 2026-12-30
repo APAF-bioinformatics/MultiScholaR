@@ -28,9 +28,11 @@ audwDriver <- function(case_id) {
         options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
 }
 
-audwShoot <- function(driver, name, id = NULL, sizes = list(c(1366L, 768L), c(1024L, 768L))) {
+audwShoot <- function(...) tryCatch(audwPictures(...), error = function(e) audw("pictures not taken:", conditionMessage(e)))
+
+audwPictures <- function(driver, name, id = NULL, sizes = list(c(1366L, 768L), c(1024L, 768L))) {
     for (size in sizes) {
-        driver$set_window_size(size[[1L]], size[[2L]])
+        driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
         Sys.sleep(4)
         if (is.null(id)) driver$run_js("window.scrollTo(0, 0)") else
             driver$run_js(sprintf("var e = document.getElementById('%s'); if (e) { e.scrollIntoView(); }", id))
@@ -42,7 +44,7 @@ audwShoot <- function(driver, name, id = NULL, sizes = list(c(1366L, 768L), c(10
         }
     }
     driver$run_js("document.body.classList.remove('dark-mode')")
-    driver$set_window_size(1366L, 768L)
+    driver$set_window_size(1366L, 768L, wait = FALSE)
     Sys.sleep(3)
 }
 
