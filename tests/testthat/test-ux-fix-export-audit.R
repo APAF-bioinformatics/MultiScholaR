@@ -40,6 +40,21 @@ uxaCopy <- function(fixture, dirs) {
         archive = file.path(dirs$proteomics$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar"))
 }
 
+test_that("before an analysis the copy holds no table of comparisons that were only planned", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    dirs <- uxaProject(fixture, norm)
+    result <- uxaCopy(fixture, dirs)
+    expect_null(result$error)
+    study <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
+    expect_true(file.exists(file.path(study, "design_matrix.tab")))
+    expect_false(file.exists(file.path(study, "contrasts_tbl.tab")))
+    expect_false(grepl("Contrasts Table", result$notes, fixed = TRUE))
+})
+
 test_that("a session file Copy cannot write blocks neither the copy nor the analysis, and is named", {
     uxfShiny()
     for (earlier in c(FALSE, TRUE)) {

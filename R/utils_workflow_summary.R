@@ -991,6 +991,11 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 if (!is.null(ownReport)) ownReport()
             })
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
+        # Before an analysis no comparison has been tested, so the copy holds no table of them; the report and a session
+        # load do not read it then.
+        if (owned && identical(workflowDaResultStatus(workflowData$state_manager), "none")) {
+            unlink(path.expand(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab")), expand = FALSE)
+        }
         # Before an analysis a design without comparisons has no contrasts table to lack.
         if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
             !identical(failure$display_name, "Contrasts Table"), failures)
