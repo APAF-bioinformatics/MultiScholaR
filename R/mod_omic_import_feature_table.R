@@ -177,7 +177,7 @@ omicImportAssayPanel <- function(ns, import, slot, label, value, placeholder, us
     } else {
         shiny::tagList(
             shiny::fileInput(inputId = ns(paste0(slot, "_file_std")), label = NULL,
-                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx", ".parquet")),
+                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx")),
             # Emptied on click, so that picking the same file name again reads the file again.
             shiny::tags$script(shiny::HTML(sprintf("$(document).on('click', '#%s', function() { this.value = ''; });",
                 ns(paste0(slot, "_file_std"))))))
@@ -781,7 +781,8 @@ omicImportFeatureTableFacts <- function(workflow_data, config, read = NULL) {
 omicImportReading <- function(on) {
     shinyjs::runjs(if (on) {
         paste0("$('body').append('<div class=\\'omics-reading alert alert-info\\' style=\\'position: fixed; ",
-            "right: 20px; bottom: 20px; z-index: 2000;\\'>Reading the file ...</div>');")
+            "right: 20px; bottom: 20px; z-index: 2000; max-width: 24em;\\'>Reading the file ... A large Excel ",
+            "workbook can take a few minutes; a text file is much faster.</div>');")
     } else {
         "$('.omics-reading').remove();"
     })
@@ -1018,14 +1019,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             file_id <- paste0(slot, "_file")
             # KIT-380: a typed or pasted path goes through the same setter a Browse selection does.
             registerChooserTypedPath(input, session, paste0(slot, "_typed"), "file",
-                c("tsv", "tab", "txt", "csv", "xlsx", "parquet"),
+                c("tsv", "tab", "txt", "csv", "xlsx"),
                 current = function() if (unchanged(slot)) local_data[[paste0(slot, "_file")]],
                 accept = function(path) {
                     select_file(slot, path)
                     forget_choice(slot)
                 })
             shinyFiles::shinyFileChoose(omicImportFlatModalInput(input), file_id, roots = volumes, session = session,
-                filetypes = c("tsv", "tab", "txt", "csv", "xlsx", "parquet"))
+                filetypes = c("tsv", "tab", "txt", "csv", "xlsx"))
             shiny::observeEvent(input[[file_id]], {
                 chosen <- input[[file_id]]
                 if (is.null(chosen) || is.integer(chosen)) return()
@@ -1268,6 +1269,11 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (!is.null(second_notice_source)) {
             notice <- c(notice, omicImportTextColumnLines(stated(second_notice_source$result), second_notice_source$samples, FALSE,
                 paste0(local_data$assay2_shown, ": ")))
+        }
+        # Which sheet of a workbook the table comes from.
+        for (slot in slots) {
+            sheet <- omicsImportSheetNote(local_data[[paste0(slot, "_file")]])
+            if (length(sheet)) notice <- c(notice, paste0(local_data[[paste0(slot, "_shown")]], ": ", sheet))
         }
         # The import's own check, without writing anything: the card is red whenever Process would refuse.
         if (isTRUE(first$valid) && !length(errors) && !is.null(input$assay1_name)) {

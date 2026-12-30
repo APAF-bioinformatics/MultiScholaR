@@ -774,7 +774,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # KIT-341: the samples the analyst removed in the sample quality check (no line when none).
     output_lines <- c(output_lines, workflowSampleRemovalStudyLines(analysis_record))
 
-    output_lines <- c(output_lines, studyParameterQuantityLines(workflow_type))
+    output_lines <- c(output_lines, studyParameterQuantityLines(workflow_type, analysis_record))
 
     # Add FASTA Processing Information
     if (!is.null(workflow_data) && !is.null(workflow_data$fasta_metadata)) {

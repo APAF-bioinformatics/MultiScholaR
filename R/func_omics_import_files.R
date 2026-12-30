@@ -45,8 +45,8 @@ omicsImportCheckTextFile <- function(path) {
     binary <- starts(c(80L, 75L, 3L, 4L)) || starts(c(80L, 65L, 82L, 49L)) || starts(c(208L, 207L, 17L, 224L)) ||
         starts(c(37L, 80L, 68L, 70L)) || any(codes == 0L) || (control > 5L && control > length(codes) / 1000)
     if (binary) {
-        refuse(sprintf(paste("%s is not a text table, so it was not read. Excel and Parquet files cannot be read here.",
-            "In Excel use Save As, then 'Text (Tab delimited)', and choose that file."),
+        refuse(sprintf(paste("%s is not a text table, so it was not read. Choose a tab-separated or comma-separated",
+            "text file or an Excel workbook (.xlsx)."),
             omicsImportPrintable(basename(path))))
     }
     if (all(codes %in% c(9L, 10L, 13L, 32L)) && length(codes) == file.size(path)) refuse(empty)
@@ -438,6 +438,7 @@ omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
     columns <- intersect(as.character(unlist(columns)), names(data))
     typed <- columns[vapply(columns, function(x) !is.character(data[[x]]) && !is.factor(data[[x]]), logical(1))]
     if (!length(typed) || !omicsImportScalarString(path) || !file.exists(path)) return(data)
+    path <- omicsImportAsText(path)
     layout <- omicsImportTextLayout(path)
     delim <- attr(data, "spec")$delim %||% layout$delim %||% "\t"
     read <- function(...) {
@@ -475,7 +476,7 @@ omicsImportKeepAsRead <- function(result, read) {
 #' @return A list: `data`, `problems` (`omicsImportVroomProblems()`), `decimal`, `preamble` and `number_notes`.
 #' @noRd
 readOmicsImportTable <- function(path, skip_rows = 0, columns = "msdial") {
-    omicsImportCheckTextFile(path)
+    path <- omicsImportAsText(path)
     layout <- omicsImportTextLayout(path)
     skip <- if (skip_rows > 0) skip_rows else layout$skip
     if (is.null(layout$delim) && skip_rows == 0) omicsImportOneColumnAbort()
