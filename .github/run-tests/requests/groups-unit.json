@@ -1,0 +1,30 @@
+{
+ "requested_by": "lane-b items 3/4",
+ "label": "groups-unit",
+ "package_commit": "51c2f2b095ba125eca37b54005d24cbff1834f3a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-group-of-one.R",
+  "test-ux-fix3-group-of-one-tabs.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
