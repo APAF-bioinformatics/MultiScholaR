@@ -1,0 +1,42 @@
+{
+ "requested_by": "layout",
+ "label": "layout-normfailjoin",
+ "package_commit": "7c34c0d58b8b7608cbf47be5edc180b7e3178580",
+ "base_commit": "1ec6a78853dad657a8eb237cae0201cd31ca73a5",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-norm-again.R",
+  "test-omic-norm-module.R",
+  "test-omics-module-globals.R",
+  "test-prot-norm-core.R",
+  "test-trx-norm-module.R",
+  "test-ux-failed-norm-marks.R",
+  "test-ux-layout-norm-again.R",
+  "test-ux-layout-norm-contrast.R",
+  "test-ux-layout-norm-failed-run.R",
+  "test-ux-layout-norm-page.R",
+  "test-ux-layout-norm-preview-time.R",
+  "test-ux-layout-norm-preview.R",
+  "test-ux-layout-norm-run-flag.R",
+  "test-ux-norm-stop-marks.R",
+  "test-val1184-d3-stale-diagnostics.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-prot-norm-core.R": 90,
+  "test-ux-fix2-session-d-folder-e2e.R": 90
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
