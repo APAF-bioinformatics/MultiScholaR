@@ -1253,7 +1253,8 @@ computeWorkflowTrxDaPublicationAction <- function(manager, request, variant) {
         annotated <- list()
         for (contrast in names(manifest$results)) {
             entry <- manifest$results[[contrast]]
-            if (is.null(entry$products$da_contrast)) next
+            # a comparison that was not tested has a product without tables
+            if (is.null(entry$products$da_contrast) || !length(entry$assays)) next
             results <- hydrateSavedWorkflowEntity(context$store, entry$products$da_contrast)$value$assays[[1L]]$results
             name <- entry$comparison
             de <- trxAnnotateDe(results$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
@@ -1402,7 +1403,12 @@ trxIntegrationInputDifferential <- function(manager, source) {
             stop("the stored differential analysis is not a single-assay transcriptomics result", call. = FALSE)
         }
         contrasts <- as.data.frame(da$contrasts, stringsAsFactors = FALSE)
-        comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
+        # A comparison that was not tested (a group of one sample) has no table: the others are saved for integration.
+        refused <- vapply(as.character(contrasts$contrasts), function(key) {
+            entry <- da$results[[key]]
+            !is.null(entry) && !length(entry$assays) && length(entry$errors) > 0L
+        }, logical(1L), USE.NAMES = FALSE)
+        comparisons <- lapply(which(!refused), function(i) {
             key <- as.character(contrasts$contrasts[[i]])
             parsed <- trxParseContrastEntry(key)
             product <- da$results[[key]]$products$da_contrast

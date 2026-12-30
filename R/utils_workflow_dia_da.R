@@ -205,7 +205,9 @@ workflowDaMadeFiles <- function(manager, paths, omicType) {
             savedHeatmaps("prot_")))
     }
     if (identical(omicType, "transcriptomics")) {
-        names_of <- unlist(lapply(manifest$results, function(entry) if (!is.null(entry$products$da_contrast)) entry$comparison))
+        names_of <- unlist(lapply(manifest$results, function(entry) {
+            if (!is.null(entry$products$da_contrast) && length(entry$assays)) entry$comparison
+        }))
         return(unlist(lapply(as.character(names_of), function(name) {
             files <- trxDaPublicationNames(name)
             c(file.path(da, files$table), file.path(graphs("Volcano_Plots"), paste0(files$volcano, c(".png", ".pdf"))),
