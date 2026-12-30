@@ -1,7 +1,8 @@
 # The counts of the Quality control steps in the running app, synthetic data. COUNTS_BIG_CASE "trim" (DIA, LFQ, TMT;
 # engine on or off by COUNTS_ENGINE): what every figure holds after Undo, a step applied again, Normalisation and a new
 # import. The other cases use a large DIA table with the background worker: the peptide steps still run when the session
-# holds the counts of many steps. "first": a first pass to Imputation, 10,800 protein groups. "back": 6,000 protein
+# holds the counts of many steps. "straight" and "workaround": the same steps without and with a restart through a saved
+# peptide checkpoint, each printing the tables and the analysis record. "first": a first pass to Imputation, 10,800 protein groups. "back": 6,000 protein
 # groups, all steps, Undo to the peptide Replicate Filter, then Imputation again.
 library(testthat)
 
@@ -9,6 +10,7 @@ wcb_case <- Sys.getenv("COUNTS_BIG_CASE", "")
 
 wcb_engine <- identical(Sys.getenv("COUNTS_ENGINE", "on"), "on")
 wcb_log <- tempfile("wcb-counts-", fileext = ".tsv")
+wcb_dump <- tempfile("wcb-dump-")
 
 # The session's counts at every write: steps, proteins, total peptides.
 wcb_driver <- function(name) {
@@ -17,6 +19,8 @@ wcb_driver <- function(name) {
         app_project_dir <- project
         engine <- wcb_engine
         log_path <- wcb_log
+        dump <- if (wcb_case %in% c("straight", "workaround")) wcb_dump else ""
+        if (nzchar(dump)) dir.create(dump, showWarnings = FALSE)
         function() {
             setwd(app_project_dir)
             options(multischolar.test_mode = TRUE, MultiScholaR.ruv_design_panel = TRUE)
@@ -26,8 +30,25 @@ wcb_driver <- function(name) {
                 paste(progress@steps, collapse = " "), "\t", paste(progress@proteins, collapse = " "), "\t",
                 paste(progress@total_peptides, collapse = " "), "\n", sep = "", file = log_path, append = TRUE),
                 envir = globalenv())
+            # each state's table as first counted, and the analysis record as it now is
+            assign(".wcbDump", function(owner) if (nzchar(dump) && inherits(owner, "reactivevalues")) tryCatch({
+                ns <- asNamespace("MultiScholaR")
+                manager <- shiny::isolate(owner$state_manager)
+                state <- manager$current_state
+                path <- file.path(dump, paste0(state, ".rds"))
+                if (!file.exists(path)) {
+                    object <- ns$readDIAStateObject(manager)
+                    saveRDS(as.data.frame(if ("protein_quant_table" %in% methods::slotNames(object))
+                        object@protein_quant_table else object@peptide_data), path)
+                }
+                ns$writeWorkflowAnalysisRecord(manager, file.path(dump, "record.json"))
+            }, error = function(e) cat("WCB dump failed:", conditionMessage(e), "\n",
+                file = file.path(dump, "failed.txt"), append = TRUE)), envir = globalenv())
             suppressMessages(trace("writeWorkflowFilteringProgress", print = FALSE, where = asNamespace("MultiScholaR"),
-                tracer = quote(get(".wcbCounts", globalenv())(owner, progress))))
+                tracer = quote({
+                    get(".wcbCounts", globalenv())(owner, progress)
+                    get(".wcbDump", globalenv())(owner)
+                })))
             if (!engine) return(run_app(test_mode = TRUE))
             application <- MultiScholaR:::WorkflowExecutionApplication$new()
             directory <- tempfile("application-")
@@ -309,4 +330,93 @@ for (wcb_lane in c("prot_dia", "prot_lfq", "prot_tmt")) local({
         after <- say("first step after a new import")
         expect_identical(after[after != "1_Raw_Data"], if (dia) "2_qval_filtered" else "10_protein_accession_cleaned")
     })
+})
+
+# What the two comparison runs print: one line per table and per recorded step, the same text when the numbers are.
+wcb_report <- function() {
+    for (path in sort(list.files(wcb_dump, "[.]rds$", full.names = TRUE))) {
+        table <- readRDS(path)
+        numbers <- vapply(table, is.numeric, logical(1))
+        table[numbers] <- lapply(table[numbers], signif, 10)
+        table <- table[do.call(order, c(unname(as.list(table[!numbers])), unname(as.list(table[numbers])))),
+            sort(names(table))]
+        rownames(table) <- NULL
+        message("WCBTABLE ", basename(path), " | ", nrow(table), " x ", ncol(table), " | missing ",
+            sum(is.na(table)), " | sum ", format(sum(as.matrix(table[vapply(table, is.numeric, logical(1))]),
+                na.rm = TRUE), digits = 12), " | ", digest::digest(lapply(table, as.vector)))
+    }
+    record <- jsonlite::read_json(file.path(wcb_dump, "record.json"), simplifyVector = FALSE)
+    for (step in record$steps) message("WCBSTEP ", step$state %||% "", " | ", jsonlite::toJSON(step[intersect(
+        c("operation", "variant", "parameters", "outcomes", "dimensions"), names(step))], auto_unbox = TRUE))
+    message("WCBRECORD fields: ", paste(sort(names(record)), collapse = " "))
+    if (file.exists(file.path(wcb_dump, "failed.txt"))) message(paste(readLines(file.path(wcb_dump, "failed.txt")),
+        collapse = "\n"))
+}
+
+wcb_project <- function(name, root) {
+    driver <- wcb_driver(name)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, name, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    driver
+}
+
+wcb_suffix <- function(driver, suffix) as.character(e2e_call_driver_method(driver, "get_js",
+    script = sprintf("(document.querySelector(\"[id$='%s']\") || {}).id || ''", suffix)))
+wcb_click <- function(driver, suffix) {
+    id <- wcb_suffix(driver, suffix)
+    e2e_call_driver_method(driver, "click", selector = paste0("#", id))
+}
+wcb_checkpoint_said <- function(driver) as.character(e2e_call_driver_method(driver, "get_js",
+    script = "(document.querySelector(\"[id$='peptide_checkpoint_status']\") || {}).innerText || ''"))
+
+test_that("a large DIA table: the steps straight through, or through a saved peptide checkpoint and a restart", {
+    skip_if(!wcb_case %in% c("straight", "workaround"), "COUNTS_BIG_CASE not set")
+    skip_if_no_e2e_browser()
+    lane <- read_e2e_manifest()[["prot_dia"]]
+    name <- "ux-wcb-workaround"
+    root <- tempfile("wcb-")
+    dir.create(root)
+    paths <- e2e_proteomics_project_paths(root, name)
+    tables <- wcb_tables(lane, 27L)
+    driver <- wcb_project(name, root)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    guiEntryInstallUniprotCache(paths)
+    wcb_import(driver, lane, tables)
+    tools <- wcb_tools(driver)
+    first <- wcb_peptide(tools)
+    message("WCB RESULT first pass Imputation: ", first)
+    if (wcb_case == "workaround") {
+        expect_false(first)
+        wcb_click(driver, "save_peptide_checkpoint")
+        until <- Sys.time() + 600
+        while (!nzchar(wcb_checkpoint_said(driver)) && Sys.time() < until) Sys.sleep(5)
+        message("WCB checkpoint: ", wcb_checkpoint_said(driver))
+        archive <- list.files(root, "[.]msdia[.]tar$", recursive = TRUE, full.names = TRUE)
+        stopifnot(length(archive) == 1L)
+        e2e_stop_driver(driver)
+        driver <- wcb_project(name, root)
+        e2e_upload_file(driver, wcb_suffix(driver, "peptide_checkpoint_upload"), archive)
+        Sys.sleep(5)
+        wcb_click(driver, "open_peptide_checkpoint")
+        until <- Sys.time() + 600
+        while (!grepl("opened|failed", wcb_checkpoint_said(driver)) && Sys.time() < until) Sys.sleep(5)
+        message("WCB checkpoint: ", wcb_checkpoint_said(driver))
+        tools <- wcb_tools(driver)
+        message("WCB history after opening: ", paste(tools$history(), collapse = " > "))
+        first <- tools$run("peptide_qc", "Imputation", "peptide_qc-imputation-apply_imputation", "imputed",
+            list(proportion_missing_values = 1))
+        message("WCB RESULT Imputation after the restart: ", first)
+    }
+    expect_true(first)
+    wcb_protein(tools, "rollup")
+    wcb_protein(tools, "cleanup")
+    wcb_protein(tools, "intensity", wcb_intensity(1, 0.1))
+    wcb_protein(tools, "duplicates")
+    stopifnot(tools$run("protein_qc", "Protein Replicate Filter",
+        "protein_qc-replicate_filter-apply_protein_replicate_filter", "protein_replicate_filtered"))
+    Sys.sleep(10)
+    message("WCB history at the end: ", paste(tools$history(), collapse = " > "))
+    wcb_report()
 })
