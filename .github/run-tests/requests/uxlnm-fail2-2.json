@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout, Normalisation page: worker journeys of a failed run and a killed worker, with the case folders saved; synthetic data",
+  "label": "uxlnm-fail2-2",
+  "package_commit": "6cba2a99eeb70dac1a8e2f8795c211e066b6009c",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-failed-run.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-norm-worker-fail-run.R",
+      "out": "ux-norm-fail-shots",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
