@@ -1,0 +1,26 @@
+{
+  "requested_by": "P-10 RNA: stack trace of a DA error in the Summary journey; synthetic data",
+  "label": "p10-rna-trace2",
+  "package_commit": "65018e63be6c8262f99725870d4c1ca844df6623",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-summary-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "R_KEEP_PKG_SOURCE": "yes"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
