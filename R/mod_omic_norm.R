@@ -496,13 +496,15 @@ omicNormEffectiveRuvMode <- function(input, omic) {
 #' The RUV design section's choice when a run starts (KIT-129 fourth pass item 2), or NULL; a refusal is the tab's
 #' error notice and its log line, and the run does not start.
 #' @param omic The omic (`binding$omic_type`).
+#' @param refused `function(text)` given the refusal's text.
 #' @return `list(ok, choice)`.
 #' @noRd
-omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL) {
+omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL, refused = function(text) NULL) {
     tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route), omic)),
         omic_norm_ruv_design_invalid = function(error) {
             addLog(paste("ERROR:", conditionMessage(error)))
             shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
+            refused(cli::ansi_strip(conditionMessage(error)))
             list(ok = FALSE, choice = NULL)
         })
 }
@@ -663,7 +665,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
-    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog)
+    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog,
+        refused = function(text) normData$run_reason <- text)
     if (!ruv_design$ok) return(invisible(FALSE))
     # VAL-1254: the options of this run, which an exported session keeps and a load puts back.
     normData$ruv_run_inputs <- omicNormRuvInputValues(input)
@@ -862,6 +865,7 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {
         addLog(paste("ERROR:", conditionMessage(error)))
         shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
+        normData$run_reason <- cli::ansi_strip(conditionMessage(error))
         NULL
     })
     if (is.null(settings)) return(invisible(FALSE))
@@ -1605,6 +1609,8 @@ omicNormApplyRunStart <- function(binding, manager, normData, addLog, remove = N
         TRUE
     }, error = function(e) {
         addLog(paste("ERROR:", conditionMessage(e)))
+        # a refused press: the page keeps this reason, not an earlier run's
+        normData$run_reason <- cli::ansi_strip(conditionMessage(e))
         e
     })
 }

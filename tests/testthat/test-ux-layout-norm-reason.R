@@ -78,3 +78,91 @@ test_that("a failed run with no RUV mode in its settings is stopped as one that 
         function(text) NULL))
     expect_false(data$normalization_complete)
 })
+
+# Lipids and metabolites with an RUV option chosen: the RUV sentence only for a failure of the RUV step itself.
+reasonStopped <- function(error) {
+    data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE,
+        run_reason = conditionMessage(error))
+    shiny::isolate(omicsRuvRunStopped(data, list(ruv_mode = "auto"), function(...) NULL, error, FALSE,
+        function(text) NULL))
+    data
+}
+
+reasonFailed <- function(omic, data) {
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"), ruv_run_failed = TRUE,
+        ruv_correction_selected = TRUE)
+    said <- NULL
+    shiny::testServer(normLayoutServer(omic, data, bus, normLayoutRecord()), {
+        session$flushReact()
+        said <<- c(bar = as.character(session$getOutput("bar_status")$html),
+            card = as.character(session$getOutput("norm_card")$html))
+    })
+    said
+}
+
+test_that("RUV chosen and another failure: lipids and metabolites give that reason, not the RUV sentence", {
+    data <- reasonStopped(simpleError("the worker ran out of memory"))
+    for (omic in c("lipidomics", "metabolomics")) for (part in reasonFailed(omic, data)) {
+        expect_match(part, "The last run did not finish. Reason: the worker ran out of memory", fixed = TRUE)
+        expect_no_match(part, "unwanted variation", fixed = TRUE)
+    }
+    facts <- list(tab_status = list(quality_control = "complete", normalization = "pending"), page = "normalization",
+        state = "refused", button = "Run normalisation", ruv = TRUE, ruv_open = TRUE, ruv_failed = TRUE,
+        filter_open = FALSE, normalised = FALSE, no_samples = FALSE, comparisons = 1L, outdated = character())
+    expect_no_match(omicNextStep("lipidomics", NULL, facts)$text, "RUV", fixed = TRUE)
+})
+
+test_that("a failure of the RUV step keeps the RUV sentence, with the reason", {
+    data <- reasonStopped(rlang::catch_cnd(rlang::abort("no corrected values", class = "omics_ruv_failed")))
+    for (omic in c("lipidomics", "metabolomics")) {
+        said <- reasonFailed(omic, data)
+        expect_match(said[["bar"]], "The correction for unwanted variation was not applied. Reason: no corrected values",
+            fixed = TRUE)
+        expect_match(said[["card"]], "could not be applied", fixed = TRUE)
+        expect_match(said[["card"]], "Reason: no corrected values", fixed = TRUE)
+        expect_no_match(said[["card"]], "in the log", fixed = TRUE)
+    }
+})
+
+test_that("every load signal and a new import end a stopped RUV run", {
+    signals <- c("design_session_loaded", "native_session_restored", "session_norm_tab", "omics_session_loaded")
+    for (omic in c("lipidomics", "metabolomics")) for (signal in signals) {
+        data <- shiny::reactiveValues(normalization_complete = FALSE, run_unfinished = TRUE, run_reason = "stopped")
+        bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"), ruv_run_failed = TRUE)
+        shiny::testServer(normLayoutServer(omic, data, bus, normLayoutRecord()), {
+            session$flushReact()
+            bus[[signal]] <- list(at = Sys.time())
+            session$flushReact()
+            expect_false(bus$ruv_run_failed, info = paste(omic, signal))
+            expect_null(data$run_reason)
+        })
+    }
+    bus <- shiny::reactiveValues(tab_status = list(setup_import = "complete"), ruv_run_failed = TRUE)
+    shiny::isolate(tickOmicsSessionSteps(bus))
+    expect_false(shiny::isolate(bus$ruv_run_failed))
+    expect_true(is.numeric(shiny::isolate(bus$omics_session_loaded)) ||
+        inherits(shiny::isolate(bus$omics_session_loaded), "POSIXct"))
+    bus$ruv_run_failed <- TRUE
+    shiny::isolate(restartOmicAnalysis(bus, omicGuiConfig("lipidomics"), announce = FALSE))
+    expect_false(shiny::isolate(bus$ruv_run_failed))
+})
+
+test_that("a refused press gives its own reason", {
+    testthat::local_mocked_bindings(omicNormRunStart = function(...) stop("the table has changed"))
+    data <- shiny::reactiveValues()
+    shiny::isolate(omicNormApplyRunStart(NULL, NULL, data, function(...) NULL))
+    expect_identical(shiny::isolate(data$run_reason), "the table has changed")
+
+    testthat::local_mocked_bindings(omicNormRuvDesignChoice = function(...) {
+        rlang::abort("Choose a number of factors.", class = "omic_norm_ruv_design_invalid")
+    }, omicNormRuvRunTable = function(...) NULL, omicNormRuvInput = function(input, ...) input)
+    for (run in list(
+        function(data) runOmicNormPipeline(list(), list(state_manager = TRUE), list(), data, function(...) NULL,
+            NULL, omicGuiConfig("lipidomics")),
+        function(data) runOmicNormHandler(list(), list(state_manager = TRUE), list(), data, function(...) NULL,
+            omicGuiConfig("transcriptomics")))) {
+        data <- shiny::reactiveValues(run_reason = "an older one")
+        shiny::isolate(run(data))
+        expect_identical(shiny::isolate(data$run_reason), "Choose a number of factors.")
+    }
+})
