@@ -36,8 +36,10 @@ mod_prot_qc_peptide_replicate_ui <- function(id) {
       shiny::p("Removes a peptide unless, in at least one replicate group, it was measured in two or more runs."),
       shiny::p(paste("With the column 'group', the runs of one condition form a group. With 'replicates', runs with the",
         "same replicate number form one group, also when they belong to different conditions.")),
-      shiny::p(paste("With the start values this step normally removes nothing after the Intensity Filter, because that",
-        "filter already asks for 2 runs in a condition, so '0 removed' is expected.")),
+      # True of the design's group column only.
+      shiny::conditionalPanel("input.replicate_group_column == 'group'", ns = ns,
+        shiny::p(paste("With the start values this step normally removes nothing after the Intensity Filter, because that",
+          "filter already asks for 2 runs in a condition, so '0 removed' is expected."))),
       shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
         choices = "group", selected = "group", width = "100%", selectize = FALSE),
       protQcFold(
@@ -242,7 +244,9 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "replicate_without_qvalue",
       "^peptide_replicate_filter$")
     shiny::observeEvent(input$apply_replicate_filter, {
-      if (refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
+      # With the column 'group' the filter reads no replicate number.
+      if (!identical(input$replicate_group_column, "group") &&
+            refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
       ask_qvalue(function() {
         if (!is.null(workflowSessionApplication(session))) {
           if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
