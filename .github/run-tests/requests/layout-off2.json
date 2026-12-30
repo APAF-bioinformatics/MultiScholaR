@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux layout: reopened project advice stays on Design",
+ "label": "layout-off2",
+ "package_commit": "76b98ed6e2b231a2ef00a267c0ec5b7f9f2d76d1",
+ "base_commit": "459f6fbde8b91f6d4a1d03e730aaf3ed1b40b4e4",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-qc-states.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-page-frame.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
