@@ -197,3 +197,16 @@ test_that("pooled samples are not a group with two: RNA refuses a removal that l
     expect_identical(daGroupSizes(design[-3L, ]), c(A = 1L, B = 1L))
     expect_identical(daOneSampleGroups(design[-3L, ]), character())
 })
+
+test_that("RNA: a run's files are those of its tested comparisons and the saved heat maps of its comparisons", {
+    manifest <- list(contrasts = data.frame(contrasts = "A_vs_B"), results = list(
+        list(comparison = "A_vs_B", assays = list(1), products = list(da_contrast = "tested")),
+        list(comparison = "A_vs_C", assays = list(), products = list(da_contrast = "refused"))))
+    testthat::local_mocked_bindings(resolveWorkflowStateValue = function(...) manifest, .package = "MultiScholaR")
+    manager <- list(.context = list(snapshot = list(da_results = "results")))
+    files <- basename(workflowDaMadeFiles(manager, list(da_output_dir = "da", publication_graphs_dir = "graphs"),
+        "transcriptomics"))
+    expect_true(basename(trxDaPublicationNames("A_vs_B")$table) %in% files)
+    expect_false(basename(trxDaPublicationNames("A_vs_C")$table) %in% files)
+    expect_true(paste0(omicDaHeatmapSavePrefix("trx_", "A_vs_B"), "_heatmap.png") %in% files)
+})
