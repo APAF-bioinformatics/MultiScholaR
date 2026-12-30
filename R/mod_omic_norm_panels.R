@@ -389,7 +389,6 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "as a small number of factors so that it does not distort the differential analysis."),
         shiny::uiOutput(ns("ruv_default_note")),
         omicNormRuvDesignRadio(ns, design, design$tables[[1L]]),
-        shiny::uiOutput(ns("ruv_batch_gap")),
         shiny::helpText(class = "ruv-design-apply", shiny::uiOutput(ns("ruv_apply_hint"), inline = TRUE),
             "Choosing alone changes nothing."),
         # KIT-400 (DRAFT, M3a, M3b): what the test uses; the earlier approach is no longer named. With a Skip entry
@@ -647,12 +646,6 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             last <- if (length(ran) == 1L) Find(\(option) identical(option$id, ran),
                 design$tables[[shown_table()$name]]$options)$label
             if (is.null(last)) label else sprintf("%s (last run: %s)", label, last)
-        })
-        output$ruv_batch_gap <- shiny::renderUI({
-            offered <- omicGuiRuvBatchOptionsEnabled() && any(vapply(design$tables[[shown_table()$name]]$options,
-                \(option) option$id %in% c("batch_in_model", "groups_all_features_batch"), NA))
-            text <- if (offered) omicNormRuvBatchGapText(omicsHeadBatchGap(workflowData$state_manager))
-            if (!is.null(text)) shiny::helpText(text)
         })
         output$ruv_search_note <- shiny::renderUI({
             note <- omicNormRuvSearchNote(normData$ruv_design_result, shown_table()$table$features)
