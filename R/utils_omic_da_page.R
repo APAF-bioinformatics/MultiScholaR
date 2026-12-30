@@ -287,6 +287,16 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
             refused = "The reason is below.", ready = "Check the settings, then press Run.", NULL))
     })
     output$da_card <- shiny::renderUI({
+        diag <- Sys.getenv("MSR_DIAG")
+        if (nzchar(diag)) {
+            said <- function(...) cat(format(Sys.time(), "%H:%M:%OS3"), " ", ..., "\n", sep = "", file = diag, append = TRUE)
+            inside <- TRUE
+            on.exit({ inside <- FALSE; said("end") }, add = TRUE)
+            said("start")
+            shiny:::getCurrentContext()$onInvalidate(function() if (inside) said("MID-RENDER INVALIDATION\n  ",
+                paste(vapply(sys.calls(), function(one) substr(paste(deparse(one), collapse = " "), 1L, 160L), ""),
+                    collapse = "\n  ")))
+        }
         state <- if (identical(page()$variant, "unsaved")) "unsaved" else page()$state
         words <- omicDaCardText(state, tab, workflowData, da, input)
         workflowData$state_update_trigger
