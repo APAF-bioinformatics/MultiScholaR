@@ -157,16 +157,16 @@ omicsHeatmapTitleFits <- function(plot, args) {
     size <- grDevices::dev.size("in")
     omicsOnScratchDevice(size[[1L]], size[[2L]], {
         do.call(ComplexHeatmap::draw, c(list(plot), args))
-        at <- NA_real_
-        width <- NA_real_
+        # ComplexHeatmap evaluates the code in a frame of its own, so what is read there is kept in an environment
+        found <- new.env(parent = emptyenv())
         ComplexHeatmap::decorate_column_title(plot@name, {
-            at <- grid::convertX(grid::deviceLoc(grid::unit(0.5, "npc"), grid::unit(0.5, "npc"))$x, "in",
+            found$at <- grid::convertX(grid::deviceLoc(grid::unit(0.5, "npc"), grid::unit(0.5, "npc"))$x, "in",
                 valueOnly = TRUE)
-            width <- grid::convertWidth(grid::grobWidth(grid::textGrob(title[[1L]],
+            found$width <- grid::convertWidth(grid::grobWidth(grid::textGrob(title[[1L]],
                 gp = plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2))), "in", valueOnly = TRUE)
         })
         # 1.02: a device may draw text a little wider than it measures it
-        isTRUE(1.02 * width / 2 <= min(at, size[[1L]] - at))
+        isTRUE(1.02 * found$width / 2 <= min(found$at, size[[1L]] - found$at))
     })
 }
 

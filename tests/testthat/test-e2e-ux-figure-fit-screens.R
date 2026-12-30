@@ -73,8 +73,8 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
         e2e_click_input_id(driver, heat("save_heatmap"), timeout = 120000L)
         Sys.sleep(8)
         saved <- list.files(root, "_heatmap[.]png$", recursive = TRUE, full.names = TRUE)
-        expect_length(saved, 1L)
-        file.copy(saved, file.path(screensDir(), paste0(short, "-saved-heatmap.png")))
+        expect_gte(length(saved), 1L) # one file per assay
+        file.copy(saved[[1L]], file.path(screensDir(), paste0(short, "-saved-heatmap.png")))
     })
 }
 
