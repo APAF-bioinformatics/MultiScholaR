@@ -34,13 +34,22 @@ plr_journey <- function(lane_id) {
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     driver
   }
+  # Printed as the window goes, so that a failure names its step and what the page held then.
+  step <- function(driver, what) cat("\nSTEP |", format(Sys.time(), "%H:%M:%S"), "|", what, "|", as.character(tryCatch(
+    driver$get_js(paste0("document.documentElement.className + ' | recalculating: ' + Array.from(document.querySelectorAll(",
+      "'.recalculating')).map(function(e){return e.id;}).join(' ') + ' | progress: ' + Array.from(document.querySelectorAll(",
+      "'.shiny-progress-notification')).map(function(e){return e.textContent.trim();}).join(' / ')")),
+    error = function(e) conditionMessage(e))), "\n")
   finish <- function(driver, key) {
     label <- labels[[key]]
+    step(driver, "differential analysis")
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
     e2e_click_da_run(driver, "proteomics")
     e2e_click_optional_input_id(driver, da("acknowledge_qvalue_warning"), timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    step(driver, "analysis done; waiting for the page to be idle")
     e2e_wait_for_idle(driver, timeout = 600000L)
+    step(driver, "report")
     report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label,
       case_id = paste0(label, "-report"), description = "load journey", timeout = 600000L)
     # Every report the app wrote (the main report and the supplementary record), each named once.
@@ -179,6 +188,8 @@ plr_journey <- function(lane_id) {
     on.exit(e2e_stop_driver(driver), add = TRUE)
     tryCatch(e2e_with_failure_artifacts(driver, paste0(label, suffix), code(driver)), error = function(e) {
       cat("\nWINDOW FAILED |", label, suffix, "|", conditionMessage(e), "\n")
+      step(driver, "at the failure")
+      cat("call:", paste(deparse(conditionCall(e)), collapse = " "), "\n")
       log <- as.character(unlist(driver$get_logs()$message))
       cat("---- app log ----", substr(utils::tail(grep("Design matrix file|[Ee]rror|conflict", log, value = TRUE), 40), 1L,
         400L), sep = "\n")
@@ -199,6 +210,7 @@ plr_journey <- function(lane_id) {
     if (limpa) {
       e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
       e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      step(driver, "normalisation and export")
       e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
     } else {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
@@ -209,6 +221,7 @@ plr_journey <- function(lane_id) {
       e2e_run_prot_normalization_export(driver, timeout = 900000L, ruv_design = "groups_all_features", ruv_k = 1)
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+    step(driver, "normalisation done")
     without <<- finish(driver, "a")
   })
   expect_false(is.null(without))
