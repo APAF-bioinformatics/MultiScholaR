@@ -1,0 +1,42 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "fix3 worker counts: session load",
+  "package_commit": "2a7ff9439a3dc2d0be9de8c8cccda892e0e414a5",
+  "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "tools_ref": "",
+  "tests": [
+    "test-kit206-prot-norm-export-guard.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-kit212-da-current.R",
+    "test-kit222-replicate-keys.R",
+    "test-kit276-ruv-superseded.R",
+    "test-ux-fix2-correlation-figure.R",
+    "test-ux-fix2-session-loadclear.R",
+    "test-ux-fix2-session-prot.R",
+    "test-ux-fix2-session-undo.R",
+    "test-ux-fix2-later-da-refusals.R",
+    "test-ux-fix2-later-import-load-notice.R",
+    "test-workflow-native-session.R",
+    "test-perf107-checkpoints.R",
+    "test-ux-fix3-worker-counts.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit222-replicate-keys.R": 90,
+    "test-kit276-ruv-superseded.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

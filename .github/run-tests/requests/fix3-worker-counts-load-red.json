@@ -1,0 +1,26 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "fix3 worker counts: session load",
+  "package_commit": "714890436326c6e3ce47fa882a55e88a1f2febf4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit206-prot-norm-export-guard.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
