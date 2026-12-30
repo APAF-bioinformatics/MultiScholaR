@@ -122,9 +122,9 @@ trxPearsonPairs <- function(mat, design) {
     design <- as.data.frame(design)
     runs <- intersect(colnames(mat), as.character(design$Run))
     runs <- setdiff(runs, omicsExcludedRuns(design, "Run"))
-    # A design without sample types: groups named as pools are left out by name, as the other omics' figure does.
+    # A design without sample types: groups named as pools ("pool", "Pool", "QC_pool") are left out by name.
     if (!omicsDesignDeclaresRoles(design)) {
-        runs <- runs[!grepl("pool", as.character(design$group)[match(runs, as.character(design$Run))])]
+        runs <- runs[!grepl("pool", as.character(design$group)[match(runs, as.character(design$Run))], ignore.case = TRUE)]
     }
     subset <- data.frame(Run = runs, group = as.character(design$group)[match(runs, as.character(design$Run))])
     if (!any(duplicated(subset$group))) return(data.frame(Run.x = character(), Run.y = character(), pearson_correlation = numeric()))

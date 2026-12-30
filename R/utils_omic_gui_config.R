@@ -3675,10 +3675,10 @@ omicGuiTrxDa <- function() {
         assays = "single", table_filter = "all_only",
         views = list(static_volcano = list(output = "volcano_static", plot = trxDaStaticVolcano, show_labels = TRUE,
             n_labels = 15),
-            # P-10: the shared heat map tab; saved with 'Save Heatmap' only, as proteomics' (no `save_note`).
+            # P-10: the shared heat map tab; saved with 'Save Heatmap' only, as proteomics' (`save_note` FALSE).
             heatmap = list(kernel = generateTrxDAHeatmap, labels_argument = "show_gene_names",
                 tree_cut = list(default = "none", n_clusters = 4, cut_height = 10, min_cluster_size = 5),
-                save_prefix = "trx_", note = trxDaHeatmapValuesNote()),
+                save_prefix = "trx_", save_note = FALSE, note = trxDaHeatmapValuesNote()),
             table = list(significance = "significant", max_rows = 1000)),
         contrast_entries = trxDaContrastEntries, contrast_entry = trxDaContrastEntry,
         run = list(managed = runWorkflowOmicsManagedDa, in_process = runTrxReferenceDaAnalysis,
