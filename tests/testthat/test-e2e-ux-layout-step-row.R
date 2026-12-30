@@ -35,7 +35,7 @@ test_that("each step carries its word at 1366 and 1024 wide, and an amber box's 
         seen <- unlist(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a')).map(",
             "function(a) { var w = a.querySelector('.omic-step-word'); return [w.textContent,",
             " w.offsetParent !== null && a.scrollWidth <= a.clientWidth + 1].join('|'); })")))
-        expect_identical(seen, paste0(states$word, "|true"), info = width)
+        expect_identical(seen, paste0(states$word, "|true"), info = as.character(width))
         expect_lte(driver$get_js("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0)
     }
     # the WCAG ratio of the link's ink to the first painted ground behind it
@@ -85,10 +85,10 @@ test_that("six and seven steps stand in one row at 1024 wide and in even rows wh
             "(function() { var rows = {}; document.querySelectorAll('ul.omic-steps')[", i - 1L, "]",
             ".querySelectorAll(':scope > li').forEach(function(li) { rows[li.offsetTop] = (rows[li.offsetTop] || 0) + 1; });",
             " return Object.keys(rows).sort(function(a, b) { return a - b; }).map(function(k) { return rows[k]; }); })()")))))
-        if (width >= 1024L) expect_identical(lengths(rows), c(1L, 1L, 1L), info = width)
+        if (width >= 1024L) expect_identical(lengths(rows), c(1L, 1L, 1L), info = as.character(width))
         expect_gte(min(unlist(rows)), 3L)
         expect_true(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a'))",
-            ".every(function(a) { return a.scrollWidth <= a.clientWidth + 1; })")), info = width)
+            ".every(function(a) { return a.scrollWidth <= a.clientWidth + 1; })")), info = as.character(width))
     }
 })
 
