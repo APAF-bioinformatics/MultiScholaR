@@ -103,7 +103,14 @@ test_that("S-25: a load that replaces a typed cutoff says so in the load's own n
     session$flushReact()
     expect_length(shown, 3L)
     expect_identical(shown[[3L]]$text, paste("Session loaded.", paste("The significance cutoff you had typed on the",
-      "Enrichment page (0.2) was replaced by the loaded session's: the box now shows 0.05."), sep = "\n\n"))
+      "Enrichment page (0.2) was not kept: the box is back at its start value, 0.05."), sep = "\n\n"))
+    # a session that holds a value: the box takes it, and it is named as the session's
+    session$setInputs(q_cutoff = 0.2)
+    showOmicSessionLoadedNotice(session, "Session loaded.", 10)
+    workflow$da_ui_params <- list(q_value_threshold = 0.01)
+    workflow$session_reloaded <- 4
+    session$flushReact()
+    expect_match(shown[[length(shown)]]$text, "replaced by the loaded session's: the box now shows 0.01.", fixed = TRUE)
   })
 })
 

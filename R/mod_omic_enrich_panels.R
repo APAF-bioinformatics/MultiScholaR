@@ -1517,9 +1517,12 @@ registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, 
     if (!is.null(held$replaced)) {
       replaced <- held$replaced
       held$replaced <- NULL
-      if (!same(value, replaced)) addToOmicSessionLoadedNotice(session, sprintf(paste("The significance cutoff you had",
-        "typed on the Enrichment page (%s) was replaced by the loaded session's: the box now shows %s."), # DRAFT
-        protEnrichValue(replaced), protEnrichValue(value)))
+      # without a value of its own the session's load only puts the box back to its start value
+      sentence <- if (length(shown) || !is.null(analysis_value())) "was replaced by the loaded session's: the box now shows" else
+        "was not kept: the box is back at its start value," # DRAFT
+      if (!same(value, replaced)) addToOmicSessionLoadedNotice(session, sprintf(
+        "The significance cutoff you had typed on the Enrichment page (%s) %s %s.",
+        protEnrichValue(replaced), sentence, protEnrichValue(value)))
     }
     if (typed() || same(value, shiny::isolate(input$q_cutoff) %||% initial)) return()
     held$sent <- c(held$sent, value)
