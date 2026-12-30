@@ -577,3 +577,18 @@ studyParameterCleanupCount <- function(results, which, record = NULL) {
     results[[paste0("proteins_", which)]] %||%
         studyParameterRecordOutcome(record, "peptide_accession_cleanup", paste0("protein_groups_", which)) %||% "N/A"
 }
+
+#' A proteomics analysis whose record holds no Protein Replicate Filter prints no settings for it, which would read as
+#' applied, and one line that says it was not applied (DRAFT wording, VAL-41). Without a complete record, as before.
+#' @param sections Argument or configuration sections.
+#' @param analysis_record The analysis record or NULL.
+#' @param workflow_type The route's workflow type; DIA with limpa has no such step.
+#' @return `list(sections, line)`.
+#' @noRd
+studyParameterReplicateFilter <- function(sections, analysis_record, workflow_type) {
+    left_out <- isTRUE(workflow_type %in% c("DIA", "LFQ", "TMT")) && !is.null(analysis_record) &&
+        isFALSE(reportStep(reportRecordFacts(analysis_record), "protein_replicate_filtered")$applied)
+    if (!left_out) return(list(sections = sections, line = NULL))
+    list(sections = sections[!names(sections) %in% "removeProteinsWithOnlyOneReplicate"],
+        line = "Protein Replicate Filter: not applied in this analysis")
+}

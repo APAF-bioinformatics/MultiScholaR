@@ -152,7 +152,18 @@ test_that("label-free without the Protein Replicate Filter: every later record s
         expect_false("protein_replicate_filtered" %in% states)
         expect_false(any(grepl("protein replicate filter kept", report_text, ignore.case = TRUE)))
         expect_true(any(grepl("protein replicate filter was not applied", report_text, ignore.case = TRUE)))
+        # the statistics the testers' version gave on this data
+        tested <- utils::read.delim(testthat::test_path("fixtures", "ux-layout-norm-left-out-da-6fec0c6c.tsv"),
+            check.names = FALSE)
+        given <- utils::read.delim(results[[grep("_long_annot[.]tsv$", results)[[1L]]]], check.names = FALSE)
+        expect_identical(as.character(given$Protein.Ids), as.character(tested$Protein.Ids))
+        for (column in setdiff(names(tested), "Protein.Ids")) {
+            expect_identical(is.na(given[[column]]), is.na(tested[[column]]), info = column)
+            expect_lte(max(0, abs(given[[column]] - tested[[column]]), na.rm = TRUE), 1e-8)
+        }
         if (head_build) {
+            expect_true("Protein Replicate Filter: not applied in this analysis" %in% parameters)
+            expect_false(any(grepl("removeProteinsWithOnlyOneReplicate", parameters, fixed = TRUE)))
             expect_true(any(grepl("Not applied: Protein Replicate Filter.", before, fixed = TRUE)))
             for (shown in list(after, loaded)) {
                 expect_true(any(grepl("Not applied in this analysis: Protein Replicate Filter.", shown, fixed = TRUE)))
