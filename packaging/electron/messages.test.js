@@ -89,3 +89,21 @@ test('without the address file no box says "undefined", and the two logs are sti
     assert.match(box.detail, /shell-1\.log[\s\S]*r-1\.log/);
   }
 });
+
+// askBox as main.js has it, run with stand-ins for Electron.
+test('a browser that cannot be opened leaves the box asking again, so a failed start still exits', async () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, 'main.js'), 'utf8');
+  const askBox = source.slice(source.indexOf('async function askBox('));
+  const presses = [1, 0];
+  const failures = [];
+  const stands = {
+    record: (event) => failures.push(event), testLog: null, DROPPED: Symbol('dropped'), openBox: null, ending: false,
+    mainWindow: null, OPEN_LOGS: 'logs', OPEN_ISSUES: 'issues', report: { issues: 'https://example.invalid' },
+    dialog: { showMessageBox: async () => ({ response: presses.shift() }) },
+    shell: { openExternal: async () => { throw new Error('no program for web addresses'); } },
+  };
+  const run = new Function(...Object.keys(stands), `${askBox.slice(0, askBox.indexOf('\n}\n') + 2)}\nreturn askBox;`)(
+    ...Object.values(stands));
+  assert.strictEqual(await run({ title: 't', message: 'm' }, ['Close', 'issues']), 'Close');
+  assert.deepStrictEqual(failures, ['box', 'open-issues-failed']);
+});

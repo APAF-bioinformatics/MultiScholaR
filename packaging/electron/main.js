@@ -602,7 +602,7 @@ async function askBox(box, buttons, options = {}) {
       const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
       const pressed = buttons[result.response];
       if (pressed === OPEN_LOGS) await shell.openPath(app.getPath('logs'));
-      else if (pressed === OPEN_ISSUES) await shell.openExternal(report.issues);
+      else if (pressed === OPEN_ISSUES) await shell.openExternal(report.issues).catch((error) => record('open-issues-failed', { message: error.message }));
       else return pressed;
       if (config.signal && config.signal.aborted) return null;
     }
