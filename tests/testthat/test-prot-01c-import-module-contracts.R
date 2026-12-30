@@ -408,7 +408,7 @@ test_that("readProtImportHeaders reads plain, parquet, and zip/xlsx headers", {
     },
     tempfileFn = function(...) tempfile("prot-import-zip-"),
     dirCreate = function(path) dir.create(path, recursive = TRUE),
-    unlinkFn = function(path, recursive = TRUE) unlink(path, recursive = recursive),
+    unlinkFn = function(path, ...) unlink(path, ...),
     readParquet = function(...) stop("unexpected parquet read"),
     readLinesFn = function(...) stop("unexpected text read")
   )
