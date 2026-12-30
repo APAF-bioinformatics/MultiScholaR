@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the enrichment items audit points at ee813c0b; synthetic data",
+  "label": "audl-e10",
+  "package_commit": "7dbf4624b8602463785ed65498c1facaf3ea9729",
+  "tests": [
+    "test-zzj-loadnotice.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
