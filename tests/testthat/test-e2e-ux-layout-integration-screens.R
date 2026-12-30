@@ -94,10 +94,30 @@ test_that("Integration pages: each state", {
         }
         stop("No picture file: ", file)
     }
+    # A table wider than the box that holds it is cut at the box's edge until someone scrolls it, which "off the page"
+    # does not see: every one is noted, and the factor summary must be whole.
+    tables_whole <- function(name, width) {
+        cut <- as.character(unlist(js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
+            "if (!pane) return []; return Array.from(pane.querySelectorAll('table')).filter(function(t) { ",
+            "if (!t.offsetParent) return false; var p = t.parentElement; while (p && p !== pane) { ",
+            "if (getComputedStyle(p).overflowX !== 'visible' && t.offsetWidth > p.clientWidth + 1) return true; ",
+            "p = p.parentElement; } return false; }).map(function(t) { var d = t.closest('[data-testid]'); ",
+            "return (d ? d.getAttribute('data-testid') : 'table') + ' ' + t.offsetWidth; }); })()"))))
+        note(paste(name, width, "tables cut"), if (length(cut)) paste(cut, collapse = ", ") else "none")
+        expect_false(any(grepl("integration-results-summary-table", cut, fixed = TRUE)), info = paste(name, width))
+    }
     shoot <- function(name) {
         if (!wanted(name)) return(invisible(NULL))
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
+        # the top bar's slide after a change of size is caught half way by a slow runner: no slide in the pictures
+        driver$run_js(paste0("if (!window.msrStill) { window.msrStill = document.createElement('style'); ",
+            "window.msrStill.textContent = '.main-header .logo, .main-header .navbar { transition: none !important; }'; ",
+            "document.head.appendChild(window.msrStill); }"))
+        bar <- js("(function() { var h = document.querySelector('.main-header'); return h ? h.offsetHeight : 0; })()")
+        note(name, paste("top bar height", bar))
+        expect_lte(bar, 60, label = paste(name, "top bar height"))
+        tables_whole(name, 1366L)
         driver$run_js("window.scrollTo(0, 0)")
         for (theme in c("light", "dark")) {
             driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
@@ -140,6 +160,7 @@ test_that("Integration pages: each state", {
                 "function(x) { var r = x.getBoundingClientRect(); var p = x.closest('[style*=overflow], .dataTables_scrollBody, .table-responsive, .shiny-html-output'); ",
                 "return r.width > 0 && r.right > wide + 1 && !(p && p.scrollWidth > p.clientWidth); }).map(function(x) { return x.tagName + '#' + x.id; }); ",
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
+            if (size[[1L]] >= 1024L) tables_whole(name, size[[1L]])
             picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
         }
         resize(1366L, 768L)

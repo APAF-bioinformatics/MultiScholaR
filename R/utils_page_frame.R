@@ -1183,8 +1183,13 @@ pageFrameCss <- function() {
     border-color: #767e88; font-weight: 400; }
   /* The step list: one numbered row, each step with its word. */
   .nav.omic-steps { display: flex; flex-wrap: wrap; gap: 4px; }
-  .nav.omic-steps > li { float: none; flex: 1 1 130px; margin: 0; }
+  .nav.omic-steps > li { float: none; flex: 1 1 100px; margin: 0; }
   .nav.omic-steps > li > a { height: 100%; border: 1px solid #767e88; }
+  /* One row where the words fit (six or seven steps at 1024 wide); in a narrower window even rows, never one step
+     alone: six as three and three, seven as four and three. */
+  @media (max-width: 1200px) { .nav.omic-steps > li > a { padding-left: 8px; padding-right: 8px; } }
+  @media (max-width: 900px) { .nav.omic-steps > li { flex-basis: calc(33.3% - 4px); } }
+  @media (max-width: 1000px) { .nav.omic-steps:has(> li:nth-child(7)) > li { flex-basis: calc(25% - 4px); } }
   .omic-step-n { display: inline-block; min-width: 1.6em; font-weight: 700; }
   .omic-step-word { display: block; font-size: 12px; margin-top: 2px; }
   .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }
