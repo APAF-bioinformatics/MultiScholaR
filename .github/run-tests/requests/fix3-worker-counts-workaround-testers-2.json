@@ -1,0 +1,36 @@
+{
+  "requested_by": "way around the limit on the testers' version; made-up data",
+  "label": "large table: workaround-testers",
+  "package_commit": "5daa6e21a5a8f353cdd6063c814103a7a0c2a4ce",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva",
+    "lobstr"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-fix3-worker-counts-big-run.R",
+      "args": [
+        "workaround"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
