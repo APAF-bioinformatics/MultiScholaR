@@ -3142,7 +3142,11 @@ omicsDaResultsWithRowReader <- function(binding, results, daData, workflowData) 
     manager <- if (is.list(workflowData) || is.environment(workflowData)) workflowData$state_manager
     if (is.null(results) || is.null(manager)) return(results)
     state <- daData$current_state_name
-    results$read_source <- function(ids) readWorkflowOmicsRows(binding, manager, state, function(page, id_column) page[[id_column]] %in% ids)
+    results$read_source <- function(ids) {
+        # Transcriptomics' heat map draws the RUVs step's logCPM, not the state's counts (`trxDaHeatmapValues`).
+        if (is.function(binding$heatmap_values)) return(binding$heatmap_values(manager, state, ids))
+        readWorkflowOmicsRows(binding, manager, state, function(page, id_column) page[[id_column]] %in% ids)
+    }
     results
 }
 
@@ -4071,6 +4075,11 @@ omicsIntegrationInputRead <- function(binding, manager) {
     args <- object@args
     # Loaded also when the file's one state is named as the normalisation or RUV step's (saved before the correlation filter).
     loaded <- omicsIntegrationInputLoaded(manager, decider)
+    # A loaded session holds no record of a selection made by hand: it is written as unknown, never as none.
+    if (loaded && omicsIntegrationInputLoaded(manager, intersect(names(lineage), paste0(prefix, "_itsd_norm")))) {
+        standards$rule$selected_by_hand <- NA
+        standards$rule$selected_count <- NA_integer_
+    }
     adopted <- if (loaded) omicsLoadedRuvStep(binding, list(data = list(slots = list(args = args))), manager$.context)
     object <- assays <- NULL
     unrecorded <- omicsIntegrationInputUnrecorded(args, loaded)

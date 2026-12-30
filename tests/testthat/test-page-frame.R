@@ -1086,3 +1086,24 @@ test_that("a sentence that says why a button is off is redrawn on a tab that is 
         expect_identical(kept, c("apply_why", "revert_why"))
     })
 })
+
+test_that("a bar whose step's button is off says neither Ready nor what to press", {
+    read <- function(...) trimws(gsub("<[^>]+>", " ", paste(as.character(omicBarStatusUi(...)), collapse = " ")))
+    off <- "Apply Filter is off. The design is not saved yet."
+    for (state in c("ready", "undone", "not_ready")) {
+        expect_identical(read(state, "Check the settings, then press Apply Filter.", off = off), "Not ready", info = state)
+    }
+    expect_match(read("done", "The result is below.", off = off), "Done\\s+The result is below\\.")
+    expect_match(read("ready", "Not run yet."), "Ready\\s+Not run yet\\.")
+})
+
+test_that("the reason after 'is off.' starts with a capital, except a name written without one", {
+    why <- shiny::reactiveVal("this table has already been normalised.")
+    shiny::testServer(pfGate(function() why(), new.env()), {
+        session$flushReact()
+        expect_identical(output$run_why, "Run differential abundance is off. This table has already been normalised.")
+        why("limpa is not installed.")
+        session$flushReact()
+        expect_identical(output$run_why, "Run differential abundance is off. limpa is not installed.")
+    })
+})

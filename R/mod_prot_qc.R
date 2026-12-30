@@ -570,6 +570,13 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       values <- used()
       values[gone] <- NULL
       for (state in intersect(setdiff(now, held$history), ls(pressed))) values[[state]] <- pressed[[state]]
+      # Duplicate Removal: the card names the method its step recorded, also when no press was seen (run by itself on
+      # LFQ and TMT, or a session opened again); a method not recorded is not named.
+      if ("duplicates_removed" %in% setdiff(now, held$history)) {
+        values$duplicates_removed <- tryCatch(manager$states$duplicates_removed$config$aggregation_method,
+          error = function(e) NULL)
+        if (!is.null(values$duplicates_removed)) values$duplicates_removed <- list(values$duplicates_removed)
+      }
       held$history <- now
       used(values)
       undone(setdiff(union(undone(), gone), now))
@@ -721,6 +728,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       text <- protQcPeptideRuleText(design(), own(key, "min_reps_per_group"), own(key, "min_groups"),
         own(key, "use_strict_mode"))
       one_group <- route() == "DIA" && !isTRUE(own(key, "use_strict_mode")) &&
+        identical(input[["peptide_qc-replicate_filter-replicate_group_column"]] %||% "group", "group") &&
         identical(as.numeric(own(key, "min_groups") %||% NA), 1)
       if (!is.null(text)) shiny::tagList(shiny::tags$p(shiny::tags$strong(text)),
         if (one_group) shiny::tags$p(paste("With Min Groups Required 1, a peptide seen in only one condition is kept. In",

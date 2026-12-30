@@ -55,7 +55,10 @@ model <- da$model %||% list()
 # KIT-274: a record written by an earlier build may list an export made without RUV; it returned the TMM logCPM unchanged.
 export <- if (no_ruv) NULL else record$analyses$trx_ruviii_export
 fdr_threshold <- overlay$s4_de_q_val_thresh %||% NA_real_
-value <- function(x, digits = 4) if (is.null(x) || (length(x) == 1L && is.na(x))) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
+# A very small number is never rounded to "0": three significant digits, in scientific form.
+small_text <- function(x) vapply(x, function(v) if (is.na(v)) "NA" else if (v == 0) "< 2.2e-308" else
+  format(signif(v, 3), scientific = abs(v) < 0.001), "")
+value <- function(x, digits = 4) if (is.null(x) || (length(x) == 1L && is.na(x))) "not recorded" else if (is.numeric(x) && length(x) == 1L && x != 0 && abs(x) < 0.001) small_text(x) else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
 # KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
 # below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
 factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
@@ -241,7 +244,10 @@ top_path <- summary_file("Publication_tables", "top_de_genes.tsv")
 if (file.exists(top_path)) {
   top <- utils::read.delim(top_path, check.names = FALSE, colClasses = c(GeneID = "character", DisplaySymbol = "character"))
   keep <- intersect(c("comparison", "regulation", "GeneID", "DisplaySymbol", "logFC", "FDR"), names(top))
-  knitr::kable(top[, keep, drop = FALSE], digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (",
+  shown <- top[, keep, drop = FALSE]
+  # The table's p-value and FDR as text; the files keep every digit. An FDR of exactly 0 is below what R can hold.
+  for (column in intersect(c("PValue", "FDR"), names(shown))) shown[[column]] <- small_text(shown[[column]])
+  knitr::kable(shown, digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (",
     if (no_record) "FDR threshold not recorded" else paste("FDR (BH) <", value(fdr_threshold)), ")."))
 }
 ```

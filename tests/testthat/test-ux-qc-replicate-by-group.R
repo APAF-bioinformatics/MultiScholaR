@@ -45,13 +45,14 @@ test_that("with replicate numbers unique over the conditions, 'group' keeps what
 test_that("the line about one condition is said when one group is enough, on DIA only", {
     design <- data.frame(Run = paste0("s", 1:6), group = rep(c("a", "b"), each = 3L))
     testthat::local_mocked_bindings(readProteinIntensityDesignMatrix = function(...) design)
-    said <- function(type, groups) {
+    said <- function(type, groups, column = "group") {
         data <- shiny::reactiveValues(state_manager = list(workflow_type = type, getHistory = function() list("raw_data_s4")),
             state_update_trigger = 0L, tab_status = list(design_matrix = "complete"), filtering_progress = NULL)
         out <- NULL
         shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
             session$setInputs(`peptide_qc-intensity_filter-min_reps_per_group` = 2,
-                `peptide_qc-intensity_filter-min_groups` = groups, `peptide_qc-intensity_filter-use_strict_mode` = FALSE)
+                `peptide_qc-intensity_filter-min_groups` = groups, `peptide_qc-intensity_filter-use_strict_mode` = FALSE,
+                `peptide_qc-replicate_filter-replicate_group_column` = column)
             out <<- paste(as.character(output[["peptide_qc-intensity_filter-design_rule"]]), collapse = " ")
         })
         grepl("only one condition is kept", out, fixed = TRUE)
@@ -59,6 +60,8 @@ test_that("the line about one condition is said when one group is enough, on DIA
     expect_true(said("DIA", 1))
     expect_false(said("DIA", 2))
     expect_false(said("DIA_LIMPA", 1))
+    expect_false(said("DIA", 1, "replicates"))
+    expect_false(said("DIA", 1, "batch"))
 })
 
 test_that("the box is set to a project's own column, and to 'replicates' after a session that ran without one", {

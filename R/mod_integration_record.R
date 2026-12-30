@@ -243,7 +243,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         results_saved <- shiny::reactive(integrationResultsSaved(workflow_data))
         # Every button of the bar has its reason output, or the bar keeps a busy circle; this one is never off.
         output$download_report_why <- shiny::renderText(NULL)
-        registerOmicAction(session, "save", function() {
+        step_off <- registerOmicAction(session, "save", function() {
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             if (is.null(workflow_data$integration_model)) return(record_texts[["record_not_ready"]])
@@ -265,7 +265,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         bar <- shiny::reactive({
             state <- page()$state
             if (!is.null(saved$error)) return(list(state = "refused", text = layout[["bar_refused"]]))
-            list(state = state, text = switch(state, ready = layout[["record_bar_ready"]],
+            list(off = step_off(), state = state, text = switch(state, ready = layout[["record_bar_ready"]],
                 done = layout[["record_bar_done"]]))
         })
         head <- shiny::reactive({

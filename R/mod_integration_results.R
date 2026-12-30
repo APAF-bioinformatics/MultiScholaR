@@ -561,7 +561,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             "stability_table", "correlation_table", "weights_table", "scatter_intro", "heatmap_intro", "factor_values")) {
             shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
         }
-        registerOmicAction(session, "save", function() {
+        step_off <- registerOmicAction(session, "save", function() {
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             value <- results()
@@ -580,7 +580,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             if (identical(now$variant, "stale")) {
                 return(list(state = "attention", text = layout[["results_bar_stale"]], word = "Out of date"))
             }
-            list(state = now$state, text = switch(now$state, ready = layout[["results_bar_ready"]],
+            list(off = step_off(), state = now$state, text = switch(now$state, ready = layout[["results_bar_ready"]],
                 done = layout[["results_bar_done"]]))
         })
         head <- shiny::reactive({

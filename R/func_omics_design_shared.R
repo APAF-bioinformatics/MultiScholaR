@@ -1380,8 +1380,8 @@ omicsDesignMissingNumberRuns <- function(design) {
     as.character(rows$Run)[sort(joined)]
 }
 
-#' Why Normalisation, the differential analysis and (proteomics, DIA) the peptide replicate filter and imputation are not
-#' run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs
+#' Why Normalisation, the differential analysis and (proteomics, DIA) imputation and the peptide replicate filter (on a
+#' column other than 'group') are not run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs
 #' of a group that would be counted as one sample because their number is missing, or (transcriptomics) runs whose counts
 #' were already added together for that reason. NULL when no number that matters is missing.
 #' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `args`).
