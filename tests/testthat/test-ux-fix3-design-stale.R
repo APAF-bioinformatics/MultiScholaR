@@ -66,6 +66,8 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
       skip_if_not(workflowOwnerCapable())
       .uxds_events()
       project <- .uxs3_ready(omic)
+      # first the comparisons as a folder gives them, so that the second import differs in the formula alone
+      .uxs3_import(project, .uxs3_folder(project, project$contrast, only = TRUE))
       told <- .uxs3_import(project,
         .uxs3_folder(project, project$contrast, formula = "~ 0 + group + replicates", only = TRUE))
       expect_false(is.null(told))
