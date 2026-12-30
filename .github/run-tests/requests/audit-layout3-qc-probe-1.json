@@ -1,0 +1,26 @@
+{
+ "requested_by": "audit of ux-layout3-qc-1229 at 90898855: with the background worker, Duplicate Removal recorded without a press while its tab was never opened; the Replicate Filter column box of an old project; synthetic data",
+ "label": "audit-layout3-qc-probe-1",
+ "package_commit": "dbb0132f247d9dabea35fbbafb7ecfc19692e41b",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qc3.R",
+   "args": [],
+   "env": {},
+   "out": "layout-screens",
+   "timeout_minutes": 40
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": ["chromote", "shinytest2", "sva"],
+ "env": {"TESTTHAT_MAX_FAILS": "Inf", "MULTISCHOLAR_E2E_RUV_PANEL": "1"},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
