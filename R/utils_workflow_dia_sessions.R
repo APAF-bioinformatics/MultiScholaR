@@ -961,15 +961,15 @@ workflowDiaRouteType <- function(method) {
 createWorkflowSessionOwner <- function(workflow_data, experiment_paths, session, omic_type = "proteomics") {
     if (!is.list(experiment_paths) || !is.character(experiment_paths$source_dir) || length(experiment_paths$source_dir) != 1L ||
         !dir.exists(experiment_paths$source_dir)) {
-        cli::cli_abort("the {omic_type} session needs a project source directory for its state owner", class = "saved_entity_scope")
+        cli::cli_abort("the {omic_type} data need a project folder to be saved in, and there is none", class = "saved_entity_scope")
     }
     if (!workflowOwnerCapable()) {
-        cli::cli_abort("{omic_type} needs the qs2, DuckDB and Arrow packages for its state owner", class = "saved_entity_unsupported")
+        cli::cli_abort("the {omic_type} import needs the qs2, duckdb and arrow packages: install them, then import again", class = "saved_entity_unsupported")
     }
     root <- normalizePath(experiment_paths$source_dir, winslash = "/", mustWork = TRUE)
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, paste0(toupper(omic_type), "-pending"), "PENDING", max_cache_bytes = 0)
     manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
@@ -1032,7 +1032,7 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
     root <- normalizePath(paths$source_dir, winslash = "/", mustWork = TRUE)
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, workflowNativeStoreLabel(format, workflow_type), workflow_type, max_cache_bytes = 0)
     bound <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
@@ -1138,13 +1138,13 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
                 tempfile("native-io-preflight-", tmpdir = root))
             if (!length(version) || !grepl(paste0("^", command,
                 " \\((GNU )?coreutils\\) "), version[[1L]])) {
-                cli::cli_abort("saving the session needs GNU coreutils", class = "saved_entity_unsupported")
+                cli::cli_abort("The import needs GNU coreutils", class = "saved_entity_unsupported")
             }
         }
     }
     state_root <- tempfile(".dia-native-", tmpdir = root)
     if (!dir.create(state_root, mode = "0700")) {
-        cli::cli_abort("cannot create the folder for the saved DIA data", class = "saved_entity_write")
+        cli::cli_abort("cannot create the folder for the saved data", class = "saved_entity_write")
     }
     store <- newWorkflowEntityStore(state_root, workflowNativeStoreLabel(format, workflow_type), workflow_type, max_cache_bytes = 0)
     manager <- newDIAStateAdapter(store, manager)

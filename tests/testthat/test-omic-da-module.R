@@ -4980,7 +4980,7 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
     expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. The saved",
         "session's assay names do not match those of its lipid data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"))
-    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
+    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
         "The saved session's assay names do not match those of its metabolite data: session [LCMS_Pos, LCMS_Neg], data [LCMS_Pos, GCMS]"))
     expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
         "The saved session's assay names do not match those of its metabolite data: session [GCMS, LCMS_Pos], data [LCMS_Pos, GCMS]"))

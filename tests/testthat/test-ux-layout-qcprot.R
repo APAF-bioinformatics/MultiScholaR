@@ -463,7 +463,23 @@ test_that("the DPC step is not called ready without an engine", {
         session$flushReact()
         bar <- qcprotText(output[["protein_qc-dpc_quant-bar_status"]])
         expect_match(bar, "Not ready", fixed = TRUE)
-        expect_match(bar, "Neither fastlimpadpc nor limpa is installed.", fixed = TRUE)
+        why <- paste0("protein_qc-dpc_quant-", protQcPageSteps()[["protein_qc-dpc_quant"]]$apply, "_why")
+        expect_match(output[[why]], "Neither fastlimpadpc nor limpa is installed.", fixed = TRUE)
+        expect_false(grepl("Neither", bar, fixed = TRUE))
+    })
+})
+
+test_that("after an Undo without a DPC engine the bar does not ask for a press", {
+    testthat::local_mocked_bindings(limpaDpcEngineChoices = function(...) character())
+    box <- qcprotAuditPage("DIA_LIMPA", c("raw_data_s4", "log2_matrix", "protein_dpc_quant"))
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$flushReact()
+        box$states <- c("raw_data_s4", "log2_matrix")
+        box$data$state_update_trigger <- 1L
+        session$flushReact()
+        bar <- qcprotText(output[["protein_qc-dpc_quant-bar_status"]])
+        expect_match(bar, "Not ready", fixed = TRUE)
+        expect_false(grepl("press", bar, ignore.case = TRUE))
     })
 })
 

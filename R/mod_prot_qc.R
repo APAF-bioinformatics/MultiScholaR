@@ -645,7 +645,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
             "tick 'Skip imputation' there and apply it.")))
         }
         if (step$key == "protein_qc-dpc_quant" && !length(limpaDpcEngineChoices())) {
-          return(omicBarStatusUi("not_ready", "Neither fastlimpadpc nor limpa is installed."))
+          return(omicBarStatusUi("not_ready", "The reason is below.")) # said once, beside the button
         }
         if (step$state %in% undone()) return(omicBarStatusUi("undone", press))
         if (step$key == "protein_qc-dpc_quant" && !all_steps[["peptide_qc-log2_matrix"]]$state %in% now) {
