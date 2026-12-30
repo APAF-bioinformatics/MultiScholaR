@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-fix3-dedup-4",
+  "package_commit": "a0cc3403b5630548391068a104330b8804427971",
+  "base_commit": "63c6235f30c8bce9a48b08a315a28eadb426c285",
+  "tests": [
+    "test-ux-fix3-dedup-missing.R",
+    "test-kit279-history-superseded.R",
+    "test-perf107-audit.R",
+    "test-workflow-memory-mechanism-member.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
