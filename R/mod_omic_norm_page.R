@@ -404,6 +404,14 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     running <- shiny::reactive(run_going() || (!is.null(own_step()) && !workflowManagedQuietStale(own_step()) &&
         grepl("normali[sz]|_log2$|_itsd|tmm|_ruvs?$|pearson|ruv_covariates", own_step())))
+    # Lipids, metabolites and RNA with only a loaded table: Run and Apply are off and say why, before they are pressed.
+    loaded_only <- shiny::reactive({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        if (proteomics || !normalised()) return(NULL)
+        tryCatch(omicNormLoadedOnly(omicGuiConfig(omic)$binding$binding, workflowData$state_manager, normData),
+            error = function(error) NULL)
+    })
     preview <- if (has_filter) registerOmicNormFilterPreview(input, session, workflowData, normData, omic) else
         shiny::reactive(NULL)
     effect <- shiny::reactive(omicsFilterEffect(preview(), input$min_pearson_correlation_threshold))
@@ -418,7 +426,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     main <- shiny::reactive({
         if (running() || (!normalised() && !qc_done())) return("")
         if (!normalised() || (failed() && !limpa())) return("run_normalization")
-        if (has_filter && !filtered()) return(if (fill_apply) "apply_correlation_filter" else "")
+        if (has_filter && !filtered()) return(if (fill_apply && is.null(loaded_only())) "apply_correlation_filter" else "")
         if (owed()) return("apply_ruv_covariates")
         ""
     })
@@ -433,10 +441,11 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     buttons <- list(
         run_normalization = list(label = run_label, reason = function() {
             if (!is.null(active_step())) "A step is still running." else
-                if (!normalised() && !qc_done()) "Quality control is not finished."
+                if (!normalised() && !qc_done()) "Quality control is not finished." else loaded_only()
         }),
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
-        apply_correlation_filter = list(label = "Apply Correlation Filter", reason = function() if (normalised()) busy()),
+        apply_correlation_filter = list(label = "Apply Correlation Filter",
+            reason = function() if (normalised()) busy() %||% loaded_only()),
         skip_correlation_filter = list(label = "Skip the correlation filter", reason = function() if (normalised()) busy()),
         apply_ruv_covariates = list(label = "Compute RUV-III Covariates", reason = function() {
             if (!normalised() || !limpa()) NULL else if (!is.null(own_step())) "A step is still running."

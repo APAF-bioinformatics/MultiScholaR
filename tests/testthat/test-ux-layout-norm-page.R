@@ -301,3 +301,28 @@ test_that("the folded parts show that they open", {
         expect_true(all(grepl("list-item", folded) & grepl("underline", folded)), info = omic)
     }
 })
+
+test_that("with only a loaded table, Run and Apply are off and say why before they are pressed", {
+    testthat::local_mocked_bindings(omicNormHeadNormalised = function(...) TRUE,
+        omicNormPreNormalisationStep = function(...) NULL, .package = "MultiScholaR")
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        rec <- new.env()
+        rec$on <- rec$shown <- rec$filled <- list()
+        data <- shiny::reactiveValues(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+        bus <- shiny::reactiveValues(tab_status = list(quality_control = "complete"),
+            state_manager = structure(list(), class = "DIAStateAdapter"))
+        shiny::testServer(normLayoutServer(omic, data, bus, rec), {
+            session$flushReact()
+            expect_match(session$getOutput("run_normalization_why"), "import the data again", fixed = TRUE, info = omic)
+            if ("correlation_filter" %in% omicGuiConfig(omic)$norm$plot_tabs) {
+                expect_match(session$getOutput("apply_correlation_filter_why"), "import the data again", fixed = TRUE,
+                    info = omic)
+                expect_false("apply_correlation_filter" %in% names(Filter(isTRUE, rec$filled)), info = omic)
+            }
+            # a result of this window's own run is filtered and run again as before
+            data$post_norm_obj <- "a result"
+            session$flushReact()
+            expect_identical(session$getOutput("run_normalization_why"), "", info = omic)
+        })
+    }
+})

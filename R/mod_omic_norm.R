@@ -1006,9 +1006,12 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         assertOmicNormHeadIsResult(binding, manager, normData)
         # A silent stop here logged an empty error: the reason is said.
         if (is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
-            rlang::abort(paste("The correlation filter was not applied, because this page holds no normalised data (a session",
-                "loaded from an .rds file does not bring it back). Run the normalisation again, then apply the filter."),
-                class = "omic_norm_correlation_input_stale")
+            # The step that works: where a new run is refused too, only a new import is left.
+            rlang::abort(if (is.null(omicNormLoadedOnly(binding, manager, normData))) paste("The correlation filter was not",
+                "applied, because this page holds no normalised data (a session loaded from an .rds file does not bring it",
+                "back). Run the normalisation again, then apply the filter.") else paste("The correlation filter was not",
+                "applied, because this page holds no normalised data (it was loaded from a saved session). To filter or",
+                "normalise again, import the data again."), class = "omic_norm_correlation_input_stale")
         }
         logger::log_info("Calculating Pearson correlations per sample pair...")
         input_reference <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
@@ -1492,6 +1495,20 @@ assertOmicQcHeadNotNormalised <- function(binding, manager) {
     if (!inherits(manager, "DIAStateAdapter") || !omicNormHeadNormalised(binding, manager)) return(invisible(manager))
     texts <- omicNormGuardTexts()
     rlang::abort(omicNormRefusalText(binding, manager, texts$qc_lead, texts$qc_revert), class = "omic_qc_input_normalised")
+}
+
+#' A page that holds only a loaded, normalised table: the correlation filter has nothing to work on and a new run is
+#' refused too (no quality-control result before normalisation is left), which is known before either press.
+#' @param binding The omic's declaration binding.
+#' @param manager The session's state manager.
+#' @param normData The tab's reactive values.
+#' @return The text saying why, or NULL.
+#' @noRd
+omicNormLoadedOnly <- function(binding, manager, normData) {
+    if (!inherits(manager, "DIAStateAdapter") || !is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj) ||
+        isSavedWorkflowReference(normData$post_filter_obj) || !omicNormHeadNormalised(binding, manager) ||
+        !is.null(omicNormPreNormalisationStep(binding, manager))) return(NULL)
+    omicNormGuardTexts()$no_step
 }
 
 #' The run rule (7.3): refused while the omic's managed runner is busy (A02); at the tab's own result, the state the
