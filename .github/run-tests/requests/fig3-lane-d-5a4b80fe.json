@@ -1,0 +1,29 @@
+{
+  "requested_by": "lane D (figures)",
+  "label": "fig3-lane-d-5a4b80fe",
+  "package_commit": "5a4b80fe317566fa60d9a40b68e15ad212d56005",
+  "base_commit": "946debb92cafc843141a97b4bc1bf6a644839ea3",
+  "tools_ref": "",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit331-da-residual-df.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-metab-da-volcano-static-direct-shared.R",
+    "test-ux-fix2-named-comparison-lines.R",
+    "test-ux-fix3-palette.R",
+    "test-ux-fix3-ruv-labels.R",
+    "test-ux-fix3-da-texts.R",
+    "test-ux-fix3-pca-all-features.R",
+    "test-ux-fix3-pca-caption-rebuilt.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
