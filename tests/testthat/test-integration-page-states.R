@@ -79,11 +79,11 @@ test_that("the Model page: after a failed training and after a changed setting i
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = project$paths,
         probe = intGuiAvailable, trainer = trainer, withProgressFn = intGuiNoProgress), {
         session$flushReact()
-        expect_match(intStateLine(bus, "integration_model")$line, "standard settings", fixed = TRUE)
+        expect_match(intStateLine(bus, "integration_model")$line, "standard values are filled in", fixed = TRUE)
         session$setInputs(run = 1)
         session$flushReact()
         expect_identical(intStatePage(bus, "integration_model")$variant, "own")
-        expect_false(grepl("standard settings are filled in", intStateLine(bus, "integration_model")$line, fixed = TRUE))
+        expect_false(grepl("standard values are filled in", intStateLine(bus, "integration_model")$line, fixed = TRUE))
         state$fail <- FALSE
         session$setInputs(run = 2)
         session$flushReact()

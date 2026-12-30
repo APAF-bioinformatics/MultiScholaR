@@ -48,25 +48,26 @@ test_that("KIT-369: a first resume import keeps the session's organism when the 
   expect_identical(workflow$organism_name, "Escherichia coli")
 })
 
-test_that("KIT-369: an organism that is not set (missing, NA, text, zero) falls back to human, each box on its own", {
+test_that("KIT-369, VAL-1263: an organism that is not set (missing, NA, text, zero) leaves its box empty", {
   fallback <- function(taxon, name) {
     workflow <- new.env(parent = emptyenv())
     if (!is.null(taxon)) workflow$taxon_id <- taxon
     if (!is.null(name)) workflow$organism_name <- name
     protDesignModalOrganismDefaults(workflow)
   }
-  expect_identical(fallback(NULL, NULL), list(taxon_id = 9606, organism_name = "Homo sapiens"))
-  expect_identical(fallback(NA, NA_character_), list(taxon_id = 9606, organism_name = "Homo sapiens"))
-  expect_identical(fallback("abc", "  ")$taxon_id, 9606)
-  expect_identical(fallback(0, "")$organism_name, "Homo sapiens")
+  empty <- list(taxon_id = NA_real_, organism_name = "")
+  expect_identical(fallback(NULL, NULL), empty)
+  expect_identical(fallback(NA, NA_character_), empty)
+  expect_identical(fallback("abc", "  "), empty)
+  expect_identical(fallback(0, ""), empty)
   expect_identical(fallback("10090", "Mus musculus"), list(taxon_id = 10090, organism_name = "Mus musculus"))
   expect_identical(fallback(NA, "Mus musculus")$organism_name, "Mus musculus")
-  expect_identical(protDesignModalOrganismDefaults(NULL)$taxon_id, 9606)
+  expect_identical(protDesignModalOrganismDefaults(NULL), empty)
 })
 
 test_that("KIT-387 and KIT-384 (DRAFT): the window says which fields apply when, and helps find the taxonomy ID", {
   html <- kit369Modal(NULL)
-  expect_identical(as.numeric(kit369Field(html, "import_taxon_id")), 9606)
+  expect_false(grepl("value=\"9606\"", html, fixed = TRUE))
   expect_false(grepl("Required for protein accession cleanup", html, fixed = TRUE))
   expect_true(grepl("Only for a folder saved earlier by MultiScholaR. For a design file alone these are not used",
     html, fixed = TRUE))

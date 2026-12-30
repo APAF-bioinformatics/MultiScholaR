@@ -67,6 +67,9 @@ uxfContrast <- "
     if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
+    // The dropdown library measures its text width in a span it parks far off the screen; nobody reads that one.
+    var box = el.getBoundingClientRect();
+    if (box.left < -9000 || box.top < -9000) return;
     var bg = behind(el);
     if (!bg) return;
     var a = lum(rgb(s.color)), b = lum(bg);

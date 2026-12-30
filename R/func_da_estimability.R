@@ -108,6 +108,33 @@ daAbortWhenNoneEstimable <- function(split) {
         not_estimable = split$not_estimable)
 }
 
+#' Why each comparison could mean two things, or NA. It can only when the whole of it reads both ways: every name in it is
+#' a group of the design as written, and every name is also a column of the model. Group `g`'s own column is `group<g>`, so
+#' a column called like a group is another thing (the prefixed name of another group, or a column such as `age`). Where one
+#' reading fails for any name, the other one is the reading.
+#' @param columns The model matrix's column names. @param contrasts Comparison strings (`name=expression` or the
+#'   expression). @param groups The design's group of each sample.
+#' @return One reason per comparison. DRAFT wording.
+#' @noRd
+daAmbiguousContrastReasons <- function(columns, contrasts, groups) {
+    groups <- unique(as.character(groups[!is.na(groups)]))
+    vapply(as.character(contrasts), function(contrast) {
+        expression <- sub("^[^=]*=", "", contrast)
+        words <- regmatches(expression, gregexpr("[A-Za-z0-9._]+", expression))[[1L]]
+        words <- words[!grepl("^[0-9.]+$", words) | words %in% groups]
+        both <- if (all(words %in% groups) && all(words %in% columns)) words
+        if (!length(both)) return(NA_character_)
+        name <- both[[1L]]
+        twice <- name %in% paste0("group", groups)
+        other <- if (twice) sprintf("the model's name for group %s", sub("^group", "", name)) else "a column of the model"
+        whose <- if (twice) "one of those two groups" else sprintf("group %s", name)
+        # DRAFT wording. The Design page can give samples another group name; it cannot rename a group or a column.
+        sprintf(paste("'%s' is both a group name and %s, so it could mean two different things. On the Design page, give",
+            "the samples of %s another group name (Factors: Add group label; then Assign Metadata: Assign), add the",
+            "comparison again, press Save, then run again"), name, other, whose)
+    }, "", USE.NAMES = FALSE)
+}
+
 #' `daSplitEstimableContrasts` from the design table and the formula, before anything is fitted: the model matrix the
 #' routes build (a declared batch is a term of it). Where it cannot be built, nothing is judged (the fit says why).
 #' @inheritParams daSplitEstimableContrasts
@@ -134,7 +161,17 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
         list(x = x, design = design, formula = formula)
     }, error = function(e) NULL)
     if (is.null(built)) return(all_kept)
-    daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names)
+    # A comparison that could mean two things is not tested; a replay of an older record keeps what it did.
+    reasons <- if (identical(getOption("MultiScholaR.estimability_rule"), "tested")) rep(NA_character_, length(contrasts))
+        else daAmbiguousContrastReasons(colnames(built$x), contrasts, built$design[["group"]])
+    two <- which(!is.na(reasons))
+    if (!length(two)) return(daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names))
+    shown <- names %||% as.character(contrasts)
+    split <- if (length(two) < length(contrasts)) daSplitEstimableContrasts(built$x, contrasts[-two], built$design,
+        built$formula, names[-two]) else list(contrasts = contrasts[0L], not_estimable = list())
+    split$not_estimable <- c(lapply(two, function(i) list(contrast = contrasts[[i]], comparison = shown[[i]],
+        reason = reasons[[i]])), split$not_estimable)
+    split
 }
 
 #' Sentences joined with "; ", without a full stop before the semicolon.
@@ -159,7 +196,92 @@ daSafeGroupContrasts <- function(contrasts, group_mapping) {
     heads <- ifelse(grepl("=", contrasts, fixed = TRUE), sub("=.*$", "=", contrasts), "")
     # the prefix the fit's names carry (`daSafeGroupNames`), the same for every renamed group
     to <- paste0("\\1", substr(names(renamed)[[1L]], 1L, nchar(names(renamed)[[1L]]) - nchar(renamed[[1L]])), "\\2")
-    paste0(gsub(in_name, to, heads, perl = TRUE), gsub(in_expression, to, substring(contrasts, nchar(heads) + 1L), perl = TRUE))
+    # A comparison's name that still starts with a digit (`0_5_vs_grp_1`, the form of `0.5` in a name) is not readable
+    # as R either. The names are turned back by `daRestoreFitNames`, so the fit's one only has to be readable.
+    fit_heads <- sub("^(?=[0-9_])", "grp_", gsub(in_name, to, heads, perl = TRUE), perl = TRUE)
+    paste0(fit_heads, gsub(in_expression, to, substring(contrasts, nchar(heads) + 1L), perl = TRUE))
+}
+
+#' The user's names back on a fit made with `daSafeGroupContrasts`: each comparison is looked up in the one-to-one table of
+#' the strings before and after renaming (a whole string, or the name before `=`), never by removing text from it, so a
+#' group that is itself called `grp_1`, or `KOgrp_1`, keeps its name.
+#' @param results The fit, `list(results = <named tables>, qvalue_warnings, ...)`.
+#' @param safe,original The comparison strings the fit used and the ones it was given, in the same order.
+#' @return `results` with the names of its tables and their `comparison` columns as given.
+#' @noRd
+daRestoreFitNames <- function(results, safe, original) {
+    names(results$results) <- daRestoreNames(names(results$results), safe, original)
+    if (!is.null(names(results$qvalue_warnings))) {
+        names(results$qvalue_warnings) <- daRestoreNames(names(results$qvalue_warnings), safe, original)
+    }
+    results$results <- lapply(results$results, \(table) {
+        if (is.data.frame(table) && "comparison" %in% names(table)) {
+            table$comparison <- daRestoreNames(table$comparison, safe, original)
+        }
+        table
+    })
+    results
+}
+
+#' One-to-one look-up of fit names (`daRestoreFitNames`). @noRd
+daRestoreNames <- function(x, safe, original) {
+    if (is.null(x)) return(x)
+    pairs <- list(c(as.character(safe), daFullContrastFormat(safe)), c(as.character(original), daFullContrastFormat(original)))
+    from <- c(pairs[[1L]], sub("=.*$", "", pairs[[1L]]))
+    to <- c(pairs[[2L]], sub("=.*$", "", pairs[[2L]]))
+    found <- match(as.character(x), from)
+    x <- as.character(x)
+    x[!is.na(found)] <- to[found[!is.na(found)]]
+    x
+}
+
+#' `name=expression` for a comparison given as its expression alone: the name is the expression without the `group`
+#' prefix, with `_vs_` for `-`. One that has a name is kept. @noRd
+daFullContrastFormat <- function(contrasts) {
+    contrasts <- as.character(contrasts)
+    name <- gsub("-", "_vs_", gsub("-group", "-", gsub("^group", "", contrasts)))
+    ifelse(grepl("=", contrasts, fixed = TRUE), contrasts, paste0(name, "=", contrasts, recycle0 = TRUE))
+}
+
+#' The comparisons table of a fit with safe group names: its first column and, where it has one, `full_format`.
+#' @noRd
+daSafeContrastTable <- function(contrasts_tbl, group_mapping) {
+    columns <- union(1L, match("full_format", names(contrasts_tbl), nomatch = 1L))
+    for (column in columns) contrasts_tbl[[column]] <- daSafeGroupContrasts(contrasts_tbl[[column]], group_mapping)
+    contrasts_tbl
+}
+
+#' The comparison strings of those columns. @noRd
+daContrastStrings <- function(contrasts_tbl) {
+    columns <- union(1L, match("full_format", names(contrasts_tbl), nomatch = 1L))
+    unlist(lapply(columns, \(column) as.character(contrasts_tbl[[column]])))
+}
+
+#' The user's names back on the object the fit returns: the design's groups and the comparisons its parameters hold.
+#' @noRd
+daRestoreObjectNames <- function(object, group_mapping, safe, original) {
+    object@design_matrix[[object@group_id]] <- daRestoreNames(object@design_matrix[[object@group_id]],
+        names(group_mapping), as.character(group_mapping))
+    for (section in names(object@args)) {
+        table <- if (is.list(object@args[[section]])) object@args[[section]][["contrasts_tbl"]]
+        if (!is.data.frame(table)) next
+        for (column in names(table)) table[[column]] <- daRestoreNames(table[[column]], safe, original)
+        object@args[[section]][["contrasts_tbl"]] <- table
+    }
+    object
+}
+
+#' The comparisons a fit left out (`daSplitEstimableContrasts`), with the user's names. @noRd
+daRestoreNotEstimable <- function(not_estimable, safe, original, group_mapping) {
+    renamed <- group_mapping[names(group_mapping) != group_mapping]
+    lapply(not_estimable, \(item) {
+        item$comparison <- daRestoreNames(item$comparison, safe, original)
+        for (name in names(renamed)[order(-nchar(names(renamed)))]) {
+            pattern <- paste0("(?<![A-Za-z0-9._])(group)?", name, "(?![A-Za-z0-9_])")
+            item$reason <- gsub(pattern, paste0("\\1", gsub("\\", "\\\\", renamed[[name]], fixed = TRUE)), item$reason, perl = TRUE)
+        }
+        item
+    })
 }
 
 #' The names the fit uses for the groups: one that starts with a digit gets `grp_` before it (the fit reads names as R),

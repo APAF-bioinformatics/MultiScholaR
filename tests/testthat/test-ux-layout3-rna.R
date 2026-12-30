@@ -120,6 +120,9 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         session$flushReact()
         invisible(output$`de-heatmap_plot`)
         seen$matrix <- shiny::isolate(drawnBy(session))@matrix
+        seen$title <- shiny::isolate(drawnBy(session))@column_title
+        # The design's full list of groups is recorded with the object, so a group keeps its colour.
+        seen$levels <- readWorkflowOmicsShell(transcriptomicsDeclarationBinding, fixture$owner)@args$figure_levels$group
         seen$clusters <- output$`de-cluster_summary`
         session$setInputs(`de-save_heatmap` = 1L)
         session$flushReact()
@@ -149,6 +152,8 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
     table <- as.matrix(published[, -1L])
     rownames(table) <- published$GeneID
     expect_identical(dim(seen$matrix)[[1L]], 30L)
+    expect_match(seen$title, "Values shown: corrected for display only", fixed = TRUE)
+    expect_gt(length(seen$levels), 1L)
     expect_equal(seen$matrix, table[rownames(seen$matrix), colnames(seen$matrix)], tolerance = 1e-12)
     expect_setequal(colnames(seen$matrix), colnames(table))
     # Every value the heat map can read is the table's, not only the drawn rows'.

@@ -70,9 +70,10 @@ test_that("app server keeps hidden test_state_digest live in test mode", {
     )
   )
 
-  expect_equal(length(captured$output_options), 1L)
-  expect_identical(captured$output_options[[1L]]$name, "test_state_digest")
-  expect_false(captured$output_options[[1L]]$suspendWhenHidden)
+  # The page's buttons keep their reason lines current through outputOptions too; only the digest is asked about here.
+  digest <- Filter(function(options) identical(options$name, "test_state_digest"), captured$output_options)
+  expect_equal(length(digest), 1L)
+  expect_false(digest[[1L]]$suspendWhenHidden)
 })
 
 test_that("app server test_state_digest refreshes nested workflow state in test mode", {

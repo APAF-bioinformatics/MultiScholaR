@@ -26,23 +26,42 @@ completeProtDesignPostCheckpoint <- function(
 
   runProtDesignUniprotStep(workflowData, function() {
     progressUpdater <- function(current, total) sendProtDesignUniprotProgress(session, current, total)
+    taxonId <- protDesignLookupTaxon(workflowData)
 
     # KIT-103 W3: the computation is the core's annotation step.
     retrieveProtDesignUniprotAnnotations(
       manager = workflowData$state_manager,
       dataCln = workflowData$data_cln,
       proteinColumn = workflowData$column_mapping$protein_col,
-      taxonId = workflowData$taxon_id,
+      taxonId = taxonId,
       resultsDir = experimentPaths$results_dir,
       sourceDir = experimentPaths$source_dir,
       progressCallback = progressUpdater,
       fastaTable = workflowData$aa_seq_tbl_final,
       # KIT-351 (D4): a mixed species FASTA is annotated for every organism, not the selected one only.
-      organismFilter = !isTRUE(workflowData$mixed_species_analysis$enabled)
+      # VAL-1263: without an organism number the accessions are looked up under every organism.
+      organismFilter = !isTRUE(workflowData$mixed_species_analysis$enabled) && !protOrganismTaxonUnset(taxonId)
     )
   })
 
   finishProtDesignPostCheckpoint(workflowData, qcTrigger, successMessage, successNotificationId)
+}
+
+#' The organism number of the Save's UniProt lookup (VAL-1263)
+#'
+#' The import's number. After an import without one, Ensembl protein IDs cannot be converted, so for them the number
+#' entered on the Enrichment page since is used. UniProt accessions are looked up under every organism as before.
+#' @noRd
+protDesignLookupTaxon <- function(workflowData) {
+  taxon <- workflowData$taxon_id
+  typed <- trimws(as.character(workflowData$taxon_id_entered %||% ""))
+  if (!protOrganismTaxonUnset(taxon) || !grepl("^[1-9][0-9]{0,8}$", typed)) return(taxon)
+  column <- workflowData$column_mapping$protein_col
+  if (is.null(column)) return(taxon)
+  # the bus holds the table as a stored reference: the identifiers are read as the lookup reads them
+  found <- readDIAAnnotationIdentifiers(workflowData$state_manager, workflowData$data_cln, column)[[column]]
+  ids <- unlist(strsplit(as.character(found), ";"))
+  if (isTRUE(detectEnsemblIds(trimws(ids))$is_ensembl)) as.integer(typed) else taxon
 }
 
 #' The "Retrieving UniProt Annotations" window (KIT-412: with a Cancel button; the id is the module's).
@@ -66,7 +85,7 @@ protDesignUniprotModal <- function(session) {
         "0%"
       )
     ),
-    footer = shiny::actionButton(ns("uniprot_cancel"), "Cancel"),
+    footer = shiny::actionButton(ns("uniprot_cancel"), "Cancel", class = "msr-cancel"),
     easyClose = FALSE
   )
 }
@@ -163,11 +182,11 @@ prepareProtDesignUniprotBackground <- function(workflowData, experimentPaths) {
   manager <- workflowData$state_manager
   dataCln <- workflowData$data_cln
   proteinColumn <- workflowData$column_mapping$protein_col
-  taxonId <- workflowData$taxon_id
+  taxonId <- protDesignLookupTaxon(workflowData)
   resultsDir <- experimentPaths$results_dir
   sourceDir <- experimentPaths$source_dir
   fastaTable <- workflowData$aa_seq_tbl_final
-  organismFilter <- !isTRUE(workflowData$mixed_species_analysis$enabled)
+  organismFilter <- !isTRUE(workflowData$mixed_species_analysis$enabled) && !protOrganismTaxonUnset(taxonId)
   if (is.null(proteinColumn) || is.null(taxonId)) return(NULL)
   cacheDir <- protDesignUniprotCacheDir(resultsDir)
   cache <- uniprotCacheStatus(file.path(cacheDir, "uniprot_annotations.RDS"), organismFilter)

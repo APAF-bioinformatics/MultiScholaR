@@ -3,13 +3,13 @@
 library(testthat)
 
 # The words the next line writes, and the file whose button (or heading) carries words that begin with them.
-layoutNamedButtons <- list("Start Analysis" = "app_server.R", "Save Design" = "mod_omic_design_builder.R",
-    "Undo" = "mod_omic_qc_tabs.R", "Skip" = "mod_omic_norm_panels.R", "Apply" = "mod_omic_norm_panels.R",
-    "Compute RUV-III Covariates" = "mod_prot_norm_observer_helpers.R", "Run RUVIII Export" = "utils_omic_gui_config.R",
+layoutNamedButtons <- list("Start Analysis" = "app_server.R", "Save Design" = "mod_omic_design.R",
+    "Undo" = "mod_omic_qc_tabs.R", "Skip" = "mod_omic_norm_page.R", "Apply" = "mod_omic_norm_page.R",
+    "Compute RUV-III Covariates" = "mod_omic_norm_page.R", "Run RUVIII Export" = "utils_omic_gui_config.R",
     "Save Workflow Arguments" = "mod_omic_summary.R", "Import selected data" = "utils_integration_gui.R",
     "Confirm this sample table" = "utils_integration_gui.R", "Correct the match" = "utils_integration_gui.R",
     "Train the model" = "utils_integration_gui.R", "Save tables" = "utils_integration_gui.R",
-    "Save the record" = "utils_integration_record.R", "Run the enrichment" = "utils_integration_gui.R",
+    "Save the results and write the report" = "utils_integration_record.R", "Run the enrichment" = "utils_integration_gui.R",
     "Download the pathway tables" = "utils_integration_gui.R")
 
 test_that("every button the next line names by itself exists", {

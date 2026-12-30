@@ -1073,7 +1073,7 @@ diaEnrichmentOperation <- function() {
         factors = list(cacheable = FALSE, service = "enrichment"),
         parameters = c("taxon_id", "up_cutoff", "down_cutoff", "q_cutoff", "exclude_iea", "correction_method",
             "protein_id_column", "contrast_names", "results", "organism_filter_enabled", "organism_filter_taxon",
-            "go_propagation", "significance_rule"),
+            "go_propagation", "significance_rule", "species_taxon_id"),
         global_statistics = c(per_contrast_da_table = paste("the background universe is the rows of each contrast's DA",
             "table with a p-value; the lists are drawn from it")),
         # KIT-205 (VAL-129 (2)): the background is each comparison's tested rows; a recorded step without this marker
@@ -1116,7 +1116,8 @@ diaEnrichmentOperation <- function() {
 #' @return A named list.
 #' @noRd
 enrichmentKernelArguments <- function(parameters) {
-    arguments <- list(da_results = parameters$da_results, taxon_id = parameters$taxon_id,
+    # S-13: `species_taxon_id` is carried when a strain number was entered.
+    arguments <- list(da_results = parameters$da_results, taxon_id = parameters$species_taxon_id %||% parameters$taxon_id,
         up_cutoff = parameters$up_cutoff, down_cutoff = parameters$down_cutoff, q_cutoff = parameters$q_cutoff,
         pathway_dir = parameters$pathway_dir, go_annotations = parameters$go_annotations,
         exclude_iea = parameters$exclude_iea, protein_id_column = parameters$protein_id_column,
@@ -1188,9 +1189,11 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
                 "%s has a Gene Ontology annotation that this analysis tests (0 of %d tested proteins annotated), so",
                 "nothing would be tested."), shown(name), tested(name)), ""))
         if (any(empty | unannotated)) {
-            sentences <- c(sentences, "Check that the protein annotation was retrieved for this organism (save the",
-                "design again). This happens when the annotation was not retrieved for these proteins, or when their",
-                "identifiers are not UniProt accessions.")
+            # VAL-1263 audit (N11): an enrichment runs after Quality Control, where an unchanged design's Save looks nothing up.
+            sentences <- c(sentences, "Check that the protein annotation was retrieved for this organism. This happens when",
+                "the annotation was not retrieved for these proteins, or when their identifiers are not UniProt accessions.",
+                "To retrieve it, import the data again and run the steps again: after Quality Control, saving an unchanged",
+                "design again does not look it up.") # DRAFT
         }
         sentences <- c(sentences, vapply(which(no_term), function(i) sprintf(paste("In comparison %s, %d of the tested",
             "proteins have a Gene Ontology annotation, and no Gene Ontology term holds between 10 and 500 of them, so",
@@ -1254,6 +1257,7 @@ diaEnrichmentDeclaredNames <- function(declared, arguments) {
         declared <- setdiff(declared, "go_propagation")
     if (is.null(arguments$significance_rule) || identical(arguments$significance_rule, "qvalue"))
         declared <- setdiff(declared, "significance_rule")
+    if (is.null(arguments$species_taxon_id)) declared <- setdiff(declared, "species_taxon_id")
     declared
 }
 

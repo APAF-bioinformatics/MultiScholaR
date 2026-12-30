@@ -524,6 +524,7 @@ workflowOperationDefaults <- local({
             exclude_iea = "no_shipped_default", correction_method = "no_shipped_default", protein_id_column = "input",
             contrast_names = "input", results = "input",
             organism_filter_enabled = "no_shipped_default", organism_filter_taxon = "input", # GUI audit R3, P-28
+            species_taxon_id = "input", # S-13
             go_propagation = "no_shipped_default", # KIT-173
             significance_rule = "no_shipped_default"), # KIT-203
         # KIT-031: the lipidomics declarations. `config.ini` ships no lipid filter section (the module's defaults
@@ -611,7 +612,7 @@ workflowParameterLabels <- local({
         minimum_peptides_per_sample = list(peptides_per_sample_cutoff = "Minimum peptides per sample",
             inclusion_list = "Samples kept regardless of the cutoff"),
         peptide_imputation = list(proportion_missing_values = "Maximum proportion of missing values imputed within a replicate group",
-            exclusion_column = "Column excluded from imputation", skip = "Skip replicate-mean imputation"),
+            exclusion_column = "Column excluded from imputation", skip = "Skip imputation from technical replicates"),
         peptide_qvalue_filter = list(qvalue_threshold = "Run-level q-value threshold",
             global_qvalue_threshold = "Global precursor q-value threshold", global_pg_qvalue_threshold = "Global protein-group q-value threshold",
             proteotypic_only = "Keep proteotypic peptides only", confidence_provenance_mode = "Source of the confidence columns"),
@@ -660,6 +661,7 @@ workflowParameterLabels <- local({
             correction_method = "Multiple-testing correction", protein_id_column = "Protein id column (input)",
             contrast_names = "Contrasts (input)", results = "Differential results (input)",
             organism_filter_enabled = "Organism filter enabled", organism_filter_taxon = "Organism filter target taxon",
+            species_taxon_id = "Species taxonomy ID used for the number entered", # DRAFT
             go_propagation = "Gene Ontology sets include parent terms (relations followed)", # KIT-173
             significance_rule = "Significance rule for Gene Ontology terms (clusterProfiler route)"), # KIT-203
         # KIT-031: the lipidomics declarations.
@@ -1017,6 +1019,17 @@ registerBuiltinWorkflowOperations <- function() {
                 step_label = NULL, omic_type = binding$omic_type, variants = "whole", default_variant = "whole",
                 diagnostic_only = FALSE, inclusion_absence = FALSE, section = NULL))
         }
+    }
+    # The Normalisation page's correlation-filter preview, of every omic with the filter: a picture that saves nothing.
+    previews <- c(list(list("normalization", "ProteinQuantitativeData", "proteomics")),
+        lapply(Filter(function(binding) !identical(binding$omic_type, "transcriptomics"), omicsDeclarationBindings()),
+            function(binding) list(binding$prefix, binding$class, binding$omic_type)))
+    for (preview in previews) {
+        registerWorkflowOperation(list(name = paste0(preview[[1L]], "_filter_preview"), input = "checkpoint",
+            input_class = preview[[2L]], compute = "omics", handler = "computeWorkflowFilterPreviewAction",
+            validate = "validateWorkflowOmicsParameters", resolve = NULL, parameter_limit = 65536, parameters = character(),
+            completion = "omics", publication = "omics", step_label = NULL, omic_type = preview[[3L]], variants = "whole",
+            default_variant = "whole", diagnostic_only = FALSE, inclusion_absence = FALSE, section = NULL))
     }
     # KIT-062: the integration model (MOFA2) on the integration owner's inputs state: whole matrix, product only
     # (accepted on the head as the transcriptomics RUVIII export is). KIT-140: on the managed worker's `omics` role (its

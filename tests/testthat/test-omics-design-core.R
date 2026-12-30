@@ -556,19 +556,20 @@ test_that("C7 the lipid and metab objects hold today's argument mapping", {
         m$is_pattern <- NULL
         m
     })
+    # the design step also records the design's values for the figures' colours
     for (variant in variants) {
         mapping <- variant(lipid$column_mapping)
-        expect_identical(lipidDesignObject(lipid, mapping), createLipidomicsAssayData(lipid_data = lipid$data_cln,
+        expect_identical(lipidDesignObject(lipid, mapping), omicsStampFigureLevels(createLipidomicsAssayData(lipid_data = lipid$data_cln,
             design_matrix = lipid$design_matrix, lipid_id_column = mapping$lipid_id_col,
             annotation_id_column = pick(mapping$annotation_col), sample_id = "Run", group_id = "group",
             technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-            internal_standard_regex = pattern(mapping$is_pattern), args = lipid$config_list))
+            internal_standard_regex = pattern(mapping$is_pattern), args = lipid$config_list)))
         mapping <- variant(metab$column_mapping)
-        expect_identical(metabDesignObject(metab, mapping), createMetaboliteAssayData(metabolite_data = metab$data_cln,
+        expect_identical(metabDesignObject(metab, mapping), omicsStampFigureLevels(createMetaboliteAssayData(metabolite_data = metab$data_cln,
             design_matrix = metab$design_matrix, metabolite_id_column = mapping$metabolite_id_col,
             annotation_id_column = pick(mapping$annotation_col), sample_id = "Run", group_id = "group",
             technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-            internal_standard_regex = pattern(mapping$is_pattern), args = metab$config_list))
+            internal_standard_regex = pattern(mapping$is_pattern), args = metab$config_list)))
     }
 })
 

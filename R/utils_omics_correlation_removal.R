@@ -83,7 +83,7 @@ omicsCorrelationGroupModal <- function(removal, threshold, ns) {
         shiny::p(sprintf("Comparisons with group %s could then not be tested%s.", paste(groups, collapse = " or "),
             if (!length(removal$lost)) " in that assay" else "")),
         shiny::p("Nothing has changed yet. Cancel to choose a lower threshold, or apply the filter anyway."),
-        footer = shiny::tagList(shiny::actionButton(ns("cancel_correlation_loss"), "Cancel"),
+        footer = shiny::tagList(shiny::actionButton(ns("cancel_correlation_loss"), "Cancel", class = "msr-cancel"),
             shiny::actionButton(ns("confirm_correlation_loss"), "Apply anyway", class = "btn-warning")),
         easyClose = FALSE)
 }

@@ -134,7 +134,7 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
   force(y_label)
   force(expression)
   # Define colors
-  volcano_colors <- c("Up" = "#d9534f", "Down" = "#5bc0de", "NS" = "grey70")
+  volcano_colors <- omicsDirectionColours()
 
   # Create base plot
   p <- ggplot2::ggplot(plot_data, aes(x = log2FC, y = neg_log10_q, color = significant_label)) +

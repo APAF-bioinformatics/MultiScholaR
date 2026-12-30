@@ -60,7 +60,7 @@ test_that("each button of an Integration bar has exactly one sentence, and each 
 test_that("each page and state: the step list and the next line name the same step", {
     button <- c(integration_import = "Import selected data", integration_alignment = "Confirm this sample table",
         integration_model = "Train the model", integration_results = "Save tables and figures to the project",
-        integration_enrichment = "Run the enrichment", integration_record = "Save the record and the report")
+        integration_enrichment = "Run the enrichment", integration_record = "Save the results and write the report")
     for (at in seq_along(intLayoutKeys)) {
         key <- intLayoutKeys[[at]]
         before <- intLayoutKeys[seq_len(at - 1L)]

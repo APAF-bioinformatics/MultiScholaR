@@ -87,7 +87,8 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
 
   da_proteins_long <- lfc_qval_tbl |>
     dplyr::select(-lqm, -colour, -analysis_type) |>
-    dplyr::mutate({{ expression_column }} := str_replace_all({{ expression_column }}, group_id, "")) |>
+    # the column's name before each side only, so that a group called `group1` keeps its name
+    dplyr::mutate({{ expression_column }} := str_replace_all({{ expression_column }}, paste0("(^|-)", group_id), "\\1")) |>
     separate_wider_delim({{ expression_column }}, delim = "-", names = c("left_group", "right_group")) |>
     left_join(norm_counts, by = left_join_columns) |>
     left_join(norm_counts,

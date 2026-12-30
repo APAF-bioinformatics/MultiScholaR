@@ -743,8 +743,8 @@ k175Incomplete <- function(full) {
 }
 
 k175IncompleteNotice <- "Enrichment ran with incomplete protein annotation: 25 of 70 proteins have no annotation and were left out."
-k175Refusal <- paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-    "retrieve it, then run the later steps again.")
+k175Refusal <- paste("Enrichment needs protein annotation and this project has none. To retrieve it, import the data again",
+    "and run the steps again: after Quality Control, saving an unchanged design again does not look it up.")
 
 test_that("KIT-175 T3: a record with a failed row validates and reads back with release NA", {
     k175Offline()
@@ -868,7 +868,7 @@ test_that("KIT-175 T5 (f): the enrichment step's own retrieval on its real path 
     project <- k175Project(withr::local_tempdir())
     expect_true(inherits(project$error, "workflow_enrichment_annotation"))
     expect_identical(project$notes[[1L]]$text, paste("Protein annotation could not be requested at this step: it has",
-        "no protein identifiers to look up. Save the design again to retrieve the annotation."))
+        "no protein identifiers to look up."))
     expect_identical(log$calls, 0L)
     expect_null(project$outcomes)
     cache_file <- file.path(project$paths$results_dir, "cache", "uniprot_annotations", "uniprot_annotations.RDS")

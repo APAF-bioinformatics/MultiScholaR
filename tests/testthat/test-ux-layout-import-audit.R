@@ -263,7 +263,8 @@ test_that("N7: the help explains Spectronaut's file, the counts table and the pe
     counts <- as.character(mod_omic_import_ui("import", omicGuiConfig("transcriptomics")))
     expect_match(counts, "not the separate output file of each sample", fixed = TRUE)
     lipids <- as.character(mod_omic_import_ui("import", omicGuiConfig("lipidomics")))
-    expect_no_match(lipids, "cannot be read", fixed = TRUE)
+    # P-3: the page no longer refuses Excel.
+    expect_no_match(lipids, "Excel and Parquet files cannot be read", fixed = TRUE)
 })
 
 # R2: a later import with the organism window, cancelled, through the module's own observers. Made-up data only.

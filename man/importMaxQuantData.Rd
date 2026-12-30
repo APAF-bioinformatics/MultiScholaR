@@ -4,7 +4,12 @@
 \alias{importMaxQuantData}
 \title{Import MaxQuant Data}
 \usage{
-importMaxQuantData(filepath, use_lfq = TRUE, filter_contaminants = TRUE)
+importMaxQuantData(
+  filepath,
+  use_lfq = TRUE,
+  filter_contaminants = TRUE,
+  filter_identified_by_site = FALSE
+)
 }
 \arguments{
 \item{filepath}{Path to MaxQuant proteinGroups.txt file}
@@ -12,6 +17,9 @@ importMaxQuantData(filepath, use_lfq = TRUE, filter_contaminants = TRUE)
 \item{use_lfq}{Whether to use LFQ intensities}
 
 \item{filter_contaminants}{Whether to drop rows marked "+" in the contaminant column ("Potential contaminant", or "Contaminant" in MaxQuant 1.4 and earlier) and in "Reverse"; the rows removed per column are logged}
+
+\item{filter_identified_by_site}{Whether to drop rows marked "+" under "Only identified by site". Off unless asked:
+the rows stay. When on, `import_options$only_identified_by_site` holds `column_found` and `rows_removed`.}
 }
 \value{
 List with data, data_type, column_mapping, and import_options (KIT-409: \code{format}, \code{use_lfq} and

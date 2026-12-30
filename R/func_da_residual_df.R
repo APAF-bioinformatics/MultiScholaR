@@ -361,10 +361,16 @@ daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
     if (!identical(entry$status, "ok")) return(sprintf(texts[["da_df_not_computable"]], as.character(entry$reason %||% "unknown")))
     amount <- function(role) sum(as.numeric(entry$terms$parameters[entry$terms$role == role]))
     other <- entry$terms$term[entry$terms$role == "other" & as.numeric(entry$terms$parameters) > 0]
-    other_text <- paste0(number(amount("other")), if (length(other)) sprintf(" (%s)", paste(other, collapse = ", ")) else "")
     df <- as.numeric(entry$residual_df)
-    itemised <- sprintf(texts[["da_df_itemised"]], number(df), number(entry$samples), number(entry$parameters + entry$removed_k),
-        number(amount("groups")), number(amount("ruv_factors") + entry$removed_k), number(amount("batch")), other_text)
+    counts <- c(amount("groups"), amount("ruv_factors") + entry$removed_k, amount("batch"), amount("other"))
+    nouns <- c("group mean", "unwanted-variation factor", "batch term", "other term")
+    terms <- paste0(vapply(counts, number, character(1)), " ", nouns, ifelse(counts == 1, "", "s"))
+    if (length(other)) terms[[4L]] <- sprintf("%s (%s)", terms[[4L]], paste(other, collapse = ", "))
+    terms <- terms[counts > 0]
+    subtracted <- if (length(terms) > 1L) paste(paste(utils::head(terms, -1L), collapse = ", "), "and", utils::tail(terms, 1L)) else
+        if (length(terms)) terms else "no fitted value"
+    itemised <- paste(c(sprintf(texts[["da_df_itemised"]], number(df), number(entry$samples), subtracted),
+        if (df > 0 && !isTRUE(entry$no_test)) texts[["da_df_advice"]]), collapse = " ")
     units <- if (!is.null(entry$residual_df_units)) sprintf(texts[["da_df_units"]], number(entry$units),
         number(entry$residual_df_units))
     deciding <- min(df, as.numeric(entry$residual_df_units %||% Inf))
@@ -443,7 +449,7 @@ daEarlierNumberColumnLine <- function(model) {
 #' @return One string, empty when there is nothing to say.
 #' @noRd
 daResidualDfReportText <- function(model, texts, features) {
-    entries <- daResidualDfEntries(model)
+    entries <- daResidualDfAgreeing(daResidualDfEntries(model), texts, features, batch = TRUE)
     refused <- c(daEarlierNumberColumnLine(model), daNotEstimableLines(model[["not_estimable", exact = TRUE]]))
     if (!length(entries)) return(paste(refused, collapse = "\n\n"))
     blocks <- vapply(names(entries), function(name) {
@@ -522,6 +528,7 @@ daNoTestTable <- function(fit, coef, treat = FALSE) {
 #' @noRd
 daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NULL, said = character()) {
     if (!length(entries)) return(NULL)
+    entries <- daResidualDfAgreeing(entries, texts, features, batch)
     several <- length(entries) > 1L
     blocks <- lapply(names(entries), function(name) {
         entry <- entries[[name]]
@@ -535,6 +542,15 @@ daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NUL
         }), lapply(setdiff(daModelNoteLines(entry), said), function(note) shiny::tags$p(paste0(prefix, note))))
     })
     shiny::tags$div(class = "da-residual-df", `aria-live` = "polite", unlist(blocks, recursive = FALSE))
+}
+
+#' G4-14: one entry, without an assay's name, when every assay would say the same.
+#' @param entries Named entries. @param texts,features,batch As `daResidualDfLines`. @return `entries`, or the first as `all`.
+#' @noRd
+daResidualDfAgreeing <- function(entries, texts, features, batch = FALSE) {
+    if (length(entries) < 2L) return(entries)
+    said <- lapply(entries, function(entry) list(daResidualDfLines(entry, texts, features, batch = batch), daModelNoteLines(entry)))
+    if (length(unique(said)) == 1L) list(all = entries[[1L]]) else entries
 }
 
 #' The planned count as tags for a design and a formula, with k factors to come (design tab: k = 0).
@@ -561,8 +577,12 @@ omicDaResidualDfTags <- function(manager, omic = NULL, said = character()) {
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
     model <- record$analyses$differential_abundance$model
     features <- omicsDesignControlListFeatures(omic %||% "")
-    lines <- daResidualDfTags(daResidualDfEntries(model), omicGuiRuvTexts(features), features,
+    entries <- daResidualDfEntries(model)
+    lines <- daResidualDfTags(entries, omicGuiRuvTexts(features), features,
         batch = omicGuiRuvDesignEnabled(omic), said = said)
+    # S-16 (approved 2026-12-29): with several assays, what the p-values are adjusted over is said
+    if (length(entries) > 1L) lines <- shiny::tagList(lines, shiny::tags$p(sprintf(
+        "p-values are adjusted within each assay (%s), not across them.", paste(names(entries), collapse = ", "))))
     earlier <- daEarlierNumberColumnLine(model)
     if (length(earlier)) lines <- shiny::tagList(shiny::tags$p(class = "da-fitted-as-numbers", earlier), lines)
     refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])

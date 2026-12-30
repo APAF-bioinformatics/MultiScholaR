@@ -140,18 +140,20 @@ omicImportFeatureTableUi <- function(ns, config) {
 #' @param omic `lipidomics`, `metabolomics` or `transcriptomics`.
 #' @noRd
 omicImportFileHelp <- function(omic, id = NULL) {
+    # P-3: what the reader reads, for all three omics. DRAFT WORDING FOR THE OWNER.
+    file_types <- paste("The table can be an Excel workbook (.xlsx) or a text file separated by tabs, commas or",
+        "semicolons. In a workbook, the first visible sheet with data is read. Parquet and old .xls files cannot be read.")
     if (identical(omic, "transcriptomics")) {
         return(omicImportFileHelpUi(id = id, paste("Use raw read counts (whole numbers), for example from featureCounts,",
             "HTSeq or STAR. Give one table with one row per gene, a column with the gene ID and one column of counts per",
             "sample, with the column names in the first row, not the separate output file of each sample. TPM, FPKM, CPM",
-            "and log values cannot be used.")))
+            "and log values cannot be used."), file_types))
     }
     one <- if (identical(omic, "lipidomics")) "lipid" else "metabolite"
     omicImportFileHelpUi(id = id,
         sprintf(paste("Your table needs one row per %s and one column per sample, column names in the first row, one",
             "column with a unique ID for each %s, and peak areas or heights that are not log-transformed."), one, one),
-        paste("The table must be a text file, tab-separated or comma-separated, not Excel or Parquet: in Excel use",
-            "Save As, then 'Text (Tab delimited)'."),
+        file_types,
         paste("Import one or two files. Each file is one assay, for example positive and negative mode, or LC and GC.",
             "Both files must use the same sample column names and the same ID column name."))
 }
@@ -171,13 +173,12 @@ omicImportAssayPanel <- function(ns, import, slot, label, value, placeholder, us
             shiny::br(),
             shiny::verbatimTextOutput(outputId = ns(paste0(slot, "_path")), placeholder = TRUE),
             chooserPathInput(ns, paste0(slot, "_typed")), # KIT-380 (DRAFT)
-            shiny::helpText(paste("Files shown: .tsv, .tab, .txt, .csv, .xlsx, .parquet. An .xlsx or .parquet file can be",
-                "picked, but the import refuses it: save it as text first."))
+            shiny::helpText("Files shown: .tsv, .tab, .txt, .csv, .xlsx.")
         )
     } else {
         shiny::tagList(
             shiny::fileInput(inputId = ns(paste0(slot, "_file_std")), label = NULL,
-                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx", ".parquet")),
+                accept = c(".tsv", ".tab", ".txt", ".csv", ".xlsx")),
             # Emptied on click, so that picking the same file name again reads the file again.
             shiny::tags$script(shiny::HTML(sprintf("$(document).on('click', '#%s', function() { this.value = ''; });",
                 ns(paste0(slot, "_file_std"))))))
@@ -781,10 +782,31 @@ omicImportFeatureTableFacts <- function(workflow_data, config, read = NULL) {
 omicImportReading <- function(on) {
     shinyjs::runjs(if (on) {
         paste0("$('body').append('<div class=\\'omics-reading alert alert-info\\' style=\\'position: fixed; ",
-            "right: 20px; bottom: 20px; z-index: 2000;\\'>Reading the file ...</div>');")
+            "right: 20px; bottom: 20px; z-index: 2000; max-width: 24em;\\'>Reading the file ... A large Excel ",
+            "workbook can take a few minutes; a text file is much faster.</div>');")
     } else {
         "$('.omics-reading').remove();"
     })
+}
+
+#' Fills a text box from the file only while the box is as the page left it: what was typed by hand stays. Decided in
+#' the browser, which also has what is typed while the file is read.
+#' @noRd
+omicImportFillText <- function(id, value) {
+    shinyjs::runjs(sprintf(paste0(
+        "(function(e, v){if(!e || e.value !== (e.dataset.filled || '')) return; e.value = v; e.dataset.filled = v;",
+        " $(e).trigger('change');})(document.getElementById(%s), %s);"),
+        jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE)))
+}
+
+#' Locks column lists while a file is read: a column chosen then would be put back without a word when the read's
+#' names and choices arrive. Each list opens again with that update.
+#' @noRd
+omicImportLockLists <- function(ids) {
+    shinyjs::runjs(sprintf(paste0(
+        "%s.forEach(function(id){var e=document.getElementById(id); if(!e || !e.selectize) return;",
+        " e.selectize.disable(); $(e).one('shiny:updateinput', function(){e.selectize.enable();});});"),
+        jsonlite::toJSON(ids)))
 }
 
 #' The feature-table panel's server (the frame's `server(...)`, inside its moduleServer): the file
@@ -804,7 +826,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     local_data <- shiny::reactiveValues(assay1_file = NULL, assay1_data = NULL, assay1_import_result = NULL,
         assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL,
         assay1_shown = NULL, assay2_shown = NULL, assay1_error = NULL, assay2_error = NULL, unticked = character(),
-        autofilled_name = "", imported_files = NULL, ticked_extra = character(), reads = 0L, choice = 0L,
+        imported_files = NULL, ticked_extra = character(), reads = 0L, choice = 0L,
         imported_choice = NULL, assay1_signature = NULL, assay2_signature = NULL, refused = NULL, read_facts = NULL,
         imported_settings = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
@@ -815,7 +837,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             "all_headers")) local_data[[name]] <- NULL
         shiny::updateSelectInput(session, ids[["id_col"]], choices = character(), selected = character())
         shiny::updateSelectInput(session, "annotation_col", choices = character(), selected = character())
-        shiny::updateTextInput(session, "is_pattern", value = "")
+        omicImportFillText(session$ns("is_pattern"), "")
         custom_choices(character())
     }
     # The custom format's two column lists hold the file's column names; a column already chosen stays chosen.
@@ -828,6 +850,35 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             selected = keep(ids[["id_col_custom"]]))
         shiny::updateSelectInput(session, "annotation_col_custom", choices = c("No annotation column" = "", headers),
             selected = keep("annotation_col_custom"))
+    }
+    # The recognised format's lists: a column the user chose by hand stays chosen while the file read has it. A choice
+    # is the user's when the browser reports a value no read sent (`sent`: those not yet reported back); an emptied
+    # list reports nothing, so the value the server holds is never compared with what was last sent.
+    sent <- list()
+    hand <- list()
+    lapply(c(ids[["id_col"]], "annotation_col"), function(id) shiny::observeEvent(input[[id]], {
+        chosen <- input[[id]]
+        if (length(chosen) != 1L || !nzchar(chosen)) return()
+        echo <- match(chosen, sent[[id]])
+        hand[[id]] <<- if (is.na(echo)) chosen
+        sent[[id]] <<- if (is.na(echo)) character() else sent[[id]][-seq_len(echo)]
+    }))
+    list_choice <- function(id, label, choices, selected) {
+        offered <- as.character(unlist(choices, use.names = FALSE))
+        # What the browser will show: with no `selected` the first name, with an empty one nothing.
+        detected <- if (is.null(selected)) offered[1L] else as.character(unlist(selected, use.names = FALSE))[1L]
+        named <- !is.na(detected) && nzchar(detected)
+        kept <- hand[[id]]
+        if (!is.null(kept)) {
+            if (kept %in% offered) return(kept)
+            hand[[id]] <<- NULL
+            shown <- function(x) if (identical(x, OMICS_IMPORT_NO_COLUMN)) "no column" else sprintf('"%s"', x)
+            gone <- sprintf("this file has no column %s, which you had chosen.", shown(kept))
+            shiny::showNotification(if (named) sprintf("%s is now %s: %s", label, shown(detected), gone) else
+                sprintf("%s: %s Choose one from the list.", label, gone), type = "warning", duration = 30)
+        }
+        if (named) sent[[id]] <<- c(sent[[id]], detected)
+        selected
     }
     # G2-07: the app's own refusals are shown; a reader's raw text goes neither into the page nor into the log.
     read_failed <- function(slot, path, error) {
@@ -843,6 +894,9 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         on.exit(omicImportReading(FALSE), add = TRUE)
         omicImportReading(TRUE)
         shiny::req(local_data$assay1_file)
+        # Both reading paths send every list anew: the new names, or none after a file that was not read.
+        lists <- c(ids[["id_col"]], "annotation_col")
+        omicImportLockLists(session$ns(c(lists, ids[["id_col_custom"]], "annotation_col_custom")))
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
         local_data$unticked <- character()
@@ -858,12 +912,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             local_data$assay1_import_result <- preview$import_result
             local_data$assay1_data <- preview$assay_data
             shiny::updateSelectInput(session, ids[["id_col"]], choices = preview$updates$id$choices,
-                selected = preview$updates$id$selected)
+                selected = list_choice(ids[["id_col"]], import$id_label, preview$updates$id$choices,
+                    preview$updates$id$selected))
             names_choice <- omicImportNameChoices(preview$updates$annotation)
             shiny::updateSelectInput(session, "annotation_col", choices = names_choice$choices,
-                selected = names_choice$selected)
+                selected = list_choice("annotation_col", import$annotation_label, names_choice$choices,
+                    names_choice$selected))
             if (!is.null(preview$updates$is_pattern)) {
-                shiny::updateTextInput(session, "is_pattern", value = preview$updates$is_pattern)
+                omicImportFillText(session$ns("is_pattern"), preview$updates$is_pattern)
             }
             logger::log_info(sprintf("Imported assay 1: %d rows, %d columns, format: %s",
                 nrow(preview$assay_data), ncol(preview$assay_data), preview$detected_format))
@@ -889,11 +945,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
     # G1-11: a second file without a name is named after the file.
     name_second <- function() {
-        typed <- shiny::isolate(input$assay2_name)
-        if (!is.null(typed) && nzchar(typed) && !identical(typed, local_data$autofilled_name)) return()
         name <- gsub("[^A-Za-z0-9_-]+", "_", tools::file_path_sans_ext(local_data$assay2_shown))
-        local_data$autofilled_name <- name
-        shiny::updateTextInput(session, "assay2_name", value = name)
+        omicImportFillText(session$ns("assay2_name"), name)
     }
     select_file <- function(slot, path, shown = basename(path)) {
         # KIT-342 (T33): the file list's root "/" gave "//home/..."; a Windows path is left as it is.
@@ -940,10 +993,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         for (name in c("assay2_file", "assay2_shown", "assay2_data", "assay2_import_result", "assay2_error")) {
             local_data[[name]] <- NULL
         }
-        local_data$autofilled_name <- ""
         local_data$choice <- shiny::isolate(local_data$choice) + 1L
         forget_choice("assay2")
         output$assay2_path <- shiny::renderText("No file chosen yet")
+        # The next second file names the box again.
+        shinyjs::runjs(sprintf("var e=document.getElementById('%s'); if(e) delete e.dataset.filled;",
+            session$ns("assay2_name")))
         shiny::updateTextInput(session, "assay2_name", value = "")
         if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, "assay2_typed", value = "") else shinyjs::reset("assay2_file_std")
     }
@@ -965,14 +1020,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             file_id <- paste0(slot, "_file")
             # KIT-380: a typed or pasted path goes through the same setter a Browse selection does.
             registerChooserTypedPath(input, session, paste0(slot, "_typed"), "file",
-                c("tsv", "tab", "txt", "csv", "xlsx", "parquet"),
+                c("tsv", "tab", "txt", "csv", "xlsx"),
                 current = function() if (unchanged(slot)) local_data[[paste0(slot, "_file")]],
                 accept = function(path) {
                     select_file(slot, path)
                     forget_choice(slot)
                 })
             shinyFiles::shinyFileChoose(omicImportFlatModalInput(input), file_id, roots = volumes, session = session,
-                filetypes = c("tsv", "tab", "txt", "csv", "xlsx", "parquet"))
+                filetypes = c("tsv", "tab", "txt", "csv", "xlsx"))
             shiny::observeEvent(input[[file_id]], {
                 chosen <- input[[file_id]]
                 if (is.null(chosen) || is.integer(chosen)) return()
@@ -1215,6 +1270,11 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (!is.null(second_notice_source)) {
             notice <- c(notice, omicImportTextColumnLines(stated(second_notice_source$result), second_notice_source$samples, FALSE,
                 paste0(local_data$assay2_shown, ": ")))
+        }
+        # Which sheet of a workbook the table comes from.
+        for (slot in slots) {
+            sheet <- omicsImportSheetNote(local_data[[paste0(slot, "_file")]])
+            if (length(sheet)) notice <- c(notice, paste0(local_data[[paste0(slot, "_shown")]], ": ", sheet))
         }
         # The import's own check, without writing anything: the card is red whenever Process would refuse.
         if (isTRUE(first$valid) && !length(errors) && !is.null(input$assay1_name)) {

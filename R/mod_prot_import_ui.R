@@ -73,6 +73,11 @@ protImportPanelUi <- function(ns, config) {
                           "DIA-NN workflow (choose before import):",
                           choices = import$route_choice,
                           selected = import$default_route, inline = FALSE),
+              # DRAFT WORDING FOR THE OWNER (D1): what each route does, no advice.
+              shiny::helpText(paste("DIA, iq MaxLFQ: removes peptides and proteins with too many missing values, and can",
+                "fill a missing peptide value with the average of its technical replicates.")),
+              shiny::helpText(paste("DIA with limpa: models why values are missing (weak signals are missed more often)",
+                "and uses that to estimate the protein amounts (Li et al. 2025).")),
               shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
               shiny::helpText(paste("A peptide checkpoint is a saved copy of a DIA project's peptide table, so that you can continue from it",
                 "later. Only the DIA route with iq can save and open one.")),
@@ -118,13 +123,13 @@ protImportPanelUi <- function(ns, config) {
               id = ns("organism_inputs_container"),
               shiny::numericInput(ns("taxon_id"), 
                           "Taxonomy ID:", 
-                          value = 9606,  # Human default
+                          value = NA,  # VAL-1263: empty until a number is read or typed
                           min = 1),
               shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human. A whole number of 1 or more."),
               shiny::uiOutput(ns("taxon_note")),
               shiny::textInput(ns("organism_name"), 
                        "Organism Name:", 
-                       value = "Homo sapiens")
+                       value = "")
             ),
             # Help text shown when mixed species is checked
             shiny::conditionalPanel(

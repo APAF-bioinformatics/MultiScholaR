@@ -38,8 +38,10 @@ mod_integration_model_ui <- function(id) {
     in_view <- c("num_factors", "support_check")
     short <- texts
     short[c("help_num_factors", "help_support_check")] <- unname(layout[c("model_help_factors", "model_help_support")])
+    short[c("help_input_matrix", "help_scaling")] <- unname(layout[c("model_help_input_matrix", "model_help_scaling")])
+    simulations <- list(input_matrix = texts[["help_input_matrix"]], scaling = texts[["help_scaling"]])
     settings <- function(names, note) integrationModelSettingsUi(ns, spec[c(names, INTEGRATION_GUI_MATCHING_PARAMETERS[
-        INTEGRATION_GUI_MATCHING_PARAMETERS %in% names(spec)])], short, note = note)
+        INTEGRATION_GUI_MATCHING_PARAMETERS %in% names(spec)])], short, note = note, details = simulations)
     shiny::tagList(
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
@@ -273,7 +275,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
         })
         # Every button of the bar has its reason output, or the bar keeps a busy circle; Cancel is never off.
         output$cancel_why <- shiny::renderText(NULL)
-        registerOmicAction(session, "run", function() {
+        step_off <- registerOmicAction(session, "run", function() {
             busy <- integrationBusyReason(session)
             if (isTRUE(model$running)) return(layout[["model_off_running"]])
             if (!is.null(busy)) return(busy)
@@ -311,7 +313,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             started <<- NULL
             state <- if (!confirmed) "not_ready" else if (!is.null(remedy)) "refused" else
                 if (trained && !changed() && !isTRUE(workflow_data$integration_model_stale)) "done" else "ready"
-            # "The standard settings are filled in" only where they are, and not after a training that failed.
+            # "The standard values are filled in" only where they are, and not after a training that failed.
             variant <- if (state == "ready") {
                 if (trained && changed()) "changed" else if (!is.null(model$error) || !standard()) "own"
             }
@@ -328,9 +330,9 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 return(list(state = "attention", text = layout[["model_bar_not_converged"]]))
             }
             if (state == "ready" && isTRUE(workflow_data$integration_model_stale)) {
-                return(list(state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
+                return(list(off = step_off(), state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
             }
-            list(state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
+            list(off = step_off(), state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
                 running = layout[["model_bar_training"]]))
         })
         head <- shiny::reactive({

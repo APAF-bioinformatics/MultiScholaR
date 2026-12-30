@@ -540,6 +540,15 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     pressed <- new.env(parent = emptyenv())
     used <- shiny::reactiveVal(list())
     undone <- shiny::reactiveVal(character())
+    # Duplicate Removal on LFQ and TMT is run by itself when the step before it has just been applied (never on a
+    # project just opened or after an Undo, so that Undo gets past it).
+    dedup_due <- shiny::reactiveVal(FALSE)
+    shiny::observe({
+      if (dedup_due() && is.null(busy())) {
+        dedup_due(FALSE)
+        workflow_data$prot_qc_dedup_due <- (shiny::isolate(workflow_data$prot_qc_dedup_due) %||% 0L) + 1L
+      }
+    })
     shiny::observeEvent(history(), {
       now <- history()
       manager <- shiny::isolate(workflow_data$state_manager)
@@ -549,6 +558,13 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         rm(list = ls(pressed), envir = pressed)
         used(list())
         undone(character())
+        # said of the project that was open before
+        workflow_data$prot_qc_dedup_unpressed <- FALSE
+      }
+      before_step <- "protein_intensity_filtered"
+      if (shiny::isolate(route()) %in% c("LFQ", "TMT") && length(held$history) && !before_step %in% held$history &&
+          identical(utils::tail(now, 1L), before_step)) {
+        dedup_due(TRUE)
       }
       gone <- setdiff(held$history, now)
       values <- used()
@@ -661,9 +677,17 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
           if (!is.na(at)) protQcSmallGroupText(design(), workflow_data$filtering_progress@proteins_per_run[[at]]$Run)
         }
         # a skipped step used none of its settings
+        # a session opened again keeps the column the Replicate Filter was run with, though no press was seen here
+        unseen <- step$key == "peptide_qc-replicate_filter" && is.null(used()[[step$state]])
+        recorded <- if (unseen) workflow_data$qc_params$peptide_qc$replicate_filter$replicate_group_column
         lines <- list(if (!step$state %in% skipped()) protQcSettingsLine(step, used()[[step$state]]),
+          if (unseen) paste0("Settings: Replicate Group Column ", recorded %||%
+            "replicates (not recorded; the start value when the step was run)", "."),
           if (length(counts$left_out)) paste0("Samples left out: ", paste(counts$left_out, collapse = ", "), "."),
           small,
+          if (step$key == "protein_qc-duplicate_removal" && isTRUE(workflow_data$prot_qc_dedup_unpressed)) {
+            "No protein ID occurs twice in your table, so this step was recorded without a press; nothing was combined."
+          },
           if (last) "This was the last step of Quality control.",
           if (last) qcNotAppliedSentence(now, "proteomics", route(), skipped()))
         shiny::tagList(shiny::tags$h3(headline), lapply(Filter(Negate(is.null), lines), shiny::tags$p))
@@ -683,7 +707,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       a <- own("peptide_qc-protein_peptide_filter", "min_peptides_per_protein")
       b <- own("peptide_qc-protein_peptide_filter", "min_peptidoforms_per_protein")
       if (protQcCountsEntered(a, b)) shiny::tags$p(sprintf(paste("A protein group is kept only if it has at least %s",
-        "different peptide sequences and at least %s different peptide forms."), a, b))
+        "different peptide sequences and at least %s different peptide forms."), a, b),
+        if (b >= 2) " So a protein seen as one peptide in one form only is removed; charge states do not count.")
     })
     output[["peptide_qc-intensity_filter-floor"]] <- shiny::renderUI({
       x <- own("peptide_qc-intensity_filter", "intensity_cutoff_percentile")
@@ -695,7 +720,12 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       key <- "peptide_qc-intensity_filter"
       text <- protQcPeptideRuleText(design(), own(key, "min_reps_per_group"), own(key, "min_groups"),
         own(key, "use_strict_mode"))
-      if (!is.null(text)) shiny::tags$p(shiny::tags$strong(text))
+      one_group <- route() == "DIA" && !isTRUE(own(key, "use_strict_mode")) &&
+        identical(as.numeric(own(key, "min_groups") %||% NA), 1)
+      if (!is.null(text)) shiny::tagList(shiny::tags$p(shiny::tags$strong(text)),
+        if (one_group) shiny::tags$p(paste("With Min Groups Required 1, a peptide seen in only one condition is kept. In",
+          "our simulation with 3 samples per group the share of false findings was then at the 5 % limit (5.0 %, 4.4 to",
+          "5.7 %).")))
     })
     output[["protein_qc-intensity_filter-design_rule"]] <- shiny::renderUI({
       key <- "protein_qc-intensity_filter"
@@ -734,17 +764,41 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     # a reactiveVal set to the value it has wakes nobody, so a choice stops here
     drawn <- shiny::reactiveVal(character())
     shiny::observe(drawn(Filter(\(key) !is.null(input[[key]]), lists)))
+    # The column sent to the box and not yet answered by the browser: a list sent meanwhile must not undo it.
+    awaited <- new.env(parent = emptyenv())
+    shiny::observeEvent(input[[lists[[1L]]]], awaited$column <- NULL, priority = 10)
     shiny::observe({
       table <- design()
       if (is.null(table)) return(invisible(NULL))
       for (key in drawn()) {
-        current <- shiny::isolate(input[[key]])
+        current <- (if (identical(key, lists[[1L]])) awaited$column) %||% shiny::isolate(input[[key]])
         optional <- grepl("exclusion_column$", key)
         # "None" is added after unique(), which drops names
         choices <- c(if (optional) c("None" = ""), unique(c(if (!optional) current, names(table))))
         shiny::updateSelectInput(session, key, choices = choices, selected = current)
       }
     })
+
+    # The Replicate Filter's column starts at what this project holds: the value of an applied or saved step, else its
+    # configuration's. Sent after the list above, only when the box holds something else.
+    held_column <- shiny::reactiveVal(NULL)
+    shiny::observe({
+      workflow_data$native_session_restored
+      workflow_data$state_update_trigger
+      manager <- workflow_data$state_manager
+      applied <- "replicate_filtered" %in% tryCatch(shiny::isolate(diaStateHistory(manager)),
+        error = function(e) character())
+      held_column(protQcReplicateColumn(workflow_data$config_list, workflow_data$qc_params, applied, start = NULL))
+    })
+    shiny::observe({
+      value <- held_column()
+      key <- lists[[1L]]
+      if (!is.null(value) && key %in% drawn() && !identical(shiny::isolate(input[[key]]), value)) {
+        choices <- unique(c(value, names(shiny::isolate(design())) %||% c("group", "replicates")))
+        awaited$column <- value
+        shiny::updateSelectInput(session, key, choices = choices, selected = value)
+      }
+    }, priority = -10)
 
     lapply(c("peptide_qc", "protein_qc"), function(group) {
       output[[paste0(group, "-step_list")]] <- shiny::renderUI({
@@ -775,6 +829,11 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         !all_steps[["peptide_qc-imputation"]]$state %in% history()
       if (length(refused) && !wants && is.null(busy())) {
         facts <- list(state = "refused", variant = "failed", button = refused[[1L]]$button, step = refused[[1L]]$title)
+      }
+      # without a DPC engine the button is off: the line must not ask for a press
+      if (identical(facts$state, "ready") && identical(facts$step, "DPC Quantification") &&
+          !length(limpaDpcEngineChoices())) {
+        facts$variant <- "engine"
       }
       setOmicPageState(workflow_data, "quality_control", facts)
     })

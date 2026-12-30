@@ -42,9 +42,11 @@ omicNormDesignSelect <- function(ns, id, label) {
 omicNormOptionSections <- function(ns, norm) {
     panels <- norm$panels
     section <- function(name) switch(name,
-        aesthetics = list(shiny::hr(), shiny::h5("Plot Aesthetics"), omicNormDesignSelect(ns, "color_variable", "Colour by:"),
+        aesthetics = list(shiny::hr(), shiny::tags$details(omicNormSummary("Plot Aesthetics"),
+            shiny::helpText("Only changes how the plots look; does not change the analysis."),
+            omicNormDesignSelect(ns, "color_variable", "Colour by:"),
             shiny::helpText("Variable to use for plot colouring"), omicNormDesignSelect(ns, "shape_variable", "Shape by:"),
-            shiny::helpText("Variable to use for plot shapes")),
+            shiny::helpText("Variable to use for plot shapes"))),
         itsd = list(shiny::hr(), shiny::h4("ITSD Normalisation"),
             shiny::checkboxInput(ns("apply_itsd"), "Apply ITSD normalisation", value = TRUE, width = "100%"),
             # DRAFT WORDING (VAL-1203): NRM-2 of WORDING-PASS-20261125.md.
@@ -66,7 +68,11 @@ omicNormOptionSections <- function(ns, norm) {
         between_sample = list(shiny::hr(), shiny::h4("Between-Sample Normalisation"),
             testid(shiny::selectInput(ns("norm_method"), "Normalisation Method:", choices = panels$between_sample$methods,
                 selected = panels$between_sample$default, width = "100%"), norm$testids[["method"]]),
-            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
+            # G4-12: the two sentences first where the omic has internal standards; the simulation's numbers on request.
+            if ("itsd" %in% names(panels)) shiny::tagList(
+                shiny::helpText(omicNormMethodAdvice(if (any(grepl("^metab", unlist(norm$testids)))) "metabolites" else "lipids")),
+                shiny::tags$details(omicNormSummary("Why these recommendations?"), shiny::helpText(panels$between_sample$help)))
+            else shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalisation"),
             # G3-10: what a route says about the method (proteomics' server; empty for the other omics).
             shiny::uiOutput(ns("norm_method_note"))),
         tmm_logcpm = list(shiny::hr(), shiny::h4("TMM and logCPM"),
@@ -74,30 +80,30 @@ omicNormOptionSections <- function(ns, norm) {
         # KIT-129 W2: with the gate on, today's RUV controls leave the column for the RUV design section above it
         # (`omicNormRuvDesignSection`), where they are shown under today's design; else today's.
         ruv_iii = , ruv_grid = if (!isTRUE(norm$ruv_design$enabled)) omicNormRuvToday(ns, norm),
-        actions = list(shiny::hr(),
-            testid(shiny::actionButton(ns("run_normalization"), panels$actions$run_label %||% "Run Normalisation Pipeline",
-                class = "btn-primary", width = "100%",
-                icon = shiny::icon("play")), norm$testids[["run"]]),
-            shiny::br(), shiny::br(),
+        # Run and the session export are in the action bar; the reset and the R object are under "More".
+        actions = list(shiny::hr(), shiny::tags$details(omicNormSummary("More: reset"),
             omicNormResetButton(ns, if ("reset" %in% names(norm$testids)) norm$testids[["reset"]]),
-            # G3-21: where the user is, in a line that stays.
-            shiny::uiOutput(ns("norm_next_step"))),
-        export = list(shiny::br(), shiny::br(),
-            testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalised Data",
-                class = "btn-success", width = "100%", icon = shiny::icon("download")), norm$testids[["export"]]),
-            shiny::helpText(panels$export$help %||% "Save normalised data for later analysis"),
-            shiny::helpText(paste("To continue on another day, use the export button above when normalisation is finished.",
+            omicActionWhyUi(ns("reset_normalization")),
+            shiny::helpText(paste("Returns to the table before normalisation. This page's results are discarded and the",
+                "differential analysis has to be run again. Quality-control results are kept.")))),
+        export = list(shiny::helpText(panels$export$help %||% "Save normalised data for later analysis"),
+            shiny::helpText(paste("To continue on another day, use the export button at the top when normalisation is finished.",
                 "Without it, you start again from the import."))),
         # KIT-120: a download button; its handler is the omic's server's (proteomics' S4 compatibility file).
-        s4_download = list(shiny::downloadButton(ns(panels$s4_download$button), panels$s4_download$label),
-            shiny::helpText(panels$s4_download$help)))
+        s4_download = list(shiny::tags$details(omicNormSummary("More: download for R users"),
+            shiny::downloadButton(ns(panels$s4_download$button), panels$s4_download$label),
+            shiny::helpText(panels$s4_download$help))))
     lapply(stats::setNames(names(panels), names(panels)), section)
 }
+
+#' The line that opens a folded part, with the marker and underline that show it opens.
+#' @noRd
+omicNormSummary <- function(text) shiny::tags$summary(text, style = "display: list-item; cursor: pointer; text-decoration: underline;")
 
 #' The reset button, with its test id when the omic has one (KIT-110: trx's; lipid and metab have none).
 #' @noRd
 omicNormResetButton <- function(ns, testId = NULL) {
-    button <- shiny::actionButton(ns("reset_normalization"), "Reset to Pre-Normalisation", class = "btn-warning", width = "100%",
+    button <- shiny::actionButton(ns("reset_normalization"), "Reset to Pre-Normalisation", class = "btn-default", width = "100%",
         icon = shiny::icon("undo"))
     if (is.null(testId)) button else testid(button, testId)
 }
@@ -394,6 +400,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
         } else shiny::helpText("When unwanted variation is removed, the corrected values are used for the plots, the exported",
             "tables and the multi-omics integration. The differential test is run on the uncorrected values, with the",
             "estimated factors included in the statistical model. With no RUV nothing is corrected."),
+        shiny::helpText("RUV can change the number of significant results in either direction. Each factor also uses one",
+            "degree of freedom of the test."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
             # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.
@@ -1055,6 +1063,7 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
     normData$ruv_design_result <- result
+    normData$ruv_record_result <- NULL # a run's own result, not a reopened record's
     invisible(result)
 }
 
@@ -1081,11 +1090,13 @@ diaRuvDesignResult <- function(saved, design) {
     if (is.null(saved$ruv_control_rule)) return(omicNormRuvLegacyResult(if (identical(saved$ruv_mode, "correction")) "legacy_correction" else "legacy"))
     r <- saved$ruv_result
     applied <- isTRUE(saved$ruv_applied)
-    omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
+    result <- omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
         saved$replicate_structure, list(all = list(k = saved$best_k, k_estimate = saved$ruv_k_estimate,
             k_estimate_reason = r$ruv_k_estimate_reason, applied = applied, reason = saved$ruv_not_applied_reason, estimate = r$k_estimate,
             association = r$ruv_group_association, design_correlation = r$ruv_first_pass)),
         separation_plot = r$k_sweep$cancor_plot, route = "dia_limpa")
+    if (identical(saved$ruv_mode, "correction")) result$corrected <- TRUE
+    result
 }
 
 #' The result of the lipid/metab new design's RUV product (KIT-129 fourth pass item 3), per assay; NULL for today's.
@@ -1441,30 +1452,23 @@ omicNormRuvRunTable <- function(omic, route = NULL) {
 #' @noRd
 omicNormOptionsColumn <- function(ns, norm) {
     sections <- omicNormOptionSections(ns, norm)
-    shiny::column(3, do.call(shiny::wellPanel, c(list(shiny::h4("Normalisation Options")), do.call(c, unname(sections)))))
+    # The method first, the plot colours last: they change no result.
+    last <- intersect("aesthetics", names(sections))
+    sections <- c(sections[setdiff(names(sections), last)], sections[last])
+    shiny::column(3, do.call(shiny::wellPanel, c(list(omicNormFilterSettings(ns, norm), shiny::h4("Normalisation Options")),
+        do.call(c, unname(sections)))))
 }
 
 # ------------------------------------------------------------------------------------------------
 # The QC tabset (column 9).
 # ------------------------------------------------------------------------------------------------
 
-#' The caption over the third stage's figures: what they draw after the run.
-#' @param label The omic's caption for a RUV step that corrected the values (`norm$stage_labels[[3]]`).
-#' @param result `normData$ruv_design_result`, or NULL. @param complete Whether the RUV step ran.
-#' @noRd
-omicNormRuvStageHeading <- function(label, result, complete) {
-    if (!isTRUE(complete) || is.null(result)) return("RUV step")
-    if (identical(result$design, "none") || (length(result$assays) && !any(vapply(result$assays, function(assay)
-        isTRUE(assay$applied), logical(1))))) return("No RUV applied")
-    label
-}
-
 #' One figure tab's rows: per assay its label and the three stages' images (`<kind>_<stage>_assay<n>`;
 #' mod_lipid_norm_ui_helpers.R:270-279 at f8d4c5fc).
 #' @param labels The three stages' captions.
 #' @param assays The assay rows.
 #' @noRd
-omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE, thirdFollowsRun = FALSE) {
+omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
     stages <- c("post_filter", "post_norm", "ruv_corrected")
     # G3-12: as many rows as there are assays; a further row is shown once its assay has a name.
     row_of <- function(n, ...) if (n > 1L && assayLabels) shiny::conditionalPanel(
@@ -1473,10 +1477,52 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE, thir
     rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
-            shiny::tags$small(if (i == 3L && thirdFollowsRun) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)),
-                inline = TRUE) else labels[[i]], style = "display: block; text-align: center;"),
+            # T-4: the third caption follows the run (`omicNormRuvStageHeading`), so it cannot name a correction that did not run
+            shiny::tags$small(if (i == 3L) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)), inline = TRUE) else
+                labels[[i]], style = "display: block; text-align: center; white-space: pre-line;"),
             shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
     shiny::tagList(rows)
+}
+
+#' What a reopened proteomics session's record says about its last RUV step, in the shape the heading reads; NULL where
+#' the record holds no RUV step.
+#' @param manager The bus's state manager.
+#' @noRd
+omicNormRuvRecordedResult <- function(manager) {
+    record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) {
+        logger::log_warn(paste("Could not read the RUV step from the analysis record:", conditionMessage(error)))
+        NULL
+    })
+    steps <- Filter(function(step) step$operation %in% c("normalization-ruv", "protein_ruv_covariates"), record$steps)
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    mode <- Filter(function(parameter) identical(parameter$name, "ruv_mode"), step$parameters)
+    list(design = step$outcomes$ruv_design %||% "legacy",
+        assays = list(all = list(applied = isTRUE(step$outcomes$ruv_applied))),
+        route = if (identical(step$operation, "protein_ruv_covariates")) "dia_limpa" else NA_character_,
+        corrected = length(mode) > 0L && identical(decodeWorkflowRecordValue(mode[[1L]]$value), "correction"))
+}
+
+#' The caption over the third stage's figures (T-4, approved 2026-12-29; DRAFT wording).
+#' @param label The omic's caption for a RUV step that corrected the values (`norm$stage_labels[[3]]`).
+#' @param result `normData$ruv_design_result`, or NULL.
+#' @param complete Whether the RUV step ran (DIA with limpa marks its covariates, not a corrected table).
+#' @param assay The assay the heading stands over; where the result holds that assay, it alone decides.
+#' @return "RUV step" before a run (or where the run is not known), "No RUV applied" where no factor was applied, "With
+#'   RUV factors in the model" for the DIA with limpa route's covariates, whose values are not corrected, else `label`.
+#' @noRd
+omicNormRuvStageHeading <- function(label, result, complete, assay = NULL) {
+    if (!isTRUE(complete) || is.null(result)) return("RUV step")
+    if (length(assay) && !is.null(result$assays[[assay]])) result$assays <- result$assays[assay]
+    if (identical(result$design, "none") || (length(result$assays) && !any(vapply(result$assays, function(assay)
+        isTRUE(assay$applied), logical(1))))) return("No RUV applied")
+    # DIA with limpa's covariates: the data analysed are not corrected, and the figures draw the adjusted matrix
+    if (identical(result$route, "dia_limpa") && !isTRUE(result$corrected)) {
+        return("With RUV factors in the model\nValues shown: adjusted for quality control only")
+    }
+    # RNA: the factors are in the test, and the figures draw the values corrected for display
+    if (identical(label, "With RUV factors in the model")) return(paste0(label, "\nValues shown: corrected for display only"))
+    label
 }
 
 #' The QC tabset `norm_qc_tabs`: the tabs of `view$plot_tabs` in their order, the stage grid of `view$assay_slots` rows
@@ -1491,7 +1537,7 @@ omicNormQcTabset <- function(ns, view) {
         labels <- view$stage_labels
         if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(shown on the log2 scale)")
         shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(), if (!is.null(help)) shiny::helpText(help),
-            omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels), isTRUE(view$stage_heading_follows_run)))
+            omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels)))
     }
     centred <- function(title, icon, heading, help, ...) shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
         shiny::fluidRow(shiny::column(12, shiny::h5(heading, style = "text-align: center;"), shiny::helpText(help), shiny::hr(), ...)))
@@ -1517,7 +1563,10 @@ omicNormQcTabset <- function(ns, view) {
         correlation_filter = omicNormCorrelationFilterTab(ns, view$correlation_slot),
         log = shiny::tabPanel("Log", icon = shiny::icon("list-alt"), shiny::br(), shiny::fluidRow(shiny::column(12,
             shiny::h5("Normalisation Pipeline Log", style = "text-align: center;"), shiny::verbatimTextOutput(ns("norm_log"))))))
-    shiny::column(9, do.call(shiny::tabsetPanel, c(list(id = ns("norm_qc_tabs")), unname(tabs[view$plot_tabs]))))
+    order <- c("itsd", "pca", "density", "rle", "correlation", "ruv", "post_norm_qc", "correlation_filter", "log")
+    shown <- view$plot_tabs[order(match(view$plot_tabs, order))]
+    shiny::column(9, omicNormResultCard(ns, view),
+        do.call(shiny::tabsetPanel, c(list(id = ns("norm_qc_tabs")), unname(tabs[shown]))))
 }
 
 #' The RUV QC tab's content for an omic with one RUV result (`norm$ruv_single_result`; KIT-122, audit F5; proteomics):
@@ -1540,26 +1589,49 @@ omicNormRuvSingleResult <- function(ns) {
 #' The correlation tab's help texts for a route (G3-10): only DIA with limpa has the covariates button.
 #' @noRd
 omicNormCorrelationHelp <- function(route) {
-    filter <- "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
+    filter <- paste("A sample stays if its correlation with at least one other sample of its group reaches this value;",
+        "otherwise it is removed from the rest of the analysis. A sample with no other sample of its group to compare with",
+        "is kept without being tested.")
+    # Only proteomics names a route, and only its filter leaves pool and QC samples out of the pairs.
+    if (!is.null(route)) filter <- paste(filter, "Pool and QC samples are kept without being tested.")
     skip <- "Keeps every sample. Then go to Differential abundance."
     if (identical(route, "DIA_LIMPA")) {
-        filter <- paste(filter, "On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it.")
-        skip <- "Keeps every sample. Then go to Differential abundance (if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."
+        filter <- paste(filter, "On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' at the top of the page after this filter to apply it.")
+        skip <- "Keeps every sample. Then go to Differential abundance (if you chose a RUV approach, first press 'Compute RUV-III Covariates' at the top of the page)."
     }
     list(filter = filter, skip = skip)
 }
 
+#' The between-sample method in two sentences for the omics with internal standards (G4-12; DRAFT wording).
+#' @param noun `lipids` or `metabolites`.
+#' @noRd
+omicNormMethodAdvice <- function(noun) {
+    paste("Makes the samples comparable. If your samples contain internal standards and the standards do not differ",
+        "between your groups: tick 'Apply ITSD normalisation' and choose None. Otherwise keep Cyclic Loess. Cyclic Loess",
+        sprintf("and Quantile assume that most %s do not change between your groups.", noun),
+        "None without internal standards makes no correction.")
+}
+
 #' What a route says about the between-sample method (G3-10); NULL where it says nothing of its own.
 #' @noRd
-protNormMethodRouteNote <- function(route, method) {
+protNormMethodRouteNote <- function(route, method, imported = NULL) {
     if (identical(route, "DIA_LIMPA")) {
-        return("This is the method you chose in Quality control > Between-Sample Normalisation. To change it, use that step.")
+        return(paste("This is the method you chose in Quality control > Between-Sample Normalisation. To change it, use that",
+            "step. The run here draws the figures; the values stay as Quality control made them."))
     }
-    if (identical(route, "TMT") && identical(method, "none")) {
-        return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",
-            "Discoverer, not its normalised ones."))
+    if (identical(route, "TMT")) {
+        return(paste(if (identical(method, "none")) "None applies no further normalisation.", "MultiScholaR reads the",
+            "'Abundance:' columns of Proteome Discoverer, not its normalised ones."))
     }
-    NULL
+    # LFQ: what the values in the file already had done to them, as the import read them
+    if (!identical(route, "LFQ")) return(NULL)
+    switch(paste(imported$format %||% "", imported$quantity_used %||% ""),
+        "maxquant lfq" = "Your file: MaxQuant LFQ intensities, already normalised between samples by MaxQuant.",
+        "maxquant intensity" = "Your file: plain MaxQuant intensities, not normalised.",
+        "fragpipe maxlfq" = paste("Your file: FragPipe MaxLFQ intensities. FragPipe normalises them between samples unless",
+            "'Normalize intensity across runs' was switched off."),
+        "fragpipe intensity" = paste("Your file: FragPipe 'Intensity' columns. MultiScholaR cannot tell whether FragPipe",
+            "normalised them."))
 }
 
 #' The correlation threshold a new project shows. A loaded session whose run skipped the filter shows it too: what such a
@@ -1567,35 +1639,18 @@ protNormMethodRouteNote <- function(route, method) {
 #' @noRd
 omicNormCorrelationThresholdDefault <- function() 0.5
 
-#' The correlation filtering tab, the normalisation's final step (mod_lipid_norm_ui_helpers.R:311-371 at f8d4c5fc).
+#' The correlation filtering tab: the filter's results and the final picture (mod_lipid_norm_ui_helpers.R:311-371 at
+#' f8d4c5fc). The threshold is in the settings column (`omicNormFilterSettings`), Apply and Skip in the action bar.
 #' @noRd
 omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
-            shiny::h5("Sample Correlation Filtering"),
-            # G3-10: proteomics (`slot`) words the two help texts for its route on the server.
-            if (is.null(slot)) shiny::helpText(omicNormCorrelationHelp(NULL)$filter) else shiny::uiOutput(ns("correlation_help")),
-            omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
-                value = omicNormCorrelationThresholdDefault(), step = 0.05, width = "100%")),
-            shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
-            shiny::br(),
-            shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
-                icon = shiny::icon("play")),
-            shiny::br(), shiny::br(),
-            shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
-                style = "white-space: normal;",
-                icon = shiny::icon("forward")),
-            if (is.null(slot)) shiny::helpText("Keeps every sample. Then open the differential analysis tab.")
-                else shiny::uiOutput(ns("correlation_skip_help")),
-            shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
             shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
                 style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
-            if (!is.null(slot)) shiny::uiOutput(ns(slot)),
-            # The samples the filter removed: one output, so a layout can move it whole.
-            shiny::uiOutput(ns("correlation_removed_samples")))),
+            if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
         shiny::column(8,
             shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
@@ -1986,7 +2041,7 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
                 selection = list(mode = "multiple", selected = chosen %||% which(selection_table$is_candidate)),
                 filter = "top", options = list(pageLength = 10, scrollX = TRUE, order = list(list(4, "desc"), list(3, "asc"))),
                 rownames = FALSE) |>
-                DT::formatStyle("is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda")) |>
+                omicNormItsdCandidateStyle() |>
                 DT::formatRound(columns = c("mean_intensity", "cv_percent"), digits = 2)
         })
     })
@@ -2131,4 +2186,11 @@ omicSliderNumberScript <- function() {
         "$(document).on('keydown', 'input.slider-number', function(e) {",
         "  if (e.key === 'Enter') { e.preventDefault(); $(this).trigger('change'); }",
         "});", sep = "\n")
+}
+
+#' The green of a candidate internal standard, with dark text on it in both themes.
+#' @noRd
+omicNormItsdCandidateStyle <- function(table) {
+    DT::formatStyle(table, "is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda"),
+        color = DT::styleEqual(TRUE, "#1a1a1a"))
 }

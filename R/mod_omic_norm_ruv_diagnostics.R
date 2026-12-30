@@ -239,13 +239,15 @@ ruvDiagD4DefaultColour <- function(d4) {
 #' D4's plot: the samples on patterns 1 and 2 (groups removed), colour by a design column, shape by group.
 #' @param colour_by The name of one of the saved label columns, `.group`, or NULL for the default.
 #' @noRd
-plotRuvDiagD4 <- function(d4, texts, colour_by = NULL) {
+plotRuvDiagD4 <- function(d4, texts, colour_by = NULL, group_levels = NULL) {
     colour_by <- colour_by %||% ruvDiagD4DefaultColour(d4)
     chosen <- if (isTRUE(colour_by %in% names(d4$labels))) colour_by
     data <- data.frame(pattern1 = d4$scores[, 1L], pattern2 = if (ncol(d4$scores) > 1L) d4$scores[, 2L] else 0, group = d4$group,
         colour = if (is.null(chosen)) d4$group else d4$labels[[chosen]])
+    if (is.null(chosen) || identical(chosen, "group")) data <- omicsApplyFigureLevels(data, list(colour = group_levels))
     ggplot2::ggplot(data, ggplot2::aes(x = .data$pattern1, y = .data$pattern2, colour = .data$colour, shape = .data$group)) +
         ggplot2::geom_point(size = 3) +
+        omicsGroupScales(data$colour, "colour") +
         ggplot2::labs(x = sprintf(texts[["diag_axis_pattern"]], "1"), y = sprintf(texts[["diag_axis_pattern"]], "2"),
             colour = if (is.null(chosen)) texts[["diag_axis_group"]] else gsub("_", " ", chosen, fixed = TRUE),
             shape = texts[["diag_axis_group"]]) + ggplot2::theme_minimal()
@@ -522,7 +524,8 @@ ruvDiagnosticsView <- function(state, slot = 1L) {
         if (is.null(product) || length(product$assays) < slot) next
         for (id in names(product$assays[[slot]])) {
             view[[id]] <- list(value = product$assays[[slot]][[id]], stage = stage, scale = product$scale$name,
-                technical_replicates = isTRUE(product$technical_replicates), assay = names(product$assays)[[slot]])
+                technical_replicates = isTRUE(product$technical_replicates), assay = names(product$assays)[[slot]],
+                group_levels = product$group_levels)
         }
     }
     view[intersect(RUV_DIAGNOSTICS_SHOWN, names(view))]
@@ -541,7 +544,7 @@ ruvDiagnosticHasPlot <- function(id, d) {
 plotRuvDiagnostic <- function(id, entry, texts, colour_by = NULL) {
     d <- entry$value
     switch(id, d2 = plotRuvDiagD2(d, texts, entry$technical_replicates), d3 = , d3_batch = plotRuvFactorCount(d$estimate),
-        d4 = plotRuvDiagD4(d, texts, colour_by), d5 = plotRuvDiagD5(d, texts, entry$technical_replicates),
+        d4 = plotRuvDiagD4(d, texts, colour_by, entry$group_levels), d5 = plotRuvDiagD5(d, texts, entry$technical_replicates),
         d6 = plotRuvFactorsDesign(d, texts), d7 = plotRuvDiagD7(d, texts), d8 = plotRuvDiagD8(d, texts))
 }
 

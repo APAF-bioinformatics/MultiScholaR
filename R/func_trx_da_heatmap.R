@@ -13,15 +13,17 @@ trxDaHeatmapValuesNote <- function() {
 #' `ruv_normalised_log_values.tsv`), with the state's design.
 #' @param state The state's name or reference; the head when NULL.
 #' @param ids The genes, in the order wanted.
-#' @return `list(values, design, sample_id, group_id)`; `values` is genes by runs.
+#' @return `list(values, design, sample_id, group_id, corrected)`; `values` is genes by runs, `corrected` whether the RUV
+#'   step removed unwanted factors from them.
 #' @noRd
 trxDaHeatmapValues <- function(manager, state, ids) {
     if (is.character(state)) state <- getWorkflowStateReference(manager, state)
     state <- state %||% getWorkflowStateReference(manager)
-    meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, state)
+    shell <- readWorkflowOmicsShell(transcriptomicsDeclarationBinding, manager, state)
     values <- withWorkflowStateScope(manager, function() trxSavedMatrix(manager, trxStateRuvs(manager, state)$corrected))
-    list(values = values[intersect(ids, rownames(values)), , drop = FALSE], design = as.data.frame(meta$design_matrix),
-        sample_id = meta$slots$sample_id, group_id = meta$slots$group_id)
+    list(values = values[intersect(ids, rownames(values)), , drop = FALSE], design = as.data.frame(omicsFigureDesign(shell)),
+        sample_id = shell@sample_id, group_id = shell@group_id,
+        corrected = any(startsWith(names(shell@design_matrix), "W_")))
 }
 
 #' The heat map of a comparison: the genes that pass the false discovery rate threshold, those with the largest fold
@@ -48,5 +50,6 @@ generateTrxDAHeatmap <- function(da_results_list, selected_contrast, selected_as
         selected_contrast, scale_data, distance_method, clustering_method, cluster_rows, cluster_cols, tree_cut_method,
         n_clusters, cut_height, min_cluster_size)
     renderProtDAHeatmapProduct(c(product, list(noun = "gene", values_name = "logCPM", row_title = "Genes",
-        title_words = "differentially expressed genes:")), color_scheme, show_gene_names, TRUE, scale_data)
+        title_words = "differentially expressed genes:",
+        title_note = if (isTRUE(source$corrected)) trxCorrectedNoteText)), color_scheme, show_gene_names, TRUE, scale_data)
 }

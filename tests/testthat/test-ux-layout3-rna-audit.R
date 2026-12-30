@@ -35,7 +35,7 @@ rnaAfterExport <- function(again_inputs) {
 
 test_that("P-10: after a new normalisation with RUV, Copy takes no correlation figure of the earlier export", {
     out <- rnaAfterExport(list(ruv_mode = "manual", ruv_k = 1L, ruv_percentage = 10))
-    expect_identical(out$heading, "RUVs-corrected logCPM (display only)")
+    expect_identical(out$heading, "With RUV factors in the model\nValues shown: corrected for display only")
 })
 
 test_that("P-10: the same with no RUV, and the third heading says so", {

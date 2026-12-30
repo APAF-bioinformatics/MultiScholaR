@@ -531,7 +531,8 @@ workflowSummaryInputNotRemovedText <- function(folder) {
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
-#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile)`.
+#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile,
+#' integrationWritten)`.
 #' @param failed `function(error)` after the fallback.
 #' @noRd
 saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omicType, label, description, notify, done,
@@ -598,7 +599,9 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # Also a Save pressed again while the runner retries a failed publication (VAL-393, audit C01 and C02): the runner
         # reports a retry for ANY step of the omic with a publication pending, and a resumed request can be dropped as
         # superseded, so the input is removed here as on every Save; the retry path says so (below).
-        if (!is.null(inputFolder)) {
+        # A loaded analysis that cannot have integration files leaves the earlier ones as they are.
+        refusal <- omicsSummaryInputRefusal(workflowData, omicType)
+        if (!is.null(inputFolder) && is.null(refusal)) {
             earlier <- dir.exists(inputFolder)
             tryCatch(removeOmicIntegrationInput(earlierDir, omicType),
                 error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
@@ -635,7 +638,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         stateName <- state$dataStateUsed
         state <- NULL # KIT-075: the object leaves this frame once written
         startWorkflowSummaryIntegrationExport(config, workflowData, omicType, file.path(integrationDir, filename),
-            stateName, object, notify = notify, saveRDSFn = saveRDSFn,
+            stateName, object, notify = notify, saveRDSFn = saveRDSFn, refusal = refusal,
             failed = function(error) {
                 reasonShown <<- TRUE # the managed step's own notice names the reason
                 summaryFailed(error)
@@ -655,7 +658,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
                 if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
-                    workflowSummaryText(config, "integration_not_written", filename)))
+                    workflowSummaryText(config, "integration_not_written", filename),
+                    integrationWritten = !isFALSE(written)))
             })
     }, error = summaryFailed)
 }
@@ -669,9 +673,11 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
 #'   the Save's notice names the missing export), else TRUE, or a route writer's notice.
 #' @param sourceDir The project's source directory, for a route writer (KIT-108 W4: proteomics' native archive).
 #' @param inputRemoved Whether this Save removed the omic's earlier integration input at its start (KIT-228).
+#' @param refusal Why this analysis cannot have integration files (`omicsSummaryInputRefusal`), or NULL: nothing is
+#'   written and the reason is shown after the Save.
 #' @noRd
 startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType, path, stateName, object, notify, done,
-    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE) {
+    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE, refusal = NULL) {
     integration <- config$integration
     requires <- integration$requires
     # KIT-136: a requirement that depends on the session (transcriptomics: the RUVIII export only when RUV was applied).
@@ -679,6 +685,10 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
     if (!is.null(requires) && is.null(workflowData$state_manager$.context$snapshot$exports[[requires]])) {
         notify(integration$missing_message, "warning", 10)
         return(done(structure(FALSE, gate = TRUE)))
+    }
+    if (!is.null(refusal)) {
+        return(done(structure(FALSE, notice_after = paste("The files for combining with other omics were not written:",
+            refusal, "Files from an earlier save are unchanged."))))
     }
     # KIT-082: the integration object is the whole state, so a managed session's worker writes it.
     runner <- if (!is.null(integration$operation)) workflowOmicsManagedActions(omicType)
@@ -887,6 +897,14 @@ reportComparisonsText <- function(summaryDir) {
         nrow(table), if (nrow(table) == 1L) "" else "s", paste(table$friendly_names, collapse = ", "))
 }
 
+#' Whether the session holds no differential result. FALSE when that cannot be read, so that the copy then keeps the
+#' table of comparisons.
+#' @noRd
+workflowSummaryNothingTested <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() !isSavedWorkflowReference(manager$.context$snapshot$da_results)),
+        error = function(error) FALSE)
+}
+
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not
 #' saved; the contrasts and design from the bus, else the source directory's tables; the `project_dirs` global, assigned
 #' only when absent (`copy$inherits`); the gate (`copy$gate`); the exported `copyToResultsSummary(..., force = TRUE)`;
@@ -980,7 +998,17 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()
             })
+        # Earlier results that could not be backed up or moved: nothing was copied, so the copy is refused.
+        kept <- Filter(function(failure) is.list(failure) &&
+            isTRUE(failure$type %in% c("backup_dir_creation", "backup_content_copy", "dir_clear_failure")),
+            if (is.list(failures)) failures else list())
+        if (length(kept)) stop(kept[[1L]]$error)
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
+        # Before an analysis no comparison has been tested, so the copy holds no table of them; the report and a session
+        # load do not read it then.
+        if (owned && workflowSummaryNothingTested(workflowData$state_manager)) {
+            unlink(path.expand(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab")), expand = FALSE)
+        }
         # Before an analysis a design without comparisons has no contrasts table to lack.
         if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
             !identical(failure$display_name, "Contrasts Table"), failures)
@@ -1511,14 +1539,14 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             } else {
                 notify(paste("Report generation failed: the report could not be written. Error:",
                     cli::ansi_strip(conditionMessage(failure))), "error", NULL)
-                notify(workflowSummaryFailureHint(), "warning", 10)
+                notify(workflowSummaryFailureHint(), "warning", NULL) # read at the user's pace: it holds an address
             }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
     }, error = function(e) {
         notify(paste("Report generation failed:", conditionMessage(e)), "error", 15)
-        notify(workflowSummaryFailureHint(), "warning", 10)
+        notify(workflowSummaryFailureHint(), "warning", NULL)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
 }
@@ -1538,7 +1566,7 @@ workflowSummarySaveFailureText <- function(error) {
 #' @noRd
 workflowSummaryFailureHint <- function() {
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
-        "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
+        paste("If this keeps failing, report it.", reportProblemText())
     } else {
         "Debug info: Check R console for detailed error trace"
     }

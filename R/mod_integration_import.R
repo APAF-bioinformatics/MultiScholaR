@@ -205,7 +205,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         })
         # The page: what the press itself refuses keeps the button off, and says why.
         layout <- integrationLayoutTexts()
-        registerOmicAction(session, "import", function() {
+        step_off <- registerOmicAction(session, "import", function() {
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             found <- scan()
@@ -245,7 +245,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         bar <- shiny::reactive({
             state <- page()$state
             if (refused()) return(list(state = "refused", text = layout[["bar_refused"]]))
-            list(state = state, text = if (state == "done") layout[["import_bar_done"]] else
+            list(off = step_off(), state = state, text = if (state == "done") layout[["import_bar_done"]] else
                 if (saved_again()) layout[["import_bar_saved_again"]] else
                 if (changed()) layout[["import_bar_changed"]] else if (state == "ready") layout[["import_bar_ready"]])
         })

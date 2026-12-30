@@ -86,6 +86,7 @@ setMethod(
             original_groups <- unique(group_col)
             safe_groups <- daSafeGroupNames(original_groups)
             group_mapping <- setNames(original_groups, safe_groups)
+            original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
 
             # Update design matrix with safe names
             design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
@@ -93,7 +94,9 @@ setMethod(
 
             # Update contrasts table if it exists
             if (!is.null(contrasts_tbl)) {
-                contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+                original_contrasts <- daContrastStrings(contrasts_tbl)
+                contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+                safe_contrasts <- daContrastStrings(contrasts_tbl)
             }
 
             theObject@design_matrix <- design_matrix
@@ -169,19 +172,11 @@ setMethod(
         # # print(head(contrasts_results$results))
         #  contrasts_results_table <-  dplyr::bind_rows(contrasts_results$results, .id = "comparison")
 
-        # Map back to original group names in results if needed
+        # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
         if (exists("group_mapping")) {
-            contrasts_results$results <- contrasts_results$results |>
-                purrr::map(\(results_table){
-                    results_table |>
-                        dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-                            result <- x
-                            for (safe_name in names(group_mapping)) {
-                                result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-                            }
-                            result
-                        }))
-                })
+          contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+          theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+          return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
         }
 
 

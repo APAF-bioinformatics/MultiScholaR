@@ -311,8 +311,9 @@ test_that("KIT-215 T3: the download summary has a section of the lists not teste
 
 k215C3 <- paste("None of the tested proteins of comparison B_vs_A has a Gene Ontology annotation that this analysis",
     "tests (0 of 70 tested proteins annotated), so nothing would be tested. Check that the protein annotation was",
-    "retrieved for this organism (save the design again). This happens when the annotation was not retrieved for",
-    "these proteins, or when their identifiers are not UniProt accessions.")
+    "retrieved for this organism. This happens when the annotation was not retrieved for these proteins, or when their",
+    "identifiers are not UniProt accessions. To retrieve it, import the data again and run the steps again: after Quality",
+    "Control, saving an unchanged design again does not look it up.")
 
 k215Unmatched <- function() {
     unmatched <- k215Annotations()

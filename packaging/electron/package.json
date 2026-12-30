@@ -42,6 +42,10 @@
         "to": "entry.R"
       },
       {
+        "from": "../../inst/report-problem.json",
+        "to": "report-problem.json"
+      },
+      {
         "from": "build/icon.png",
         "to": "icon.png"
       },

@@ -72,17 +72,21 @@ test_that("after a failed press the summary names the earlier report as earlier,
         values <- shiny::reactiveValues(workflow_args_saved = TRUE, files_copied = TRUE, report_path = NULL)
         attr(values, "copied") <- new.env()
         bus <- shiny::reactiveValues()
-        output$template_status <- shiny::renderText(workflowSummaryTemplateStatus(config, dirs, "lipidomics"))
+        # as the page does: read again once a press has ended, which may have added the template to the project
+        output$template_status <- shiny::renderText({
+            input$press
+            workflowSummaryTemplateStatus(config, dirs, "lipidomics")
+        })
         shiny::observeEvent(input$press, omicSummaryReport(output, values, "uxh", "d", dirs, "lipidomics", bus, config))
     }, {
         expect_match(output$template_status, "not in your project yet", fixed = TRUE)
         outcome$path <- target
         session$setInputs(press = 1L)
-        expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
+        expect_match(output$session_summary, ", Report generated", fixed = TRUE)
         expect_false(grepl("not in your project yet", output$template_status, fixed = TRUE))
         outcome$path <- NULL
         session$setInputs(press = 2L)
-        expect_false(grepl("Report generated [OK]", output$session_summary, fixed = TRUE))
+        expect_false(grepl(", Report generated", output$session_summary, fixed = TRUE))
         expect_match(output$session_summary, "New report not made", fixed = TRUE)
         expect_match(output$session_summary, paste0("is still there: ", target), fixed = TRUE)
     })

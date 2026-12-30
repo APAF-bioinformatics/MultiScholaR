@@ -170,7 +170,7 @@ computeProtDAHeatmapProduct <- function(
 
   logger::log_info(sprintf("   Expression matrix: %d x %d", nrow(expr_matrix), ncol(expr_matrix)))
 
-  daHeatmapProduct(expr_matrix, top_proteins, protein_id_col, theObject@design_matrix, theObject@sample_id,
+  daHeatmapProduct(expr_matrix, top_proteins, protein_id_col, omicsFigureDesign(theObject), theObject@sample_id,
     theObject@group_id, selected_contrast, scale_data, distance_method, clustering_method, cluster_rows, cluster_cols,
     tree_cut_method, n_clusters, cut_height, min_cluster_size)
 }
@@ -293,13 +293,13 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
 
   # Color palette using circlize for proper scaling
   color_fn <- switch(color_scheme,
-    "RdBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red")),
+    "RdBu" = omicsHeatmapColours(),
     "RdYlBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "yellow", "red")),
     "coolwarm" = circlize::colorRamp2(c(-2, 0, 2), c("#3B4CC0", "white", "#B40426")),
     "viridis" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::viridis(256)),
     "plasma" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::plasma(256)),
     "inferno" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::inferno(256)),
-    circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red"))
+    omicsHeatmapColours()
   )
 
   # Get column annotations (groups)
@@ -309,18 +309,13 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
 
   # Generate dynamic group colors
   unique_groups <- unique(col_groups)
-  group_colors <- stats::setNames(
-    grDevices::hcl.colors(length(unique_groups), "Set2"),
-    unique_groups
-  )
+  group_colors <- omicsGroupColours(dm[[product$group_id]])[as.character(unique_groups)]
 
   # Add cluster annotation if available
   left_annotation <- NULL
   if (!is.null(row_clusters)) {
-    cluster_colors <- stats::setNames(
-      grDevices::rainbow(length(unique(row_clusters))),
-      unique(row_clusters)
-    )
+    cluster_colors <- stats::setNames(unname(omicsGroupColours(seq_along(unique(row_clusters)))),
+      unique(row_clusters))
     left_annotation <- ComplexHeatmap::HeatmapAnnotation(
       Cluster = as.character(row_clusters),
       col = list(Cluster = cluster_colors),
@@ -343,11 +338,11 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
         show_row_names = show_gene_names,
         row_labels = row_labels,
         show_column_names = TRUE,
-        column_title = paste("Top", nrow(expr_matrix), product$title_words %||% "differentially abundant proteins:", daComparisonTitle(selected_contrast, product$contrast_expression %||%
-          daComparisonExpression(top_proteins, sub("=.*$", "", selected_contrast)))),
+        column_title = paste(c(paste("Top", nrow(expr_matrix), product$title_words %||% "differentially abundant proteins:", daComparisonTitle(selected_contrast, product$contrast_expression %||%
+          daComparisonExpression(top_proteins, sub("=.*$", "", selected_contrast)))), product$title_note), collapse = "\n"),
         row_title = product$row_title %||% "Proteins",
         top_annotation = ComplexHeatmap::HeatmapAnnotation(
-          Group = col_groups,
+          Group = as.character(col_groups),
           col = list(Group = group_colors)
         ),
         left_annotation = left_annotation

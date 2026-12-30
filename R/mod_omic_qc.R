@@ -145,6 +145,7 @@ omicQcRevertWhy <- function(output, button, workflow_data, session = shiny::getD
     }
     state <- if (is.null(session)) function() "" else shiny::reactivePoll(1000, session, why, why)
     output[[paste0(button, "_why")]] <- shiny::renderText(state())
+    omicKeepWhyCurrent(output, paste0(button, "_why"))
 }
 
 #' "Revert (<step>)" from the Undo guard's "Undo last step (<step>)".
@@ -393,14 +394,15 @@ omicQcHeadReason <- function(workflow_data, config) {
 #' The bar's word and sentence of one sub-tab: running, refused, done, not ready or ready.
 #' @param title The step's name. @param running Whether this step runs. @param done Whether the history holds it.
 #' @param ready_text What the bar says before the run.
+#' @param off The step's button sentence while it is off (`omicBarStatusUi()`).
 #' @noRd
-omicQcBarStatus <- function(title, running, done, ready_text, has_data = TRUE, failed = FALSE) {
+omicQcBarStatus <- function(title, running, done, ready_text, has_data = TRUE, failed = FALSE, off = NULL) {
     if (running) return(omicBarStatusUi("running", sprintf(
         "Running %s. Started %s. Other buttons are paused until it has finished.", title, format(Sys.time(), "%H:%M"))))
     if (!has_data) return(omicBarStatusUi("not_ready"))
     if (failed) return(omicBarStatusUi("refused", "The reason is below."))
     if (done) return(omicBarStatusUi("done", "The result is below."))
-    omicBarStatusUi("ready", ready_text)
+    omicBarStatusUi("ready", ready_text, off = off)
 }
 
 #' The head of a sub-tab's result card: a headline and the lines under it.

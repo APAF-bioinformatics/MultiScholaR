@@ -713,7 +713,7 @@ omicDaPluginHeatmapTab <- function(da) {
                 "Centroid (UPGMC)" = "centroid"), selected = "ward.D2")),
             list(3, omicDaSelect("heatmap_distance_method", "Distance Metric:", list("Euclidean" = "euclidean",
                 "Manhattan" = "manhattan", "Pearson correlation" = "pearson", "Spearman correlation" = "spearman",
-                "Maximum" = "maximum", "Canberra" = "canberra", "Binary" = "binary", "Minkowski" = "minkowski"),
+                "Maximum" = "maximum", "Canberra" = "canberra", "Minkowski" = "minkowski"),
                 selected = "euclidean")),
             list(3, omicDaSelect("heatmap_tree_cut_method", "Tree Cutting:", list("Number of clusters" = "k_clusters",
                 "Height cutoff" = "height_cutoff", "Dynamic tree cutting" = "dynamic", "No cutting" = "none"),

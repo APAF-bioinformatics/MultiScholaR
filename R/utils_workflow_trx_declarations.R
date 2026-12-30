@@ -1092,7 +1092,9 @@ trxDaReplayCheck <- function(manager, settings) {
 
 #' The design without the RUVs covariates: the figures join the notebook's design (Run, group and its own columns).
 #' @noRd
-trxFigureDesign <- function(x) x$design[, !startsWith(names(x$design), "W_"), drop = FALSE]
+trxFigureDesign <- function(x) {
+    omicsApplyFigureLevels(x$design[, !startsWith(names(x$design), "W_"), drop = FALSE], x$figure_levels)
+}
 
 #' The RUVs display matrix from a RUVs state's inputs (rmd:421-426): the same removeBatchEffect call on the same TMM logCPM
 #' and W, for the shared final PCA, which reads the state alone.
@@ -1158,8 +1160,11 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
         # KIT-129 fourth pass item 5: a declared design has no grid, so no canonical-correlation panels or grid workbook;
         # its corrected display matrix is published as today's.
         if (!is.null(grid[["ruv_design", exact = TRUE]])) {
+            # T-4: where no RUV ran (the design none, or k = 0) the table is not named or labelled as RUV-corrected. An
+            # earlier run's table under the other name is removed once this one is in the project (trxRemoveOtherDisplayTable).
+            names <- trxDisplayLogCpmFiles(isTRUE(grid$ruv_design$applied))
             vroom::vroom_write(as.data.frame(trxSavedMatrix(manager, ruvs$corrected)) |> tibble::rownames_to_column("GeneID"),
-                file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), "ruv_normalised_log_values.tsv"))
+                file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), names[[1L]]))
             return(list(saved = TRUE, ruv_design = grid$ruv_design$id))
         }
         panels <- trxCcaPanels(grid$best, grid$grid_summary, length(grid$prelim_order))
@@ -1177,6 +1182,29 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
     })
 }
 
+#' The display table's file name, then the other name (of an earlier run, or of earlier versions).
+#' @noRd
+trxDisplayLogCpmFiles <- function(applied) {
+    names <- c("ruv_normalised_log_values.tsv", "normalised_log_values.tsv")
+    if (applied) names else rev(names)
+}
+
+#' Once a run's display table is in the project, the table of the other name (an earlier run's) is removed, so the folder
+#' holds one of the two. Nothing is removed before the new table is there.
+#' @param published The publication's staged gene QC folder.
+#' @param project The project's gene QC folder.
+#' @noRd
+trxRemoveOtherDisplayTable <- function(published, project) {
+    for (applied in c(TRUE, FALSE)) {
+        names <- trxDisplayLogCpmFiles(applied)
+        if (file.exists(file.path(published, names[[1L]])) && file.exists(file.path(project, names[[1L]])) &&
+            !file.exists(file.path(published, names[[2L]]))) {
+            unlink(path.expand(file.path(project, names[[2L]])), expand = FALSE)
+        }
+    }
+    invisible(NULL)
+}
+
 #' One stage's PCA and RLE (rmd:441-498): the statistics saved for the tab, the two figures staged.
 #' @noRd
 computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
@@ -1189,10 +1217,11 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         directory <- omicsStagedPublicationDir(request, "gene_qc_dir")
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
+        note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
         saveFigureFile(file.path(directory, paste0("trx_", stage, "_correlation.png")),
-            trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), width = 7, height = 6, dpi = 150)
+            note(trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown))), width = 7, height = 6, dpi = 150)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png", "_correlation.png"))),
             "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
@@ -1594,7 +1623,8 @@ trxFinalPca <- function(object, color = "group", shape = NULL) {
     x <- trxAssayInputs(object)
     k <- sum(startsWith(names(x$design), "W_"))
     title <- if (k > 0L) sprintf("PCA: After RUVs (k=%d)", k) else "PCA: After TMM normalisation (no unwanted variation removed)"
-    trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), title, group_col = color %||% "group")
+    plot <- trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), title, group_col = color %||% "group")
+    if (k > 0L) trxCorrectedNote(plot) else plot
 }
 
 #' The filtering metrics of a state (the binding's `filtering_metrics`): genes, and per run the library size and the genes
