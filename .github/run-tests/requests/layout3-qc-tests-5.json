@@ -1,0 +1,27 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "QC lane C: the two files of the shard that did not set up",
+  "package_commit": "6c67accf74480df39379eef58e4eac54b96bc68c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-outdated.R",
+    "test-e2e-ux-fix2-replicate-number.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
