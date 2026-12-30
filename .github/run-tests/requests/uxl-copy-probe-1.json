@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-copy-probe-1",
+  "package_commit": "bfa94978fe71f92c1de44a9204d653b8cdf65772",
+  "tests": [
+    "test-e2e-ux-fix2-report-enrichment-1228.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "none"
+}
