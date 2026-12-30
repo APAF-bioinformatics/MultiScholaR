@@ -49,6 +49,7 @@ for (managed in c(FALSE, TRUE)) {
             expect_true(on("skip_correlation_filter"))
             expect_false(on("export_session"))
             expect_true(is.na(shiny::isolate(kit244Correlate(fixture, norm, "in process", 0.5, "C1"))$error))
+            norm$correlation_filtering_complete <- TRUE # as the tab's own observer does after it
             look("after the filter")
             expect_true(on("apply_ruv_covariates"))
             expect_true(on("export_session"))
