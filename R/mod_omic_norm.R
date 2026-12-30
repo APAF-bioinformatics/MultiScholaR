@@ -701,6 +701,10 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
     # successful run (`finish`) or a Reset clears it; the data are not rolled back (KIT-252 G3).
     on_stopped <- function() {
+        # what the Summary's refusal says where something else than the RUV step failed
+        workflowData$ruv_run_other <- shiny::isolate(if (isFALSE(normData$ruv_run_cause)) {
+            list(reason = normData$run_reason)
+        })
         omicNormStatusSetter(workflowData)("normalization", "pending")
         workflowData$ruv_run_failed <- TRUE
     }
@@ -906,16 +910,28 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
 #' @noRd
 omicNormStoppedNotice <- function(normData) {
     if (isTRUE(normData$ruv_run_stopped) && !isTRUE(normData$ruv_complete) && !isTRUE(normData$normalization_complete)) {
-        shiny::showNotification(paste("The last normalisation run stopped before the correction for unwanted variation was applied,",
-            "so this step is not available. Change the RUV settings and run the normalisation again."), type = "warning", duration = NULL)
+        text <- if (isFALSE(normData$ruv_run_cause)) omicNormNotFinishedText(normData$run_reason) else
+            paste("The last normalisation run stopped before the correction for unwanted variation was applied,",
+                "so this step is not available. Change the RUV settings and run the normalisation again.")
+        shiny::showNotification(text, type = "warning", duration = NULL)
     }
     invisible(NULL)
 }
 
+#' A run that did not finish for another cause than the RUV step (DRAFT wording, VAL-41).
+#' @param reason The run's reason as plain text, or NULL.
+#' @noRd
+omicNormNotFinishedText <- function(reason) {
+    paste("The last run did not finish.", if (length(reason) && nzchar(reason)) paste("Reason:", reason) else
+        "Run it again.")
+}
+
 #' KIT-305 (VAL-497; DRAFT wording, VAL-41): why the Summary's saves (Save Workflow Arguments, the report, the session-state
 #' export) refuse after a run that asked for RUV stopped.
+#' @param other NULL where the RUV step failed, else `list(reason)`: RUV is then not named.
 #' @noRd
-omicsRuvFailedSummaryText <- function() {
+omicsRuvFailedSummaryText <- function(other = NULL) {
+    if (!is.null(other)) return(omicNormNotFinishedText(other$reason))
     paste("The last normalisation run asked for a correction for unwanted variation (RUV) that could not be applied, so the data",
         "are not corrected and nothing was saved. Change the RUV settings (or choose Skip RUV) and run the normalisation again",
         "before saving.")

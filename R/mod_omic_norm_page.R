@@ -395,7 +395,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     failed <- shiny::reactive(isTRUE(workflowData$ruv_run_failed))
     # The stopped run asked for RUV, but something else failed (`omicsRuvRunStopped`).
-    other_cause <- shiny::reactive(failed() && !limpa() && isFALSE(normData$ruv_run_cause) && !is.null(unfinished_text()))
+    other_cause <- shiny::reactive(failed() && !limpa() && isFALSE(normData$ruv_run_cause))
     owed <- shiny::reactive({
         workflowData$ruv_correction_selected
         workflowData$state_update_trigger
@@ -584,7 +584,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         threshold <- input$min_pearson_correlation_threshold
         switch(now,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
-            refused = omicBarStatusUi("refused", if (other_cause()) unfinished_text() else paste(c(
+            refused = omicBarStatusUi("refused", if (other_cause()) omicNormNotFinishedText(normData$run_reason) else paste(c(
                 "The correction for unwanted variation was not applied.",
                 if (!limpa() && length(normData$run_reason)) paste("Reason:", normData$run_reason)), collapse = " ")),
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
@@ -616,7 +616,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         # The table is normalised before the run ends, and before it is normalised the run is already going.
         if (running()) return(head(if (run_going()) "Normalisation is running" else "A step is running",
             "The result appears here when it has finished."))
-        if (other_cause()) return(head("No result yet", unfinished_text(),
+        if (other_cause()) return(head("No result yet", omicNormNotFinishedText(normData$run_reason),
             "The plots appear below after the normalisation."))
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
