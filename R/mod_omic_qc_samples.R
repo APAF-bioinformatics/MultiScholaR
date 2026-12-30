@@ -225,7 +225,6 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         tryCatch({
             omicQcHeadMetadata(workflow_data, config)
             assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
-            head <- shiny::isolate(omicQcHeadMetadata(workflow_data, config))
             deliver <- function(result, figure) {
                 output$sample_results <- shiny::renderText(omicQcSamplesResultText(result$value$removed, result$value$remaining))
                 after_removal <- identical(head, paste0(binding$prefix, "_samples_removed"))
