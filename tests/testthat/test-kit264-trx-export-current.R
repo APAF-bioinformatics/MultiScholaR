@@ -50,7 +50,7 @@ k264FigureNames <- c("ruviii_before_and_after.png", "ruviii_before_and_after.pdf
 
 k264Row <- function(row, ...) cat(sprintf("KIT-264 %s %s\n", row, paste(..., collapse = " ")))
 
-#' Copy of `k257TrxRun` (test-kit257-norm-own-files.R:235-252): trx's "Run Normalization Pipeline" in process, the
+#' Copy of `k257TrxRun` (test-kit257-norm-own-files.R:235-252): trx's "Run Normalisation Pipeline" in process, the
 #' notifications recorded in `seen$notes`.
 k264Run <- function(project, nd, inputs, seen) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")

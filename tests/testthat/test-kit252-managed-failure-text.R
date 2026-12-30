@@ -139,7 +139,7 @@ kit252ProtNormPress <- function(receipt) {
 }
 
 #' The lipidomics normalisation chain on the managed step (the KIT-078 tab server and chain mocks): QC as the KIT-078
-#' journey, then "Run Normalization Pipeline", whose RUV action ends with `memory_guard` before it delivers (the earlier
+#' journey, then "Run Normalisation Pipeline", whose RUV action ends with `memory_guard` before it delivers (the earlier
 #' actions, ITSD, log2 and between-sample normalisation, are committed as they are delivered). Returns the notices, the
 #' head and the history.
 kit252LipidChain <- function(root) {
@@ -175,7 +175,7 @@ kit252LipidChain <- function(root) {
             session$setInputs(`duplicates-resolve_duplicates` = 1)
             session$flushReact()
             commitWorkflowOmicsStoreStep(fixture$owner, "lipid_qc_finalize", "lipid_qc_complete", list(),
-                "QC processing complete - ready for normalization")
+                "QC processing complete - ready for normalisation")
             norm <- session$userData$probe_norm
             norm$itsd_selections <- selections$rows
             norm$itsd_candidate_ids <- selections$candidates
@@ -247,7 +247,7 @@ test_that("KIT-252 E7: through the proteomics normalisation tab, memory_guard is
     seen <- kit252ProtNormPress(list(status = "memory_guard", error = NULL))
     expect_identical(grep("^\\[error", seen$notes, value = TRUE), c(
         paste("[error 15] Error applying proteomics step:", kit252Text$memory_limit),
-        paste("[error 10] Error in normalization:", kit252Text$memory_limit)))
+        paste("[error 10] Error in normalisation:", kit252Text$memory_limit)))
     expect_true(sprintf("managed action %s ended: memory_guard", seen$operation) %in% seen$log,
         info = paste(seen$log, collapse = " | "))
 })

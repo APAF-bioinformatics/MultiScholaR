@@ -12,7 +12,7 @@ printed_text <- function(lines) paste(lines[!grepl("^\\s*#", lines)], collapse =
 
 test_that("no proteomics report template prints a canned finding or an unfilled placeholder", {
   canned <- c("All samples passed initial QC criteria", "meets industry standards", "batches merged effectively",
-    "Proceed with downstream analysis using normalized dataset", "demonstrates robust technical quality",
+    "Proceed with downstream analysis using normalised dataset", "demonstrates robust technical quality",
     "Batch effects were substantially mitigated", "showed notable batch effects")
   placeholders <- c("SOP xxx", "Your_fancy_self", "Salesforce", "SOP number(s) and name(s)")
   for (template in templates) {

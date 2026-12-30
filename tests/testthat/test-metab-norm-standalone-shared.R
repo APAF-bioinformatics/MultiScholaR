@@ -122,7 +122,7 @@ test_that("metabolomics standalone QC plot helper preserves per-assay output rou
   )
 })
 
-test_that("metabolomics standalone RUV optimization helper preserves automatic, manual, and error outputs", {
+test_that("metabolomics standalone RUV optimisation helper preserves automatic, manual, and error outputs", {
   object <- makeMetabNormObject(c("Plasma", "Urine"))
   helper_env <- environment(runPerAssayRuvOptimization)
 

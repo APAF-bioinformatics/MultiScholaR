@@ -57,7 +57,7 @@ uxfHead <- function(fixture) {
 }
 
 uxfStepText <- paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the",
-    "Normalization tab first, then export.")
+    "Normalisation tab first, then export.")
 
 # `copyToResultsSummary` on a project double: its files under `root`, its warnings muffled.
 uxfCopy <- function(omic, paths) {
@@ -173,7 +173,7 @@ uxfSessionCopy <- function(fixture, ensure = TRUE) {
 }
 
 uxfSessionText <- function(why) sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
-    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
+    "Session' on the Normalisation tab, then 'Copy to Publication Directory' again)"), why)
 
 test_that("the copy of a finished analysis makes the session file itself", {
     uxfShiny()
@@ -497,7 +497,7 @@ test_that("the proteomics page names what could not be copied instead of saying 
         argsSaved = TRUE, notify = function(message, type, duration) notes <<- c(notes, message),
         copyFn = function(...) list(list(display_name = "Volcano Plots")))
     expect_identical(omicSummaryCopyStatusText(out),
-        "1 file could not be copied: Volcano Plots. The other files were copied. [WARNING]")
+        "Warning: 1 file could not be copied: Volcano Plots. The other files were copied.")
     expect_identical(notes, "The copy is incomplete. 1 file could not be copied: Volcano Plots.")
 })
 

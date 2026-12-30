@@ -64,10 +64,10 @@ trxTuningCurve <- function(summary_df, opt_res, panel_label = "B") {
         ggplot2::annotate("text", x = text_x, y = score_y,
             label = sprintf("Optimal: %d%% controls\nComposite Score = %.3f", best_pct_val, opt_res$composite_score),
             hjust = if (best_pct_val >= 20) 1 else 0, size = 3.2, fontface = "bold", color = "#DC2626") +
-        ggplot2::scale_color_brewer(palette = "Set1", name = "Selected k") +
+        ggplot2::scale_color_manual(values = OMICS_GROUP_COLOURS, name = "Selected k") +
         ggplot2::scale_x_continuous(breaks = summary_df$Percentage) +
         ggplot2::theme_bw(base_size = 11) +
-        ggplot2::labs(title = sprintf("Panel %s: Control Percentage Optimization", panel_label),
+        ggplot2::labs(title = sprintf("Panel %s: Control Percentage Optimisation", panel_label),
             subtitle = "MultiScholaR Composite Score = Separation * (1 - k_penalty)",
             x = "Negative Controls Selected from Invariant Features (%)", y = "Composite Score") +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"), legend.position = "right")
@@ -96,6 +96,7 @@ trxCcaPanels <- function(best, grid_summary, total_features) {
 trxPcaPlot <- function(stats, title, group_col = "group") {
     ggplot2::ggplot(stats$pca_scores, ggplot2::aes(x = PC1, y = PC2, color = .data[[group_col]])) +
         ggplot2::geom_point(size = 3.5) +
+        omicsGroupScales(stats$pca_scores[[group_col]]) +
         ggplot2::labs(title = title, x = stats$pca_axis_labels[["x"]], y = stats$pca_axis_labels[["y"]], color = "Group") +
         ggplot2::theme_bw()
 }
@@ -105,6 +106,7 @@ trxPcaPlot <- function(stats, title, group_col = "group") {
 trxRlePlot <- function(stats, title, group_col = "group") {
     ggplot2::ggplot(stats$rle_matrix, ggplot2::aes(x = Run, y = rle_value, fill = .data[[group_col]])) +
         ggplot2::geom_boxplot(outlier.shape = NA) +
+        omicsGroupScales(stats$rle_matrix[[group_col]], "fill") +
         ggplot2::coord_cartesian(ylim = stats$rle_ylim) +
         ggplot2::geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
         ggplot2::labs(title = title, x = "Sample", y = "RLE", fill = "Group") +
@@ -120,6 +122,10 @@ trxStagePanels <- function(mats, titles, design) {
     stats::setNames(c(pca, rle), c(paste0("pca_", names(mats)), paste0("rle_", names(mats))))
 }
 
+#' T-4 (approved 2026-12-29, DRAFT wording): the RUVs figures draw values corrected for display; the test uses the factors.
+#' @noRd
+trxCorrectedNote <- function(plot) plot + ggplot2::labs(subtitle = "Values shown: corrected for display only")
+
 #' The notebook's normalisation-stage grid: PCA and RLE for raw, TMM and RUVs (rmd:490-506).
 #' @param log_cpm_raw,log_cpm_tmm,log_cpm_ruvs The three stages' genes-by-runs matrices.
 #' @param design The validated design.
@@ -131,7 +137,9 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
     removed <- best_k > 0L
     panels <- if (removed) {
         trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm, ruvs = log_cpm_ruvs),
-            list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design)
+            list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design) |>
+            (\(p) { p[c("pca_ruvs", "rle_ruvs")] <- lapply(p[c("pca_ruvs", "rle_ruvs")], function(panel) {
+                panel$plot <- trxCorrectedNote(panel$plot); panel }); p })()
     } else {
         trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm),
             list(raw = "Before normalisation", tmm = "After TMM normalisation"), design)
@@ -139,7 +147,7 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
     p <- lapply(panels, `[[`, "plot")
     grid <- (if (removed) (p$pca_raw | p$pca_tmm | p$pca_ruvs) / (p$rle_raw | p$rle_tmm | p$rle_ruvs) else
         (p$pca_raw | p$pca_tmm) / (p$rle_raw | p$rle_tmm)) +
-        patchwork::plot_annotation(title = "Comparison of Transcriptomics Normalization Stages",
+        patchwork::plot_annotation(title = "Comparison of Transcriptomics Normalisation Stages",
             caption = "Top Row: PCA Plots. Bottom Row: RLE Plots.") +
         patchwork::plot_layout(guides = "collect") &
         ggplot2::theme(legend.position = "bottom")
@@ -154,10 +162,10 @@ trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, bes
 #' @noRd
 trxRuviiiGrid <- function(log_cpm_tmm, newY, design) {
     panels <- trxStagePanels(list(tmm = log_cpm_tmm, post_ruviii = t(newY)),
-        list(tmm = "After TMM", post_ruviii = "After RUVIII Normalization"), design)
+        list(tmm = "After TMM", post_ruviii = "After RUVIII Normalisation"), design)
     p <- lapply(panels, `[[`, "plot")
     grid <- (p$pca_tmm | p$pca_post_ruviii) / (p$rle_tmm | p$rle_post_ruviii) +
-        patchwork::plot_annotation(title = "Pre vs Post RUVIII Normalization Diagnostics",
+        patchwork::plot_annotation(title = "Pre vs Post RUVIII Normalisation Diagnostics",
             caption = "Left: After TMM (Pre-RUVIII). Right: After RUVIII.") +
         patchwork::plot_layout(guides = "collect") &
         ggplot2::theme(legend.position = "bottom")
@@ -176,7 +184,7 @@ trxSignificance <- function(de_df, fdr_thresh) {
             significance = factor(significance, levels = c("Upregulated", "Downregulated", "Not Significant")))
 }
 
-TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#EF4444", "Downregulated" = "#3B82F6", "Not Significant" = "#9CA3AF")
+TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#D55E00", "Downregulated" = "#0072B2", "Not Significant" = "#9CA3AF")
 
 #' The notebook's volcano (rmd:597-628): the top 20 significant genes by FDR labelled.
 #' @param de_df trxAnnotateDe's `de_annotated`.
@@ -270,11 +278,11 @@ trxVolcanoTitle <- function(contrast_name, fit) {
 #' @noRd
 trxSummaryText <- function(best, total_features, design_formula, contrast_entry, de_annotated, grid_summary, fdr_thresh = 0.05) {
     lines <- c(
-        "=== MultiScholaR RUV Parameter Optimization Summary ===",
+        "=== MultiScholaR RUV Parameter Optimisation Summary ===",
         paste("Timestamp:", Sys.time()),
         "",
         paste("Dataset: GSE152840 (Sepsis Transcriptomics Workshop)"),
-        paste("Total Features Analyzed:", total_features),
+        paste("Total Features Analysed:", total_features),
         paste("Optimal In silico Negative Controls:", best$percentage, "% (n =", best$n_controls, ")"),
         paste("Optimal Factor Dimensions (k):", best$best_k),
         paste("CCA Separation Score:", round(best$separation_score, 4)),

@@ -616,7 +616,8 @@ workflowSummaryOlderInputText <- function(files, aside = FALSE) {
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
-#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile)`.
+#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile,
+#' integrationWritten)`.
 #' @param failed `function(error)` after the fallback.
 #' @noRd
 saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omicType, label, description, notify, done,
@@ -875,7 +876,7 @@ workflowSummaryFileWritable <- function(path) {
 workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
     "Upregulated processes included cellular stress response",
-    # lipidomics and metabolomics: findings that were never filled in
+    # lipidomics and metabolomics: findings that were never filled in (spelled as the earlier templates spell it)
     "Key findings from the pathway enrichment analysis are summarized",
     # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
     "Duplicate protein entries were removed to prevent redundancy",
@@ -1038,6 +1039,14 @@ reportComparisonsText <- function(summaryDir) {
         nrow(table), if (nrow(table) == 1L) "" else "s", paste(table$friendly_names, collapse = ", "))
 }
 
+#' Whether the session holds no differential result. FALSE when that cannot be read, so that the copy then keeps the
+#' table of comparisons.
+#' @noRd
+workflowSummaryNothingTested <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() !isSavedWorkflowReference(manager$.context$snapshot$da_results)),
+        error = function(error) FALSE)
+}
+
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not
 #' saved; the contrasts and design from the bus, else the source directory's tables; the `project_dirs` global, assigned
 #' only when absent (`copy$inherits`); the gate (`copy$gate`); the exported `copyToResultsSummary(..., force = TRUE)`;
@@ -1131,7 +1140,17 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()
             })
+        # Earlier results that could not be backed up or moved: nothing was copied, so the copy is refused.
+        kept <- Filter(function(failure) is.list(failure) &&
+            isTRUE(failure$type %in% c("backup_dir_creation", "backup_content_copy", "dir_clear_failure")),
+            if (is.list(failures)) failures else list())
+        if (length(kept)) stop(kept[[1L]]$error)
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
+        # Before an analysis no comparison has been tested, so the copy holds no table of them; the report and a session
+        # load do not read it then.
+        if (owned && workflowSummaryNothingTested(workflowData$state_manager)) {
+            unlink(path.expand(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab")), expand = FALSE)
+        }
         # Before an analysis a design without comparisons has no contrasts table to lack.
         if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
             !identical(failure$display_name, "Contrasts Table"), failures)
@@ -1327,7 +1346,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
     downloadFileFn = utils::download.file, catFn = cat, description = "") {
     paths <- projectDirs[[omicType]]
     if (!omicType %in% names(projectDirs) || is.null(paths$base_dir)) {
-        notify("Error: Project directories not properly initialized", "error", 10)
+        notify("Error: Project directories not properly initialised", "error", 10)
         return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
     }
     # KIT-207 (SD-2 (b)): refused, before the template is looked up, when the head is not the normalisation's result.
@@ -1662,14 +1681,14 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             } else {
                 notify(paste("Report generation failed: the report could not be written. Error:",
                     cli::ansi_strip(conditionMessage(failure))), "error", NULL)
-                notify(workflowSummaryFailureHint(), "warning", 10)
+                notify(workflowSummaryFailureHint(), "warning", NULL) # read at the user's pace: it holds an address
             }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
     }, error = function(e) {
         notify(paste("Report generation failed:", conditionMessage(e)), "error", 15)
-        notify(workflowSummaryFailureHint(), "warning", 10)
+        notify(workflowSummaryFailureHint(), "warning", NULL)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
 }
@@ -1699,7 +1718,7 @@ workflowSummaryFailureSentence <- function(error) {
 #' @noRd
 workflowSummaryFailureHint <- function() {
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
-        "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
+        paste("If this keeps failing, report it.", reportProblemText())
     } else {
         "Debug info: Check R console for detailed error trace"
     }
@@ -1808,7 +1827,7 @@ trxHeadHasTechnicalReplicates <- function(manager) {
 #' The status text of an accepted export.
 #' @noRd
 trxRuviiiStatusText <- function(value) {
-    paste(c("RUVIII export complete (integration only; DA results unchanged).", sprintf("M = %s", value$m_source),
+    paste(c("RUVIII export complete (integration only; differential expression results unchanged).", sprintf("M = %s", value$m_source),
         sprintf("k = %d, %d inferred negative controls", as.integer(value$k), as.integer(value$control_count %||% sum(value$ctl_mask)))), collapse = "\n")
 }
 

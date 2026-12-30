@@ -169,7 +169,7 @@ setMethod(
   } else {
     stop(
       sprintf(
-        "Unsupported DA result source object class for result accessors: %s",
+        "Unsupported differential abundance results source object class for result accessors: %s",
         paste(class(source_object), collapse = ", ")
       ),
       call. = FALSE

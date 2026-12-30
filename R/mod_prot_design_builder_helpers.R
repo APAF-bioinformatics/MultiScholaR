@@ -15,21 +15,24 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
 
 #' A save that keeps the design in the window although its files could not be written.
 #' @noRd
-writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir) {
+writeProtDesignFilesOrNote <- function(results, workflowData, sourceDir, said = list(NULL, NULL)) {
   tryCatch({
     persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir)
     noteProtDesignFilesBehind(workflowData, FALSE)
+    invisible(TRUE)
   }, error = function(e) {
-    noteProtDesignFilesBehind(workflowData, TRUE)
-    notifyOmicsDesignNotWritten(e)
+    noteProtDesignFilesBehind(workflowData, TRUE, omicsDesignNotWrittenText(e))
+    notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+    invisible(FALSE)
   })
 }
 
 #' Whether the project's design files lag behind the window, kept on the session's owner.
 #' @noRd
-noteProtDesignFilesBehind <- function(workflowData, behind) {
+noteProtDesignFilesBehind <- function(workflowData, behind, why = NULL) {
   manager <- shiny::isolate(workflowData$state_manager)
   if (inherits(manager, "DIAStateAdapter")) manager$.context$design_files_behind <- behind
+  omicsDesignKeepBehind(if (isTRUE(behind)) why %||% omicsDesignNotWrittenText(simpleError("behind")))
   invisible(NULL)
 }
 
@@ -98,7 +101,7 @@ protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
   if (NROW(contrastsTbl) > 0L && !is.null(design)) return(omicsDesignSavedMessage(design, contrastsTbl))
   if (NROW(contrastsTbl) > 0L) return("Design matrix and comparisons saved successfully!")
   paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
-    "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
+    "to choose the comparisons yourself, add them under 3 Comparisons and save again.")
 }
 
 #' Why a proteomics design cannot be saved, or NULL: no source directory, or a comparison naming a term the formula
@@ -190,8 +193,9 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e),
-      id = "design_save_failed", type = "error", duration = 15)
+    text <- if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e)
+    shiny::showNotification(text, id = "design_save_failed", type = "error", duration = 15)
+    omicsDesignKeepRefusal(structure(text, stored = stored))
     if (stored) FALSE else structure(FALSE, not_stored = TRUE)
   })
 }
@@ -206,7 +210,8 @@ runProtDesignBuilderObserverShell <- function(
     hydrateBuilderResults = hydrateProtDesignBuilderResults,
     runBuilderSaveFlow = runProtDesignBuilderSaveFlow,
     logInfo = logger::log_info,
-    saveRefusal = protDesignSaveRefusal
+    saveRefusal = protDesignSaveRefusal,
+    onKept = NULL
 ) {
   if (is.null(showProcessingModal)) {
     showProcessingModal <- function() {
@@ -294,20 +299,41 @@ runProtDesignBuilderObserverShell <- function(
     return(invisible(NULL))
   }
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
-    applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
-    workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
-      results$sample_renames)
-    sourceDir <- experimentPaths$source_dir
-    if (!is.null(sourceDir) && dir.exists(sourceDir)) {
-      writeProtDesignFilesOrNote(results, workflowData, sourceDir)
+    apply <- function(notify = shiny::showNotification) {
+      applyOmicsDesignUnchanged(workflowData, results, "differential_expression", notify = notify,
+        quiet = !is.null(formula))
+      TRUE
     }
-    if (!is.null(formula)) {
-      tryCatch(shiny::showNotification(carryOmicsDesignFormula(workflowData, "proteomics", formula[["to"]],
-        "differential_expression"), type = "message"), error = function(e) {
-          msg <- paste("Error saving design matrix results:", conditionMessage(e))
-          logger::log_error(msg)
-          shiny::showNotification(msg, type = "error", duration = 15)
-        })
+    write <- function(said = list(NULL, NULL)) {
+      workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+        results$sample_renames)
+      sourceDir <- experimentPaths$source_dir
+      if (is.null(sourceDir) || !dir.exists(sourceDir)) return(TRUE)
+      writeProtDesignFilesOrNote(results, workflowData, sourceDir, said)
+    }
+    carry <- function(notify = shiny::showNotification) {
+      if (is.null(formula)) return(TRUE)
+      tryCatch({
+        notify(carryOmicsDesignFormula(workflowData, "proteomics", formula[["to"]], "differential_expression"),
+          type = "message")
+        TRUE
+      }, error = function(e) {
+        msg <- paste("Error saving design matrix results:", conditionMessage(e))
+        logger::log_error(msg)
+        notify(msg, type = "error", duration = 15)
+        FALSE
+      })
+    }
+    if (is.function(onKept)) {
+      # an import: the page is told before the files are written
+      finishOmicsImportUnchanged(workflowData, results$contrasts_tbl, formula, "proteomics",
+        apply = function(notify) apply(notify) && carry(notify), tell = onKept, write = write)
+      showOmicsImportedComparisonNote(results$comparison_note)
+    } else {
+      apply()
+      showOmicsImportedComparisonNote(results$comparison_note)
+      write()
+      carry()
     }
   }, limited = if (!is.null(formula)) list(formula = formula) else character())
 }

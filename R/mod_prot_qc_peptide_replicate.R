@@ -27,42 +27,40 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr textInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_replicate_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Replicate Filter",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-          shiny::wellPanel(
-          shiny::h4("Remove Single-Replicate Peptides"),
-          shiny::p("Retain a protein-group/stripped-peptide identity when any declared replicate group contains at least two distinct observed runs."),
-          shiny::hr(),
-          
-          shiny::textInput(ns("replicate_group_column"), 
-            "Replicate Group Column", 
-            value = "replicates",
-            width = "100%"
-          ),
-          shiny::helpText("Singleton observations in other groups remain when the feature is supported in at least one group (default column: 'replicates')."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_replicate_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_replicate"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("replicate_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("replicate_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Replicate Filter",
+    apply = shiny::actionButton(ns("apply_replicate_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_replicate"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Replicate Filter"),
+      shiny::p("Removes a peptide unless, in at least one replicate group, it was measured in two or more runs."),
+      shiny::p(paste("With the column 'group', the runs of one condition form a group. With 'replicates', runs with the",
+        "same replicate number form one group, also when they belong to different conditions.")),
+      # True of the design's group column only.
+      shiny::conditionalPanel("input.replicate_group_column == 'group'", ns = ns,
+        shiny::p(paste("With the start values this step normally removes nothing after the Intensity Filter, because that",
+          "filter already asks for 2 runs in a condition, so '0 removed' is expected."))),
+      shiny::selectInput(ns("replicate_group_column"), "Replicate Group Column",
+        choices = "group", selected = "group", width = "100%", selectize = FALSE),
+      protQcFold(
+        shiny::helpText("The peptide is counted per protein group and stripped sequence."),
+        shiny::helpText("Singleton observations in other groups remain when the feature is supported in at least one group (default column: 'group')."))
+    ),
+    results = "replicate_results", plot = "replicate_plot", look = protQcLookForDrop())
+}
+
+#' The design column the Replicate Filter's box holds: the one an applied or saved step was run with, else the
+#' project's configuration, else "group". A step that was run and names none was run with "replicates", the start value
+#' of the versions that did not record it.
+#' @param config The project's configuration list. @param qcParams The session's QC settings. @param applied Whether
+#'   the step is in the history. @param start What a project that holds no column gets.
+#' @noRd
+protQcReplicateColumn <- function(config, qcParams, applied = FALSE, start = "group") {
+  entered <- function(x) if (length(x) == 1L && !is.na(x) && nzchar(trimws(x))) as.character(x)
+  recorded <- entered(qcParams$peptide_qc$replicate_filter$replicate_group_column)
+  if (isTRUE(applied)) return(recorded %||% "replicates")
+  section <- config$removePeptidesWithOnlyOneReplicate
+  recorded %||% entered(section$replicate_group_column) %||% entered(section$grouping_variable) %||% start
 }
 
 #' @rdname mod_prot_qc_peptide_replicate
@@ -246,7 +244,9 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "replicate_without_qvalue",
       "^peptide_replicate_filter$")
     shiny::observeEvent(input$apply_replicate_filter, {
-      if (refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
+      # With the column 'group' the filter reads no replicate number.
+      if (!identical(input$replicate_group_column, "group") &&
+            refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
       ask_qvalue(function() {
         if (!is.null(workflowSessionApplication(session))) {
           if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279

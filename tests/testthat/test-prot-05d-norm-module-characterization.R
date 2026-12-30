@@ -764,7 +764,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
       calls$ruv_qc_generated <<- object
     },
     getRuvGroupingVariableFn = function() "group",
-    prepareNormalizationRunFn = function(stateManager, normData) {
+    prepareNormalisationRunFn = function(stateManager, normData) {
       calls$prepare <<- list(stateManager = stateManager, normData = normData)
       list(currentS4 = "current_obj")
     },
@@ -772,7 +772,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
       calls$between <<- list(currentS4 = currentS4, normMethod = normMethod, normData = normData, proteinQcDir = proteinQcDir)
       "normalized_obj"
     },
-    runPostNormalizationQcStepFn = function(normalizedS4, normData, generatePostNormalizationQcFn) {
+    runPostNormalisationQcStepFn = function(normalizedS4, normData, generatePostNormalizationQcFn) {
       calls$post_step <<- list(normalizedS4 = normalizedS4, normData = normData)
       generatePostNormalizationQcFn(normalizedS4)
     },
@@ -816,7 +816,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
   )
 
   expect_true(isTRUE(result))
-  expect_equal(calls$memory$context, "Normalization Start")
+  expect_equal(calls$memory$context, "Normalisation Start")
   expect_identical(calls$prepare$stateManager, "state_manager")
   expect_equal(calls$between$normMethod, "cyclicloess")
   expect_equal(calls$post_qc_generated, "normalized_obj")
@@ -833,7 +833,7 @@ test_that("prot norm shared normalization workflow preserves orchestration", {
     progress,
     c(
       "Normalizing between samples...",
-      "Generating post-normalization QC plots...",
+      "Generating post-normalisation QC plots...",
       "Determining RUV parameters...",
       "Applying RUV-III batch correction...",
       "Generating RUV-corrected QC plots..."
@@ -1248,7 +1248,7 @@ test_that("prot norm shared plotting and choice helpers preserve defaults and ar
   expect_s3_class(missing_plot, "ggplot")
 })
 
-test_that("prot norm shared normalization and RUV helpers preserve workflow building blocks", {
+test_that("prot norm shared normalisation and RUV helpers preserve workflow building blocks", {
   skipIfMissingMultiScholaRBindings(
     "runProtNormBetweenSamplesStep",
     "buildProtNormSkippedRuvResult",
@@ -1257,7 +1257,7 @@ test_that("prot norm shared normalization and RUV helpers preserve workflow buil
     "persistProtNormRuvResult"
   )
 
-  # KIT-122 (Q-188): prepareProtNormNormalizationRun, runProtNormPostNormalizationQcStep and
+  # KIT-122 (Q-188): prepareProtNormNormalisationRun, runProtNormPostNormalisationQcStep and
   # applyProtNormSkippedRuvState are deleted (unreferenced since before KIT-120; the run is the reference declaration,
   # runDIAReferenceNormalization); their assertions are removed here.
   run_between_samples <- getMultiScholaRBinding("runProtNormBetweenSamplesStep")
@@ -1475,7 +1475,7 @@ test_that("prot norm shared RUV cleanup and composite helpers preserve orchestra
   )
   expect_true(isTRUE(fallback_norm_data$ruv_complete))
   expect_match(build_completion_notification("skip"), "RUV skipped", fixed = TRUE)
-  expect_match(build_completion_notification("automatic"), "Normalization and RUV correction completed", fixed = TRUE)
+  expect_match(build_completion_notification("automatic"), "Normalisation and RUV correction completed", fixed = TRUE)
 })
 
 test_that("prot norm shared export and reset helpers preserve session handoff", {
@@ -1560,5 +1560,5 @@ test_that("prot norm shared export and reset helpers preserve session handoff", 
   )
   expect_match(output$correlation_filter_summary, "No correlation filtering applied yet", fixed = TRUE)
   expect_match(output$filtering_summary_text, "Filtering summary will be available", fixed = TRUE)
-  expect_match(output$ruv_optimization_summary, "Run normalization to see RUV optimization results", fixed = TRUE)
+  expect_match(output$ruv_optimization_summary, "Run normalisation to see RUV optimisation results", fixed = TRUE)
 })

@@ -66,7 +66,7 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
       driver$run_js("window.__said = []; window.__log = []; true")
       list(sent = sent(input), done = said(done), before = before)
     }
-    results <- list(run_normalization = twice("run_normalization", "Normalization completed", 1.5))
+    results <- list(run_normalization = twice("run_normalization", "Normalisation completed", 1.5))
     normalised <- results$run_normalization
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
     results$skip_correlation_filter <- twice("skip_correlation_filter", "Correlation filtering skipped", 1.5)

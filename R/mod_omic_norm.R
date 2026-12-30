@@ -36,7 +36,7 @@
 #' @noRd
 mod_omic_norm_ui <- function(id, config) {
     ns <- shiny::NS(id)
-    shiny::tagList(shiny::wellPanel(omicNormRuvDesignSection(ns, config),
+    shiny::tagList(omicNormActionBar(ns, config), shiny::wellPanel(omicNormRuvDesignSection(ns, config),
         shiny::fluidRow(omicNormOptionsColumn(ns, config), omicNormQcTabset(ns, config))))
 }
 
@@ -116,11 +116,12 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
                 protNormRuvPendingForDa(workflowData)
             })
         registerProtNormNextStep(output, session, workflowData, normData) # G3-19
+        registerOmicNormStartValues(output, TRUE)
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
-        # The Run button waits while a managed step of the omic runs. After the omic's server, which installs the omic's runner.
-        if ("actions" %in% panels) registerOmicNormRunButtonState(session, "proteomics", norm$panels$actions$run_label)
+        # The page's buttons, card and next line. After the omic's server, which installs the omic's runner.
+        registerOmicNormPage(input, output, session, workflowData, normData, "proteomics", norm)
         return(invisible(normData))
     }
     registerOmicNormLogOutput(output, omicNormLogRenderer(normData))
@@ -150,17 +151,11 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         shiny::removeModal()
         run_pipeline()
     })
-    # KIT-261: under a managed session the Run button shows that a step of the omic is running.
-    if ("actions" %in% panels) registerOmicNormRunButtonState(session, config$binding$binding$omic_type, norm$panels$actions$run_label)
+    registerOmicNormStartValues(output, identical(config$binding$binding$omic_type, "proteomics"))
+    registerOmicNormPage(input, output, session, workflowData, normData, config$binding$binding$omic_type, norm)
     if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
-        output$norm_next_step <- shiny::renderUI({
-            if (!isTRUE(normData$normalization_complete)) return(NULL)
-            shiny::helpText(omicNormNextStepText(config$binding$binding$omic_type, isTRUE(normData$correlation_filtering_complete),
-                shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
-        })
+        registerOmicNormNextStep(input, output, workflowData, normData, config)
     }
-    if ("correlation_filter" %in% tabs) registerOmicCommitButtonState(config$binding$binding$omic_type,
-        c("apply_correlation_filter", "skip_correlation_filter"))
     shiny::observeEvent(input$reset_normalization, if (is.null(norm$reset)) {
         resetOmicNorm(workflowData, normData, addLog, config)
     } else {
@@ -190,6 +185,18 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     invisible(normData)
 }
 
+#' The next-step line beside the Run button, after a finished run: nothing while a run goes.
+#' @noRd
+registerOmicNormNextStep <- function(input, output, workflowData, normData, config) {
+    omic <- config$binding$binding$omic_type
+    output$norm_next_step <- shiny::renderUI({
+        if (omicNormRunGoing(workflowOmicsManagedActions(omic)) || !isTRUE(normData$normalization_complete)) return(NULL)
+        shiny::helpText(omicNormNextStepText(omic, isTRUE(normData$correlation_filtering_complete),
+            shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
+    })
+    invisible(NULL)
+}
+
 #' The stage grid's image slots and labels for `norm$output_assay_slots` assay rows (else `norm$assay_slots`; trx
 #' registers two rows although its tab shows one, P-21): the files `<stem>_<stage prefix>_<kind>.png` in the QC
 #' directory, with the omic's fixed file stem `norm$image_stem` and stage prefixes `norm$stage_prefixes` when it has
@@ -214,6 +221,17 @@ registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, q
         registerOmicNormQcImageOutputs(output, renderer, stagePrefixes = norm$stage_prefixes, assaySlots = slots)
     }
     if (!isFALSE(norm$assay_labels)) registerOmicNormAssayLabelOutputs(output, omicNormAssayLabelRenderer(normData), slots)
+    for (kind in c("pca", "density", "rle", "correlation")) for (n in seq_len(norm$assay_slots)) local({
+        slot <- n
+        output[[sprintf("ruv_stage_heading_%s_%d", kind, slot)]] <- shiny::renderText({
+            result <- normData$ruv_design_result %||% normData$ruv_record_result
+            complete <- isTRUE(normData$ruv_complete) || isTRUE(normData$ruv_covariates_complete) ||
+                !is.null(normData$ruv_record_result)
+            names <- normData$assay_names
+            omicNormRuvStageHeading(norm$stage_labels[[3L]], result, complete,
+                assay = if (length(names) >= slot) names[[slot]])
+        })
+    })
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -263,7 +281,7 @@ omicNormDesignChoices <- function(session, workflowData) {
         shiny::updateSelectInput(session, id, choices = vars, selected = if (kept) held else default_var)
     }
     plot_vars <- intersect(design_cols, c("group", "factor1", "factor2", "batch", "technical_replicate_id", "sample_id"))
-    offer("color_variable", "Color by", plot_vars)
+    offer("color_variable", "Colour by", plot_vars)
     offer("shape_variable", "Shape by", plot_vars)
     offer("ruv_grouping_variable", "RUV Grouping Variable",
         intersect(design_cols, c("group", "factor1", "factor2", "batch")))
@@ -281,7 +299,7 @@ runOmicNormTabEntry <- function(selectedTabValue, workflowData, experimentPaths,
     current <- tryCatch(config$binding$read_metadata(workflowData$state_manager), error = function(e) NULL)
     if (is.null(current) || !identical(current$class, config$binding$binding$class)) return(invisible(FALSE))
     logger::log_info("Auto-triggering pre-normalization QC plots")
-    shiny::withProgress(message = "Generating Pre-Normalization QC...", value = 0.5, {
+    shiny::withProgress(message = "Generating Pre-Normalisation QC...", value = 0.5, {
         runOmicNormPreQc(workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
     })
     normData$pre_norm_qc_generated <- TRUE
@@ -334,14 +352,14 @@ runOmicNormPreQc <- function(workflowData, experimentPaths, normData, addLog, ge
     })
 }
 
-#' KIT-261: the Run button's label while a step of the omic runs (a draft for the owner's wording pass, VAL-41).
+#' What the greyed buttons say while a step runs (a draft for the owner's wording pass, VAL-41).
 #' @noRd
 omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still running...")
 
 #' The managed actions that save nothing and are asked for again, without an error, when the project moves on under them:
 #' the RUV choice diagnostics and the correlation tab's final PCA.
 #' @noRd
-workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca)$", operation)
+workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca|filter[-_]preview)$", operation)
 
 #' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out, with the
 #' Run button's busy text under them, while a step is running whose result that change would make outdated: the step would
@@ -370,32 +388,6 @@ registerOmicCommitButtonState <- function(omicType, buttons) {
             if (!open) shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
                 ui = shiny::helpText(id = note, omicNormRunButtonTexts()$busy), session = session)
         })
-    })
-    invisible(NULL)
-}
-
-#' KIT-261: under a managed session the Run button follows the omic's runner (a step of any of its tabs): disabled, with
-#' the busy label, while a step runs; enabled with its own label when none does. Sent only on a change (the first state
-#' is idle). Nothing is registered without a runner (in process); a runner without a step (a test double) counts as idle.
-#' The run rule's refusal (`omicNormRunStart`) stays the guard for a click that reaches the server before the disable
-#' reaches the page.
-#' @param session The tab's module session.
-#' @param omicType The binding's omic type.
-#' @param runLabel The button's own label, or NULL for the default.
-#' @return NULL, invisibly.
-#' @noRd
-registerOmicNormRunButtonState <- function(session, omicType, runLabel = NULL) {
-    runner <- workflowOmicsManagedActions(omicType)
-    if (is.null(runner)) return(invisible(NULL))
-    shown_idle <- TRUE
-    shiny::observe({
-        idle <- !is.function(runner$step$active) || is.null(runner$step$active())
-        if (identical(idle, shown_idle)) return()
-        shown_idle <<- idle
-        shinyjs::toggleState("run_normalization", condition = idle)
-        shiny::updateActionButton(session, "run_normalization",
-            label = if (idle) runLabel %||% "Run Normalization Pipeline" else omicNormRunButtonTexts()$busy,
-            icon = shiny::icon("play"))
     })
     invisible(NULL)
 }
@@ -647,7 +639,7 @@ omicNormItsdApplied <- function(normData) {
 #' @noRd
 runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config) {
     shiny::req(workflowData$state_manager)
-    addLog("Starting normalization pipeline...")
+    addLog("Starting normalisation pipeline...")
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
         # This run replaces what a loaded `.rds` recorded of its own.
@@ -657,10 +649,11 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
-        addLog("Normalization pipeline complete!")
-        shiny::showNotification("Normalization pipeline complete!", type = "message")
+        addLog("Normalisation pipeline complete!")
+        shiny::showNotification("Normalisation pipeline complete!", type = "message")
         # The marks of the press: the app marks Differential abundance to do as soon as the table moves.
         settleNormReplacedSteps(workflowData, at_press$status)
+        omicNormRunEnds(runner)
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
@@ -710,6 +703,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         itsd_feature_ids <- if (isTRUE(input$apply_itsd)) omicsManualItsdFeatureIds(normData$itsd_selections, normData$itsd_candidate_ids, addLog)
         settings <- omicNormRunSettings(input, aesthetics, normData, experimentPaths, binding, itsd_feature_ids, ruv_design$choice,
             logOffset = config$norm$panels$log2$offset %||% 0)
+        omicNormRunBegins(runner)
         return(config$norm$run$managed(binding, runner, manager, settings, normData, workflowData$config_list, addLog,
             finish = finish, failed = function(error) {
                 addLog(paste("ERROR:", omicNormRuvControlListHint(conditionMessage(error))))
@@ -728,7 +722,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
         logOffset = config$norm$panels$log2$offset %||% 0), list(experiment_paths = experimentPaths))
-    ran <- shiny::withProgress(message = "Running normalization pipeline...", value = 0, {
+    ran <- shiny::withProgress(message = "Running normalisation pipeline...", value = 0, {
         config$norm$run$in_process(binding, manager, settings, normData, workflowData$config_list, addLog,
             advance = function(detail) shiny::incProgress(1 / 6, detail = detail),
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
@@ -768,7 +762,7 @@ omicNormResetAlreadyText <- function() "The table is already at the pre-normalis
 #' @noRd
 omicNormResetNothingText <- function() {
     paste("Normalisation reset: the table the normalisation started from is no longer current (for example, the design",
-        "was saved again), so nothing was brought back. Apply Quality Control again, then run the normalisation.")
+        "was saved again), so nothing was brought back. Apply Quality control again, then run the normalisation.")
 }
 
 #' Reset to the state the run started from: the store step `<prefix>_reset` recommits its record (KIT-075), and the
@@ -784,7 +778,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         if (!already && !is.null(normData$post_filter_obj) && held) {
             step <- paste0(config$binding$binding$prefix, "_reset")
             commitWorkflowOmicsStoreStep(workflowData$state_manager, step, step, workflowData$config_list,
-                "Reset to pre-normalization state", source = normData$post_filter_obj)
+                "Reset to pre-normalisation state", source = normData$post_filter_obj)
         }
         normData$normalization_complete <- FALSE
         normData$ruv_complete <- FALSE
@@ -804,8 +798,8 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {
-            addLog("Reset to pre-normalization state")
-            shiny::showNotification("Reset to pre-normalization state", type = "message")
+            addLog("Reset to pre-normalisation state")
+            shiny::showNotification("Reset to pre-normalisation state", type = "message")
         }
         settleNormResetSteps(workflowData, at_press)
         invisible(TRUE)
@@ -902,12 +896,12 @@ omicsRuvFailedSummaryText <- function() {
 #' @noRd
 omicNormNextStepText <- function(omic_type, filtered, method = NULL, size = NULL) {
     if (identical(omic_type, "transcriptomics")) {
-        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.")
+        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.")
     }
     if (isTRUE(filtered)) return("Step 2 of 2 done. Next: open the differential analysis tab.")
     method <- switch(as.character(method %||% ""), cyclicloess = "Cyclic Loess", quantile = "Quantile", method)
     paste0("Step 1 of 2 done: ", paste(c(size, "normalised"), collapse = " "), if (length(method) && nzchar(method))
-        paste(" with", method), ". Look at the PCA, then finish with step 2 in 'Correlation Filtering' (apply or skip).")
+        paste(" with", method), ". Look at the PCA, then apply or skip the correlation filter.")
 }
 
 #' The table's size for that line, or NULL when it cannot be read.
@@ -984,7 +978,7 @@ omicNormCorrelationReady <- function(normData, config, manager = NULL) {
         omicNormRefusalText(binding, manager, paste("this table has already been normalised, but this page does not hold",
             "that normalisation, so the correlation filter cannot be applied to it. Nothing was changed."),
             omicNormGuardTexts()$run_revert)
-    } else omicNormNotNormalisedText(config$norm$panels$actions$run_label %||% "Run Normalization Pipeline")
+    } else omicNormNotNormalisedText(config$norm$panels$actions$run_label %||% "Run Normalisation Pipeline")
     shiny::showNotification(text, type = "warning", duration = if (normalised) 30 else 10)
     FALSE
 }
@@ -1023,9 +1017,12 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         assertOmicNormHeadIsResult(binding, manager, normData)
         # A silent stop here logged an empty error: the reason is said.
         if (is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
-            rlang::abort(paste("The correlation filter was not applied, because this page holds no normalised data (a session",
-                "loaded from an .rds file does not bring it back). Run the normalisation again, then apply the filter."),
-                class = "omic_norm_correlation_input_stale")
+            # The step that works: where a new run is refused too, only a new import is left.
+            rlang::abort(if (is.null(omicNormLoadedOnly(binding, manager, normData))) paste("The correlation filter was not",
+                "applied, because this page holds no normalised data (a session loaded from an .rds file does not bring it",
+                "back). Run the normalisation again, then apply the filter.") else paste("The correlation filter was not",
+                "applied, because this page holds no normalised data (it was loaded from a saved session). To filter or",
+                "normalise again, import the data again."), class = "omic_norm_correlation_input_stale")
         }
         logger::log_info("Calculating Pearson correlations per sample pair...")
         input_reference <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
@@ -1052,7 +1049,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             if (length(notice)) shiny::showNotification(paste(notice, collapse = " "), type = "warning", duration = 20)
             addLog("Correlation filtering complete")
             shiny::removeNotification("corr_working")
-            shiny::showNotification("Correlation filtering complete! Ready for DE analysis.", type = "message")
+            shiny::showNotification("Correlation filtering complete! Ready for differential abundance analysis.", type = "message")
             settleNormReplacedSteps(workflowData, at_press$status)
         }
         runner <- workflowOmicsManagedActions(binding$omic_type)
@@ -1130,7 +1127,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     step <- paste0(config$binding$binding$prefix, "_norm_complete")
     committed <- tryCatch({
         commitWorkflowOmicsStoreStep(workflowData$state_manager, step, step, workflowData$config_list,
-            "Normalization complete (correlation filtering skipped)")
+            "Normalisation complete (correlation filtering skipped)")
         TRUE
     }, error = function(e) {
         # KIT-254: after a return to the run's result the head is that table, so the tab's fields are cleared, not put back.
@@ -1143,7 +1140,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     })
     if (!committed) return(invisible(FALSE))
     completeOmicNormTab(workflowData)
-    addLog("Correlation filtering skipped - ready for DE analysis")
+    addLog("Correlation filtering skipped - ready for differential abundance analysis")
     shiny::showNotification("Normalisation complete. Next: open the differential analysis tab.", type = "message")
     if (!before) set_flags(reference, TRUE)
     settleNormReplacedSteps(workflowData, at_press$status)
@@ -1186,10 +1183,10 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
     if (!normData$normalization_complete) {
         shown <- showExportBlockedLine(config$norm$panels$export$button, sprintf(paste("Nothing was exported, because there is no",
             "normalised data in this window (also after a project is opened again). Press '%s', then export."),
-            config$norm$panels$actions$run_label %||% "Run Normalization Pipeline"),
+            config$norm$panels$actions$run_label %||% "Run Normalisation Pipeline"),
             function() !isTRUE(normData$normalization_complete))
         if (!shown) {
-            shiny::showNotification("Please complete normalization before exporting session data.", type = "warning", duration = 5)
+            shiny::showNotification("Please complete normalisation before exporting session data.", type = "warning", duration = 5)
         }
         return(invisible(FALSE))
     }
@@ -1232,7 +1229,7 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
         }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
-            progress <- runner$progress("Exporting normalized session data...")
+            progress <- runner$progress("Exporting normalised session data...")
             return(startWorkflowManagedSessionExport(manager, runner, workflowData, normData, input, source_dir, collect, export$prefix,
                 publish = function() tryCatch({
                     progress$close()
@@ -1255,7 +1252,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
     export <- config$norm$export
     progress <- export$progress
     artifacts <- withWorkflowStateScope(manager, function() {
-        shiny::withProgress(message = "Exporting normalized session data...", value = 0, {
+        shiny::withProgress(message = "Exporting normalised session data...", value = 0, {
             shiny::incProgress(0.2, detail = progress$gather)
             result <- runWorkflowOwnedSessionExport(manager, workflowData, normData, input, sourceDir, collectFn = collect,
                 saveFn = function(sessionData, sourceDir, publicationRequest) {
@@ -1271,6 +1268,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
         })
     })
     markSessionExported(workflowData)
+    normData$session_saved <- artifacts$session_filepath
     addLog(paste("Exported comprehensive session data to:", artifacts$session_filepath))
     shiny::showNotification(sprintf("Session data exported successfully!\nSaved as: %s\nSee summary file for details.",
         artifacts$session_filename), type = "message", duration = 10)
@@ -1280,7 +1278,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
 
 # ------------------------------------------------------------------------------------------------
 # KIT-194 (VAL-99 (1), VAL-105): the normalisation's state guards of lipidomics, metabolomics and transcriptomics.
-# Quality-control steps refuse a normalised table; "Run Normalization Pipeline" refuses a normalised input and, pressed
+# Quality-control steps refuse a normalised table; "Run Normalisation Pipeline" refuses a normalised input and, pressed
 # again at the tab's own result, runs again from the table the previous run started from (D1 (b)); the correlation
 # step, its Skip and the export refuse unless the head is the last run's result (or a correlation-step state made from
 # it). The lineage is read from what the records already carry (the products a normalisation commit adds, the save labels
@@ -1295,18 +1293,18 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
 omicNormGuardTexts <- function() {
     list(
         qc_lead = "quality-control steps cannot be applied to a table that has already been normalised.",
-        qc_revert = paste("To change quality control, open the Quality Control tab, then Finalize QC, and press 'Undo last step'",
+        qc_revert = paste("To change quality control, open the Quality control tab, then Finalise QC, and press 'Undo last step'",
             "under the processing history until %s is marked (current): the last quality-control result before normalisation.",
-            "Then apply the steps again and press \"Run Normalization Pipeline\" on the Normalization tab."),
+            "Then apply the steps again and press \"Run Normalisation Pipeline\" on the Normalisation tab."),
         run_lead = "this table has already been normalised, so it cannot be normalised again.",
         run_unknown_lead = "this tab does not know which table the earlier normalisation started from, so it cannot run it again.",
-        run_revert = paste("Open the Quality Control tab, then Finalize QC, and press 'Undo last step' under the processing",
+        run_revert = paste("Open the Quality control tab, then Finalise QC, and press 'Undo last step' under the processing",
             "history until %s is marked (current): the last quality-control result before normalisation. Then press",
-            "\"Run Normalization Pipeline\" on the Normalization tab."),
+            "\"Run Normalisation Pipeline\" on the Normalisation tab."),
         no_step = paste("This table was loaded from a saved normalised session, or no quality-control result before normalisation",
             "is left in this session, so it cannot be filtered or normalised again here. To change quality control or",
             "normalisation, import the data again."),
-        busy = "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished.",
+        busy = "A step is still running. Press \"Run Normalisation Pipeline\" again when it has finished.",
         # KIT-257 (VAL-250): a run's earlier file that could not be removed (`%s` the paths; drafts, VAL-41).
         norm_unremoved = paste("An earlier file of the normalisation could not be removed, so this normalisation was not",
             "run: %s. Close any program that has it open, then run the normalisation again."),
@@ -1316,30 +1314,30 @@ omicNormGuardTexts <- function() {
         removed_then_stopped = paste("The earlier RUV figures and normalised table of this analysis were removed when this run",
             "started; apply or skip the correlation filter again before Copy."),
         correlation = paste("the current table is not the one the last normalisation produced,",
-            "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalization",
+            "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalisation",
             "Pipeline\" again, then apply or skip the correlation filter."),
         export = paste("the current table is not the one the last normalisation produced,",
-            "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalization",
+            "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalisation",
             "Pipeline\" again, then export."),
-        da = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        da = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, then",
             "run the analysis."),
         # KIT-207: the Summary's refusals (drafts for the owner's wording pass, VAL-41), by the guard's case.
-        summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        summary = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
-            "if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and press 'Undo last step' once;",
+            "if you have only just pressed Reset, open the Quality control tab, then Finalise QC, and press 'Undo last step' once;",
             "then press this button again."),
-        summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
+        summary_trx = paste("The current table is not the result of the last normalisation: Quality control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
         summary_none = paste("No normalisation has been run in this session, so there is no final table to save. Run the",
             "normalisation (and the correlation filter or its Skip), then press this button again."),
         # KIT-216 (I10, T3; SD-1, VAL-179): the proteomics Summary's refusals (VAL-41 drafts).
-        summary_prot = paste("the current table is not the result of a normalisation: Quality Control was reverted, or a",
-            "Quality Control step was applied again, after the normalisation. Press 'Run Normalization & RUV' again, apply",
+        summary_prot = paste("the current table is not the result of a normalisation: Quality control was reverted, or a",
+            "Quality control step was applied again, after the normalisation. Press 'Run Normalisation & RUV' again, apply",
             "or skip the correlation filter (on DIA with limpa, then the RUV covariates step), then save."),
         summary_prot_none = paste("No normalisation has been run in this project, so there is no final table to save. Press",
-            "'Run Normalization & RUV' (and apply or skip the correlation filter), then press this button again."),
-        summary_loaded = paste("This session file was saved after Quality Control was reverted past the normalisation, so its",
+            "'Run Normalisation & RUV' (and apply or skip the correlation filter), then press this button again."),
+        summary_loaded = paste("This session file was saved after Quality control was reverted past the normalisation, so its",
             "table (\"%s\") was not normalised. Import the data again, run quality control and the normalisation, then press",
             "this button again."),
         # KIT-212 (VAL-172 (1), (5)): the Summary's refusals of a differential analysis not run on the current table, and of
@@ -1510,6 +1508,20 @@ assertOmicQcHeadNotNormalised <- function(binding, manager) {
     rlang::abort(omicNormRefusalText(binding, manager, texts$qc_lead, texts$qc_revert), class = "omic_qc_input_normalised")
 }
 
+#' A page that holds only a loaded, normalised table: the correlation filter has nothing to work on and a new run is
+#' refused too (no quality-control result before normalisation is left), which is known before either press.
+#' @param binding The omic's declaration binding.
+#' @param manager The session's state manager.
+#' @param normData The tab's reactive values.
+#' @return The text saying why, or NULL.
+#' @noRd
+omicNormLoadedOnly <- function(binding, manager, normData) {
+    if (!inherits(manager, "DIAStateAdapter") || !is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj) ||
+        isSavedWorkflowReference(normData$post_filter_obj) || !omicNormHeadNormalised(binding, manager) ||
+        !is.null(omicNormPreNormalisationStep(binding, manager))) return(NULL)
+    omicNormGuardTexts()$no_step
+}
+
 #' The run rule (7.3): refused while the omic's managed runner is busy (A02); at the tab's own result, the state the
 #' previous run started from when this tab remembers it and it is unchanged in the active history and not normalised
 #' (D1 (b)), else refused; refused on a normalised or adopted head; otherwise NULL (the run reads the head, as before).
@@ -1522,7 +1534,9 @@ omicNormRunStart <- function(binding, manager, normData) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     texts <- omicNormGuardTexts()
     runner <- workflowOmicsManagedActions(binding$omic_type)
-    if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
+    active <- if (!is.null(runner)) shiny::isolate(runner$step$active())
+    # The filter preview saves nothing, so a run is queued behind it rather than refused.
+    if (!is.null(active) && !grepl("filter[-_]preview$", omicNormStepOperation(active))) {
         rlang::abort(texts$busy, class = "omic_norm_runner_busy")
     }
     head <- manager$current_state
@@ -1630,6 +1644,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
     normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
+    if (length(shiny::isolate(normData$session_saved))) normData$session_saved <- NULL
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
 }

@@ -283,7 +283,7 @@ test_that("DIA: every recorded step that removes or adds data has its sentence",
         "protein_accession_cleaned", "protein_intensity_filtered", "duplicates_removed",
         "protein_replicate_filtered", "normalized", "correlation_filtered"), uxsStep)
     for (name in c("DIANN", "limpa")) {
-        uxsExpect(uxsReport(name, steps)$method, info = name, has = c("were imputed within technical-replicate",
+        uxsExpect(uxsReport(name, steps)$method, info = name, has = c("from technical replicates was run; the number of values filled is not recorded",
             "Duplicate Removal", "protein replicate filter", "sample-correlation filter was applied"),
             not = "log (base 2) transformed and")
     }
@@ -353,12 +353,12 @@ test_that("names are escaped, the FASTA sentence claims no validation and the ST
     uxsExpect(reportFastaText(facts, "standard_uniprot", 900), not = "validated",
         has = c("Protein annotation", "the file holds 900 sequences", "choose one accession per protein group"))
     none <- reportStringDbText(facts, "No STRING result table is in the publication folder.")
-    uxsExpect(none, not = c("12.0", "differentially expressed"),
+    uxsExpect(none, not = c("12.0", "differentially abundant", "differentially expressed"),
         has = "are not recorded for this analysis")
     facts$resources <- list(list(service = "string-db", release = "12.0",
         query_summary = "valuesranks enrichment submit, species 9606"))
     uxsExpect(reportStringDbText(facts, "files"), has = c("STRING version 12.0", "species 9606"),
-        not = "differentially expressed")
+        not = c("differentially abundant", "differentially expressed"))
     expect_identical(reportAccessionCounts(400, 400), ". The number of protein groups did not change (400)")
 })
 

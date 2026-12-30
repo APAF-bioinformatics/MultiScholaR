@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerMonitor, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -34,6 +34,9 @@ const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
 const runtime = path.join(resources, 'runtime');
 const entryScript = path.join(resources, 'entry.R');
+// P-7: the one place for the addresses to report a problem to (packed beside the shell; in the repository under inst/).
+const report = readJson(app.isPackaged ? path.join(resources, 'report-problem.json')
+  : path.join(__dirname, '..', '..', 'inst', 'report-problem.json')) || {};
 const stamp = readJson(path.join(resources, 'VERSION.json')) || { release: app.getVersion() };
 const startedAt = new Date().toISOString().replace(/[:.]/g, '-');
 const KEEP_RUN_FOLDERS = 5;
@@ -561,13 +564,17 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
 
 // ------------------------------------------------------------------- boxes
 const OPEN_LOGS = 'Open the logs folder';
+// P-7: the issue page opens only when this button is pressed; without the address there is no button.
+const OPEN_ISSUES = 'Open the issue page';
+const ISSUE_BUTTONS = report.issues ? [OPEN_ISSUES] : [];
 
 function logFiles() {
   const logs = app.getPath('logs');
   return [path.join(logs, `shell-${startedAt}.log`), rLogFile || path.join(logs, `r-${startedAt}.log`)];
 }
 
-// One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
+// One box; resolves with the pressed button's label. "Open the logs folder" and "Open the issue page" open and ask
+// again. With the
 // lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
 // one is answered. The open one is not taken away for a newer one: on Linux it stayed on screen under the newer one. Not
 // shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
@@ -593,8 +600,10 @@ async function askBox(box, buttons, options = {}) {
     for (;;) {
       const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest };
       const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
-      if (buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
-      await shell.openPath(app.getPath('logs'));
+      const pressed = buttons[result.response];
+      if (pressed === OPEN_LOGS) await shell.openPath(app.getPath('logs'));
+      else if (pressed === OPEN_ISSUES) await shell.openExternal(report.issues).catch((error) => record('open-issues-failed', { message: error.message }));
+      else return pressed;
       if (config.signal && config.signal.aborted) return null;
     }
   } finally {
@@ -637,7 +646,7 @@ const CLOSE = 'Close MultiScholaR';
 async function engineStoppedBox() {
   if (engineStoppedShown) return;
   engineStoppedShown = true;
-  const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS],
+  const choice = await askBox(texts.engineStopped(logFiles(), report), [RESTART, CLOSE, ...ISSUE_BUTTONS, OPEN_LOGS],
     { cancelId: 1, kind: 'stopped' });
   if (choice !== DROPPED) endApplication(choice === RESTART);
 }
@@ -927,6 +936,10 @@ async function showText(box, extra = []) {
   if (choice === 'Copy') clipboard.writeText(`${box.message}\n\n${box.detail}`);
 }
 
+function reportProblem() {
+  return showText(texts.reportBox(report, logFiles()), [...ISSUE_BUTTONS, OPEN_LOGS]);
+}
+
 function showAbout() {
   return showText(texts.aboutBox({
     release: stamp.release, built: stamp.build_date, project: readProjectFolder(runFolder), newProjects: about.newProjects,
@@ -946,6 +959,7 @@ function buildMenu() {
       submenu: [
         { label: 'About MultiScholaR', click: showAbout },
         { label: 'How to cite', click: () => showText(texts.citeBox(about.citation)) },
+        { label: 'Report a problem', click: reportProblem },
         { label: 'Open the logs folder', click: () => shell.openPath(app.getPath('logs')) },
         { label: 'Third-party notices', click: () => shell.openPath(path.join(resources, 'THIRD-PARTY-NOTICES.txt')) },
       ],
@@ -975,7 +989,7 @@ function createWindow() {
   lastFolder = folder;
   mainWindow = new BrowserWindow({
     ...bounds,
-    backgroundColor: DARK,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? DARK : LIGHT,
     title: title(),
     show: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
@@ -1051,20 +1065,21 @@ function createWindow() {
   showWaitingPage();
 }
 
-// G6-04: what is shown until the application answers, in the theme last chosen.
+// G6-04: what is shown until the application answers, in the theme last chosen, else the computer's (D5).
 const DARK = '#1a1a2e';
+const LIGHT = '#ecf0f5';
 
 async function showWaitingPage() {
   const window = mainWindow;
   const chosen = await session.defaultSession.cookies.get({ name: 'msrDarkMode' }).catch(() => []);
-  const light = chosen.length > 0 && chosen[chosen.length - 1].value === 'false';
-  if (light) window.setBackgroundColor('#ecf0f5');
+  const light = !texts.darkTheme(chosen.length > 0 ? chosen[chosen.length - 1].value : null, nativeTheme.shouldUseDarkColors);
+  window.setBackgroundColor(light ? LIGHT : DARK);
   // Scaled down: the icon at full size makes the page's address too long for Chromium to load.
   const icon = nativeImage.createFromPath(path.join(resources, 'icon.png')); // empty in an unpackaged start
   const logo = icon.isEmpty() ? '' : `<img alt="" width="96" height="96" src="${icon.resize({ width: 192, height: 192, quality: 'best' }).toDataURL()}">`;
   const waiting = `<!doctype html><meta charset="utf-8"><title>MultiScholaR</title><style>
 body{font:15px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;margin:0;
-padding:0 24px;text-align:center;background:${light ? '#ecf0f5' : DARK};color:${light ? '#333' : '#e4e4e4'}}
+padding:0 24px;text-align:center;background:${light ? LIGHT : DARK};color:${light ? '#333' : '#e4e4e4'}}
 .spin{width:32px;height:32px;margin:20px;border:4px solid #8886;border-top-color:#3c8dbc;border-radius:50%;animation:turn 1s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 .late{visibility:hidden;animation:show 0s 60s forwards}@keyframes show{to{visibility:visible}}
@@ -1146,7 +1161,7 @@ if (!app.requestSingleInstanceLock()) {
       let kind = 'other';
       if (error.message === 'R exited before the application answered') kind = 'stopped';
       else if (error.message === 'the application did not answer in time') kind = 'timeout';
-      await askBox(texts.startFailure(kind, error.message, logFiles()), ['Close', OPEN_LOGS], { type: 'error', cancelId: 0 });
+      await askBox(texts.startFailure(kind, error.message, logFiles(), report), ['Close', ...ISSUE_BUTTONS, OPEN_LOGS], { type: 'error', cancelId: 0 });
       removeTempFolder();
       app.exit(1);
     }

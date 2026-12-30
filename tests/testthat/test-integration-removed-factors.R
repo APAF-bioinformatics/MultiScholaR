@@ -936,7 +936,7 @@ test_that("KIT-184 K11: the tab: the control is off on either model; switched on
     texts <- integrationGuiTexts()
     escaped <- function(text) as.character(htmltools::htmlEscape(text))
     withr::local_options(MultiScholaR.integration_gui = TRUE)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     inputs <- list(id_column = "kegg_id", correlation_method = "pearson", min_samples = 5L, seed = 20261121L,
         string_species = 9606L, string_fdr = 0.05, kegg_organism = "hsa", reactome_organism = "Homo sapiens",
         min_set_size = 5L, max_set_size = 500L)
@@ -973,7 +973,12 @@ test_that("KIT-184 K11: the tab: the control is off on either model; switched on
         control <- paste(as.character(output$adjust_ui$html), collapse = "")
         expect_match(control, sprintf('id="%s"', session$ns("adjust_ruv_factors")), fixed = TRUE)
         expect_match(control, escaped(texts[["enrich_adjust_ruv"]]), fixed = TRUE)
-        expect_match(control, escaped(texts[["enrich_adjust_ruv_help"]]), fixed = TRUE)
+        # T-3: the caution is in view, the rest of the help under Details; no word of it is gone.
+        help <- strsplit(texts[["enrich_adjust_ruv_help"]], "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+        caution <- startsWith(help, "Because the unwanted factors are estimated")
+        details <- regexpr("<details", control, fixed = TRUE)
+        expect_match(substring(control, 1L, details), escaped(help[caution]), fixed = TRUE)
+        expect_match(substring(control, details), escaped(paste(help[!caution], collapse = " ")), fixed = TRUE)
         expect_false(grepl('checked="checked"', control, fixed = TRUE))
         session$setInputs(test = "camera_floor")
         expect_match(paste(as.character(output$adjust_ui$html), collapse = ""), session$ns("adjust_ruv_factors"), fixed = TRUE)

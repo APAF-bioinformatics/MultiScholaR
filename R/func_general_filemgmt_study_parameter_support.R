@@ -329,7 +329,7 @@ buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params
             cat(sprintf("WORKFLOW ARGS: Error formatting RUV results: %s\n", e$message))
             ruv_lines <- c(
                 ruv_lines,
-                paste("* [Error formatting RUV optimization results:", e$message, "]"),
+                paste("* [Error formatting RUV optimisation results:", e$message, "]"),
                 ""
             )
         }
@@ -432,11 +432,19 @@ studyParameterDeValues <- function(sections, analysis_record, omic_type = NULL) 
 
 #' The DIA-NN quantity analysed, as one line of study_parameters.txt (DIA routes only; the quantity differs by route).
 #' @param workflow_type The route's workflow type.
+#' @param record The analysis record, or NULL: on iq MaxLFQ it says what the imputation did (`reportImputationState`).
 #' @return A character vector: the line, or none.
 #' @noRd
-studyParameterQuantityLines <- function(workflow_type) {
+studyParameterQuantityLines <- function(workflow_type, record = NULL) {
     quantity <- switch(workflow_type %||% "",
-        DIA = paste("DIA-NN Precursor.Quantity (the report's raw precursor quantity); missing values are imputed, then",
+        DIA = paste("DIA-NN Precursor.Quantity (the report's raw precursor quantity);",
+            switch(reportImputationState(reportRecordFacts(record)),
+                imputed = "missing peptide values were imputed from technical replicates;",
+                none_filled = "the imputation from technical replicates was run and filled no missing value;",
+                count_not_recorded = paste("the imputation from technical replicates was run and the number of values",
+                    "filled is not recorded;"),
+                skipped = "the imputation from technical replicates was skipped, so no missing value was imputed;",
+                not_recorded = "whether missing values were imputed is not recorded for this analysis;"),
             "the peptide values are rolled up to protein values with the IQ MaxLFQ method."),
         DIA_LIMPA = paste("DIA-NN Precursor.Normalised (the report's normalised precursor quantity), summed over the charge",
             "states and modified forms of each stripped peptide sequence; protein values are made from the peptide values."),

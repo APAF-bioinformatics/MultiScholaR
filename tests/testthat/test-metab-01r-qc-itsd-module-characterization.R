@@ -158,7 +158,7 @@ test_that("metabolomics ITSD analysis seam preserves pattern fallback, column se
   expect_identical(
     capture$logs,
     c(
-      "Analyzing internal standards with pattern: ^IS_",
+      "Analysing internal standards with pattern: ^IS_",
       "Found IS in column: feature_id",
       "Found IS in column: Name"
     )
@@ -187,7 +187,7 @@ test_that("metabolomics ITSD summary UI seam assembles placeholder and assay sta
   expect_identical(placeholder$type, "p")
   expect_identical(placeholder$children[[1]]$name, "info-circle")
   expect_identical(placeholder$style, "color: #666;")
-  expect_match(placeholder$children[[2]], "Click 'Analyze'", fixed = TRUE)
+  expect_match(placeholder$children[[2]], "Click 'Analyse'", fixed = TRUE)
 
   summary_ui <- buildMetabQcItsdSummaryUi(
     metrics = data.frame(
@@ -466,7 +466,7 @@ test_that("metabolomics ITSD server body seam preserves helper handoffs and reac
   expect_identical(captured$removed_notification, "is_analysis_working")
   expect_identical(captured$logs, "IS analysis complete: 2 standards found")
   expect_length(captured$notifications, 2L)
-  expect_identical(captured$notifications[[1L]]$ui, "Analyzing internal standards...")
+  expect_identical(captured$notifications[[1L]]$ui, "Analysing internal standards...")
   expect_identical(captured$notifications[[2L]]$ui, "Found 2 internal standards")
 
   expect_identical(eval(output$is_summary$expr, output$is_summary$env), "summary-ui-token")
@@ -615,7 +615,7 @@ test_that("metabolomics ITSD module server delegates the analyze observer throug
   expect_identical(output$is_results, "summary-text")
   expect_identical(captured$removed_notification, "is_analysis_working")
   expect_length(captured$notifications, 2L)
-  expect_identical(captured$notifications[[1L]]$ui, "Analyzing internal standards...")
+  expect_identical(captured$notifications[[1L]]$ui, "Analysing internal standards...")
   expect_identical(captured$notifications[[1L]]$id, "is_analysis_working")
   expect_identical(captured$notifications[[2L]]$ui, "Found 2 internal standards")
   expect_identical(captured$notifications[[2L]]$type, "message")

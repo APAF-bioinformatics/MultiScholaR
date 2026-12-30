@@ -170,6 +170,7 @@ setMethod(
       )
 
       group_mapping <- setNames(original_groups, safe_groups)
+      original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
       message("   differentialAbundanceAnalysisHelper: group_mapping created")
 
       # Update design matrix with safe names
@@ -193,7 +194,9 @@ setMethod(
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+            original_contrasts <- daContrastStrings(contrasts_tbl)
+            contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+            safe_contrasts <- daContrastStrings(contrasts_tbl)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
@@ -223,7 +226,11 @@ setMethod(
 
 
     # Generate QC plots (RLE, PCA, density)
-    rle_plot <- plotRle(theObject = theObject, theObject@group_id) +
+    # the figures carry the user's group names, not the fit's
+    named_object <- if (exists("group_mapping")) {
+      daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+    } else theObject
+    rle_plot <- plotRle(theObject = named_object, theObject@group_id) +
       theme(axis.text.x = element_text(size = 13)) +
       theme(axis.text.y = element_text(size = 13)) +
       theme(axis.title.x = element_text(size = 12)) +
@@ -235,7 +242,7 @@ setMethod(
 
     return_list$rle_plot <- rle_plot
 
-    pca_plot <- plotPca(theObject,
+    pca_plot <- plotPca(named_object,
       grouping_variable = theObject@group_id,
       label_column = "",
       title = "",
@@ -252,7 +259,7 @@ setMethod(
 
     return_list$pca_plot <- pca_plot
 
-    pca_plot_with_labels <- plotPca(theObject,
+    pca_plot_with_labels <- plotPca(named_object,
       grouping_variable = theObject@group_id,
       label_column = theObject@sample_id,
       title = "",
@@ -583,6 +590,14 @@ setMethod(
     }
     }
 
+    # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
+    if (exists("group_mapping")) {
+      contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+      not_estimable <- daRestoreNotEstimable(not_estimable, safe_contrasts, original_contrasts, group_mapping)
+      theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+      return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
+    }
+
     if (length(not_estimable)) {
         da_model$not_estimable <- lapply(not_estimable, `[`, c("comparison", "reason"))
         da_model$estimability <- workflowReplayRuleMarkers$estimability$current
@@ -593,12 +608,12 @@ setMethod(
 
     # Check if the expected structure exists
     if (is.null(contrasts_results) || is.null(contrasts_results$results) || length(contrasts_results$results) == 0) {
-      stop("Error: DE analysis function did not return results in the expected format.")
+      stop("Error: differential abundance analysis function did not return results in the expected format.")
     }
 
     # Ensure every table is a data frame before proceeding
     if (!all(vapply(contrasts_results$results, is.data.frame, logical(1)))) {
-      stop("Error: DE analysis results are not in the expected data frame format.")
+      stop("Error: differential abundance results are not in the expected data frame format.")
     }
 
     # CRITICAL FIX 3.0: Each 'topTreat' table needs a 'comparison' column added to it,
@@ -608,16 +623,6 @@ setMethod(
       table <- table |>
         tibble::rownames_to_column(var = args_row_id) |>
         dplyr::mutate(comparison = contrast_name)
-      if (exists("group_mapping")) {
-        table <- table |>
-          dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-            result <- x
-            for (safe_name in names(group_mapping)) {
-              result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-            }
-            result
-          }))
-      }
       table
     })
     # One comparison: the table itself, as before; several: their row-bind.

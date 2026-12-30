@@ -1,4 +1,4 @@
-# KIT-244 (VAL-220 (1); KIT-225 implementation audit I01, I02): DIA with limpa, "Run Normalization & RUV".
+# KIT-244 (VAL-220 (1); KIT-225 implementation audit I01, I02): DIA with limpa, "Run Normalisation & RUV".
 # (A) Pressed again while the correlation result is current (after the filter, or after RUV set to Skip, which commits
 #     no state), the pass-through keeps the starting table it recorded before, as it already did at the RUV states
 #     (GUI audit P-35). A re-applied filter then reads that table, a Skip commits it, and Reset returns it.
@@ -22,10 +22,10 @@ kit244Input <- function(mode = "covariates") list(norm_method = "quantile", ruv_
 kit244Paths <- function() c("in process", if (workflowOwnerCapable()) "worker")
 
 #' The refusal's text (ticket section 7; the owner sets the wording, VAL-41).
-kit244PeptideText <- paste0("on DIA with limpa, \"Run Normalization & RUV\" needs the protein table that DPC ",
-    "Quantification makes, and the current table is still a peptide table. In the Quality Control tab apply the ",
+kit244PeptideText <- paste0("on DIA with limpa, \"Run Normalisation & RUV\" needs the protein table that DPC ",
+    "Quantification makes, and the current table is still a peptide table. In the Quality control tab apply the ",
     "remaining peptide steps and DPC Quantification (normally followed by Between-Sample Normalisation and the Peptide ",
-    "Count Filter), then press \"Run Normalization & RUV\" again.")
+    "Count Filter), then press \"Run Normalisation & RUV\" again.")
 kit244ResetText <- paste0("[warning 5] Normalisation reset: the current table is again the one the normalisation ",
     "started from (Peptide Count Filter).")
 
@@ -402,7 +402,7 @@ test_that("KIT-244 E1b: after RUV set to Skip (no state committed) the second pr
         head <- kit244HeadLabel(fixture)
         history <- diaStateHistory(fixture$manager)
         notes <- kit244RuvSkip(fixture, norm)
-        expect_identical(notes, "RUV-III covariates skipped. Ready for differential expression analysis.", info = path)
+        expect_identical(notes, "RUV-III covariates skipped. Ready for differential abundance analysis.", info = path)
         expect_identical(fixture$manager$current_state, "correlation_filtered", info = path)
         expect_identical(kit244HeadLabel(fixture), head, info = path)
         expect_identical(diaStateHistory(fixture$manager), history, info = path)
@@ -568,7 +568,7 @@ test_that("KIT-244 E5, E5b: pressed on a peptide table, the press refuses in pla
             norm <- new.env(parent = emptyenv())
             out <- kit244FullPress(fixture, norm, managed = managed)
             expect_identical(out$classes, "prot_norm_limpa_peptide_input", info = info)
-            expect_identical(out$notes, paste0("[error 10] Error in normalization: ", kit244PeptideText), info = info)
+            expect_identical(out$notes, paste0("[error 10] Error in normalisation: ", kit244PeptideText), info = info)
             expect_null(norm$normalization_input_reference, info = info)
             expect_identical(out$figures, character(), info = info)
             expect_identical(out$runs, 0L, info = info)

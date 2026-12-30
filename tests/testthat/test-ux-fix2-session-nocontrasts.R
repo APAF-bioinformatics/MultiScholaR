@@ -23,7 +23,7 @@ uxnOwner <- function(route, envir = parent.frame()) {
     fixture
 }
 
-# Every pair of groups, as the Differential Analysis page offers them where the design names no comparison.
+# Every pair of groups, as the Differential abundance page offers them where the design names no comparison.
 uxnPairs <- function(design) {
     utils::combn(paste0("group", unique(design$group)), 2L, function(x) paste0(x[[1L]], "-", x[[2L]]))
 }
@@ -158,7 +158,7 @@ test_that("an earlier session without comparisons takes the project's list out o
 
 test_that("results of a session without comparisons belong only to every pair of its groups", {
     session <- list(design_matrix = data.frame(Run = paste0("r", 1:6), group = rep(c("a", "b", "c"), 2)))
-    results <- function(x) list(parameters = list(formula = "~ 0 + group"), contrasts = data.frame(contrasts = x))
+    results <- function(x) list(parameters = list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0), contrasts = data.frame(contrasts = x))
     every <- c("groupa-groupb", "groupa-groupc", "groupb-groupc")
     expect_true(diaSessionResultsBelong(results(every), session, "~ 0 + group"))
     expect_false(diaSessionResultsBelong(results("groupb-groupa"), session, "~ 0 + group"))

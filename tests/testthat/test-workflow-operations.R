@@ -234,7 +234,7 @@ test_that("the three DIA declarations run in a fresh R session with no Shiny ses
     expect_identical(result$outcome$full_s4_reads, 0L)
 })
 
-test_that("the DA contrast declaration and identities carry the route factor of the workflow type (KIT-053)", {
+test_that("the differential analysis contrast declaration and identities carry the route factor of the workflow type (KIT-053)", {
     expect_identical(diaContrastOperation()$factors$route, "iq")
     expect_identical(diaContrastOperation("limpa")$factors$route, "limpa")
     expect_identical(diaContrastOperation("limpa")$name, "DA-contrast-output")

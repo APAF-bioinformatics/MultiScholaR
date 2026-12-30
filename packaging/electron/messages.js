@@ -5,8 +5,24 @@
 // File names only: the system's box cuts a full path short; "Open the logs folder" leads there.
 const logLines = (files) => files.map((file) => file.split(/[\\/]/).pop()).join('\n');
 
+// P-7: where a problem is reported. `report` is inst/report-problem.json, the one place for the addresses; while its
+// e-mail address is empty nothing about e-mail is shown. Without the file (no address) only the two logs are named.
+function reportText(report, files) {
+  if (!report.issues) {
+    return `The two log files:\n${logLines(files)}\nLogs can hold sample names and file paths.`;
+  }
+  return `To report a problem, open an issue at ${report.issues} and attach these two files from the logs folder:\n${
+    logLines(files)}\nLogs can hold sample names and file paths, and the issue page is public: anyone can read what you attach.${
+    report.email ? ` You can also send them by e-mail to ${report.email}.` : ''}`;
+}
+
+// G6-10: Help > Report a problem.
+function reportBox(report, files) {
+  return { title: 'Report a problem', message: 'Report a problem', detail: reportText(report, files) };
+}
+
 // G6-03: one box when R ends, or does not answer, before the first page. `kind`: 'stopped', 'timeout' or 'other'.
-function startFailure(kind, detail, files) {
+function startFailure(kind, detail, files, report) {
   const first = {
     stopped: 'its analysis engine stopped while loading. Close other programs and try again.',
     timeout: 'its analysis engine did not answer within 5 minutes. Close other programs and try again.',
@@ -14,23 +30,22 @@ function startFailure(kind, detail, files) {
   return {
     title: 'MultiScholaR could not start',
     message: `MultiScholaR could not start: ${first}`,
-    detail: `If it happens again, keep these two files from the logs folder to report the problem:\n${logLines(files)}`,
+    detail: `If it happens again, keep the two files named below.\n${reportText(report, files)}`,
   };
 }
 
 // What is true after a stop, in the words of the page's own banner (disconnectNoticeText).
 const STOPPED = 'Result files already written are in your project folder, but the open analysis cannot be continued: '
-  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it with "Load Filtered '
-  + 'Session" on the Differential Expression tab (Differential Analysis for lipids and metabolites). If you saved a DIA '
+  + 'MultiScholaR starts empty. If you exported a session on the Normalisation tab, you can load it with "Load Filtered '
+  + 'Session" on the Differential expression tab (Differential abundance for lipids and metabolites). If you saved a DIA '
   + 'peptide checkpoint, you can open it on the Proteomics page with "Open peptide checkpoint".';
 
 // G6-03: R ends after the first page.
-function engineStopped(files) {
+function engineStopped(files, report) {
   return {
     title: 'MultiScholaR stopped',
     message: 'The analysis engine stopped, so MultiScholaR has to close.',
-    detail: `${STOPPED}\n\nIf this happens again, keep these two files from the logs folder to report the problem:\n${
-      logLines(files)}`,
+    detail: `${STOPPED}\n\nIf this happens again, keep the two files named below.\n${reportText(report, files)}`,
   };
 }
 
@@ -186,5 +201,12 @@ const IN_PROCESS_NOTICE = 'MultiScholaR could not run the analysis steps separat
   + 'the application. The analysis still works, but the memory a step uses is not released until you close MultiScholaR, '
   + 'and some diagnostics run only when you press Compute. Help > About MultiScholaR gives the reason.';
 
+// D5: dark or light before the page is there: the user's choice (the page's cookie) else the computer's setting.
+function darkTheme(chosen, systemDark) {
+  if (chosen === 'true') return true;
+  if (chosen === 'false') return false;
+  return systemDark;
+}
+
 module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, notAnswering,
-  IN_PROCESS_NOTICE, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };
+  IN_PROCESS_NOTICE, reportText, reportBox, darkTheme, noResultsFolder, resultsFolderNotOpened, citeBox, aboutBox };

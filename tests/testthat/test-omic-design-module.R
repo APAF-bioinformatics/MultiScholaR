@@ -86,8 +86,8 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    # Twice: the multi-assay note and the fixed model's sentence (G1-05).
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
+    # Once: the fixed model's sentence (G1-05).
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),
@@ -419,7 +419,7 @@ test_that("W5 the metab import checks its files before closing the modal (P-11),
         list(dir = empty, events = paste0("note[error|10|]: ", "The selected folder has no design file. It needs design_matrix.tab, or another file whose name starts with 'design' and ends in '.tab'.")),
         list(dir = design_only, events = c("remove_note: importing_design", paste0("note[error|15|]: ",
             "This folder has a design file but no saved analysis data, and no data has been imported in this session. ",
-            "Import your data first (Setup & Import tab), then import the design file again."))))
+            "Import your data first (Import tab), then import the design file again."))))
     for (case in cases) {
         workflow <- module_ci_metab_design_workflow(payload)
         # KIT-350: a design file alone is applied to the session's data; the message below is for a session without data.

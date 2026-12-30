@@ -1,5 +1,5 @@
 # KIT-314 Part B, classic proteomics: the two batch designs (`batch_in_model`, `groups_all_features_batch`). The batch is the
-# design's `batch` column, carried in the DA model as a fixed term beside the groups, never as a W column; the factors of the
+# design's `batch` column, carried in the differential expression model as a fixed term beside the groups, never as a W column; the factors of the
 # combined design are limited by the rank of [groups, batch]. Today's designs are untouched.
 
 kit314ClassicFixture <- function(seed = 20261204L, proteins = 200L, per_group = 6L) {

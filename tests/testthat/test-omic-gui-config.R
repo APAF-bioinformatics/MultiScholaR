@@ -356,20 +356,20 @@ test_that("the design group holds today's values per omic", {
     expect_identical(vapply(design, `[[`, TRUE, "multi_assay_banner"), c(proteomics = FALSE,
         lipidomics = TRUE, metabolomics = TRUE, transcriptomics = FALSE))
     expect_identical(design$metabolomics$matrix_heading,
-        "Current Design Matrix (All Samples) - Metabolomics")
+        "Your design")
     # GUI audit R5, item 2 (P-12; user, 2026-11-11): trx's two builder texts name transcriptomics (they named lipidomics,
     # "... - Lipidomics" and "This lipidomics workflow ..."); lipid's are unchanged.
     expect_identical(design$transcriptomics$matrix_heading,
-        "Current Design Matrix (All Samples) - Transcriptomics")
+        "Your design")
     expect_identical(design$transcriptomics$multi_assay_note,
         paste("<b>Note:</b> The design below applies to every sample in your count table: the sample assignments,",
             "factors and contrasts are the same for all genes."))
-    expect_identical(design$lipidomics$matrix_heading, "Current Design Matrix (All Samples) - Lipidomics")
+    expect_identical(design$lipidomics$matrix_heading, "Your design")
     expect_identical(design$lipidomics$multi_assay_note,
         paste0("<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ",
             " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
             " sample assignments, factors, and contrasts apply uniformly across all assays."))
-    expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Setup & Import'",
+    expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Import'",
         "step first. The builder will appear here once data is available."))
     expect_identical(design$lipidomics$no_data_text,
         " Please complete the 'Import' step first. The builder will appear once data is available.")
@@ -643,12 +643,12 @@ test_that("the qc group holds today's values per omic", {
         # KIT-341: the sample quality tab joins the lipid and metab tabs; the trx tabs gain the duplicate, sample and
         # before-and-after tabs.
         lipidomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalise QC"),
         metabolomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalise QC"),
         # G1-32 (S-8): duplicate genes come before the expression filter.
         transcriptomics = c(duplicates = "Duplicate Genes", filter = "Expression Filter", samples = "Sample Quality",
-            compare = "Before and After", s4_finalize = "Finalize QC"))
+            compare = "Before and After", s4_finalize = "Finalise QC"))
     components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples",
         "omic_qc_finalize"), transcriptomics = c("omic_qc_duplicates", "trx_qc_filter", "omic_qc_samples", "trx_qc_compare",
         "omic_qc_finalize"))
@@ -729,12 +729,12 @@ test_that("the qc group holds today's values per omic", {
     expect_identical(qc$metabolomics$texts[["duplicates_none"]],
         "All metabolite IDs are unique. No resolution needed.")
     expect_identical(qc$lipidomics$texts[["finalize_no_assays"]],
-        "Current LipidomicsAssayData object has no assay data to finalize.")
+        "Current LipidomicsAssayData object has no assay data to finalise.")
     expect_identical(qc$transcriptomics$texts[["finalize_total"]], "Total genes retained: %d")
     expect_identical(qc$transcriptomics$texts[["finalize_id_label"]], "Gene ID Column:")
     # Trx has one refusal for both checks (mod_trx_qc_filter.R:227).
     expect_identical(qc$transcriptomics$texts[["finalize_no_assays"]],
-        "Current TranscriptomicsAssayData object has no genes or no design rows to finalize.")
+        "Current TranscriptomicsAssayData object has no genes or no design rows to finalise.")
     expect_identical(qc$transcriptomics$texts[["finalize_no_design"]],
         qc$transcriptomics$texts[["finalize_no_assays"]])
 })
@@ -910,11 +910,11 @@ test_that("the norm group holds today's values for lipid and metab, trx has one 
         expect_identical(norm$panels$export$button, "export_session")
         # The QC tabs, the stage grid and the RUV tab's texts (buildLipidNormQcTabsetPanel, :285-307).
         expect_identical(norm$plot_tabs, c("itsd", "ruv", "pca", "density", "rle", "correlation", "correlation_filter", "log"))
-        expect_identical(norm$stage_labels, c("Post-Filtering", "Post-Normalization", "RUV-Corrected"))
+        expect_identical(norm$stage_labels, c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"))
         expect_identical(norm$assay_slots, 2L)
-        expect_identical(norm$ruv_heading, "RUV Parameter Optimization Results")
+        expect_identical(norm$ruv_heading, "RUV Parameter Optimisation Results")
         expect_identical(norm$ruv_help,
-            "Canonical correlation plots and optimization summary per assay. Each assay is optimized independently.")
+            "Canonical correlation plots and optimisation summary per assay. Each assay is optimised independently.")
         # The managed run and correlation are the core's; the tab opens with the pre-normalisation QC.
         expect_identical(norm$run$managed, runWorkflowOmicsManagedNormalisation)
         expect_identical(norm$correlation$managed, runWorkflowOmicsManagedCorrelation)
@@ -1103,7 +1103,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$panels$actions, list())
     # The profile's tabs, captions and RUV texts (mod_transcriptomics.R:48-52), one assay row.
     expect_identical(norm$plot_tabs, c("ruv", "pca", "rle", "log"))
-    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"))
+    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
     # KIT-339 (T04): DRAFT help that names every option's control genes
@@ -1305,7 +1305,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         label_top = "Label Top Proteins", cluster = "proteins"))
     expect_null(trx$nouns)
     # The tabs, the assay and table-filter rules.
-    expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"))
+    expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"))
     expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "Results Table"))
     expect_identical(vapply(configs, `[[`, "", "assays"),
         c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
@@ -1335,7 +1335,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(lipid$run$in_process, metab$run$in_process, trx$run$in_process),
         c(runLipidReferenceDaAnalysis, runMetabReferenceDaAnalysis, runTrxReferenceDaAnalysis))
     expect_identical(lipid$source, list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
-        no_data = "No lipidomics data loaded. Please load a filtered session first."))
+        no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier."))
     expect_identical(metab$source$read_metadata, readMetabWorkflowMetadata)
     # KIT-106 W2 merge: trx's source read, model text, static volcano, contrast entries and export report are wired to
     # the core (utils_workflow_trx_da.R), and lipid's preflight (func_omics_design_shared.R).
@@ -1377,17 +1377,17 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
             annotation_col = object@annotation_id_column)))
     # The texts, the download and proteomics' plugins.
     for (da in list(lipid, metab)) {
-        expect_identical(da$texts, c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",
-            status_waiting = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
+        expect_identical(da$texts, c(status_ready = "Ready. Press 'Run differential abundance' to test {tested}.",
+            status_waiting = "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter).",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run Differential Expression'",
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run differential expression'",
         "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
         status_waiting = "Not ready: run the normalisation first."))
-    expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
-        status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
-        status_ready_n = "[READY] %s will be tested.\nPress 'Run DA Analysis' to start.",
-        contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."))
+    expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
+        status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalisation tab, then come back here.",
+        status_ready_n = "[READY] %s will be tested.\nPress 'Run differential abundance' to start.",
+        contrasts_none = "No contrasts available.\nComplete normalisation and\ncorrelation filtering first."))
     expect_null(prot$status_text)
     # GUI audit R5, item 4 (P-26): proteomics downloads its long results table as CSV, named as the feature omics' (was
     # a placeholder line in `DA_results_<date>.zip`).
@@ -1466,7 +1466,7 @@ test_that("KIT-106 W1 (D8): each da field, required or conditional, is refused b
     bad$da$views$heatmap$tree_cut$default <- "always"
     expectGuiConfigRefused(bad, "da$views$heatmap$tree_cut$default")
     with_tab <- trx
-    with_tab$da$tabs <- c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table")
+    with_tab$da$tabs <- c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results")
     expectGuiConfigRefused(with_tab, "da$views$heatmap")
     with_tab$da$views$heatmap <- lipid$da$views$heatmap
     expect_identical(validateOmicGuiConfig(with_tab), with_tab)
@@ -1547,7 +1547,7 @@ test_that("KIT-107 W1 (D1): the enrichment group holds proteomics' enrichment ta
     expect_identical(enrichment$correction, list(choices = c(`g:SCS (Conservative)` = "gSCS", `FDR (Less Conservative)` = "fdr"),
         selected = "gSCS"))
     expect_false(enrichment$exclude_iea)
-    expect_identical(enrichment$taxon, list(default = "9606", prefill_from = "taxon_id"))
+    expect_identical(enrichment$taxon, list(default = "", prefill_from = "taxon_id"))
     # The result tabs (STRING-DB the placeholder), the organism filter's toggle, the completed state.
     expect_identical(enrichment$services, c("gprofiler2", "clusterprofiler", "stringdb"))
     expect_identical(enrichment$organism_filter$mixed_species_from, "mixed_species_analysis")
@@ -1684,9 +1684,9 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
             metabolomics = "e.g., my_metabolomics_analysis", transcriptomics = "e.g., my_transcriptomics_analysis"))
     expect_identical(vapply(summaries, `[[`, "", "description"),
         c(proteomics = "Full protein analysis workflow with config parameters",
-            lipidomics = "Full lipidomics analysis workflow with normalization and DA",
-            metabolomics = "Full metabolomics analysis workflow with normalization and DA",
-            transcriptomics = "Full transcriptomics analysis workflow with normalization, DE and the RUVIII integration export"))
+            lipidomics = "Full lipidomics analysis workflow with normalisation and differential abundance",
+            metabolomics = "Full metabolomics analysis workflow with normalisation and differential abundance",
+            transcriptomics = "Full transcriptomics analysis workflow with normalisation, differential expression and the RUVIII integration export"))
     # The final state: lipid and metab name their data states, head first, with the id reader; proteomics' and trx's
     # context is wired at the W4 and W3 merges.
     expect_identical(summaries$lipidomics$final_state, list(states = c("lipid_correlation_filtered",
@@ -1782,7 +1782,10 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step$error, list(prefix = "RUVIII export error:", type = "error", duration = 15))
     # The panel today renders these strings (mod_trx_summary.R:43-54 at the start commit).
     html <- as.character(htmltools::renderTags(mod_omic_summary_ui("summary", omicGuiConfig("transcriptomics")$summary))$html)
-    for (text in c(step$title, step$help, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
+    # the first sentence and the integration file's stand in view, the rest under "Why these defaults?"
+    sentences <- strsplit(paste(step$help, collapse = " "), "(?<=[.]) ", perl = TRUE)[[1L]]
+    expect_lt(regexpr("integration file", html, fixed = TRUE), regexpr("Why these defaults?", html, fixed = TRUE))
+    for (text in c(step$title, sentences, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
         paste0("summary-", step$button$input), paste0("summary-", step$status$output), paste0("summary-", step$figure$output))) {
         expect_true(grepl(text, html, fixed = TRUE), info = text)
     }
@@ -1792,7 +1795,8 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     for (omic in guiConfigOmics) {
         html <- as.character(htmltools::renderTags(uis[[omic]])$html)
         expect_true(grepl(sprintf("placeholder=\"%s\"", summaries[[omic]]$placeholder), html, fixed = TRUE), info = omic)
-        expect_true(grepl(sprintf(">%s</textarea>", summaries[[omic]]$description), html, fixed = TRUE), info = omic)
+        # the description starts empty (layout checklist C9-1)
+        expect_true(grepl("></textarea>", html, fixed = TRUE), info = omic)
     }
 })
 
@@ -1987,19 +1991,19 @@ guiConfigKit120Norm <- function() {
     list(module_id = "normalization",
         panels = list(aesthetics = list(),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "None" = "none"), default = "cyclicloess",
-                help = "Method for between-sample normalization (default: Cyclic Loess)"),
+                help = "Method for between-sample normalisation (default: Cyclic Loess)"),
             ruv_iii = list(modes = c("Automatic (recommended)" = "automatic", "Skip RUV (troublesome datasets)" = "skip"),
                 default = "automatic", percentage = 5, k = NULL, noun = "Proteins",
                 help = c(grouping = "Experimental factor to preserve.", manual_k = "Will be auto-populated.")),
-            actions = list(run_label = "Run Normalization & RUV"),
+            actions = list(run_label = "Run Normalisation & RUV"),
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session",
-                help = "Save filtered data and contrasts for later DE analysis"),
+                help = "Save filtered data and contrasts for later differential abundance analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
                 help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
                     "skip the correlation filter first."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
-        ruv_heading = "RUV Parameter Optimization Results", ruv_help = "Canonical correlation plot and optimization summary.",
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 1L,
+        ruv_heading = "RUV Parameter Optimisation Results", ruv_help = "Canonical correlation plot and optimisation summary.",
         post_norm_qc = list(heading = "Filtering Progression Summary", help = "Summary of protein filtering steps."),
         correlation_slot = "ruv_covariates_panel",
         server = "protNormFrameServer",
@@ -2097,7 +2101,7 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
             "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins"))
     expect_identical(names(norm$panels$ruv_iii$help), c("grouping", "automatic", "range", "metric", "penalty", "adaptive",
         "manual_k", "skip", "skip_alternative"))
-    expect_identical(norm$panels$actions, list(run_label = "Run Normalization & RUV"))
+    expect_identical(norm$panels$actions, list(run_label = "Run Normalisation & RUV"))
     expect_identical(norm$panels$export$button, "export_filtered_session")
     expect_identical(norm$panels$s4_download$button, "export_s4_compatibility")
     expect_identical(norm$plot_tabs, c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"))

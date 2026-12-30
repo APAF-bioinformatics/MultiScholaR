@@ -259,7 +259,7 @@ test_that("I2 the trx preview is today's trxImportPreview (frozen from d469cea3,
 # ------------------------------------------------------------------------------------------------
 
 # The pre-KIT-102 resolutions, frozen from d469cea3 (KIT-116): resolveLipidImportSampleColumns (case,
-# excludeNormalized), resolveMetabImportSampleColumns (case), resolveLipidImportEffectiveColumn and
+# excludeNormalised), resolveMetabImportSampleColumns (case), resolveLipidImportEffectiveColumn and
 # metab's column rule (resolveMetabImportColumnName for custom, else the selection) (vendor, name).
 omicsImportFrozen_i3_lipid <- list(
     `1 FALSE` = c("Sample A", "Sample B", "Sample_normalized"),
@@ -526,7 +526,9 @@ omicsImportFrozen_i5_trx <- list(
     counts_negative = list(
         message = "negative count (1 cell(s); first: gene 1, sample RPMI_03_r2) (trx_counts_negative)"),
     counts_fractional = list(
-        message = "non-whole count (1 cell(s); first: gene 1, sample RPMI_03_r2) (trx_counts_fractional)"))
+        message = paste("non-whole count (1 cell(s); first: gene 1, sample RPMI_03_r2). Estimated counts (for example from",
+            "Salmon, RSEM or kallisto) and TPM, FPKM or CPM values are not accepted and are not rounded: import a table of",
+            "whole-number read counts (trx_counts_fractional)")))
 
 test_that("I5 to I13 the trx import is today's on the MCI-026 corpus and fixtures (frozen from d469cea3, KIT-116)", {
     skip_if_not(workflowOwnerCapable())

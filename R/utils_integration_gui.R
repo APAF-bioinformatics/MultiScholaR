@@ -45,6 +45,34 @@ integrationScalingEvidenceText <- function() {
         "recovered closely in 30 of 30 either way.")
 }
 
+#' T-3: a note that reports simulations, as what stays in view and what goes under "Details and simulation results".
+#' In view: every sentence up to the first that reports a simulation, that one, and every later sentence that reports
+#' none. With `visible`, that sentence stands in view instead of any that reports a simulation, and all of those are
+#' folded: for a note whose first such sentence holds favourable figures and not the highest false-call rate.
+#' @param text One note.
+#' @param visible NULL, or the sentence to show in place of the simulations' own.
+#' @return `list(shown, rest)`; `rest` is NULL when there is nothing to fold.
+#' @noRd
+integrationSimulationSplit <- function(text, visible = NULL) {
+    sentences <- strsplit(text, "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+    reports <- grepl("%|simulat|In the same check|it found", sentences)
+    first <- which(grepl("simulat", sentences, fixed = TRUE))[1L]
+    if (is.na(first)) return(list(shown = text, rest = NULL))
+    folded <- reports & if (is.null(visible)) seq_along(sentences) > first else TRUE
+    shown <- if (is.null(visible)) sentences[!folded] else
+        append(sentences[!folded], visible, after = sum(!folded[seq_len(which(folded)[1L] - 1L)]))
+    list(shown = paste(shown, collapse = " "), rest = if (any(folded)) paste(sentences[folded], collapse = " "))
+}
+
+#' T-3: an enrichment test's note, split. The "negative correlation counted as zero" and permutation tests show their
+#' highest false-call rate.
+#' @noRd
+integrationEnrichmentNoteSplit <- function(note, test, omic) {
+    key <- paste0("enrich_visible_", test, "_", integrationEnrichmentEvidenceKind(omic))
+    layout <- integrationLayoutTexts()
+    integrationSimulationSplit(note, if (key %in% names(layout)) layout[[key]])
+}
+
 #' Every user-facing string of the integration GUI (KIT-138, KIT-139): one table, drafts the user sets the final
 #' wording of (docs/qa/workflow-execution/kit/kit-138/wording.md). The RUV approaches' names are the RUV panel's
 #' (`omicGuiRuvRecordTexts`), so that one approach reads the same everywhere. `%s`/`%d` are filled in the order the
@@ -60,14 +88,14 @@ integrationGuiTexts <- function() {
         # The tabs and the stepper.
         tab_import = " Import",
         step_import = "Import",
-        tab_alignment = " Sample Matching",
+        tab_alignment = " Sample matching",
         # UX review G3-33: the step bar names the tabs as they are named.
-        step_alignment = "Sample Matching",
+        step_alignment = "Sample matching",
         workflow_label = "Integration",
         # The Import tab.
         import_heading = "Import processed omics",
-        import_intro = paste("MultiScholaR looks in this project for the omics saved for integration at their Summary",
-            "tab. Choose the data sets to combine; two or more omics are needed."),
+        import_intro = paste("MultiScholaR looks in this project for the omics saved for integration: press Save",
+            "Workflow Arguments on each omic's Summary page. Choose the data sets to combine; two or more omics are needed."),
         # %s: the folder.
         import_folder = "Folder searched: %s",
         import_rescan = "Search again",
@@ -75,8 +103,9 @@ integrationGuiTexts <- function() {
         import_searched = "Last searched at %s.",
         # %d: ready, then not ready.
         import_found = "Omics ready to combine: %d. Not ready: %d.",
-        import_none = paste("No omic saved for integration was found in this folder. Open each omic's Summary tab, save",
-            "its results for integration, then search again."),
+        import_none = paste("No omic saved for integration was found in this folder. On each omic's Summary page press",
+            "Save Workflow Arguments (for transcriptomics corrected with RUV, press Run RUVIII Export first), then search",
+            "again."),
         omics_heading = "Omics found",
         col_omic = "Omic",
         col_data_type = "Data type",
@@ -113,20 +142,20 @@ integrationGuiTexts <- function() {
         saved_at = "%s UTC",
         status_ready = "ready",
         status_changed = "changed since it was imported: import again",
-        status_not_saved = "not saved for integration: save it at that omic's Summary tab",
+        status_not_saved = "not saved for integration: press Save Workflow Arguments on that omic's Summary page",
         status_refused = "cannot be used",
         refused_heading = "Not ready",
         # %s: the omic, then the reason (the check's own message).
         refused_reason = "%s: %s",
         views_heading = "Data sets found",
         col_view = "Data set",
-        col_features = "Features",
+        col_features = "Proteins, genes, lipids or metabolites",
         col_runs = "Runs",
         col_biological_samples = "Biological samples",
         col_groups = "Groups",
         view_choice_label = "Data sets to combine",
         # %s: the data set, the omic; %d: features, biological samples.
-        view_choice_item = "%s (%s; %d features, %d biological samples)",
+        view_choice_item = "%s (%s; %d %s, %d biological samples)",
         import_button = "Import selected data",
         # UX review G1-37: a second import over a confirmed table or a trained model.
         import_again_title = "Import again?",
@@ -159,7 +188,7 @@ integrationGuiTexts <- function() {
             "named differently in two omics appears as two rows."),
         # UX review G1-12: what a name is, and where the pairing can be wrong. Above the sample table.
         align_pairing = paste("Samples are paired by their name. Unless you marked technical replicates another way, the name",
-            "is the group and the replicate number you gave in each omic's Design Matrix tab (KO_1 is KO sample number 1).",
+            "is the group and the replicate number you gave in each omic's Design tab (KO_1 is KO sample number 1).",
             "The numbers were given separately in each omic, so the same name can still mean two different samples. Compare",
             "the run names in each row before you confirm. The warnings below find only some mistakes: the app cannot detect",
             "every wrong pairing."),
@@ -178,7 +207,7 @@ integrationGuiTexts <- function() {
             "again:"),
         pairing_held_item = "%s holds %s.",
         pairing_run_name = paste("The same run name stands in different rows in two omics, so these names and the pairing",
-            "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
+            "disagree. Correct the pairing with the match table below, or in the omic's Design tab."),
         # %s: the run, the omic, its row, the other omic, its row.
         pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
         # %s: the spellings of one group.
@@ -209,6 +238,7 @@ integrationGuiTexts <- function() {
         fact_standards_drop = "%s: %d internal standards removed.",
         fact_standards_keep = "%s: %d internal standards kept.",
         # %s: the data set; %d: features left out, the fewest biological samples a feature needs, the samples kept.
+        fact_sparse_one = "%s: 1 feature measured in fewer than %d of the %d biological samples is left out.",
         fact_sparse = "%s: %d features measured in fewer than %d of the %d biological samples are left out.",
         # %d: samples in every data set, the threshold.
         few_samples = paste("Only %d biological samples are measured in every data set (fewer than %d). A factor model",
@@ -271,7 +301,7 @@ integrationGuiTexts <- function() {
         model_heading = "Train the factor model (MOFA2)",
         model_intro = paste("MOFA2 looks for a small number of factors that explain the variation the data sets share.",
             "Check the settings, then train the model."),
-        model_not_confirmed = "Confirm the sample table at the Sample Matching tab first.",
+        model_not_confirmed = "Confirm the sample table at the Sample matching tab first.",
         readiness_heading = "Software check",
         readiness_ok = "MOFA2 and the Python it uses are installed: the model can be trained on this computer.",
         readiness_recheck = "Check again",
@@ -347,6 +377,18 @@ integrationGuiTexts <- function() {
         # F2 |r| >= 0.9 in 26 against 12 of 30 with missing values, 29 against 26 without, 30 of 30 at 60 samples). The
         # last sentence decided by the owner (VAL-251). KIT-246 (VAL-293): the evidence passage is shared with the
         # Methods paragraph (`integrationScalingEvidenceText`).
+        help_convergence_mode = "How small the change between two training steps must be before training stops. Slow is the most exact, fast for a first look.",
+        help_factors_shown = "The factors shown in the tables and figures.",
+        help_top_features = "How many features are listed for each factor and data set.",
+        help_weight_scale = "How the weights are shown.",
+        help_design_covariate = "The column of the sample table that the factors are compared with.",
+        help_p_adjust_method = "How the p-values are corrected for testing several factors.",
+        help_figure_format = "The file type of the saved figures.",
+        help_figure_width = "The width of the saved figures, in inches.",
+        help_figure_height = "The height of the saved figures, in inches.",
+        help_figure_dpi = "Dots per inch of the saved PNG figures.",
+        help_umap = "Draws a map that places samples with similar factor values near each other.",
+        help_tsne = "Draws a second kind of map of the samples, from the same factor values.",
         help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features are",
             "chosen (the choice uses the values as saved).", integrationScalingEvidenceText()),
         # KIT-151 (audit SCI-12): what scale_views does. KIT-348 (E8): its last sentence, a DRAFT for the owner.
@@ -786,7 +828,7 @@ integrationGuiTexts <- function() {
         concordance_reason_match = "too few genes could be matched between the two data sets",
         col_concordance_gene = "Gene",
         col_concordance_protein = "Protein",
-        col_concordance_rna = "RNA feature",
+        col_concordance_rna = "RNA gene",
         col_concordance_lfc_protein = "Protein log2 fold change",
         col_concordance_lfc_rna = "RNA log2 fold change",
         # KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
@@ -1488,7 +1530,7 @@ integrationGuiTexts <- function() {
         cor_view_field_gene = "Gene",
         cor_view_field_match = "Matched through",
         cor_view_field_cell = "Position in the grid",
-        cor_view_field_rna = "RNA feature",
+        cor_view_field_rna = "RNA gene",
         cor_view_field_protein = "Protein group",
         cor_view_field_members = "Protein group members",
         cor_view_field_protein_genes = "Protein gene names",
@@ -1513,7 +1555,7 @@ integrationGuiTexts <- function() {
         cor_view_called_not_tested = "not tested",
         cor_view_col_gene = "Gene",
         cor_view_col_kind = "Position or reason",
-        cor_view_col_rna_id = "RNA feature",
+        cor_view_col_rna_id = "RNA gene ID",
         cor_view_col_rna_fc = "RNA log2 fold change",
         cor_view_col_rna_padj = "RNA adjusted p-value",
         cor_view_col_protein_id = "Protein group",
@@ -1655,6 +1697,10 @@ integrationGuiUnavailablePanel <- function() {
 
 INTEGRATION_GUI_OMICS <- c("lipidomics", "metabolomics", "proteomics", "transcriptomics")
 
+# The word for what each omic measures, for the Import tab's list of data sets.
+INTEGRATION_GUI_NOUNS <- c(proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
+    metabolomics = "metabolites")
+
 #' One value of a manifest field read by `jsonlite::read_json(simplifyVector = FALSE)`: NA when absent, null or empty.
 #' @noRd
 integrationGuiScalar <- function(value) {
@@ -1725,7 +1771,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
         omic <- basename(dir)
         row <- list(omic = omic, dir = normalizePath(dir, winslash = "/", mustWork = TRUE), status = "ready",
             reason = NA_character_, data_type = NA_character_, values = NA_character_, correction = NA_character_,
-            saved = NA_character_, manifest_sha256 = NA_character_)
+            saved = NA_character_, manifest_sha256 = NA_character_, differential = NA_character_)
         manifest_path <- file.path(dir, INTEGRATION_INPUT_MANIFEST)
         if (!file.exists(manifest_path)) {
             row$status <- "not_saved"
@@ -1751,6 +1797,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
         row$values <- texts[[if (any(vapply(input$views, function(view) isTRUE(view$corrected), logical(1)))) "values_both" else
             "values_normalised"]]
         row$correction <- integrationCorrectionText(manifest, texts)
+        row$differential <- as.character(manifest$differential_analysis$status %||% NA_character_)
         written <- as.character(integrationGuiScalar(manifest$written_at))
         row$saved <- if (is.na(written)) NA_character_ else integrationSavedAtText(written, texts)
         omics[[omic]] <- row
@@ -1770,7 +1817,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
     omic_table <- if (length(omics)) do.call(rbind, lapply(omics, as.data.frame, stringsAsFactors = FALSE)) else
         data.frame(omic = character(), dir = character(), status = character(), reason = character(),
             data_type = character(), values = character(), correction = character(), saved = character(),
-            manifest_sha256 = character(), stringsAsFactors = FALSE)
+            manifest_sha256 = character(), differential = character(), stringsAsFactors = FALSE)
     rownames(omic_table) <- NULL
     view_table <- if (length(views)) do.call(rbind, views) else data.frame(view = character(), omic = character(),
         features = integer(), runs = integer(), biological_samples = integer(), groups = integer(),
@@ -1789,6 +1836,18 @@ integrationScanDisplay <- function(scan, texts = integrationGuiTexts()) {
     table <- data.frame(tools::toTitleCase(omics$omic), omics$data_type, omics$values, omics$correction, omics$saved,
         status, stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_omic", "col_data_type", "col_values", "col_correction", "col_saved", "col_status")])
+    # Only while the co- and anti-regulation tab is offered: whether each saved input holds its differential analysis. The
+    # tab reads proteomics and transcriptomics only.
+    if (integrationCoregulationViewEnabled()) {
+        layout <- integrationLayoutTexts()
+        table[[layout[["col_differential"]]]] <- vapply(seq_len(nrow(omics)), function(i) {
+            if (!omics$omic[[i]] %in% c("proteomics", "transcriptomics")) return(layout[["da_not_used"]])
+            if (is.na(omics$correction[[i]])) return("")
+            key <- switch(omics$differential[[i]] %||% "", current = "da_included", none = "da_not_run",
+                stale = "da_out_of_date", "da_not_included")
+            layout[[key]]
+        }, character(1))
+    }
     table
 }
 
@@ -2091,7 +2150,8 @@ integrationAlignmentFacts <- function(preview, texts = integrationGuiTexts()) {
             if (length(named)) facts <- c(facts, sprintf(omicGuiItsdTexts()[["integration_names"]], row$view, paste(named, collapse = "; ")))
         }
         sparse <- summary$sparse_dropped[summary$view == row$view]
-        if (length(sparse) && sparse > 0L) facts <- c(facts, sprintf(texts[["fact_sparse"]], row$view, sparse, min_observed, kept))
+        if (length(sparse) && sparse > 0L) facts <- c(facts, if (sparse == 1L) sprintf(texts[["fact_sparse_one"]], row$view, min_observed, kept) else
+            sprintf(texts[["fact_sparse"]], row$view, sparse, min_observed, kept))
     }
     # KIT-260 (OD-3 (a)): the note, only where marked rows were matched through the removed alternatives.
     note <- omicsItsdLegacyNote(preview$standard_legacy, unit = "data set")
@@ -2227,7 +2287,8 @@ integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts())
             do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
     }
     shiny::tagList(box(texts[["pairing_held"]], checks$held), box(texts[["pairing_left_out"]], checks$left_out),
-        box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
+        box(if (checks$missing_samples == 1L) sprintf(integrationLayoutTexts()[["pairing_missing_one"]], checks$samples) else
+            sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
         box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_group_spelling"]], checks$spelled))
 }
 
@@ -2466,7 +2527,8 @@ integrationParameterType <- function(entry) {
 #' @return A tag list.
 #' @noRd
 integrationModelSettingsUi <- function(ns, spec = integrationMofaParameterSpec(), texts = integrationGuiTexts(),
-    exclude = INTEGRATION_GUI_MATCHING_PARAMETERS, testid = "integration-model-param-", note = texts[["settings_provisional"]]) {
+    exclude = INTEGRATION_GUI_MATCHING_PARAMETERS, testid = "integration-model-param-", note = texts[["settings_provisional"]],
+    details = list()) {
     inputs <- lapply(setdiff(names(spec), exclude), function(name) {
         entry <- spec[[name]]
         id <- ns(paste0("param_", name))
@@ -2483,9 +2545,58 @@ integrationModelSettingsUi <- function(ns, spec = integrationMofaParameterSpec()
             shiny::numericInput(id, label, value = entry$default, step = 1))
         help <- paste0("help_", name)
         shiny::div(`data-testid` = paste0(testid, name), input,
-            if (help %in% names(texts)) shiny::helpText(texts[[help]]))
+            if (help %in% names(texts)) shiny::helpText(texts[[help]]),
+            # T-3: the simulations' full text, closed until asked for.
+            if (!is.null(details[[name]])) shiny::tags$details(
+                shiny::tags$summary(integrationLayoutTexts()[["model_support_details"]]), shiny::p(details[[name]])))
     })
     shiny::tagList(shiny::p(shiny::em(note)), inputs)
+}
+
+#' What a training run does, for the progress line. The engine reports no count of its trainings, so none is shown.
+#' @param settings `integrationModelSettings()`'s value.
+#' @noRd
+integrationModelRunningText <- function(settings) {
+    layout <- integrationLayoutTexts()
+    seeds <- as.integer(settings$training_seeds %||% 1L)
+    paste(c(if (seeds > 1L) sprintf(layout[["model_running_seeds"]], seeds) else layout[["model_running_one"]],
+        if (isTRUE(settings$support_check)) layout[["model_running_support"]], layout[["model_running_no_count"]]),
+        collapse = " ")
+}
+
+#' A model trained in the app's own process leaves the server busy until it ends, so the browser says it: the next line
+#' reads that the model is training and later steps that read "Done" read "Out of date", until the app is idle again. A
+#' frame the server has drawn anew meanwhile is left as drawn.
+#' @param id The Train button's id.
+#' @param words The line.
+#' @noRd
+integrationTrainingScript <- function(id, words, bar_words) {
+    sprintf(paste("var id = %s, words = %s, barWords = %s; setTimeout(function() {",
+        "var b = document.getElementById(id), page = b && b.closest('.integration-page');",
+        "if (!page || page.querySelector('.integration-training-line')) return;",
+        "var next = page.querySelector('.omic-next');",
+        "var line = document.createElement('div'); line.className = 'omic-next integration-training-line';",
+        "line.setAttribute('role', 'status'); var p = document.createElement('p'), strong = document.createElement('strong');",
+        "strong.textContent = words; p.appendChild(strong); line.appendChild(p);",
+        "if (next) { next.parentNode.insertBefore(line, next); next.style.display = 'none'; }",
+        "var bar = b.closest('.omic-bar'), status = bar && bar.querySelector('[id$=bar_status]'), shown = null;",
+        "if (status) { shown = document.createElement('span'); shown.className = 'integration-training-status';",
+        "var tag = document.createElement('span'), said = document.createElement('span');",
+        "tag.className = 'omic-tag omic-tag-running'; tag.textContent = 'Running'; said.textContent = barWords;",
+        "shown.appendChild(tag); shown.appendChild(document.createTextNode(' ')); shown.appendChild(said);",
+        "status.parentNode.insertBefore(shown, status); status.style.display = 'none'; }",
+        "var steps = page.querySelector('.omic-frame[data-steps]'), before = steps && steps.getAttribute('data-steps');",
+        "var after = before && JSON.stringify(JSON.parse(before).map(function(s) {",
+        "if (['results', 'enrichment', 'record'].indexOf(s.value) > -1 && s.word === 'Done') {",
+        "s.word = 'Out of date'; s.state = 'outdated'; } return s; }));",
+        "if (after) steps.setAttribute('data-steps', after);",
+        "$(document).one('shiny:idle', function() {",
+        "if (after && steps.getAttribute('data-steps') === after) steps.setAttribute('data-steps', before);",
+        "line.remove(); if (next) next.style.display = '';",
+        "if (shown) { shown.remove(); status.style.display = ''; }",
+        "}); }, 0);"),
+        jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(words, auto_unbox = TRUE),
+        jsonlite::toJSON(bar_words, auto_unbox = TRUE))
 }
 
 #' The settings the confirmed sample table fixed, in words.
@@ -2636,4 +2747,258 @@ integrationSavedAtText <- function(written, texts = integrationGuiTexts()) {
     moment <- as.POSIXct(written, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
     if (!is.na(moment)) return(format(moment, "%Y-%m-%d %H:%M %Z", tz = ""))
     sprintf(texts[["saved_at"]], sub("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2}).*$", "\\1 \\2", written))
+}
+
+# ------------------------------------------------------------------------------------------------
+# The page layout (UX layout, 28 Dec 2026): each tab's frame, action bar, result card and state, on the shared parts of
+# `utils_page_frame.R`. DRAFT WORDING FOR THE OWNER.
+# ------------------------------------------------------------------------------------------------
+
+#' The words the layout added.
+#' @noRd
+integrationLayoutTexts <- function() {
+    c(import_working = "Importing the selected data sets.",
+        import_da_note = "The column \"Differential analysis\" is needed only for the co- and anti-regulation tab.",
+        col_differential = "Differential analysis",
+        da_included = "included",
+        da_not_run = "not run",
+        da_out_of_date = "out of date",
+        da_not_included = "not included",
+        da_not_used = "not used",
+        model_running_one = "Training the model.",
+        model_running_seeds = "Training %d models, one for each starting seed.",
+        model_running_support = "Then the support check: up to 24 more trainings with part of the study left out.",
+        model_running_no_count = "No count is shown while it runs.",
+        
+        busy = "Another step is running.",
+        import_off_omics = "Omics ready to combine: %d. At least 2 are needed.",
+        import_head_none = "No result yet",
+        import_head_ready = "%d omics are ready to combine",
+        import_head_done = "Imported: %d omics, %d data sets, %d biological samples",
+        import_head_refused = "Not imported",
+        import_bar_ready = "Nothing is imported yet.",
+        import_bar_done = "The import is below.",
+        model_training_line = "Training the model... Please wait: the result appears on this page.",
+        model_bar_training = "Training the model...",
+        import_bar_saved_again = "An omic was saved again after this import: import again.",
+        import_bar_changed = "The selection differs from the current import.",
+        import_changed = paste("You changed the selection. The current import still holds %d data sets. Press '%s' to use",
+            "the new selection (this starts a new integration)."),
+        bar_refused = "The reason is below.",
+        align_head_none = "No result yet",
+        align_head = "%d biological samples, %d measured in every data set",
+        align_bar_ready = "Not confirmed yet.",
+        align_bar_done = "Confirmed.",
+        align_bar_mismatch = paste("Some names stand in different rows. Only you know whether they are one sample, so no",
+            "button is highlighted."),
+        align_correct = "Correct the match (optional)",
+        align_rules_summary = "What happens before the model",
+        align_key_group = "%s: by group and replicate number (for example %s)",
+        align_unpaired = "Samples without a partner in at least one data set",
+        align_no_shared = "The names saved by each omic",
+        pairing_missing_one = paste("1 of %d biological samples is missing in at least one omic. If an omic numbered its",
+            "remaining runs in order after a sample was lost, its later samples are paired with the wrong ones. Check the",
+            "run names of that group, row by row."),
+        model_help_factors = paste("The most patterns the model looks for. 5 is the standard. With few samples use fewer:",
+            "MOFA2 warns when there are too many for the number of samples."),
+        model_help_support = paste("Trains the model again with samples left out and marks factors that change. Adds up to",
+            "24 trainings."),
+        model_support_details = "Details and simulation results",
+        # T-3 (DRAFT): what stays in view of the two settings whose help reports simulations; the whole help is under
+        # "Details and simulation results".
+        model_help_input_matrix = paste("The normalised values keep biological differences between samples of the same",
+            "group, which the correction can remove; the corrected values protect comparisons between groups when unwanted",
+            "variation is correlated with the groups, and can be chosen only when every data set in the model has them. In",
+            "simulations, each choice found a pattern that the other one often lost."),
+        model_help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features",
+            "are chosen. In a simulation with 20 samples and many missing values, this found a small shared pattern in 26 rather than 12",
+            "of 30 simulated data sets."),
+        model_more = "More settings",
+        step_ready = "Ready",
+        enrich_visible_camera_floor_genes_proteins = paste("In simulations, on factors weaker than the main effect,",
+            "terms of the features the model used were called at the 5 % level in up to 12.8 % of cases."),
+        enrich_visible_camera_floor_metabolites = paste("In simulations, on factors weaker than the main effect, terms of",
+            "the metabolites the model used were called at the 5 % level in up to 6.7 % of cases. No lipid data were",
+            "simulated."),
+        enrich_visible_permutation_genes_proteins = paste("In simulations, on factors weaker than the main effect,",
+            "terms of the features the model used were called at the 5 % level in up to 12.7 % of cases."),
+        enrich_visible_permutation_metabolites = paste("In simulations, on factors weaker than the main effect, terms of",
+            "the metabolites the model used were called at the 5 % level in up to 8.6 % of cases. No lipid data were",
+            "simulated."),
+        model_off_running = "The training is running.",
+        model_running_step = "the training",
+        model_head_none = "No result yet",
+        model_head_done = "Model trained: %d factors in %d samples",
+        model_bar_ready = "Not trained with these settings yet.",
+        model_bar_done = "Trained.",
+        model_bar_not_converged = "Training did not settle. See below what to change.",
+        model_remedy_software = "install the missing software as described below and press Check again",
+        model_remedy_setting = "correct the setting the bar names",
+        results_head_none = "No result yet",
+        results_head = "%d factors in %d biological samples; the support check marks %d of them as supported",
+        results_head_unassessed = "%d factors in %d biological samples; the support check was not run",
+        results_head_part = "Showing %d of %d factors (set by 'Factors shown').",
+        results_line = "%s (%s): share of its variation between your groups: %s. Share of the variation of each data set: %s.",
+        results_line_between = "%s%%, adjusted p = %s",
+        results_line_view = "%s %s%%",
+        results_table_heading = "All factors in one table",
+        results_table_help = paste("Data set columns: percentage of the variation of that data set's selected features.",
+            "'Support check' is the check described under Support and seeds."),
+        results_col_between = "Between the groups, % (adjusted p)",
+        results_col_support = "Support check",
+        results_links = "On this page:",
+        link_limits = "Limitations",
+        results_number_kept = "The results still use %s.",
+        link_variance = "Variance",
+        link_groups = "Groups",
+        link_top = "Top features",
+        link_concordance = "Gene by gene",
+        link_support = "Support",
+        link_correlation = "Factor to factor",
+        link_files = "Files",
+        results_look_variance = "Look for a factor with a high share in data sets of more than one omic.",
+        results_look_groups = "Look for a factor whose groups lie apart.",
+        results_look_top = "The features with the largest weights on the chosen factor.",
+        results_look_support = "Which factors stay the same when samples are left out.",
+        results_look_correlation = "Factors should differ from each other: values near 0.",
+        results_files = "Files saved with the results",
+        results_bar_ready = "Not saved yet. The report needs the saved results.",
+        results_bar_done = "Saved. The files are named below.",
+        results_bar_stale = "The sample table was changed after this model was trained.",
+        results_saving = "Saving the tables and figures.",
+        results_details_table = "Table of these values",
+        results_details_groups = "Tables: test results, factor values, factors in pairs",
+        results_details_top = "Values against the factor, heat map, table",
+        results_details_seeds = "Agreement across the training seeds",
+        enrich_step_what = "1. Choose the factor, the data set and the database",
+        enrich_step_tables = "2. Download the pathway tables (once per database)",
+        enrich_step_run = "3. Run",
+        enrich_need_tables = "Download the pathway tables first.",
+        enrich_string_no_tables = "STRING needs no pathway tables.",
+        enrich_need_run = "Run the enrichment first.",
+        enrich_running = "The enrichment or the download is running.",
+        enrich_identifiers = "%d of %d values in this column look like %s identifiers.",
+        enrich_reliable = "How reliable is each test? (simulation results)",
+        enrich_head_none = "No result yet",
+        enrich_head_done = "%s in %s: enrichment done",
+        enrich_bar_ready = "Not run yet.",
+        enrich_bar_done = "The result is below.",
+        record_head_none = "No result yet",
+        record_head_earlier = "Out of date",
+        record_head_failed = "No new report",
+        results_summary_scroll = "Factor summary table, scrolls sideways",
+        record_head_done = "Report made: %s",
+        record_bar_ready = "Not saved yet.",
+        record_bar_done = "The record and the report are saved.",
+        record_replaced = "The earlier files were replaced.",
+        record_what_heading = "What is saved"
+    )
+}
+
+#' Why no step can start now, or NULL.
+#' @noRd
+integrationBusyReason <- function(session) workflowDaBusyText(workflowSessionRunningStep(session))
+
+#' A time as the pages write it.
+#' @noRd
+integrationTimeText <- function(time) format(time, "%d %b %Y, %H:%M")
+
+#' A tab: the settings left, the result card right.
+#' @noRd
+integrationPageUi <- function(settings, card) {
+    shiny::fluidRow(shiny::column(4, shiny::div(class = "integration-settings", settings)), shiny::column(8, card))
+}
+
+#' A tab's result card: the headline drawn by the server (`card_head`), then the tab's own outputs.
+#' @noRd
+integrationCardUi <- function(ns, ...) {
+    testid(shiny::div(class = "omic-card", shiny::uiOutput(ns("card_head")), ...), "omic-result-card")
+}
+
+#' Hand a tab's state to the shell and draw its bar's word and its card's headline.
+#' @param key The tab's status key.
+#' @param page `reactive()` of the facts for the next line (`state`, `button`, and as needed `variant` and `{name}`s).
+#' @param bar `reactive()` of `omicBarStatusUi()`'s arguments.
+#' @param head `reactive()` of the headline, or NULL for a tab without a card.
+#' @noRd
+integrationRegisterPage <- function(output, workflow_data, key, page, bar, head = NULL) {
+    shiny::observe(setOmicPageState(workflow_data, key, page()))
+    output$bar_status <- shiny::renderUI(do.call(omicBarStatusUi, bar()))
+    if (!is.null(head)) output$card_head <- shiny::renderUI(shiny::tags$h3(head()))
+    invisible(NULL)
+}
+
+#' Whether the results of the model accepted last are saved (what the record's save itself asks).
+#' @noRd
+integrationResultsSaved <- function(workflow_data) {
+    workflow_data$integration_results
+    workflow_data$integration_model
+    manager <- workflow_data$state_manager
+    !is.null(manager) && !is.null(manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results)
+}
+
+#' The steps whose finished work is of an earlier sample table or model: they read "Out of date".
+#' @noRd
+integrationOutdatedSteps <- function(workflow_data) {
+    status <- workflow_data$tab_status
+    complete <- function(key) identical(status[[key]], "complete")
+    stale <- isTRUE(workflow_data$integration_model_stale)
+    saved <- integrationResultsSaved(workflow_data)
+    enriched <- !is.null(workflow_data$integration_enrichment)
+    recorded <- !is.null(workflow_data$integration_record)
+    training <- isTRUE(workflow_data$integration_training)
+    saved_again <- any(workflow_data$integration_scan$omics$status == "changed")
+    c(if (complete("integration_import") && saved_again) "integration_import",
+        if (complete("integration_model") && (training || isTRUE(workflow_data$integration_model_changed))) "integration_model",
+        if (stale && saved || complete("integration_results") && (!saved || training)) "integration_results",
+        if (stale && enriched || complete("integration_enrichment") && (!enriched || training)) "integration_enrichment",
+        if (stale && recorded || complete("integration_record") && (!recorded || training)) "integration_record")
+}
+
+#' What the frame shows: where the user is, the step states and the next line, from the same facts.
+#' @noRd
+integrationFrameValues <- function(experiment_label, paths, workflow_data, selected, shell) {
+    where <- list(omic = shell$label, experiment = experiment_label, folder = paths$results_dir %||% paths$source_dir)
+    facts <- list(tab_status = workflow_data$tab_status, outdated = integrationOutdatedSteps(workflow_data),
+        table_changed = isTRUE(workflow_data$integration_model_stale))
+    values <- vapply(shell$tabs, `[[`, character(1), "value")
+    keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
+    open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
+    page <- workflow_data$page_states[[open]]
+    states <- tryCatch(omicFactStates("integration", facts), error = function(error) NULL)
+    # The Record tab's button saves the results itself: with a trained model its step is not one that cannot be done.
+    if (!is.null(states) && !facts$table_changed && !is.null(workflow_data$integration_model) &&
+        !isTRUE(workflow_data$integration_training) && is.function(workflow_data$integration_save_results)) {
+        states$word[states$key == "integration_record" & states$state == "wait"] <- integrationLayoutTexts()[["step_ready"]]
+    }
+    next_step <- tryCatch(omicWorkflowNextLine("integration", NULL, open, facts, states, page),
+        error = function(error) omicNextLineFailed(conditionMessage(error)))
+    # a page that says its own state always has a line
+    if (!is.null(page) && !length(next_step$text)) next_step <- omicNextLineFailed("the line is empty")
+    list(where = where, next_step = next_step, states = states)
+}
+
+#' The style rules of the integration tabs, and the one script they need: a closed "Details" tells Shiny when it opens,
+#' so that what is inside is drawn.
+#' @noRd
+integrationLayoutHead <- function() {
+    htmltools::singleton(shiny::tags$head(
+        shiny::tags$style(shiny::HTML("
+  .integration-section { scroll-margin-top: 110px; border-top: 1px solid #767e88; padding-top: 8px; margin-top: 16px; }
+  .integration-links a { margin-right: 14px; text-decoration: underline; }
+  .integration-settings .shiny-options-group > .radio:only-child input[type=radio] { position: absolute; opacity: 0; }
+  .integration-settings .shiny-options-group > .radio:only-child label { padding-left: 0; }
+  .integration-page details > summary { display: list-item; cursor: pointer; text-decoration: underline; margin: 6px 0; }
+  .omic-bar:has(.omic-tag-attention) .omic-main .btn.btn { background: transparent; color: inherit !important;
+    border-color: #767e88; font-weight: 400; }
+  .tab-pane:has(.integration-need-tables) .omic-bar .btn.btn[id$='-download'] { background: #1f6fa8;
+    border-color: #1f6fa8; color: #fff !important; font-weight: 700; }
+        ")),
+        shiny::tags$script(shiny::HTML("
+  document.addEventListener('toggle', function(e) {
+    if (!window.jQuery || !e.target.closest('.integration-page')) return;
+    window.jQuery(e.target).trigger('shown.bs.collapse');
+    window.jQuery(window).trigger('resize');
+  }, true);
+        "))))
 }

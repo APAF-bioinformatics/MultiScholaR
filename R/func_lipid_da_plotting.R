@@ -212,7 +212,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
         counts_mat[is.na(counts_mat) | is.nan(counts_mat) | is.infinite(counts_mat)] <- 0
     }
 
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- as.data.frame(omicsFigureDesign(theObject))
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -271,10 +271,11 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
-                groups = groups,
+                groups = omicsShownGroups(groups),
                 transform.counts = "none",
                 anno = clean_anno,
-                status.cols = c("#1052bd", "silver", "#cc212f"),
+                status.cols = omicsGlimmaStatusColours(),
+                sample.cols = omicsSampleColours(groups),
                 main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_data[["friendly_name"]][1L] %||% selected_contrast,
                     contrast_data[["comparison"]][1L]))
             )
@@ -548,39 +549,30 @@ generateLipidDAHeatmap <- function(
 
     # Color palette
     color_fn <- switch(color_scheme,
-        "RdBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red")),
+        "RdBu" = omicsHeatmapColours(),
         "RdYlBu" = circlize::colorRamp2(c(-2, 0, 2), c("blue", "yellow", "red")),
         "coolwarm" = circlize::colorRamp2(c(-2, 0, 2), c("#3B4CC0", "white", "#B40426")),
         "viridis" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::viridis(256)),
         "plasma" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::plasma(256)),
         "inferno" = circlize::colorRamp2(seq(-2, 2, length.out = 256), viridisLite::inferno(256)),
-        circlize::colorRamp2(c(-2, 0, 2), c("blue", "white", "red"))
+        omicsHeatmapColours()
     )
 
     # Get column annotations (groups)
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- as.data.frame(omicsFigureDesign(theObject))
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 
     # Dynamic group color mapping
     unique_groups <- sort(unique(col_groups))
-    group_colors <- if (length(unique_groups) <= 9) {
-        RColorBrewer::brewer.pal(max(3, length(unique_groups)), "Set1")[1:length(unique_groups)]
-    } else {
-        grDevices::rainbow(length(unique_groups))
-    }
-    names(group_colors) <- unique_groups
+    group_colors <- omicsGroupColours(dm[[theObject@group_id]])[as.character(unique_groups)]
 
     # Add cluster annotation if available
     left_annotation <- NULL
     if (!is.null(row_clusters)) {
         # Create a safe color palette for clusters
         n_clust <- length(unique(row_clusters))
-        if (n_clust <= 8) {
-            clust_colors <- RColorBrewer::brewer.pal(max(3, n_clust), "Dark2")[1:n_clust]
-        } else {
-            clust_colors <- grDevices::rainbow(n_clust)
-        }
+        clust_colors <- unname(omicsGroupColours(seq_len(n_clust)))
         names(clust_colors) <- unique(row_clusters)
 
         left_annotation <- ComplexHeatmap::HeatmapAnnotation(
@@ -602,11 +594,11 @@ generateLipidDAHeatmap <- function(
                 show_row_names = show_lipid_names,
                 row_labels = row_labels,
                 show_column_names = TRUE,
-                column_title = paste("Top", nrow(expr_matrix), "DE Lipids:", daComparisonTitle(selected_contrast,
+                column_title = paste("Top", nrow(expr_matrix), "differentially abundant lipids:", daComparisonTitle(selected_contrast,
                     daComparisonExpression(contrast_data, selected_contrast))),
                 row_title = "Lipids",
                 top_annotation = ComplexHeatmap::HeatmapAnnotation(
-                    Group = col_groups,
+                    Group = as.character(col_groups),
                     col = list(Group = group_colors)
                 ),
                 left_annotation = left_annotation
@@ -725,7 +717,7 @@ generateLipidDAVolcanoStatic <- function(
             color = "gray50"
         ) +
         ggplot2::scale_color_manual(
-            values = c("Up" = "#E64B35", "Down" = "#4DBBD5", "NS" = "gray70"),
+            values = omicsDirectionColours(),
             name = "Significance"
         ) +
         ggplot2::labs(

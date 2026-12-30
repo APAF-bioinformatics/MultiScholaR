@@ -111,7 +111,7 @@ test_that("KIT-136: with RUV applied the input is the accepted RUVIII export (IN
     w <- t(uncorrected)[, export$value$ctl_mask, drop = FALSE] %*% t(ac) %*% solve(ac %*% t(ac))
     w <- scale(w[input$samples$Run, , drop = FALSE], scale = FALSE)
     expect_lt(max(abs(w - factors %*% crossprod(factors, w))) / max(abs(w)), 1e-8)
-    # The samples: the state's design without the RUVs factors (the DA model's, not the export's).
+    # The samples: the state's design without the RUVs factors (the differential expression model's, not the export's).
     expect_false(any(startsWith(names(input$samples), "W_")))
     expect_true(manifest$biological_sample_column %in% names(input$samples))
     # The features: the gene id and its name from the count table.

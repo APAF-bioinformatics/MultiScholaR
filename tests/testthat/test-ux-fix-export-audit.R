@@ -40,6 +40,21 @@ uxaCopy <- function(fixture, dirs) {
         archive = file.path(dirs$proteomics$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar"))
 }
 
+test_that("before an analysis the copy holds no table of comparisons that were only planned", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    dirs <- uxaProject(fixture, norm)
+    result <- uxaCopy(fixture, dirs)
+    expect_null(result$error)
+    study <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
+    expect_true(file.exists(file.path(study, "design_matrix.tab")))
+    expect_false(file.exists(file.path(study, "contrasts_tbl.tab")))
+    expect_false(grepl("Contrasts Table", result$notes, fixed = TRUE))
+})
+
 test_that("a session file Copy cannot write blocks neither the copy nor the analysis, and is named", {
     uxfShiny()
     for (earlier in c(FALSE, TRUE)) {
@@ -226,7 +241,7 @@ test_that("before a differential analysis no omic's copy lists its figures as fa
         listed <- uxfCopy(omic, uxfPaths())
         cat("UXA not copied,", omic, ":", paste(listed, collapse = "; "), "\n")
         expect_identical(intersect(listed, c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots",
-            "Num Sig DE Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
+            "Num Sig DE Molecules", "Top DE Genes", "Differential abundance heatmaps", "Interactive Heatmaps")), character(), info = omic)
     }
 })
 
@@ -681,8 +696,8 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
             workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
             session$setInputs(experiment_label = "uxa", description = "d")
             session$setInputs(copy_to_publication = 1)
-            expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
-            expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
+            expect_false(grepl("Settings saved", output$session_summary, fixed = TRUE))
+            expect_match(output$session_summary, "Settings not saved", fixed = TRUE)
             expect_false(isTRUE(session$returned$workflow_args_saved))
         }))))
     # The report step is run on its own: the mock session cannot define the download it offers.
@@ -691,9 +706,9 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
     output <- new.env(parent = emptyenv())
     omicSummaryReport(output, list(workflow_args_saved = FALSE, files_copied = TRUE), "uxa", "d", project,
         "lipidomics", new.env(parent = emptyenv()), omicGuiConfig("lipidomics")$summary)
-    expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
-    expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
-    expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
+    expect_false(grepl("Settings saved", output$session_summary, fixed = TRUE))
+    expect_match(output$session_summary, "Settings not saved", fixed = TRUE)
+    expect_match(output$session_summary, "Report generated", fixed = TRUE)
 })
 
 test_that("the RUVIII figure is missing only when the export that makes it was run", {

@@ -366,7 +366,7 @@ omicGuiConfigSchema <- function() {
         enrichment_cutoffs = c("up", "down", "q"),
         enrichment_cutoff = c(value = "num1", min = "num1", max = "num1", step = "num1"),
         enrichment_correction = c(choices = "named_chr", selected = "chr1"),
-        enrichment_taxon = c(default = "chr1", prefill_from = "chr1"),
+        enrichment_taxon = c(default = "chr", prefill_from = "chr1"),
         enrichment_services = c("gprofiler2", "clusterprofiler", "stringdb"),
         enrichment_organism = c(supported = "ref", method = "ref"),
         enrichment_annotation = c(resolve = "ref", match = "ref"),
@@ -1100,12 +1100,12 @@ omicGuiFeatureTabs <- function(prefix, da_title) {
             paste0(prefix, "-tab-", value), step_name)
     }
     list(
-        tab("setup_import", "import", "import", " Setup & Import", "file-import", "Import"),
-        tab("design_matrix", "design", "design", " Design Matrix", "th", "Design"),
-        tab("quality_control", "qc", "qc", " Quality Control", "check-double", "QC"),
-        tab("normalization", "norm", "norm", " Normalization", "balance-scale", "Normalize"),
+        tab("setup_import", "import", "import", " Import", "file-import", "Import"),
+        tab("design_matrix", "design", "design", " Design", "th", "Design"),
+        tab("quality_control", "qc", "qc", " Quality control", "check-double", "QC"),
+        tab("normalization", "norm", "norm", " Normalisation", "balance-scale", "Normalise"),
         tab("differential_analysis", "de", "da", da_title, "chart-line", "DE"),
-        tab("session_summary", "summary", "summary", " Summary & Export", "download", "Summary")
+        tab("session_summary", "summary", "summary", " Summary and report", "download", "Summary")
     )
 }
 
@@ -1183,8 +1183,7 @@ omicGuiFeatureDesign <- function(prefix, label_lower, builder_word, id_mapping_k
                 " workflow supports multiple assays ",
                 " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
                 " sample assignments, factors, and contrasts apply uniformly across all assays."),
-        matrix_heading = paste0("Current Design Matrix (All Samples) - ",
-            paste0(toupper(substr(builder_word, 1L, 1L)), substring(builder_word, 2L))),
+        matrix_heading = "Your design",
         # mod_lipid_design_builder_state_helpers.R:621, :626; mod_lipid_design_builder_display_helpers.R
         # :41, :43, :132 (mod_metab_design_builder_server.R:783, :859, :493, :495)
         builder_texts = c(save_success = "Design saved successfully!",
@@ -1234,7 +1233,7 @@ omicGuiFeatureQcGroups <- function(route) {
         omicGuiQcTab("duplicates", "Duplicate Resolution", "omic_qc_duplicates", route),
         omicGuiQcTab("itsd", "Internal Standards", "omic_qc_itsd", route),
         omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", route), # KIT-341
-        omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", route))))
+        omicGuiQcTab("s4_finalize", "Finalise QC", "omic_qc_finalize", route))))
 }
 
 #' The texts of lipid's and metab's QC sub-tabs, which differ only in the feature noun and the class
@@ -1307,8 +1306,32 @@ omicGuiFeatureQcTexts <- function(noun, class) {
         finalize_id_label = sprintf("%s ID Column:", capitalised),
         finalize_count_column = paste0(capitalised, "s"),
         finalize_total = sprintf("Total %s retained: %%d", plural),
-        finalize_no_assays = sprintf("Current %s object has no assay data to finalize.", class),
-        finalize_no_design = sprintf("Current %s object has no design matrix rows to finalize.", class))
+        finalize_no_assays = sprintf("Current %s object has no assay data to finalise.", class),
+        finalize_no_design = sprintf("Current %s object has no design matrix rows to finalise.", class))
+}
+
+#' The lipidomics or metabolomics help on the between-sample methods, with the figures of that omic's simulations only
+#' (DRAFT WORDING, VAL-1203, revised with KIT-293, VAL-477).
+#' @param prefix `lipid` or `metab`.
+#' @noRd
+omicGuiFeatureNormHelp <- function(prefix) {
+    figures <- if (identical(prefix, "lipid")) c(
+        "compared with the ideal analysis, were, in lipidomics (64 samples): quantile 0.053, cyclic loess 0.068. Over all",
+        "the designs simulated, from fewest to most extra false findings: internal standards alone (0.001), quantile",
+        "(0.058), cyclic loess (0.074). None without internal standards ranked last: it lost the most power to find real",
+        "differences (0.071 on average, 0.395 with 6 samples per group).") else c(
+        "compared with the ideal analysis, were, in metabolomics (168 samples): quantile 0.059, cyclic loess 0.045. Over all",
+        "the designs simulated, from fewest to most extra false findings: with standards, internal standards alone (0.008),",
+        "cyclic loess (0.025), quantile (0.046); without standards, cyclic loess (0.023), quantile (0.042), a narrow lead.",
+        "None without internal standards ranked last: it lost the most power to find real differences (0.136 on average",
+        "without standards).")
+    paste(c("These methods assume that most features do not differ between your groups. In simulated data with 20 %",
+        "of features changed (no unwanted variation, RUV off), the extra false findings among the findings,", figures,
+        "Recommended where your samples contain internal standards: tick 'Apply ITSD normalisation' and set this method to",
+        "None (cyclic loess stays the default). This holds while the standards do not move with your groups: it was better",
+        "than cyclic loess at a common shift of 0.025 in log2 between groups, no longer clearly better at 0.05 and worse at",
+        "0.10, and one standard of five shifted by 1 log2 made it worse. Check the standards in the ITSD Selection tab.",
+        "None applies no between-sample correction beyond the internal standards."), collapse = " ")
 }
 
 #' The normalisation tab of lipid and metab at 9a98e765 (design 4.7): one layout, written twice
@@ -1343,22 +1366,7 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
                 "None" = "none"), default = "cyclicloess",
                 # DRAFT WORDING (VAL-1203): NRM-1 of WORDING-PASS-20261125, revised with KIT-293 (VAL-477,
                 # docs/qa/workflow-execution/kit/kit-293/outcome.md): sections 1 (ordering, power), 3 (standards) and RS-07.
-                help = paste(
-                    "These methods assume that most features do not differ between your groups. In simulated data with 20 %",
-                    "of features changed (no unwanted variation, RUV off), the extra false findings among the findings,",
-                    "compared with the ideal analysis, were: lipidomics (64 samples) quantile 0.053, cyclic loess 0.068;",
-                    "metabolomics (168 samples) quantile 0.059, cyclic loess 0.045. Over all the designs simulated, from",
-                    "fewest to most extra false findings: lipidomics, internal standards alone (0.001), quantile (0.058),",
-                    "cyclic loess (0.074); metabolomics with standards, internal standards alone (0.008), cyclic loess",
-                    "(0.025), quantile (0.046); metabolomics without standards, cyclic loess (0.023), quantile (0.042), a",
-                    "narrow lead. None without internal standards ranked last: it lost the most power to find real",
-                    "differences (0.071 on average in lipidomics, 0.395 with 6 samples per group; 0.136 in metabolomics",
-                    "without standards). Recommended where your samples contain internal standards: tick 'Apply ITSD",
-                    "normalization' and set this method to None (cyclic loess stays the default). This holds while the",
-                    "standards do not move with your groups: it was better than cyclic loess at a common shift of 0.025 in",
-                    "log2 between groups, no longer clearly better at 0.05 and worse at 0.10, and one standard of five",
-                    "shifted by 1 log2 made it worse. Check the standards in the Internal Standards tab. None applies no",
-                    "between-sample correction beyond the internal standards.")),
+                help = omicGuiFeatureNormHelp(prefix)),
             # KIT-294 (VAL-458): with the design panel off (today's tab) the mode radio defaults to Skip; with the panel on,
             # the radio under the `legacy` design offers Automatic and Manual only and defaults to Automatic
             # (`omicNormRuvWithoutSkipMode`). Automatic is not labelled "recommended" (draft labels, VAL-41). With the
@@ -1367,9 +1375,9 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
                 "Skip RUV (default)" = "skip"), default = "skip", percentage = 5, k = 2, noun = noun),
             actions = list(), export = list(button = "export_session")),
         plot_tabs = c("itsd", "ruv", "pca", "density", "rle", "correlation", "correlation_filter", "log"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 2L,
-        ruv_heading = "RUV Parameter Optimization Results",
-        ruv_help = paste("Canonical correlation plots and optimization summary per assay. Each assay is optimized",
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 2L,
+        ruv_heading = "RUV Parameter Optimisation Results",
+        ruv_help = paste("Canonical correlation plots and optimisation summary per assay. Each assay is optimised",
             "independently."),
         # The in-process twins and the export's collector and saver: the core's (KIT-105 W4; required since W6).
         run = list(managed = runWorkflowOmicsManagedNormalisation, in_process = runWorkflowOmicsInProcessNormalisation),
@@ -1453,8 +1461,8 @@ omicGuiLog2Texts <- function() {
 #' OD-4 (a); proposed wording, implemented as proposed, the owner edits it before release, VAL-41).
 #' @noRd
 omicGuiItsdTexts <- function() {
-    c(import_help = paste("Regular expression, case-sensitive. It is matched in the annotation column chosen above, or in",
-            "the identifier column when no annotation column is chosen (the integration also looks in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
+    c(import_help = paste("The pattern is case-sensitive. It is matched in the annotation column chosen above, or in",
+            "the identifier column when no annotation column is chosen (the integration also looks in the identifier column). With 'Apply ITSD normalisation' ticked and no standard",
             "selected in the ITSD Selection tab, every matching row is used as an internal standard to normalise each sample",
             "and is then removed from the data. Leave it empty for none."),
         # %s: the assay; %d: the rows; %s: the rows, each as `row`.
@@ -1754,8 +1762,8 @@ omicGuiRuvTexts <- function(features) {
         control_list_design = "Control features for RUV (optional)",
         # KIT-389 (DRAFT): one plain line saying what the box is, shown before the help; the owner sets the final wording.
         control_list_what = sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
-            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these. Used by the RUV approach",
-            "'%s own list of control %s' on the Normalization tab."), features,
+            "spike-in standards); while a list is entered, RUV on the Normalisation tab uses only these. Used by the RUV approach",
+            "'%s own list of control %s' on the Normalisation tab."), features,
             # G3-08: the approach's name as that omic shows it (lipids and metabolites have their own, ruled 2026-11-19).
             if (features %in% c("lipids", "metabolites")) "Your" else "Estimate from your", features),
         control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
@@ -2072,10 +2080,10 @@ omicGuiRuvTexts <- function(features) {
         factors_design_omic_lipidomics = "lipidomics",
         factors_design_omic_metabolomics = "metabolomics",
         # KIT-331 (VAL-810): the residual degrees of freedom of the differential model. DRAFTS for the owner (VAL-41); one
-        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). Itemised line: the df, the
-        # samples, the fitted values, then the groups, the factors, the batch, other terms (their names).
-        da_df_itemised = paste("Residual degrees of freedom of the differential model: %s. %s samples, minus %s fitted",
-            "values: %s for the groups, %s for the unwanted-variation factors, %s for batch, %s for other terms."),
+        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). T-2 (approved 2026-12-29): one
+        # sentence for all omics: the df, the samples, the terms that are not 0; the second sentence where a test is run.
+        da_df_itemised = "Residual degrees of freedom: %s (%s samples minus %s).",
+        da_df_advice = "Higher is better; with very few, only large changes can be found.",
         # 1 to 3 left: the df, degree(s), is/are, the feature, the df, the 95 % range (low, high), the features.
         da_df_low = paste("Only %s residual %s of freedom %s left. The variance of each %s is then poorly known: with %s",
             "the true variance can lie anywhere from %s to %s times the estimate (95 %% range), so the test has little",
@@ -2421,7 +2429,7 @@ omicGuiRuvTableDiaLimpa <- function() {
     # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
     table$texts[["default_none"]] <- paste("In DIA with limpa, RUV with your groups' design and all proteins as controls is applied by",
         "default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation was present.")
-    table$texts[["apply_hint"]] <- "Your choice is applied when you press 'Compute RUV-III Covariates' on the Correlation Filtering tab."
+    table$texts[["apply_hint"]] <- "Your choice is applied when you press 'Compute RUV-III Covariates' at the top of the Normalisation page."
     table$texts[["default_technical_replicates"]] <- paste("In DIA with limpa, RUV with your technical replicates as controls is applied",
         "by default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation",
         "was present.")
@@ -2443,7 +2451,7 @@ omicGuiRuvTableTrx <- function() {
         technical_replicates = list(status = "unavailable",
             # KIT-401 (DRAFT): the reason only; the screen adds "Not available:". The note is KIT-400's.
             unavailable = paste("in this version the technical replicates of a biological sample are added together into",
-                "one sample before the analysis, so none are left for RUV to compare. See the Design Matrix tab for the",
+                "one sample before the analysis, so none are left for RUV to compare. See the Design tab for the",
                 "two kinds of technical replicate."),
             note = "Not offered in transcriptomics.",
             source = "KIT-129 1c, answer U3; KIT-128 (the sum at the design step)"),
@@ -2581,7 +2589,7 @@ omicGuiFeatureDa <- function(prefix, values) {
         significance_choice = TRUE,
         lfc = list(label = "Log Fold-Change Cutoff:", value = 0, min = 0, max = 2, step = 0.1, tested = TRUE),
         columns = values$columns, summary = values$summary, nouns = values$nouns,
-        tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"),
+        tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"),
         assays = "multi", table_filter = values$table_filter,
         views = list(
             static_volcano = list(output = "volcano_static", plot = values$static_volcano, show_labels = TRUE, n_labels = 15),
@@ -2592,8 +2600,8 @@ omicGuiFeatureDa <- function(prefix, values) {
         run = list(managed = runWorkflowOmicsManagedDa, in_process = values$run_in_process),
         source = values$source, session_load = values$session_load,
         preflight_first = values$preflight_first,
-        texts = c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",
-            status_waiting = paste("Not ready yet: finish the Normalization tab first (run it, then apply or skip the",
+        texts = c(status_ready = "Ready. Press 'Run differential abundance' to test {tested}.",
+            status_waiting = paste("Not ready yet: finish the Normalisation tab first (run it, then apply or skip the",
                 "correlation filter)."),
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."),
         download = list(stem = values$download, extension = "csv"))
@@ -2632,7 +2640,7 @@ validateTrxCountMapping <- function(data, id_column, sample_columns) {
     # G3-10: the shared check words its findings for lipids; on RNA data they name genes and where to resolve them.
     repeated <- if (!is.null(validation$summary$n_lipids)) length(unique(data[[id_column]][duplicated(data[[id_column]])])) else 0L
     validation$warnings[grepl("duplicate lipid IDs detected", validation$warnings, fixed = TRUE)] <- sprintf(
-        "%d gene %s on more than one row. You can keep one row for %s on Quality Control, Duplicate Genes.", repeated,
+        "%d gene %s on more than one row. You can keep one row for %s on Quality control, Duplicate Genes.", repeated,
         if (repeated == 1L) "ID appears" else "IDs appear", if (repeated == 1L) "it" else "each")
     validation$errors <- gsub("Lipid ID", "Gene ID", validation$errors, fixed = TRUE)
     validation
@@ -2684,7 +2692,7 @@ omicGuiProteomicsNorm <- function() {
                 "None" = "none"), default = "cyclicloess",
                 # DRAFT WORDING (VAL-1203): what each choice estimates.
                 help = paste(
-                    "Method for between-sample normalization (default: Cyclic Loess). Cyclic Loess makes the typical protein",
+                    "Method for between-sample normalisation (default: Cyclic Loess). Cyclic Loess makes the typical protein",
                     "of similar intensity the same in every sample, and Quantile makes the whole distribution the same, so",
                     "the fold changes are changes relative to the typical protein. None applies no further normalisation;",
                     "values from DIA-NN, MaxQuant or other software may already be normalised by that software. The fold",
@@ -2710,43 +2718,43 @@ omicGuiProteomicsNorm <- function() {
                         "contains samples of more than one group: the correction would then be",
                         "built from the differences between your groups, and the differences",
                         "between batches would stay in the data. If you know each sample's batch,",
-                        "add it to the Model Formula on the Differential Expression tab instead,",
+                        "add it to the Model Formula on the Differential abundance tab instead,",
                         "for example ~ 0 + group + batch. If the design declares technical",
                         "replicates, those are the replicates RUV-III uses; this column still",
                         "picks the control proteins."
                     ),
-                    automatic = paste("These parameters control the automatic optimization of RUV-III negative control",
+                    automatic = paste("These parameters control the automatic optimisation of RUV-III negative control",
                         "selection. The function tests different percentages and finds the optimal balance between",
                         "separation quality and k value."),
                     range = paste("Range of percentages to test (1-50%). Start with 1-20% for most datasets. Larger datasets",
                         "may benefit from higher ranges."),
                     metric = paste("Method for evaluating separation between All and Control groups in canonical correlation",
                         "plots. Max difference is most robust for typical datasets."),
-                    penalty = paste("Controls how strongly high k values are penalized (0.1 = lenient, 0.9 = strict). Higher",
-                        "values favor lower k to preserve biological signal."),
+                    penalty = paste("Controls how strongly high k values are penalised (0.1 = lenient, 0.9 = strict). Higher",
+                        "values favour lower k to preserve biological signal."),
                     adaptive = "Automatically adjusts penalty thresholds based on dataset size. Recommended for most analyses.",
                     manual_k = "Will be auto-populated from canonical correlation analysis",
                     skip = paste("Batch correction will not be applied. Use this option for datasets where RUV-III is",
                         "problematic or unnecessary."),
                     skip_alternative = paste("Alternative approach: Consider including batch as a covariate in your",
-                        "differential expression model if batch effects are present."))),
-            actions = list(run_label = "Run Normalization & RUV"),
+                        "differential abundance model if batch effects are present."))),
+            actions = list(run_label = "Run Normalisation & RUV"),
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session",
-                help = "Save filtered data and contrasts for later DE analysis"),
+                help = "Save filtered data and contrasts for later differential abundance analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
                 help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
-                    "skip the correlation filter first."))),
+                    "skip the correlation filter first. For R users; not needed for this app."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
-        stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
+        stage_labels = c("Post-Filtering", "Post-Normalisation", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
-        ruv_heading = if (omicGuiRuvDesignEnabled("proteomics")) "What RUV did in this run" else "RUV Parameter Optimization Results",
+        ruv_heading = if (omicGuiRuvDesignEnabled("proteomics")) "What RUV did in this run" else "RUV Parameter Optimisation Results",
         ruv_help = if (omicGuiRuvDesignEnabled("proteomics")) paste("The summary shows the number of factors (k) and the",
             "controls this run used. This table shows a search over several percentages of control proteins.") else
-            paste("Canonical correlation plot and optimization summary for RUV-III parameter selection. This plot",
+            paste("Canonical correlation plot and optimisation summary for RUV-III parameter selection. This plot",
             "shows the separation between 'All' and 'Control' protein groups across different k values."),
         ruv_single_result = TRUE,
         post_norm_qc = list(heading = "Filtering Progression Summary",
-            help = paste("Summary of protein filtering steps through normalization and RUV correction. This step removes",
+            help = paste("Summary of protein filtering steps through normalisation and RUV correction. This step removes",
                 "proteins with excessive missing values after RUV processing.")),
         correlation_slot = "ruv_covariates_panel",
         server = "protNormFrameServer",
@@ -2837,7 +2845,7 @@ omicGuiProteomicsEnrichment <- function() {
         correction = list(choices = c(`g:SCS (Conservative)` = "gSCS", `FDR (Less Conservative)` = "fdr"),
             selected = "gSCS"),
         exclude_iea = FALSE,
-        taxon = list(default = "9606", prefill_from = "taxon_id"),
+        taxon = list(default = "", prefill_from = "taxon_id"),
         services = c("gprofiler2", "clusterprofiler", "stringdb"),
         organism_filter = list(mixed_species_from = "mixed_species_analysis", mapping = resolveProtEnrichOrganismMapping,
             apply = applyProtEnrichOrganismFilter),
@@ -2879,7 +2887,7 @@ omicGuiProteomicsDa <- function() {
         summary = list(noun = "genes", significance_label = "q"),
         nouns = c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
             label_top = "Label Top Proteins", cluster = "proteins"),
-        tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"),
+        tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"),
         assays = "none", table_filter = "store_page",
         views = list(
             static_volcano = list(output = "volcano_plot_static", plot = generateProtDAVolcanoStatic, show_labels = TRUE,
@@ -2888,11 +2896,11 @@ omicGuiProteomicsDa <- function() {
                 tree_cut = list(default = "k_clusters", n_clusters = 4, cut_height = 0.5, min_cluster_size = 3),
                 save_prefix = "prot_", save_note = FALSE),
             table = list(significance = "significant", max_rows = 1000)),
-        texts = c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        texts = c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run differential abundance' to start",
             # DRAFT WORDING FOR THE OWNER (A26): before a run the status says what is missing, or how many comparisons will be tested.
-            status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
-            status_ready_n = "[READY] %s will be tested.\nPress 'Run DA Analysis' to start.",
-            contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."),
+            status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalisation tab, then come back here.",
+            status_ready_n = "[READY] %s will be tested.\nPress 'Run differential abundance' to start.",
+            contrasts_none = "No contrasts available.\nComplete normalisation and\ncorrelation filtering first."),
         download = list(stem = "proteomics_da_results_", extension = "csv"),
         plugins = c(init = "da_server_init_handlers", load = "da_server_load_session_handler",
             run = "da_server_run_analysis_handler", archive = "prot_da_session_archive"))
@@ -2972,19 +2980,19 @@ omicGuiProteomicsShell <- function() {
         label_lower = "proteomics", header_icon = NULL, tabset_id = "workflow_tabs",
         tab_style = "icon_argument", routes = c("DIA", "DIA_LIMPA", "TMT", "LFQ"),
         tabs = list(
-            tab("setup_import", "setup", "prot_import", "Setup & Import", "upload",
+            tab("setup_import", "setup", "prot_import", "Import", "upload",
                 "prot-tab-setup", "Import"),
-            tab("design_matrix", "design", "prot_design", "Design Matrix", "table",
+            tab("design_matrix", "design", "prot_design", "Design", "table",
                 "prot-tab-design", "Design"),
-            tab("quality_control", "qc", "prot_qc", "Quality Control", "chart-line",
+            tab("quality_control", "qc", "prot_qc", "Quality control", "chart-line",
                 "prot-tab-qc", "QC"),
-            tab("normalization", "normalization", "prot_norm", "Normalization", "balance-scale",
-                "prot-tab-normalization", "Normalize"),
-            tab("differential_expression", "da", "prot_da", "Differential Expression", "chart-bar",
+            tab("normalization", "normalization", "prot_norm", "Normalisation", "balance-scale",
+                "prot-tab-normalization", "Normalise"),
+            tab("differential_expression", "da", "prot_da", "Differential abundance", "chart-bar",
                 "prot-tab-da", "DE"),
-            tab("enrichment_analysis", "enrichment", "prot_enrich", "Enrichment Analysis",
+            tab("enrichment_analysis", "enrichment", "prot_enrich", "Enrichment",
                 "network-wired", "prot-tab-enrichment", "Enrich"),
-            tab("session_summary", "session_summary", "prot_summary", "Session Summary & Report",
+            tab("session_summary", "session_summary", "prot_summary", "Summary and report",
                 "file-export", "prot-tab-session-summary", "Summary")),
         bus = bus, bus_registration = "userData",
         chain_rules = list(optional = "enrichment_analysis"), # A33: a finished DA opens the Summary; Enrichment may be skipped
@@ -3002,8 +3010,8 @@ omicGuiProteomicsImport <- function() {
             "FragPipe LFQ" = "fragpipe", "MaxQuant LFQ" = "maxquant",
             "Proteome Discoverer TMT" = "pd_tmt"),
         default_format = "auto",
-        route_choice = c("DIA, iq MaxLFQ (optional replicate-mean imputation)" = "DIA",
-            "DIA with imputation leveraging limpa (Li et al. 2025)" = "DIA_LIMPA"),
+        route_choice = c("DIA, iq MaxLFQ (optional imputation from technical replicates)" = "DIA",
+            "DIA with limpa (models missing values)" = "DIA_LIMPA"),
         default_route = "DIA",
         # func_prot_import_detection.R:14
         detect = detectProteomicsFormat,
@@ -3059,7 +3067,7 @@ omicGuiProteomicsDesign <- function() {
         commit = "prot_hook", builder_ui = "proteomics", record_excluded_runs = FALSE,
         label_lower = "proteomics", multi_assay_banner = FALSE,
         # mod_prot_design.R:117, :98, :101-107
-        no_data_text = paste(" Please complete the 'Setup & Import' step first. The builder will",
+        no_data_text = paste(" Please complete the 'Import' step first. The builder will",
             "appear here once data is available."),
         preview_text = paste("This section shows the design matrix and contrasts that have been",
             "saved to the workflow."),
@@ -3090,7 +3098,7 @@ omicGuiProteomicsDesign <- function() {
 #' @noRd
 omicGuiConfigLipidomics <- function() {
     list(shell = omicGuiFeatureShell("lipidomics", "lipid", "Lipidomics", "flask", "LIPIDOMICS",
-            " Differential Analysis", omicGuiFeatureBus("lipid", "lipid_assay_data")),
+            " Differential abundance", omicGuiFeatureBus("lipid", "lipid_assay_data")),
         binding = omicGuiFeatureBinding(lipidomicsDeclarationBinding, readLipidWorkflowState,
             readLipidWorkflowMetadata),
         import = omicGuiLipidImport(),
@@ -3127,7 +3135,7 @@ omicGuiFeatureSummaryCopy <- function() {
 #' @noRd
 omicGuiLipidSummary <- function() {
     list(module_id = "summary", testid = "lipid", placeholder = "e.g., my_lipidomics_analysis",
-        description = "Full lipidomics analysis workflow with normalization and DA",
+        description = "Full lipidomics analysis workflow with normalisation and differential abundance",
         final_state = list(states = c("lipid_correlation_filtered", "lipid_norm_complete", "lipid_ruv_corrected",
             "lipid_normalized", "loaded_for_de", "lipid_qc_complete"), read_ids = readLipidWorkflowIds),
         record_class = NULL,
@@ -3165,7 +3173,7 @@ omicGuiLipidDa <- function() {
         heatmap = list(kernel = generateLipidDAHeatmap, labels_argument = "show_lipid_names", save_prefix = "lipid_"),
         run_in_process = runLipidReferenceDaAnalysis,
         source = list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
-            no_data = "No lipidomics data loaded. Please load a filtered session first."),
+            no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier."),
         session_load = list(file = "lipid_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
@@ -3322,7 +3330,7 @@ omicGuiLipidImport <- function() {
 #' @noRd
 omicGuiConfigMetabolomics <- function() {
     list(shell = omicGuiFeatureShell("metabolomics", "metab", "Metabolomics", "flask",
-            "METABOLOMICS", " Differential Analysis",
+            "METABOLOMICS", " Differential abundance",
             omicGuiFeatureBus("metabolite", "metabolite_assay_data")),
         binding = omicGuiFeatureBinding(metabolomicsDeclarationBinding, readMetabWorkflowState,
             readMetabWorkflowMetadata),
@@ -3349,7 +3357,7 @@ omicGuiConfigMetabolomics <- function() {
 #' @noRd
 omicGuiMetabSummary <- function() {
     list(module_id = "summary", testid = "metab", placeholder = "e.g., my_metabolomics_analysis",
-        description = "Full metabolomics analysis workflow with normalization and DA",
+        description = "Full metabolomics analysis workflow with normalisation and differential abundance",
         final_state = list(states = c("metab_correlation_filtered", "metab_norm_complete", "metab_ruv_corrected",
             "metab_normalized", "loaded_for_de", "metab_qc_complete"), read_ids = readMetabWorkflowIds),
         record_class = NULL,
@@ -3386,7 +3394,7 @@ omicGuiMetabDa <- function() {
         heatmap = list(kernel = generateMetabDAHeatmap, labels_argument = "show_metabolite_names", save_prefix = "metab_"),
         run_in_process = runMetabReferenceDaAnalysis,
         source = list(read_metadata = readMetabWorkflowMetadata, class = "MetaboliteAssayData",
-            no_data = "No metabolomics data loaded. Please load a filtered session first."),
+            no_data = "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."),
         session_load = list(file = "metab_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
@@ -3559,7 +3567,7 @@ omicGuiMetabImport <- function() {
 #' @noRd
 omicGuiConfigTranscriptomics <- function() {
     list(shell = omicGuiFeatureShell("transcriptomics", "trx", "Transcriptomics", "chart-line",
-            "TRANSCRIPTOMICS", " Differential Expression", omicGuiFeatureBus("transcriptomics")),
+            "TRANSCRIPTOMICS", " Differential expression", omicGuiFeatureBus("transcriptomics")),
         # The metadata reader as the profile's (:48), with the reference the other readers take.
         binding = omicGuiFeatureBinding(transcriptomicsDeclarationBinding, readTrxWorkflowState,
             function(manager, reference = NULL) {
@@ -3590,7 +3598,7 @@ omicGuiConfigTranscriptomics <- function() {
 #' @noRd
 omicGuiTrxSummary <- function() {
     list(module_id = "summary", testid = "trx", placeholder = "e.g., my_transcriptomics_analysis",
-        description = "Full transcriptomics analysis workflow with normalization, DE and the RUVIII integration export",
+        description = "Full transcriptomics analysis workflow with normalisation, differential expression and the RUVIII integration export",
         final_state = list(context = trxSummaryContext),
         record_class = NULL,
         copy = omicGuiFeatureSummaryCopy(),
@@ -3681,8 +3689,8 @@ omicGuiTrxDa <- function() {
         source = list(class = "TranscriptomicsAssayData", read_metadata = trxDaReadMetadata,
             no_data = "Run the normalisation first: the differential analysis runs on the normalised data."),
         preflight_first = FALSE,
-        texts = c(title = "Differential Expression", run_button = "Run Differential Expression",
-            status_ready = paste("Ready. Press 'Run Differential Expression' to test {tested}. The test uses your filtered read",
+        texts = c(title = "Differential expression", run_button = "Run differential expression",
+            status_ready = paste("Ready. Press 'Run differential expression' to test {tested}. The test uses your filtered read",
                 "counts and allows for sequencing depth (TMM factors)."),
             status_waiting = "Not ready: run the normalisation first.",
             contrasts_none = "No contrasts defined.\nDefine contrasts in the design tab."),
@@ -3707,9 +3715,9 @@ omicGuiTrxNorm <- function() {
                 percentage = 10, k = 2),
             actions = list(),
             # VAL-1254 (P-1): the session export of the other omics, at the same place.
-            export = list(button = "export_session", label = "Export Normalized Data")),
+            export = list(button = "export_session", label = "Export Normalised Data")),
         plot_tabs = c("ruv", "pca", "rle", "log"),
-        stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
+        stage_labels = c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
         # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.
         ruv_help = paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",
@@ -3747,7 +3755,7 @@ omicGuiTrxQc <- function() {
             omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
             omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", "TRANSCRIPTOMICS"),
             omicGuiQcTab("compare", "Before and After", "trx_qc_compare", "TRANSCRIPTOMICS"),
-            omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", "TRANSCRIPTOMICS")))),
+            omicGuiQcTab("s4_finalize", "Finalise QC", "omic_qc_finalize", "TRANSCRIPTOMICS")))),
         # The lipid orchestrator's class check under the profile (mod_lipid_qc.R:151-158).
         auto_init = TRUE, complete_state = NULL, itsd = NULL,
         # The finalise's tracking figure from the worker's metrics, or from the state in process, as
@@ -3785,8 +3793,8 @@ omicGuiTrxQc <- function() {
             duplicates_none = "All gene IDs are unique. Nothing to resolve.",
             finalize_total_label = "Total Genes:", finalize_id_label = "Gene ID Column:",
             finalize_total = "Total genes retained: %d",
-            finalize_no_assays = "Current TranscriptomicsAssayData object has no genes or no design rows to finalize.",
-            finalize_no_design = "Current TranscriptomicsAssayData object has no genes or no design rows to finalize."),
+            finalize_no_assays = "Current TranscriptomicsAssayData object has no genes or no design rows to finalise.",
+            finalize_no_design = "Current TranscriptomicsAssayData object has no genes or no design rows to finalise."),
         notification_ids = c(duplicates = "trx_dup_resolve_working"))
 }
 
@@ -3817,7 +3825,7 @@ omicGuiTrxDesign <- function() {
     design$testids <- character()
     # G1-05 (S-7): the model is fixed and shown read-only (DRAFT wording for the owner).
     design$fixed_model_text <- paste("In transcriptomics the model is set for you: one average per group, plus the",
-        "unwanted-variation factors, the batch, or both, if you choose them on the Normalization tab. The Differential",
+        "unwanted-variation factors, the batch, or both, if you choose them on the Normalisation tab. The Differential",
         "Expression tab shows the exact model.")
     # KIT-401 (DRAFT): the Technical Replicates tab's paragraph; transcriptomics only (an optional key).
     design$tech_rep_note <- paste("RNA-seq has two kinds of technical replicate.",

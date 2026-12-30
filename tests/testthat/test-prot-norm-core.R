@@ -1251,7 +1251,7 @@ test_that("KIT-111 W2 (W1 (b)): the DIA normalisation and correlation clicks thr
         "pearson-pairs", "pearson-selection", "pearson-pairs", "pearson-selection", "normalization-ruv"))
     expect_null(results[[2L]]$commit)
     expect_true("commit" %in% results[[2L]]$names)
-    expect_identical(results[[1L]]$commit$description, "Post-normalization complete: RUV-III skipped by user")
+    expect_identical(results[[1L]]$commit$description, "Post-normalisation complete: RUV-III skipped by user")
     # The reapply's input is the normalisation's final, as the first apply's was; neither is the head.
     expect_identical(results[[6L]]$input, results[[4L]]$input)
     # R4: the values cross the boundary as references and the commit description.
@@ -1289,7 +1289,7 @@ test_that("KIT-111 W2: a DIA worker value whose commit description is NULL commi
     clicks <- protNormW2Clicks(fixture)
     clicks$normalization("skip")
     record <- readDIAStateMetadata(manager)
-    expect_identical(record$description, "Post-normalization complete: RUV-III skipped by user")
+    expect_identical(record$description, "Post-normalisation complete: RUV-III skipped by user")
     expect_identical(record$config$ruv_applied, FALSE)
     head <- withDIAStateScope(manager, function() manager$.context$snapshot$states$normalized)
     counted <- protNormCoreCountCalls("commitWorkflowReferenceState", clicks$normalization("skip"))
@@ -1559,11 +1559,11 @@ test_that("KIT-111 W3: unmanaged, the tab's run, apply, skip and refusal give W1
     expect_identical(captures$dia_normalization_skip$notes, paste("[message 10]", buildProtNormCompletionNotification("skip")))
     expect_identical(captures$dia_normalization_manual$notes, paste("[message 10]", buildProtNormCompletionNotification("manual")))
     expect_identical(captures$dia_correlation_apply$notes,
-        "[message 5] Correlation filtering completed! Ready for differential expression analysis.")
+        "[message 5] Correlation filtering completed! Ready for differential abundance analysis.")
     expect_identical(captures$dia_correlation_skip$notes,
-        "[message 5] Correlation filtering skipped! Ready for differential expression analysis.")
+        "[message 5] Correlation filtering skipped! Ready for differential abundance analysis.")
     expect_length(captures$dia_normalization_refused$notes, 1L)
-    expect_match(captures$dia_normalization_refused$notes, "^\\[error 10\\] Error in normalization: ")
+    expect_match(captures$dia_normalization_refused$notes, "^\\[error 10\\] Error in normalisation: ")
     for (case in names(captures)) expect_length(captures[[case]]$actions, 0L)
 })
 
@@ -1611,12 +1611,12 @@ test_that("KIT-111 W3: managed, the tab's run, apply and refusal run on the work
     expect_identical(managed$dia_normalization_skip$notes, c(working, working, working, paste("[message 10]", buildProtNormCompletionNotification("skip"))))
     expect_identical(managed$dia_normalization_manual$notes, c(working, working, working, working, paste("[message 10]", buildProtNormCompletionNotification("manual"))))
     expect_identical(managed$dia_correlation_apply$notes, c(working, working, working,
-        "[message 5] Correlation filtering completed! Ready for differential expression analysis."))
+        "[message 5] Correlation filtering completed! Ready for differential abundance analysis."))
     # The worker's failure: the runner's error, then the tab's; nothing committed (W1 (a)'s states, above); the retry completes.
     refused <- managed$dia_normalization_refused$notes
     expect_length(refused, 3L)
     expect_match(refused[[2L]], "^\\[error 15\\] Error applying proteomics step: ")
-    expect_match(refused[[3L]], "^\\[error 10\\] Error in normalization: ")
+    expect_match(refused[[3L]], "^\\[error 10\\] Error in normalisation: ")
     # Each action's input: the normalisation's recorded source; the normalisation's final for the pairs and the selection,
     # on the reapply too, when the head is correlation_filtered.
     # KIT-122: the figures' actions are set aside here (their inputs are the states the step produced, below).
@@ -1720,7 +1720,7 @@ test_that("KIT-111 W3 (R5): a click while the tab's action runs is refused; a cl
         }, beginWorkflowGUIAction = function(application, manager, operation, publication)
             cli::cli_abort("another heavy action is active", class = "workflow_execution_busy"), .package = "MultiScholaR")
         refused <- "Another step is still running, so nothing was done. Press the button again when it has finished."
-        expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalization:", refused)))
+        expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalisation:", refused)))
         expect_identical(fixture$manager$current_state, "normalized")
         expect_length(probe$actions, 3L)
     })))
@@ -1879,14 +1879,14 @@ test_that("GUI audit A111-03: a managed worker failure shows the worker's reason
         }, runWorkflowAction = function(...) "wfx-not-run", pollWorkflowAction = function(owner) receipt, .package = "MultiScholaR")
         click(1, list(status = "worker_failed", error = "No valid percentage found"))
         expect_identical(log$notes, c(working, "[error 15] Error applying proteomics step: No valid percentage found",
-            "[error 10] Error in normalization: No valid percentage found"))
+            "[error 10] Error in normalisation: No valid percentage found"))
         # KIT-252: a failure that is not the worker's own error is told in plain words (draft WP-1, the memory limit).
         click(2, list(status = "memory_guard", error = NULL))
         memory_limit <- paste("the step needed more memory than the application allows for one step (at most 16 GB, less",
             "when the computer has less free memory), so it was stopped before it finished. Its result was not saved.",
             "Closing other programs may help; if it stops again, this data set is too large for this step on this computer.")
         expect_identical(log$notes, c(working, paste("[error 15] Error applying proteomics step:", memory_limit),
-            paste("[error 10] Error in normalization:", memory_limit)))
+            paste("[error 10] Error in normalisation:", memory_limit)))
         expect_identical(fixture$manager$current_state, "protein_replicate_filtered")
     })
 })

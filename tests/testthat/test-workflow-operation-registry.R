@@ -3,13 +3,13 @@
 test_that("the registry carries the built-in operations with every fact the execution layer reads", {
     names <- workflowOperationNames()
     # KIT-031/032: the lipidomics and metabolomics declarations beside the proteomics operations (KIT-078: their compute steps on the `omics` role).
-    expect_identical(names, c("DA-contrast-output", "da_publication", "enrichment", "integration_mofa_model", "lipid_between_sample_normalisation", "lipid_composite_figure", "lipid_da_contrast", "lipid_da_output", "lipid_da_publication", "lipid_da_tab_results", "lipid_duplicate_resolution", "lipid_filtering_metrics", "lipid_final_pca", "lipid_integration_export", "lipid_intensity_filter",
+    expect_identical(names, c("DA-contrast-output", "da_publication", "enrichment", "integration_mofa_model", "lipid_between_sample_normalisation", "lipid_composite_figure", "lipid_da_contrast", "lipid_da_output", "lipid_da_publication", "lipid_da_tab_results", "lipid_duplicate_resolution", "lipid_filter_preview", "lipid_filtering_metrics", "lipid_final_pca", "lipid_integration_export", "lipid_intensity_filter",
         "lipid_itsd_normalisation", "lipid_log2", "lipid_norm_complete", "lipid_pearson_pairs", "lipid_pearson_selection",
-        "lipid_qc_figures", "lipid_qc_finalize", "lipid_reset", "lipid_ruv", "lipid_ruv_diagnostics", "lipid_sample_removal", "lipid_session_export", "lipid_volcano_page", "metab_between_sample_normalisation", "metab_composite_figure", "metab_da_contrast", "metab_da_output", "metab_da_publication", "metab_da_tab_results", "metab_duplicate_resolution", "metab_filtering_metrics", "metab_final_pca", "metab_integration_export", "metab_intensity_filter",
+        "lipid_qc_figures", "lipid_qc_finalize", "lipid_reset", "lipid_ruv", "lipid_ruv_diagnostics", "lipid_sample_removal", "lipid_session_export", "lipid_volcano_page", "metab_between_sample_normalisation", "metab_composite_figure", "metab_da_contrast", "metab_da_output", "metab_da_publication", "metab_da_tab_results", "metab_duplicate_resolution", "metab_filter_preview", "metab_filtering_metrics", "metab_final_pca", "metab_integration_export", "metab_intensity_filter",
         "metab_itsd_normalisation", "metab_log2", "metab_norm_complete", "metab_pearson_pairs", "metab_pearson_selection",
         "metab_qc_figures", "metab_qc_finalize", "metab_reset", "metab_ruv", "metab_ruv_diagnostics", "metab_sample_removal", "metab_session_export", "metab_volcano_page", "minimum_peptides_per_sample",
         "normalization-qc-figures", # KIT-122: the proteomics normalisation tab's QC figures as a worker product
-        "normalization-ruv", "normalization-ruv-diagnostics", "pearson-pairs", "pearson-selection",
+        "normalization-ruv", "normalization-ruv-diagnostics", "normalization_filter_preview", "pearson-pairs", "pearson-selection",
         "pearson-skip", # KIT-248 (VAL-238 (ii), by file): the correlation Skip's in-process step
         "peptide_accession_cleanup", "peptide_imputation",
         "peptide_intensity_filter", "peptide_log2_matrix", "peptide_protein_evidence_filter", "peptide_qvalue_filter",
@@ -41,7 +41,7 @@ test_that("the registry carries the built-in operations with every fact the exec
     expect_identical(imputation$declaration$parameters, c("proportion_missing_values", "exclusion_column", "skip"))
     expect_identical(imputation$parameters, c("proportion_missing_values", "exclusion_column", "skip"))
     expect_identical(workflowOperationDefaults$peptide_imputation$skip, list(section = "peptideMissingValueImputation", key = "skip"))
-    expect_identical(workflowParameterLabels$peptide_imputation$skip, "Skip replicate-mean imputation")
+    expect_identical(workflowParameterLabels$peptide_imputation$skip, "Skip imputation from technical replicates")
     expect_identical(workflowQualificationVariant(list(mode = "gui"), "peptide_imputation"), "partitioned")
     expect_error(validateWorkflowPeptideImputationParameters(list(proportion_missing_values = 1.5), list()), "proportion")
     expect_error(validateWorkflowPeptideImputationParameters(list(exclusion_column = "x"), list()), "required")
@@ -117,7 +117,7 @@ test_that("unregistered or malformed operations refuse with the execution layer'
         # KIT-095: the transcriptomics declarations and publication operations.
         "trx_composite_figure", "trx_da_contrast", "trx_da_publication", "trx_da_tab_results", "trx_duplicate_resolution", "trx_expression_filter", "trx_filtering_metrics", "trx_final_pca", "trx_integration_export", "trx_qc_figures", "trx_qc_finalize", "trx_reset", "trx_ruv_diagnostics", "trx_ruv_grid", "trx_ruv_publication", "trx_ruviii_export", "trx_ruvs", "trx_sample_removal", "trx_session_export", "trx_tmm_logcpm", "trx_volcano_page",
         # KIT-122: what the proteomics normalisation tab's QC figures read from the matrix, in the worker.
-        "normalization-qc-figures")))
+        "normalization-qc-figures", "normalization_filter_preview", "lipid_filter_preview", "metab_filter_preview")))
 })
 
 test_that("a fresh R process resolves the same registry from the operation name alone", {
@@ -167,7 +167,7 @@ test_that("the DA publication is a registered worker operation with its own comp
     expect_null(validateWorkflowDaPublicationParameters(list(), NULL))
 })
 
-test_that("the enrichment declaration refuses worker dispatch (KIT-024); the normalisation tab's four and the DA contrast run on the omics role (KIT-111 D11, KIT-112 D11)", {
+test_that("the enrichment declaration refuses worker dispatch (KIT-024); the normalisation tab's four and the differential analysis contrast run on the omics role (KIT-111 D11, KIT-112 D11)", {
     for (name in c("enrichment")) {
         entry <- workflowActionSpec(name)
         expect_identical(entry$compute, "in_process")
@@ -180,7 +180,7 @@ test_that("the enrichment declaration refuses worker dispatch (KIT-024); the nor
     handlers <- c(`normalization-ruv` = "computeWorkflowDiaNormalizationAction", `pearson-pairs` = "computeWorkflowDiaPearsonPairsAction",
         `pearson-selection` = "computeWorkflowDiaPearsonSelectionAction", protein_ruv_covariates = "computeWorkflowDiaRuvCovariatesAction",
         `DA-contrast-output` = "computeWorkflowDiaContrastAction")
-    # KIT-112 D3: the DA contrast takes a named input and, by the omics loop's rule, no `@args` section.
+    # KIT-112 D3: the differential analysis contrast takes a named input and, by the omics loop's rule, no `@args` section.
     expect_true(isTRUE(workflowActionSpec("DA-contrast-output")$named_input))
     expect_true("section" %in% names(workflowActionSpec("DA-contrast-output")))
     expect_null(workflowActionSpec("DA-contrast-output")$section)
@@ -341,7 +341,7 @@ test_that("the RUV covariates step's ruv_mode is the tab's choice with no shippe
   expect_true("ruv_mode" %in% workflowActionSpec("protein_ruv_covariates")$parameters)
 })
 
-test_that("KIT-111 F111-03, KIT-112 D11: only the normalisation tab's four and the DA contrast take a named input that is not the head; every other operation keeps the head rule", {
+test_that("KIT-111 F111-03, KIT-112 D11: only the normalisation tab's four and the differential analysis contrast take a named input that is not the head; every other operation keeps the head rule", {
     # KIT-122: and the normalisation tab's QC figures (a normalised state, a correlation result: not the head).
     named <- c("normalization-ruv", "pearson-pairs", "pearson-selection", "protein_ruv_covariates", "DA-contrast-output",
         "normalization-qc-figures")

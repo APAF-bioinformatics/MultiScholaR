@@ -34,7 +34,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       failed = function(error) {
         unsaved <- noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group,
           error$detail %||% conditionMessage(error))
-        setDaRunState(da_data, "unsaved", unsaved)
+        noteDaRunUnsaved(da_data, workflow_data, unsaved)
         if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
         if (is.null(unsaved)) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error))
       },
@@ -102,11 +102,11 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
 
     if (is.null(da_data$current_s4_object)) {
       shiny::showNotification(
-        "Error in DA analysis: no filtered protein data is loaded.",
+        "Error in differential abundance analysis: no filtered protein data is loaded.",
         type = "error",
         duration = 10
       )
-      noteDaRunRefusal(da_data, workflow_data, "Error in DA analysis: no filtered protein data is loaded.")
+      noteDaRunRefusal(da_data, workflow_data, "Error in differential abundance analysis: no filtered protein data is loaded.")
       return(invisible(NULL))
     }
 
@@ -121,9 +121,10 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       if (grepl("The comparison .* was not tested", e$message)) {
         omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
       }
-      reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string))
+      reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string),
+        shiny::isolate(workflow_data$design_matrix))
       shiny::showNotification(
-        paste("Error in DA analysis:", reason),
+        paste("Error in differential abundance analysis:", reason),
         type = "error",
         duration = 10
       )
@@ -131,7 +132,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       unsaved <- if (inherits(e, c("workflow_figure_unwritten", "saved_entity_outputs_pending"))) {
         noteWorkflowDaUnsaved(experiment_paths, omic_type, shiny::isolate(workflow_data$design_matrix)$group, conditionMessage(e))
       }
-      setDaRunState(da_data, "unsaved", unsaved)
+      noteDaRunUnsaved(da_data, workflow_data, unsaved)
       if (!is.null(unsaved)) protDaMarkNotDone(workflow_data)
       after <- shiny::isolate(da_data$da_results_list)
       if (is.null(unsaved) && (is.null(after) || identical(after, before))) noteDaRunRefusal(da_data, workflow_data, reason)
@@ -251,5 +252,7 @@ protDaMarkNotDone <- function(workflow_data) {
     status <- shiny::isolate(workflow_data$tab_status)
     status$differential_expression <- status$differential_abundance <- "pending"
     workflow_data$tab_status <- status
+    # nor does a change of the comparisons alone show it as done (`omicSavedFacts()`)
+    workflow_data$comparisons_tested <- NULL
     invisible(NULL)
 }

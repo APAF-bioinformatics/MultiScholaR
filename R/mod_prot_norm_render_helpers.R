@@ -185,7 +185,7 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
     } else {
       plotNewFn()
       textFn(0.5, 0.5, protNormRuvNoSearchText(normData$ruv_optimization_result) %||%
-        "Run normalization to generate RUV canonical correlation plot", cex = 1.2)
+        "Run normalisation to generate RUV canonical correlation plot", cex = 1.2)
     }
   })
 }
@@ -256,11 +256,13 @@ renderProtNormRuvOptimizationTable <- function(
       return(datatable_output)
     }
 
+    # The row is coloured cell by cell: the dark theme's row ground overrides one set on the row itself.
     formatStyleFn(
       datatable_output,
-      "percentage",
-      target = "row",
-      backgroundColor = styleEqualFn(optimization_table$bestPercentage, "#e6f3ff")
+      names(optimization_table$results),
+      valueColumns = "percentage",
+      backgroundColor = styleEqualFn(optimization_table$bestPercentage, "#e6f3ff"),
+      color = styleEqualFn(optimization_table$bestPercentage, "#1a1a1a")
     )
   }, server = TRUE, funcFilter = diaDisplayTableFilter(pager))
 }

@@ -437,12 +437,12 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
         "cannot write DA_results_metabolomics.xlsx")
     reads <- of_type("da_excel_read")
     expect_identical(lapply(reads, `[[`, "source"), list(unreadable))
-    expect_true(any(grepl("Failed to save DA results workbook", warned, fixed = TRUE)))
+    expect_true(any(grepl("Failed to save differential abundance results workbook", warned, fixed = TRUE)))
     expect_false(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
     expect_false(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "DA_results_metabolomics.xlsx")))
 })
 
-test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so instead of [OK]", {
+test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for every omic, and the summary's status says so", {
     dirs <- omicsSummaryCoreDirs()
     for (name in c("design_matrix.tab", "contrasts_tbl.tab", "study_parameters.txt")) writeLines("contrasts\tfriendly_names\na\tb",
         file.path(dirs$lipidomics$source_dir, name))  # G3-16: a copy without them is refused before it starts
@@ -470,13 +470,13 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
         expect_identical(notes$shown,
             paste0("[error 10] The copy is incomplete: the combined results workbook failed: ", text, other))
         expect_identical(omicSummaryCopyStatusText(out),
-            paste0("The copy is incomplete: the combined results workbook failed: ", text, other, " [FAIL]"))
+            paste0("The copy is incomplete: the combined results workbook failed: ", text, other))
     }
     # Without a workbook failure the status lines are today's.
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),
-        "Files copied to publication directory successfully [OK]")
+        "The results were collected.")
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list(optional))),
-        "1 file could not be copied: Heatmaps. The other files were copied. [WARNING]")
+        "Warning: 1 file could not be copied: Heatmaps. The other files were copied.")
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -599,7 +599,7 @@ test_that("(W3) the report ensures its template in order: the project's copy, th
         within = function(message, code) started <<- TRUE, renderFn = render)
     expect_null(out$path)
     expect_false(started)
-    expect_identical(notes$shown, "[error 10] Error: Project directories not properly initialized")
+    expect_identical(notes$shown, "[error 10] Error: Project directories not properly initialised")
 })
 
 test_that("(W3, F108-03) a save the integration gate refuses shows the gate's warning and no \"Saved Integration\" notice; an accepted export writes and says so", {

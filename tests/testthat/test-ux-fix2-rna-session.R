@@ -319,7 +319,7 @@ test_that("a wrong path and a newer file format each have their own sentence", {
   expect_identical(staged(), before)
 })
 
-test_that("a loaded Normalization tab is exported again with its figures", {
+test_that("a loaded Normalisation tab is exported again with its figures", {
   trx_fix$trxSessionSkip()
   testthat::skip_if_not_installed("cowplot")
   root <- withr::local_tempdir()

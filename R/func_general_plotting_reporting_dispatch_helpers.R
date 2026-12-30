@@ -122,7 +122,7 @@ plotPcaDispatch <- function(theObject, grouping_variable, shape_variable = NULL,
       as.matrix()
   }
 
-  design_matrix <- theObject@design_matrix
+  design_matrix <- omicsFigureDesign(theObject)
   sample_id <- theObject@sample_id
 
   # Prepare matrix for PCA (data should already be log2 transformed)

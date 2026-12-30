@@ -25,7 +25,7 @@ getProjectPaths <- function(omic_type,
     if (!exists(project_dirs_object_name, envir = env)) {
         rlang::abort(paste0(
             "Global object ", sQuote(project_dirs_object_name),
-            " not found. Run setupDirectories() first or ensure project is properly initialized."
+            " not found. Run setupDirectories() first or ensure project is properly initialised."
         ))
     }
 

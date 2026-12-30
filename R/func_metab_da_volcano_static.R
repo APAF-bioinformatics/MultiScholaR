@@ -97,7 +97,7 @@ generateMetabDAVolcanoStatic <- function(
             color = "gray50"
         ) +
         ggplot2::scale_color_manual(
-            values = c("Up" = "#E64B35", "Down" = "#4DBBD5", "NS" = "gray70"),
+            values = omicsDirectionColours(),
             name = "Significance"
         ) +
         ggplot2::labs(

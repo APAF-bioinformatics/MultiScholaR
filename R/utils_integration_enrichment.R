@@ -86,6 +86,7 @@ INTEGRATION_ENRICHMENT_REFUSALS <- c(
         "KEGG answered the question of which version its data are in with a reply that could not be read.",
         "The tables could not be labelled with a version, so none were used and nothing was kept.",
         "Report this, with today's date."
+        # reportProblemText() follows it (integrationEnrichmentRefuse).
     ),
     integration_enrichment_response_mismatch = paste(
         "The saved answer of the service was for another list of features or other settings, so it was not used.",
@@ -190,11 +191,14 @@ INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES <- paste("highest mean over the biol
 integrationEnrichmentRefuse <- function(class, detail = NULL, key = NULL, ..., values = NULL, form = NULL) {
     sentence <- INTEGRATION_ENRICHMENT_REFUSALS[[if (is.null(form)) class else paste(class, form, sep = "_")]]
     if (length(values)) sentence <- do.call(sprintf, c(list(sentence), values))
+    # P-7: the one refusal that asks to be reported says where.
+    report <- if (identical(class, "integration_enrichment_release_unreadable")) paste0(" ", reportProblemText())
     message <- if (length(detail) == 1L && !is.na(detail) && nzchar(detail)) {
-        paste0(sentence, " (", detail, ")")
+        paste0(sentence, " (", detail, ")", report)
     } else {
-        sentence
+        paste0(sentence, report)
     }
+    sentence <- paste0(sentence, report)
     # UX review G2-28: the sentence on its own, for the screen.
     fields <- integrationRedactKey(list(..., sentence = sentence), key)
     stop(structure(

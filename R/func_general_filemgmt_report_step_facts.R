@@ -22,6 +22,12 @@ reportStepFacts <- function(source_dir) {
     record <- if (nzchar(path) && file.exists(path)) {
         tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
     }
+    reportRecordFacts(record)
+}
+
+#' The facts of an analysis record already in memory (or of none: nothing is recorded).
+#' @noRd
+reportRecordFacts <- function(record) {
     steps <- record$steps %||% list()
     states <- vapply(steps, function(step) as.character(step$state %||% ""), character(1))
     # `quality_control_unrecorded` is written only for a project that holds its design: every step not in it and not
@@ -192,28 +198,49 @@ reportPeptideReplicateText <- function(facts) {
     column <- reportStepParameter(reportStep(facts, "replicate_filtered"), "replicate_group_column")
     reportStepText(facts, "replicate_filtered", paste0("The peptide replicate filter kept the peptides observed in at ",
         "least two runs in at least one group", if (reportRecorded(column)) paste0(" (groups given by the design column '",
-            reportEscapeMarkdown(column), "')"), " and removed the others."), "The peptide replicate filter")
+            reportEscapeMarkdown(column), "')") else
+            " (groups given by the design column 'replicates', the start value when the column was not recorded)",
+        " and removed the others."), "The peptide replicate filter")
 }
 
-#' Technical-replicate imputation of peptide values (DIA).
+#' What the record says the imputation of peptide values from technical replicates did, for every text that says it:
+#' "imputed", "none_filled" (it ran and filled no value), "count_not_recorded" (it ran and the record holds no count),
+#' "skipped" (not applied: the user's skip, no technical replicates, or a complete history without the step) or
+#' "not_recorded".
+#' @param facts `reportStepFacts()` or `reportRecordFacts()`.
+#' @noRd
+reportImputationState <- function(facts) {
+    step <- reportStep(facts, "imputed")
+    if (is.na(step$applied)) return("not_recorded")
+    description <- as.character(step$step$description %||% "")[1L]
+    status <- step$step$outcomes$imputation_status
+    if (isFALSE(step$applied) || identical(status, "skipped") ||
+        grepl(paste0("^(Skipped technical-replicate imputation|Skipped imputation from technical replicates|",
+            "Missing value imputation skipped)"), description)) return("skipped")
+    count <- reportCount(step$step$outcomes$imputed_rows)
+    if (identical(status, "no_op") || isTRUE(count == 0L)) return("none_filled")
+    if (is.na(count)) "count_not_recorded" else "imputed"
+}
+
+#' Imputation of peptide values from technical replicates (DIA).
 #' @noRd
 reportImputationText <- function(facts) {
     name <- "Imputation of missing peptide values from technical replicates"
     step <- reportStep(facts, "imputed")
-    description <- as.character(step$step$description %||% "")[1L]
-    if (isTRUE(step$applied) && (identical(step$step$outcomes$imputation_status, "skipped") ||
-        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description))) {
-        return(paste(name, "was not applied in this analysis."))
-    }
+    state <- reportImputationState(facts)
+    if (identical(state, "skipped")) return(paste(name, "was not applied in this analysis."))
     share <- suppressWarnings(as.numeric(reportStepParameter(step, "proportion_missing_values") %||% NA))[1L]
-    count <- reportCount(step$step$outcomes$imputed_rows)
-    reportStepText(facts, "imputed", paste0("Missing peptide values were imputed within technical-replicate groups: ",
-        "the missing value of a run was replaced by the mean of the runs of its group that had a value, when the ",
-        "share of the group's runs without one was at most ",
-        if (is.na(share)) "a set limit (not recorded)" else paste0(format(100 * share), "%"), ". ",
-        if (is.na(count)) "The number of values imputed is not recorded." else if (count == 0L)
-            "No value met that rule, so none was imputed." else paste(reportCounted(count, "value"),
-            if (count == 1L) "was imputed." else "were imputed.")), name)
+    limit <- if (is.na(share)) "a set limit (not recorded)" else paste0(format(100 * share), "%")
+    rule <- function(verb, was) paste0("the missing value of a run ", verb, " replaced by the mean of the runs of its ",
+        "group that had a value, when the share of the group's runs without one ", was, " at most ", limit, ".")
+    text <- switch(state,
+        none_filled = paste(name, "was run and filled no value. Its rule:", rule("is", "is")),
+        count_not_recorded = paste(name, "was run; the number of values filled is not recorded. Its rule:",
+            rule("is", "is")),
+        paste("Missing peptide values were imputed within technical-replicate groups:", rule("was", "was"),
+            reportCounted(reportCount(step$step$outcomes$imputed_rows), "value"),
+            if (isTRUE(reportCount(step$step$outcomes$imputed_rows) == 1L)) "was imputed." else "were imputed."))
+    reportStepText(facts, "imputed", text, name)
 }
 
 #' The samples a normalisation step removed because they had no value, or "".
@@ -487,6 +514,24 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
         outcome), name)
 }
 
+#' Said on the Duplicate Removal card and in the report when the recorded step ran with "max", "min" or "sum" before a
+#' sample with no value was kept missing (the step's record holds no `duplicate_removal_missing`); NULL otherwise, and
+#' where the method is not known. Conditional wording: the record does not say whether any protein had no value in a
+#' sample. "Undo" is named by the step itself, because the Undo button's "back to X" leaves X applied.
+#' DRAFT wording for the owner.
+#' @param facts `reportStepFacts()` or `reportRecordFacts()`.
+#' @noRd
+reportDuplicateMissingNote <- function(facts) {
+    step <- reportStep(facts, "duplicates_removed")
+    if (!isTRUE(step$applied)) return(NULL)
+    method <- as.character(reportStepParameter(step, "aggregation_method"))[1L]
+    if (!method %in% c("max", "min", "sum") || identical(workflowReplayRule(step$step, "duplicate_removal_missing"),
+        workflowReplayRuleMarkers$duplicate_removal_missing$current)) return(NULL)
+    paste0("If a protein had no value in a sample, Duplicate Removal with '", method, "' in an earlier version of ",
+        "MultiScholaR recorded a value there, which the Protein Replicate Filter counted as measured. To correct this, ",
+        "press Undo until Duplicate Removal itself is undone, then run it and every later step again.")
+}
+
 #' Duplicate removal on the protein table: the rows it merged, from the sizes of this step and the one before.
 #' @noRd
 reportDuplicateText <- function(facts) {
@@ -501,7 +546,8 @@ reportDuplicateText <- function(facts) {
     } else {
         sprintf("Duplicate Removal combined rows with the same protein ID: %d rows before, %d after.", before, rows)
     }
-    reportStepText(facts, "duplicates_removed", text, "Duplicate Removal")
+    reportStepText(facts, "duplicates_removed", paste(c(text, reportDuplicateMissingNote(facts)), collapse = " "),
+        "Duplicate Removal")
 }
 
 #' The protein replicate filter. The number of groups follows the record's rule: the intensity filter's "Min Groups

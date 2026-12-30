@@ -903,7 +903,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         skipped <- identical(audit$status, "skipped")
         if (skipped) description <- if (identical(audit$skip_reason, "user_skip"))
             "Missing value imputation skipped by user (missing values kept for IQ)" else
-            paste("Skipped technical-replicate imputation:", audit$skip_reason)
+            paste("Skipped imputation from technical replicates:", audit$skip_reason)
         lines <- c(sprintf("Eligibility: missing fraction %s %.1f\n", audit$eligibility_operator, parameters$proportion_missing_values),
             sprintf("Denominator: %s\n", audit$eligibility_denominator), sprintf("Quantity column: %s\n", audit$quantity_column),
             sprintf("Exclusion source: %s\n", audit$exclusion_source))

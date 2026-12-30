@@ -101,7 +101,7 @@ library(testthat)
       for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       loaded <- isTRUE(second$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
-        "function(n){return (n.textContent||'').indexOf(\"Next: press 'Run DA Analysis'.\")!==-1;})")))
+        "function(n){return (n.textContent||'').indexOf(\"Next: press 'Run differential abundance'.\")!==-1;})")))
     }
     expect_true(loaded)
     e2e_wait_for_idle(second, timeout = 600000L)

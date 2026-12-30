@@ -226,7 +226,8 @@ test_that("T6 the notice is removed when proceed_with_analysis fails", {
 test_that("T7 the notice is removed when the project already exists, and Continue is not enabled behind the new window", {
   seen <- kit373Harness()
   base <- withr::local_tempdir()
-  dir.create(file.path(base, "demo_project"))
+  dir.create(file.path(base, "demo_project", "results"), recursive = TRUE)
+  dir.create(file.path(base, "demo_project", "scripts", "proteomics"), recursive = TRUE)
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     kit373Start(session, base)
     session$setInputs(confirm_setup = 1)

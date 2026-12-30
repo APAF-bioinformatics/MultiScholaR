@@ -105,7 +105,8 @@ registerProtNormServerObservers <- function(
   output$correlation_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$filter))
   output$correlation_skip_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$skip))
   output$norm_method_note <- shiny::renderUI({
-    note <- protNormMethodRouteNote(route(), input$norm_method)
+    imported <- tryCatch(workflowRecordImportOptions(workflowData$state_manager), error = function(e) NULL)
+    note <- protNormMethodRouteNote(route(), input$norm_method, imported)
     if (!is.null(note)) shiny::helpText(note)
   })
 
@@ -118,9 +119,8 @@ registerProtNormServerObservers <- function(
     shiny::tagList(
       shiny::br(),
       shiny::h5("RUV-III Factors as Covariates (DIA with limpa)"),
+      shiny::helpText("'Compute RUV-III Covariates' at the top of the page applies your RUV choice."),
       shiny::helpText("With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test."),
-      shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
-      shiny::br(), shiny::br(),
       shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("ruv_covariates_summary")),
         style = "white-space: pre-wrap; word-wrap: break-word;"))
   })
@@ -133,18 +133,6 @@ registerProtNormServerObservers <- function(
     selected <- limpa && (if (!is.null(input$ruv_design)) !identical(input$ruv_design, "none") else !identical(input$ruv_mode, "skip"))
     if (!identical(shiny::isolate(workflowData$ruv_correction_selected), selected)) workflowData$ruv_correction_selected <- selected
   })
-
-  # KIT-345 (P06): the RUV covariates button waits while a managed proteomics step (the correlation filter) runs.
-  runner <- workflowOmicsManagedActions("proteomics")
-  if (!is.null(runner) && is.function(runner$step$active)) {
-    shown_idle <- TRUE
-    observeFn({
-      idle <- is.null(runner$step$active())
-      if (identical(idle, shown_idle)) return()
-      shown_idle <<- idle
-      if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::toggleState("apply_ruv_covariates", condition = idle)
-    })
-  }
 
   observeEventFn(input$apply_ruv_covariates, {
     if (refuseMissingReplicateNumber(workflowData$state_manager)) return(invisible(NULL))
@@ -243,8 +231,6 @@ protNormFrameServer <- function(input, output, session, context) {
   if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
     installWorkflowOmicsActions(session, workflowData, "proteomics", experimentLabel, experimentPaths)
   }
-  # Apply and Skip save at the press, which would make a running step's result outdated.
-  registerOmicCommitButtonState("proteomics", c("apply_correlation_filter", "skip_correlation_filter"))
   output$export_s4_compatibility <- protNormS4DownloadHandler(workflowData, normData, experimentPaths, omicType, experimentLabel)
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)
@@ -356,6 +342,10 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtering_complete <- "correlation_filtered" %in% active_history &&
       !is.null(normData$correlation_filtered_obj)
     if (!normalized_active) normData$normalized_protein_obj <- normData$ruv_normalized_obj <- NULL
+    # the third heading says what the reopened analysis's RUV step did, from its record
+    omicNormSetRuvDesignResult(normData, NULL, "proteomics")
+    normData$ruv_covariates_complete <- FALSE
+    normData$ruv_record_result <- omicNormRuvRecordedResult(manager)
     if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- normData$correlation_listed <- NULL
     ruv <- metadata$ruv_optimization_result
     if (!is.null(ruv$best_cancor_plot) && !inherits(ruv$best_cancor_plot, "grob"))
@@ -448,7 +438,7 @@ updateProtNormMethodSelector <- function(session, manager, previousLimpa = FALSE
   code <- if (limpa) tryCatch(diaLimpaNormMethod(manager), error = function(e) "none") else NULL
   selected <- if (limpa && code %in% c("cyclicloess", "quantile", "none")) code else if (previousLimpa && !limpa) "cyclicloess"
   shiny::updateSelectInput(session, "norm_method", selected = selected, label = if (limpa)
-    sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", diaLimpaNormMethodName(code)) else "Normalization Method:")
+    sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", diaLimpaNormMethodName(code)) else "Normalisation Method:")
   if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
   limpa
 }

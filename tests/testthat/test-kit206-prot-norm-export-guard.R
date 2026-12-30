@@ -116,7 +116,7 @@ k206RuvCovariates <- function(fixture, norm, mode) protNormCoreQuiet(runDIARefer
 #' The ticket's 7 text (VAL-41, proposed) after the export's prefix.
 k206Text <- paste0("the current table is not the normalisation tab's last result (from the correlation filter, its ",
     "Skip, or on DIA with limpa the RUV covariates step): a step was applied or reverted since that result was made, ",
-    "so the exported session would not describe the current table. Press \"Run Normalization & RUV\" again, apply or ",
+    "so the exported session would not describe the current table. Press \"Run Normalisation & RUV\" again, apply or ",
     "skip the correlation filter (on DIA with limpa, then the RUV covariates step), then export.")
 k206ExportNote <- paste("[error 10] Error exporting session:", k206Text)
 
@@ -200,8 +200,10 @@ k206Reopen <- function(archive, envir = parent.frame()) {
     workflow <- new.env(parent = emptyenv())
     workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
     workflow$qc_params <- list()
+    workflow$filtering_progress <- "the step counts of the analysis open before"
     imported <- protNormCoreQuiet(openDIANativeSession(archive, paths$source_dir))
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, paths$source_dir, paths))
+    expect_null(workflow$filtering_progress)
     withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
     norm <- new.env(parent = emptyenv())
     testthat::local_mocked_bindings(updateSelectInput = function(...) invisible(NULL), .package = "shiny")

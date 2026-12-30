@@ -375,7 +375,7 @@ test_that("metabolomics DA datatable seam preserves null and empty exits", {
   expect_null(buildMetabDaResultsDatatable(display_empty))
 })
 
-test_that("metabolomics DA results-table render seam preserves req, filter, shape, and datatable handoff", {
+test_that("metabolomics differential abundance results-table render seam preserves req, filter, shape, and datatable handoff", {
   captured_req <- NULL
   captured_filter <- NULL
   captured_shape <- NULL
@@ -497,7 +497,7 @@ test_that("metabolomics DA heatmap warning render seam preserves warning helper 
   expect_identical(output, "warning-banner-output")
 })
 
-test_that("metabolomics DA contrasts seam preserves empty, named, and fallback branches", {
+test_that("metabolomics differential analysis contrasts seam preserves empty, named, and fallback branches", {
   expect_identical(
     buildMetabDaContrastsDisplayText(NULL),
     "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."
@@ -539,7 +539,7 @@ test_that("metabolomics DA contrasts seam preserves empty, named, and fallback b
   )
 })
 
-test_that("metabolomics DA contrasts render seam preserves display-text handoff", {
+test_that("metabolomics differential analysis contrasts render seam preserves display-text handoff", {
   captured_tbl <- NULL
 
   output <- buildMetabDaContrastsRenderOutput(
@@ -589,7 +589,7 @@ test_that("metabolomics DA status seam preserves analysis, ready, and waiting br
 
   expect_identical(
     buildMetabDaStatusText(),
-    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+    "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
   )
 })
 
@@ -1136,7 +1136,7 @@ test_that("metabolomics DA visualization-output seam preserves registration fan-
   expect_identical(output$cluster_summary, list(kind = "print", value = "cluster-output"))
 })
 
-test_that("metabolomics DA results-output seam preserves registration fan-out", {
+test_that("metabolomics differential abundance results-output seam preserves registration fan-out", {
   output <- new.env(parent = emptyenv())
   input <- list(
     table_contrast = "B vs A",
@@ -1871,7 +1871,7 @@ test_that("metabolomics DA heatmap save observer entry preserves shell handoff",
   expect_identical(captured_shell$minClusterSize, 4)
 })
 
-test_that("metabolomics DA analysis-input seam preserves reactive and state-manager resolution", {
+test_that("metabolomics differential abundance analysis-input seam preserves reactive and state-manager resolution", {
   get_state_called <- FALSE
   current_s4 <- makeMetabDaObserverS4()
   contrasts_tbl <- data.frame(
@@ -1912,7 +1912,7 @@ test_that("metabolomics DA analysis-input seam preserves reactive and state-mana
   expect_identical(analysis_inputs$contrastsTbl, contrasts_tbl)
 })
 
-test_that("metabolomics DA analysis-input seam preserves missing-data and missing-contrast errors", {
+test_that("metabolomics differential abundance analysis-input seam preserves missing-data and missing-contrast errors", {
   no_data <- resolveMetabDaAnalysisInputs(
     currentS4Object = NULL,
     workflowData = list(contrasts_tbl = data.frame(contrast = "groupB-groupA")),
@@ -1923,7 +1923,7 @@ test_that("metabolomics DA analysis-input seam preserves missing-data and missin
   expect_null(no_data$contrastsTbl)
   expect_identical(
     no_data$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   wrong_class <- resolveMetabDaAnalysisInputs(
@@ -1935,7 +1935,7 @@ test_that("metabolomics DA analysis-input seam preserves missing-data and missin
   expect_false(isTRUE(wrong_class$ok))
   expect_identical(
     wrong_class$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
 
   missing_contrasts <- resolveMetabDaAnalysisInputs(
@@ -1977,7 +1977,7 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
         ok = FALSE,
         currentS4 = NULL,
         contrastsTbl = NULL,
-        errorMessage = "No metabolomics data loaded. Please load a filtered session first."
+        errorMessage = "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
       )
     },
     runAnalysisShell = function(...) stop("shell should not run when validation fails"),
@@ -1991,13 +1991,13 @@ test_that("metabolomics DA run-analysis observer entry preserves early validatio
   expect_identical(analysis_state$stage, "resolve_analysis_inputs")
   expect_identical(
     analysis_state$errorMessage,
-    "No metabolomics data loaded. Please load a filtered session first."
+    "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier."
   )
   expect_identical(
     captured_notifications,
     list(
       list(
-        "No metabolomics data loaded. Please load a filtered session first.",
+        "No metabolomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5
       )
@@ -2776,7 +2776,7 @@ test_that("metabolomics DA selector-update seam preserves choices, selections, a
   expect_null(updateMetabDaResultsSelectorInputs(NULL, session = "metab-session"))
 })
 
-test_that("metabolomics DA results-disk seam preserves success, skip, and warning branches", {
+test_that("metabolomics differential abundance results-disk seam preserves success, skip, and warning branches", {
   captured_output <- NULL
   captured_notifications <- list()
   captured_logs <- character()
@@ -2821,7 +2821,7 @@ test_that("metabolomics DA results-disk seam preserves success, skip, and warnin
   expect_identical(
     captured_notifications[[1]],
     list(
-      "DA results saved to disk (tables, volcano plots, heatmaps)",
+      "Differential abundance results saved to disk (tables, volcano plots, heatmaps)",
       type = "message",
       duration = 5
     )

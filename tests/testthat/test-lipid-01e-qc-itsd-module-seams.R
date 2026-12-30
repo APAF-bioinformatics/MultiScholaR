@@ -31,7 +31,7 @@ test_that("registerLipidItsdSummaryOutput keeps the empty-state render shell sta
     )
 
     expect_identical(metrics_calls, 1L)
-    expect_match(output_env$is_summary, "Click 'Analyze' to detect internal standards.", fixed = TRUE)
+    expect_match(output_env$is_summary, "Click 'Analyse' to detect internal standards.", fixed = TRUE)
     expect_match(output_env$is_summary, "color: #666;", fixed = TRUE)
 })
 

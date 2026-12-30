@@ -307,7 +307,7 @@ saveWorkflowOmicsNormSessionArtifacts <- function(binding, sessionData, sourceDi
     }
     title <- paste0(toupper(substr(binding$omic_type, 1L, 1L)), substring(binding$omic_type, 2L))
     summary_content <- sprintf(
-        "%s Normalized Session Data Export Summary\n===================================================\n\nExport Timestamp: %s\nSession File: %s\n\nData Summary:%s\n\nNormalization Parameters:\n- Method: %s\n- ITSD applied: %s\n- ITSD aggregation: %s\n- Log2 offset: %s\n- RUV mode: %s\n- RUV grouping variable: %s\n- Correlation threshold: %s\n\nRUV Optimization Results (per-assay):%s\n\nContrasts:\n%s\n\nThis data is ready for differential expression analysis.\nUse 'Load Filtered Session' in the DE tab to import.\n",
+        "%s Normalised Session Data Export Summary\n===================================================\n\nExport Timestamp: %s\nSession File: %s\n\nData Summary:%s\n\nNormalisation Parameters:\n- Method: %s\n- ITSD applied: %s\n- ITSD aggregation: %s\n- Log2 offset: %s\n- RUV mode: %s\n- RUV grouping variable: %s\n- Correlation threshold: %s\n\nRUV Optimisation Results (per-assay):%s\n\nContrasts:\n%s\n\nThis data is ready for differential abundance analysis.\nUse 'Load Filtered Session' in the Differential abundance tab to import.\n",
         title, format(summaryTime, "%Y-%m-%d %H:%M:%S"), session_filename, feature_summary_lines, sessionData$normalization_method,
         omicsItsdSummaryText(sessionData),
         ifelse(is.na(sessionData$itsd_aggregation), "N/A", sessionData$itsd_aggregation),
@@ -378,7 +378,7 @@ assertWorkflowExportReady <- function(manager, allow_action = NULL) {
             unwritable <- workflowPathPendingReason()
             if (!identical(journal$status, "complete")) cli::cli_abort(
                 if (!is.null(unwritable)) unwritable else if (identical(request$label, "correlation")) paste("the correlation filter did not finish. Apply or skip",
-                    "the correlation filter again on the Normalization tab.") else
+                    "the correlation filter again on the Normalisation tab.") else
                     paste0(request$label, " outputs are pending; retry that action"),
                 class = "saved_entity_outputs_pending")
         }
@@ -1380,9 +1380,8 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
         previous <- shiny::isolate(owner$filtering_progress)
         succeeded <- FALSE
         on.exit(if (!succeeded) writeWorkflowFilteringProgress(owner, previous), add = TRUE)
-        prior <- if (is.null(result$priorProgress)) methods::new("FilteringProgress") else
-            do.call(methods::new, c(list(Class = "FilteringProgress"), result$priorProgress))
-        writeWorkflowFilteringProgress(owner, prior)
+        writeWorkflowFilteringProgress(owner, workflowPublicationPriorProgress(manager, result$priorProgress,
+            arguments$step_name))
         workflowExportBoundary("before_qvalue_figures")
         grid <- do.call(render_fn, arguments)
         files <- file.path(staged, expected)

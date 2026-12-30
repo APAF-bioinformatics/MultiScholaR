@@ -103,7 +103,8 @@ rebuildWorkflowDiaQcPlot <- function(product) {
         axis.title.y = ggplot2::element_blank(),
         axis.text.y = ggplot2::element_text(size = ggplot2::rel(1.5)))
     if ("rowinfo" %in% names(data)) {
-      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + ggplot2::labs(fill = "")
+      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + omicsGroupScales(data[["rowinfo"]], "fill") +
+        ggplot2::labs(fill = "")
     }
     return(plot)
   }
@@ -121,8 +122,10 @@ rebuildWorkflowDiaQcPlot <- function(product) {
     ggplot2::theme(legend.title = ggplot2::element_blank()) +
     ggplot2::scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     ggplot2::scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
-    ggplot2::scale_color_manual(values = getCategoricalColourPalette()) +
+    ggplot2::scale_color_manual(values = omicsGroupColours(data[[parameters$color_variable]])) +
     ggplot2::coord_cartesian(xlim = metadata$x_limits, ylim = metadata$y_limits)
+  # S-11: how many features the PCA used (a product saved before has none, and its figure says nothing about it)
+  if (!is.null(metadata$caption)) plot <- plot + ggplot2::labs(caption = metadata$caption)
   if (!is.null(parameters$shape_variable) && nzchar(parameters$shape_variable)) {
     plot <- plot + ggplot2::scale_shape_manual(
       values = c(16, 17, 15, 3, 7, 8, 0, 1, 2, 4, 5, 6, 9, 10, 11))
@@ -995,9 +998,9 @@ diaPreNormalisationStepName <- function(manager) {
 abortDIANormalisedInput <- function(manager) {
     rlang::abort(paste0("this normalisation would start from a table that has already been normalised ",
         "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-        "starting table), so it cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step ",
+        "starting table), so it cannot be normalised again. In the Quality control tab press \"Undo last step\" until the step ",
         "before the one you want to change is current, apply that step and the later steps again, then press ",
-        "\"Run Normalization & RUV\" again."),
+        "\"Run Normalisation & RUV\" again."),
         class = "prot_norm_input_after_normalisation")
 }
 
@@ -1076,7 +1079,7 @@ discardDIAStaleNormalisation <- function(manager, input) {
         " press 'Compute RUV-III Covariates' if you use RUV-III," else ""
     paste(lead, if (identical(floor, "initial")) paste0("All Quality Control steps had been undone: ", DIA_SAVE_DESIGN_AGAIN,
         ", do the Quality Control steps, run the normalisation, apply or skip the correlation filter,", covariates,
-        " then run the differential analysis again.") else paste0("Open the Normalization tab and press 'Run Normalization",
+        " then run the differential analysis again.") else paste0("Open the Normalisation tab and press 'Run Normalisation",
         " & RUV', apply or skip the correlation filter,", covariates, " then run the differential analysis again."))
 }
 
@@ -1095,7 +1098,7 @@ diaNormalisedAnotherTable <- function(manager, input) {
 
 #' How a design is saved again, also in a reopened project, whose builder is empty.
 #' @noRd
-DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design Matrix tab (in a reopened project press 'Import",
+DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design tab (in a reopened project press 'Import",
     "Existing Design' there instead and choose the project's own scripts/proteomics folder)")
 
 #' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
@@ -1132,14 +1135,14 @@ assertDIARuvCovariatesCurrent <- function(manager, norm_data) {
     state <- diaQcTableState(manager)
     if (identical(state, "initial")) abortDIANoQcTable()
     spec <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
-    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality Control tab has no protein table ",
-        "at the moment. Finish the Quality Control steps, press 'Run Normalization & RUV', apply or skip the ",
+    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality control tab has no protein table ",
+        "at the moment. Finish the Quality Control steps, press 'Run Normalisation & RUV', apply or skip the ",
         "correlation filter, then press this button again."))
     # The correlation result belongs to this history only while its state is in it.
     if (!"correlation_filtered" %in% diaStateHistory(manager) ||
         diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference))
-        refuse(paste0("The table in the Quality Control tab has changed since normalisation was last run. Press ",
-            "'Run Normalization & RUV', then apply or skip the correlation filter, then press this button again."))
+        refuse(paste0("The table in the Quality control tab has changed since normalisation was last run. Press ",
+            "'Run Normalisation & RUV', then apply or skip the correlation filter, then press this button again."))
     invisible(TRUE)
 }
 
@@ -1185,7 +1188,7 @@ assertProtQcHeadNotNormalised <- function(workflowData) {
     if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
     refuse <- function() rlang::abort(paste0("quality-control steps cannot be applied to a table that has already ",
         "been normalised. To change quality control, press \"Undo last step\" in this tab until the step before the one you want ",
-        "to change is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" ",
+        "to change is current, then apply that step and the later steps again, and press \"Run Normalisation & RUV\" ",
         "again."), class = "prot_qc_input_normalised")
     if (isTRUE(manager$current_state %in% DIA_QC_REFUSED_HEADS)) refuse()
     spec <- readDIALineageRecord(manager, getDIAStateReference(manager))
@@ -1253,9 +1256,9 @@ qcUndoStepTitle <- function(state) {
     # G1-34: the lipidomics, metabolomics and transcriptomics states, named by what follows the omic's prefix.
     shared <- c(raw_data_s4 = "the saved design", intensity_filtered = "Intensity Filter",
         expression_filtered = "Expression Filter", duplicates_resolved = "Duplicate Resolution",
-        samples_removed = "Sample Removal", qc_complete = "Finalize QC", itsd_norm = "Internal Standards", log2 = "Log2",
+        samples_removed = "Sample Removal", qc_complete = "Finalise QC", itsd_norm = "Internal Standards", log2 = "Log2",
         normalized = "Normalisation", ruv_corrected = "RUV correction", ruvs = "Normalisation",
-        correlation_filtered = "Correlation Filter", norm_complete = "Correlation Filter", reset = "Reset to Pre-Normalization")
+        correlation_filtered = "Correlation Filter", norm_complete = "Correlation Filter", reset = "Reset to Pre-Normalisation")
     own <- regmatches(state, regexec("^(lipid|metab|trx)_(.+)$", state))[[1L]]
     if (length(own) && own[[3L]] %in% names(shared)) shared[[own[[3L]]]] else NA_character_
 }
@@ -1583,6 +1586,7 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             none <- identical(label, "Nothing to undo on this tab")
             # The shared pages keep their own names, which their other texts use.
             if (is.character(label_button) && !none) label <- label_button
+            if (is.function(label_button) && !none) label <- label_button(label)
             if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })
@@ -1647,8 +1651,9 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
 #' already done is a plain notice, anything else the error.
 #' @noRd
 showQcApplyFailure <- function(e, errorMessage, showNotificationFn = shiny::showNotification) {
-    if (inherits(e, "prot_qc_step_applied")) showNotificationFn(conditionMessage(e), type = "warning", duration = 15)
-    else showNotificationFn(errorMessage, type = "error", duration = 15)
+    if (inherits(e, "prot_qc_step_applied")) {
+        showNotificationFn(protQcSay(conditionMessage(e), "attention"), type = "warning", duration = 15)
+    } else showNotificationFn(protQcSay(errorMessage), type = "error", duration = 15)
 }
 
 #' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal
@@ -1677,12 +1682,12 @@ protQcManagedApplyAllowed <- function(workflowData, label, state_name = NULL, ma
         if (inherits(e, "prot_qc_step_applied")) {
             # A12: the step is already done; a plain notice, not an error.
             logger::log_info(conditionMessage(e))
-            shiny::showNotification(conditionMessage(e), type = "warning", duration = 15)
+            shiny::showNotification(protQcSay(conditionMessage(e), "attention"), type = "warning", duration = 15)
             return(FALSE)
         }
         message <- paste0("Error applying ", label, ": ", conditionMessage(e))
         logger::log_error(message)
-        shiny::showNotification(message, type = "error", duration = 15)
+        shiny::showNotification(protQcSay(message), type = "error", duration = 15)
         FALSE
     })
 }
@@ -1702,10 +1707,10 @@ assertDIALimpaDesignationNotNormalised <- function(manager, normData) {
     source <- diaLimpaPassThroughSource(manager, normData)
     spec <- readDIALineageRecord(manager, source)
     # KIT-244 (draft wording, VAL-41): names no state, so it holds at every peptide head.
-    if (identical(spec$class, "PeptideQuantitativeData")) rlang::abort(paste0("on DIA with limpa, \"Run Normalization & ",
+    if (identical(spec$class, "PeptideQuantitativeData")) rlang::abort(paste0("on DIA with limpa, \"Run Normalisation & ",
         "RUV\" needs the protein table that DPC Quantification makes, and the current table is still a peptide table. ",
-        "In the Quality Control tab apply the remaining peptide steps and DPC Quantification (normally followed by ",
-        "Between-Sample Normalisation and the Peptide Count Filter), then press \"Run Normalization & RUV\" again."),
+        "In the Quality control tab apply the remaining peptide steps and DPC Quantification (normally followed by ",
+        "Between-Sample Normalisation and the Peptide Count Filter), then press \"Run Normalisation & RUV\" again."),
         class = "prot_norm_limpa_peptide_input")
     head <- identical(source$entity_id, getDIAStateReference(manager)$entity_id)
     if (identical(spec$class, "ProteinQuantitativeData") && diaNormalisedLineage(manager, spec, head = head))
@@ -1729,9 +1734,9 @@ diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     # A peptide table (the Q-value filter applied after the rollup) is refused before anything is changed.
     if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source) &&
         identical(readDIALineageRecord(manager, source)$class, "PeptideQuantitativeData")) {
-        rlang::abort(paste0("on DIA, \"Run Normalization & RUV\" needs the protein table that IQ Protein Rollup makes, ",
-            "and the current table is still a peptide table. In the Quality Control tab apply the remaining peptide ",
-            "steps and IQ Protein Rollup, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
+        rlang::abort(paste0("on DIA, \"Run Normalisation & RUV\" needs the protein table that IQ Protein Rollup makes, ",
+            "and the current table is still a peptide table. In the Quality control tab apply the remaining peptide ",
+            "steps and IQ Protein Rollup, then press \"Run Normalisation & RUV\" again."), class = "prot_norm_peptide_input")
     }
     norm_data$normalization_input_reference <- source
     redraw_pre <- FALSE
@@ -1804,8 +1809,8 @@ diaNormalizationCommit <- function(manager, settings, run) {
     previous <- if (manager$current_state == state_name) readDIAStateMetadata(manager) else NULL
     if (!is.null(previous) && identical(previous$data$products$normalization_science, run$reference)) return(NULL)
     list(state_name = state_name, checkpoint = final, config = config,
-        description = if (skipped) "Post-normalization complete: RUV-III skipped by user" else
-            "Post-normalization complete: RUV-III correction and missing value cleanup completed")
+        description = if (skipped) "Post-normalisation complete: RUV-III skipped by user" else
+            "Post-normalisation complete: RUV-III correction and missing value cleanup completed")
 }
 
 #' The normalisation's publication half (KIT-111 D3), in the controller on both paths: the tab's state, the RUV
@@ -1845,7 +1850,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             # KIT-259 third pass (VAL-307, C01): with their placeholders' markers, which the combined figure's list reads.
             pre_files <- list.files(paths$protein_qc_dir, pattern = "^pre_norm_.*[.]png([.]placeholder)?$", full.names = TRUE)
             if (length(pre_files) && !all(file.copy(pre_files, staged$protein_qc_dir))) {
-                cli::cli_abort("cannot stage pre-normalization display inputs")
+                cli::cli_abort("cannot stage pre-normalisation display inputs")
             }
             norm_spec <- readDIAStateMetadata(manager, saved$normalized)$data
             writeDIADesignTable(manager, norm_spec$components$protein_quant_table,
@@ -1879,8 +1884,9 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
             # images than the worker read), the figure is built here, as before.
-            if (!writeDIACompositeFigureFiles(manager, product, settings$ruv_mode, staged$protein_qc_dir, omic_type))
-                generateProtNormCompositeQcFigure(settings$ruv_mode, staged$protein_qc_dir, omic_type)
+            shown_mode <- omicsRuvShownMode(settings$ruv_mode, saved$ruv_result$ruv_applied)
+            if (!writeDIACompositeFigureFiles(manager, product, shown_mode, staged$protein_qc_dir, omic_type))
+                generateProtNormCompositeQcFigure(shown_mode, staged$protein_qc_dir, omic_type)
             # KIT-259 third pass (VAL-307, C01): the combined figure's replaced panels, written with it.
             writeProtNormCompositePlaceholders(settings$ruv_mode, staged$protein_qc_dir, omic_type)
             list(qc_paths = norm_data$qc_plot_paths, filtering_plot = norm_data$post_norm_filtering_plot,
@@ -2841,7 +2847,7 @@ assertDIACorrelationHeadCurrent <- function(manager, source) {
     # True after a Quality Control change and after a normalisation that did not finish (DRAFT wording).
     refuse <- function() rlang::abort(paste0("the table in use is not the result of the last completed normalisation (a ",
         "Quality Control step was applied or reverted since, or a run did not finish), so the correlation filter would use ",
-        "a table that does not match it. Press \"Run Normalization & RUV\" again, then apply or skip the correlation filter."),
+        "a table that does not match it. Press \"Run Normalisation & RUV\" again, then apply or skip the correlation filter."),
         class = "prot_norm_correlation_input_stale")
     limpa <- identical(manager$workflow_type, "DIA_LIMPA")
     head <- getDIAStateReference(manager)
@@ -3438,14 +3444,15 @@ saveWorkflowDiaCompositeFigure <- function(manager, request, aesthetics) {
     # it, before the identity is taken (its content is part of it)
     if (!skipped) drawDiaRuvFactorsDesignFigure(directory, function() diaRuvFactorsDesignValue(manager, saved),
         omicNormRuvRunTable("proteomics")$texts, signal = FALSE)
-    identities <- diaCompositeFigureIdentities(manager, product, parameters$ruv_mode, directory)
+    shown_mode <- omicsRuvShownMode(parameters$ruv_mode, saved$ruv_result$ruv_applied)
+    identities <- diaCompositeFigureIdentities(manager, product, shown_mode, directory)
     absent <- names(identities)[!vapply(identities, function(identity) diaCompositeFigureSaved(manager, identity), NA)]
     if (!length(absent)) return(invisible(NULL))
     if (!skipped && !is.null(saved$ruv_result$best_cancor_plot)) drawProtNormQcFigure(directory, "ruv_corrected_cancor.png",
         8, 6, function() ggplot2::ggsave(file.path(directory, "ruv_corrected_cancor.png"), saved$ruv_result$best_cancor_plot,
             width = 8, height = 6, dpi = 150), signal = FALSE)
     omic_type <- workflowActionSpec(request$operation)$omic_type
-    generateProtNormCompositeQcFigure(parameters$ruv_mode, directory, omic_type)
+    generateProtNormCompositeQcFigure(shown_mode, directory, omic_type)
     files <- stats::setNames(file.path(directory, paste0(omic_type, "_composite_QC_figure.", names(identities))), names(identities))
     # The builder reports its own failure and leaves no file; nothing is saved, and the application builds as before.
     if (!all(file.exists(files))) return(invisible(NULL))

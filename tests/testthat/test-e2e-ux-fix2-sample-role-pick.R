@@ -46,8 +46,8 @@ library(testthat)
     Sys.sleep(0.5)
     idle()
     rows <- driver$get_js(paste0("(function(){var t = ", table, "; var h = t.columns().header().toArray().map(function(x){",
-      "return x.innerText.trim();}); return t.rows().data().toArray().map(function(x){return [x[h.indexOf('Run')], ",
-      "x[h.indexOf('sample_role')]];});})()"))
+      "return x.innerText.trim();}); return t.rows().data().toArray().map(function(x){return [x[h.indexOf('Sample')], ",
+      "x[h.indexOf('Sample type')]];});})()"))
     stats::setNames(vapply(rows, function(row) as.character(row[[2L]] %||% NA), character(1)),
       vapply(rows, function(row) as.character(row[[1L]]), character(1)))
   }

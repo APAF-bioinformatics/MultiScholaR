@@ -15,7 +15,7 @@ noSamplesCase <- function(omic, env = parent.frame()) {
     da = if (omic == "lipid") mod_lipid_da_server else mod_metab_da_server)
 }
 
-# apply the real correlation filter at `threshold` through the Normalization tab's own button
+# apply the real correlation filter at `threshold` through the Normalisation tab's own button
 noSamplesFilter <- function(case, threshold) {
   # An empty result can be a state saved by an earlier version; where the filter itself now refuses one, that refusal
   # is switched off here to make such a state.
@@ -62,7 +62,7 @@ for (omic in c("lipid", "metab")) {
     seen <- noSamplesPress(case)
     expect_identical(seen$errors, character())
     expect_false(isTRUE(seen$closed))
-    text <- paste("No samples are left: the correlation filter removed all of them. On the Normalization tab, apply the",
+    text <- paste("No samples are left: the correlation filter removed all of them. On the Normalisation tab, apply the",
       "filter again with a lower threshold, or skip it.")
     expect_true(text %in% seen$notes)
     expect_match(seen$status, text, fixed = TRUE)

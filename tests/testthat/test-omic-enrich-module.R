@@ -183,8 +183,8 @@ omicEnrichW1FrozenUi <- list(
         "Terms with none of your listed proteins are left out before the adjustment. This breaks the q-value's assumption (p-values of terms with no real change spread evenly between 0 and 1), so the q-value can estimate that most terms are real. In the same check, lists with no real signal had at least one significant term in 1.7 % to 42.9 % of cases: clearly above 7.5 %, the tolerance allowed for a nominal 5 % (lower confidence limit above it), in 6 of 18 settings and above it without certainty in 2 more; with parent terms the clear cases were lists of 25 proteins (E. coli full proteome 22.9 %, its 2,000-protein subset 16.7 %). Up to 23.6 % of such lists had 10 or more significant terms. On lists of 126 proteins built around one process, the average share of a list's significant terms that were false (0 when nothing was called) was up to 35.7 %, clearly above 7.5 % in 3 of 18 settings, all without parent terms; counted over all significant terms of those lists together it was up to 82.1 %. On lists of 25 with parent terms the average was 10.7 %. It found the process's own term up to 5.8 percentage points more often than the default with parent terms and up to 8.8 points more often without.",
         "NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis.",
         "Only the terms in your file are tested; UniProt is not read and nothing is added to it.",
-        "Enable if using mixed-species FASTA (e.g., with contaminants). Filters DE results to target organism before enrichment analysis.",
-        "Automatically determined based on organism support", "Contrasts from DE analysis",
+        "Enable if using mixed-species FASTA (e.g., with contaminants). Filters differential abundance results to target organism before enrichment analysis.",
+        "Automatically determined based on organism support", "Contrasts from differential abundance analysis",
         "g:SCS: More conservative, reduces false positives but may miss terms.",
         "FDR: Detects more terms but higher false positive risk.", "g:Profiler gives adjusted p-values only.",
         "The Copy, CSV and Excel buttons save the page on screen. 'Download results for this comparison (.zip)' has every row, in both directions.",
@@ -306,11 +306,16 @@ omicEnrichW1Clean <- function(x, roots, depth = 0L) {
             omicEnrichW1Clean(methods::slot(x, s), roots, depth + 1L)), slots)))
     }
     if (is.character(x) && is.null(dim(x)) && !is.object(x)) {
-        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else guiEntryMask(value, roots), "",
+        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else
+            omicEnrichW1Clock(guiEntryMask(value, roots)), "",
             USE.NAMES = FALSE), names(x)))
     }
     x
 }
+
+#' The page's finish time ("30 Dec 2026, 09:26"), which the entry suite's masks do not cover: as `<time>`, so that no
+#' record changes with the minute.
+omicEnrichW1Clock <- function(x) gsub("[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}, [0-9]{2}:[0-9]{2}", "<time>", x)
 
 #' The digest of a value with its process-local parts masked.
 omicEnrichW1Digest <- function(x, roots) omicEnrichW1Short(omicEnrichW1Clean(x, roots))
@@ -482,7 +487,7 @@ omicEnrichW1Returned <- function(values, roots) {
 
 #' A message as captured: the entry suite's masks, then without terminal styling or non-ASCII characters.
 omicEnrichW1Text <- function(x, roots) {
-    x <- gsub("\033\\[[0-9;]*m", "", guiEntryMask(x, roots))
+    x <- gsub("\033\\[[0-9;]*m", "", omicEnrichW1Clock(guiEntryMask(x, roots)))
     iconv(x, "UTF-8", "ASCII", sub = "")
 }
 
@@ -565,6 +570,8 @@ omicEnrichW1Drive <- function(setup, steps, live = FALSE) {
                 if (startsWith(name, "download_")) return("<download>")
                 guiEntryOutputValue(read(name), setup$roots)
             }, "")
+            # the page's clock times ("Done 28 Dec 2026, 13:27"): two runs may fall in two minutes
+            shown[] <- gsub("[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}, [0-9]{1,2}:[0-9]{2}", "<time>", shown)
             returned <- session$userData$enrich
             files <- unlist(guiEntryArtifacts(setup$files_root, setup$roots))
             record <- c(list(
@@ -848,9 +855,9 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -891,7 +898,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -958,7 +965,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -988,7 +995,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1028,8 +1035,8 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -1236,9 +1243,9 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1279,7 +1286,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1346,7 +1353,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1376,7 +1383,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1423,8 +1430,8 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -1633,7 +1640,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1702,7 +1709,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1732,7 +1739,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1772,8 +1779,8 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -1864,7 +1871,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1933,7 +1940,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -1963,7 +1970,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2012,8 +2019,8 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2104,7 +2111,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2173,7 +2180,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2203,7 +2210,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2244,8 +2251,8 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2328,7 +2335,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2397,7 +2404,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2427,7 +2434,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2457,7 +2464,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2497,8 +2504,8 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -2582,13 +2589,13 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
-        notes = "[warning 5 -] Please complete the differential expression analysis before accessing enrichment analysis.",
+        notes = "[warning 5 -] Please complete the differential abundance analysis before accessing enrichment analysis.",
         updates = character(0),
         progress = character(0),
         tab_status = c(
@@ -2624,13 +2631,13 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
-        notes = "[warning 10 -] There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+        notes = "[warning 10 -] There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
         updates = character(0),
         progress = character(0),
         tab_status = "<unchanged>",
@@ -2656,7 +2663,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2723,7 +2730,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2753,7 +2760,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2783,18 +2790,18 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "remove notification", "[default NULL enrichment_working] Running enrichment analysis...",
-            "[error NULL -] Error in enrichment analysis: organism_taxid must be a single positive integer NCBI taxonomy ID.",
+            "[error NULL -] Error in enrichment analysis: The organism must be a positive whole NCBI taxonomy number, for example 9606.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis..."),
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -2826,7 +2833,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2895,7 +2902,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2925,7 +2932,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -2935,8 +2942,8 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis..."),
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -2968,7 +2975,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3037,7 +3044,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3067,18 +3074,18 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
-            "[error NULL -] Error in enrichment analysis: The DA results table is missing for contrast groupB-groupA.",
+            "[error NULL -] Error in enrichment analysis: The differential abundance results table is missing for contrast groupB-groupA.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object..."),
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object..."),
         tab_status = "<unchanged>",
         history = "<unchanged>",
         states = "<unchanged>",
@@ -3121,7 +3128,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3190,7 +3197,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3220,7 +3227,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from DE results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
+            enrichment_status = "[WAITING] Ready for analysis\n\n\nSteps:\n1. Select contrast from differential abundance results\n2. Set log fold change cutoffs\n3. Set Q-value cutoff (significance threshold)\n4. Click 'Run Enrichment Analysis'\n\nMethod automatically determined by organism.",
             gprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3260,8 +3267,8 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
-            "start Running enrichment analysis... 0", "0.2 Transforming DE data...",
-            "0.3 Creating DE results S4 object...", "0.5 Running enrichment analysis...",
+            "start Running enrichment analysis... 0", "0.2 Transforming differential abundance data...",
+            "0.3 Creating differential abundance results S4 object...", "0.5 Running enrichment analysis...",
             "0.8 Storing results...", "1 Complete!"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete",
@@ -3380,9 +3387,9 @@ omicEnrichW1Frozen[["prefill"]] <- list(
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -3422,9 +3429,9 @@ omicEnrichW1Frozen[["prefill"]] <- list(
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
-            contrasts_display = "No contrasts available.\nComplete differential expression\nanalysis first.",
+            contrasts_display = "No contrasts available.\nComplete differential abundance\nanalysis first.",
             download_enrichment_results = "<download>",
-            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+            enrichment_status = "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential abundance tab, press 'Run differential abundance'. Then come back to this tab and press 'Run Enrichment Analysis'.",
             gprofiler_plot = "<req>",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available."),
@@ -4097,10 +4104,11 @@ test_that("(R3, P-28) a filtered run declares the organism filter, records what 
     r3 <- seen$record$r3
     # KIT-173: `go_propagation` is appended after the filter's two and is declared on the clusterProfiler route only.
     # KIT-203: `significance_rule` after it, likewise.
-    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters, c("go_propagation", "significance_rule")), 2L),
-        omicEnrichR3FilterNames)
+    # S-13: `species_taxon_id` is declared only when a strain number was entered.
+    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters,
+        c("go_propagation", "significance_rule", "species_taxon_id")), 2L), omicEnrichR3FilterNames)
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c("go_propagation", "significance_rule")))
+        c("go_propagation", "significance_rule", "species_taxon_id")))
     expect_identical(r3$provenance$values[omicEnrichR3FilterNames],
         list(organism_filter_enabled = TRUE, organism_filter_taxon = "9606"))
     expect_identical(omicEnrichR3Parameters(r3$step)[omicEnrichR3FilterNames],
@@ -4134,7 +4142,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     seen <- omicEnrichW3Drive("gprofiler", list(record = omicEnrichR3Record))
     r3 <- seen$record$r3
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule"))) # KIT-173, KIT-203
+        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule", "species_taxon_id"))) # KIT-173, KIT-203, S-13
     expect_length(r3$provenance$parameter_names, 9L)
     # KIT-205: the record step lists the fixed background rule marker after the declared names.
     expect_identical(names(omicEnrichR3Parameters(r3$step)), c(r3$provenance$parameter_names,

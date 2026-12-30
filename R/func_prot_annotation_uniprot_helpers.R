@@ -62,6 +62,9 @@ getUniprotAnnotations <- function(input_tbl,
   # KIT-412: the test is `uniprotCacheStatus`, the one the Save Design router also applies.
   if (!force_download && file.exists(cache_file)) {
     cache <- uniprotCacheStatus(cache_file, organism_filter)
+    # VAL-1263: a table without each entry's organism does not serve an empty organism box.
+    if (identical(cache$status, "hit") && protOrganismTaxonUnset(taxon_id) &&
+        !UNIPROT_OWN_ORGANISM_COLUMN %in% names(cache$table)) cache$status <- "other_filter"
     if (identical(cache$status, "hit")) {
       message("   DEBUG66: Cache hit, loading from cache")
       message("Loading cached UniProt annotations...")
@@ -274,7 +277,15 @@ directUniprotDownload <- function(input_tbl,
     query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
       if (isTRUE(organism_filter)) paste0(" AND ", UNIPROT_ORGANISM_TERM, ":", taxon_id))
 
-    response <- httr2::req_perform(buildUniprotSearchRequest(query, size = batch_size))
+    # VAL-1263: with no organism number entered, each entry's organism is asked for, so that the enrichment can later keep
+    # the entries of the organism entered.
+    request <- if (!isTRUE(organism_filter) && protOrganismTaxonUnset(taxon_id)) {
+      buildUniprotSearchRequest(query, size = batch_size,
+        fields = paste(UNIPROT_SEARCH_FIELDS_DEFAULT, UNIPROT_ORGANISM_FIELDS, sep = ","))
+    } else {
+      buildUniprotSearchRequest(query, size = batch_size)
+    }
+    response <- httr2::req_perform(request)
 
     # Be nice to the API
     if (api_delay > 0) Sys.sleep(api_delay)
@@ -861,8 +872,9 @@ uniprotOutcomeFromCondition <- function(cnd) {
 #' The first sentence of the annotation notice for an outcome (KIT-175 section 12; wording VAL-41, the owner's to edit).
 #' @param outcome The outcome list (`uniprotOutcomeFromCondition`), or NULL for "no reason known".
 #' @return One string.
+#' @param save_again FALSE where saving the design again would look nothing up (the Enrichment step).
 #' @noRd
-uniprotAnnotationSentence <- function(outcome) {
+uniprotAnnotationSentence <- function(outcome, save_again = TRUE) {
   reason <- outcome$reason %||% ""
   detail <- outcome$detail %||% NA_character_
   detail <- if (length(detail) && !is.na(detail[[1L]])) detail[[1L]] else "no detail"
@@ -885,8 +897,9 @@ uniprotAnnotationSentence <- function(outcome) {
         "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id))
     },
     no_uniprot_accessions = if (identical(as.integer(outcome$requested %||% NA), 0L)) {
-      paste("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
-        "Save the design again to retrieve the annotation.")
+      # VAL-1263 audit (N11): at Enrichment a second Save looks nothing up, so that step gives no such advice.
+      paste(c("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
+        if (save_again) "Save the design again to retrieve the annotation."), collapse = " ")
     } else {
       # KIT-345 (P04; DRAFT): not "requested" (it was not the user's choice), and the consequence is stated below.
       sprintf("UniProt annotation was not retrieved: none of the %s protein identifiers is a UniProt accession.",

@@ -261,7 +261,9 @@ resolveProtEnrichProcessEnrichmentsFn <- function(processEnrichmentsFn = process
 }
 
 resolveProtEnrichAnalysisMethod <- function(organismTaxid, supportedOrganisms) {
-  organismTaxid <- normaliseProtEnrichTaxonId(organismTaxid)
+  enteredTaxid <- normaliseProtEnrichTaxonId(organismTaxid)
+  # S-13: a strain of a species on g:Profiler's list is analysed under the species number; both numbers are shown.
+  organismTaxid <- protEnrichSpeciesTaxon(enteredTaxid)
   isSupported <- organismTaxid %in% supportedOrganisms$taxid
 
   if (isTRUE(isSupported)) {
@@ -275,6 +277,12 @@ resolveProtEnrichAnalysisMethod <- function(organismTaxid, supportedOrganisms) {
       species_name = speciesInfo$name[1],
       description = paste("gprofiler2 analysis for", speciesInfo$name[1])
     )
+    if (!identical(organismTaxid, enteredTaxid)) {
+      methodInfo$species_taxid <- organismTaxid
+      methodInfo$entered_taxid <- enteredTaxid
+      methodInfo$species_name <- sprintf("%s (taxonomy ID %s, used for %s)", speciesInfo$name[1], organismTaxid, enteredTaxid) # DRAFT
+      methodInfo$description <- paste("gprofiler2 analysis for", methodInfo$species_name)
+    }
   } else {
     methodInfo <- list(
       method = "clusterprofiler",
@@ -878,7 +886,7 @@ workflowEnrichmentAnnotationProblem <- function(annotations, resolved) {
     }
     if (!is.null(resolved$creationError)) {
         notices <- c(notices, uniprotAnnotationSentence(list(reason = resolved$creationReason,
-            detail = resolved$creationDetail)))
+            detail = resolved$creationDetail), save_again = FALSE))
     }
     if (!is.null(outcome)) {
         if (identical(outcome$reason, "incomplete")) {
@@ -886,7 +894,7 @@ workflowEnrichmentAnnotationProblem <- function(annotations, resolved) {
                 "have no annotation and were left out."), outcome$accessions_not_looked_up, outcome$accessions_requested))
             outcomes <- c(outcomes, uniprotRecordSummary("incomplete", outcome))
         } else {
-            notices <- c(notices, uniprotAnnotationSentence(outcome))
+            notices <- c(notices, uniprotAnnotationSentence(outcome, save_again = FALSE))
         }
     }
     if (!length(notices)) return(NULL)
@@ -969,7 +977,8 @@ workflowEnrichmentFastaNotice <- function(found) {
     # DRAFT WORDING (VAL-1204)
     if (is.null(found$counts)) {
         return(paste("The number of gene names taken from the FASTA file is not known for this project's protein",
-            "annotation, which was saved before this count existed. Save the design again to count them."))
+            "annotation, which was saved before this count existed. To count them, import the data again and run the steps again:",
+            "after Quality Control, saving an unchanged design again does not look the annotation up.")) # DRAFT
     }
     counts <- found$counts$counts
     each <- sprintf("comparison %s: %d of %d genes in your significant list, %d of %d genes tested", found$counts$labels,
@@ -1045,28 +1054,28 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     notify <- notify %||% function(message, type, duration) invisible(NULL)
     progress <- progress %||% function(value, detail) invisible(NULL)
     if (!isTRUE(config$da_source$manifest(manifest))) {
-        rlang::abort("Enrichment needs an accepted DA result manifest.", class = "workflow_enrichment_input")
+        rlang::abort("Enrichment needs an accepted differential abundance results manifest.", class = "workflow_enrichment_input")
     }
     checkEnrichmentCutoffs(parameters$up_cutoff, parameters$down_cutoff) # G1-18: before anything is read or written
     manager <- workflow$state_manager
     # KIT-016: the source state's design and id table, hydrated without the quant table, for this run only.
     source_object <- readDIAExecutionComponents(manager, manifest$source, fields = config$da_source$components)
     selected <- parameters$selected_contrast
-    progress(0.2, "Transforming DE data...")
-    progress(0.3, "Creating DE results S4 object...")
+    progress(0.2, "Transforming differential abundance data...")
+    progress(0.3, "Creating differential abundance results S4 object...")
     # The comparisons the differential analysis tested: one saved on Design that it could not test, or saved after it,
     # has no results table.
     contrasts_tbl <- manifest$contrasts %||% resolveProtEnrichContrastsTable(workflow)
     selection <- resolveProtEnrichSelectedDaResults(selected, manifest$results, contrasts_tbl)
     if (is.null(selection$selectedDaResults)) {
-        rlang::abort(sprintf("Could not find DE results for contrast '%s'. Available contrasts: %s", selected,
+        rlang::abort(sprintf("Could not find differential abundance results for contrast '%s'. Available contrasts: %s", selected,
             paste(selection$availableKeys, collapse = ", ")), class = "workflow_enrichment_input")
     }
     dependencies <- resolveProtEnrichRunDependencies(source_object, manifest$results, workflow, contrasts_tbl)
     contrasts_tbl <- dependencies$contrastsTbl
     if (is.null(contrasts_tbl) || is.null(dependencies$designMatrix)) {
         rlang::abort(paste("Missing contrasts_tbl or design_matrix required for enrichment analysis.",
-            "Please ensure DE analysis was completed successfully."), class = "workflow_enrichment_input")
+            "Please ensure differential abundance analysis was completed successfully."), class = "workflow_enrichment_input")
     }
     directories <- resolveProtEnrichOutputDirectories(paths)
     da_results <- config$da_source$read(contrasts_tbl = contrasts_tbl, design_matrix = dependencies$designMatrix,
@@ -1075,7 +1084,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     da_results <- withDaSignificanceColumn(da_results, daSignificanceColumn(daResultsSignificanceMethod(manifest)))
     missing <- names(Filter(is.null, da_results@da_data))
     if (isTRUE(refuse_missing_da) && length(missing)) {
-        rlang::abort(sprintf("The DA results table is missing for contrast %s.", paste(missing, collapse = ", ")),
+        rlang::abort(sprintf("The differential abundance results table is missing for contrast %s.", paste(missing, collapse = ", ")),
             class = "workflow_enrichment_input")
     }
     # KIT-119 (A107-06): each contrast's DA table as the run read it, before the organism filter.
@@ -1173,6 +1182,15 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         if (is.null(reference)) workflow$uniprot_dat_cln <- annotations
     }
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
+    none_for_number <- FALSE
+    # VAL-1263: annotations looked up under every organism are cut to the organism entered.
+    if (is.null(reference) && is.null(user_annotation) && !is.null(annotations)) {
+        scoped <- protEnrichOrganismScope(annotations, da_results, parameters$organism_taxid,
+            source_object@protein_id_column, workflow$aa_seq_tbl_final)
+        none_for_number <- nrow(annotations) > 0L && nrow(scoped$annotations) == 0L
+        annotations <- scoped$annotations
+        da_results <- scoped$da_results
+    }
     if (if (is.null(annotations)) !is_test_mode() else nrow(annotations) == 0L) {
         if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
         outcome <- attr(annotations, "annotation_outcome")
@@ -1180,13 +1198,16 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         # UniProt accession. Same predicate as the design notice (uniprotAnnotationNotice); the reference route is left alone.
         no_accessions <- is.null(reference) && identical(outcome$reason, "no_uniprot_accessions") &&
             !identical(as.integer(outcome$requested %||% NA), 0L)
-        rlang::abort(if (no_accessions) {
+        rlang::abort(if (none_for_number) {
+            sprintf(paste("Enrichment needs protein annotation for organism %s, and none of the looked-up proteins belongs",
+                "to it. Check the number in the organism box."), parameters$organism_taxid) # DRAFT
+        } else if (no_accessions) {
             paste("Enrichment needs protein annotation and this project has none. UniProt annotation needs UniProt",
                 "accessions (for example P04637) and none of your protein identifiers is one, so saving the design again",
                 "will not change this.")
         } else {
-            paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-                "retrieve it, then run the later steps again.")
+            paste("Enrichment needs protein annotation and this project has none. To retrieve it, import the data again",
+                "and run the steps again: after Quality Control, saving an unchanged design again does not look it up.") # DRAFT
         }, class = "workflow_enrichment_annotation")
     }
     if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
@@ -1277,6 +1298,8 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         run_arguments$annotation_table_columns <- unname(user_annotation$columns[c("id", "go")])
         run_arguments$annotation_table_matched <- as.integer(user_annotation$counts$ids_matched)
     }
+    # S-13: the species number g:Profiler is asked under, declared only when it differs from the number entered.
+    if (!is.null(method$species_taxid)) run_arguments$species_taxon_id <- as.numeric(method$species_taxid)
     if (filter_enabled) {
         run_arguments$organism_filter_enabled <- TRUE
         run_arguments$organism_filter_taxon <- as.character(parameters$organism_taxid)
@@ -1492,6 +1515,7 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         stringdbResults = if (shown$found) shown$stringdbResults, fullEnrichmentResults = results,
         selectedContrast = selected, analysisMethod = method$method, upCutoff = parameters$up_cutoff,
         downCutoff = parameters$down_cutoff, qCutoff = parameters$q_cutoff, organismTaxid = parameters$organism_taxid)
+    workflow$enrichment_analysis_results$parameters$species_taxid <- method$species_taxid
     stamped <- propagateProtEnrichResultsArgs(enrichmentResults = results, currentS4Object = source_object,
         selectedContrast = selected, methodInfo = method, upCutoff = parameters$up_cutoff,
         downCutoff = parameters$down_cutoff, qCutoff = parameters$q_cutoff, organismTaxid = parameters$organism_taxid,
@@ -1868,6 +1892,10 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         }
         run_parameters$annotation_table <- list(path = annotation_path, name = basename(annotation_path),
             id_column = parameters$annotation_table_columns[[1L]], go_column = parameters$annotation_table_columns[[2L]])
+    }
+    # S-13: a step recorded without a species number was run under the number entered.
+    if (is.null(parameters$species_taxon_id)) {
+        withr::local_options(MultiScholaR.enrichment_strain_species = "strain")
     }
     reference_ids <- identical(parameters$id_source, "reference")
     if (reference_ids) run_parameters$id_source <- "reference"

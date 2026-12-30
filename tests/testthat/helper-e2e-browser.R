@@ -869,6 +869,13 @@ e2e_assert_lipid_filtered_session_artifacts <- function(project_base_dir, expect
   invisible(list(latest = latest, summary = summary, session_data = session_data))
 }
 
+# The upload is over before the file is read: a choice set before the list holds it is silently dropped.
+e2e_wait_for_option <- function(driver, input_id, value, timeout = 120000L) {
+  e2e_wait_for_js(driver, script = sprintf(
+    "(function(){var s=document.getElementById(%s); return !!(s && s.selectize && s.selectize.options[%s]);})()",
+    jsonlite::toJSON(input_id, auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE)), timeout = timeout)
+}
+
 e2e_upload_lane_inputs <- function(driver, lane) {
   seed_path <- e2e_lane_seed_path(lane)
   omic <- lane$omic_type
@@ -931,6 +938,7 @@ e2e_upload_lane_inputs <- function(driver, lane) {
     }
 
     if (identical(lane$import_tool, "custom")) {
+      e2e_wait_for_option(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
       e2e_set_input_and_idle(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
       e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), "")
       e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO)_")
@@ -1110,6 +1118,9 @@ e2e_click_norm_export <- function(driver, omic) {
     lipidomics = "lipid-norm-export-session",
     stop(sprintf("Unsupported omic: %s", omic), call. = FALSE)
   )
+  # The button is off until Apply or Skip has finished, and a click on a button that is off is lost.
+  e2e_wait_for_js(driver, sprintf(paste0("(function() { var b = document.querySelector('[data-testid=\"%s\"]'); ",
+    "return !!b && !b.disabled && !b.classList.contains('disabled'); })()"), test_id), timeout = 240000L)
   e2e_click_and_report_wait(driver, test_id)
 }
 
@@ -1245,7 +1256,8 @@ e2e_read_lane_design <- function(lane) {
   )
 }
 
-# The design table of the Design page as shown (its current page of rows), one row per sample.
+# The design table of the Design page as shown (its current page of rows), one row per sample, under the file's column names
+# (the page words its headings, omicsDesignColumnHeads()).
 e2e_design_table <- function(driver, table_id) {
   rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
     "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
@@ -1253,7 +1265,13 @@ e2e_design_table <- function(driver, table_id) {
     ".map(function(x){return x.textContent.trim();}); return JSON.stringify(Array.from(t.querySelectorAll('tbody tr')).filter(function(r){",
     "return r.children.length===h.length;}).map(function(r){var o={}; Array.from(r.children).forEach(function(c,i){if(h[i]){o[h[i]]=",
     "c.textContent.trim();}}); return o;}));})()"), jsonlite::toJSON(table_id, auto_unbox = TRUE)))
-  as.data.frame(jsonlite::fromJSON(as.character(rows)))
+  table <- as.data.frame(jsonlite::fromJSON(as.character(rows)))
+  words <- c(Sample = "Run", Group = "group", "Factor 1" = "factor1", "Factor 2" = "factor2", "Factor 3" = "factor3",
+    "Biological replicate" = "replicates", "Technical replicate" = "tech_reps", Batch = "batch",
+    "Sample type" = "sample_role")
+  shown <- names(table) %in% names(words)
+  names(table)[shown] <- unname(words[names(table)[shown]])
+  table
 }
 
 # Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
@@ -1682,7 +1700,7 @@ e2e_wait_for_noted <- function(driver, pattern, timeout = .E2E_BROWSER_DEFAULT_T
   })
 }
 
-.E2E_PROT_NORMALISED <- "Normalization completed|Normalization and RUV correction completed|Normalisation stage ready"
+.E2E_PROT_NORMALISED <- "Normali[sz]ation completed|Normali[sz]ation and RUV correction completed|Normali[sz]ation stage ready"
 .E2E_PROT_FILTER_SKIPPED <- "Correlation filtering skipped"
 
 e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
@@ -1752,7 +1770,7 @@ e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
   e2e_switch_workflow_tab(driver, "metabolomics", "qc", timeout = timeout)
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = timeout)
-  e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
   e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
@@ -1763,7 +1781,7 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
   e2e_switch_workflow_tab(driver, "lipidomics", "qc", timeout = timeout)
   e2e_wait_for_selector(driver, "lipid-tab-qc", timeout = timeout)
-  e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
   e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
@@ -1952,9 +1970,8 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
   e2e_click_da_load_session(driver, "proteomics")
-  e2e_wait_for_js(driver, sprintf(
-    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
-    jsonlite::toJSON("Next: press 'Run DA Analysis'.", auto_unbox = TRUE)), timeout = timeout)
+  e2e_wait_for_js(driver, paste("Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return",
+    "/Next: (press 'Run differential abundance'|open 'Summary and report')/.test(n.textContent||'');})"), timeout = timeout)
   for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
     e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
   }
@@ -2603,6 +2620,8 @@ e2e_with_failure_artifacts <- function(
 }
 
 e2e_stop_driver <- function(driver) {
+  # every journey fails if the app could not make a next line (helper-ux-layout-next-line.R)
+  if (exists("expect_next_line_made", mode = "function") && !is.null(driver)) expect_next_line_made(driver)
   e2e_call_driver_method(driver, "stop", required = FALSE)
   invisible(NULL)
 }

@@ -39,7 +39,7 @@ rdsOwn <- function(case, root) {
   paths
 }
 
-# What the Normalization tab exports after the load, its controls showing the page's defaults.
+# What the Normalisation tab exports after the load, its controls showing the page's defaults.
 rdsExported <- function(case, loaded) {
   config <- omicGuiConfig(case$omic)
   normData <- shiny::reactiveValues(itsd_selections = list())

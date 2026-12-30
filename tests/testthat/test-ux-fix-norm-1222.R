@@ -12,7 +12,7 @@ test_that("A5: the refusal texts name the option that is on screen, per route", 
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
     for (text in c(protNormRuvFailedTexts(), protNormRuvPendingText())) {
-      expect_match(text, "'Skip RUV' in the options of the Normalization tab", fixed = TRUE)
+      expect_match(text, "'Skip RUV' in the options of the Normalisation tab", fixed = TRUE)
       expect_false(grepl("at the top", text, fixed = TRUE))
     }
   })
@@ -46,7 +46,7 @@ uxCorrelation <- function(selected) {
     getDIAStateReference = function(...) "reference")
   suppressWarnings(suppressMessages(completeProtNormCorrelationWorkflow(finalS4ForDe = "final", workflowData = bus,
     output = output, normData = new.env(), correlationThreshold = 0.8, skipped = FALSE,
-    successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
+    successNotification = "Correlation filtering completed! Ready for differential abundance analysis.",
     completionMessage = "done", messagePrefix = "Correlation",
     showNotificationFn = function(message, type, duration) notes[[length(notes) + 1L]] <<- message,
     renderTextFn = function(text) text, messageFn = function(...) NULL)))
@@ -59,19 +59,21 @@ test_that("A3: after the correlation filter on DIA with limpa the text names the
   expect_match(chosen$summary, "press 'Compute RUV-III Covariates'", fixed = TRUE)
   expect_match(chosen$notes[[1L]], "press 'Compute RUV-III Covariates'", fixed = TRUE)
   none <- uxCorrelation(FALSE)
-  expect_match(none$summary, "Ready for differential expression analysis.", fixed = TRUE)
+  expect_match(none$summary, "Ready for differential abundance analysis.", fixed = TRUE)
 })
 
 test_that("A3, A35: the correlation tab's texts match what the buttons do", {
   html <- function(slot) as.character(omicNormCorrelationFilterTab(identity, slot))
   limpa <- html("ruv_covariates_panel")
   expect_false(grepl("FINAL STEP|will be flagged|Skip Filtering", limpa))
-  expect_match(limpa, "Samples with correlation below this threshold are removed", fixed = TRUE)
-  expect_match(limpa, "Skip the correlation filter (keep all samples)", fixed = TRUE)
+  bar <- as.character(omicNormActionBar(identity, omicGuiConfig("proteomics")$norm))
+  expect_match(bar, "Skip the correlation filter (keep all samples)", fixed = TRUE)
   # G3-10: the route words the two help texts on the server.
-  expect_match(limpa, "correlation_help", fixed = TRUE)
+  settings <- as.character(omicNormFilterSettings(identity, omicGuiConfig("proteomics")$norm))
+  expect_match(settings, "correlation_help", fixed = TRUE)
   expect_match(omicNormCorrelationHelp("DIA_LIMPA")$filter, "Compute RUV-III Covariates", fixed = TRUE)
-  expect_match(html(NULL), "are removed from the rest of the analysis", fixed = TRUE)
+  expect_match(as.character(omicNormFilterSettings(identity, omicGuiConfig("lipidomics")$norm)),
+    "removed from the rest of the analysis", fixed = TRUE)
 })
 
 test_that("A36: a skipped RUV stage says no RUV was chosen", {
@@ -90,7 +92,7 @@ test_that("A36: a skipped RUV stage says no RUV was chosen", {
 test_that("A37: the RUV QC tab presents the control search apart from what the run used", {
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   config <- omicGuiConfig("proteomics")$norm
-  expect_false(grepl("Parameter Optimization", config$ruv_heading, fixed = TRUE))
+  expect_false(grepl("Parameter Optimisation", config$ruv_heading, fixed = TRUE))
   expect_match(config$ruv_help, "search over several percentages", fixed = TRUE)
   expect_match(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "num_sv_be"), "proteins"),
     "did not choose", fixed = TRUE)
@@ -118,9 +120,9 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
 })
 
 test_that("the other omics' correlation tab and plot note are unchanged", {
-  html <- as.character(omicNormCorrelationFilterTab(identity, NULL))
-  expect_match(html, "Skip the correlation filter (keep all samples)", fixed = TRUE)
-  expect_match(html, "Samples with correlation below this threshold are removed", fixed = TRUE)
+  config <- omicGuiConfig("lipidomics")$norm
+  expect_match(as.character(omicNormActionBar(identity, config)), "Skip the correlation filter (keep all samples)", fixed = TRUE)
+  expect_match(as.character(omicNormFilterSettings(identity, config)), "removed from the rest of the analysis", fixed = TRUE)
   dir <- withr::local_tempdir()
   alt <- NULL
   shiny::testServer(function(input, output, session) {
@@ -178,7 +180,7 @@ test_that("B-2: the Run button's busy state follows the runner the omic's server
     session$flushReact()
     active(NULL)
     session$flushReact()
-    expect_identical(rec$toggles, c(FALSE, TRUE))
+    expect_identical(rle(rec$toggles)$values, c(TRUE, FALSE, TRUE))
   })
 })
 
@@ -199,9 +201,9 @@ test_that("S-2: the summary box shows what was used and the headings are true un
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
     config <- omicGuiConfig("proteomics")$norm
-    expect_identical(config$ruv_heading, "RUV Parameter Optimization Results")
+    expect_identical(config$ruv_heading, "RUV Parameter Optimisation Results")
     expect_false(grepl("reference only", config$ruv_help, ignore.case = TRUE))
-    expect_match(as.character(omicNormRuvSingleResult(identity)), "Optimization Summary", fixed = TRUE)
+    expect_match(as.character(omicNormRuvSingleResult(identity)), "Optimisation Summary", fixed = TRUE)
   })
 })
 
@@ -210,7 +212,7 @@ test_that("N-3: after the normalisation with no RUV result the RUV boxes say whe
   text <- NULL
   renderProtNormRuvOptimizationSummary(data, renderTextFn = function(expr) text <<- eval(substitute(expr), parent.frame()))
   expect_match(text, "Compute RUV-III Covariates", fixed = TRUE)
-  expect_false(grepl("Run normalization", text, fixed = TRUE))
+  expect_false(grepl("Run normalisation", text, fixed = TRUE))
 })
 
 test_that("S-3 (V-15): the selector shows the method used by its code and goes back when the route changes", {

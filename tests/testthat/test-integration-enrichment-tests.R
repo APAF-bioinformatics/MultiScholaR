@@ -799,7 +799,7 @@ test_that("KIT-183 T11: the tab: the test selector, its default, notes, counts, 
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     bus$state_manager <- manager
     bus$integration_model <- list(reference = fixture$run$reference, status = fixture$run$status)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
         download = intEtKeggDownload(sets), withProgressFn = no_progress), {
         session$flushReact()
@@ -811,11 +811,20 @@ test_that("KIT-183 T11: the tab: the test selector, its default, notes, counts, 
         expect_match(selector, escaped(texts[["enrich_test_gsea"]]), fixed = TRUE)
         expect_false(grepl("camera_pr", selector, fixed = TRUE))
         session$setInputs(test = "camera")
-        expect_match(as.character(output$test_note$html), escaped(texts[["enrich_test_camera_note_metabolites"]]), fixed = TRUE)
+        # T-3: one sentence of simulation results is shown; the others are under "Details and simulation results".
+        shows <- function(note) {
+            split <- integrationEnrichmentNoteSplit(note, input$test, "metabolomics")
+            html <- as.character(output$test_note$html)
+            expect_match(html, escaped(split$shown), fixed = TRUE)
+            if (!is.null(split$rest)) {
+                expect_match(substring(html, regexpr("<details", html, fixed = TRUE)), escaped(split$rest), fixed = TRUE)
+            }
+        }
+        shows(texts[["enrich_test_camera_note_metabolites"]])
         session$setInputs(test = "gsea")
-        expect_match(as.character(output$test_note$html), escaped(texts[["enrich_test_gsea_note_metabolites"]]), fixed = TRUE)
-        expect_false(grepl(escaped(texts[["enrich_test_camera_note_metabolites"]]), as.character(output$test_note$html),
-            fixed = TRUE))
+        shows(texts[["enrich_test_gsea_note_metabolites"]])
+        expect_false(grepl(escaped(integrationSimulationSplit(texts[["enrich_test_camera_note_metabolites"]])$shown),
+            as.character(output$test_note$html), fixed = TRUE))
         session$setInputs(database = "reactome")
         expect_match(as.character(output$test_ui$html), sprintf('id="%s"', session$ns("test")), fixed = TRUE)
         session$setInputs(database = "kegg", test = "camera", id_column = "kegg_id", correlation_method = "pearson",

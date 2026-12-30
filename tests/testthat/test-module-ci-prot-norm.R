@@ -20,7 +20,7 @@ module_ci_prot_norm_da_load_module <- function(da_data, workflow_data, experimen
   }
 }
 
-test_that("MCI-008.1 normalization method matrix preserves numeric sanity and log contracts", {
+test_that("MCI-008.1 normalisation method matrix preserves numeric sanity and log contracts", {
   s4_methods <- module_ci_prot_norm_s4_methods()
   offsets <- c(none = 0, cyclicloess = 10, quantile = 20, scale = 30)
 

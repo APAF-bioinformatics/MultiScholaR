@@ -113,11 +113,15 @@ library(testthat)
       tools::md5sum(file.path(base, found))
     }
     before <- written()
-    press_save()
-    heard <- said()
-    cat("\n---- save after the load said: ", heard, "\n")
-    expect_match(heard, paste("The design was not saved. Nothing was changed. This session holds no imported data.",
-      "Import the data on the Setup & Import tab first"), fixed = TRUE)
+    # Save Design is off, and says why
+    element <- function(id, what) driver$get_js(sprintf("var e = document.getElementById(%s); e ? e.%s : null",
+      jsonlite::toJSON(id, auto_unbox = TRUE), what))
+    why <- e2e_read_until(function() element(paste0(builder("save_results"), "_why"), "textContent"),
+      "holds no imported")
+    cat("\n---- Save Design after the load says: ", why, "\n")
+    expect_match(why, "Save Design is off.", fixed = TRUE)
+    expect_match(why, "holds no imported", fixed = TRUE)
+    expect_true(element(builder("save_results"), "disabled"))
     expect_identical(written(), before)
     log <- as.character(as.data.frame(driver$get_logs())$message)
     expect_false(any(grepl("invalid hydration reference", log, fixed = TRUE)),

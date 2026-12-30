@@ -421,11 +421,11 @@ test_that("mod_metab_da_server preserves Glimma error and heatmap-save public be
   expect_identical(harness$capture$heatmap_saves[[1]]$params_list$cluster_rows, FALSE)
 })
 
-test_that("metabolomics DA analysis input resolver preserves state and guard behavior", {
+test_that("metabolomics differential abundance analysis input resolver preserves state and guard behavior", {
   testthat::skip("quarantined: Q-147 (KIT-106 W4) it calls `resolveMetabDaAnalysisInputs` (mod_metab_da_observer_helpers.R, deleted by W4); the run's refusals and preflight are the shared frame's `runOmicDaAnalysis` and `omicDaPreflight` under metab's configuration (`preflight_first`, the preflight adapter in utils_omic_gui_config.R), covered by test-omic-da-module.R (b) metab_refusals, metab_no_contrasts and metab_invalid_preflight, (c) the refusal order, its W4 F106-05 block and MCI-016.2")
   skip_if_not(
     metabDaHasAnalysisInputResolver(),
-    "Extracted metabolomics DA analysis input resolver is target-only."
+    "Extracted metabolomics differential abundance analysis input resolver is target-only."
   )
 
   resolve_inputs <- metabDaInternal("resolveMetabDaAnalysisInputs")

@@ -602,7 +602,7 @@ test_that("KIT-191 U10: the tab: four tests, camera pre-selected, the kind's not
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     bus$state_manager <- manager
     bus$integration_model <- list(reference = fixture$run$reference, status = fixture$run$status)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
         download = intEoKeggDownload(sets), withProgressFn = no_progress), {
         session$flushReact()
@@ -625,8 +625,8 @@ test_that("KIT-191 U10: the tab: four tests, camera pre-selected, the kind's not
         expect_false(grepl(escaped(texts[["enrich_evidence_lipids"]]), evidence, fixed = TRUE))
         for (test in INTEGRATION_ENRICHMENT_TESTS_OFFERED) {
             session$setInputs(test = test)
-            expect_match(as.character(output$test_note$html), escaped(integrationEnrichmentTestNotes(test, 12L, "uncorrected",
-                "metabolomics", texts)[[1L]]), fixed = TRUE)
+            expect_match(as.character(output$test_note$html), escaped(integrationEnrichmentNoteSplit(integrationEnrichmentTestNotes(
+                test, 12L, "uncorrected", "metabolomics", texts)[[1L]], test, "metabolomics")$shown), fixed = TRUE)
         }
         # A lipid data set: the metabolite figures, with the line saying no lipid data were simulated.
         lipid <- names(state$model$omics)[state$model$omics == "lipidomics"][[1L]]

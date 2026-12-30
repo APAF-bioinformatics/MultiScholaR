@@ -64,5 +64,5 @@ test_that("metabolomics static volcano helper preserves null exits and filtered 
   )
 
   expect_s3_class(assay_plot, "ggplot")
-  expect_identical(unique(ggplot2::ggplot_build(assay_plot)$data[[1]]$colour), "#E64B35")
+  expect_identical(unique(ggplot2::ggplot_build(assay_plot)$data[[1]]$colour), "#D55E00")
 })

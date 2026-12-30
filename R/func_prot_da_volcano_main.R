@@ -26,7 +26,7 @@ writeInteractiveVolcanoPlotProteomicsMain <- function(
     results_list <- de_analysis_results_list
   }
   if (is.null(results_list)) {
-    stop("A DA/DE analysis results list must be supplied.", call. = FALSE)
+    stop("A differential abundance results list must be supplied.", call. = FALSE)
   }
 
   safe_get_slot <- function(res_list, primary_name, legacy_name = NULL) {
@@ -87,7 +87,7 @@ writeInteractiveVolcanoPlotProteomicsMain <- function(
     column_to_rownames(args_row_id) |>
     as.matrix()
 
-  this_design_matrix <- result_object@design_matrix
+  this_design_matrix <- omicsFigureDesign(result_object)
 
   rownames(this_design_matrix) <- this_design_matrix[, result_object@sample_id]
 

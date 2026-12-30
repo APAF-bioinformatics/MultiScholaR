@@ -20,7 +20,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_da_ui("metab-da-direct"),
     c(
-      "Differential Abundance Analysis",
+      "Differential abundance analysis",
       "metab-da-direct-formula_string",
       "metab-da-direct-run_da_analysis",
       "metab-da-direct-heatmap_plot"
@@ -48,7 +48,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_summary_ui("prot-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "prot-summary-direct-save_workflow_args",
       "prot-summary-direct-enable_github"
     )
@@ -57,7 +57,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_lipid_design_ui("lipid-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "lipid-design-direct-show_import_modal",
       "lipid-design-direct-contrasts_preview"
     )
@@ -84,7 +84,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_summary_ui("metab-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "metab-summary-direct-generate_report",
       "metab-summary-direct-session_summary"
     )
@@ -93,7 +93,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_design_ui("prot-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "prot-design-direct-show_import_modal",
       "prot-design-direct-contrasts_preview"
     )
@@ -102,7 +102,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_design_ui("metab-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "metab-design-direct-show_import_modal",
       "metab-design-direct-assays_preview"
     )
@@ -111,7 +111,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_lipid_summary_ui("lipid-summary-direct"),
     c(
-      "Session Summary &amp; Report Generation",
+      "Summary and report",
       "lipid-summary-direct-push_to_github",
       "lipid-summary-direct-session_summary"
     )

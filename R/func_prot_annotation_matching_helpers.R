@@ -203,7 +203,7 @@ matchAnnotations <- function(da_results_s4,
       protein_ids <- unique(da_results_s4@protein_id_table[[protein_id_column]])
       log_info("Extracted protein IDs from @protein_id_table")
     } else {
-      stop(sprintf("Protein ID column '%s' not found in DE results S4 object. Object class: %s", 
+      stop(sprintf("Protein ID column '%s' not found in differential abundance results S4 object. Object class: %s", 
                    protein_id_column, class(da_results_s4)[1]))
     }
   }

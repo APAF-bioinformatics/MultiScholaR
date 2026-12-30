@@ -489,7 +489,7 @@ test_that("comparisons: one chosen of three, then reset without a new run, stays
     expect_identical(copied$report, k204Chosen)
     expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
     # After the reset the tab offers all three pairs; one was analysed.
-    expect_identical(k204Status(manifest, k204Pairs), "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs")
+    expect_identical(k204Status(manifest, k204Pairs), "[OK] Analysis Complete\n Contrasts analysed: 1\n Results available in all tabs")
 })
 
 test_that("comparisons: analysed without any, then comparisons added without a new run, stays every pair", {

@@ -111,7 +111,7 @@ RenderReport <- function(omic_type,
         lipidomics = "lipidomics",
         integration = "integration",
         {
-            rlang::abort(paste0("Internal error: Unrecognized omic_type ", sQuote(omic_type), " for Rmd template path construction."))
+            rlang::abort(paste0("Internal error: Unrecognised omic_type ", sQuote(omic_type), " for Rmd template path construction."))
         }
     )
 

@@ -227,7 +227,7 @@ test_that("KIT-341 the transcriptomics sample removal is a recorded step, and a 
 
 test_that("KIT-341 the transcriptomics QC tab has the duplicate, sample and before-and-after tabs and a lasting filter result", {
   tabs <- htmltools::renderTags(omicQcTabsetUi(shiny::NS("qc"), omicGuiConfig("transcriptomics"), "TRANSCRIPTOMICS"))$html
-  for (title in c("Expression Filter", "Duplicate Genes", "Sample Quality", "Before and After", "Finalize QC")) {
+  for (title in c("Expression Filter", "Duplicate Genes", "Sample Quality", "Before and After", "Finalise QC")) {
     expect_match(tabs, title, fixed = TRUE)
   }
   expect_match(trxQcFilterText(list(before = 5186L, after_filter_by_expr = 5066L, after_zero_variance = 5053L)),

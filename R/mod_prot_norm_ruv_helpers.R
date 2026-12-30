@@ -84,7 +84,7 @@ resolveProtNormRuvParameters <- function(
     percentage_range <- seq(percentage_min, percentage_max, by = 1)
 
     optimization_result <- withProgressFn(
-      message = "Optimizing RUV parameters...",
+      message = "Optimising RUV parameters...",
       detail = "Testing percentage range...",
       value = 0.5,
       expr = {
@@ -114,7 +114,7 @@ resolveProtNormRuvParameters <- function(
       ruvResult = optimization_result,
       workflowData = workflowData,
       sourceDir = sourceDir,
-      resultLabel = "RUV optimization results"
+      resultLabel = "RUV optimisation results"
     )
 
     percentage_as_neg_ctrl <- optimization_result$best_percentage
@@ -302,7 +302,7 @@ finalizeProtNormRuvCleanupStep <- function(
         ruv_k = normData$best_k,
         percentage_as_neg_ctrl = best_percentage
       ),
-      description = "Post-normalization complete: RUV-III correction and missing value cleanup completed"
+      description = "Post-normalisation complete: RUV-III correction and missing value cleanup completed"
     )
     messageFn("*** STEP 5: State saved successfully ***")
   }, error = function(e) {

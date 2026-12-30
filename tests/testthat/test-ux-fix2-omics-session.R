@@ -59,7 +59,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_identical(buildWorkflowAnalysisRecord(owner)$steps, exported$steps)
     expect_identical(unname(unlist(loaded$workflow$tab_status[c("setup_import", "design_matrix", "quality_control",
       "normalization", "differential_analysis")])), c("complete", "complete", "complete", "complete", "pending"))
-    expect_match(loaded$notes, "loaded. Next: press 'Run Differential Abundance'", fixed = TRUE)
+    expect_match(loaded$notes, "loaded. Next: press 'Run differential abundance'", fixed = TRUE)
     expect_identical(loaded$tab$current_state_name, case$states[[2]])
     expect_identical(loaded$tab$assays_available, names(methods::slot(case$object, case$slot)))
     expect_identical(loaded$workflow$contrasts_tbl, exported$workflow$contrasts_tbl)
@@ -74,7 +74,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     # An earlier version wrote the `.rds` files only.
     old <- omicsParityLoad(case, file.path(exported$source_dir, latest), file.path(root, "old"))
     expect_identical(old$tab$current_state_name, case$states[[2]])
-    expect_match(old$notes, "loaded. Next: press 'Run Differential Abundance'", fixed = TRUE)
+    expect_match(old$notes, "loaded. Next: press 'Run differential abundance'", fixed = TRUE)
     expect_identical(old$workflow$tab_status$normalization, "complete")
 
     # An earlier version exported again over this one: its `.rds` is the newer file and is the one read.
@@ -86,7 +86,7 @@ for (omic in c("lipidomics", "metabolomics")) {
   })
 }
 
-test_that("the Normalization tab of a loaded session holds the run: its tables, flags and figures", {
+test_that("the Normalisation tab of a loaded session holds the run: its tables, flags and figures", {
   skip_if_not(workflowOwnerCapable())
   case <- omicsSessionCase("lipidomics")
   root <- withr::local_tempdir()

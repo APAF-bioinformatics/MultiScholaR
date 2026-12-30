@@ -103,7 +103,7 @@ test_that("G1-07: a folder the other omics saved (assay_manifest.txt, no data_cl
     expect_true(omicDesignFolderIsForeign(bus, list(source_dir = own), other))
 })
 
-test_that("G3-02: the Finalize QC tab has the Undo button under its history", {
+test_that("G3-02: the Finalise QC tab has the Undo button under its history", {
     for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
         html <- as.character(mod_omic_qc_finalize_ui("x", omicGuiConfig(omic)))
         expect_match(html, "x-undo_last", fixed = TRUE)
@@ -114,7 +114,7 @@ test_that("G3-02: the Finalize QC tab has the Undo button under its history", {
 test_that("G3-02: the normalisation refusals name the tab, the button and the step as the history shows it", {
     texts <- omicNormGuardTexts()
     for (text in texts[c("qc_revert", "run_revert")]) {
-        expect_match(text, "Quality Control tab, then Finalize QC", fixed = TRUE)
+        expect_match(text, "Quality control tab, then Finalise QC", fixed = TRUE)
         expect_match(text, "'Undo last step'", fixed = TRUE)
         expect_false(grepl("Revert until", text, fixed = TRUE))
     }
@@ -124,7 +124,7 @@ test_that("G3-02: the normalisation refusals name the tab, the button and the st
 test_that("G3-19: DIA with limpa keeps the next step on the page", {
     norm <- list(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
     bus <- list(state_manager = list(workflow_type = "DIA_LIMPA"))
-    expect_identical(protNormNextStepText(bus, norm), "Next: open the 'Correlation Filtering' tab.")
+    expect_identical(protNormNextStepText(bus, norm), "Next: apply or skip the correlation filter.")
     norm$correlation_filtering_complete <- TRUE
     testthat::local_mocked_bindings(protNormRuvPendingForDa = function(workflowData) TRUE)
     expect_match(protNormNextStepText(bus, norm), "Compute RUV-III Covariates", fixed = TRUE)
@@ -135,10 +135,10 @@ test_that("G3-19: DIA with limpa keeps the next step on the page", {
 })
 
 test_that("after an Undo or a redone Quality Control the refusals say what happened", {
-    source <- list(class = "LipidomicsAssayData", no_data = "No lipidomics data loaded. Please load a filtered session first.")
+    source <- list(class = "LipidomicsAssayData", no_data = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.")
     held <- function(history) list(state_manager = list(getHistory = function() history))
     expect_match(omicDaNoSourceText(held(c("initial", "lipid_raw_data_s4", "lipid_qc_complete")), source),
-        "press 'Run Normalization Pipeline'", fixed = TRUE)
+        "press 'Run Normalisation Pipeline'", fixed = TRUE)
     expect_identical(omicDaNoSourceText(held("initial"), source), source$no_data)
     expect_identical(omicDaNoSourceText(list(state_manager = NULL), source), source$no_data)
 })
@@ -165,7 +165,7 @@ test_that("H2: a table normalised after every step was undone is never taken aga
     expect_identical(diaStateHistory(f$manager), "initial")
 })
 
-test_that("H1: a normalised table made from another table than the Quality Control tab's is set aside on loading", {
+test_that("H1: a normalised table made from another table than the Quality control tab's is set aside on loading", {
     f <- stale1224Owner()
     stricter <- f$object
     stricter@protein_quant_table <- utils::head(stricter@protein_quant_table, -3L)
@@ -180,7 +180,7 @@ test_that("H1: a normalised table made from another table than the Quality Contr
         expect_false(diaNormalisationStale(f$manager, NULL))
         expect_null(discardDIAStaleNormalisation(f$manager, current))
         notice <- discardDIAStaleNormalisation(f$manager, f$old) # once: expect_match() evaluates its object twice
-        expect_match(notice, "Run Normalization & RUV", fixed = TRUE)
+        expect_match(notice, "Run Normalisation & RUV", fixed = TRUE)
     })
     expect_identical(utils::tail(diaStateHistory(f$manager), 1L), "protein_replicate_filtered")
     expect_true(f$manager$.context$normalisation_undone)

@@ -1,5 +1,5 @@
 # KIT-314 Part B, lipidomics and metabolomics (VAL-561): the two batch designs (`batch_in_model`, `groups_all_features_batch`). The
-# batch is the design's `batch` column, carried in the DA model as a fixed term beside the groups, never as a W column; the factors of
+# batch is the design's `batch` column, carried in the differential expression model as a fixed term beside the groups, never as a W column; the factors of
 # the combined design are limited by the rank of [groups, batch]; a feature that loses estimability of a contrast under the batch
 # is not tested and is listed. The panel offers the options only with test features on and a declared batch, and the Skip
 # pre-selection of both omics is unchanged.
@@ -121,7 +121,7 @@ test_that("T6 the combined design's factors: the batch is declared on the record
     }
 })
 
-test_that("T6 the DA model holds the batch term by value, with and without the factors, in both feature classes", {
+test_that("T6 the differential expression model holds the batch term by value, with and without the factors, in both feature classes", {
     skip_if_not_installed("ruv")
     fixture <- kit314OmicsFixture()
     for (omic in c("lipid", "metab")) {

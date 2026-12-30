@@ -272,7 +272,7 @@ kit254SourceProbe <- function(probe = new.env(parent = emptyenv()), env = parent
     probe
 }
 
-#' A fixture after "Run Normalization Pipeline" in process (`ruv` the legacy list, or NULL to skip RUV); closed when the
+#' A fixture after "Run Normalisation Pipeline" in process (`ruv` the legacy list, or NULL to skip RUV); closed when the
 #' calling test ends. The run is the row's precondition (an instrument check, VAL-54).
 kit254Ran <- function(root, class, ruv = NULL, env = parent.frame()) {
     fx <- kit254Fixture(root, class)
@@ -746,7 +746,7 @@ for (class in c("lipid", "metab")) {
         config <- q$fx$workflow$config_list
         kit172Quiet(runWorkflowOmicsReferenceCorrelation(q$fx$binding, owner, "group", hi, config))
         kit172Quiet(commitWorkflowOmicsStoreStep(owner, paste0(q$fx$prefix, "_norm_complete"), paste0(q$fx$prefix, "_norm_complete"), config,
-            "Normalization complete (correlation filtering skipped)"))
+            "Normalisation complete (correlation filtering skipped)"))
         live <- kit254Runs(q$fx)
         expect_identical(live, kit254HiRuns[[class]], info = paste("E8 precondition", class))
         out <- kit254Replay(q$fx, file.path(root, "e8-replay"))
@@ -843,7 +843,7 @@ kit254Scripted <- function(fx, sequence) {
     for (step in sequence) {
         if (identical(step, "skip")) {
             kit172Quiet(commitWorkflowOmicsStoreStep(owner, paste0(fx$prefix, "_norm_complete"), paste0(fx$prefix, "_norm_complete"),
-                config, "Normalization complete (correlation filtering skipped)"))
+                config, "Normalisation complete (correlation filtering skipped)"))
         } else {
             kit172Quiet(runWorkflowOmicsReferenceCorrelation(fx$binding, owner, "group", step, config))
         }

@@ -112,13 +112,40 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
 
 #' Why a design was not saved. It stays on screen until Save Design is pressed again or a design is saved.
 #' @noRd
-showOmicsDesignRefusal <- function(text, type = "error") {
+showOmicsDesignRefusal <- function(text, type = "error", stored = FALSE) {
   markOmicsDesignNote("design_save_refused", TRUE)
+  omicsDesignKeepRefusal(structure(text, stored = stored))
   shiny::showNotification(text, id = "design_save_refused", type = type, duration = NULL)
 }
 
 #' @noRd
-clearOmicsDesignRefusal <- function() removeOmicsDesignNote("design_save_refused")
+clearOmicsDesignRefusal <- function() {
+  omicsDesignKeepRefusal(NULL)
+  removeOmicsDesignNote("design_save_refused")
+}
+
+#' The refusal as the Design page's bar and card show it (`registerOmicsDesignProgress()`), or NULL. Each page keeps
+#' its own, under its namespace. The attribute `stored` TRUE: the design was saved and a later step failed.
+#' @noRd
+omicsDesignKeepRefusal <- function(text) omicsDesignTellPage("omics_design_refusals", text)
+
+#' That the project's design files hold less than the window (the sentence to show), or NULL once a write succeeded.
+#' An edited entry does not answer it.
+#' @noRd
+omicsDesignKeepBehind <- function(text) omicsDesignTellPage("omics_design_behind", text)
+
+#' Hands `text` to what each Design page in this part of the session keeps under `slot`.
+#' @noRd
+omicsDesignTellPage <- function(slot, text) {
+  domain <- shiny::getDefaultReactiveDomain()
+  if (is.null(domain) || !is.environment(domain$userData)) return(invisible(NULL))
+  stores <- domain$userData[[slot]]
+  # A domain with no page registered, or with no namespace of its own, has no page to tell.
+  if (!length(stores) || !is.function(domain$ns)) return(invisible(NULL))
+  here <- domain$ns("")
+  for (page in names(stores)) if (startsWith(here, sub("^page:", "", page))) stores[[page]](text)
+  invisible(NULL)
+}
 
 #' Whether the Design page's standing notice `id` is on screen, kept with the application session.
 #' @noRd
@@ -256,11 +283,14 @@ omicsDesignUnsavedEntries <- function(state, saved) {
     if (omicsDesignDeclaresRoles(table)) table[[OMICS_SAMPLE_ROLE_COLUMN]] <- omicsDesignSampleRoles(table)
     table[!is.na(table$group) & table$group != "", , drop = FALSE]
   }
+  typed_roles <- function(table) sort(paste(table$Run, omicsDesignSampleRoles(table)))
+  mine <- as_saved(design[!design$Run %in% removed, , drop = FALSE])
+  theirs <- as_saved(saved$design_matrix)
   # A label added on the Factors tab that no sample carries yet is typed work too.
   used <- function(table) unlist(lapply(intersect(c("group", "factor1", "factor2", "factor3"), names(table)),
     function(column) as.character(table[[column]])))
   length(setdiff(state$factors(), c(used(design), used(saved$design_matrix)))) > 0L ||
-    !omicsDesignSameTable(as_saved(design[!design$Run %in% removed, , drop = FALSE]), as_saved(saved$design_matrix)) ||
+    !omicsDesignSameTable(mine, theirs) || !identical(typed_roles(mine), typed_roles(theirs)) ||
     !identical(pairs(contrasts), pairs(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))) ||
     length(typed) == 1L && nzchar(typed) && length(formula) == 1L && !identical(plain(typed), plain(formula))
 }
@@ -605,7 +635,7 @@ omicsDesignRefusedText <- function(reason) {
 omicsDesignSavedMessage <- function(design, contrasts) {
     if (NROW(contrasts) == 0L) {
         return(paste("Design saved without comparisons. The differential analysis needs at least one:",
-            "add it on the Contrasts tab and save again."))
+            "add it under 3 Comparisons and save again."))
     }
     groups <- as.character(design$group)
     groups <- groups[!is.na(groups) & nzchar(groups)]
@@ -616,14 +646,14 @@ omicsDesignSavedMessage <- function(design, contrasts) {
         length(groups), length(counts), if (length(counts) == 1L) "" else "s",
         paste(names(counts), as.integer(counts), collapse = ", "), length(comparisons),
         if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),
-        "Next: open the Quality Control tab.")
+        "Next: open the Quality control tab.")
 }
 
 #' Comparisons naming a group no sample is in any more (G3-23), as the text to show, named by `contrast_name`. Only for
 #' a `~ 0 + group` formula, where a comparison's terms are groups.
 #' @noRd
 omicsDesignStaleContrasts <- function(design, removedSamples, contrasts, formulaString) {
-    if (!NROW(contrasts) || !omicsDesignScalarString(formulaString) || !grepl("~ *0 *\\+ *group", formulaString)) {
+    if (!NROW(contrasts) || !omicsDesignContrastsUseGroupPrefix(formulaString, design)) {
         return(character(0))
     }
     groups <- as.character(design$group[!design$Run %in% removedSamples])

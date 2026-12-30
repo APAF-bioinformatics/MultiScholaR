@@ -159,15 +159,15 @@ k182RuvCovariates <- function(fixture, norm, mode) protNormCoreQuiet(runDIARefer
 #' The texts proposed in the ticket's 7.4 (VAL-41), for the expectations.
 k182RunText <- function(step) paste0("this normalisation would start from a table that has already been normalised ",
     "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-    "starting table), so it cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step before ",
+    "starting table), so it cannot be normalised again. In the Quality control tab press \"Undo last step\" until the step before ",
     "the one you want to change is current, apply that step and the later steps again, then press ",
-    "\"Run Normalization & RUV\" again.")
+    "\"Run Normalisation & RUV\" again.")
 k182QcText <- function(step) paste0("quality-control steps cannot be applied to a table that has already been ",
     "normalised. To change quality control, press \"Undo last step\" in this tab until the step before the one you want to change ",
-    "is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" again.")
+    "is current, then apply that step and the later steps again, and press \"Run Normalisation & RUV\" again.")
 k182CorrelationText <- paste0("the table in use is not the result of the last completed normalisation (a Quality ",
     "Control step was applied or reverted since, or a run did not finish), so the correlation filter would use a table ",
-    "that does not match it. Press \"Run Normalization & RUV\" again, then apply or skip the correlation filter.")
+    "that does not match it. Press \"Run Normalisation & RUV\" again, then apply or skip the correlation filter.")
 k182NoticeText <- paste("This normalisation uses your current quality-control result. The previous normalisation used",
     "an earlier table, from before your latest quality-control changes.")
 
@@ -306,7 +306,7 @@ test_that("KIT-182 F1 (h): after a session export, a reopen into a new owner and
     testthat::local_mocked_bindings(updateSelectInput = function(...) invisible(NULL), .package = "shiny")
     protNormCoreQuiet(restoreProtNormTabState(NULL, workflow, restored))
     k182F1(reopened, "h", TRUE)
-    # On the reopened project, "Run Normalization & RUV" is refused (the guard VAL-91 D1 adds for saved projects).
+    # On the reopened project, "Run Normalisation & RUV" is refused (the guard VAL-91 D1 adds for saved projects).
     error <- k182Error(k182Click(reopened, restored, "skip"))
     expect_s3_class(error, "prot_norm_input_after_normalisation")
 })

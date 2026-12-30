@@ -104,7 +104,9 @@ plr_journey <- function(lane_id) {
     e2e_click_da_load_session(driver, "proteomics")
     said <- ""
     until <- Sys.time() + 600
-    loaded <- "Session loaded successfully|Next: press 'Run DA Analysis'"
+    loaded <- "Session loaded successfully|Next: (press 'Run differential abundance'|open 'Summary and report')"
+    # every window here loads results that match what it holds
+    wanted <- "Its differential abundance results are shown. Next: open 'Summary and report'."
     while (!grepl(loaded, said) && !grepl("Load error|Error loading|Failed to load", said) && Sys.time() < until) {
       Sys.sleep(1)
       modal <- .plr_text(driver, ".modal-body")
@@ -120,6 +122,7 @@ plr_journey <- function(lane_id) {
       cat("\n---- app log ----", utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
     }
     if (!grepl(loaded, said)) stop("the load did not finish: ", said)
+    if (!grepl(wanted, said, fixed = TRUE)) stop("the load message does not say '", wanted, "': ", said)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }
   differences <- character()

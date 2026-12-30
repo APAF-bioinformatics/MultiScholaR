@@ -3,12 +3,12 @@ getProtNormFilteringSummaryText <- function(filteringSummaryText) {
     return(filteringSummaryText)
   }
 
-  "Filtering summary will be available after normalization and RUV correction."
+  "Filtering summary will be available after normalisation and RUV correction."
 }
 
 buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, groupingVariable) {
   if (is.null(ruvOptimizationResult)) {
-    return("Run normalization to see RUV optimization results")
+    return("Run normalisation to see RUV optimisation results")
   }
   if (isTRUE(ruvOptimizationResult$ruv_skipped)) return(protNormRuvNotUsedText())
   # S-2, O-1: a run whose controls and k came from a declared rule (a search kept as `sweep_diagnostic`, or no search at all, as
@@ -100,7 +100,7 @@ prepareProtNormOptimizationResultsTable <- function(ruvOptimizationResult) {
     return(list(
       hasResults = FALSE,
       results = data.frame(Message = gsub("\n", " ", protNormRuvNoSearchText(ruvOptimizationResult) %||%
-        "Run normalization to see optimization results", fixed = TRUE)),
+        "Run normalisation to see optimisation results", fixed = TRUE)),
       bestPercentage = NULL
     ))
   }
@@ -259,8 +259,8 @@ recordProtNormQcPlotPath <- function(qcPlotPaths, stage, plotType, path) {
 #' @return One string.
 #' @noRd
 protNormRuvFilteringText <- function(before, after, method, mode, k, percentage) {
-  sprintf(paste0("Filtering Summary through Normalization & RUV:\n\n* Proteins before RUV: %d\n* Proteins after RUV: %d\n",
-    "* Proteins removed in this step: %d\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n",
+  sprintf(paste0("Filtering Summary through Normalisation & RUV:\n\n* Proteins before RUV: %d\n* Proteins after RUV: %d\n",
+    "* Proteins removed in this step: %d\n\nRUV Parameters:\n* Normalisation method: %s\n* RUV mode: %s\n",
     "* RUV k value: %d\n* Negative control %%: %.1f"), as.integer(before), as.integer(after), as.integer(before - after),
     method, mode, as.integer(k), as.numeric(percentage))
 }

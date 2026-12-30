@@ -947,6 +947,8 @@ guiEntryProtSteps <- function(lane) {
   import_inputs <- function(api) {
     api$defaults(mod_prot_import_ui, "setup_import")
     api$defaults(function(id) buildProtImportFormatSpecificOptionsUi(lane$import_tool, shiny::NS(id)), "setup_import")
+    # VAL-1263: the organism boxes start empty; the lanes' data are human, typed in as a user would
+    api$set(list(`setup_import-taxon_id` = 9606L, `setup_import-organism_name` = "Homo sapiens"))
     api$upload("setup_import-search_results_standard", file.path(api$inputs$dir, lane$seed_file))
     api$upload("setup_import-fasta_file_standard", file.path(api$inputs$dir, lane$fasta_file))
     api$set(list(`setup_import-format_override` = lane$import_tool))
@@ -996,6 +998,8 @@ guiEntryProtSteps <- function(lane) {
       # The filtered session loaded before any was exported.
       api$defaults(mod_prot_da_ui, "differential_expression")
       api$set(list(`differential_expression-load_filtered_session` = 1L))
+      # the load asks before it replaces the project's work; the refusal answers the confirmed press
+      api$set(list(`differential_expression-confirm_load_session` = 1L))
     })),
     Filter(Negate(is.null), norm_steps),
     list(

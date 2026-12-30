@@ -111,7 +111,7 @@ buildProtPearsonUnavailablePlot <- function(data, group) {
   pairs <- if ("pearson_correlation" %in% names(data)) nrow(data) else 0L
   label <- if (pairs == 0L) {
     paste0("No two samples share a value of '", group, "' (Pool and QC groups are left out), so there are no ",
-      "within-group pairs to correlate. Choose a 'Color by' with at least two samples per value.")
+      "within-group pairs to correlate. Choose a 'Colour by' with at least two samples per value.")
   } else {
     paste0("None of the ", pairs, " within-group sample pairs has a correlation (too few shared values, or a ",
       "sample with no variation), so there is nothing to draw.")

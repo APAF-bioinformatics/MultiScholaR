@@ -1,0 +1,4 @@
+Excerpt of the template as of 6fec0c6c (the testers' version).
+
+{accession_cleanup_text} Duplicate protein entries were removed to prevent redundancy in quantification.{mixed_species_text}
+Key findings from the GO enrichment analysis are summarised below for each 

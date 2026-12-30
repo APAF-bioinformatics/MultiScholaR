@@ -67,6 +67,11 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     sampleColumn <- peptideS4@sample_id
     intensityColumn <- "Peptide.Imputed"
     missing <- setdiff(c(proteinColumn, peptideColumn, sampleColumn, intensityColumn), names(peptideS4@peptide_data))
+    if (intensityColumn %in% missing) {
+        history <- tryCatch(as.character(unlist(diaStateHistory(manager))), error = function(e) character())
+        cli::cli_abort(protQcImputationLost(history) %||% paste("The Imputation step has not been applied. Apply it",
+            "first; to keep the missing values, tick 'Skip imputation' there."), class = "workflow_execution_invalid")
+    }
     if (length(missing)) cli::cli_abort("IQ rollup input is missing required column(s): {missing}", class = "workflow_execution_invalid")
     if (!sampleColumn %in% names(peptideS4@design_matrix))
         cli::cli_abort("the declared sample column is absent from the design matrix", class = "workflow_execution_invalid")
@@ -380,10 +385,20 @@ resolveProteinDuplicateRows <- function(table, protein_id_column, aggregation_fn
     if (length(numericQuantColumns) == 0L) {
         stop("No numeric protein intensity columns available for duplicate removal.")
     }
+    # A sample with no value for the protein stays missing: max() of no value is -Inf, min() Inf and sum() 0, which the
+    # Protein Replicate Filter counted as values. A record made before replays as it was
+    # (`workflowReplayRuleMarkers$duplicate_removal_missing`). mean() and median() already give a missing result.
+    marker <- workflowReplayRuleMarkers$duplicate_removal_missing
+    keep_missing <- !identical(getOption(marker$option), marker$earlier)
+    combine <- function(x) {
+        if (!all(is.na(x))) return(aggregation_fn(x, na.rm = TRUE))
+        value <- suppressWarnings(aggregation_fn(x, na.rm = TRUE))
+        if (keep_missing && !is.na(value)) NA_real_ else value
+    }
     table <- table |>
         dplyr::group_by(!!rlang::sym(protein_id_column)) |>
         dplyr::summarise(
-            dplyr::across(dplyr::all_of(numericQuantColumns), ~ aggregation_fn(.x, na.rm = TRUE)),
+            dplyr::across(dplyr::all_of(numericQuantColumns), combine),
             .groups = "drop"
         ) |>
         dplyr::ungroup()
@@ -417,7 +432,9 @@ computeDIAReferenceProteinDuplicateRemoval <- function(manager, reference, param
         "State saved as: 'duplicates_removed'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "duplicates_removed", description = "Removed duplicate proteins by aggregation",
-        config = list(aggregation_method = method, duplicates_found = duplicates, num_duplicates = length(duplicates)),
+        # the rule marker is kept in the step's saved settings too: a session file adopted on loading keeps these only
+        config = c(list(aggregation_method = method, duplicates_found = duplicates, num_duplicates = length(duplicates)),
+            workflowFixedInForce(list(duplicate_removal_missing = "missing"))),
         section = "resolveProteinDuplicateRows", protein_count = protein_count,
         execution = list(variant = variant, worker_cap = worker_cap, rows = protein_count, duplicates = length(duplicates)),
         text = text, field = "deduplicatedS4", qc_name = NULL, qc = NULL, duplicates = duplicates)
@@ -552,7 +569,8 @@ diaProteinDuplicateRemovalOperation <- function() {
             variant = parameters$variant %||% "whole"),
         output_class = "ProteinQuantitativeData", parameters = "aggregation_method",
         product_type = "dia.protein_duplicate_removal_result",
-        merge = c(protein_quant_table = "concatenate", counts = "sum"))
+        merge = c(protein_quant_table = "concatenate", counts = "sum"),
+        fixed = list(duplicate_removal_missing = "missing"))
 }
 
 # ---------------------------------------------------------------------------------------------------------------

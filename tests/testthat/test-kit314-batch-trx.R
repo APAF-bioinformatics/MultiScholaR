@@ -62,7 +62,7 @@ test_that("T6 trx: the factors are limited by n - rank([groups, batch]) - 1 with
         error = function(e) e), "ruv_k_above_limit"))
 })
 
-test_that("T6 trx: the DA formula carries the batch after the factors only when the state declares it", {
+test_that("T6 trx: the differential abundance formula carries the batch after the factors only when the state declares it", {
     design <- data.frame(Run = c("a", "b"), group = c("x", "y"), batch = c("b1", "b2"), W_1 = c(0.1, -0.1), stringsAsFactors = FALSE)
     expect_identical(trxDaFormula(design), "~ 0 + group + W_1")
     expect_identical(trxDaFormula(design, "batch"), "~ 0 + group + W_1 + batch")

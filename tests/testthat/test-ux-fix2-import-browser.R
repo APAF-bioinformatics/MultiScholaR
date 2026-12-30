@@ -228,14 +228,17 @@ test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave 
     expect_identical(tools::md5sum(files), before)
   }
   e2e_set_input(driver, e2e_input_id("proteomics", "import", "taxon_id"), -1)
-  ux2Press(driver)
-  ux2Restart(driver)
-  ux2Say("taxon -1 status: %s", ux2Text(driver, status))
-  expect_match(ux2Text(driver, status), "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  # The button is off and its reason names the number, so nothing can be pressed.
+  button <- e2e_input_id("proteomics", "import", "process_data")
+  expect_true(driver$get_js(sprintf("document.getElementById('%s').disabled", button)))
+  why <- driver$get_js(sprintf("document.querySelector('[data-omic-why=\\'%s\\']').innerText", button))
+  ux2Say("taxon -1 reason: %s", why)
+  expect_match(why, "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
   e2e_wait_for_idle(driver, timeout = 60000L)
   page <- ux2Text(driver, "shiny-tab-proteomics")
-  expect_false(grepl("Please complete the 'Setup & Import' step first", page, fixed = TRUE))
+  expect_false(grepl("Please complete the 'Import' step first", page, fixed = TRUE))
   # The analysis still runs on the kept data.
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_click_da_run(driver, "proteomics")
@@ -442,6 +445,9 @@ test_that("decimal commas in the app: the card and the refusal give the reason",
   session <- ux2Start("ux2-comma")
   driver <- session$driver
   ux2Import(driver, ux2Write(table, "comma-"), "auto", ux2Fasta())
+  # The card is drawn after the upload: wait for it, do not read it the moment the app first says it is idle.
+  tryCatch(e2e_wait_for_js(driver, sprintf("document.getElementById('%s').innerText.trim().length > 0",
+    e2e_input_id("proteomics", "import", "format_detection")), timeout = 60000L), error = function(e) NULL)
   card <- ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection"))
   ux2Say("comma card: %s", card)
   expect_match(card, "written with a decimal comma", fixed = TRUE)

@@ -135,7 +135,7 @@ kit312RuvJourney <- function(listed_filter, ruv, env = parent.frame()) {
     kit312Quiet({
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE, protected_features = listed_filter)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)

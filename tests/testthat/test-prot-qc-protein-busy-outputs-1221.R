@@ -115,6 +115,6 @@ test_that("the design builder's Information box shows the table, factors and con
   })
   shown <- seen$shown
   lines <- strsplit(shown, "\n", fixed = TRUE)[[1L]]
-  expect_identical(lines[1:4], c("Total samples: 2", "Assigned samples: 1", "Available factors: batch, sex", "Defined contrasts: 0"))
-  expect_match(lines[5], "^Last modified: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}$")
+  expect_identical(lines[1:4], c("Total samples: 2", "Assigned samples: 1", "Available factors: batch, sex", "Comparisons: 0"))
+  expect_length(lines, 4L)
 })

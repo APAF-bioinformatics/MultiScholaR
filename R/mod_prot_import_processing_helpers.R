@@ -1,4 +1,4 @@
-buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing...") {
+buildProtImportProcessingModal <- function(ns, initialStatus = "Initialising...") {
   shiny::modalDialog(
     title = shiny::tagList(
       shiny::icon("cog", class = "fa-spin")
@@ -58,6 +58,8 @@ importProtImportDataByFormat <- function(
         , use_maxlfq = input$fragpipe_use_maxlfq
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
+        , filter_identified_by_site = input$maxquant_filter_site
+        , filter_fragpipe_contaminants = input$fragpipe_filter_contaminants
         , psm_rollup = psmRollup
         , unread_channels = unreadChannels
         , repeated_plexes = repeatedPlexes

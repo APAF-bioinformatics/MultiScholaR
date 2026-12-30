@@ -1,4 +1,4 @@
-# G2-09: with a tibble design matrix (Normalization Method "None") the lipid and metabolite heat map and interactive
+# G2-09: with a tibble design matrix (Normalisation Method "None") the lipid and metabolite heat map and interactive
 # volcano are drawn. G2-10: a feature without a value in a compared group no longer removes the interactive volcano.
 
 g209Case <- function(omic) {
@@ -53,11 +53,11 @@ test_that("G2-09: the saved-files notice names heat maps only when their files a
     testthat::local_mocked_bindings(showNotification = function(ui, ...) seen <<- c(seen, ui), .package = "shiny")
     da <- list(tabs = list(heatmap = TRUE))
     omicDaReportExport(list(success = TRUE), list(publication_graphs_dir = graphs), da)
-    expect_identical(seen, c("DA results saved to disk (tables and volcano plots)",
+    expect_identical(seen, c("Differential abundance results saved to disk (tables and volcano plots)",
         "No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason."))
     dir.create(file.path(graphs, "Heatmaps"))
     file.create(file.path(graphs, "Heatmaps", "B_vs_A_heatmap.png"))
     seen <- character()
     omicDaReportExport(list(success = TRUE), list(publication_graphs_dir = graphs), da)
-    expect_identical(seen, "DA results saved to disk (tables, volcano plots, heatmaps)")
+    expect_identical(seen, "Differential abundance results saved to disk (tables, volcano plots, heatmaps)")
 })

@@ -108,11 +108,15 @@ test_that("G1-41: with a project open, Start Analysis asks, and nothing is set u
         expect_match(seen$modals, paste0("The project first_", omic, " is open, in ", first), fixed = TRUE)
         expect_match(seen$modals, paste0("Go on with first_", omic), fixed = TRUE)
         expect_match(seen$modals, "Start another project", fixed = TRUE)
-        expect_match(seen$modals, "press the export button on the Normalization tab", fixed = TRUE)
+        expect_match(seen$modals, "press the export button on the Normalisation tab", fixed = TRUE)
       }
       home <- shell2Html(output$home_project)
       expect_no_match(home, "display: none", fixed = TRUE)
-      expect_match(home, paste0("Open project: first_", omic, ", in ", first), fixed = TRUE)
+      expect_match(home, "Tick another omic to add it to this project.", fixed = TRUE)
+      expect_no_match(home, first, fixed = TRUE)
+      where <- shell2Html(output$home_next)
+      expect_match(where, paste0("Project first_", omic), fixed = TRUE)
+      expect_match(where, first, fixed = TRUE)
       expect_identical(tools::md5sum(list.files(first, recursive = TRUE, full.names = TRUE)), before)
     }))
   }
@@ -266,7 +270,8 @@ test_that("G3-31 and G4-06: the folder message stands under the box and goes whe
     session$flushReact()
     expect_match(seen$modals, "Experiment Setup", fixed = TRUE)
     expect_match(seen$modals, 'value="first"', fixed = TRUE)
-    expect_match(seen$modals, "Use the folder of an earlier project", fixed = TRUE)
+    # The window for a new project does not ask for an earlier one's folder a second time.
+    expect_no_match(seen$modals, "browse_earlier_typed", fixed = TRUE)
   }))
 })
 
@@ -287,9 +292,9 @@ test_that("G1-35: a reopened project says what opens and what does not, per omic
     }
   }))
   folder <- withr::local_tempdir()
-  for (case in list(c("proteomics", "filtered_session_latest.json", "Differential Expression"),
-    c("lipidomics", "lipid_filtered_session_data_latest.rds", "Differential Analysis"),
-    c("metabolomics", "metab_filtered_session_data_latest.rds", "Differential Analysis"))) {
+  for (case in list(c("proteomics", "filtered_session_latest.json", "Differential abundance"),
+    c("lipidomics", "lipid_filtered_session_data_latest.rds", "Differential abundance"),
+    c("metabolomics", "metab_filtered_session_data_latest.rds", "Differential abundance"))) {
     unlink(list.files(folder, full.names = TRUE))
     file.create(file.path(folder, case[[2L]]))
     Sys.setFileTime(file.path(folder, case[[2L]]), "2026-12-24 12:00:00")

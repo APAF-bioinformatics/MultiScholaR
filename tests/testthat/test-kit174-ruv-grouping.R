@@ -16,7 +16,7 @@ kit174HelpText <- paste(
     "samples within it. Do not choose 'batch', or any column in which a value contains samples of",
     "more than one group: the correction would then be built from the differences between your",
     "groups, and the differences between batches would stay in the data. If you know each",
-    "sample's batch, add it to the Model Formula on the Differential Expression tab instead, for",
+    "sample's batch, add it to the Model Formula on the Differential abundance tab instead, for",
     "example ~ 0 + group + batch. If the design declares technical replicates, those are the",
     "replicates RUV-III uses; this column still picks the control proteins."
 )
@@ -167,7 +167,7 @@ kit174DiaRun <- function(column, design, mode = "covariates", declared = FALSE) 
     seen
 }
 
-#' The shared frame (lipidomics): "Run Normalization Pipeline" in process, the omic's runner
+#' The shared frame (lipidomics): "Run Normalisation Pipeline" in process, the omic's runner
 #' stubbed.
 kit174FrameRun <- function(column, design, input = list(), omic = "lipidomics") {
     seen <- kit174Seen()
@@ -241,7 +241,7 @@ test_that("T1 (KIT-174 (a)): the proteomics RUV grouping help is the approved te
     help <- omicGuiConfig("proteomics")$norm$panels$ruv_iii$help[["grouping"]]
     expect_identical(help, kit174HelpText)
     expect_false(grepl("select 'batch'", help, fixed = TRUE))
-    expect_true(grepl("Model Formula on the Differential Expression tab", help, fixed = TRUE))
+    expect_true(grepl("Model Formula on the Differential abundance tab", help, fixed = TRUE))
 })
 
 test_that("T2 (KIT-174 (a), shown): group as replicate sets removes batch, batch keeps it", {

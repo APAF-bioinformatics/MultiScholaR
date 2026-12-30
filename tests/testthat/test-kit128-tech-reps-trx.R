@@ -76,8 +76,9 @@ test_that("KIT-128: a design without technical replicates gives the object it ga
   table <- cbind(data.frame(GeneID = rownames(counts), GeneName = paste0("N", rownames(counts)), stringsAsFactors = FALSE),
     as.data.frame(counts, check.names = FALSE))
   rownames(table) <- NULL
-  expect_identical(object, createTranscriptomicsAssayData(list(counts = table), design, c("A", "B"),
-    roles = list(gene_id_column = "GeneID", annotation_id_column = "GeneName", technical_replicate_id = "tech_rep_group")))
+  # the design step also records the design's values for the figures' colours
+  expect_identical(object, omicsStampFigureLevels(createTranscriptomicsAssayData(list(counts = table), design, c("A", "B"),
+    roles = list(gene_id_column = "GeneID", annotation_id_column = "GeneName", technical_replicate_id = "tech_rep_group"))))
   expect_null(object@args$technical_replicates_summed)
   expect_identical(colnames(trxAssayInputs(object)$counts), design$Run)
 })

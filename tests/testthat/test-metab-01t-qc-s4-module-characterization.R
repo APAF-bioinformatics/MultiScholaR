@@ -250,7 +250,7 @@ test_that("metabolomics QC S4 finalize helpers preserve persistence and completi
     currentS4 = current_s4,
     history = c("import_complete", "duplicates_resolved")
   )
-  expect_match(result_text, "QC Finalization Complete", fixed = TRUE)
+  expect_match(result_text, "QC Finalisation Complete", fixed = TRUE)
   expect_match(result_text, "Step saved: quality control finished.", fixed = TRUE)
 })
 
@@ -449,7 +449,7 @@ test_that("metabolomics QC S4 reporting and plot helpers preserve success and er
   expect_identical(
     capture$notification,
     list(
-      message = "QC complete! Proceed to Normalization.",
+      message = "QC complete! Proceed to Normalisation.",
       type = "message",
       duration = 5
     )
@@ -467,11 +467,11 @@ test_that("metabolomics QC S4 reporting and plot helpers preserve success and er
     }
   )
 
-  expect_identical(error_text, "Error finalizing QC: save failed")
-  expect_identical(capture$error_log, "Error finalizing QC: save failed")
+  expect_identical(error_text, "Error finalising QC: save failed")
+  expect_identical(capture$error_log, "Error finalising QC: save failed")
   expect_identical(
     capture$error_notification,
-    list(message = "Error finalizing QC: save failed", type = "error")
+    list(message = "Error finalising QC: save failed", type = "error")
   )
 
   updated_plot <- update_tracking_plot(

@@ -971,21 +971,18 @@ workflowSessionApplication <- function(session) {
 }
 
 #' The completion context a GUI step hands to the managed action (KIT-008, audit PE-02): the bus's
-#' accumulated peptide QC parameters and the prior filtering progress, so the controller's completion
-#' writes the same `qc_progress` product the in-process path writes.
+#' accumulated peptide QC parameters. The filtering progress is not handed over: it grows with every step and
+#' protein, past the context's bound, and the publication starts from the session's own counts.
 #' @param workflow_data Workflow bus.
-#' @return List `peptide_qc` (list) and `prior_progress` (slot list or NULL).
+#' @return List `peptide_qc` (list).
 #' @noRd
 workflowCompletionContext <- function(workflow_data) {
     qc_params <- shiny::isolate(workflow_data$qc_params)
-    prior <- shiny::isolate(workflow_data$filtering_progress)
-    list(peptide_qc = qc_params$peptide_qc %||% list(),
-        prior_progress = if (methods::is(prior, "FilteringProgress")) stats::setNames(
-            lapply(methods::slotNames(prior), function(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL)
+    list(peptide_qc = qc_params$peptide_qc %||% list())
 }
 
 #' The completion context a managed step hands over: the peptide QC completion role reads it (the bus's
-#' peptide QC parameters and the prior filtering progress); every other role gets none. KIT-017 counted pair:
+#' peptide QC parameters); every other role gets none. KIT-017 counted pair:
 #' the DA publication step handed over the 300-sample filtering progress, which exceeds the 4 MiB bound, and the
 #' step failed at full size while the screen corpus passed.
 #' @noRd
@@ -1046,14 +1043,12 @@ validateWorkflowOmicsCompletionContext <- function(operation, context) {
 }
 
 #' The workflow owner the controller finishes a worker result on: the project owner plus the GUI's
-#' accumulated QC parameters and prior progress from the completion context (empty without one).
+#' accumulated QC parameters from the completion context (empty without one).
 #' @noRd
 newWorkflowCompletionWorkflow <- function(manager, context = NULL) {
     workflow <- new.env(parent = emptyenv())
     workflow$state_manager <- manager
     workflow$qc_params <- list(peptide_qc = context$peptide_qc %||% list())
-    if (is.list(context$prior_progress) && length(context$prior_progress))
-        workflow$filtering_progress <- do.call(methods::new, c(list(Class = "FilteringProgress"), context$prior_progress))
     workflow
 }
 
@@ -1198,7 +1193,8 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
-            shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
+            shiny::showNotification(protQcSay(message, session = session), type = "error",
+                duration = if (omicsCorrelationRefused(error)) 30 else 15)
             # A tab with its own error notice does not repeat this one.
             class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
@@ -1230,6 +1226,12 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         action$ack_started <- proc.time()[["elapsed"]]
         action$phase <- "awaiting_browser"
         managed_action(action)
+        # The browser can only confirm what it is sent: the awaited outputs are drawn also where the page does not show
+        # them (a closed "Details", a tab not open). A figure needs room as well: no page may remove it (display: none).
+        if (!is.null(ui$ack)) for (name in c(ui$text, ui$plot)) {
+            tryCatch(shiny::outputOptions(session$output, name, suspendWhenHidden = FALSE),
+                error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
+        }
         session$onFlushed(function() ready_message(action), once = TRUE)
         invisible(NULL)
     }
@@ -1268,6 +1270,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             }
             if (busy) workflowNoteRefusal(session)
             # One notice however often the button is pressed, taken away when no step runs.
+            if (!busy) protQcSay(conditionMessage(action$reservation), session = session)
             shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
                 id = if (busy) "workflow_press_refused")
             if (is.function(ui$failed)) ui$failed(action$reservation)
@@ -2927,7 +2930,7 @@ validateWorkflowSampleFilterParameters <- function(parameters, policy, resolved 
     k <- parameters$peptides_per_sample_cutoff
     if ((resolved || !is.null(k)) && (!is.numeric(k) || length(k) != 1L ||
         !is.finite(k) || k < 1 || k > .Machine$integer.max || k != floor(k)))
-        cli::cli_abort("cutoff must be a positive integer")
+        cli::cli_abort("Min Peptides per Sample must be a positive integer")
     if (!is.null(parameters$inclusion_list) && !is.character(parameters$inclusion_list))
         cli::cli_abort("inclusion entries must be character")
     invisible(NULL)
@@ -3555,6 +3558,8 @@ publishWorkflowOmicsResult <- function(owner, paths, result) {
             "cannot stage the worker's files", class = "saved_entity_outputs_pending")
         list(completed = TRUE)
     }, identity = basename(paths$request_dir))
+    if ("gene_qc_dir" %in% roles) trxRemoveOtherDisplayTable(file.path(staged_root, folders[["gene_qc_dir"]]),
+        experiment_paths$gene_qc_dir)
     invisible(NULL)
 }
 

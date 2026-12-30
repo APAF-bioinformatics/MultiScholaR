@@ -40,11 +40,20 @@ trxAssayInputs <- function(object) {
         trxAbort(sprintf("the count table lacks the column(s) %s", paste(setdiff(ids, names(table)), collapse = ", ")), c("trx_counts_invalid", "trx_error"))
     }
     sample_columns <- setdiff(names(table), ids)
+    # `omicsModelObject()` took the pooled and QC groups out and too few are left to compare (DRAFT wording)
+    if (length(object@args$left_out_groups) && length(object@args$group_levels) < 2L) {
+        unmarked <- "that are not marked as pooled, QC, blank or empty"
+        trxAbort(if (length(object@args$group_levels)) sprintf(
+            "The differential analysis compares two groups, and only the group %s has samples %s.",
+            object@args$group_levels, unmarked)
+            else sprintf("No group has samples %s, so there is nothing to compare.", unmarked),
+            c("trx_design_group_empty", "trx_design_invalid", "trx_error"))
+    }
     checked <- validateTrxDesign(sample_columns, object@design_matrix, object@args$group_levels, object@sample_id, object@group_id)
     counts <- as.matrix(table[, sample_columns])
     rownames(counts) <- omicsIdsAsText(table[[object@gene_id_column]])
     validateTrxCounts(counts)
-    c(list(counts = counts[, checked$count_index]), checked)
+    c(list(counts = counts[, checked$count_index]), checked, list(figure_levels = object@args$figure_levels))
 }
 
 #' Create a TranscriptomicsAssayData object.

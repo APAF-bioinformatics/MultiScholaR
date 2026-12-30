@@ -64,10 +64,13 @@ test_that("KIT-030: the super-assignments in the lipid and metab code are the li
     # method for LipidomicsAssayData and filled from its per-assay callback; `message` (mod_omic_summary.R) is defined in
     # runOmicSummaryServer's export_session_state observer and set from its notify callback. Both are enclosing-function locals.
     # `result$notes` (func_omics_import_files.R) is the list built by the function that defines the `note` helper.
+    # Page layout: `held` (mod_omic_da.R), `assignedAt` (mod_omic_design_builder.R), `hand` and `sent`
+    # (mod_omic_import_feature_table.R) are each a local of the function that defines the writing closure.
     hits <- omics_global_hits(sources, "<<-", allow = c("shown_idle <<- idle", "committed <<- isTRUE(saved)", "frames <<- vapply(calls,",
         "exempt_entries[[length(exempt_entries) + 1L]] <<- attr(filtered_assay, \"kept_by_exemption\")",
         "if (identical(type, \"error\")) message <<- text",
-        "result$notes <<- do.call(rbind, c(list(result$notes), rows))"))
+        "result$notes <<- do.call(rbind, c(list(result$notes), rows))",
+        "held[[length(held) + 1L]] <<- list(...)", "assignedAt <<- proc.time()", "hand[[id]] <<- ", "sent[[id]] <<- "))
     files_hit <- unique(sub(":.*$", "", hits))
     expect_identical(setdiff(files_hit, allowed_files), character(0))
 })

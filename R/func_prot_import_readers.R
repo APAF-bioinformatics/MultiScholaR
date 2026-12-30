@@ -415,10 +415,13 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
 #' 
 #' @param filepath Path to FragPipe output file
 #' @param use_maxlfq Whether to use MaxLFQ intensities
+#' @param filter_contaminants Whether to drop the rows whose "Protein" name starts with "contam_", FragPipe's mark of a
+#'   contaminant. Off unless asked: the rows stay. When on, `import_options$fragpipe_contaminants` holds `column_found`
+#'   and `rows_removed`.
 #' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_maxlfq` as asked and
 #'   `quantity_used`, "maxlfq" or "intensity", as read).
 #' @export
-importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
+importFragPipeData <- function(filepath, use_maxlfq = TRUE, filter_contaminants = FALSE) {
   log_info(paste("Starting FragPipe LFQ import from:", filepath))
   
   # Check file exists
@@ -500,6 +503,19 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
   # P-05: missing-value tokens in the intensity columns are read as NA with a notice; other text refuses the import.
   data <- checkProtImportQuantityColumns(data, intensity_cols, filepath)
 
+  contaminants <- NULL
+  if (isTRUE(filter_contaminants)) {
+    found <- "Protein" %in% names(data)
+    keep <- if (found) !startsWith(as.character(data[["Protein"]]), "contam_") %in% TRUE else rep(TRUE, nrow(data))
+    contaminants <- list(column_found = found, rows_removed = sum(!keep))
+    log_info(sprintf("FragPipe import: removed %d contaminant rows", sum(!keep)))
+    data <- data[keep, ]
+    if (contaminants$rows_removed && !nrow(data)) {
+      stop(paste("Nothing was imported: every row of this file is marked as a contaminant (its 'Protein' name starts with",
+        "'contam_'). Untick 'Remove contaminant rows' to keep them, or choose another file."), call. = FALSE)
+    }
+  }
+
   # Extract sample names by removing " Intensity" or " MaxLFQ Intensity" suffix
   sample_names <- gsub("\\s+(MaxLFQ\\s+)?Intensity$", "", intensity_cols, ignore.case = TRUE)
   
@@ -548,7 +564,7 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
       format = "fragpipe",
       use_maxlfq = isTRUE(use_maxlfq),
       quantity_used = if (isTRUE(use_maxlfq) && length(maxlfq_cols) > 0) "maxlfq" else "intensity"
-    )
+    ) |> c(if (!is.null(contaminants)) list(fragpipe_contaminants = contaminants))
   ))
 }
 
@@ -580,16 +596,19 @@ normaliseMaxQuantColumnNames <- function(names) {
 #' @param filepath Path to MaxQuant proteinGroups.txt file
 #' @param use_lfq Whether to use LFQ intensities
 #' @param filter_contaminants Whether to drop rows marked "+" in the contaminant column ("Potential contaminant", or "Contaminant" in MaxQuant 1.4 and earlier) and in "Reverse"; the rows removed per column are logged
+#' @param filter_identified_by_site Whether to drop rows marked "+" under "Only identified by site". Off unless asked:
+#'   the rows stay. When on, `import_options$only_identified_by_site` holds `column_found` and `rows_removed`.
 #' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_lfq` and
 #'   `filter_contaminants` as asked, `quantity_used` ("lfq" or "intensity") as read, and `flags_filtered`, the
 #'   contaminant and reverse columns whose "+" rows were removed).
 #' @export
-importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = TRUE) {
+importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = TRUE, filter_identified_by_site = FALSE) {
   # The flag columns are typed explicitly: vroom guesses a column's type from a sample of rows across the file,
   # and a sparse "+" column whose sample carries no mark is read as logical with every mark lost, so the rows it
   # flags are kept (reproduced by the KIT-021 corpus check: 50 decoys among 8,100 groups survived the import).
   header <- names(vroom::vroom(filepath, delim = "\t", n_max = 0L, show_col_types = FALSE))
-  flags <- intersect(c("Potential.contaminant", "Reverse", "Potential contaminant", "Contaminant"), header)
+  flags <- intersect(c("Potential.contaminant", "Reverse", "Potential contaminant", "Contaminant",
+    if (isTRUE(filter_identified_by_site)) c("Only identified by site", "Only.identified.by.site")), header)
   col_types <- do.call(vroom::cols, c(list(.default = vroom::col_guess()),
     stats::setNames(rep(list(vroom::col_character()), length(flags)), flags)))
   data <- vroom::vroom(filepath, delim = "\t", show_col_types = FALSE, col_types = col_types)
@@ -610,6 +629,7 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   # goes when MaxQuant marked it; accession prefixes are not consulted. A row marked in two columns is counted at the
   # first, so the logged counts sum to the rows removed.
   flags_filtered <- character(0)
+  rows_read <- nrow(data)
   if (filter_contaminants) {
     flags_filtered <- intersect(c("Potential.contaminant", "Contaminant", "Reverse"), names(data))
     if (!any(c("Potential.contaminant", "Contaminant") %in% names(data))) {
@@ -622,6 +642,23 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
     }
   }
   
+  by_site <- NULL
+  if (isTRUE(filter_identified_by_site)) {
+    column <- "Only.identified.by.site"
+    found <- column %in% names(data)
+    keep <- if (found) !data[[column]] %in% "+" else rep(TRUE, nrow(data))
+    by_site <- list(column_found = found, rows_removed = sum(!keep))
+    log_info(sprintf("MaxQuant import: removed %d rows only identified by site", sum(!keep)))
+    data <- data[keep, ]
+  }
+  if (rows_read && !nrow(data)) {
+    # only the boxes that removed rows
+    boxes <- c(if (rows_read - nrow(data) > sum(by_site$rows_removed)) "'Filter contaminants'",
+      if (sum(by_site$rows_removed) > 0L) "'Remove rows marked 'Only identified by site''")
+    stop(sprintf(paste("Nothing was imported: every row of this file is marked for removal. Untick %s to keep them, or",
+      "choose another file."), paste(boxes, collapse = " or ")), call. = FALSE)
+  }
+
   # Find intensity columns
   intensity_cols <- grep("^Intensity\\.", names(data), value = TRUE)
   lfq_cols <- grep("^LFQ\\.intensity\\.", names(data), value = TRUE)
@@ -693,7 +730,7 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
       quantity_used = if (isTRUE(use_lfq) && length(lfq_cols) > 0) "lfq" else "intensity",
       filter_contaminants = isTRUE(filter_contaminants),
       flags_filtered = flags_filtered
-    )
+    ) |> c(if (!is.null(by_site)) list(only_identified_by_site = by_site))
   ))
 }
 
@@ -782,15 +819,12 @@ importProteomicsData <- function(
         filepath = path,
         quantity_type = options$quantity_type %||% "pg"
       ),
-      "fragpipe" = readers$fragpipe(
-        filepath = path,
-        use_maxlfq = options$use_maxlfq %||% TRUE
-      ),
-      "maxquant" = readers$maxquant(
-        filepath = path,
-        use_lfq = options$use_lfq %||% TRUE,
-        filter_contaminants = options$filter_contaminants %||% TRUE
-      ),
+      # the row filters that are off by default are handed on only when asked for
+      "fragpipe" = do.call(readers$fragpipe, c(list(filepath = path, use_maxlfq = options$use_maxlfq %||% TRUE),
+        if (isTRUE(options$filter_fragpipe_contaminants)) list(filter_contaminants = TRUE))),
+      "maxquant" = do.call(readers$maxquant, c(list(filepath = path, use_lfq = options$use_lfq %||% TRUE,
+        filter_contaminants = options$filter_contaminants %||% TRUE),
+        if (isTRUE(options$filter_identified_by_site)) list(filter_identified_by_site = TRUE))),
       "pd_tmt" = if (!is.null(options$repeated_plexes)) {
         readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup, unread_channels = options$unread_channels,
           repeated_plexes = options$repeated_plexes)

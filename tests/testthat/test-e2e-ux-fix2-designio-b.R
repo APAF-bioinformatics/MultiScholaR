@@ -52,7 +52,12 @@ library(testthat)
   if (!length(rows)) return(NULL)
   out <- as.data.frame(matrix(unlist(rows), ncol = length(head), byrow = TRUE, dimnames = list(NULL, head)),
     stringsAsFactors = FALSE, check.names = FALSE)
-  names(out)[tolower(names(out)) == "run"] <- "Run"
+  # the page's column words, back to the file's names
+  words <- c(Sample = "Run", Group = "group", "Factor 1" = "factor1", "Factor 2" = "factor2", "Factor 3" = "factor3",
+    "Biological replicate" = "replicates", "Technical replicate" = "tech_reps", Batch = "batch",
+    "Sample type" = "sample_role")
+  shown <- names(out) %in% names(words)
+  names(out)[shown] <- unname(words[names(out)[shown]])
   out[, names(out) != "", drop = FALSE]
 }
 

@@ -912,7 +912,7 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
     provenance <- snapshot$step_provenance[[state]] %||% list(operation = "legacy", variant = NA_character_, parameter_names = character())
     operation <- provenance$operation
     entry <- tryCatch(workflowOperationEntry(operation), error = function(e) NULL)
-    args <- record$data$slots$args
+    args <- omicsAnalysisArgs(record$data$slots$args)
     config <- record$config
     section <- unname(sections[operation])
     if (!length(section) || is.na(section)) section <- NULL
@@ -937,7 +937,18 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
         for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
             value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
     }
+    # A step adopted from a session file (or a very old store) holds no provenance: Duplicate Removal's method, and its
+    # rule marker when it has one, are read from the step's saved settings, so that the report can name an earlier run.
+    if (identical(operation, "legacy") && identical(state, "duplicates_removed")) {
+        saved <- intersect(c("aggregation_method", "duplicate_removal_missing"), names(config))
+        parameters <- c(lapply(saved, function(name) {
+            marker <- name == "duplicate_removal_missing"
+            list(name = name, source = if (marker) "fixed" else "config",
+                value = encodeWorkflowRecordValue(config[[name]]), provenance = if (marker) "fixed" else "unknown")
+        }), Filter(function(parameter) !parameter$name %in% saved, parameters))
+    }
     parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
+    parameters <- workflowRecordReplicateColumnEarlier(state, parameters, args, config)
     products <- lapply(unname(record$data$products %||% list()), function(product) {
         if (!isSavedWorkflowReference(product)) return(NULL)
         list(entity_id = product$entity_id, kind = product$kind,
@@ -980,6 +991,20 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
         description = record$description %||% NA_character_,
         parameters = parameters, products = Filter(Negate(is.null), products),
         stored_as_object = isTRUE(record$legacy_object))
+}
+
+#' The DIA peptide Replicate Filter's design column, listed also for a step that did not list it: the recorded one,
+#' else "replicates", the start value of the versions that did not record it.
+#' @param state The state name. @param parameters The step's record parameters. @param args,config The state's.
+#' @return The parameters.
+#' @noRd
+workflowRecordReplicateColumnEarlier <- function(state, parameters, args, config) {
+    name <- "replicate_group_column"
+    listed <- any(vapply(parameters, function(p) identical(p$name, name), logical(1)))
+    if (!identical(state, "replicate_filtered") || listed) return(parameters)
+    held <- args$removePeptidesWithOnlyOneReplicate[[name]] %||% config[[name]]
+    c(parameters, list(list(name = name, source = if (is.null(held)) "registry" else "args",
+        value = encodeWorkflowRecordValue(held %||% "replicates"), provenance = "unknown")))
 }
 
 #' Build the analysis record from head metadata (schema `multischolar.analysis_record.v1`).
@@ -1529,6 +1554,10 @@ workflowReplayRuleMarkers <- list(
     # G1-15 (VAL-1249): "sum" in the protein accession clean-up adds on the original scale and takes log2 again
     # ("linear"); records made before added the log2 values ("log2").
     accession_sum_scale = list(option = "MultiScholaR.accession_sum_scale", current = "linear", earlier = "log2"),
+    # Protein Duplicate Removal keeps a sample with no value missing ("missing"); records made before hold what the method
+    # gave for no value: -Inf with "max", Inf with "min", 0 with "sum" ("no_value_result").
+    duplicate_removal_missing = list(option = "MultiScholaR.duplicate_removal_missing", current = "missing",
+        earlier = "no_value_result"),
     # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
     # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
     # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never
@@ -1884,7 +1913,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     # KIT-107 D5 (F-16): a recorded enrichment step replays after the DA, on the replayed DA's manifest.
     enrichment_steps <- Filter(function(step) identical(step$operation, "enrichment"), record$steps)
     if (length(enrichment_steps) && is.null(record$analyses$differential_abundance)) {
-        cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's DA analysis",
+        cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's differential abundance analysis",
             class = "workflow_replay_unsupported")
     }
     withr::local_options(MultiScholaR.replay_said = new.env(parent = emptyenv()))
@@ -2002,8 +2031,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 if (skipped) config$ruv_applied <- FALSE
                 final$products$normalization_science <- run$reference
                 commitWorkflowReferenceState(manager, if (skipped) "normalized" else "ruv_corrected", final, config,
-                    if (skipped) "Post-normalization complete: RUV-III skipped by user" else
-                        "Post-normalization complete: RUV-III correction and missing value cleanup completed")
+                    if (skipped) "Post-normalisation complete: RUV-III skipped by user" else
+                        "Post-normalisation complete: RUV-III correction and missing value cleanup completed")
                 normalization_final <<- saved$final
             } else if (identical(operation, "pearson-selection")) {
                 # As `runDIAReferenceCorrelation` commits: pairs, then selection, on the normalisation's final checkpoint

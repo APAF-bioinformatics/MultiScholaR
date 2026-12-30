@@ -55,7 +55,7 @@ library(testthat)
   e2e_wait_for_selector(driver, "trx-tab-qc", timeout = timeout)
   e2e_click_testid(driver, "trx-qc-apply-filter", timeout = timeout)
   e2e_wait_for_r6_state(driver, "transcriptomics", "trx_expression_filtered", timeout = timeout)
-  e2e_set_input_and_idle(driver, .e2e_trx("qc", "trx_qc_tabs"), "Finalize QC", timeout = timeout)
+  e2e_set_input_and_idle(driver, .e2e_trx("qc", "trx_qc_tabs"), "Finalise QC", timeout = timeout)
   e2e_click_input_id(driver, .e2e_trx("qc", "s4_finalize-finalize_qc"), timeout = timeout)
 }
 
@@ -65,7 +65,7 @@ library(testthat)
   e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
   if (ruv) {
     e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
-    e2e_wait_for_output_text(driver, .e2e_trx("summary", "ruviii_status"), "M = group", timeout = timeout)
+    e2e_wait_for_output_text(driver, .e2e_trx("summary", "ruviii_status"), "Replicates used: groups of the design", timeout = timeout)
   }
   e2e_set_input_and_idle(driver, .e2e_trx("summary", "experiment_label"), experiment_label, timeout = timeout)
   e2e_set_input_and_idle(driver, .e2e_trx("summary", "description"), "KIT-097 transcriptomics browser journey", timeout = timeout)

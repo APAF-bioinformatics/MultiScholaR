@@ -138,7 +138,7 @@ newMetabItsdObject <- function() {
   )
 }
 
-test_that("metabolomics S4 ITSD normalization preserves the current average-centered contract", {
+test_that("metabolomics S4 ITSD normalisation preserves the current average-centered contract", {
   normalized <- normaliseUntransformedData(newMetabItsdObject(), method = "ITSD")
   normalized_assay <- normalized@metabolite_data$LCMS_Pos
 
@@ -157,7 +157,7 @@ test_that("metabolomics S4 ITSD normalization preserves the current average-cent
   expect_s3_class(normalized@args$ITSDNormalization$timestamp, "POSIXct")
 })
 
-test_that("metabolomics S4 ITSD normalization rejects unsupported methods", {
+test_that("metabolomics S4 ITSD normalisation rejects unsupported methods", {
   expect_error(
     normaliseUntransformedData(newMetabItsdObject(), method = "PQN"),
     "This method currently only supports method = 'ITSD'.",
@@ -165,7 +165,7 @@ test_that("metabolomics S4 ITSD normalization rejects unsupported methods", {
   )
 })
 
-test_that("metabolomics S4 ITSD normalization source retains default-pattern fallback and average-centered scaling", {
+test_that("metabolomics S4 ITSD normalisation source retains default-pattern fallback and average-centered scaling", {
   target_expr <- findSelectedExpression(
     paths = target_paths,
     matcher = function(expr) {

@@ -626,7 +626,7 @@ test_that("metabolomics QC S4 finalize-results seam preserves retained-count and
     history = c("raw_import", "qc_filtering", "metab_qc_complete")
   )
 
-  expect_match(result_text, "QC Finalization Complete", fixed = TRUE)
+  expect_match(result_text, "QC Finalisation Complete", fixed = TRUE)
   expect_match(result_text, "Total metabolites retained: 4", fixed = TRUE)
   expect_match(result_text, "Number of assays: 2", fixed = TRUE)
   expect_match(result_text, "Processing steps completed: 3", fixed = TRUE)
@@ -637,7 +637,7 @@ test_that("metabolomics QC S4 finalize-results seam preserves retained-count and
   expect_match(result_text, "Step saved: quality control finished.", fixed = TRUE)
   expect_match(
     result_text,
-    "You can now proceed to the Normalization tab.",
+    "You can now proceed to the Normalisation tab.",
     fixed = TRUE
   )
 })
@@ -919,7 +919,7 @@ test_that("metabolomics QC S4 finalize-success seam renders results and reports 
   expect_identical(
     captured$notification,
     list(
-      message = "QC complete! Proceed to Normalization.",
+      message = "QC complete! Proceed to Normalisation.",
       type = "message",
       duration = 5
     )
@@ -946,15 +946,15 @@ test_that("metabolomics QC S4 finalize-error seam formats, logs, and notifies fa
   )
 
   expect_false(visible$visible)
-  expect_identical(captured$log_message, "Error finalizing QC: state unavailable")
+  expect_identical(captured$log_message, "Error finalising QC: state unavailable")
   expect_identical(
     captured$notification,
     list(
-      message = "Error finalizing QC: state unavailable",
+      message = "Error finalising QC: state unavailable",
       type = "error"
     )
   )
-  expect_identical(visible$value, "Error finalizing QC: state unavailable")
+  expect_identical(visible$value, "Error finalising QC: state unavailable")
 })
 
 test_that("metabolomics QC S4 server delegates the state-history render path through the render-output seam", {

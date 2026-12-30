@@ -14,7 +14,7 @@ library(testthat)
 }
 .uxp_design_tab <- function(app) .uxp_tab(app, if (identical(app$omic, "proteomics")) "design_matrix" else "design")
 .uxp_text <- function(app, id) gsub("[[:space:]]+", " ", app$driver$get_js(sprintf(
-  "(function(){var e=document.getElementById(%s); return e ? e.innerText : 'absent';})()",
+  "(function(){var e=document.getElementById(%s); return e ? (e.closest('details:not([open])') || e.querySelector('details:not([open])') ? e.textContent : e.innerText) : 'absent';})()",
   jsonlite::toJSON(id, auto_unbox = TRUE))))
 .uxp_said <- function(app) gsub("[[:space:]]+", " ", app$driver$get_js(
   "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
@@ -315,11 +315,11 @@ library(testthat)
   cat("UXR", app$label, "files changed by the new import:", paste(wrote, collapse = ", "), "\n")
   expect_length(intersect(wrote, c("design_matrix.tab", "contrast_strings.tab")), 0L)
   files <- .uxp_files(app$source_dir)
-  .uxp_watch(app)
-  .uxp_click(app, "save_results")
-  e2e_wait_for_idle(app$driver, timeout = 180000L)
-  refused <- e2e_read_until(function() .uxp_watched(app), "No samples have been assigned to groups")
-  expect_match(refused, "No samples have been assigned to groups", fixed = TRUE)
+  # Save Design is off while no sample has a group, and says so beside the button
+  off <- e2e_read_until(function() .uxp_text(app, .uxp_id(app, "save_results_why")), "No sample has a group yet")
+  expect_match(off, "Save Design is off. No sample has a group yet.", fixed = TRUE)
+  expect_true(app$driver$get_js(sprintf("document.getElementById(%s).disabled",
+    jsonlite::toJSON(.uxp_id(app, "save_results"), auto_unbox = TRUE))))
   expect_length(.uxp_changed(files, .uxp_files(app$source_dir)), 0L)
 
   .uxp_first_design(app, lane, rename = FALSE)

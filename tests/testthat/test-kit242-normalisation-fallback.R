@@ -169,7 +169,7 @@ kit242Tab <- function(class, object, managed, inputs) {
       base[names(inputs)] <- inputs
       do.call(session$setInputs, base)
       commitWorkflowOmicsStoreStep(owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"), list(),
-        "QC processing complete - ready for normalization")
+        "QC processing complete - ready for normalisation")
       session$setInputs(run_normalization = 1)
       for (i in seq_len(10L)) {
         session$elapse(200)
@@ -380,7 +380,7 @@ for (class in c("lipid", "metab")) {
   })
 
   # ---- E10: the record names the FDR method per comparison and assay (outcome 7; proteomics' rule) -------------------
-  test_that(paste("KIT-242 E10:", class, "the record's DA entries carry fdr_method, with the fallback reason after the q-value fallback"), {
+  test_that(paste("KIT-242 E10:", class, "the record's differential abundance entries carry fdr_method, with the fallback reason after the q-value fallback"), {
     skip_if_not(workflowOwnerCapable())
     v <- kit242Draw(7L, n = c(A1 = 40L, A2 = 10L), n_is = c(A1 = 0L, A2 = 0L))
     v$A2[1:8, startsWith(kit242Runs(), "B_")] <- NA_real_
@@ -415,7 +415,7 @@ for (class in c("lipid", "metab")) {
     earlier <- withr::with_options(kit242Rule("warn"), kit242Conditions(normaliseBetweenSamples(object, normalisation_method = "cyclicloess"),
       "omics_normalisation_sample_excluded"))
     expect_length(earlier$kept, 0L)
-    expect_true(any(grepl("At least one sample column contains only NA values. Skipping normalization.", earlier$plain, fixed = TRUE)))
+    expect_true(any(grepl("At least one sample column contains only NA values. Skipping normalisation.", earlier$plain, fixed = TRUE)))
     expect_equal(unname(kit242TableMatrix(earlier$value, binding, "A2")), unname(kit242TableMatrix(object, binding, "A2")), tolerance = 0)
     # (iii) a record made under each rule replays with no mismatch (the earlier one without the marker).
     skip_if_not(workflowOwnerCapable())
@@ -475,7 +475,7 @@ for (class in c("lipid", "metab")) {
       expect_identical(err$assay, "A2")
       expect_identical(err$reason, "malformed_assay")
       expect_match(conditionMessage(err), "2 duplicated feature identifiers \\(A2_F001, A2_F002\\)")
-      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+      expect_match(conditionMessage(err), "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     }
   })
 
@@ -1190,7 +1190,7 @@ for (class in c("lipid", "metab")) {
     expect_identical(outcome$A2$reason, "search_error")
     expect_match(outcome$A2$text, "found no control features for assay A2", fixed = TRUE)
     expect_match(outcome$A2$text, "2 duplicated feature identifiers (A2_F003, A2_F007)", fixed = TRUE)
-    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality Control tab", fixed = TRUE)
+    expect_match(outcome$A2$text, "Run 'Resolve Duplicates' in the Quality control tab", fixed = TRUE)
     expect_identical(outcome$A1$action, "correct")
   })
 

@@ -505,7 +505,7 @@ test_that("validateProtSummaryProjectDirs preserves the project-dir validation e
   expect_identical(length(notifications), 1L)
   expect_identical(
     notifications[[1]]$message,
-    "Error: Project directories not properly initialized"
+    "Error: Project directories not properly initialised"
   )
   expect_identical(notifications[[1]]$type, "error")
   expect_identical(notifications[[1]]$duration, 10)

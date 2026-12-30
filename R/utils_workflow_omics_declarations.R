@@ -1152,7 +1152,7 @@ omicsRuvSearchOutcomes <- function(ruv_results, ruv_mode, search_object) {
             list(action = "stop", reason = "search_error", text = paste0(sprintf(paste("RUV-III was not run: the",
                 "control-feature search found no control features for assay %s, because it could not read the assay."), assay_name),
                 if (length(duplicated_ids)) sprintf(paste(" The assay has %d duplicated feature identifiers (%s). Run 'Resolve",
-                    "Duplicates' in the Quality Control tab, then run the normalisation again."), length(duplicated_ids),
+                    "Duplicates' in the Quality control tab, then run the normalisation again."), length(duplicated_ids),
                     paste(utils::head(duplicated_ids, 3L), collapse = ", ")) else ""))
         }
         # KIT-242 (VAL-373 Q-A, option (b)): the control selection skipped the assay. A group left with fewer than two
@@ -3213,7 +3213,7 @@ omicsItsdNormalisationStep <- function(binding, aggregation, feature_ids, descri
     parameters["itsd_feature_ids"] <- list(feature_ids)
     list(operation = paste0(binding$prefix, "_itsd_normalisation"), parameters = parameters,
         state_name = state_name %||% paste0(binding$prefix, "_itsd_norm"),
-        description = description %||% paste("ITSD normalization (aggregation:", aggregation, ")"))
+        description = description %||% paste("ITSD normalisation (aggregation:", aggregation, ")"))
 }
 
 #' @noRd
@@ -3227,7 +3227,7 @@ omicsLog2Step <- function(binding, offset, description = NULL, state_name = NULL
 omicsBetweenSampleNormalisationStep <- function(binding, method, description = NULL, state_name = NULL) {
     list(operation = paste0(binding$prefix, "_between_sample_normalisation"), parameters = list(normalisation_method = method),
         state_name = state_name %||% paste0(binding$prefix, "_normalized"),
-        description = description %||% paste("Between-sample normalization (method:", method, ")"))
+        description = description %||% paste("Between-sample normalisation (method:", method, ")"))
 }
 
 #' @param parameters The nine RUV parameters by their declared names (the tab's `ruv_params` plus the mode and grouping).
@@ -3670,6 +3670,11 @@ ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
         control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
         state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
         recorded_timeout = parameters$recorded_timeout, match_ids = parameters$match_ids)
+    # The design's full list of groups, so a group keeps its colour in D4 when another group has no samples left. It is
+    # only a figure's colour: a state whose record cannot be read is diagnosed without it.
+    product$group_levels <- tryCatch(
+        readWorkflowStateMetadata(manager, source)$data$slots$args$figure_levels[[inputs$group_column]],
+        error = function(e) NULL)
     list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
 }
 
@@ -4317,4 +4322,15 @@ replayWorkflowOmicsStep <- function(binding, manager, step, parameters) {
     if (!suffix %in% names(binding$replay)) omicsReplayUnsupported(step)
     binding$replay[[suffix]](binding, manager, step, parameters, config, description)
     invisible(NULL)
+}
+
+#' The correlation filter preview (`<prefix>_filter_preview`, proteomics `normalization_filter_preview`): each sample's
+#' best correlation in the table named by the request, from the filter's own pairs. It saves and commits nothing.
+#' @noRd
+computeWorkflowFilterPreviewAction <- function(manager, request, variant) {
+    head <- request$input_references$state
+    omic <- workflowActionSpec(request$operation)$omic_type
+    display <- tryCatch(omicsFilterPreview(manager, omic, request$parameters$state, request$parameters$group),
+        error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }

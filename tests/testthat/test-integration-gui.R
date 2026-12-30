@@ -317,7 +317,7 @@ test_that("KIT-138: the Import tab refuses fewer than two omics and commits the 
         session$flushReact()
         expect_identical(bus$integration_scan$omics$omic, intGuiOmics)
         expect_match(output$scan_summary$html, sprintf(texts[["import_found"]], 4L, 0L), fixed = TRUE)
-        expect_match(output$view_choice$html, "lipidomics_LCMS_Neg (Lipidomics; 150 features, 20 biological samples)",
+        expect_match(output$view_choice$html, "lipidomics_LCMS_Neg (Lipidomics; 150 lipids, 20 biological samples)",
             fixed = TRUE)
         session$setInputs(views = c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg"), import = 1)
         expect_match(output$import_status$html, sprintf(texts[["import_need_two_omics"]], 1L), fixed = TRUE)
@@ -399,7 +399,8 @@ test_that("KIT-139: the corpus's samples are matched by the biological sample, w
         expect_false(isTRUE(preview$few_samples))
         expect_match(output$facts$html, texts[["align_provisional"]], fixed = TRUE)
         status <- output$alignment_status$html
-        expect_match(status, sprintf(texts[["align_key"]], "Metabolomics", "tech_rep_group"), fixed = TRUE)
+        expect_match(status, sprintf(integrationLayoutTexts()[["align_key_group"]], "Metabolomics",
+            preview$aligned$samples$biological_sample[[1L]]), fixed = TRUE)
         # One row per biological sample; the sample missing from metabolomics is shown as missing there (D4).
         table <- integrationAlignmentSampleTable(preview)
         expect_identical(table[[texts[["col_sample"]]]], sort(everyone, method = "radix"))
@@ -449,14 +450,14 @@ test_that("KIT-139: internal standards, features seen once and few samples are s
             # KIT-260 (VAL-275, OD-4 (a); stored expectation approved by file): the marked rows named per data set.
             "lipidomics_LCMS_Pos: internal standards marked: itsd1 (ITSD1).",
             sprintf(texts[["fact_replicates_single"]], "proteomics", 5L),
-            sprintf(texts[["fact_sparse"]], "proteomics", 1L, 3L, 5L)))
+            sprintf(texts[["fact_sparse_one"]], "proteomics", 3L, 5L)))
         # KIT-240 r1.4 (AUDIT-KIT-240-impl I02): the rule applied at the defaults, half of the kept samples (5 here,
         # every sample kept as the default keeps missing ones), not "two samples"; the sample table counts the kept samples.
         expect_identical(nrow(preview$aligned$samples), 5L)
         expect_identical(integrationMinObserved(preview$parameters, nrow(preview$aligned$samples)), 3L)
         # KIT-260 (coordinator's ruling, 2026-11-26): the fact found by its text, not its position (VAL-275's names line
         # precedes it), so a later added fact cannot move it.
-        expect_match(facts, "proteomics: 1 features measured in fewer than 3 of the 5 biological samples", fixed = TRUE, all = FALSE)
+        expect_match(facts, "proteomics: 1 feature measured in fewer than 3 of the 5 biological samples", fixed = TRUE, all = FALSE)
         expect_false(grepl("two samples", texts[["col_sparse"]], fixed = TRUE))
         expect_true(preview$few_samples)
         expect_match(output$alignment_status$html, sprintf(texts[["few_samples"]], 4L, INTEGRATION_FEW_SAMPLES), fixed = TRUE)
@@ -531,7 +532,7 @@ intGuiTrainer <- function(seen = NULL) {
 }
 
 intGuiAvailable <- function() list(available = TRUE, reason = NA_character_)
-intGuiNoProgress <- function(message, value, expr) force(expr)
+intGuiNoProgress <- function(message, value, expr, ...) force(expr)
 
 # An import with its sample table confirmed through the Sample Matching tab.
 intGuiConfirmed <- function(paths, .local_envir = parent.frame()) {
@@ -669,7 +670,8 @@ test_that("KIT-140: the Model tab trains on the confirmed table, states the resu
         expect_match(result, sprintf(texts[["result_converged"]], 2L, spec$maxiter$default), fixed = TRUE)
         expect_match(result, sprintf(texts[["result_factors"]], spec$num_factors$default, spec$num_factors$default), fixed = TRUE)
         expect_match(result, sprintf(texts[["result_samples"]], length(everyone), length(shared)), fixed = TRUE)
-        expect_match(result, sprintf(texts[["result_saved"]], strrep("a", 64L)), fixed = TRUE)
+        # The file's checksum is named on the Record tab only.
+        expect_false(grepl(strrep("a", 64L), result, fixed = TRUE))
         table <- output$variance_table
         for (i in seq_len(nrow(value$variance_total))) {
             expect_match(table, value$variance_total$view[[i]], fixed = TRUE)
@@ -904,7 +906,7 @@ test_that("UX G1-12: the pairing is explained above the table, the runs are name
     expect_identical(checks$run_names, sprintf(texts[["pairing_run_name_item"]], "p_A_1", "Proteomics", "A_1",
         "Lipidomics", "B_1"))
     html <- as.character(integrationPairingWarningsUi(preview, texts))
-    expect_match(html, "1 of 4 biological samples are missing in at least one omic.", fixed = TRUE)
+    expect_match(html, "1 of 4 biological samples is missing in at least one omic.", fixed = TRUE)
     # Nothing doubtful, nothing said.
     clean <- preview
     clean$aligned$samples <- samples[1L, ]

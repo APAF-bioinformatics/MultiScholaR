@@ -89,6 +89,7 @@
 .uxn_answer_load <- function(driver, omic, done) {
   until <- Sys.time() + 600
   said <- ""
+  heard <- character() # every notice seen: they close by themselves, so the last look alone can hold none
   while (!grepl(done, said) && Sys.time() < until) {
     Sys.sleep(1)
     for (confirm in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
@@ -96,8 +97,10 @@
       jsonlite::toJSON(e2e_input_id(omic, "da", confirm), auto_unbox = TRUE)))
     said <- as.character(driver$get_js(
       "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')"))
+    heard <- union(heard, said)
   }
   cat("\n---- said ----\n", said, "\n")
+  if (!grepl(done, said)) cat("\n---- heard on the way ----", heard, sep = "\n")
   if (!grepl(done, said)) {
     cat("\n---- page ----", as.character(driver$get_js(paste0("JSON.stringify({modal: Array.from(document.querySelectorAll(",
       "'.modal-body')).map(function(e){return e.innerText;}), tab: Array.from(document.querySelectorAll('.tab-pane.active'))",
@@ -108,6 +111,7 @@
     stop("the load did not finish: ", said)
   }
   e2e_wait_for_idle(driver, timeout = 600000L)
+  invisible(said)
 }
 
 # The result tables of the differential analysis, and the imported table the design save wrote.
@@ -208,10 +212,12 @@
     # The test file chooser cannot hand a proteomics archive to another project: it and its pointer are put into the
     # empty project's session folder, and Load reads it without a choice.
     empty_project = TRUE,
-    load = function(driver, archive) {
+    load = function(driver, archive,
+                    done = "Its differential abundance results are shown[.] Next: open 'Summary and report'[.]") {
       e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
       e2e_click_da_load_session(driver, omic)
-      .uxn_answer_load(driver, omic, "Next: press 'Run DA Analysis'")
+      # results brought back by the session are the finished step, and the message then points to the summary
+      .uxn_answer_load(driver, omic, done)
     })
 }
 

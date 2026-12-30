@@ -65,7 +65,7 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
     e2e_wait_for_selector(driver, "trx-tab-qc", timeout = timeout)
     e2e_click_testid(driver, "trx-qc-apply-filter", timeout = timeout)
     e2e_wait_for_r6_state(driver, "transcriptomics", "trx_expression_filtered", timeout = timeout)
-    e2e_set_input_and_idle(driver, .e2e_trx_screen("qc", "trx_qc_tabs"), "Finalize QC", timeout = timeout)
+    e2e_set_input_and_idle(driver, .e2e_trx_screen("qc", "trx_qc_tabs"), "Finalise QC", timeout = timeout)
     e2e_click_input_id(driver, .e2e_trx_screen("qc", "s4_finalize-finalize_qc"), timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "quality_control", "complete", timeout = timeout)
     # Normalisation and DA.
@@ -88,7 +88,7 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
     e2e_switch_workflow_tab(driver, "transcriptomics", "summary", timeout = timeout)
     e2e_wait_for_selector(driver, "trx-tab-summary", timeout = timeout)
     e2e_click_testid(driver, "trx-summary-ruviii-export", timeout = timeout)
-    e2e_wait_for_output_text(driver, .e2e_trx_screen("summary", "ruviii_status"), "M = group", timeout = timeout)
+    e2e_wait_for_output_text(driver, .e2e_trx_screen("summary", "ruviii_status"), "Replicates used: groups of the design", timeout = timeout)
     e2e_set_input_and_idle(driver, .e2e_trx_screen("summary", "experiment_label"), case_id, timeout = timeout)
     e2e_set_input_and_idle(driver, .e2e_trx_screen("summary", "description"), "KIT-101 transcriptomics trx_screen lane", timeout = timeout)
     e2e_seed_report_template(lane, base)

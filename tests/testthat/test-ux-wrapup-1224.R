@@ -26,11 +26,11 @@ test_that("F-2: a held result with no search does not tell the user to run the n
   expect_match(none$plot, "No control search ran in this run", fixed = TRUE)
   expect_identical(none$table, "No control search ran in this run, so there is nothing to show here.")
   separation <- wrapupPlaceholders(list(best_percentage = NA_real_, best_k = 2L, k_sweep = list(best_k = 2L)))
-  expect_false(grepl("No control search|Run normalization", paste(separation$plot, separation$table)))
+  expect_false(grepl("No control search|Run normalisation", paste(separation$plot, separation$table)))
   expect_identical(separation$table, paste("The Separation rule's plot for this run is further down on this tab,",
     "while the Separation rule is selected."))
   # without any result the earlier text stands
-  expect_identical(wrapupPlaceholders(NULL)$table, "Run normalization to see optimization results")
+  expect_identical(wrapupPlaceholders(NULL)$table, "Run normalisation to see optimisation results")
 })
 
 test_that("F-3: the search block's label and the table's help allow for the user's own control list", {

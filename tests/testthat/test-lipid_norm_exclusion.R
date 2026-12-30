@@ -1,6 +1,6 @@
-# Verification Script for Lipidomics Normalized Column Exclusion
+# Verification Script for Lipidomics Normalised Column Exclusion
 
-test_that("Normalized columns are excluded by default", {
+test_that("Normalised columns are excluded by default", {
     # Test cases provided in the user request
     test_columns <- c(
         "Control_1", "Control_1_Norm",
@@ -12,7 +12,7 @@ test_that("Normalized columns are excluded by default", {
         "Sample_A_Normalised",
         "Sample_B_normalized",
         "Sample_C_normallized",
-        "Sample_D_Normalized",
+        "Sample_D_Normalised",
         "Random_Sample"
     )
 

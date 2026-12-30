@@ -78,7 +78,7 @@ enrichedPathwayBarPlot <- function( input_table, input_go_type = NA, remove_dupl
     arrange( (gene_set), (neg_log10_qvalue) ) %>%
     ggplot( aes( term, neg_log10_qvalue, fill=gene_set  )) +
     geom_col() +
-    scale_fill_manual(values = c( "Up-regulated" = "#F8766D", "Down-regulated" = "#00BFC4", "Both" = "grey")) +
+    scale_fill_manual(values = c( "Up-regulated" = "#D55E00", "Down-regulated" = "#0072B2", "Both" = "grey")) +
     theme(axis.text.x = element_text(angle = 90, vjust = 1, hjust=1))  +
     #facet_grid(  gene_set ~ ., scales = "free_y", space = "free_y") +
     coord_flip() +
@@ -343,7 +343,7 @@ set_enrichplot_color <- function(colors = get_enrichplot_color(2),
 
   n <- length(colors)
   if (n < 2) {
-    stop("'colors' should be of length >= 2")
+    stop("'colours' should be of length >= 2")
   } else if (n == 2) {
     params <- list(low = colors[1], high = colors[2])
     fn_suffix <- "continuous"

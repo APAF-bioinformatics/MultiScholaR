@@ -130,7 +130,7 @@ test_that("metabolomics DA summary text preserves empty and formatted branches",
   )
 })
 
-test_that("metabolomics DA results table helpers preserve display columns and widget options", {
+test_that("metabolomics differential abundance results table helpers preserve display columns and widget options", {
   display_results <- shapeMetabDaTableDisplayResults(buildMetabDaDisplayResults())
 
   expect_equal(

@@ -152,7 +152,7 @@ buildProtNormQcPlotProduct <- function(
       !identical(sort(names(aesthetics)), c("color_var", "shape_var")) ||
       !is.character(plotType) || length(plotType) != 1L || is.na(plotType) ||
       !plotType %in% c("pca", "rle", "density", "correlation")) {
-    cli::cli_abort("invalid protein normalization QC product request",
+    cli::cli_abort("invalid protein normalisation QC product request",
       class = "saved_entity_invalid")
   }
   previous_plot <- ggplot2::get_last_plot()
@@ -207,6 +207,7 @@ buildProtNormQcPlotProduct <- function(
       correlation_exclude_pool_samples = TRUE
     ),
     render_metadata = list(
+      caption = if (identical(plotType, "pca")) plot$labels$caption,
       x_label = if (is.null(plot$labels$x)) "" else as.character(plot$labels$x),
       y_label = if (is.null(plot$labels$y)) "" else as.character(plot$labels$y),
       x_limits = coordinate_limits$x,
@@ -339,7 +340,7 @@ saveProtNormQcPlotArtifact <- function(
 #' @return The name, or the file name when it is not a stage figure.
 #' @noRd
 protNormFigureTitle <- function(filename, adjusted = FALSE, limpa = FALSE) {
-  stages <- c(pre_norm = "Pre-normalisation", post_norm = "Post-normalisation", ruv_corrected = "RUV-corrected",
+  stages <- c(pre_norm = "Pre-normalisation", post_norm = "Post-normalisation", ruv_corrected = "RUV step",
     ruv_covariates = "RUV-III covariates")
   kinds <- c(pca = "PCA", rle = "RLE", density = "PCA density", correlation = "Pearson correlation",
     cancor = "canonical correlation")
@@ -674,7 +675,7 @@ resolveProtNormCompositeFigureInputs <- function(ruvMode, qcDir) {
       correlation = c("j)", "k)", "l)"),
       cancor = c("", "m)", "")
     )
-    column_labels <- c("Pre-Normalisation", "Post-Normalisation", "RUV-Corrected")
+    column_labels <- c("Pre-Normalisation", "Post-Normalisation", omicsRuvColumnLabel(ruvMode))
   }
 
   plot_files <- if (!is.null(qcDir)) {
@@ -1242,7 +1243,7 @@ buildProtNormExportSummaryContent <- function(
       "- Proteins: %d",
       "- Samples: %d",
       "- Contrasts: %d",
-      "- Normalization: %s",
+      "- Normalisation: %s",
       "- RUV Mode: %s",
       "- RUV K: %s",
       "- Correlation Threshold: %s",
@@ -1254,8 +1255,8 @@ buildProtNormExportSummaryContent <- function(
       "Contrasts:",
       "%s",
       "",
-      "This data is ready for differential expression analysis.",
-      "Use 'Load Filtered Session' in the DE tab to import.",
+      "This data is ready for differential abundance analysis.",
+      "Use 'Load Filtered Session' in the Differential abundance tab to import.",
       sep = "\n"
     ),
     formatTimeFn(timeFn(), "%Y-%m-%d %H:%M:%S"),

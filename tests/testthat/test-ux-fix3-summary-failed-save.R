@@ -387,3 +387,16 @@ test_that("a set-aside that fails leaves the folder where it was", {
     expect_true(dir.exists(folder))
     expect_true(file.exists(file))
 })
+
+test_that("the card never keeps \"Saved for integration\" from an earlier Save once a later one did not finish", {
+    testthat::local_mocked_bindings(renderText = function(expr, ...) expr, .package = "shiny")
+    testthat::local_mocked_bindings(saveWorkflowSummaryParameters = function(config, workflowData, projectDirs, omicType,
+        label, description, notify, done, failed) failed(simpleError("made-up failure")), omicSummaryNotify = function(...) NULL)
+    marks <- shiny::reactiveValues(generation = 0L, integration_written = TRUE)
+    values <- new.env()
+    attr(values, "marks") <- marks
+    output <- new.env()
+    shiny::isolate(omicSummarySave(output, values, "later", "", list(), "lipidomics", list(), list()))
+    expect_null(shiny::isolate(marks$integration_written))
+    expect_identical(shiny::isolate(marks$refused$text), "This Save did not finish: made-up failure")
+})

@@ -330,7 +330,7 @@ test_that("the precursor rollup takes the managed worker under a managed applica
     })
 })
 
-test_that("the managed completion carries the bus's QC parameters and prior progress, and the result reader merges them (KIT-008 audit PE-02)", {
+test_that("the managed completion carries the bus's QC parameters and no filtering progress, and the result reader merges them (KIT-008 audit PE-02)", {
     progress <- methods::new("FilteringProgress")
     progress@steps <- "3_protein_peptide_filtered"
     progress@proteins <- 5
@@ -338,14 +338,14 @@ test_that("the managed completion carries the bus's QC parameters and prior prog
         protein_peptide = list(min = 2))), filtering_progress = progress)
     context <- workflowCompletionContext(workflow)
     expect_identical(names(context$peptide_qc), c("qvalue", "protein_peptide"))
-    expect_identical(context$prior_progress$steps, "3_protein_peptide_filtered")
+    # the counts grow with every step and protein, past the context's bound: the publication reads the session's
+    expect_identical(names(context), "peptide_qc")
     expect_identical(validateWorkflowCompletionContext(context), context)
     expect_error(validateWorkflowCompletionContext(list(peptide_qc = "x")), class = "workflow_execution_invalid")
     manager <- structure(list(), class = "DIAStateAdapter")
     completion <- newWorkflowCompletionWorkflow(manager, context)
     expect_identical(completion$qc_params$peptide_qc, context$peptide_qc)
-    expect_s4_class(completion$filtering_progress, "FilteringProgress")
-    expect_identical(completion$filtering_progress@steps, "3_protein_peptide_filtered")
+    expect_null(completion$filtering_progress)
     bare <- newWorkflowCompletionWorkflow(manager, NULL)
     expect_identical(bare$qc_params, list(peptide_qc = list()))
     expect_null(bare$filtering_progress)

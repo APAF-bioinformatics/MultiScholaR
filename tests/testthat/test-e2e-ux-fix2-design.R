@@ -143,9 +143,11 @@ library(testthat)
     cat("UXD", omic, "comparisons with an emptied group:", .uxd_comparisons(app), "\n")
     emptied <- paste("no sample is in group", groups[[2L]])
     expect_match(e2e_read_until(function() .uxd_comparisons(app), emptied), emptied, fixed = TRUE)
-    .uxd_click(app, "save_results")
-    expect_match(.uxd_notes(app, "save with an emptied group", "The design was not saved."), "The design was not saved.",
+    why <- paste0("#", .uxd_id(app, "save_results"), "_why")
+    expect_match(e2e_read_until(function() .uxd_text(app, why), "Save Design is off."), "Save Design is off.",
       fixed = TRUE)
+    cat("UXD", omic, "save with an emptied group:", .uxd_text(app, why), "\n")
+    expect_true(driver$get_js(sprintf("document.getElementById('%s').disabled", .uxd_id(app, "save_results"))))
     expect_false(file.exists(.uxd_file(app, "design_matrix.tab")))
     .uxd_reset(app, "removed_samples")
     expect_true(all(of_group[[2L]] %in% .uxd_runs(app)))
@@ -205,7 +207,7 @@ library(testthat)
     for (text in c("First part to keep:", "Add group label", "You can restore removed samples", "Groups:",
       "Use the batch you entered in the model")) expect_true(grepl(text, body, fixed = TRUE), info = text)
 
-    # G3-07 on the Normalization tab, after quality control.
+    # G3-07 on the Normalisation tab, after quality control.
     if (identical(omic, "lipidomics")) {
       e2e_run_lipid_qc_finalize(driver, timeout = 180000L)
       e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
@@ -218,7 +220,7 @@ library(testthat)
       note <- e2e_read_until(function() .uxd_text(app, "[id$=ruv_default_note]"),
         "You entered a batch, but the approach selected here does not use it")
       expect_match(note, "You entered a batch, but the approach selected here does not use it, unless your formula contains it.", fixed = TRUE)
-      cat("UXD", omic, "Normalization tab says the batch is unused:",
+      cat("UXD", omic, "Normalisation tab says the batch is unused:",
         grepl("You entered a batch, but", note, fixed = TRUE), "\n")
     }
   })
@@ -262,7 +264,7 @@ test_that("UXD transcriptomics: the Design page keeps what it shows", {
   e2e_wait_for_idle(app$driver, timeout = 120000L)
 }
 
-# Through quality control and normalization to the differential analysis; the tables of the KO against WT comparison.
+# Through quality control and normalisation to the differential analysis; the tables of the KO against WT comparison.
 .uxd2_da <- function(app, lane) {
   e2e_run_lipid_qc_finalize(app$driver, timeout = 180000L)
   e2e_wait_for_step_status(app$driver, app$omic, "quality_control", "complete", timeout = 180000L)
