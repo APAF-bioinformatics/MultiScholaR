@@ -1,0 +1,50 @@
+{
+  "requested_by": "layout: the joined groups head, one journey per route; synthetic data",
+  "label": "layout-groups-joined",
+  "package_commit": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae",
+  "base_commit": "6397fbf5112ae93c9d62db84bd12f1efcaed0066",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-trx-journey.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-e2e-ux-fix-model.R",
+    "test-e2e-ux-fix3-removed-copy.R",
+    "test-e2e-ux-fix2-session-upload-name.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-lipidomics-canonical.R": 150,
+    "test-e2e-metabolomics-lc-gc.R": 150,
+    "test-e2e-proteomics-dia-limpa.R": 150,
+    "test-e2e-proteomics-dia.R": 150,
+    "test-e2e-proteomics-tmt-lfq.R": 150,
+    "test-e2e-trx-journey.R": 150,
+    "test-ux-fix2-shell-browser.R": 150,
+    "test-e2e-ux-export-buttons.R": 150,
+    "test-e2e-ux-fix2-session-refresh.R": 150,
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-fix3-removed-copy.R": 150,
+    "test-e2e-ux-fix2-session-upload-name.R": 150
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
