@@ -847,7 +847,8 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
   settings <- function() {
     list(files = list(path(searchResultsPathReactive), path(fastaPathReactive)), options = list(input$format_override,
       isTRUE(input$sanitize_names), isTRUE(input$mixed_species_fasta), input$fragpipe_use_maxlfq,
-      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$spectronaut_quantity,
+      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$maxquant_filter_site,
+      input$fragpipe_filter_contaminants, input$spectronaut_quantity,
       localData$uniprot_mapping_file, localData$uniparc_mapping_file, localData$config_file_path, input$psm_q_threshold,
       input$psm_interference, input$psm_mapping_standard$datapath))
   }

@@ -938,6 +938,7 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
             value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
     }
     parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
+    parameters <- workflowRecordReplicateColumnEarlier(state, parameters, args, config)
     products <- lapply(unname(record$data$products %||% list()), function(product) {
         if (!isSavedWorkflowReference(product)) return(NULL)
         list(entity_id = product$entity_id, kind = product$kind,
@@ -980,6 +981,20 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
         description = record$description %||% NA_character_,
         parameters = parameters, products = Filter(Negate(is.null), products),
         stored_as_object = isTRUE(record$legacy_object))
+}
+
+#' The DIA peptide Replicate Filter's design column, listed also for a step that did not list it: the recorded one,
+#' else "replicates", the start value of the versions that did not record it.
+#' @param state The state name. @param parameters The step's record parameters. @param args,config The state's.
+#' @return The parameters.
+#' @noRd
+workflowRecordReplicateColumnEarlier <- function(state, parameters, args, config) {
+    name <- "replicate_group_column"
+    listed <- any(vapply(parameters, function(p) identical(p$name, name), logical(1)))
+    if (!identical(state, "replicate_filtered") || listed) return(parameters)
+    held <- args$removePeptidesWithOnlyOneReplicate[[name]] %||% config[[name]]
+    c(parameters, list(list(name = name, source = if (is.null(held)) "registry" else "args",
+        value = encodeWorkflowRecordValue(held %||% "replicates"), provenance = "unknown")))
 }
 
 #' Build the analysis record from head metadata (schema `multischolar.analysis_record.v1`).

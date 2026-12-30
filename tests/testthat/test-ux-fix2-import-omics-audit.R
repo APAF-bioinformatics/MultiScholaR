@@ -283,6 +283,7 @@ test_that("M4: the card is red whenever Process would refuse, without internal c
     card <- text("validation_summary")
     expect_match(card, "Validation Failed", fixed = TRUE)
     expect_match(card, "non-whole", fixed = TRUE)
+    expect_match(card, "Salmon, RSEM or kallisto", fixed = TRUE)
     expect_no_match(card, "trx_counts")
   })
   x <- audit_table(whole = TRUE)

@@ -89,6 +89,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     shiny::h4("Data Summary"),
     do.call(shiny::tags$ul, listItems),
     buildProtImportQuantityUi(summaryInfo$import_options),
+    buildProtImportRowFilterUi(summaryInfo$import_options),
     buildProtImportTmtPlexUi(summaryInfo$tmt_plexes, batchAliased),
     buildProtImportUnusedPlexUi(summaryInfo$tmt_unused_plexes),
     buildProtImportChannelRecordUi(summaryInfo$import_options)
@@ -111,6 +112,21 @@ buildProtImportQuantityUi <- function(options) {
     " Your file has no %s columns, although 'Use %s' is ticked.",
     if (maxquant) "LFQ intensity" else "MaxLFQ intensity",
     if (maxquant) "LFQ intensities" else "MaxLFQ intensities")))
+}
+
+#' How many rows the row filters that are off by default removed; nothing when they were off.
+#' @param options The reader's `import_options`, or NULL.
+#' @noRd
+buildProtImportRowFilterUi <- function(options) {
+  line <- function(filter, removed, column) {
+    if (is.null(filter)) return(NULL)
+    shiny::tags$p(if (isTRUE(filter$column_found)) sprintf("%s removed: %d.", removed, as.integer(filter$rows_removed))
+      else sprintf("The file has no '%s' column, so no row was removed for it.", column))
+  }
+  lines <- list(
+    line(options$only_identified_by_site, "Rows marked 'Only identified by site'", "Only identified by site"),
+    line(options$fragpipe_contaminants, "Contaminant rows ('Protein' name starting with 'contam_')", "Protein"))
+  if (!all(vapply(lines, is.null, logical(1)))) shiny::tagList(lines)
 }
 
 #' The TMT plexes of an import: how many, where each batch label came from, and how to take the batch out again.
@@ -307,8 +323,9 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
       ),
       shiny::helpText(paste("Reads the 'MaxLFQ Intensity' columns when the file has them; untick to read the plain",
         "'Intensity' columns.")),
-      shiny::helpText(paste("The import removes no contaminant rows from a FragPipe table. To leave contaminants out",
-        "from the start, remove them in FragPipe or in the file before importing.")),
+      shiny::checkboxInput(ns("fragpipe_filter_contaminants"), "Remove contaminant rows", value = FALSE),
+      shiny::helpText(paste("Off: contaminant rows stay in the data. On: rows whose 'Protein' name starts with 'contam_'",
+        "(FragPipe's mark) are removed.")),
       shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "maxquant" = shiny::tagList(
@@ -324,6 +341,8 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
         value = TRUE
       ),
       shiny::helpText("Removes the rows marked '+' under 'Potential contaminant' or 'Reverse' (decoys)."),
+      shiny::checkboxInput(ns("maxquant_filter_site"), "Remove rows marked 'Only identified by site'", value = FALSE),
+      shiny::helpText("Off: these rows stay in the data."),
       shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "pd_tmt" = if (is.null(psmInfo)) {
@@ -515,14 +534,16 @@ protImportFileColumns <- function(headers, format, options = NULL) {
       start <- switch(options$quantity_used %||% "", lfq = "LFQ intensity ", intensity = "Intensity ")
       if (length(id) && !is.null(start) && any(startsWith(headers, start))) c(id[[1L]],
         headers[dotted %in% c("Gene.names", "Protein.names")], several(start),
-        headers[dotted %in% options$flags_filtered])
+        headers[dotted %in% c(options$flags_filtered,
+          if (isTRUE(options$only_identified_by_site$column_found)) "Only.identified.by.site")])
     },
     fragpipe = {
       names <- tolower(headers)
       id <- headers[match(c("protein id", "protein.id", "protein_id", "protein"), names)]
       id <- id[!is.na(id)]
       end <- switch(options$quantity_used %||% "", maxlfq = "MaxLFQ Intensity", intensity = "Intensity")
-      if (length(id) && !is.null(end) && any(endsWith(names, tolower(end)))) c(id[[1L]], several(end = end))
+      if (length(id) && !is.null(end) && any(endsWith(names, tolower(end)))) c(id[[1L]], several(end = end),
+        if (isTRUE(options$fragpipe_contaminants$column_found)) setdiff(present("Protein"), id[[1L]]))
     })
   if (length(columns)) paste(columns, collapse = ", ")
 }

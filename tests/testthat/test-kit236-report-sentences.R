@@ -1085,3 +1085,15 @@ test_that("KIT-434 F434-02: the reports state the averaged units and measurement
         expect_true(k236Has(got$norm$de_details, "LCMS_Neg: 10 measurements were averaged into 5 samples."), info = name)
     }
 })
+
+test_that("the report names the rows the two row filters removed, and says nothing when they were off", {
+    off <- k409Import("maxquant_report", k409MQ())
+    expect_false(k236Has(off, "Only identified by site"))
+    on <- k409Import("maxquant_report", c(k409MQ(),
+        list(only_identified_by_site = list(column_found = TRUE, rows_removed = 12L))))
+    expect_true(k236Has(on, "rows marked 'Only identified by site' were removed at import (rows removed: 12)"))
+    expect_false(k236Has(k409Import("fragpipe_report", k409FP()), "contam_"))
+    fp <- k409Import("fragpipe_report", c(k409FP(),
+        list(fragpipe_contaminants = list(column_found = TRUE, rows_removed = 3L))))
+    expect_true(k236Has(fp, "were removed at import (rows removed: 3)"))
+})

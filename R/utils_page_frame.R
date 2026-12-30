@@ -277,6 +277,7 @@ omicNextStepTexts <- function() {
         quality_control.ready.finish = say("Next: press {button}."),
         quality_control.ready.detect = say("Next: press {button} to look for IDs that occur more than once."),
         quality_control.ready.found = say("Next: {found} Press {button}."),
+        quality_control.ready.engine = say("Next: install fastlimpadpc or limpa; this step needs one of them."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
         quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press {button}."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
@@ -472,7 +473,7 @@ omicQcNextStep <- function(omic, route, state, facts) {
     # Finalise QC has no settings to check, and neither has RNA's Expression Filter once no duplicate is left to look for
     bare <- at == length(titles) || (omic == "transcriptomics" && at == 2L && isTRUE(facts$searched))
     if (state == "ready" && omic != "proteomics" && bare) key <- "quality_control.ready.finish"
-    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found"))) {
+    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found", "engine"))) {
         key <- paste0("quality_control.ready.", facts$variant)
     }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"

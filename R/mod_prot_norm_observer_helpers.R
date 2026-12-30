@@ -105,7 +105,8 @@ registerProtNormServerObservers <- function(
   output$correlation_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$filter))
   output$correlation_skip_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$skip))
   output$norm_method_note <- shiny::renderUI({
-    note <- protNormMethodRouteNote(route(), input$norm_method)
+    imported <- tryCatch(workflowRecordImportOptions(workflowData$state_manager), error = function(e) NULL)
+    note <- protNormMethodRouteNote(route(), input$norm_method, imported)
     if (!is.null(note)) shiny::helpText(note)
   })
 

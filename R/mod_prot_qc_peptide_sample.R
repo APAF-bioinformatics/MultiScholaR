@@ -43,7 +43,7 @@ mod_prot_qc_peptide_sample_ui <- function(id) {
       shiny::p("Samples below this number are removed from the rest of the analysis.",
         shiny::textOutput(ns("undo_note"), inline = TRUE)),
       shiny::numericInput(ns("min_peptides_per_sample"), "Min Peptides per Sample",
-        value = 500, min = 100, max = 5000, step = 100, width = "100%"),
+        value = 500, min = 1, max = 5000, step = 1, width = "100%"),
       shiny::uiOutput(ns("preview")),
       protQcFold(
         shiny::helpText("A sample needs this many distinct protein-group/stripped-peptide identities."),
