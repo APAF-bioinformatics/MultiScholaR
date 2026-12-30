@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux layout: the removed-samples list stands once",
+  "label": "layout removed list",
+  "package_commit": "aaee6c33761379e1ff38720cf070951cbc7b7372",
+  "base_commit": "bf9c53396491b9bc5a1e9c59277118bdb179852d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-correlation-removed-browser.R",
+    "test-ux-correlation-removed.R",
+    "test-ux-layout-norm-page.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
