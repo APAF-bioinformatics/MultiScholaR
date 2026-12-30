@@ -1,0 +1,25 @@
+{
+  "requested_by": "lane F: DA pre-check and batch gap",
+  "label": "da precheck browser d8938ffc",
+  "package_commit": "d8938ffc4be91d7e3411da12005ac3d23c70afab",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-designio.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
