@@ -1,0 +1,25 @@
+{
+ "requested_by": "audit of lane H (G1-42, 580a7972) against its base: what a refused or repeated Save leaves and says; synthetic data",
+ "label": "audit-integ-keep-1",
+ "package_commit": "07905077f104af2242c2ba3b89e35b38a7df62d9",
+ "base_commit": "9ac24e6fcf138e7fa813d4f4592609a29a7fbdc2",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-keep.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
