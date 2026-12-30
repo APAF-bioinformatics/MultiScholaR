@@ -922,6 +922,10 @@ app_ui <- function(request) {
           white-space: normal;
           overflow-wrap: anywhere;
         }
+        /* room for the arrow of a single-choice box, so that a wrapped name does not run under it */
+        .selectize-control.single .selectize-input {
+          padding-right: 32px;
+        }
         /* The three stage figures of a normalisation tab: at least 250 px each, never more than three across. The
            clearfix boxes of a Bootstrap row would otherwise each take a place in the grid. */
         .row.omic-stage-row {
