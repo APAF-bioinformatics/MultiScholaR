@@ -40,6 +40,26 @@ plr_journey <- function(lane_id) {
       "'.recalculating')).map(function(e){return e.id;}).join(' ') + ' | progress: ' + Array.from(document.querySelectorAll(",
       "'.shiny-progress-notification')).map(function(e){return e.textContent.trim();}).join(' / ')")),
     error = function(e) conditionMessage(e))), "\n")
+  # The one place that says what a Copy should tell, per project. The project the session was made in ("a") holds every
+  # file. A session loaded into an empty project ("b") lacks the note of which table the filter figure belongs to, so that
+  # one figure is left out and named. (With limpa the sentence speaks of "an earlier version", which is not so here.)
+  # When the session carries the note, "b" gets the sentence of "a": change the next line only.
+  complete_copy <- "a"
+  copy_notice_is_expected <- function(notices, key) {
+    notices <- trimws(as.character(notices))
+    said <- paste(notices, collapse = " | ")
+    if (key %in% complete_copy) return(expect_true("Publication files copied" %in% notices, info = said))
+    start <- sprintf("The copy is incomplete. 1 file could not be copied: Correlation Filtered Plots (%s in %s). ",
+      if (limpa) "12_samplecorr_filtered_combined_plots.png" else "12_correlation_filtered_combined_plots.png",
+      file.path(paths[[key]]$results_summary_dir, "QC_figures"))
+    found <- if (limpa) {
+      startsWith(notices, paste0(start, "This project was made with an earlier version, which did not record which ",
+        "table the figure belongs to. The figure is in ")) &
+        endsWith(notices, "Check that it belongs to this analysis before using it.")
+    } else notices == paste0(start, "To include it, apply or skip the correlation filter again on the Normalisation ",
+      "tab, then run the differential analysis again.")
+    expect_true(any(found), info = said)
+  }
   finish <- function(driver, key) {
     label <- labels[[key]]
     step(driver, "differential analysis")
@@ -95,7 +115,8 @@ plr_journey <- function(lane_id) {
       cat(sprintf("%s  %s", format(file.mtime(tar), "%H:%M:%OS3"), basename(tar)), sep = "\n")
     }
     look("the press")
-    # every notice from before the press: one stays a few seconds only
+    # no earlier notice stands, and every notice from before the press is kept: one stays a few seconds only
+    driver$run_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();});")
     e2e_note_notices(driver)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     said <- ""
@@ -107,8 +128,12 @@ plr_journey <- function(lane_id) {
     }
     cat("\n---- copy, ", label, " ----\n", said, "\n")
     look("after the press")
-    cat("\n---- copy status on the page ----\n", as.character(driver$get_js(sprintf("(document.getElementById('%s')||{}).textContent",
-      e2e_input_id("proteomics", "summary", "copy_status")))), "\n")
+    status <- as.character(driver$get_js(sprintf("(document.getElementById('%s')||{}).textContent",
+      e2e_input_id("proteomics", "summary", "copy_status"))))
+    cat("\n---- copy status on the page ----\n", status, "\n")
+    # The report's steps made a first copy, so this one says it is a second.
+    expect_match(status, "Copied again: [0-9]+ files")
+    copy_notice_is_expected(c(unlist(driver$get_js("window.__noted || []")), .plr_text(driver, ".shiny-notification")), key)
     if (grepl("Copy error", said, fixed = TRUE) || !grepl("copied", said, ignore.case = TRUE)) {
       stop("copy did not succeed: ", substr(said, 1L, 500L))
     }

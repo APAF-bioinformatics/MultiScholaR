@@ -58,10 +58,11 @@ if (e2e_browser_dependencies_available()) {
     buttons <- id(c("run_normalization", "skip_correlation_filter"))
     e2e_note_notices(driver)
     driver$run_js(paste0(paste0("document.getElementById('", buttons, "').click();", collapse = ""), "true"))
-    # One limit for the whole run and the step queued behind it.
-    e2e_wait_for_js(driver, sprintf(paste0("(function(){var b=document.getElementById('%s');",
-      " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), export), timeout = 900000L)
-    driver$run_js(sprintf("document.getElementById('%s').click();", export))
+    # The page presses Export itself as soon as it is on.
+    driver$run_js(sprintf(paste0("window.__press = setInterval(function(){var b=document.getElementById('%s');",
+      " if (b && !b.disabled && !b.classList.contains('disabled')) { clearInterval(window.__press); b.click(); }}, 200);",
+      " true"), export))
+    # One limit for the whole run and the two steps behind it.
     e2e_wait_for_noted(driver, "exported successfully", timeout = 900000L)
     expect_gt(length(written()), 0L, label = "export files after the presses")
     # Proteomics has no step line. For lipids the line says that Skip was carried out, and the summary that RUV ran.
