@@ -499,6 +499,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     })
     busy <- shiny::reactive({
       running <- workflowSessionRunningStep(session)
+      message("DIAGBUSY ", format(Sys.time(), "%H:%M:%OS3"), " ", if (is.null(running)) "none" else
+        paste(running$label, running$operation, workflowManagedQuietStale(running$operation %||% "")))
       if (is.null(running) || workflowManagedQuietStale(running$operation %||% "")) return(NULL)
       label <- workflowStepName(running)
       if (length(label) && nzchar(label[[1L]])) sprintf("The %s is still running.", label[[1L]]) else
