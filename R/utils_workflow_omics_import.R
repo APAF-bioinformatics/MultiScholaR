@@ -90,12 +90,12 @@ omicsImportReader <- function(readers, format) {
 # ------------------------------------------------------------------------------------------------
 
 #' I1. A delimited file's header names: the line of column names split on its separator
-#' (`omicsImportTextLayout()`), with surrounding quotes removed. `character(0)` when the file cannot be read.
+#' (`omicsImportTextLayout()`; of an Excel workbook, its text copy), with surrounding quotes removed. `character(0)` when the file cannot be read.
 #' @param path The file.
 #' @noRd
 readOmicsImportHeaders <- function(path) {
     tryCatch({
-        layout <- omicsImportTextLayout(path)
+        layout <- omicsImportTextLayout(omicsImportAsText(path))
         gsub('^"|"$', "", strsplit(layout$header, layout$delim %||% "\t", fixed = TRUE)[[1]])
     }, error = \(e) if (inherits(e, "omics_import_unreadable")) stop(e) else character(0))
 }
@@ -109,7 +109,7 @@ readOmicsImportHeaders <- function(path) {
 #'   selections and the proposed `is_pattern` (NULL when none).
 #' @noRd
 previewOmicsImport <- function(path, import, format = NULL) {
-    omicsImportCheckTextFile(path)
+    omicsImportAsText(path)
     headers <- readOmicsImportHeaders(path)
     if (length(headers) == 0L) omicsImportAbort("Could not read headers from file")
     format_info <- import$detect(headers = headers, filename = basename(path))
