@@ -1,0 +1,34 @@
+{
+  "requested_by": "layout: Integration pictures from int-07 on, joined figure-fit head; synthetic data",
+  "label": "layout-screens-integration7",
+  "package_commit": "6397fbf5112ae93c9d62db84bd12f1efcaed0066",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_INT_SCREENS_FROM": "int-07"
+      },
+      "timeout_minutes": 90,
+      "out": "layout-screens-integration"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
