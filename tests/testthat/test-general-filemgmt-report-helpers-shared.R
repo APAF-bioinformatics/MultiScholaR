@@ -431,11 +431,17 @@ test_that("copyToResultsSummary preserves cancellation and backup failure branch
   )
 
   # Copy is complete or refused: with no backup folder nothing is cleared or written over.
-  said <- "The earlier results could not be backed up, so nothing was copied"
   writeMockBinary(file.path(base_paths$results_summary_dir, "report.docx"), "edited by hand")
   before <- list.files(base_paths$results_summary_dir, recursive = TRUE, include.dirs = TRUE)
-  expect_error(suppressMessages(capture.output(backup_dir_fail_helper("proteomics", "Project42", force = TRUE))),
-    said, fixed = TRUE)
+
+  backup_failures <- NULL
+  expect_warning(
+    suppressMessages(capture.output(
+      backup_failures <- backup_dir_fail_helper("proteomics", "Project42", force = TRUE)
+    )),
+    "failed to copy correctly"
+  )
+  expect_true(any(vapply(backup_failures, `[[`, character(1), "type") == "backup_dir_creation"))
   expect_identical(list.files(base_paths$results_summary_dir, recursive = TRUE, include.dirs = TRUE), before)
 
   recreate_attempts <- 0L
@@ -476,8 +482,14 @@ test_that("copyToResultsSummary preserves cancellation and backup failure branch
     )
   )
 
-  expect_error(suppressMessages(capture.output(unlink_fail_helper("proteomics", "Project42", force = TRUE))),
-    "nothing new was copied", fixed = TRUE)
+  unlink_failures <- NULL
+  expect_warning(
+    suppressMessages(capture.output(
+      unlink_failures <- unlink_fail_helper("proteomics", "Project42", force = TRUE)
+    )),
+    "failed to copy correctly"
+  )
+  expect_true(any(vapply(unlink_failures, `[[`, character(1), "type") == "dir_clear_failure"))
 })
 
 test_that("copyToResultsSummary preserves metabolomics-specific result exports", {
@@ -942,45 +954,122 @@ test_that("write_results writes into the protein_qc directory", {
   expect_true(any(grepl("S1", written_lines, fixed = TRUE)))
 })
 
-test_that("a file that cannot be backed up refuses the copy, and the earlier results stay as they were", {
-  skip_on_os("windows")
-  root <- withr::local_tempdir()
+# A project double with earlier results, and `copyToResultsSummary` on it with some file operations replaced.
+sharedEarlierResults <- function(env = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = env)
   paths <- makeSharedReportPaths(root)
   for (folder in unlist(paths)) dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  inner <- file.path(paths$results_summary_dir, "Study_report")
-  dir.create(inner)
-  writeLines("edited by hand", file.path(inner, "report.docx"))
-  writeLines("locked", file.path(inner, "locked.txt"))
-  Sys.chmod(file.path(inner, "locked.txt"), "000")
-  withr::defer(Sys.chmod(file.path(inner, "locked.txt"), "644"))
-  skip_if(file.access(file.path(inner, "locked.txt"), 4L) == 0L, "this user can read any file")
+  dir.create(file.path(paths$results_summary_dir, "Study_report"))
+  writeLines("edited by hand", file.path(paths$results_summary_dir, "Study_report", "report.docx"))
+  writeLines("a table", file.path(paths$results_summary_dir, "table.tsv"))
   writeLines("new", file.path(paths$source_dir, "study_parameters.txt"))
-  copy <- makeFunctionWithOverrides(copyToResultsSummary, list(getProjectPaths = function(...) paths))
+  paths
+}
+sharedCopy <- function(paths, ..., omic = "lipidomics") {
+  copy <- makeFunctionWithOverrides(copyToResultsSummary, list(getProjectPaths = function(...) paths, ...))
+  result <- NULL
+  suppressWarnings(suppressMessages(capture.output(result <- copy(omic, "Project42", force = TRUE))))
+  kept <- Filter(function(record) record$type %in% c("backup_dir_creation", "backup_content_copy", "dir_clear_failure"),
+    result)
+  if (length(kept)) kept[[1L]] else NULL
+}
+sharedHeld <- function(folder) {
+  files <- sort(setdiff(list.files(folder, recursive = TRUE), "backup_info.txt"))
+  stats::setNames(lapply(file.path(folder, files), readLines), files)
+}
+sharedBackups <- function(paths) list.files(dirname(paths$results_summary_dir), "_backup_[0-9_]+$", full.names = TRUE)
+
+test_that("a file that cannot be backed up refuses the copy, and the earlier results stay as they were", {
+  skip_on_os("windows")
+  paths <- sharedEarlierResults()
+  locked <- file.path(paths$results_summary_dir, "Study_report", "locked.txt")
+  writeLines("locked", locked)
+  Sys.chmod(locked, "000")
+  withr::defer(Sys.chmod(locked, "644"))
+  skip_if(file.access(locked, 4L) == 0L, "this user can read any file")
   before <- list.files(paths$results_summary_dir, recursive = TRUE, include.dirs = TRUE)
 
   for (omic in c("proteomics", "transcriptomics", "metabolomics", "lipidomics")) {
-    expect_error(suppressWarnings(suppressMessages(capture.output(copy(omic, "Project42", force = TRUE)))),
-      "close any files open in", fixed = TRUE, info = omic)
+    record <- sharedCopy(paths, omic = omic)
+    expect_identical(record$type, "backup_content_copy", info = omic)
+    expect_match(record$error, "not backed up: Study_report/locked.txt", fixed = TRUE, info = omic)
+    expect_match(record$error, "disk is not full", fixed = TRUE, info = omic)
     expect_identical(list.files(paths$results_summary_dir, recursive = TRUE, include.dirs = TRUE), before, info = omic)
-    expect_identical(readLines(file.path(inner, "report.docx")), "edited by hand", info = omic)
     # the unfinished backup folder is taken away again
-    expect_length(list.files(dirname(paths$results_summary_dir), "_backup_"), 0L)
+    expect_length(sharedBackups(paths), 0L)
   }
 })
 
-test_that("an earlier folder that cannot be cleared after its backup refuses the copy and says where the backup is", {
-  root <- withr::local_tempdir()
-  paths <- makeSharedReportPaths(root)
-  for (folder in unlist(paths)) dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-  writeLines("edited by hand", file.path(paths$results_summary_dir, "report.docx"))
-  copy <- makeFunctionWithOverrides(copyToResultsSummary, list(getProjectPaths = function(...) paths,
-    unlink = function(...) 1L))
+test_that("a size that cannot be read is not taken as equal", {
+  paths <- sharedEarlierResults()
+  before <- sharedHeld(paths$results_summary_dir)
+  record <- sharedCopy(paths, file.size = function(...) rep(NA_real_, length(file.path(...))))
+  expect_identical(record$type, "backup_content_copy")
+  expect_identical(sharedHeld(paths$results_summary_dir), before)
+})
 
-  said <- expect_error(suppressWarnings(suppressMessages(capture.output(copy("lipidomics", "Project42", force = TRUE)))),
-    "nothing new was copied", fixed = TRUE)
-  backup <- list.files(dirname(paths$results_summary_dir), "_backup_", full.names = TRUE)
-  expect_length(backup, 1L)
-  expect_match(conditionMessage(said), basename(backup), fixed = TRUE)
-  expect_identical(readLines(file.path(backup, "report.docx")), "edited by hand")
-  expect_false(dir.exists(file.path(paths$results_summary_dir, "Study_report")))
+test_that("a backup of the same second is not written over", {
+  paths <- sharedEarlierResults()
+  now <- as.POSIXct("2026-12-30 10:00:00")
+  earlier <- file.path(dirname(paths$results_summary_dir),
+    paste0("lipidomics_Project42_backup_", format(now, "%Y%m%d_%H%M%S")))
+  dir.create(earlier)
+  writeLines("first backup", file.path(earlier, "table.tsv"))
+  expect_null(sharedCopy(paths, Sys.time = function() now))
+  expect_identical(readLines(file.path(earlier, "table.tsv")), "first backup")
+  expect_identical(readLines(file.path(paste0(earlier, "_2"), "table.tsv")), "a table")
+})
+
+# Clearing that removes everything but the report, as with the report open in Word.
+sharedHeldOpen <- function(paths) function(x, ...) {
+  if (!identical(x, path.expand(paths$results_summary_dir))) return(base::unlink(x, ...))
+  base::unlink(file.path(x, "table.tsv"))
+  1L
+}
+
+test_that("three presses with one file that cannot be removed leave the earlier results complete each time", {
+  paths <- sharedEarlierResults()
+  before <- sharedHeld(paths$results_summary_dir)
+  for (press in 1:3) {
+    record <- sharedCopy(paths, unlink = sharedHeldOpen(paths))
+    expect_identical(record$type, "dir_clear_failure", info = press)
+    expect_match(record$error, "complete in that folder", fixed = TRUE, info = press)
+    expect_identical(sharedHeld(paths$results_summary_dir), before, info = press)
+    # no equal backups pile up
+    expect_length(sharedBackups(paths), 0L)
+  }
+})
+
+test_that("when the files cannot be put back, every press names the one complete backup", {
+  paths <- sharedEarlierResults()
+  before <- sharedHeld(paths$results_summary_dir)
+  stuck <- function(from, to, ...) if (length(to) == 1L && startsWith(to, paths$results_summary_dir)) FALSE else
+    base::file.copy(from, to, ...)
+  for (press in 1:3) {
+    record <- sharedCopy(paths, unlink = sharedHeldOpen(paths), file.copy = stuck)
+    expect_identical(record$type, "dir_clear_failure", info = press)
+    backup <- sharedBackups(paths)
+    expect_length(backup, 1L)
+    expect_match(record$error, basename(backup), fixed = TRUE, info = press)
+    expect_identical(sharedHeld(backup), before, info = press)
+  }
+  # once the files can be written again, the folder is completed and the copy goes through
+  expect_null(sharedCopy(paths))
+  expect_identical(sharedHeld(backup), before)
+  expect_length(list.files(dirname(paths$results_summary_dir), "_complete_backup"), 0L)
+})
+
+test_that("the app's copy turns an earlier folder that was not backed up into a refusal", {
+  root <- withr::local_tempdir()
+  paths <- list(source_dir = file.path(root, "scripts"), results_summary_dir = file.path(root, "summary"),
+    base_dir = root)
+  for (folder in paths[c("source_dir", "results_summary_dir")]) dir.create(folder)
+  writeLines("s", file.path(paths$source_dir, "study_parameters.txt"))
+  config <- omicGuiConfig("lipidomics")$summary
+  out <- NULL
+  suppressWarnings(suppressMessages(capture.output(out <- copyWorkflowSummaryResults(config,
+    list(design_matrix = data.frame(Sample_ID = "S1"), contrasts_tbl = data.frame(contrasts = "B-A")),
+    list(lipidomics = paths), "lipidomics", "uxf", "d", argsSaved = TRUE, notify = function(...) NULL,
+    copyFn = function(...) list(list(type = "backup_content_copy", error = "The earlier results could not be backed up."))))))
+  expect_identical(out$error, "The earlier results could not be backed up.")
 })
