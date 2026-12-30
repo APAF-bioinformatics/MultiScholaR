@@ -33,7 +33,7 @@ rnaJourney <- function(width) {
     design <- e2e_read_lane_design(lane)
     groups <- unlist(lane$groups)
     contrast <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
-    long <- stats::setNames(paste0(groups, c("_glucose_limited_minimal_medium", "_heat_inactivated_pooled_serum")), groups)
+    long <- stats::setNames(paste0(groups, c("_glucose_limited_minimal_medium", "_heat_inactivated_donor_serum")), groups)
     case_id <- paste0("ux-layout3-rna-screens-", width)
     root <- tempfile("screens-")
     dir.create(root)
