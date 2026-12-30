@@ -1,0 +1,42 @@
+{
+  "requested_by": "Coordinator: merge branch after named comparisons, removals, session names, formula and digit names, affected files only",
+  "label": "merged-digits-2bffb525",
+  "package_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-later-digit-names.R",
+    "test-ux-fix2-later-digit-names-session.R",
+    "test-ux-fix2-later-group-digits.R",
+    "test-ux-fix2-later-ambiguous-names.R",
+    "test-ux-fix2-later-comparison-grid.R",
+    "test-ux-fix2-later-formula-spelling.R",
+    "test-ux-fix2-named-comparison-lines.R",
+    "test-e2e-ux-fix2-later-group-digits-dia.R",
+    "test-e2e-ux-fix2-later-group-digits-limpa.R",
+    "test-ux-fix2-unlink-join.R",
+    "test-omic-da-module.R",
+    "test-omic-design-module.R",
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-metab-da.R",
+    "test-lipid-08-s4-da-analysis-methods.R",
+    "test-metab-s4-da-methods-direct-shared.R",
+    "test-workflow-saved-da.R",
+    "test-workflow-integration-input.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 90,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": true,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "file_timeouts": {}
+}
