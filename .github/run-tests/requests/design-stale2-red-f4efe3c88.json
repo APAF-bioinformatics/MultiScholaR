@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX lane B: red run for the design-only and unwritable-folder import paths",
+  "label": "design-stale2-red-f4efe3c88",
+  "package_commit": "f4efe3c88503cd405cbbebb245cc4d192d716e7c",
+  "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix3-design-stale.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-ux-fix3-design-stale.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
