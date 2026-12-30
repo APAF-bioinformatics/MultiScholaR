@@ -1,0 +1,34 @@
+{
+  "requested_by": "P-10 RNA: normalisation figures on a page loaded at 1024x768; synthetic data",
+  "label": "p10-rna-narrow",
+  "package_commit": "dae374ce1d04061cbe8b93b40f1c04d294bbf917",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout3-rna-screens-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
