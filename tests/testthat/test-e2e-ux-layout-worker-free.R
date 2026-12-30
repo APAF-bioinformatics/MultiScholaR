@@ -99,7 +99,7 @@ worker_free_expect <- function(driver, omic) {
 }
 
 test_that("proteomics with the worker: the buttons are free after the steps and the differential analysis", {
-  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
+  skipIfLoadedFromSource()
   skip_if_no_e2e_browser()
   lane_id <- "prot_dia"
   lane <- read_e2e_manifest()[[lane_id]]
@@ -134,7 +134,7 @@ test_that("proteomics with the worker: the buttons are free after the steps and 
 })
 
 test_that("lipidomics with the worker: the buttons are free after the differential analysis", {
-  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
+  skipIfLoadedFromSource()
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["lipid_canonical"]]
   case_id <- "UXW-lipid"
@@ -167,7 +167,7 @@ test_that("lipidomics with the worker: the buttons are free after the differenti
 # awaited outputs drawn while hidden, the browser never confirms and every button is held until the wait runs out.
 test_that("proteomics with the worker: a step confirmed although another tab is opened before it finishes", {
   skip_if(identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1"), "about the worker's confirmation")
-  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
+  skipIfLoadedFromSource()
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["prot_dia"]]
   case_id <- "UXW-away"
@@ -214,7 +214,7 @@ test_that("proteomics with the worker: a step confirmed although another tab is 
 # No press on a button that looks normal is dropped silently (owner's rule): while a finished step still waits for the
 # browser to confirm it, another step's button either is off, or its press is answered and says to press again.
 test_that("proteomics with the worker: a press while a step waits for its confirmation is not dropped silently", {
-  skip_if(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED") != "1", "the worker needs the installed package (ux-layout-worker-free-run.R)")
+  skipIfLoadedFromSource()
   skip_if(identical(Sys.getenv("UXW_WITHOUT_WORKER"), "1"), "there is no confirmation without the worker")
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[["prot_dia"]]
