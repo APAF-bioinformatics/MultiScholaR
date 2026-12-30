@@ -49,9 +49,10 @@ test_that("protein differential results do not depend on the list", {
     }
     first <- run(stamped)
     second <- run(withoutLevels(stamped))
-    compared <- intersect(c("contrasts_results_table", "results_table_long", "num_sig_diff_table"), methods::slotNames(first))
-    expect_gt(length(compared), 0L)
-    for (slot in compared) expect_identical(methods::slot(first, slot), methods::slot(second, slot))
+    expect_gt(length(first$contrasts_results_table), 0L)
+    for (part in c("contrasts_results_table", "da_proteins_long", "da_proteins_wide", "norm_counts")) {
+        expect_identical(first[[part]], second[[part]])
+    }
 })
 
 test_that("the transcriptomics test reads the same counts and design with and without the list", {
