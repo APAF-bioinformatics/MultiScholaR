@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. With the background worker (the installed application), each protein-level Quality control step replaced the counts of the steps before it, so the figure showed one bar and the saved count figures lost the earlier steps. They are now kept. Counts of a step that was undone, or of an earlier import, are no longer carried into a later figure. No result table changes.
 * DRAFT WORDING FOR THE OWNER. Design import: a `contrast_strings.tab` written by an older version (lines such as `KO_vs_WT=groupKO-groupWT`, sometimes under a first line `contrasts`) is now read: the comparison after `=` is used and the app gives it its own name; where the file's name differs, a message that stays says both names and the direction. Before, the differential analysis did not finish (proteomics, metabolomics, transcriptomics) or ran under a garbled name such as `WT_vs_KO=groupKO_vs_WT` (lipidomics). A line whose comparison cannot be read is refused and quoted.
 
 * DRAFT WORDING FOR THE OWNER. A comparison with a name that could mean two things (a group called like the model's name for another group, such as A beside groupA, or like a column of the design, such as age) is no longer tested as one of them: it is refused, saying which name to change (all omics).

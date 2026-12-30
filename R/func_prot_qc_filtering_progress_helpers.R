@@ -42,6 +42,41 @@ writeWorkflowFilteringProgress <- function(owner, progress) {
   invisible(progress)
 }
 
+#' The counts a publication starts from: the step's own earlier counts when its product carries them, else (a protein
+#' step of the background worker, which is given none) the ones the session holds. Counts of a Quality control step
+#' that is no longer in the history (Undo, a step to be applied again, a new import) are left out.
+#' @param manager The session's state manager. @param slots The product's `priorProgress`, or NULL.
+#' @return A `FilteringProgress`.
+#' @noRd
+workflowPublicationPriorProgress <- function(manager, slots = NULL) {
+  prior <- if (length(slots)) do.call(methods::new, c(list(Class = "FilteringProgress"), slots))
+  if (is.null(prior)) {
+    owner <- workflowFilteringProgressOwner()
+    # outside a session the owner is the global environment, which belongs to no project
+    prior <- if (identical(owner, globalenv())) methods::new("FilteringProgress") else
+      readWorkflowFilteringProgress(owner)
+  }
+  trimFilteringProgress(prior, diaStateHistory(manager))
+}
+
+#' Drop the counts of the Quality control steps that are not in `history`.
+#' @param progress A `FilteringProgress`. @param history State names.
+#' @return The `FilteringProgress`, every slot kept parallel to `steps`.
+#' @noRd
+trimFilteringProgress <- function(progress, history) {
+  steps <- protQcPageSteps()
+  applied <- vapply(steps, \(step) step$state %in% history, logical(1))
+  saved <- vapply(steps, \(step) step$saved, character(1))
+  keep <- !progress@steps %in% setdiff(saved[!applied], saved[applied])
+  if (all(keep)) return(progress)
+  total <- length(progress@steps)
+  for (name in methods::slotNames(progress)) {
+    value <- methods::slot(progress, name)
+    if (length(value) == total) methods::slot(progress, name) <- value[keep]
+  }
+  progress
+}
+
 # ----------------------------------------------------------------------------
 # protStepDisplayLabels
 # ----------------------------------------------------------------------------
