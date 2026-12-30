@@ -46,6 +46,23 @@ test_that("Integration pages: each state", {
         file = file.path(out, "checks.txt"), append = TRUE)
     js <- function(code) driver$get_js(code)
     idle <- function() Sys.sleep(10)
+    # MULTISCHOLAR_INT_SCREENS_FROM = "int-07": the journey runs whole, pictures are taken from that state on (one run
+    # on the runner is too slow for all of them).
+    from <- Sys.getenv("MULTISCHOLAR_INT_SCREENS_FROM", "int-01")
+    wanted <- function(name) substr(name, 1L, 6L) >= from
+    # the browser now and then does not answer a change of width at once
+    resize <- function(width, height) {
+        for (attempt in 1:3) {
+            said <- tryCatch({
+                driver$set_window_size(width, height, wait = FALSE)
+                NULL
+            }, error = conditionMessage)
+            if (is.null(said)) return(invisible(NULL))
+            note("width", paste(width, "attempt", attempt, said))
+            Sys.sleep(30)
+        }
+        stop("The width could not be set: ", width)
+    }
     # The page has finished drawing: the server is idle, the fonts are there and two frames have been painted.
     drawn <- function() {
         driver$run_js("window.msrDrawn = false; document.fonts.ready.then(function() { requestAnimationFrame(function() { requestAnimationFrame(function() { window.msrDrawn = true; }); }); })")
@@ -78,6 +95,7 @@ test_that("Integration pages: each state", {
         stop("No picture file: ", file)
     }
     shoot <- function(name) {
+        if (!wanted(name)) return(invisible(NULL))
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
         driver$run_js("window.scrollTo(0, 0)")
@@ -113,8 +131,9 @@ test_that("Integration pages: each state", {
     }
     # 1280 px wide, and 200 % zoom of it (640 CSS px): no sideways scroll, the bar's button on the page.
     widths <- function(name) {
+        if (!wanted(name)) return(invisible(NULL))
         for (size in list(c(1280L, 720L), c(1024L, 768L), c(640L, 360L))) {
-            driver$set_window_size(size[[1L]], size[[2L]], wait = FALSE)
+            resize(size[[1L]], size[[2L]])
             Sys.sleep(3)
             note(paste(name, "width", size[[1L]]), js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
                 "if (!pane) return 'no page'; var wide = window.innerWidth; var out = Array.from(pane.querySelectorAll('.btn, .form-control, table, img')).filter(",
@@ -123,7 +142,7 @@ test_that("Integration pages: each state", {
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
             picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
         }
-        driver$set_window_size(1366L, 768L, wait = FALSE)
+        resize(1366L, 768L)
         Sys.sleep(2)
     }
     # The keyboard: Tab from the open tab's name reaches the bar's main button; Enter on it is the press.
@@ -234,6 +253,6 @@ test_that("Integration pages: each state", {
     }
     out_of_date("results", "int-17-results-out-of-date")
     out_of_date("record", "int-18-record-out-of-date")
-    expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
+    if (wanted("int-14")) expect_true(file.exists(file.path(out, "int-14-record-done-light.png")))
     expect_next_line_made(driver)
 })
