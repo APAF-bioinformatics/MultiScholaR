@@ -119,7 +119,7 @@ test_that("the filter preview is not asked for while the run goes", {
     asked$n <- 0L
     flag <- shiny::reactiveVal(TRUE)
     testthat::local_mocked_bindings(
-        isSavedWorkflowReference = function(...) TRUE,
+        isSavedWorkflowReference = function(x, ...) !is.null(x),
         workflowSessionApplication = function(session) list(active = NULL),
         workflowOmicsManagedActions = function(omic) list(step = list(active = function() NULL), sequence = flag),
         workflowOmicsDisplay = function(...) {
