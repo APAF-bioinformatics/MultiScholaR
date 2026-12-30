@@ -1,0 +1,34 @@
+{
+ "requested_by": "layout: try a final-head script once before the final run; synthetic data",
+ "label": "layout-try-lipidtwice",
+ "package_commit": "42d07ddd5bfbaf3f772b9490779b333f245d59c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-lipid-norm-twice-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "out": "ux-lipid-twice-shots",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
