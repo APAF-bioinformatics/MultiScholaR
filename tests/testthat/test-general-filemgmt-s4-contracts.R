@@ -186,7 +186,7 @@ test_that("createWorkflowArgsFromConfig serializes lipidomics S4 helper output",
   expect_true(any(grepl("^Log Transformation:$", workflow_lines)))
   expect_true(any(grepl("^Lipidomics Metadata:$", workflow_lines)))
   expect_true(any(grepl("* Database Identifier Type: LipidMaps", workflow_lines, fixed = TRUE)))
-  expect_true(any(grepl("* Internal Standard Regex: ^LIPID_ISTD", workflow_lines, fixed = TRUE)))
+  expect_true(any(grepl("* Internal Standard Pattern: ^LIPID_ISTD", workflow_lines, fixed = TRUE)))
   expect_true(any(grepl("^RUV-III Batch Correction:$", workflow_lines)))
   expect_true(any(grepl("* k value: 4", workflow_lines, fixed = TRUE)))
   expect_true(any(grepl("* Control features: 2", workflow_lines, fixed = TRUE)))

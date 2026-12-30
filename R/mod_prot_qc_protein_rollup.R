@@ -29,7 +29,7 @@ mod_prot_qc_protein_rollup_ui <- function(id) {
   ns <- shiny::NS(id)
 
   protQcStepTab(ns, "IQ Protein Rollup",
-    apply = shiny::actionButton(ns("apply_iq_rollup"), "Run IQ Rollup & Create S4 Object", class = "btn-primary"),
+    apply = shiny::actionButton(ns("apply_iq_rollup"), "Run IQ protein rollup", class = "btn-primary"),
     undo = shiny::actionButton(ns("revert_iq_rollup"), "Undo last step", class = "btn-warning"),
     settings = shiny::tagList(
       shiny::h4("IQ Protein Rollup"),
@@ -110,7 +110,7 @@ runProteinIqRollupApplyObserver <- function(workflowData,
                                             logErrorFn = logger::log_error) {
   withDIAStateScope(getDIAActiveManager(), function() {
   showNotificationFn(
-    "Running IQ protein rollup & creating S4 object...",
+    "Running the IQ protein rollup...",
     id = "iq_rollup_working",
     duration = NULL
   )
@@ -132,7 +132,7 @@ runProteinIqRollupApplyObserver <- function(workflowData,
     logInfoFn("IQ protein rollup and S4 object creation completed successfully")
     removeNotificationFn("iq_rollup_working")
     showNotificationFn(
-      "IQ protein rollup & S4 object creation completed successfully",
+      "IQ protein rollup finished.",
       type = "message"
     )
 
@@ -142,7 +142,7 @@ runProteinIqRollupApplyObserver <- function(workflowData,
       plotGrid = plotGrid
     )
   }, error = function(e) {
-    errorMessage <- paste("Error in IQ protein rollup & S4 creation:", e$message)
+    errorMessage <- paste("Error in the IQ protein rollup:", e$message)
     logErrorFn(errorMessage)
     showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("iq_rollup_working")

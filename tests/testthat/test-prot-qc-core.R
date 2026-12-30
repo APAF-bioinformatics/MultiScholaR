@@ -92,7 +92,7 @@ test_that("#6: the precursor rollup handoff is unchanged through the moved summa
     expect_match(handoff$text, "Aggregation: ", fixed = TRUE)
     expect_identical(protQcCoreHandoffDigest(handoff), protQcCoreRollupDigest)
     # A legacy result without the audit keeps its wording.
-    expect_identical(.formatPeptideRollupSummary(NULL), "Rollup audit: unavailable for this legacy result")
+    expect_identical(.formatPeptideRollupSummary(NULL), "Rollup audit: not available for a result saved by an earlier version")
 })
 
 test_that("#7: the imputation handoff is unchanged through the moved audit summary", {

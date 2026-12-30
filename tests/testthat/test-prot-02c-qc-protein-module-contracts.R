@@ -3268,13 +3268,13 @@ test_that("runProteinIqRollupApplyObserver delegates the apply workflow and noti
   )
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Running IQ protein rollup & creating S4 object..."
+    "Running the IQ protein rollup..."
   )
   expect_identical(captured$notifications[[1]]$id, "iq_rollup_working")
   expect_null(captured$notifications[[1]]$duration)
   expect_identical(
     captured$notifications[[2]][[1]],
-    "IQ protein rollup & S4 object creation completed successfully"
+    "IQ protein rollup finished."
   )
   expect_identical(captured$notifications[[2]]$type, "message")
   expect_identical(captured$removed, "iq_rollup_working")
@@ -3330,21 +3330,21 @@ test_that("runProteinIqRollupApplyObserver reports apply errors and clears the w
   )
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Running IQ protein rollup & creating S4 object..."
+    "Running the IQ protein rollup..."
   )
   expect_identical(captured$notifications[[1]]$id, "iq_rollup_working")
   expect_identical(
     captured$notifications[[2]][[1]],
-    "Error in IQ protein rollup & S4 creation: mock failure"
+    "Error in the IQ protein rollup: mock failure"
   )
   expect_identical(captured$notifications[[2]]$type, "error")
   expect_identical(captured$notifications[[2]]$duration, 15)
   expect_identical(captured$removed, "iq_rollup_working")
-  expect_identical(captured$error, "Error in IQ protein rollup & S4 creation: mock failure")
+  expect_identical(captured$error, "Error in the IQ protein rollup: mock failure")
   expect_identical(completed$status, "error")
   expect_identical(
     completed$errorMessage,
-    "Error in IQ protein rollup & S4 creation: mock failure"
+    "Error in the IQ protein rollup: mock failure"
   )
 })
 

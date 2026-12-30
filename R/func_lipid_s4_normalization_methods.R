@@ -112,7 +112,7 @@ setMethod(
 
             # Validate regex is available for regex mode. An import with no pattern is "no standards": each assay says so.
             if (!regex_usable && !omicsItsdSearchFallsBack()) {
-                stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
+                stop("No internal standard pattern or feature was given, so the internal standards cannot be identified.")
             }
         }
 
@@ -275,7 +275,7 @@ setMethod(
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(
-                        "Assay '%s': No ITSD features identified using regex '%s' in columns '%s'. Skipping normalisation.",
+                        "Assay '%s': No internal standards were found with the text pattern '%s' in columns '%s'. Skipping normalisation.",
                         assay_index_name, itsd_regex, paste(actual_itsd_cols, collapse = "', '")
                     ))
                     return(assay_tibble)

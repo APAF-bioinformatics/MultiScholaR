@@ -44,7 +44,7 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
           "Quantile (approximate on limpa)" = "quantile"),
         selected = "none", width = "100%"),
       protQcFold(
-        shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
+        shiny::helpText("The method and the result are recorded; 'none' keeps the quantified values unchanged."),
         shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
           "so its differential abundance results are approximate.")),
         # DRAFT WORDING (VAL-1203): what each choice estimates.

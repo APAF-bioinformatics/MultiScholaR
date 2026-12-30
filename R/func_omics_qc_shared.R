@@ -294,7 +294,7 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     flagged <- omicsItsdFlaggedIds(shell)
     use_flag <- length(flagged) > 0L
     pattern <- if (!is.null(pattern) && nzchar(pattern)) pattern else if (!is.na(regex) && nzchar(regex)) regex
-    if (is.null(pattern) && !use_flag) stop("No internal standard pattern provided. Please enter a regex pattern to identify IS.")
+    if (is.null(pattern) && !use_flag) stop("No internal standard pattern was given. Enter the text pattern that identifies the internal standards.")
     logger::log_info(paste("Analyzing internal standards with", if (use_flag) paste("the flag column:", flag) else paste("pattern:", pattern)))
     id_column <- methods::slot(shell, binding$id_slot)
     annotation <- shell@annotation_id_column

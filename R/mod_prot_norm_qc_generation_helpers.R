@@ -17,7 +17,7 @@ resolveProtNormQcStateObject <- function(stateManager, reqFn = shiny::req, messa
   }
 
   if (is.null(current_s4)) {
-    stop("No S4 object available for QC plot generation")
+    stop("There is no data table to draw the quality-control figures from.")
   }
 
   messageFn("Step 2: S4 object retrieved successfully")

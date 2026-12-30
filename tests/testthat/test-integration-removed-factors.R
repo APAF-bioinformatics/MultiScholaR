@@ -1335,7 +1335,7 @@ test_that("KIT-184 K10: the record and its Methods name each entry's form; the i
         # K184-I06 (a), (b): two compositions, not a range; the correction that was simulated.
         "proteins 11.2 % (sets of 10 and 30 features) and 13.3 % (sets of 100 included)",
         "proteins 7.3 % (sets of 10 and 30 features) and 11.2 % (sets of 100 included)",
-        paste("(RUV-III with the groups as replicate sets and every feature a control; the legacy routes' choice of controls",
+        paste("(RUV-III with the groups as replicate sets and every feature a control; the earlier correction methods' choice of controls",
             "and of the number of factors was not simulated)"),
         # K184-I03: identity only where no run was removed after the correction.
         paste("for a model trained on RUV-corrected values and features measured in every run where no run was removed after",

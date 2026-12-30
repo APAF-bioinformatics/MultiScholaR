@@ -853,7 +853,7 @@ test_that("resolveProtNormQcStateObject returns state info and errors on missing
       reqFn = function(x) x,
       messageFn = function(...) NULL
     ),
-    "No S4 object available for QC plot generation"
+    "There is no data table to draw the quality-control figures from."
   )
 })
 

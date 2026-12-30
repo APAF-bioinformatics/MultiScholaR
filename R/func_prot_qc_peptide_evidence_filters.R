@@ -189,7 +189,7 @@ filterMinNumPeptidesPerProteinHelper <- function( input_table
       )
   } else if (peptidoform_ids_column %in% names(input_table)) {
     warning(
-      "Using legacy peptidoform_ids provenance. Re-run q-value filtering to create frozen identification evidence.",
+      "This table records its identification evidence in the older form. Run the q-value filter again to record it.",
       call. = FALSE
     )
     peptide_counts <- input_table |>

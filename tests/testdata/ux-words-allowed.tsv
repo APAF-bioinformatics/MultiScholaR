@@ -1,0 +1,135 @@
+file	start	why
+app_server.R	is still running is stopped. Only normalised data that you e	kept: the peptide checkpoint
+app_server.R	#home-overview > summary { display: list-item; cursor: point	not shown: CSS or JavaScript
+app_ui.R	 var step = /(^|-)((apply|revert)(_[a-z0-9_]+)?|resolve_dupl	not shown: CSS or JavaScript
+func_general_enrichment_orchestration.R	KIT-189 simulation, score run 45311934798, results/options.t	not shown: where a measured number came from
+func_general_filemgmt_config_io_helpers.R	'theObject' must be an S4 object.	not shown: an error for a programmer's wrong call
+func_general_filemgmt_study_parameter_writer.R	Commit Timestamp:	kept: a name that reports and old projects are read by
+func_general_filemgmt_study_parameter_writer.R	 Parameters from Final S4 Object:	kept: a name that reports and old projects are read by
+func_general_parameter_helpers.R	'theObject' must be an S4 object.	not shown: an error for a programmer's wrong call
+func_general_parameter_helpers.R	Updated missing value parameters in both config_list and S4 	not shown: console
+func_github_management.R	Initial project commit	kept: Git's own words
+func_github_management.R	Repository is in a detached HEAD state after commit.	kept: Git's own words
+func_lipid_da_model.R	theObject must be a LipidomicsAssayData S4 object	not shown: an error for a programmer's wrong call
+func_lipid_qc_filtering_helpers.R	`theObject` must be an S4 object.	not shown: an error for a programmer's wrong call
+func_lipid_s4_assay_data_class.R	`internal_standard_regex` must be a single character string 	not shown: an error for a programmer's wrong call
+func_lipid_s4_correlation_methods.R	Assay '%s': Replicate group column '%s' not found in correla	not shown: an error for a programmer's wrong call
+func_metab_da_orchestration.R	theObject must be a MetaboliteAssayData S4 object	not shown: an error for a programmer's wrong call
+func_metab_qc.R	`theObject` must be an S4 object.	not shown: an error for a programmer's wrong call
+func_metab_s4_objects.R	`internal_standard_regex` must be a single character string 	not shown: an error for a programmer's wrong call
+func_metab_s4_qc_methods.R	Assay '%s': Replicate group column '%s' not found in correla	not shown: an error for a programmer's wrong call
+func_multiomics_enrich_stringdb_rank_helpers.R	Input must be an S4 object of class 'da_results_for_enrichme	not shown: an error for a programmer's wrong call
+func_pept_imputation_helpers.R	peptideMissingValueImputationHelper: invalid `hek_string` re	not shown: an error for a programmer's wrong call
+func_prot_annotation_matching_helpers.R	protein_id_column must be specified or available in S4 objec	not shown: an error for a programmer's wrong call
+func_prot_annotation_matching_helpers.R	Protein ID column '%s' not found in differential abundance r	not shown: an error for a programmer's wrong call
+func_prot_qc_diagnostic_helpers.R	Input must be a ProteinQuantitativeData S4 object	not shown: an error for a programmer's wrong call
+func_prot_qc_peptide_audit_helpers.R	Peptide-QC audit requires an S4 quantitative data object.	not shown: an error for a programmer's wrong call
+func_prot_qc_peptide_audit_helpers.R	Peptide-QC audit does not support S4 class `%s`.	not shown: an error for a programmer's wrong call
+func_prot_qc_peptide_support.R	Input must be a PeptideQuantitativeData S4 object	not shown: an error for a programmer's wrong call
+mod_omic_enrich_panels.R	[OK] Analysis Complete	not shown: console
+mod_omic_enrich_panels.R	[OK] Results saved to workflow state	not shown: console
+mod_omic_enrich_panels.R	[WAITING] Ready for analysis 	waiting: ux-layout3-enrich-1229, ux-fix3-enrich-1229
+mod_omic_import.R	{ display: list-item; cursor: pointer; font-weight: 700; mar	not shown: CSS or JavaScript
+mod_omic_norm_panels.R	display: list-item; cursor: pointer; text-decoration: underl	not shown: CSS or JavaScript
+mod_prot_design_import_helpers.R	[OK] Found FASTA file:	not shown: console
+mod_prot_import_ui.R	A peptide checkpoint is a saved copy of a DIA project's pept	kept: the peptide checkpoint
+mod_prot_import_ui.R	Capture Test Checkpoints (Developer)	waiting: ux-layout3-enrich-1229, ux-fix3-enrich-1229
+mod_prot_qc_peptide_sample.R	Peptide checkpoint opened. Latest step:	kept: the peptide checkpoint
+mod_prot_qc.R	.omic-fold > summary { display: list-item; cursor: pointer; 	not shown: CSS or JavaScript
+mod_prot_qc.R	Run IQ Rollup & Create S4 Object	waiting: ux-layout3-qc-1229
+mod_proteomics.R	Optional: open a saved peptide checkpoint (DIA)	kept: the peptide checkpoint
+mod_proteomics.R	Choose checkpoint	kept: the peptide checkpoint
+mod_proteomics.R	Choose a peptide checkpoint	kept: the peptide checkpoint
+mod_proteomics.R	Checkpoint archive	kept: the peptide checkpoint
+mod_proteomics.R	Open peptide checkpoint	kept: the peptide checkpoint
+mod_proteomics.R	Open a checkpoint to resume peptide QC from a saved peptide 	kept: the peptide checkpoint
+mod_proteomics.R	More: save a peptide checkpoint (DIA)	kept: the peptide checkpoint
+mod_proteomics.R	Save peptide checkpoint	kept: the peptide checkpoint
+mod_proteomics.R	Checkpoint saved:	kept: the peptide checkpoint
+mod_proteomics.R	Checkpoint save failed:	kept: the peptide checkpoint
+mod_proteomics.R	choose a peptide checkpoint first	kept: the peptide checkpoint
+mod_proteomics.R	Checkpoint opened:	kept: the peptide checkpoint
+mod_proteomics.R	Checkpoint open failed:	kept: the peptide checkpoint
+utils_desktop_shell.R	: press "Save peptide checkpoint" to keep the peptide data.	kept: the peptide checkpoint
+utils_integration_gui.R	// Integration is selected like an omic (KIT-138)	not shown: CSS or JavaScript
+utils_integration_gui.R	if (true) { // KIT-138: the Integration tile stays enabled	not shown: CSS or JavaScript
+utils_integration_gui.R	// KIT-323: Integration is on by default with two or more om	not shown: CSS or JavaScript
+utils_integration_gui.R	 .integration-section { scroll-margin-top: 110px; border-top	not shown: CSS or JavaScript
+utils_omic_gui_config.R	must be the DIA adaptor's commit hook	not shown: an error for a programmer's wrong call
+utils_omic_gui_config.R	S4 object created from imported design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	KIT-441 (VAL-1003): KIT-314 counted tables, scored-means.tsv	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 32 (scored/exact-gha; the shipped	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 38 (scored/confirm-gha; identical	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S1 arm 41 (scored/confirm-gha): worst cell C6 0.060,	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 35 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S1 arm 40 (scored/confirm-gha): worst cell C5 0.079,	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 39 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 28 (scored/exact-gha): worst cell	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1a; KIT-124 S1 arm 37 (scored/confirm-gha; identical	not shown: where a measured number came from
+utils_omic_gui_config.R	real multi-plex TMT (KIT-295 run 3, table-twin.tsv): no batc	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 32 (scored/exact-gha; the shipped	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 32 in C6 (scored/exact-gha; the s	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S2 arm 41 (scored/confirm-gha): worst cell C5 0.057,	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 35 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S2 arm 40 (scored/confirm-gha): worst cell C5 0.151,	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 39 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 4 (scored/confirm-gha): worst cel	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 3 (scored/confirm-gha): worst cel	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, 	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1c; KIT-124 S3 arm 31 (scored/exact-gha; the shipped	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1c, answer U3; KIT-128 (the sum at the design step)	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S3 arm 41 (scored/confirm-gha; identical to arm 22):	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1c; KIT-124 S3 arm 35 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1c; KIT-124 S3 arm 3 (scored/confirm-gha): worst cel	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1c; KIT-124 S3 arm 1 (the shipped arm 37 identical, 	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 34 (scored/confirm-gha): worst ce	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 38 (scored/confirm-gha; the cell 	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S4 arm 41 (scored/confirm-gha; 2,327 of 9,000 rows r	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 35 (standards; scored/confirm-gha	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-124 S4 arm 40 (scored/confirm-gha): worst cell C5 0.261,	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 39 (scored/confirm-gha; C4 void):	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cel	not shown: where a measured number came from
+utils_omic_gui_config.R	0.42; controls positional (random rows) before KIT-190	not shown: where a measured number came from
+utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical	not shown: where a measured number came from
+utils_omic_gui_config.R	Export S4 compatibility RDS	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	[WAITING] Waiting for analysis... Click 'Run differential ab	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_omic_gui_config.R	Initial Protein S4 object created from TMT data after design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_omic_gui_config.R	Initial Protein S4 object created from LFQ data after design	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_omic_gui_config.R	Loaded lipid session assay_names do not match S4 lipid_data 	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229, ux-fix3-enrich-1229
+utils_omic_gui_config.R	Initial LipidomicsAssayData S4 object created after design m	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_omic_gui_config.R	Initial MetaboliteAssayData S4 object created after design m	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_omic_gui_config.R	Initial TranscriptomicsAssayData S4 object created after des	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_workflow_analysis_record.R	a step committed before step provenance was recorded is `leg	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230, ux-fix3-groups-1229
+utils_workflow_analysis_record.R	legacy step: 	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230, ux-fix3-groups-1229
+utils_workflow_analysis_record.R	replayed step {.val {step$state}} committed {.val {manager$c	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230, ux-fix3-groups-1229
+utils_workflow_analysis_record.R	source commit	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230, ux-fix3-groups-1229
+utils_workflow_analysis_record.R	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
+utils_workflow_dia_da_validation.R	This file is a peptide checkpoint, but a saved session is ex	kept: the peptide checkpoint
+utils_workflow_dia_da_validation.R	'Open peptide checkpoint', or choose a saved session file.	kept: the peptide checkpoint
+utils_workflow_dia_da.R	[OK] Analysis Complete 	not shown: console
+utils_workflow_dia_qc_rollup.R	 OR regexp_full_match(	not shown: SQL
+utils_workflow_dia_qc_rollup.R	, CAST(count(DISTINCT CASE WHEN regexp_full_match(CAST(	not shown: SQL
+utils_workflow_dia_qc_rollup.R	 IS NULL OR regexp_full_match(CAST(	not shown: SQL
+utils_workflow_dia_relational_rollup.R	 OR regexp_full_match(	not shown: SQL
+utils_workflow_dia_sessions.R	tar (R internal ustar fallback, KIT-044)	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	native export I/O failed:	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	native archive command failed:	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	No checkpoint was saved, because the data are no longer pept	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	The file could not be read as a complete peptide checkpoint,	kept: the peptide checkpoint
+utils_workflow_dia_sessions.R	unchanged. Choose another checkpoint file ending .msdia.tar,	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	This checkpoint was saved by a newer version of MultiScholaR	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	The checkpoint was not opened because a file could not be wr	waiting: ux-fix3-worker-counts-1230
+utils_workflow_dia_sessions.R	Check the free disk space and the permissions of the project	kept: the peptide checkpoint
+utils_workflow_dia_sessions.R	This file is not a peptide checkpoint of a DIA project, so i	kept: the peptide checkpoint
+utils_workflow_dia_sessions.R	unchanged. Choose a file saved with 'Save peptide checkpoint	kept: the peptide checkpoint
+utils_workflow_dia_state.R	component dimensions; no assay hydration or R heap-size esti	not shown: a memory record
+utils_workflow_dia_state.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_workflow_dia_state.R	Initial Protein S4 object created from %s data after design 	waiting: ux-layout3-rna-1229, ux-layout3-enrich-1229 (same text in utils_omic_gui_config.R)
+utils_workflow_enrichment.R	Creating differential abundance results S4 object...	not shown: an error for a programmer's wrong call
+utils_workflow_execution.R	job-wide commit limit of %.0f bytes	waiting: ux-layout3-qc-1229
+utils_workflow_prot_declarations.R	IQ Protein Rollup & S4 Object Creation Completed Successfull	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
+utils_workflow_prot_declarations.R	S4 Class: ProteinQuantitativeData 	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
+utils_workflow_prot_declarations.R	IQ protein rollup completed and ProteinQuantitativeData S4 o	waiting: ux-fix3-dedup-oldsession-1230, ux-fix3-dedup-missing-1230
+utils_workflow_summary.R	Template: %s Report [OK]	waiting: ux-layout3-rna-1229, ux-fix3-integration-keep-1229

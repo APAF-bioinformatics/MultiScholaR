@@ -163,7 +163,7 @@ test_that("buildProtSummaryTemplateStatus reports available report templates", {
     omicType = "proteomics"
   )
 
-  expect_identical(status, "Templates: DIA-NN [OK], DIA-NN limpa [missing], TMT [OK], LFQ [missing]")
+  expect_identical(status, "Templates: DIA-NN [found], DIA-NN limpa [missing], TMT [found], LFQ [missing]")
 })
 
 test_that("buildProtSummaryTemplateStatus warns when project directories are unavailable", {

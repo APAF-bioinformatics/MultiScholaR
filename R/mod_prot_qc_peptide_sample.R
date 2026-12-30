@@ -216,8 +216,8 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
         restored_cutoff(value)
       }
       sample_plot(NULL)
-      output$sample_results <- shiny::renderText(paste("Checkpoint restored:",
-        workflow_data$state_manager$current_state))
+      output$sample_results <- shiny::renderText(paste("Peptide checkpoint opened. Latest step:",
+        omicQcStepLabel(workflow_data$state_manager$current_state)))
     })
 
     shiny::observe({

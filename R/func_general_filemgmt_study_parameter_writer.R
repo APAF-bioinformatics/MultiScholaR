@@ -484,7 +484,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             if (!is.null(meta$internal_standard_regex) && !is.na(meta$internal_standard_regex)) {
                 meta_lines <- c(
                     meta_lines,
-                    paste("* Internal Standard Regex:", meta$internal_standard_regex)
+                    paste("* Internal Standard Pattern:", meta$internal_standard_regex)
                 )
             }
 
@@ -696,7 +696,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             if (!is.null(meta$internal_standard_regex) && !is.na(meta$internal_standard_regex)) {
                 meta_lines <- c(
                     meta_lines,
-                    paste("* Internal Standard Regex:", meta$internal_standard_regex)
+                    paste("* Internal Standard Pattern:", meta$internal_standard_regex)
                 )
             }
 
@@ -996,7 +996,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             },
             error = function(e) {
                 cat(sprintf("WORKFLOW ARGS: Error converting S4 sections: %s\n", e$message))
-                "[ERROR: Could not process S4 sections]"
+                "[ERROR: Some settings could not be written]"
             }
         )
 

@@ -682,7 +682,7 @@ integrationRecordTexts <- function() {
             "result with it on a model trained on the values before RUV counts a feature for what it shares with the",
             "factor beyond the removed factors. The pre-ranked and permutation tests do not use them: variation the",
             "correction removed stays in the values they rank. In a check on simulated data with 12 biological samples and",
-            "2 removed factors (RUV-III with the groups as replicate sets and every feature a control; the legacy routes'",
+            "2 removed factors (RUV-III with the groups as replicate sets and every feature a control; the earlier correction methods'",
             "choice of controls and of the number of factors was not simulated), with the removed factors in the model,",
             "sets with no link to what was tested, of the kinds the check decided on (random sets, correlated blocks of",
             "features, sets of low-abundance features and sets of features sharing unwanted variation, against a covariate",

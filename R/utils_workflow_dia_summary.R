@@ -578,13 +578,13 @@ buildProtSummaryTemplateStatus <- function(projectDirs,
   templatesStatus <- vapply(names(templateMap), function(label) {
     templatePath <- file.path(templateDir, templateMap[[label]])
     if (file.exists(templatePath)) {
-      paste(label, "[OK]")
+      paste(label, "[found]")
     } else {
       paste(label, "[missing]")
     }
   }, character(1))
 
-  if (any(grepl("\\[OK\\]", templatesStatus))) {
+  if (any(grepl("\\[found\\]", templatesStatus))) {
     paste("Templates:", paste(templatesStatus, collapse = ", "))
   } else if (packagedTemplatesPresent(omicType, templateMap)) {
     # The templates ship with the app; the report step copies the one it needs into the project.

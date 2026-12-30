@@ -22,13 +22,13 @@ diaQueryLibsFolder <- function(arch = .Platform$r_arch) if (nzchar(arch)) file.p
 #' @return Native provider DLL path and execution binding; not activation authority.
 #' @noRd
 diaRollupNativeInfo <- function() {
-    fail <- function() cli::cli_abort("native DIA rollup requires the bound fastduckdb query runtime",
+    fail <- function() cli::cli_abort("The DIA protein rollup needs the fastduckdb package.",
         class = "dia_rollup_unavailable")
     # The exact sum is defined by 80-bit long-double accumulation (moved here from the removed
     # extension check, CORE-015).
     folder <- diaNativePlatform()
     if (is.null(folder)) cli::cli_abort(
-        "native DIA rollup requires Linux x86_64 or Windows x86-64 with 80-bit long double", class = "dia_rollup_unavailable")
+        "The DIA protein rollup runs on Linux and Windows (x86-64) only.", class = "dia_rollup_unavailable")
     writer <- workflowFastWriterInfo()
     path <- system.file("duckdb", folder, "manifest.rds", package = "MultiScholaR")
     manifest <- readRDS(path)

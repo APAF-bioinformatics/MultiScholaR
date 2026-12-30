@@ -169,7 +169,7 @@ qcCoreFrozenLipidItsd <- list(
     metrics = "2c2e01f2989192be3902d1ba0286ab8e2b7da9352dc789f1ec51de985ccebdab",
     long = "652c396da3b82cb719203b2854ddaadbf64de2992c6eda22a4ef60c2da542f22",
     refusal_no_pattern = paste("[error] Error analysing internal standards: No internal standard pattern provided.",
-        "Please enter a regex pattern to identify IS."))
+        "Enter the text pattern that identifies the internal standards."))
 
 test_that("analyzeWorkflowOmicsItsd for lipid: values, text and refusals (S-5)", {
     itsd <- omicGuiConfig("lipidomics")$qc$itsd
@@ -214,7 +214,7 @@ qcCoreFrozenMetabItsd <- list(
     long = "a7fa4d3ddd737aa4fe6ff387ffefc819a98073e1d3be324d1a9bfc2eb2b8f096",
     by_assay = "412cdda2272ad8481e35bb06a3338d1c4e5d08bcaca355ab31d0caf14fceb6e6",
     total = 6L,
-    refusal_no_pattern = "No internal standard pattern provided. Please enter a regex pattern to identify IS.",
+    refusal_no_pattern = "No internal standard pattern was given. Enter the text pattern that identifies the internal standards.",
     refusal_other_omic = "no slot of name \"metabolite_id_column\" for this object of class \"LipidomicsAssayData\"")
 
 test_that("analyzeWorkflowOmicsItsd for metab: values, text and refusals (S-5)", {

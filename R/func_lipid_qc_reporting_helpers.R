@@ -223,7 +223,7 @@ getLipidInternalStandardMetrics <- function(assay_data,
                 is_rows <- id_values[matches]
             },
             error = function(e) {
-                warning("Invalid regex pattern '", is_pattern, "': ", e$message)
+                warning("The internal standard pattern cannot be read: '", is_pattern, "': ", e$message)
             }
         )
     }

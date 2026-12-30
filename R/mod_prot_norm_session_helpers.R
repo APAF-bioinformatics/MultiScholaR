@@ -285,8 +285,8 @@ runProtNormExportSessionWorkflow <- function(
   on.exit(if (candidate) {
     manager$.context$working <- new.env(parent = emptyenv())
   }, add = TRUE)
-  if (isDIANativeSession(manager)) return(withProgressFn(message = "Exporting native DIA session...", value = 0, {
-    incProgressFn(0.2, detail = "Packaging committed checkpoints without hydrating history...")
+  if (isDIANativeSession(manager)) return(withProgressFn(message = "Saving the session file...", value = 0, {
+    incProgressFn(0.2, detail = "Writing the saved steps into the session file...")
     collected <- collectDIANativeSessionMetadata(workflowData, normData, input)
     collected$metadata$project_identity <- ensureTrxSessionProject(sourceDir)
     # What a later load compares the project with (the Summary's refresh keeps this export's).

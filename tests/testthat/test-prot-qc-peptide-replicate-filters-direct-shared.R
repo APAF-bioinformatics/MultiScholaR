@@ -432,7 +432,7 @@ test_that("protein peptide evidence counts identities rather than repeated run r
       peptide_sequence_column = Stripped.Sequence,
       core_utilisation = NA
     ),
-    "legacy peptidoform_ids",
+    "identification evidence in the older form",
     fixed = TRUE
   )
 

@@ -1007,7 +1007,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
 
 .formatPeptideRollupSummary <- function(summary) {
   if (is.null(summary)) {
-    return("Rollup audit: unavailable for this legacy result")
+    return("Rollup audit: not available for a result saved by an earlier version")
   }
 
   paste(
