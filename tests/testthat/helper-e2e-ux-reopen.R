@@ -72,8 +72,25 @@
   }
   copy <- function() {
     e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    note("reasons shown before the copy", driver$get_js(paste0("Array.from(document.querySelectorAll('[id*=summary][id$=_why]'))",
+      ".map(function(e){return e.textContent.trim();}).filter(Boolean).join(' | ')")))
+    state <- function() driver$get_js(paste0("var b=Array.from(document.querySelectorAll('button[id$=copy_to_publication]'))[0];",
+      " var w=document.querySelector('[id$=copy_to_publication_why]'); var l=document.querySelector('input[id$=experiment_label]');",
+      " JSON.stringify({disabled: b ? b.disabled : null, why: w ? w.textContent.trim() : null, label: l ? l.value : null})"))
+    # the button's own counter as the server holds it: does a press reach the server?
+    button <- e2e_input_id("proteomics", "summary", "copy_to_publication")
+    counted <- function() tryCatch(format(unclass(driver$get_value(input = button))), error = conditionMessage)
+    note("copy button id on the page", driver$get_js(sprintf("!!document.getElementById(%s)",
+      jsonlite::toJSON(button, auto_unbox = TRUE))))
+    note("server's press count before", counted())
+    note("copy button before the press", state())
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     e2e_wait_for_idle(driver, timeout = 600000L)
+    note("copy button after the press", state())
+    note("server's press count after", counted())
+    note("dropped messages in the browser log", sum(grepl("in an unexpected state",
+      as.character(unlist(driver$get_logs(), use.names = FALSE)), fixed = TRUE)))
   }
   page_list <- function() {
     e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
@@ -168,10 +185,16 @@
     if (!length(.uxr_pairs(if (save) change else session_list))) {
       watch()
       e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+      e2e_wait_for_idle(driver, timeout = 600000L)
+      # the Run button is off and says why; a press on it does nothing
+      got$run_off <- isTRUE(driver$get_js(sprintf("var b=document.getElementById(%s); !!(b && b.disabled)",
+        jsonlite::toJSON(da("run_da_analysis"), auto_unbox = TRUE))))
+      got$run_why <- text_of(da("run_da_analysis_why"))
+      note("run button", paste("off:", got$run_off, "why:", got$run_why))
       e2e_click_da_run(driver, "proteomics")
       Sys.sleep(3)
       e2e_wait_for_idle(driver, timeout = 600000L)
-      got$refused <- paste(text_of(da("da_status")), seen())
+      got$refused <- paste(got$run_why, text_of(da("da_status")), seen())
       note("run said", got$refused)
       got$tested <- results_since(since)
       got$file <- contrast_file()
@@ -210,15 +233,17 @@
       "The analysis can go on with the comparisons on the Design page." else none), fixed = TRUE)
     expect_false(grepl("run Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
+    # results whose comparisons were since removed stay open, said to be for the earlier list: the next step is then
+    # the report
+    removed <- !length(wanted) && length(.uxr_pairs(session_list)) > 0L
     expect_match(got$said, if (length(wanted)) "Next: (press 'Run differential abundance'|open 'Summary and report')" else
+      if (removed && route == "copied") "Its differential abundance results are shown[.] Next: open 'Summary and report'" else
       "Next: No comparison is saved[.] Go to Design")
     kept <- if (length(wanted)) "The comparisons saved since the export are kept." else
       "No comparison has been saved since the export."
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl("saved since the export", got$said,
       fixed = TRUE)) else expect_match(got$said, kept, fixed = TRUE)
     # results are shown as complete only beside the comparisons they were made with
-    # results whose comparisons were since removed stay open, said to be for the earlier list
-    removed <- !length(wanted) && length(.uxr_pairs(session_list)) > 0L
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
     expect_identical(shown, route == "copied" && (removed || identical(.uxr_pairs(session_list), wanted)),
       info = got$da_status)
@@ -228,6 +253,7 @@
   expect_identical(.uxr_pairs(got$page), .uxr_pairs(typed), info = got$page)
   expect_identical(.uxr_pairs(got$file), wanted, info = got$file)
   if (!length(wanted)) {
+    expect_true(got$run_off, info = got$run_why)
     expect_match(got$refused, none, fixed = TRUE)
     expect_length(got$tested, 0L)
     return(invisible(NULL))
