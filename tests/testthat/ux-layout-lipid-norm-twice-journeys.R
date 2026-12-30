@@ -1,5 +1,5 @@
 # Lipid normalisation with the background worker, run twice in one session: each time the card must read "Normalisation
-# done" and the step list must mark Normalisation as done. Run through ux-layout-lipid-norm-twice-run.R. Synthetic
+# done", and once the correlation filter is skipped the step list must mark Normalisation as done. Run through ux-layout-lipid-norm-twice-run.R. Synthetic
 # fixtures only.
 library(testthat)
 
@@ -40,6 +40,7 @@ test_that("lipidomics with the worker: normalisation run twice marks the step an
         e2e_set_input_and_idle(driver, e2e_input_id("lipidomics", "norm", "apply_itsd"), FALSE, timeout = 600000L)
         e2e_choose_ruv_design(driver, "lipidomics", "groups_all_features", timeout = 600000L)
         normFreeFailed$list <- normFreeFailed$seen <- NULL
+        # the step is done once the correlation filter is applied or skipped: until then it is the one to do
         for (run in c("run-1", "run-2")) {
             normFreePress(driver, "lipidomics", "run", "Normalisation done", run, quiet_end = run == "run-2")
             Sys.sleep(5)
@@ -49,6 +50,11 @@ test_that("lipidomics with the worker: normalisation run twice marks the step an
             normFreeShot(driver, paste("lipid-twice", run, "settled", sep = "-"))
             expect_match(card, "Normalisation done", fixed = TRUE, info = run)
             expect_no_match(card, "Normalisation is running", fixed = TRUE, info = run)
+            expect_match(step, "^now [|]", info = run)
+            normFreePress(driver, "lipidomics", "skip", "Correlation filter: skipped", paste0(run, "-skip"))
+            Sys.sleep(5)
+            step <- lipidTwiceStep(driver)
+            message("NORMTWICE ", run, " after Skip: step list '", step, "'")
             expect_match(step, "^done [|]", info = run)
         }
         expect_identical(as.character(normFreeFailed$list), character())
