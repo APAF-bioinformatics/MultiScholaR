@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux layout: reopened project advice stays on Design",
+ "label": "layout-contrast3",
+ "package_commit": "43db378e9ba23e49efed9ae4b2b8074b8ae890a1",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-shell-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "base_commit": "none"
+}
