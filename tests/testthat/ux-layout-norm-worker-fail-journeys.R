@@ -79,7 +79,7 @@ test_that("metabolomics with the worker: the worker process ends during the step
         Sys.sleep(8)
         message("NORMFAIL metabolomics 4-worker-killed | ", look(), " | notices: ",
             paste(unlist(driver$get_js("window.__noted || []")), collapse = " // "))
-        expect_match(look(), "The last run did not finish. Run it again.", fixed = TRUE)
+        expect_match(look(), "The last run did not finish. Reason: the step's process stopped", fixed = TRUE)
         expect_true(free())
         # ... and the next run works
         normFailReady(driver, "metab-norm-run")

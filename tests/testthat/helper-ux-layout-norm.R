@@ -77,8 +77,9 @@ normFailJourney <- function(driver, omic, testid, flag) {
     }
     told <- function(shown, label) {
         expect_match(shown$card, "No result yet", fixed = TRUE, info = label)
-        expect_match(shown$card, "The last run did not finish. Run it again.", fixed = TRUE, info = label)
-        expect_match(shown$bar, "The last run did not finish. Run it again.", fixed = TRUE, info = label)
+        expect_match(shown$card, "The last run did not finish. Reason: `offset` must be", fixed = TRUE, info = label)
+        expect_match(shown$bar, "The last run did not finish. Reason: `offset` must be", fixed = TRUE, info = label)
+        expect_no_match(paste(shown$card, shown$bar), "Run it again", fixed = TRUE, info = label)
         expect_no_match(paste(shown$card, shown$bar), "Not run yet|Normalisation done", info = label)
         expect_no_match(shown$card, "Press Run", fixed = TRUE, info = label)
     }
