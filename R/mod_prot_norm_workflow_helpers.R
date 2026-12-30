@@ -873,7 +873,10 @@ runProtNormNormalizationWorkflow <- function(
   generatePreNormalizationQcFn = NULL
 ) {
   # AUDIT-KIT-257-impl I05: a run that stopped after removing its earlier files says so in its error notice.
-  fail <- function(e) handleErrorFn(error = protNormRemovedFilesNotice(e))
+  fail <- function(e) {
+    handleErrorFn(error = protNormRemovedFilesNotice(e))
+    forgetProtNormReplacedResult(workflowData, normData)
+  }
   return(tryCatch({
     settings <- resolveProtNormReferenceSettings(input)
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA")) {
@@ -897,6 +900,7 @@ runProtNormNormalizationWorkflow <- function(
         completed <- runDIAReferenceLimpaNormalisationPassThrough(settings, workflowData, normData, generatePostNormalizationQcFn)
         if (build && designates) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", manager)
         showNotificationFn(buildCompletionNotificationFn(protNormLimpaNoticeMode(input, workflowData, settings)), type = "message", duration = 10)
+        forgetProtNormReplacedResult(workflowData, normData)
         completed
       }, showNotificationFn)
       # KIT-122: on a managed session the worker saves the source's QC figures before the pass-through draws them.
@@ -937,6 +941,7 @@ runProtNormNormalizationWorkflow <- function(
       finish <- function(completed) {
         finishProtNormNormalization(completed, settings, workflowData, normData, buildCompletionNotificationFn,
           showNotificationFn, messageFn, status_before = status_at_press)
+        forgetProtNormReplacedResult(workflowData, normData)
         omicNormRunEnds(runner)
         completed
       }
@@ -957,6 +962,22 @@ runProtNormNormalizationWorkflow <- function(
       invokeRestart("muffleMessage")
     })
   }, error = fail))
+}
+
+#' What the tab holds after a run, finished or not, follows the history: a filter the history no longer holds is not
+#' applied, and a tab whose history holds no normalised table does not say it is normalised. A limpa press on the
+#' filtered table keeps both, as it keeps the table.
+#' @noRd
+forgetProtNormReplacedResult <- function(workflowData, normData) {
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (!inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
+  history <- diaStateHistory(manager)
+  if (!"correlation_filtered" %in% history) clearOmicNormCorrelation(normData)
+  if (!any(c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered") %in% history)) {
+    if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+    normData$normalization_complete <- normData$ruv_complete <- FALSE
+  }
+  invisible(NULL)
 }
 
 #' The normalisation's completion on the tab, after the runner or the managed delivery: the RUV audit trail (unless

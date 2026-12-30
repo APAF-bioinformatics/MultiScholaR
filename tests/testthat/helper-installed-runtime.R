@@ -21,3 +21,9 @@ skipIfNoBrowserRuntime <- function() {
   testthat::skip_if_not(browserRuntimeAvailable(),
     "needs the installed package and a Chrome binary (CHROMOTE_CHROME or on PATH); see docs/qa/workflow-execution/kit/kit-034/")
 }
+
+# Journeys with the background worker: the worker refuses a package loaded from source (pkgload). Installed, they run.
+skipIfLoadedFromSource <- function() {
+  testthat::skip_if(requireNamespace("pkgload", quietly = TRUE) && pkgload::is_dev_package("MultiScholaR"),
+    "the background worker needs the installed package: run this journey through its run script (*-run.R)")
+}

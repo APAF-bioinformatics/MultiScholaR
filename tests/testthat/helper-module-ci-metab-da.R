@@ -236,7 +236,9 @@ module_ci_metab_da_load <- function(experiment_paths, workflow, da_data, capture
   testthat::local_mocked_bindings(updateSelectInput = capture$updateSelectInput,
     updateTextAreaInput = capture$updateTextAreaInput, showNotification = capture$showNotification,
     removeNotification = capture$removeNotification, .package = "shiny")
-  suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadOmicDaSession("module-ci-metab-da", workflow, da_data,
+  # the load reads the session itself (its userData), as the app's session has it
+  session <- omicsOwnerSession()
+  suppressMessages(shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, da_data,
     experiment_paths, omicGuiConfig("metabolomics")$da, metabolomicsDeclarationBinding, replace = TRUE)))
 }
 

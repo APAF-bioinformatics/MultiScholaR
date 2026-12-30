@@ -37,7 +37,32 @@ wc_patient <- function() {
     }
 }
 
-wc_case <- function(case_id, lane_id, run) {
+# What the result card of every step of the route says, each read with its tab open.
+wc_cards <- function(driver, route) {
+    ns <- asNamespace("MultiScholaR")
+    qc <- function(input) e2e_input_id("proteomics", "qc", input)
+    vapply(ns$protQcRouteSteps(route), function(step) {
+        peptide <- step$group == "peptide_qc"
+        e2e_set_input_and_idle(driver, qc(ns$omicGuiProteomicsQc()$tabset_id[[route]]),
+            if (peptide) "Peptide QC" else "Protein QC", timeout = 60000L)
+        e2e_set_input_and_idle(driver, qc(paste0(step$group, "-", if (peptide) "peptide_filter_tabs" else
+            "protein_filter_tabs")), step$title, timeout = 60000L)
+        Sys.sleep(2)
+        as.character(driver$get_js(sprintf("(function() { var e = document.getElementById('%s'); return e ? e.innerText.trim() : ''; })()",
+            qc(paste0(step$key, "-card_head")))))
+    }, character(1))
+}
+
+# A card that says a step is done holds its count; at least `least` steps are done.
+wc_expect_cards <- function(cards, least, case_id) {
+    message(paste0("WC ", case_id, " card ", names(cards), ": ", gsub("\n+", " / ", cards), collapse = "\n"))
+    done <- grep(" done", cards, value = TRUE)
+    expect_gte(length(done), least)
+    for (card in names(done)) expect_match(done[[card]], " done: [0-9]", info = paste(case_id, card))
+}
+
+wc_case <- function(case_id, lane_id, run, route, least) {
+    skipIfLoadedFromSource()
     skip_if_no_e2e_browser()
     lane <- read_e2e_manifest()[[lane_id]]
     root <- tempfile("wc-")
@@ -57,6 +82,7 @@ wc_case <- function(case_id, lane_id, run) {
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
     run(driver)
     Sys.sleep(10)
+    wc_expect_cards(wc_cards(driver, route), least, case_id)
     # the request folders are in ".workflow-export", a hidden directory
     files <- list.files(root, "^display[.]rds$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
     files <- files[order(file.info(files)$mtime)]
@@ -72,7 +98,8 @@ wc_case <- function(case_id, lane_id, run) {
 
 test_that("DIA with the worker: the last step still holds the counts of every step", {
     wc_patient()
-    steps <- wc_case("ux-wc-dia", "prot_dia", function(driver) e2e_run_prot_dia_qc(driver, timeout = 180000L))
+    steps <- wc_case("ux-wc-dia", "prot_dia", function(driver) e2e_run_prot_dia_qc(driver, timeout = 180000L),
+        route = "DIA", least = 6L)
     expect_true(all(c("4_precursor_rollup", "5_intensity_filtered", "9_protein_s4_created",
         "10_protein_accession_cleaned", "11_protein_intensity_filtered", "13_protein_replicate_filtered") %in% steps),
         info = paste(steps, collapse = " "))
@@ -83,7 +110,8 @@ for (wc_lane in c("prot_lfq", "prot_tmt")) local({
     test_that(paste(lane, "with the worker: the last step still holds the counts of every step"), {
         wc_patient()
         steps <- wc_case(paste0("ux-wc-", sub("_", "-", lane)), lane,
-            function(driver) e2e_run_prot_protein_qc(driver, timeout = 180000L))
+            function(driver) e2e_run_prot_protein_qc(driver, timeout = 180000L),
+            route = if (lane == "prot_lfq") "LFQ" else "TMT", least = 3L)
         expect_true(all(c("10_protein_accession_cleaned", "11_protein_intensity_filtered",
             "13_protein_replicate_filtered") %in% steps), info = paste(steps, collapse = " "))
     })
