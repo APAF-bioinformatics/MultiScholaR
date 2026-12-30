@@ -151,7 +151,12 @@ test_that("P-10: a table that cannot be read gives the neutral text, and Save sa
 test_that("P-10: a missing package is named as before, and Save says the drawing failed", {
     testthat::local_mocked_bindings(optionalPackageAvailable = function(package) FALSE)
     for (omic in names(heatmapFeatureWords)) {
-        heatmapFailure(omic, function(ids) stop("not reached"), function(shown, said) {
+        values <- matrix(c(1, 2, 3, 4, 5, 7, 2, 4, 5, 6, 8, 9), 2L, 6L, byrow = TRUE,
+            dimnames = list(c("g1", "g2"), paste0("s", 1:6)))
+        # Transcriptomics reads its values before the drawing needs the package.
+        source <- function(ids) list(values = values, design = data.frame(Run = colnames(values),
+            group = rep(c("A", "B"), each = 3L)), sample_id = "Run", group_id = "group")
+        heatmapFailure(omic, source, function(shown, said) {
             expect_match(shown, "is required for", info = omic, fixed = TRUE)
             expect_match(said, "There is no heat map to save: it could not be drawn.", info = omic, fixed = TRUE)
         })
