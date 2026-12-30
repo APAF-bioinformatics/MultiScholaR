@@ -1,0 +1,28 @@
+{
+ "requested_by": "third audit of lane H (G1-42, f24a8bb3): older files on every route, half-written files, a retried publication; synthetic data",
+ "label": "audit-integ-keep-4",
+ "package_commit": "a74d33f71873bd827db8266a815a2a6526563fa1",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-keep.R",
+  "test-zz-audit-integration-text.R",
+  "test-zz-audit-integration-more.R",
+  "test-zz-audit-integration-routes.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
