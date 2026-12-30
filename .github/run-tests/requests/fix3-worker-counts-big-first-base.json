@@ -1,0 +1,36 @@
+{
+  "requested_by": "worker step counts repair; made-up data",
+  "label": "first pass, 10,800 groups, merge branch 2bffb525",
+  "package_commit": "690ec6cb0b7589b26b876bfabc9d0c31dd83589f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva",
+    "lobstr"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-fix3-worker-counts-big-run.R",
+      "args": [
+        "first"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

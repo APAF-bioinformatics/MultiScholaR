@@ -1,0 +1,37 @@
+{
+  "requested_by": "worker step counts repair; made-up data",
+  "label": "trim and new import, engine off, red",
+  "package_commit": "7a6b3b873149739056182dffea9bfd97953ca305",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva",
+    "lobstr"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-fix3-worker-counts-big-run.R",
+      "args": [
+        "trim",
+        "off"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
