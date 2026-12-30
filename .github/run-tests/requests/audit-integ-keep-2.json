@@ -1,0 +1,25 @@
+{
+ "requested_by": "audit of lane H (G1-42, 580a7972): the Summary's text after a refused or failed Save; the first script broke on nested test servers; synthetic data",
+ "label": "audit-integ-keep-2",
+ "package_commit": "d224d0856e9ab9748b068e4ab898a84657db22bf",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-text.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
