@@ -974,6 +974,7 @@ forgetProtNormReplacedResult <- function(workflowData, normData) {
   history <- diaStateHistory(manager)
   if (!"correlation_filtered" %in% history) clearOmicNormCorrelation(normData)
   if (!any(c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered") %in% history)) {
+    if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
     normData$normalization_complete <- normData$ruv_complete <- FALSE
   }
   invisible(NULL)
