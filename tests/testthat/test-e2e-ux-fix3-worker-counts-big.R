@@ -353,11 +353,13 @@ wcb_report <- function() {
         collapse = "\n"))
 }
 
-wcb_project <- function(name, root) {
+wcb_project <- function(name, root, existing = FALSE) {
     driver <- wcb_driver(name)
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
     e2e_select_omics(driver, "proteomics", timeout = 60000L)
     e2e_complete_project_setup(driver, name, root, timeout = 60000L)
+    # "Project Already Exists": the button "Use Existing Project", never "Overwrite Project"
+    if (existing) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     driver
 }
@@ -396,7 +398,7 @@ test_that("a large DIA table: the steps straight through, or through a saved pep
         archive <- list.files(root, "[.]msdia[.]tar$", recursive = TRUE, full.names = TRUE)
         stopifnot(length(archive) == 1L)
         e2e_stop_driver(driver)
-        driver <- wcb_project(name, root)
+        driver <- wcb_project(name, root, existing = TRUE)
         e2e_upload_file(driver, wcb_suffix(driver, "peptide_checkpoint_upload"), archive)
         Sys.sleep(5)
         wcb_click(driver, "open_peptide_checkpoint")
