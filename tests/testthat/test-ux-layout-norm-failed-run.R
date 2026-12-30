@@ -33,8 +33,13 @@ test_that("the page says the last run did not finish, until a run does", {
             session$flushReact()
             said <- function() paste(as.character(session$getOutput("bar_status")$html),
                 as.character(session$getOutput("norm_card")$html))
+            card <- as.character(session$getOutput("norm_card")$html)
             expect_match(said(), "The last run did not finish. Run it again.", fixed = TRUE, info = omic)
-            expect_no_match(said(), "Not run yet|No result yet", info = omic)
+            expect_match(card, "No result yet", fixed = TRUE, info = omic)
+            expect_no_match(said(), "Not run yet", fixed = TRUE, info = omic)
+            # the advice stands once on the card
+            expect_no_match(card, "Press Run", fixed = TRUE, info = omic)
+            expect_length(gregexpr("Run it again", card, fixed = TRUE)[[1L]], 1L)
             data$normalization_complete <- TRUE
             session$flushReact()
             data$normalization_complete <- FALSE
@@ -44,7 +49,36 @@ test_that("the page says the last run did not finish, until a run does", {
     }
 })
 
-test_that("a first run that fails leaves the page as it was", {
+test_that("RNA: a first run that fails is told", {
+    testthat::local_mocked_bindings(omicNormApplyRunStart = function(binding, manager, ...) TRUE)
+    data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE)
+    failing <- list(in_process = function(binding, manager, settings, normData, config, addLog, paths, finish, failed)
+        failed(simpleError("engine stopped")))
+    shiny::isolate(runTrxNormalisation(failing, omicGuiConfig("transcriptomics")$binding$binding,
+        structure(list(), class = "DIAStateAdapter"), list(ruv_design = "none"), data, list(), list(),
+        addLog = function(...) NULL, notify = function(...) NULL, setStatus = function(...) NULL))
+    expect_true(shiny::isolate(data$run_unfinished))
+    expect_false(shiny::isolate(data$normalization_complete))
+})
+
+test_that("lipids and metabolites: a first run that fails is told, without a result to lose", {
+    data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE)
+    expect_false(shiny::isolate(omicNormForgetLostResult(structure(list(), class = "DIAStateAdapter"), data)))
+    expect_true(shiny::isolate(data$run_unfinished))
+})
+
+test_that("proteomics: a first run that fails is told", {
+    testthat::local_mocked_bindings(diaStateHistory = function(manager) "protein_replicate_filtered",
+        resolveProtNormReferenceSettings = function(input) stop("engine stopped"))
+    data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE)
+    said <- NULL
+    runProtNormNormalizationWorkflow(list(), list(state_manager = structure(list(), class = "DIAStateAdapter")), data,
+        list(), "proteomics", "test", NULL, NULL, NULL, handleErrorFn = function(error) said <<- error)
+    expect_false(is.null(said))
+    expect_true(shiny::isolate(data$run_unfinished))
+})
+
+test_that("proteomics: what a finished run keeps does not say a run did not finish", {
     testthat::local_mocked_bindings(diaStateHistory = function(manager) "protein_replicate_filtered")
     data <- shiny::reactiveValues(normalization_complete = FALSE, ruv_complete = FALSE)
     manager <- structure(list(), class = "DIAStateAdapter")
