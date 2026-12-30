@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux-layout-import-behind-1231: summary core fix, head and base",
+  "label": "summary core fix",
+  "package_commit": "0bb72f1768b75b7af311a8e229e77213aef2da01",
+  "base_commit": "c868009485581661276765a4e40975e2bf34903f",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-summary-core.R",
+    "test-ux-layout-import-behind.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
