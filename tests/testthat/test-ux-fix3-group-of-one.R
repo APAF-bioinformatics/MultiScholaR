@@ -156,3 +156,17 @@ test_that("a weight in a comparison is not read as a group of the same name", {
     split <- daSplitEstimableDesign(design, "~ 0 + group", c("x=(group1+group3)/2-group1", "y=group2-group1"))
     expect_identical(split$contrasts, "x=(group1+group3)/2-group1")
 })
+
+test_that("results of an old run without saved comparisons still say what they compare", {
+    bus <- shiny::reactiveValues(contrasts_tbl = NULL, state_update_trigger = 0, design_matrix = one_group_design())
+    tab <- shiny::reactiveValues(contrasts_available = NULL, current_s4_object = list(), analysis_complete = TRUE,
+        da_results_list = list(schema = "dia.da_results.v1",
+            contrasts = data.frame(contrasts = "groupB-groupA", friendly_names = "B_vs_A")))
+    testthat::local_mocked_bindings(omicDaComparisonsChanged = function(...) FALSE, .package = "MultiScholaR")
+    shiny::testServer(function(input, output, session) {
+        registerOmicDaPluginTextOutputs(output, tab, omicGuiConfig("proteomics")$da, bus)
+    }, {
+        expect_match(output$contrasts_display, "The results shown compare: B_vs_A.", fixed = TRUE)
+        expect_match(output$contrasts_display, "No comparison is saved", fixed = TRUE)
+    })
+})

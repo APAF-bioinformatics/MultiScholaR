@@ -1686,7 +1686,8 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         if (none) texts[["contrasts_none"]] <- protDaNoComparisonText()
         omicsDaSampleRoleNote( # VAL-1253
             omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(
-                if (!none || isTRUE(tab$analysis_complete)) tab$contrasts_available, texts),
+                if (!none || isTRUE(tab$analysis_complete)) tab$contrasts_available,
+                if (none && isTRUE(tab$analysis_complete)) daComparedText(texts, tab$da_results_list) else texts),
                 tab$da_results_list, !is.null(workflowData)),
                 omicDaComparisonsChanged(tab, workflowData)),
             if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list)
@@ -1729,6 +1730,19 @@ daAllPairsNote <- function(text, results = NULL, workflow = TRUE) {
     count <- NROW(results$contrasts)
     paste(sprintf(paste("The results shown compare every pair of groups, because the design had no comparisons when the",
         "analysis was run (%d comparison%s)."), count, if (count == 1L) "" else "s"), text, sep = "\n")
+}
+
+#' Without a saved comparison, what the results on the page compare, before what is missing. A run made before the
+#' every-pair mark (26 Dec 2026) has no other line saying so. DRAFT wording.
+#' @param texts The group's `texts`, `contrasts_none` already the sentence. @param results The tab's results.
+#' @noRd
+daComparedText <- function(texts, results) {
+    table <- results$contrasts
+    if (!NROW(table) || isTRUE(results$comparisons_generated)) return(texts)
+    compared <- as.character(table$friendly_names %||% table$contrasts)
+    texts[["contrasts_none"]] <- paste(sprintf("The results shown compare: %s.", paste(compared, collapse = ", ")),
+        texts[["contrasts_none"]], sep = "\n")
+    texts
 }
 
 #' Whether the results on the page are of another list of comparisons than the design holds now. A run that compared
