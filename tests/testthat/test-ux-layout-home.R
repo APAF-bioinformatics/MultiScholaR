@@ -228,3 +228,21 @@ test_that("The setup window says what is missing, and calls a folder that is no 
     expect_match(seen$modal, "A project named 'old' already exists", fixed = TRUE)
   }))
 })
+
+test_that("A reopened project: the note about earlier steps goes once this window holds the project's data", {
+  homeHarness()
+  base <- withr::local_tempdir()
+  project <- homeProjectFolder(base, "old")
+  writeLines("{}", file.path(project, "scripts", "lipidomics", "lipid_filtered_session_data_latest.json"))
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "lipidomics")
+    session$setInputs(use_earlier_project = 1)
+    session$setInputs(browse_earlier_typed = project, experiment_label = "", project_dir = base, confirm_setup = 1)
+    expect_match(homeText(output$reopen_note_lipidomics), "press 'Load Filtered Session'", fixed = TRUE)
+    # a session load, a new import and then a design save all leave the import step complete
+    values$workflow_state$lipidomics$tab_status <- list(setup_import = "complete")
+    session$flushReact()
+    note <- tryCatch(homeText(output$reopen_note_lipidomics), shiny.silent.error = function(e) "")
+    expect_no_match(note, "Load Filtered Session", fixed = TRUE)
+  }))
+})
