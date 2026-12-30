@@ -151,8 +151,8 @@ trxSumTechnicalReplicates <- function(count_data, design, technical_replicate_id
 #' @noRd
 trxDesignObject <- function(results, columnMapping) {
     summed <- trxSumTechnicalReplicates(results$data_cln, results$design_matrix)
-    createTranscriptomicsAssayData(summed$count_data, summed$design, results$group_levels,
+    omicsStampFigureLevels(createTranscriptomicsAssayData(summed$count_data, summed$design, results$group_levels,
         roles = list(gene_id_column = columnMapping$lipid_id_col, annotation_id_column = columnMapping$annotation_col,
             technical_replicate_id = "tech_rep_group"),
-        args = if (is.null(summed$summed)) list() else list(technical_replicates_summed = summed$summed))
+        args = if (is.null(summed$summed)) list() else list(technical_replicates_summed = summed$summed)))
 }

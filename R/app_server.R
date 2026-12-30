@@ -300,8 +300,7 @@ experimentLabelProblem <- function(label) {
 #' @noRd
 reopenedProjectText <- function(omic, paths) {
   first <- "Your earlier steps do not open by themselves."
-  sessions <- list.files(as.character(paths$source_dir), pattern = "filtered_session(_data)?_latest\\.(json|rds)$",
-    full.names = TRUE)
+  sessions <- reopenedProjectSessions(paths)
   if (length(sessions) > 0L) {
     saved <- max(file.mtime(sessions))
     tab <- if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance"
@@ -318,6 +317,27 @@ reopenedProjectText <- function(omic, paths) {
     " tab. Earlier result files are in ", paths$results_dir,
     ". Importing new data here and running the later steps replaces files of this project. Copy the project folder first to keep them."
   )
+}
+
+#' The exported sessions of an earlier project, as `reopenedProjectText` looks for them.
+#' @noRd
+reopenedProjectSessions <- function(paths) {
+  list.files(as.character(paths$source_dir), pattern = "filtered_session(_data)?_latest\\.(json|rds)$",
+    full.names = TRUE)
+}
+
+#' What stays on the Design page of a reopened project once new data is imported: the advice of
+#' `reopenedProjectText` for a project without an exported session.
+#' @param omic The omic.
+#' @param paths `project_dirs[[omic]]`.
+#' @return One string, or NULL when the project has an exported session.
+#' @noRd
+reopenedProjectKeepText <- function(omic, paths) {
+  if (length(reopenedProjectSessions(paths)) > 0L) return(NULL)
+  paste0("Before you go on, copy the project folder if you want to keep its earlier result files (later steps ",
+    "replace them), and check the formula on the ",
+    if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
+    " tab once the design is saved.")
 }
 
 #' G4-06. A typed or pasted path without the quotes that "Copy as path" puts around it.
@@ -1348,12 +1368,22 @@ app_server <- function(input, output, session) {
   drawn_pages$omics <- character()
   omicPage <- function(omic) {
     output[[paste0("reopen_note_", omic)]] <- shiny::renderUI({
+      # Once this window holds the project's data (a loaded session, a new import), following the note would load
+      # over that work.
       shiny::req(isTRUE(values$reopened), omic != "integration", values$project_dirs[[omic]])
-      shiny::div(
+      paths <- values$project_dirs[[omic]]
+      status <- values$workflow_state[[omic]]$tab_status
+      note <- function(text) shiny::div(
         class = "alert alert-info alert-dismissible",
         shiny::tags$button(type = "button", class = "close", `data-dismiss` = "alert", `aria-label` = "Close", "\u00d7"),
-        reopenedProjectText(omic, values$project_dirs[[omic]])
+        text
       )
+      if (!identical(status$setup_import, "complete")) return(note(reopenedProjectText(omic, paths)))
+      # Later steps replace files of the earlier project: with nothing exported to load, say so until the design is saved.
+      keep <- reopenedProjectKeepText(omic, paths)
+      shiny::req(keep, !identical(status$design_matrix, "complete"))
+      shiny::conditionalPanel(sprintf("input['%s_workflow-%s'] === 'design'", omic,
+        omicGuiConfig(omic)$shell$tabset_id), note(keep))
     })
     message(sprintf("   Processing omic: %s", omic))
 

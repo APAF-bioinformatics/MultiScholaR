@@ -785,10 +785,15 @@ registerProtImportOrganismTouched <- function(input, organism_state, observeEven
 #' @noRd
 recordProtImportOrganismSource <- function(workflowData, organism) {
   source <- organism$source
+  manager <- shiny::isolate(workflowData$state_manager)
+  # VAL-1263: no number and no name entered; an earlier import's organism is not left in the record.
+  if (protOrganismTaxonUnset(organism$taxon_id) && !nzchar(trimws(as.character(organism$organism_name %||% "")))) {
+    restoreWorkflowOrganism(manager, NULL)
+    return(invisible(NULL))
+  }
   if (identical(source, "default") && !(isTRUE(as.numeric(organism$taxon_id) == 9606) &&
       identical(trimws(as.character(organism$organism_name)), "Homo sapiens"))) source <- NULL
-  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
-    publish = FALSE, source = source)
+  recordWorkflowOrganism(manager, organism$taxon_id, organism$organism_name, publish = FALSE, source = source)
   invisible(NULL)
 }
 
@@ -847,7 +852,8 @@ registerProtImportPage <- function(input, output, session, workflowData, localDa
   settings <- function() {
     list(files = list(path(searchResultsPathReactive), path(fastaPathReactive)), options = list(input$format_override,
       isTRUE(input$sanitize_names), isTRUE(input$mixed_species_fasta), input$fragpipe_use_maxlfq,
-      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$spectronaut_quantity,
+      input$maxquant_use_lfq, input$maxquant_filter_contaminants, input$maxquant_filter_site,
+      input$fragpipe_filter_contaminants, input$spectronaut_quantity,
       localData$uniprot_mapping_file, localData$uniparc_mapping_file, localData$config_file_path, input$psm_q_threshold,
       input$psm_interference, input$psm_mapping_standard$datapath))
   }

@@ -530,7 +530,7 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
             input$da_q_val_thresh, input$heatmap_tree_cut_method, input$heatmap_n_clusters, input$heatmap_cut_height,
             input$heatmap_min_cluster_size, da$views$heatmap)
-        omicDaStoreHeatmap(state, tab)
+        omicsDrawHeatmap(omicDaStoreHeatmap(state, tab))
     })
     invisible(output)
 }
@@ -748,7 +748,7 @@ omicsDaPlainGroupErrors <- function(errors, design, group_col, contrasts) {
     # with one group left, proteomics refuses the group column and lipidomics and metabolomics the formula, both before
     # they look at the model matrix
     model <- grepl("model matrix", errors, fixed = TRUE) |
-        grepl(sprintf("DA formula variable '%s' has a single level", group_col), errors, fixed = TRUE) |
+        grepl(sprintf("formula variable '%s' has a single level", group_col), errors, fixed = TRUE) |
         (length(groups) == 1L & grepl("2 or more levels", errors, fixed = TRUE))
     if (!any(model)) return(errors)
     listed <- function(x) {
@@ -828,7 +828,8 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
             object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
                 readWorkflowOmicsState(binding, manager, current$reference)
             preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
-            if (!isTRUE(preflight$valid)) refusal <- paste(omicsDaPlainGroupErrors(preflight$errors,
+            if (!isTRUE(preflight$valid)) refusal <- daFormulaMismatchReason(joinDaReasons(preflight$errors), contrasts,
+                formula, methods::slot(object, "design_matrix")) %||% paste(omicsDaPlainGroupErrors(preflight$errors,
                 methods::slot(object, "design_matrix"), methods::slot(object, "group_id"), contrasts), collapse = "; ")
         }
         if (is.null(refusal) && isTRUE(da$test_choice) && is.function(binding$da_test_refusal)) {
@@ -940,10 +941,12 @@ omicDaPreflight <- function(workflowData, current, contrasts, settings, da, bind
         list(valid = FALSE, errors = paste("The data could not be read, so nothing was run:", conditionMessage(error)))
     })
     if (isTRUE(preflight$valid)) return(NULL)
-    errors <- preflight$errors
-    if (!is.null(object)) errors <- omicsDaPlainGroupErrors(errors, methods::slot(object, "design_matrix"),
-        methods::slot(object, "group_id"), contrasts)
-    message <- joinDaReasons(errors)
+    design <- if (is.null(object)) shiny::isolate(workflowData$design_matrix) else methods::slot(object, "design_matrix")
+    message <- daFormulaMismatchReason(joinDaReasons(preflight$errors), contrasts, settings$formula_string, design) %||% {
+        errors <- preflight$errors
+        if (!is.null(object)) errors <- omicsDaPlainGroupErrors(errors, design, methods::slot(object, "group_id"), contrasts)
+        joinDaReasons(errors)
+    }
     if (running) shiny::removeNotification("da_running")
     shiny::showNotification(message, type = "error", duration = 5)
     list(status = "error", stage = "preflight", errorMessage = message)
@@ -960,7 +963,8 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
     # A run that fails after its own results are on the tab does not leave them described as earlier ones.
     fail <- function(message) {
         after <- shiny::isolate(tab$da_results_list)
-        reason <- daRunReason(message, contrastsTbl, settings$formula_string)
+        reason <- daRunReason(message, contrastsTbl, settings$formula_string,
+            shiny::isolate(workflowData$design_matrix))
         failOmicDaRun(reason, session)
         if (is.null(after) || identical(after, before)) noteDaRunRefusal(tab, workflowData, reason)
     }
@@ -1041,10 +1045,38 @@ daRunShownSettings <- function(results) {
     list(formula = results$parameters$formula, q = results$parameters$qvalue)
 }
 
+#' A comparison refused because it was saved for another formula: its groups are in the design, and the model has no
+#' term of that name (`KO-WT` against `groupKO`, or the reference group of a model with an intercept). Said as which
+#' comparison, which formula and what to do. NULL for any other message, and for a group no sample is in.
+#' @noRd
+daFormulaMismatchReason <- function(message, contrastsTbl, formula, design) {
+    found <- regmatches(message, regexec(
+        "contrast '([^']+)' references terms absent from the model matrix: ([A-Za-z0-9._]+(, [A-Za-z0-9._]+)*)",
+        message))[[1L]]
+    if (!length(found) || length(formula) != 1L || !"group" %in% names(design)) return(NULL)
+    missing <- strsplit(found[[3L]], ", ", fixed = TRUE)[[1L]]
+    groups <- unique(as.character(design$group[!is.na(design$group)]))
+    if (!all(missing %in% c(groups, paste0("group", groups)))) return(NULL)
+    row <- match(found[[2L]], as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]]))
+    name <- if (!is.na(row) && !is.null(contrastsTbl[["friendly_names"]]))
+        paste0(contrastsTbl[["friendly_names"]][[row]], " (", found[[2L]], ")") else found[[2L]]
+    # The formula is named in full: the Design page may have been saved with another. One that names every group is
+    # kept; another keeps its other terms (dropping a batch or donor term would be another analysis).
+    others <- setdiff(attr(stats::terms(stats::as.formula(formula)), "term.labels"), "group")
+    advised <- if (omicsDesignContrastsUseGroupPrefix(formula, design)) trimws(formula) else
+        paste(c("~ 0 + group", others), collapse = " + ")
+    # DRAFT wording for the owner.
+    sprintf(paste0("the comparison %s cannot be tested with the formula %s: the model has no term named %s. On the ",
+        "Design page, set the formula to %s, press Save, then run again with that formula"),
+        name, trimws(formula), paste0("'", missing, "'", collapse = " or "), advised)
+}
+
 #' The reason a run gave no result, in plain words. A comparison that names a term the model does not have otherwise
 #' arrives as R's "object 'groupC' not found".
 #' @noRd
-daRunReason <- function(message, contrastsTbl, formula = NULL) {
+daRunReason <- function(message, contrastsTbl, formula = NULL, design = NULL) {
+    mismatch <- daFormulaMismatchReason(message, contrastsTbl, formula, design)
+    if (!is.null(mismatch)) return(mismatch)
     missing <- regmatches(message, regexec("object '([^']+)' not found", message))[[1L]]
     if (length(missing) != 2L || is.null(contrastsTbl) || !nrow(contrastsTbl)) return(message)
     expressions <- as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]])
@@ -1465,8 +1497,8 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (identical(res$status, "success")) {
         markSessionExported(workflowData) # the loaded work is the file's
         showOmicDaLoadedDesign(workflowData, res[["formula"]], res[["design_renames"]])
-        shiny::showNotification(res$message %||% "Session loaded successfully!", type = "message",
-            duration = if (is.null(res$message)) 3 else 15)
+        showOmicSessionLoadedNotice(session, res$message %||% "Session loaded successfully!",
+            if (is.null(res$message)) 3 else 15)
     } else {
         # VAL-1254: a session archive's refusals are whole sentences; the .rds read keeps the earlier wording.
         shiny::showNotification(if (isTRUE(res$plain)) res$message else if (isTRUE(res$unchanged))
@@ -1836,10 +1868,10 @@ registerOmicDaPluginHeatmapOutputs <- function(output, input, tab, experimentPat
         ), "cp09", "heatmap_input")
     }, ignoreInit = TRUE)
     output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
-        "proteins"), diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
+        "proteins"), omicsDrawHeatmap(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
         input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_clustering, input$heatmap_scaling,
         input$heatmap_color_scheme, input$heatmap_show_labels, input$da_q_val_thresh, input$heatmap_tree_cut_method,
-        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro))
+        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro)))
     output$cluster_summary <- shiny::renderPrint(diaDaClusterSummaryView(input$heatmap_tree_cut_method, tab$current_row_clusters))
     shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, experimentPaths, da))
     invisible(output)

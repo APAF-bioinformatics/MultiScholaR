@@ -306,11 +306,16 @@ omicEnrichW1Clean <- function(x, roots, depth = 0L) {
             omicEnrichW1Clean(methods::slot(x, s), roots, depth + 1L)), slots)))
     }
     if (is.character(x) && is.null(dim(x)) && !is.object(x)) {
-        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else guiEntryMask(value, roots), "",
+        return(stats::setNames(vapply(x, function(value) if (is.na(value)) NA_character_ else
+            omicEnrichW1Clock(guiEntryMask(value, roots)), "",
             USE.NAMES = FALSE), names(x)))
     }
     x
 }
+
+#' The page's finish time ("30 Dec 2026, 09:26"), which the entry suite's masks do not cover: as `<time>`, so that no
+#' record changes with the minute.
+omicEnrichW1Clock <- function(x) gsub("[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}, [0-9]{2}:[0-9]{2}", "<time>", x)
 
 #' The digest of a value with its process-local parts masked.
 omicEnrichW1Digest <- function(x, roots) omicEnrichW1Short(omicEnrichW1Clean(x, roots))
@@ -482,7 +487,7 @@ omicEnrichW1Returned <- function(values, roots) {
 
 #' A message as captured: the entry suite's masks, then without terminal styling or non-ASCII characters.
 omicEnrichW1Text <- function(x, roots) {
-    x <- gsub("\033\\[[0-9;]*m", "", guiEntryMask(x, roots))
+    x <- gsub("\033\\[[0-9;]*m", "", omicEnrichW1Clock(guiEntryMask(x, roots)))
     iconv(x, "UTF-8", "ASCII", sub = "")
 }
 
@@ -4099,10 +4104,11 @@ test_that("(R3, P-28) a filtered run declares the organism filter, records what 
     r3 <- seen$record$r3
     # KIT-173: `go_propagation` is appended after the filter's two and is declared on the clusterProfiler route only.
     # KIT-203: `significance_rule` after it, likewise.
-    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters, c("go_propagation", "significance_rule")), 2L),
-        omicEnrichR3FilterNames)
+    # S-13: `species_taxon_id` is declared only when a strain number was entered.
+    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters,
+        c("go_propagation", "significance_rule", "species_taxon_id")), 2L), omicEnrichR3FilterNames)
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c("go_propagation", "significance_rule")))
+        c("go_propagation", "significance_rule", "species_taxon_id")))
     expect_identical(r3$provenance$values[omicEnrichR3FilterNames],
         list(organism_filter_enabled = TRUE, organism_filter_taxon = "9606"))
     expect_identical(omicEnrichR3Parameters(r3$step)[omicEnrichR3FilterNames],
@@ -4136,7 +4142,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     seen <- omicEnrichW3Drive("gprofiler", list(record = omicEnrichR3Record))
     r3 <- seen$record$r3
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule"))) # KIT-173, KIT-203
+        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule", "species_taxon_id"))) # KIT-173, KIT-203, S-13
     expect_length(r3$provenance$parameter_names, 9L)
     # KIT-205: the record step lists the fixed background rule marker after the declared names.
     expect_identical(names(omicEnrichR3Parameters(r3$step)), c(r3$provenance$parameter_names,

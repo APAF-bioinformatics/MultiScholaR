@@ -1319,13 +1319,14 @@ buildProtDesignInitialState <- function(
 
 buildProtDesignSaveResultsContrastsTable <- function(
     contrastData,
-    formulaString
+    formulaString,
+    design = NULL
 ) {
     if (is.null(contrastData) || nrow(contrastData) == 0) {
         return(NULL)
     }
 
-    formulaUsesGroupPrefix <- grepl("~ *0 *\\+ *group", formulaString)
+    formulaUsesGroupPrefix <- omicsDesignContrastsUseGroupPrefix(formulaString, design)
 
     contrastInfo <- lapply(seq_len(nrow(contrastData)), function(i) {
         friendlyName <- gsub("\\.", "_", contrastData$contrast_name[i])
@@ -1405,13 +1406,18 @@ buildProtDesignSaveResultsPayload <- function(
     configListFinal[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     configListFinal <- recordOmicsRemovedSamples(configListFinal, settled$removed, kept = designMatrixFinal$Run)
 
+    contrasts <- omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
+        contrastData = contrastData,
+        formulaString = formulaString,
+        design = settled$design
+    ), settled$design, settled$left_out)
+    ambiguous <- omicsDesignAmbiguousRefusal(designMatrixFinal, formulaString, contrasts)
+    if (!is.null(ambiguous)) return(ambiguous)
+
     list(
         design_matrix = designMatrixFinal,
         data_cln = dataClnFinal,
-        contrasts_tbl = omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
-            contrastData = contrastData,
-            formulaString = formulaString
-        ), settled$design, settled$left_out),
+        contrasts_tbl = contrasts,
         config_list = configListFinal
     )
 }
@@ -1632,7 +1638,7 @@ buildProtDesignStateCheckpoint <- function(
       values = list(sample_id = checkpoint$slots$sample_id, group_id = checkpoint$slots$group_id,
         technical_replicate_id = checkpoint$slots$technical_replicate_id))
     commitDIAReferenceState(workflowData$state_manager, "raw_data_s4", checkpoint,
-      checkpoint$slots$args, "Initial Peptide S4 object created after design matrix.")
+      omicsAnalysisArgs(checkpoint$slots$args), "Initial Peptide S4 object created after design matrix.")
     return("raw_data_s4")
   }
 
@@ -1703,6 +1709,7 @@ buildProtDesignStateCheckpoint <- function(
       technical_replicate_id = "tech_rep_group",
       args = workflowData$config_list
     )
+    s4Object <- omicsStampFigureLevels(s4Object)
     stateName <- "protein_s4_initial"
     description <- sprintf("Initial Protein S4 object created from %s data after design matrix.", workflowType)
   } else {
@@ -1796,6 +1803,7 @@ newDIAPeptideCheckpoint <- function(manager, reference, design, args) {
     args <- prepareDIAStateRecord(list(data = NULL, config = args))$config
     prototype <- PeptideQuantitativeDataDiann(empty, design,
         technical_replicate_id = "tech_rep_group", args = args)
+    prototype <- omicsStampFigureLevels(prototype)
     slots <- stats::setNames(lapply(methods::slotNames(prototype),
         \(name) methods::slot(prototype, name)), methods::slotNames(prototype))
     slots[c("peptide_data", "design_matrix")] <- NULL

@@ -46,6 +46,7 @@ daAnalysisWrapperFunction <- function(
     original_groups <- unique(group_col)
     safe_groups <- daSafeGroupNames(original_groups)
     group_mapping <- setNames(original_groups, safe_groups)
+    original_contrasts <- safe_contrasts <- character() # filled when a comparisons table is renamed
 
     # Update design matrix with safe names
     design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
@@ -53,7 +54,9 @@ daAnalysisWrapperFunction <- function(
 
     # Update contrasts table if it exists
     if (!is.null(contrasts_tbl)) {
-      contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
+      original_contrasts <- daContrastStrings(contrasts_tbl)
+      contrasts_tbl <- daSafeContrastTable(contrasts_tbl, group_mapping)
+      safe_contrasts <- daContrastStrings(contrasts_tbl)
     }
 
     theObject@design_matrix <- design_matrix
@@ -74,7 +77,11 @@ daAnalysisWrapperFunction <- function(
   return_list$da_significance_method <- daSignificanceMethodOfColumn(qvalue_column) # KIT-325
 
   ## plot RLE plot
-  rle_plot <- plotRle(theObject = theObject, theObject@group_id) +
+  # the figures carry the user's group names, not the fit's
+  named_object <- if (exists("group_mapping")) {
+    daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+  } else theObject
+  rle_plot <- plotRle(theObject = named_object, theObject@group_id) +
     theme(axis.text.x = element_text(size = 13)) +
     theme(axis.text.y = element_text(size = 13)) +
     theme(axis.title.x = element_text(size = 12)) +
@@ -88,7 +95,7 @@ daAnalysisWrapperFunction <- function(
 
   ## plot PCA plot
 
-  pca_plot <- plotPca(theObject,
+  pca_plot <- plotPca(named_object,
     grouping_variable = theObject@group_id,
     label_column = "",
     title = "",
@@ -106,7 +113,7 @@ daAnalysisWrapperFunction <- function(
   return_list$pca_plot <- pca_plot
 
 
-  pca_plot_with_labels <- plotPca(theObject,
+  pca_plot_with_labels <- plotPca(named_object,
     grouping_variable = theObject@group_id,
     label_column = theObject@sample_id,
     title = "",
@@ -233,19 +240,13 @@ daAnalysisWrapperFunction <- function(
     contrasts_results <- if (ruv_adjustment$k_apply > 0L) run_da(ruv_removed_k = ruv_adjustment$k_apply) else run_da()
   }
 
-  # Map back to original group names in results if needed
+  # the fit used names R can read for groups that start with a digit: everything after it carries the user's own
   if (exists("group_mapping")) {
-    contrasts_results_table <- contrasts_results$results |>
-      dplyr::mutate(comparison = purrr::map_chr(comparison, \(x) {
-        result <- x
-        for (safe_name in names(group_mapping)) {
-          result <- gsub(safe_name, group_mapping[safe_name], result, fixed = TRUE)
-        }
-        result
-      }))
-  } else {
-    contrasts_results_table <- contrasts_results$results
+    contrasts_results <- daRestoreFitNames(contrasts_results, safe_contrasts, original_contrasts)
+    theObject <- daRestoreObjectNames(theObject, group_mapping, safe_contrasts, original_contrasts)
+    return_list$theObject <- daRestoreObjectNames(return_list$theObject, group_mapping, safe_contrasts, original_contrasts)
   }
+  contrasts_results_table <- contrasts_results$results
 
   return_list$contrasts_results <- contrasts_results
   return_list$contrasts_results_table <- contrasts_results_table

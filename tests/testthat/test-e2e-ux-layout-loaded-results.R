@@ -113,7 +113,7 @@ test_that("results brought back by a session are the finished step: Copy and Rep
     e2e_set_input_and_idle(second, summary_id("experiment_label"), case_id, timeout = 120000L)
     e2e_set_input_and_idle(second, summary_id("description"), "loaded results", timeout = 120000L)
     e2e_click_summary_action(second, "proteomics", "copy_publication")
-    e2e_read_until(function() page(second), function(x) grepl("Files copied to publication directory successfully", x),
+    e2e_read_until(function() page(second), function(x) grepl("Copied [0-9]+ files? to ", x),
       600000L)
     e2e_click_summary_action(second, "proteomics", "generate_report")
     e2e_wait_for_selector(second, "prot-summary-download-report", timeout = 900000L)

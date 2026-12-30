@@ -2058,7 +2058,7 @@ test_that("KIT-120 W3: the frame's UI under a group with its own texts, S4 downl
     titles <- unlist(regmatches(html, gregexpr('data-value="[^"]+"', html)))
     # (each title is on its tab link and on its pane)
     expect_identical(unique(sub('"$', "", sub('^data-value="', "", titles))),
-        c("RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
+        c("PCA", "PC1/PC2 box plots", "RLE", "Correlation", "RUV QC", "Post-Normalisation QC", "Correlation Filtering"))
     # The omic's own texts, each once; the library's texts they replace are absent.
     for (text in c("Method for between-sample normalisation (default: Cyclic Loess)", "GROUPING HELP", "AUTOMATIC HELP", "RANGE HELP",
         "METRIC HELP", "PENALTY HELP", "ADAPTIVE HELP", "MANUAL K HELP", "SKIP HELP", "SKIP ALTERNATIVE HELP",
@@ -2155,7 +2155,9 @@ test_that("KIT-120 W2: proteomics' server on the frame sets the tab's state and 
         bus$state_manager <- list(workflow_type = "DIA_LIMPA")
         bus$state_update_trigger <- 1L
         session$flushReact()
-        expect_true(grepl('id="normalization-apply_ruv_covariates"', as.character(output$ruv_covariates_panel$html), fixed = TRUE))
+        # The covariates button stands in the page's bar, once; the panel only holds what it applies.
+        expect_false(grepl('id="normalization-apply_ruv_covariates"', as.character(output$ruv_covariates_panel$html), fixed = TRUE))
+        expect_true(grepl('id="normalization-apply_ruv_covariates"', html, fixed = TRUE))
     })))
 })
 

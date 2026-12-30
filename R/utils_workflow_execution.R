@@ -2935,7 +2935,7 @@ validateWorkflowSampleFilterParameters <- function(parameters, policy, resolved 
     k <- parameters$peptides_per_sample_cutoff
     if ((resolved || !is.null(k)) && (!is.numeric(k) || length(k) != 1L ||
         !is.finite(k) || k < 1 || k > .Machine$integer.max || k != floor(k)))
-        cli::cli_abort("cutoff must be a positive integer")
+        cli::cli_abort("Min Peptides per Sample must be a positive integer")
     if (!is.null(parameters$inclusion_list) && !is.character(parameters$inclusion_list))
         cli::cli_abort("inclusion entries must be character")
     invisible(NULL)
@@ -3563,6 +3563,8 @@ publishWorkflowOmicsResult <- function(owner, paths, result) {
             "cannot stage the worker's files", class = "saved_entity_outputs_pending")
         list(completed = TRUE)
     }, identity = basename(paths$request_dir))
+    if ("gene_qc_dir" %in% roles) trxRemoveOtherDisplayTable(file.path(staged_root, folders[["gene_qc_dir"]]),
+        experiment_paths$gene_qc_dir)
     invisible(NULL)
 }
 

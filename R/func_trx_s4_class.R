@@ -44,7 +44,7 @@ trxAssayInputs <- function(object) {
     counts <- as.matrix(table[, sample_columns])
     rownames(counts) <- omicsIdsAsText(table[[object@gene_id_column]])
     validateTrxCounts(counts)
-    c(list(counts = counts[, checked$count_index]), checked)
+    c(list(counts = counts[, checked$count_index]), checked, list(figure_levels = object@args$figure_levels))
 }
 
 #' Create a TranscriptomicsAssayData object.

@@ -478,19 +478,16 @@ attachLowIntensityGroups <- function(object, groups) {
 #' Whether a protein holds a low-intensity value in either group of a comparison (KIT-280)
 #'
 #' `low_intensity_value` of the long DA table: TRUE when `low_intensity_groups` names the comparison's left or right
-#' group. The DA renames a group label that starts with a digit to `grp_<label>` in its design, so a label that reads
-#' `grp_` and a digit is also matched without the prefix.
+#' group. Both carry the design's own group names (`daRestoreObjectNames`), so a group called `grp_1` is not group `1`.
 #' @param groups The `low_intensity_groups` text per row (NA reads as none).
 #' @param left_group,right_group The comparison's groups per row.
 #' @return Logical vector.
 #' @noRd
 lowIntensityInComparison <- function(groups, left_group, right_group) {
-  restore <- \(label) ifelse(grepl("^grp_[0-9]", label), sub("^grp_", "", label), label)
   tokens <- strsplit(ifelse(is.na(groups), "", as.character(groups)), LOW_INTENSITY_GROUP_SEPARATOR, fixed = TRUE)
   left <- as.character(left_group)
   right <- as.character(right_group)
-  vapply(seq_along(tokens), \(i) any(c(left[[i]], restore(left[[i]]), right[[i]], restore(right[[i]])) %in% tokens[[i]]),
-    logical(1))
+  vapply(seq_along(tokens), \(i) any(c(left[[i]], right[[i]]) %in% tokens[[i]]), logical(1))
 }
 
 #' The report's sentence on the filter's treatment of values at or below the intensity threshold (KIT-280)

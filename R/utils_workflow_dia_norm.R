@@ -207,6 +207,7 @@ buildProtNormQcPlotProduct <- function(
       correlation_exclude_pool_samples = TRUE
     ),
     render_metadata = list(
+      caption = if (identical(plotType, "pca")) plot$labels$caption,
       x_label = if (is.null(plot$labels$x)) "" else as.character(plot$labels$x),
       y_label = if (is.null(plot$labels$y)) "" else as.character(plot$labels$y),
       x_limits = coordinate_limits$x,
@@ -339,7 +340,7 @@ saveProtNormQcPlotArtifact <- function(
 #' @return The name, or the file name when it is not a stage figure.
 #' @noRd
 protNormFigureTitle <- function(filename, adjusted = FALSE, limpa = FALSE) {
-  stages <- c(pre_norm = "Pre-normalisation", post_norm = "Post-normalisation", ruv_corrected = "RUV-corrected",
+  stages <- c(pre_norm = "Pre-normalisation", post_norm = "Post-normalisation", ruv_corrected = "RUV step",
     ruv_covariates = "RUV-III covariates")
   kinds <- c(pca = "PCA", rle = "RLE", density = "PCA density", correlation = "Pearson correlation",
     cancor = "canonical correlation")
@@ -674,7 +675,7 @@ resolveProtNormCompositeFigureInputs <- function(ruvMode, qcDir) {
       correlation = c("j)", "k)", "l)"),
       cancor = c("", "m)", "")
     )
-    column_labels <- c("Pre-Normalisation", "Post-Normalisation", "RUV-Corrected")
+    column_labels <- c("Pre-Normalisation", "Post-Normalisation", omicsRuvColumnLabel(ruvMode))
   }
 
   plot_files <- if (!is.null(qcDir)) {

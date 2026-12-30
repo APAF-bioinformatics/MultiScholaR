@@ -103,7 +103,8 @@ rebuildWorkflowDiaQcPlot <- function(product) {
         axis.title.y = ggplot2::element_blank(),
         axis.text.y = ggplot2::element_text(size = ggplot2::rel(1.5)))
     if ("rowinfo" %in% names(data)) {
-      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + ggplot2::labs(fill = "")
+      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + omicsGroupScales(data[["rowinfo"]], "fill") +
+        ggplot2::labs(fill = "")
     }
     return(plot)
   }
@@ -121,8 +122,10 @@ rebuildWorkflowDiaQcPlot <- function(product) {
     ggplot2::theme(legend.title = ggplot2::element_blank()) +
     ggplot2::scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     ggplot2::scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
-    ggplot2::scale_color_manual(values = getCategoricalColourPalette()) +
+    ggplot2::scale_color_manual(values = omicsGroupColours(data[[parameters$color_variable]])) +
     ggplot2::coord_cartesian(xlim = metadata$x_limits, ylim = metadata$y_limits)
+  # S-11: how many features the PCA used (a product saved before has none, and its figure says nothing about it)
+  if (!is.null(metadata$caption)) plot <- plot + ggplot2::labs(caption = metadata$caption)
   if (!is.null(parameters$shape_variable) && nzchar(parameters$shape_variable)) {
     plot <- plot + ggplot2::scale_shape_manual(
       values = c(16, 17, 15, 3, 7, 8, 0, 1, 2, 4, 5, 6, 9, 10, 11))
@@ -1881,8 +1884,9 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
             # images than the worker read), the figure is built here, as before.
-            if (!writeDIACompositeFigureFiles(manager, product, settings$ruv_mode, staged$protein_qc_dir, omic_type))
-                generateProtNormCompositeQcFigure(settings$ruv_mode, staged$protein_qc_dir, omic_type)
+            shown_mode <- omicsRuvShownMode(settings$ruv_mode, saved$ruv_result$ruv_applied)
+            if (!writeDIACompositeFigureFiles(manager, product, shown_mode, staged$protein_qc_dir, omic_type))
+                generateProtNormCompositeQcFigure(shown_mode, staged$protein_qc_dir, omic_type)
             # KIT-259 third pass (VAL-307, C01): the combined figure's replaced panels, written with it.
             writeProtNormCompositePlaceholders(settings$ruv_mode, staged$protein_qc_dir, omic_type)
             list(qc_paths = norm_data$qc_plot_paths, filtering_plot = norm_data$post_norm_filtering_plot,
@@ -3440,14 +3444,15 @@ saveWorkflowDiaCompositeFigure <- function(manager, request, aesthetics) {
     # it, before the identity is taken (its content is part of it)
     if (!skipped) drawDiaRuvFactorsDesignFigure(directory, function() diaRuvFactorsDesignValue(manager, saved),
         omicNormRuvRunTable("proteomics")$texts, signal = FALSE)
-    identities <- diaCompositeFigureIdentities(manager, product, parameters$ruv_mode, directory)
+    shown_mode <- omicsRuvShownMode(parameters$ruv_mode, saved$ruv_result$ruv_applied)
+    identities <- diaCompositeFigureIdentities(manager, product, shown_mode, directory)
     absent <- names(identities)[!vapply(identities, function(identity) diaCompositeFigureSaved(manager, identity), NA)]
     if (!length(absent)) return(invisible(NULL))
     if (!skipped && !is.null(saved$ruv_result$best_cancor_plot)) drawProtNormQcFigure(directory, "ruv_corrected_cancor.png",
         8, 6, function() ggplot2::ggsave(file.path(directory, "ruv_corrected_cancor.png"), saved$ruv_result$best_cancor_plot,
             width = 8, height = 6, dpi = 150), signal = FALSE)
     omic_type <- workflowActionSpec(request$operation)$omic_type
-    generateProtNormCompositeQcFigure(parameters$ruv_mode, directory, omic_type)
+    generateProtNormCompositeQcFigure(shown_mode, directory, omic_type)
     files <- stats::setNames(file.path(directory, paste0(omic_type, "_composite_QC_figure.", names(identities))), names(identities))
     # The builder reports its own failure and leaves no file; nothing is saved, and the application builds as before.
     if (!all(file.exists(files))) return(invisible(NULL))

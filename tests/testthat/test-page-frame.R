@@ -294,7 +294,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("alignment", "done"), "Next: open Model and press Train the model.")
     expect_identical(line("alignment", "refused", sample = "WT_2"), "Next: correct WT_2, then confirm again.")
     expect_identical(line("model", "not_ready"), "Next: go to Sample matching and confirm the table.")
-    expect_identical(line("model", "ready"), "Next: press Train the model. The standard settings are filled in.")
+    expect_identical(line("model", "ready"), "Next: press Train the model. The standard values are filled in.")
     expect_identical(line("model", "done"), "Next: open Results.")
     expect_identical(line("model", "refused"), "Next: correct what the message names, then train again.")
     expect_identical(line("model", "refused", remedy = "lower the number of factors"),
@@ -310,7 +310,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("enrichment", "done"), "Next: open Record.")
     expect_identical(line("enrichment", "refused", remedy = "download them again"), "Next: download them again.")
     expect_identical(line("record", "not_ready"), "Next: go to Results and save the tables.")
-    expect_identical(line("record", "ready"), "Next: press Save the record and the report.")
+    expect_identical(line("record", "ready"), "Next: press Save the results and write the report.")
     expect_identical(line("import", "not_ready", variant = "one", omic_name = "Lipidomics", button = "Search again"),
         "Next: go to Lipidomics and press Save Workflow Arguments on its Summary page. Then press Search again here.")
     expect_identical(line("alignment", "ready", variant = "mismatch"),
@@ -1077,4 +1077,38 @@ test_that("a lipid or metabolite session loaded through the app's own load leads
             expect_false(grepl("go to Import|check this page", line$text), info = paste(omic, page))
         }
     }
+})
+
+test_that("a sentence that says why a button is off is redrawn on a tab that is not shown", {
+    kept <- character()
+    testthat::local_mocked_bindings(outputOptions = function(x, name, ...) {
+        if (isFALSE(list(...)$suspendWhenHidden)) kept <<- c(kept, name)
+    }, .package = "shiny")
+    shiny::testServer(function(input, output, session) {
+        registerOmicAction(session, "apply", function() NULL, "Apply", output, toggle = function(...) NULL)
+        omicQcRevertWhy(output, "revert", list(state_manager = NULL), session = NULL)
+    }, {
+        expect_identical(kept, c("apply_why", "revert_why"))
+    })
+})
+
+test_that("a bar whose step's button is off says neither Ready nor what to press", {
+    read <- function(...) trimws(gsub("<[^>]+>", " ", paste(as.character(omicBarStatusUi(...)), collapse = " ")))
+    off <- "Apply Filter is off. The design is not saved yet."
+    for (state in c("ready", "undone", "not_ready")) {
+        expect_identical(read(state, "Check the settings, then press Apply Filter.", off = off), "Not ready", info = state)
+    }
+    expect_match(read("done", "The result is below.", off = off), "Done\\s+The result is below\\.")
+    expect_match(read("ready", "Not run yet."), "Ready\\s+Not run yet\\.")
+})
+
+test_that("the reason after 'is off.' starts with a capital, except a name written without one", {
+    why <- shiny::reactiveVal("this table has already been normalised.")
+    shiny::testServer(pfGate(function() why(), new.env()), {
+        session$flushReact()
+        expect_identical(output$run_why, "Run differential abundance is off. This table has already been normalised.")
+        why("limpa is not installed.")
+        session$flushReact()
+        expect_identical(output$run_why, "Run differential abundance is off. limpa is not installed.")
+    })
 })

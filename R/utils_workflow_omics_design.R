@@ -575,6 +575,29 @@ requireOmicsDaFormulaIni <- function(sourceDir, configList) {
     invisible(NULL)
 }
 
+#' The project's own comparisons file in an older version's form (a `contrasts` first line, `name=expression`) is
+#' written bare, so later readers count and name its comparisons rightly. A saved session records that file's lines, and
+#' rewriting them would make the session look like another design's: with a session in the folder the file is left, and
+#' this is said (DRAFT wording).
+#' @noRd
+writeOmicsBareContrastsFile <- function(sourceDir, contrasts) {
+    path <- file.path(sourceDir, "contrast_strings.tab")
+    if (!file.exists(path)) return(invisible(NULL))
+    lines <- readLines(path, warn = FALSE)
+    lines <- trimws(lines[nzchar(trimws(lines))])
+    if (!length(lines) || (lines[[1L]] != "contrasts" && !any(grepl("=", lines, fixed = TRUE)))) {
+        return(invisible(NULL))
+    }
+    if (length(list.files(sourceDir, pattern = "filtered_session"))) {
+        shiny::showNotification(paste("The project's contrast_strings.tab is kept as it was written, with names in",
+            "front of the comparisons, because the project holds a saved session made with that file. A report made",
+            "without an analysis record may count its lines wrongly."), type = "warning", duration = NULL)
+        return(invisible(NULL))
+    }
+    writeOmicsDesignContrastsFile(sourceDir, contrasts)
+    invisible(NULL)
+}
+
 #' A design folder that is the project's own: its formula recorded and, for a design without comparisons, the earlier
 #' comparisons file removed. An error when either did not happen.
 #' @noRd
@@ -583,6 +606,8 @@ updateOmicsOwnDesignFolder <- function(sourceDir, configList, contrasts) {
     if (!NROW(contrasts)) {
         writeOmicsDesignContrastsFile(sourceDir, contrasts)
         if (file.exists(file.path(sourceDir, "contrast_strings.tab"))) stop("contrast_strings.tab could not be removed")
+    } else {
+        writeOmicsBareContrastsFile(sourceDir, contrasts)
     }
     invisible(NULL)
 }
@@ -990,7 +1015,10 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
         results <- omicsDesignImportedLevels(design, results, NULL, groupOrder$levels)
         results$design_file <- designFile  # R1-06: the provenance names the imported file
     }
-    results$contrasts_tbl <- if (prot) readProtDesignImportedContrasts(contrastFile) else readOmicsDesignImportContrasts(contrastFile)
+    read <- if (prot) readProtDesignImportedContrasts else readOmicsDesignImportContrasts
+    results$contrasts_tbl <- read(contrastFile, results$design_matrix$group)
+    results$comparison_note <- attr(results$contrasts_tbl, "import_note")
+    attr(results$contrasts_tbl, "import_note") <- NULL
     results
 }
 
@@ -1038,21 +1066,67 @@ inferOmicsDesignImportMapping <- function(assayList, designMatrix, config) {
         c(config$design$id_mapping_key, "annotation_col", "sample_columns", "is_pattern"))
 }
 
+#' The comparisons an import's `contrast_strings.tab` holds, as bare expressions. Older versions of the app wrote
+#' `name=expression` lines, some under a `contrasts` first line: the line is skipped, the expression is used and the
+#' name dropped, so the app gives its own name as for every comparison. A file of bare expressions is returned as it is.
+#' @param lines The file's lines.
+#' @param groups The design's group names, or NULL; a named line must name only these.
+#' @return A list: `lines` (the expressions) and `note` (what to tell the user, or NULL; DRAFT wording).
+#' @noRd
+omicsImportedContrastLines <- function(lines, groups = NULL) {
+    lines <- lines[nzchar(trimws(lines))]
+    header <- length(lines) > 0L && identical(trimws(lines[[1L]]), "contrasts")
+    if (header) lines <- lines[-1L]
+    named <- grepl("=", lines, fixed = TRUE)
+    if (!header && !any(named)) return(list(lines = lines, note = NULL))
+    names_given <- rep(NA_character_, length(lines))
+    for (i in which(named)) {
+        parts <- trimws(strsplit(paste0(lines[[i]], " "), "=", fixed = TRUE)[[1L]])
+        terms <- if (length(parts) == 2L && all(nzchar(parts))) {
+            tryCatch(all.vars(str2lang(parts[[2L]])), error = function(e) character())
+        } else character()
+        if (!length(terms) || !all(startsWith(terms, "group")) ||
+            (!is.null(groups) && !all(sub("^group", "", terms) %in% as.character(groups)))) {
+            omicsDesignRefuse(sprintf(paste("The comparisons were not imported and nothing was changed: the line '%s'",
+                "in contrast_strings.tab cannot be read. Write only the comparison, such as groupKO-groupWT."),
+                lines[[i]]))
+        }
+        names_given[[i]] <- parts[[1L]]
+        # Spaces around the minus would give the table another name than the one the notice says.
+        lines[[i]] <- gsub("\\s*-\\s*", "-", parts[[2L]])
+    }
+    key <- gsub("\\s+", "", lines)
+    appName <- vapply(lines, omicsDesignFriendlyContrastName, character(1), USE.NAMES = FALSE)
+    two <- "^group([^-+*/()=]+)-group([^-+*/()=]+)$"
+    renamed <- which(!is.na(names_given) & names_given != appName)
+    notes <- vapply(renamed, function(i) {
+        sides <- regmatches(key[[i]], regexec(two, key[[i]]))[[1L]][-1L]
+        sprintf("The file names this comparison '%s'. The app calls it '%s'%s.", names_given[[i]], appName[[i]],
+            if (length(sides) == 2L) sprintf(" (%s compared with %s)", sides[[1L]], sides[[2L]]) else "")
+    }, character(1))
+    repeated <- unique(key[duplicated(key)])
+    if (length(repeated)) {
+        notes <- c(notes, sprintf("The file gives %s more than once; it is listed once.", paste(repeated, collapse = ", ")))
+    }
+    list(lines = lines[!duplicated(key)], note = if (length(notes)) paste(unique(notes), collapse = " "))
+}
+
 #' The contrasts of an import's `contrast_strings.tab` (today's import rule): the friendly name
 #' strips the `group` prefixes and writes `-` as `_vs_` (P-09 keeps it apart from the builder's).
 #' @noRd
-readOmicsDesignImportContrasts <- function(path) {
+readOmicsDesignImportContrasts <- function(path, groups = NULL) {
     if (!file.exists(path)) {
         logger::log_info("No contrast_strings.tab found.")
         return(NULL)
     }
-    contrastStrings <- readLines(path)
+    read <- omicsImportedContrastLines(readLines(path), groups)
+    contrastStrings <- read$lines
     if (length(contrastStrings) == 0) return(NULL)
     cleanStrings <- gsub("-group", "-", gsub("^group", "", contrastStrings))
     # KIT-118 (P-09): a dot in a group name is `_`, as the builder writes it.
     friendlyNames <- gsub(".", "_", gsub("-", "_vs_", cleanStrings), fixed = TRUE)
-    data.frame(contrasts = contrastStrings, friendly_names = friendlyNames,
-        full_format = paste0(friendlyNames, "=", contrastStrings), stringsAsFactors = FALSE)
+    structure(data.frame(contrasts = contrastStrings, friendly_names = friendlyNames,
+        full_format = paste0(friendlyNames, "=", contrastStrings), stringsAsFactors = FALSE), import_note = read$note)
 }
 
 #' One table of an exported design (vroom, as today's imports), without vroom's live parser pointer
@@ -1142,10 +1216,13 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     record <- folder$record
     imported <- list(design_renames = record, config_list = configList, design_matrix = designMatrix, assay_names = assayNames,
         assay_list = assayList, column_mapping = columnMapping,
-        contrasts_tbl = readOmicsDesignFile(files$contrasts, readOmicsDesignImportContrasts(files$contrasts)),
+        contrasts_tbl = readOmicsDesignFile(files$contrasts,
+            readOmicsDesignImportContrasts(files$contrasts, designMatrix$group)),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
         group_order = readOmicsDesignGroupOrder(importPath))
     imported$mapping_note <- mappingNote
+    imported$comparison_note <- attr(imported$contrasts_tbl, "import_note")
+    attr(imported$contrasts_tbl, "import_note") <- NULL
     imported
 }
 

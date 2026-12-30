@@ -160,7 +160,8 @@ noteOmicMade <- function(workflowData, what) {
 #' Such a report's "made from" is not known, so the Summary step is not shown as done for it.
 #' @noRd
 omicEarlierReport <- function(workflowData, status, paths) {
-    if (!is.null(workflowData$made_from[["report"]])) return(FALSE)
+    # an incomplete report of this session is not an earlier one
+    if (!is.null(workflowData$made_from[["report"]]) || isTRUE(workflowData$report_incomplete)) return(FALSE)
     folders <- c(paths$results_summary_dir, paths$study_report_dir)
     identical(status[["session_summary"]], "complete") ||
         length(folders) > 0L && length(list.files(folders, "[.]docx$")) > 0L
@@ -273,6 +274,7 @@ omicNextStepTexts <- function() {
         quality_control.ready.finish = say("Next: press {button}."),
         quality_control.ready.detect = say("Next: press {button} to look for IDs that occur more than once."),
         quality_control.ready.found = say("Next: {found} Press {button}."),
+        quality_control.ready.engine = say("Next: install fastlimpadpc or limpa; this step needs one of them."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
         quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press {button}."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
@@ -345,6 +347,12 @@ omicNextStepTexts <- function() {
 
         session_summary.not_ready = say(paste("Next: go to {da} and run it. Without it the report has no differential",
             "results."), "differential"),
+        session_summary.not_ready.closed = say(
+            "Next: open {da} and press 'Load Filtered Session' to open the saved analysis.", "differential"),
+        session_summary.ready.integration = say("Save again: the integration file is not written yet. Press {button}."),
+        session_summary.report.incomplete = say(paste("The report just made is incomplete: its methods, results and",
+            "discussion could not be written, and the file says why. Save the analysis settings, then press {button}",
+            "again.")),
         session_summary.done.stale = say("Next: the report holds earlier results. Save, collect and generate it again."),
         session_summary.ready = say("Next, step 1 of 3: press {button}."),
         session_summary.collect = say("Next, step 2 of 3: press {button}."),
@@ -376,7 +384,7 @@ omicNextStepTexts <- function() {
             "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
-        integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready = say("Next: press Train the model. The standard values are filled in."),
         integration_model.ready.own = say("Next: check the settings, then press Train the model."),
         integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
@@ -396,7 +404,7 @@ omicNextStepTexts <- function() {
         integration_enrichment.refused = say("Next: {remedy}."),
 
         integration_record.not_ready = say("Next: go to Results and save the tables.", "integration_results"),
-        integration_record.ready = say("Next: press Save the record and the report."),
+        integration_record.ready = say("Next: press Save the results and write the report."),
         integration_record.done = say("The integration is finished. The report is in {folder}."),
         integration_record.refused = say("Next: free {file}, then save again."),
 
@@ -462,7 +470,7 @@ omicQcNextStep <- function(omic, route, state, facts) {
     # Finalise QC has no settings to check, and neither has RNA's Expression Filter once no duplicate is left to look for
     bare <- at == length(titles) || (omic == "transcriptomics" && at == 2L && isTRUE(facts$searched))
     if (state == "ready" && omic != "proteomics" && bare) key <- "quality_control.ready.finish"
-    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found"))) {
+    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found", "engine"))) {
         key <- paste0("quality_control.ready.", facts$variant)
     }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
@@ -558,7 +566,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated", "table_changed",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
@@ -645,7 +653,11 @@ omicNextStep <- function(omic, route = NULL, facts) {
         held <- length(work) && !(page == "session_summary" && work %in% omicPageOptional(omic))
         if (held && work != page) {
             later <- at > match(work, status_keys)
-            own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
+            own <- identical(go, work) || (page == "session_summary" &&
+                (isTRUE(facts$without_da) || identical(facts$variant, "closed"))) ||
+                # the Record tab's button saves the results itself; after a changed sample table the model comes first
+                (page == "integration_record" && work == "integration_results" && state == "ready" &&
+                    !isTRUE(facts$table_changed))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||
@@ -757,6 +769,19 @@ omicActionWhyUi <- function(id) {
     shiny::tagAppendAttributes(shiny::textOutput(paste0(id, "_why"), inline = TRUE), `data-omic-why` = id)
 }
 
+#' Keeps a `_why` sentence current on a tab that is not shown: the page script greys the button from that text, so a
+#' text left as it was before the tab was left would hold the button off although the server has turned it on.
+#' @param output The module's output.
+#' @param name The output's name, after its renderer is set.
+#' @noRd
+omicKeepWhyCurrent <- function(output, name) {
+    # a failure is logged and not passed on: the page still works, only a hidden tab's button may stay off
+    tryCatch(shiny::outputOptions(output, name, suspendWhenHidden = FALSE), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("The sentence", name, "cannot be kept current:", conditionMessage(e))))
+    })
+    invisible(NULL)
+}
+
 #' The action bar around a page's own buttons. The buttons are passed as they are (ids and test ids unchanged); a
 #' button drawn by the server is passed as its `uiOutput` with the attribute `data-button` = the button's full id.
 #' Only `main` is filled; `main = NULL` leaves every button outlined. Beside them: `<id>-<bar>_status`
@@ -797,8 +822,14 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
 #' @param state `not_ready`, `ready`, `running`, `done`, `refused`, `undone` or `attention` (amber: no usable result,
 #'   or out of date).
 #' @param word The page's own word, e.g. "Out of date".
+#' @param off The sentence of the step's button (`registerOmicAction()`) while it is off, else NULL. With it the bar
+#'   neither says "Ready" nor asks for a press: the sentence beside it gives the reason and the way forward.
 #' @noRd
-omicBarStatusUi <- function(state, text = NULL, word = NULL) {
+omicBarStatusUi <- function(state, text = NULL, word = NULL, off = NULL) {
+    if (!is.null(off) && state %in% c("ready", "undone", "not_ready")) {
+        state <- "not_ready"
+        text <- word <- NULL
+    }
     usual <- c(not_ready = "Not ready", ready = "Ready", running = "Running", done = "Done", refused = "Not done",
         undone = "Undone", attention = "Look at this")[[state]]
     shiny::tagList(shiny::tags$span(class = paste("omic-tag", paste0("omic-tag-", state)), word %||% usual),
@@ -813,6 +844,13 @@ omicReasonText <- function(why) {
     why <- trimws(why[!is.na(why)])
     why <- why[nzchar(why)]
     if (length(why)) paste(why, collapse = " ")
+}
+
+#' A reason that follows a full stop starts with a capital, unless it starts with a name written without one.
+#' @noRd
+omicSentenceStart <- function(text) {
+    if (grepl("^(limpa|fastlimpadpc|iq|edgeR|clusterProfiler|mixOmics|g:Profiler|gprofiler2)\\b", text)) return(text)
+    paste0(toupper(substring(text, 1L, 1L)), substring(text, 2L))
 }
 
 #' One reason gives both the grey state of a button and the sentence that says why, so the two cannot differ. The page
@@ -835,9 +873,10 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
                 paste("Whether", label, "can run could not be checked:", conditionMessage(condition))))
             "It could not be checked whether this step can run. The log says why."
         })
-        if (!is.null(why)) sprintf("%s is off. %s", label, why)
+        if (!is.null(why)) sprintf("%s is off. %s", label, omicSentenceStart(why))
     })
     output[[paste0(button, "_why")]] <- shiny::renderText(sentence())
+    omicKeepWhyCurrent(output, paste0(button, "_why"))
     shiny::observe({
         # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
         session$input[[button]]

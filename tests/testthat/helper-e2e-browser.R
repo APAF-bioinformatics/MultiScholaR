@@ -869,6 +869,13 @@ e2e_assert_lipid_filtered_session_artifacts <- function(project_base_dir, expect
   invisible(list(latest = latest, summary = summary, session_data = session_data))
 }
 
+# The upload is over before the file is read: a choice set before the list holds it is silently dropped.
+e2e_wait_for_option <- function(driver, input_id, value, timeout = 120000L) {
+  e2e_wait_for_js(driver, script = sprintf(
+    "(function(){var s=document.getElementById(%s); return !!(s && s.selectize && s.selectize.options[%s]);})()",
+    jsonlite::toJSON(input_id, auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE)), timeout = timeout)
+}
+
 e2e_upload_lane_inputs <- function(driver, lane) {
   seed_path <- e2e_lane_seed_path(lane)
   omic <- lane$omic_type
@@ -931,6 +938,7 @@ e2e_upload_lane_inputs <- function(driver, lane) {
     }
 
     if (identical(lane$import_tool, "custom")) {
+      e2e_wait_for_option(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
       e2e_set_input_and_idle(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
       e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), "")
       e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO)_")
@@ -1110,6 +1118,9 @@ e2e_click_norm_export <- function(driver, omic) {
     lipidomics = "lipid-norm-export-session",
     stop(sprintf("Unsupported omic: %s", omic), call. = FALSE)
   )
+  # The button is off until Apply or Skip has finished, and a click on a button that is off is lost.
+  e2e_wait_for_js(driver, sprintf(paste0("(function() { var b = document.querySelector('[data-testid=\"%s\"]'); ",
+    "return !!b && !b.disabled && !b.classList.contains('disabled'); })()"), test_id), timeout = 240000L)
   e2e_click_and_report_wait(driver, test_id)
 }
 

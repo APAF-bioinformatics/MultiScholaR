@@ -578,6 +578,22 @@ FormatMethodDetailsLFQ <- function(numbers) {
     paste0(" Contaminant filtering was requested, but the file has no contaminant or reverse column, so no rows were ",
       "removed at import.")
   }
+  # The row filters that are off by default are named, with their counts, only when they were on.
+  filter_count <- function(filter, rows, column) {
+    if (!is.list(filter)) return("")
+    if (!isTRUE(filter$column_found)) {
+      return(sprintf(" Removal of %s was requested, but the file has no '%s' column, so no rows were removed for it.",
+        rows, column))
+    }
+    sprintf(" In addition, %s were removed at import (rows removed: %d).", rows, as.integer(filter$rows_removed))
+  }
+  if (mq_valid) {
+    mq_filter_text <- paste0(mq_filter_text, filter_count(import_opts$only_identified_by_site,
+      "rows marked 'Only identified by site'", "Only identified by site"))
+  }
+  fp_filter_text <- if (fp_valid) {
+    filter_count(import_opts$fragpipe_contaminants, "contaminant rows (Protein name starting with 'contam_')", "Protein")
+  } else ""
   fp_quantity_text <- if (!fp_valid) {
     "The intensity columns chosen at import are not recorded for this analysis."
   } else if (mq_quantity == "maxlfq") {
@@ -594,7 +610,7 @@ FormatMethodDetailsLFQ <- function(numbers) {
     maxquant = paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
       mq_quantity_text, mq_filter_text),
     fragpipe = paste0("Protein-level quantification was imported from the FragPipe combined protein export. ",
-      fp_quantity_text),
+      fp_quantity_text, fp_filter_text),
     spectronaut = paste0("Protein-level quantification was imported from the Spectronaut protein report; one quantity per ",
       "protein group and sample was used, with missing values kept as missing."),
     # DRAFT (owner sets the wording): no recorded role, two different roles, or a role without an LFQ paragraph.

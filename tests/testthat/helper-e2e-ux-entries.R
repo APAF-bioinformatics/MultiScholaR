@@ -308,6 +308,7 @@
     e2e_wait_for_idle(driver, timeout = 240000L)
     if (identical(by, "pattern")) {
       if (identical(omic, "lipidomics")) {
+        e2e_wait_for_option(driver, app$input("import", "lipid_id_col_custom"), "LipidName")
         e2e_set_input_and_idle(driver, app$input("import", "lipid_id_col_custom"), "LipidName")
       }
       e2e_set_input_and_idle(driver, app$input("import", "sample_cols_pattern"),

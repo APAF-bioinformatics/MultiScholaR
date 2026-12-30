@@ -70,6 +70,10 @@ trxDaContrasts <- function(ruvs_counts, pdata, contrast_entries) {
     if (qr(design_final)$rank < ncol(design_final)) {
         trxAbort("the final design is not of full column rank (W confounded with group)", c("trx_da_rank_deficient", "trx_error"))
     }
+    reasons <- daAmbiguousContrastReasons(colnames(design_final), vapply(parsed, function(p) p$expr, ""), pdata$group)
+    two <- which(!is.na(reasons))
+    if (length(two)) trxAbort(paste(daNotEstimableLines(lapply(two, function(i) list(comparison = parsed[[i]]$name,
+        reason = reasons[[i]]))), collapse = " "), c("trx_contrast_not_estimable", "trx_error"))
     matrices <- lapply(parsed, trxContrastMatrix, design_final = design_final)
     dge_final <- edgeR::estimateDisp(dge_final, design_final, robust = TRUE)
     fit_final <- edgeR::glmQLFit(dge_final, design_final, robust = TRUE)

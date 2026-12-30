@@ -4,7 +4,7 @@ setMethod(f="plotRle"
           , signature="PeptideQuantitativeData"
           , definition=function(theObject, grouping_variable, yaxis_limit = c(), sample_label = NULL) {
             peptide_matrix <- theObject@peptide_matrix
-            design_matrix <- theObject@design_matrix
+            design_matrix <- omicsFigureDesign(theObject)
             sample_id <- theObject@sample_id
 
             design_matrix <- as.data.frame(design_matrix)
@@ -60,7 +60,7 @@ setMethod(
 
     # Extract data from the matrix slot
     peptide_matrix <- theObject@peptide_matrix
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
 
     # Handle missing values - replace INF/NAN with NA
@@ -154,7 +154,7 @@ setMethod(
   signature = "PeptideQuantitativeData",
   definition = function(theObject, tech_rep_remove_regex = NULL, correlation_group = NA, exclude_pool_samples = TRUE) {
 
-    design_matrix <- theObject@design_matrix
+    design_matrix <- omicsFigureDesign(theObject)
     sample_id <- theObject@sample_id
     peptide_matrix <- theObject@peptide_matrix
 
@@ -251,6 +251,7 @@ setMethod(f="plotDensity"
 
             # Create PC1 density plot
             pc1_density <- ggplot(pca_data, aes(x = PC1, fill = !!sym(grouping_variable), color = !!sym(grouping_variable))) +
+                omicsGroupScales(pca_data[[grouping_variable]]) +
               geom_density(alpha = 0.3) +
               theme_bw() +
               labs(title = title,
@@ -266,6 +267,7 @@ setMethod(f="plotDensity"
 
             # Create PC2 density plot
             pc2_density <- ggplot(pca_data, aes(x = PC2, fill = !!sym(grouping_variable), color = !!sym(grouping_variable))) +
+                omicsGroupScales(pca_data[[grouping_variable]]) +
               geom_density(alpha = 0.3) +
               theme_bw() +
               labs(x = "PC2",

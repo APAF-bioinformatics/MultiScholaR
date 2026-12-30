@@ -35,14 +35,15 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           selected_session <- selected_name <- session_chooser$path()
         } else if (!replace && !is.null(input$session_archive_standard$datapath)) {
           selected_session <- input$session_archive_standard$datapath
-          # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells.
+          # An upload arrives under Shiny's own name ("0.tar"), which has lost ".msdia": the user's file name tells. A
+          # second download ("x.msdia (1).tar") and capitals are the same kind of file; its content decides.
           uploaded_name <- input$session_archive_standard$name
           selected_name <- if (checkmate::test_string(uploaded_name, min.chars = 1L)) uploaded_name else selected_session
         }
         asked <<- selected_session
         asked_name <<- selected_name
         native_pointer <- file.path(source_dir, "filtered_session_latest.json")
-        native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_name) ||
+        native_requested <- !is.null(selected_session) && grepl("[.]msdia[^/\\\\]*[.]tar$", selected_name, ignore.case = TRUE) ||
           is.null(selected_session) && file.exists(native_pointer)
         latest_session_file <- if (!is.null(selected_session)) selected_session else if (native_requested)
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
@@ -83,7 +84,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           } else {
             session_data <- resolveDIAOwnedExport(workflow_data$state_manager, latest_session_file)
             own_export <- owned_generation <- !is.null(session_data)
-            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("this file is not a saved",
+            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("This file is not a saved",
               "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
           }
           # The window's own export: the comparisons last saved in the window stay in use, not the file's older list.
@@ -378,6 +379,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
           # [OK] NEW: Restore mixed species FASTA analysis metadata for enrichment filtering
           cat("*** LOAD: Restoring mixed species analysis metadata ***\n")
+          # VAL-1263: an existing project keeps its organism number (the enrichment box has no filled-in default).
+          savedTaxon <- session_data$taxon_id %||% session_data$mixed_species_analysis$selected_taxon_id
+          if (protOrganismTaxonUnset(shiny::isolate(workflow_data$taxon_id)) && !protOrganismTaxonUnset(savedTaxon)) {
+            workflow_data$taxon_id <- as.numeric(savedTaxon)
+          }
           if (!is.null(session_data$mixed_species_analysis)) {
             if (isTRUE(session_data$mixed_species_analysis$enabled)) {
               cat(sprintf(
@@ -548,11 +554,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
-        shiny::showNotification(
-          summary_msg,
-          type = "message",
-          duration = 10
-        )
+        showOmicSessionLoadedNotice(session, summary_msg, 10)
 
         cat("=== LOAD FILTERED SESSION COMPLETED SUCCESSFULLY ===\n")
       },

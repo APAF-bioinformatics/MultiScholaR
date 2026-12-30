@@ -65,16 +65,16 @@ test_that("KIT-345 P01/P03: untouched organism boxes take the FASTA's taxon each
   expect_identical(resolveProtImportOrganism(10090, "Mus musculus", fasta, touched = TRUE)$taxon_id, 10090)
   expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, touched = TRUE)$source, "user")
   expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, mixedSpecies = TRUE)$source, "mixed")
-  # a second import with another FASTA re-infers while untouched; one without OX= goes back to the default
+  # a second import with another FASTA re-infers while untouched; one without OX= empties the boxes (VAL-1263)
   other <- k345Fasta(">sp|P2|B B OS=Mus musculus OX=10090 GN=b PE=1 SV=1")
   expect_identical(resolveProtImportOrganism(562, "Escherichia coli", other, inferredBefore = TRUE)$taxon_id, 10090L)
   none <- k345Fasta(">ref|WP_1| x")
   back <- resolveProtImportOrganism(562, "Escherichia coli", none, inferredBefore = TRUE)
-  expect_identical(c(back$taxon_id, back$source), c("9606", "default"))
+  expect_identical(back, list(taxon_id = NA_real_, organism_name = "", source = "default"))
   expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", none)$source, "default")
 })
 
-test_that("KIT-345 P01/P03: the summary warns while the organism is the unchecked default", {
+test_that("KIT-345 P01/P03: the summary warns while the organism is the unchecked default (recorded by earlier versions)", {
   log <- list(detected_format = "diann", data_type = "peptide", n_rows = 10, n_runs = 2, n_proteins = 3, n_peptides = 5,
     organism = "Homo sapiens", taxon_id = 9606, organism_source = "default")
   html <- as.character(buildProtImportDataSummaryUi(data.frame(a = 1), log))

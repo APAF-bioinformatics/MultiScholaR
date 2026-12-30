@@ -48,6 +48,10 @@ run's folder when there is one; \code{character(0)} copies none; a path that doe
 \value{
 Invisible list of failed copies for error handling. With \code{enrichment_files} and at least one file of the
 pathway enrichment folder left out, it also holds one record \code{list(type = "enrichment_not_current", files = ..., display_name = ...)} naming the files left out; it is not a failure.
+Earlier results in the results summary folder are moved to a backup folder first. When they cannot all be backed up,
+or cannot all be removed after the backup, the function returns at once with a record of \code{type}
+\code{backup_dir_creation}, \code{backup_content_copy} or \code{dir_clear_failure} whose \code{error} says what to do, warns, and copies
+nothing: the earlier results are complete in their folder again, or in the backup the record names.
 }
 \description{
 Copies specified files to results summary directory and displays copy status.

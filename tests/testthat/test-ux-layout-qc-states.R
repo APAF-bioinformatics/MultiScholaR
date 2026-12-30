@@ -278,6 +278,13 @@ test_that("a running step and a normalised table turn Apply Filter off with thei
         page$env$state_manager$saveState("lipid_correlation_filtered", qsObject(), list(), "as a loaded session")
         page$env$state_update_trigger <- Sys.time()
         expect_match(page$why("intensity-apply_filter"), "already been normalised", fixed = TRUE)
+        # the button is off: no step card says Ready or asks for the press, and the reason starts with a capital
+        expect_match(page$why("intensity-apply_filter"), "^Apply Filter is off\\. Quality-control")
+        expect_identical(page$bar("intensity"), "Not ready")
+        expect_false(grepl("press Apply Filter", page$card("intensity"), fixed = TRUE))
+        page$open("s4_finalize")
+        expect_match(page$why("s4_finalize-finalize_qc"), "^Finalise QC is off\\. Quality-control")
+        expect_identical(page$bar("s4_finalize"), "Not ready")
     })
 })
 

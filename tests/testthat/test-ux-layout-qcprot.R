@@ -481,3 +481,71 @@ test_that("'Undo restores them' is said only while the sample filter is the last
     expect_identical(note(c("raw_data_s4", "sample_filtered")), "Undo restores them.")
     expect_identical(note(c("raw_data_s4", "sample_filtered", "replicate_filtered")), "")
 })
+
+test_that("without a DPC engine the next line does not ask for a press", {
+    testthat::local_mocked_bindings(limpaDpcEngineChoices = function(...) character())
+    box <- qcprotAuditPage("DIA_LIMPA", c("raw_data_s4", "log2_matrix", "peptide_accession_cleaned"))
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+        session$setInputs(`peptide_qc-peptide_filter_tabs` = "Log2 Matrix", `protein_qc-protein_filter_tabs` = "DPC Quantification")
+        do.call(session$setInputs, stats::setNames(list("Protein QC"), omicGuiProteomicsQc()$tabset_id[["DIA_LIMPA"]]))
+        line <- qcNextLine("DIA_LIMPA", box$data$page_states$quality_control)$text
+        expect_match(line, "install fastlimpadpc or limpa", fixed = TRUE)
+        expect_false(grepl("press", line, ignore.case = TRUE))
+    })
+})
+
+test_that("Duplicate Removal is due by itself only when the step before it has just been applied on LFQ or TMT", {
+    due <- function(type, then) {
+        box <- qcprotAuditPage(type, c("protein_s4_initial"))
+        out <- NULL
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = box$data, toggle = function(...) NULL), {
+            session$flushReact()
+            for (states in then) {
+                box$states <- states
+                box$data$state_update_trigger <- box$data$state_update_trigger + 1L
+                session$flushReact()
+            }
+            out <<- shiny::isolate(box$data$prot_qc_dedup_due) %||% 0L
+        })
+        out
+    }
+    filtered <- c("protein_s4_initial", "protein_intensity_filtered")
+    removed <- c(filtered, "duplicates_removed")
+    expect_identical(due("LFQ", list(filtered)), 1L)
+    expect_identical(due("TMT", list(filtered)), 1L)
+    expect_identical(due("DIA", list(filtered)), 0L)
+    # Undo of the recorded step leaves the intensity filter as the last one: it is not run again
+    expect_identical(due("LFQ", list(removed, filtered)), 0L)
+    expect_identical(due("LFQ", list(filtered, removed, filtered)), 1L)
+})
+
+test_that("Duplicate Removal runs by itself only where no protein ID occurs twice", {
+    presses <- 0L
+    left <- TRUE
+    testthat::local_mocked_bindings(protQcDuplicatesLeft = function(...) left,
+        runProteinDuplicateRemovalApplyObserver = function(...) presses <<- presses + 1L,
+        workflowSessionApplication = function(...) NULL, dropOmicQcOnRestart = function(...) NULL,
+        installWorkflowManagedStep = function(...) list(), installQcUndoGuard = function(...) NULL,
+        bindProteinDuplicateRemovalPlot = function(...) NULL)
+    data <- shiny::reactiveValues(state_manager = NULL, state_update_trigger = 0L)
+    shiny::testServer(mod_prot_qc_protein_dedup_server, args = list(workflow_data = data, omic_type = "proteomics",
+        experiment_label = "x"), {
+        session$flushReact()
+        due <- 0L
+        for (value in list(TRUE, NA, FALSE)) {
+            left <<- value
+            due <- due + 1L
+            data$prot_qc_dedup_due <- due
+            session$flushReact()
+        }
+        expect_identical(presses, 1L)
+    })
+})
+
+test_that("the step's own test of duplicate IDs is the one that decides", {
+    table <- function(ids) data.frame(Protein.Ids = ids, a = seq_along(ids))
+    resolve <- function(ids) length(resolveProteinDuplicateRows(table(ids), "Protein.Ids", mean)$duplicates) > 0L
+    for (ids in list(c("a", "b"), c("a", "a", "b"), c(NA, NA, "b"))) {
+        expect_identical(anyDuplicated(ids) > 0L, resolve(ids))
+    }
+})

@@ -1103,7 +1103,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$panels$actions, list())
     # The profile's tabs, captions and RUV texts (mod_transcriptomics.R:48-52), one assay row.
     expect_identical(norm$plot_tabs, c("ruv", "pca", "rle", "log"))
-    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"))
+    expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
     # KIT-339 (T04): DRAFT help that names every option's control genes
@@ -1547,7 +1547,7 @@ test_that("KIT-107 W1 (D1): the enrichment group holds proteomics' enrichment ta
     expect_identical(enrichment$correction, list(choices = c(`g:SCS (Conservative)` = "gSCS", `FDR (Less Conservative)` = "fdr"),
         selected = "gSCS"))
     expect_false(enrichment$exclude_iea)
-    expect_identical(enrichment$taxon, list(default = "9606", prefill_from = "taxon_id"))
+    expect_identical(enrichment$taxon, list(default = "", prefill_from = "taxon_id"))
     # The result tabs (STRING-DB the placeholder), the organism filter's toggle, the completed state.
     expect_identical(enrichment$services, c("gprofiler2", "clusterprofiler", "stringdb"))
     expect_identical(enrichment$organism_filter$mixed_species_from, "mixed_species_analysis")
@@ -1782,7 +1782,10 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     expect_identical(step$error, list(prefix = "RUVIII export error:", type = "error", duration = 15))
     # The panel today renders these strings (mod_trx_summary.R:43-54 at the start commit).
     html <- as.character(htmltools::renderTags(mod_omic_summary_ui("summary", omicGuiConfig("transcriptomics")$summary))$html)
-    for (text in c(step$title, step$help, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
+    # the first sentence and the integration file's stand in view, the rest under "Why these defaults?"
+    sentences <- strsplit(paste(step$help, collapse = " "), "(?<=[.]) ", perl = TRUE)[[1L]]
+    expect_lt(regexpr("integration file", html, fixed = TRUE), regexpr("Why these defaults?", html, fixed = TRUE))
+    for (text in c(step$title, sentences, step$button$label, step$button$testid, paste0("summary-", step$choice$output),
         paste0("summary-", step$button$input), paste0("summary-", step$status$output), paste0("summary-", step$figure$output))) {
         expect_true(grepl(text, html, fixed = TRUE), info = text)
     }
@@ -1792,7 +1795,8 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     for (omic in guiConfigOmics) {
         html <- as.character(htmltools::renderTags(uis[[omic]])$html)
         expect_true(grepl(sprintf("placeholder=\"%s\"", summaries[[omic]]$placeholder), html, fixed = TRUE), info = omic)
-        expect_true(grepl(sprintf(">%s</textarea>", summaries[[omic]]$description), html, fixed = TRUE), info = omic)
+        # the description starts empty (layout checklist C9-1)
+        expect_true(grepl("></textarea>", html, fixed = TRUE), info = omic)
     }
 })
 
