@@ -7,14 +7,14 @@ OMICS_GROUP_COLOURS <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", 
 #' Colours for groups. Up to eight stay apart for the three kinds of colour blindness; beyond that they are lighter
 #' and darker shades of the eight, which colour alone cannot keep apart.
 #' A group has the same colour in every figure of an analysis: give all of the design's groups, not only those a figure
-#' shows, and pick the figure's groups by name. The order is the factor levels where the groups are a factor (as
-#' `omicsFigureDesign()` makes them), else alphabetical, so that sorting or removing samples changes no colour.
+#' shows, and pick the figure's groups by name. Colours are given out alphabetically (the same on every computer) over
+#' all of a factor's levels (as `omicsFigureDesign()` makes them), so that sorting or removing samples changes no colour.
+#' The vector itself lists the groups as a legend does (factor levels, else sorted), which ggplot2 follows.
 #' @param design_groups The design's group column (or its group levels).
-#' @return A colour vector named by group (empty for no groups).
+#' @return A colour vector named by group, in legend order (empty for no groups).
 #' @noRd
 omicsGroupColours <- function(design_groups) {
-    groups <- if (is.factor(design_groups)) levels(design_groups) else
-        sort(unique(as.character(design_groups)))
+    groups <- if (is.factor(design_groups)) levels(design_groups) else sort(unique(as.character(design_groups)))
     groups <- groups[!is.na(groups) & nzchar(groups)]
     n <- length(groups)
     base <- length(OMICS_GROUP_COLOURS)
@@ -23,7 +23,7 @@ omicsGroupColours <- function(design_groups) {
         shades <- c(OMICS_GROUP_COLOURS, mixOmicsColours("#FFFFFF", 0.5), mixOmicsColours("#000000", 0.4)[-base])
         if (n <= length(shades)) shades[seq_len(n)] else grDevices::colorRampPalette(shades)(n)
     }
-    stats::setNames(colours, groups)
+    stats::setNames(colours, sort(groups, method = "radix"))[groups]
 }
 
 #' The eight colours mixed with another one (`share` of it).
@@ -65,7 +65,7 @@ omicsSignificanceColours <- function(names) {
     ifelse(names %in% names(shared), unname(shared[names]), names)
 }
 
-#' The values of each text column of a design, in their order: factor levels, else alphabetical.
+#' The values of each text column of a design: factor levels, else sorted.
 #' @noRd
 omicsDesignFigureLevels <- function(design, sample_id = character()) {
     columns <- setdiff(names(design), sample_id)
@@ -116,6 +116,13 @@ omicsShownGroups <- function(groups) if (is.factor(groups)) droplevels(groups) e
 omicsAnalysisArgs <- function(args) {
     if (is.list(args)) args$figure_levels <- NULL
     args
+}
+
+#' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
+#' one column, so their titles cannot run into each other. Anything else is returned as it is.
+#' @noRd
+omicsDrawHeatmap <- function(plot) {
+    if (methods::is(plot, "Heatmap")) ComplexHeatmap::draw(plot, merge_legend = TRUE) else plot
 }
 
 #' Each sample's colour by its group, in the samples' order, or NULL without groups.
