@@ -546,11 +546,19 @@ restoreOmicEnrichRun <- function(tab, workflowData, config, ran) {
   # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
   recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
   # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
-  ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
-    list(significance_rule = recorded$significance_rule %||% "qvalue"),
-    if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
+  ran(omicEnrichRestoredParameters(recorded))
   omicResultsChanged(workflowData)
   invisible(TRUE)
+}
+
+#' The parameters of a restored run, from its step provenance. A step without a species number was run under the number
+#' entered, so it is described that way (`strain_rule`, S-13).
+#' @noRd
+omicEnrichRestoredParameters <- function(recorded) {
+  c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
+    list(significance_rule = recorded$significance_rule %||% "qvalue"),
+    if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE),
+      strain_rule = !is.null(recorded$species_taxon_id)))
 }
 
 #' The server's body: the reactive values, the method reactive, the observers and the outputs in today's order
@@ -771,6 +779,9 @@ omicEnrichRecordedFastaGeneNames <- function(workflowData, config) {
 #' filter on (mod_prot_enrich_registration_helpers.R:81-153 at 6129b546).
 #' @noRd
 registerOmicEnrichBusObservers <- function(session, workflowData, config) {
+  # VAL-1263: the number as typed, for a Save that needs one after an import without it (`protDesignLookupTaxon`).
+  shiny::observeEvent(session$input$organism_taxid, workflowData$taxon_id_entered <- session$input$organism_taxid,
+    ignoreInit = FALSE)
   shiny::observeEvent(workflowData[[config$taxon$prefill_from]], {
     taxon <- workflowData[[config$taxon$prefill_from]]
     if (!is.null(taxon)) shiny::updateTextInput(session, "organism_taxid",
@@ -1053,6 +1064,7 @@ omicEnrichFastaStatusLine <- function(recorded, selectedContrast) {
 #' @noRd
 omicEnrichRunMethod <- function(used, config, supported) {
   if (is.null(used$organism_taxid)) return(NULL)
+  if (isFALSE(used$strain_rule)) withr::local_options(MultiScholaR.enrichment_strain_species = "strain")
   config[["organism"]]$method(organismTaxid = used$organism_taxid, supportedOrganisms = supported)$methodInfo
 }
 

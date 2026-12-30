@@ -47,6 +47,34 @@ test_that("S-25: the cutoff starts from the differential analysis, a typed value
   })
 })
 
+test_that("S-25: a typed value stays when it equals the start value or the differential analysis's", {
+  sent <- numeric()
+  testthat::local_mocked_bindings(updateNumericInput = function(session, inputId, value, ...) sent <<- c(sent, value),
+    .package = "shiny")
+  workflow <- shiny::reactiveValues()
+  tab <- shiny::reactiveVal("a")
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichCutoffStart(session, output, input, workflow, omicGuiConfig("proteomics")$enrichment,
+      shiny::reactiveVal(NULL), shiny::reactiveVal(FALSE), tab)
+  }, {
+    note <- function() paste(output$da_threshold_note$html, collapse = "")
+    session$setInputs(q_cutoff = 0.05)
+    workflow$da_ui_params <- list(q_value_threshold = 0.01)
+    session$flushReact()
+    session$setInputs(q_cutoff = 0.01)
+    session$setInputs(q_cutoff = 0.05) # typed back to the value the box started with
+    tab("b")
+    session$flushReact()
+    expect_identical(sent, 0.01)
+    # typed, and equal to the analysis's: the page did not fill it, and a later analysis leaves it
+    session$setInputs(q_cutoff = 0.01)
+    expect_false(grepl("Taken from", note(), fixed = TRUE))
+    workflow$da_ui_params <- list(q_value_threshold = 0.02)
+    session$flushReact()
+    expect_identical(sent, 0.01)
+  })
+})
+
 test_that("VAL-1263 and S-13: the page says what an empty box means, and names both numbers of a strain", {
   testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
   workflow <- shiny::reactiveValues()

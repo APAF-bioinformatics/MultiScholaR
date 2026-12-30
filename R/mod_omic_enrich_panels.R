@@ -1465,12 +1465,14 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
 registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, config, ran, stale, selectedTab = NULL) {
   initial <- config$cutoffs$q$value
   held <- new.env(parent = emptyenv())
+  held$sent <- numeric() # values sent to the box and not yet reported back by it
+  held$seen <- FALSE
+  typed <- shiny::reactiveVal(FALSE)
   loads <- shiny::reactiveVal(0L)
   start_over <- function() {
-    held$sent <- initial
-    held$typed <- FALSE
+    held$sent <- numeric()
+    typed(FALSE)
   }
-  start_over()
   same <- function(a, b) isTRUE(all.equal(as.numeric(a), as.numeric(b)))
   analysis_value <- function() {
     used <- workflowData$da_ui_params$q_value_threshold
@@ -1480,24 +1482,32 @@ registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, 
     start_over()
     loads(loads() + 1L)
   }, ignoreInit = TRUE, priority = 10)
-  # a value the page did not send was typed by hand
+  # A change that is not the report of a value the page sent was typed by hand. The box's first report of its start
+  # value is neither.
   shiny::observeEvent(input$q_cutoff, {
-    if (!any(vapply(held$sent, same, logical(1), input$q_cutoff))) held$typed <- TRUE
-  }, ignoreInit = TRUE)
+    first <- !held$seen
+    held$seen <- TRUE
+    reported <- which(vapply(held$sent, same, logical(1), input$q_cutoff))
+    if (length(reported)) {
+      held$sent <- held$sent[-seq_len(max(reported))]
+    } else if (!(first && same(input$q_cutoff, initial))) typed(TRUE)
+  }, priority = 5)
   shiny::observe({
     # sent again when a tab is opened: a change sent before the page holds the box is lost
     if (!is.null(selectedTab)) selectedTab()
     loads()
     shown <- ran()$q_cutoff
     value <- if (length(shown) && !isTRUE(stale())) shown else analysis_value() %||% initial
-    if (held$typed || same(value, shiny::isolate(input$q_cutoff) %||% initial)) return()
+    if (typed() || same(value, shiny::isolate(input$q_cutoff) %||% initial)) return()
     held$sent <- c(held$sent, value)
     shiny::updateNumericInput(session, "q_cutoff", value = value)
   })
   output$da_threshold_note <- shiny::renderUI({
     used <- analysis_value()
     if (is.null(used)) return(NULL)
-    shiny::helpText(if (same(used, input$q_cutoff %||% initial)) "Taken from the differential analysis." else
+    matches <- same(used, input$q_cutoff %||% initial)
+    if (matches && typed()) return(NULL) # typed by hand: not "taken from" anywhere
+    shiny::helpText(if (matches) "Taken from the differential analysis." else
       sprintf("Your differential analysis used %s.", protEnrichValue(used))) # DRAFT
   })
 }
