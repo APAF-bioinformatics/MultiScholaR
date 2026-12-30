@@ -49,3 +49,16 @@ test_that("a design with a partly entered batch is not headed as saved", {
     expect_match(partial, "Design in use: 4 samples in 2 groups", fixed = TRUE)
     expect_false(grepl("Design saved", partial, fixed = TRUE))
 })
+
+test_that("the head state's gap leaves pooled samples out and reads the design's own columns", {
+    design <- data.frame(sample = c("S1", "S2", "S3", "P1"), condition = c("A", "B", "B", "Pool"),
+        batch = c("1", "", "2", ""), sample_role = c("sample", "sample", "sample", "pooled"))
+    testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, operation) operation(),
+        getWorkflowStateReference = function(manager, state_name = NULL) "reference",
+        readWorkflowStateMetadata = function(manager, reference = NULL) list(data = list(
+            components = list(design_matrix = "design"), slots = list(sample_id = "sample", group_id = "condition"))),
+        materializeWorkflowTable = function(context, reference, ...) design, .package = "MultiScholaR")
+    adapter <- structure(new.env(), class = "DIAStateAdapter")
+    expect_identical(omicsHeadBatchGap(adapter), "S2")
+    expect_identical(omicsHeadBatchGap(new.env()), character(0))
+})

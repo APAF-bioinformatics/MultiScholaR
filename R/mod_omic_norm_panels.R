@@ -1266,7 +1266,7 @@ omicNormRuvMarkBatchOptions <- function(options, texts, batch, supplied = FALSE)
 #' rows (VAL-1257: as the run judges them); NULL without a session state or when it cannot be read.
 #' @param manager The bus's state manager.
 #' @noRd
-omicNormRuvHeadDesign <- function(manager) {
+omicsHeadStateDesign <- function(manager) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     tryCatch(withWorkflowStateScope(manager, function() {
         reference <- getWorkflowStateReference(manager)
@@ -1283,7 +1283,7 @@ omicNormRuvHeadDesign <- function(manager) {
 #' @noRd
 omicNormRuvHeadBatchDeclaration <- function(manager) {
     if (!omicGuiRuvBatchOptionsEnabled()) return(NULL)
-    head <- omicNormRuvHeadDesign(manager)
+    head <- omicsHeadStateDesign(manager)
     if (is.null(head)) return(NULL)
     tryCatch(omicBatchDeclaration(head$design, head$slots$group_id %||% "group"), error = function(error) NULL)
 }
@@ -1292,7 +1292,7 @@ omicNormRuvHeadBatchDeclaration <- function(manager) {
 #' @param manager The bus's state manager.
 #' @noRd
 omicsHeadBatchGap <- function(manager) {
-    head <- omicNormRuvHeadDesign(manager)
+    head <- omicsHeadStateDesign(manager)
     if (is.null(head)) return(character(0))
     omicsBatchGapSamples(head$design, head$slots$sample_id %||% "Run", head$slots$group_id %||% "group")
 }

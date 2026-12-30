@@ -1706,7 +1706,7 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' its columns), or NULL. The same check and message as lipidomics and metabolomics.
 #' @noRd
 omicDaPluginDesignRefusal <- function(workflowData, formula) {
-    head <- omicNormRuvHeadDesign(workflowData$state_manager)
+    head <- omicsHeadStateDesign(workflowData$state_manager)
     if (is.null(head)) return(NULL)
     omicsDaDesignValuesRefusal(head$design, formula, list(), head$slots$sample_id %||% "Run")
 }
