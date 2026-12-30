@@ -62,6 +62,13 @@ probeLaunch <- function(root, case_id, omic, tile, tag, env = parent.frame()) {
   e2e_wait_for_idle(driver, timeout = 180000L)
   Sys.sleep(4)
   probeHeard(driver, paste("at opening the project,", tag))
+  # a project that exists asks: Use Existing Project, or Overwrite
+  if (isTRUE(driver$get_js("!!document.querySelector('[data-testid=\"btn-reuse-project\"]')"))) {
+    driver$get_js("document.querySelector('[data-testid=\"btn-reuse-project\"]').click(); true")
+    e2e_wait_for_idle(driver, timeout = 300000L)
+    Sys.sleep(8)
+    probeHeard(driver, paste("after Use Existing Project,", tag))
+  }
   driver
 }
 
