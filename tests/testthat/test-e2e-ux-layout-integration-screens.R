@@ -58,7 +58,12 @@ test_that("Integration pages: each state", {
             note("picture", paste(c(file, "attempt", attempt, "gave no file", said), collapse = " "))
             Sys.sleep(3)
         }
-        stop("No picture file: ", file)
+        # still none: ask the browser for the picture itself (the whole page for the scrollable area)
+        data <- driver$get_chromote_session()$Page$captureScreenshot(format = "png",
+            captureBeyondViewport = identical(selector, "scrollable_area"))$data
+        writeBin(jsonlite::base64_dec(data), path)
+        note("picture", paste(file, "taken from the browser directly"))
+        invisible(path)
     }
     shoot <- function(name) {
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
