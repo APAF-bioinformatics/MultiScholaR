@@ -67,6 +67,10 @@ uxfContrast <- "
     if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
+    // Text in a zero-size box that cuts off its content is not drawn (the dropdown library measures widths there).
+    for (var p = el.parentElement; p; p = p.parentElement) {
+      if ((p.offsetWidth === 0 || p.offsetHeight === 0) && getComputedStyle(p).overflow === 'hidden') return;
+    }
     var bg = behind(el);
     if (!bg) return;
     var a = lum(rgb(s.color)), b = lum(bg);
