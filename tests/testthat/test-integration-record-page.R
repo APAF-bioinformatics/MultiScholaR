@@ -75,7 +75,7 @@ test_that("P-6: one press saves the results and writes the report; a failed save
     journey <- intRecJourney(project)
     bus <- journey$bus
     manager <- journey$manager
-    texts <- integrationRecordTexts()
+    words <- integrationRecordTexts()
     saved_results <- function() manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results
     # The model as after its training, before any save of its results.
     unsave <- function() {
@@ -90,38 +90,53 @@ test_that("P-6: one press saves the results and writes the report; a failed save
     directory <- file.path(project$root, "one-press")
     record_args <- list(workflow_data = bus, paths = list(study_report_dir = directory), renderFn = intRecRender,
         withProgressFn = function(message, value, expr, ...) force(expr))
-    # The save of the results fails: no report, and the page names the part.
-    failing <- function() list(sentence = "The disk is full.", detail = NULL)
-    real <- shiny::isolate(bus$integration_save_results)
-    bus$integration_save_results <- failing
-    shiny::testServer(mod_integration_record_server, args = record_args, {
+    # Both tabs in one session, as in the app.
+    both <- function(input, output, session) {
+        mod_integration_results_server("results", bus, project$paths)
+        mod_integration_record_server("record", bus, record_args$paths, renderFn = intRecRender,
+            withProgressFn = record_args$withProgressFn)
+    }
+    bus$integration_record <- NULL
+    shiny::testServer(both, {
         session$flushReact()
-        session$setInputs(save = 1)
-        expect_match(output$record_status$html, sprintf(texts[["record_results_failed"]], "The disk is full."), fixed = TRUE)
+        said <- function() gsub("&#39;", "'", output[["record-record_status"]]$html)
+        expect_false(grepl("alert-warning", said(), fixed = TRUE))
+        # The save of the results fails: no report, and the page names the part.
+        real <- bus$integration_save_results
+        bus$integration_save_results <- function() list(sentence = "The disk is full.", detail = NULL)
+        session$setInputs(`record-save` = 1)
+        expect_match(said(), sprintf(words[["record_results_failed"]], "The disk is full."), fixed = TRUE)
         expect_false(dir.exists(directory))
         expect_null(bus$integration_record)
-    })
-    # The real save, run by the Record tab's button (the Results tab's own button is not pressed).
-    bus$integration_save_results <- real
-    shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = project$paths), {
+        expect_match(output[["record-card_head"]]$html, "No new report", fixed = TRUE)
+        # The results are then saved on their own tab: the failure is no longer said.
+        session$setInputs(`results-save` = 1)
         session$flushReact()
-        shiny::testServer(mod_integration_record_server, args = record_args, {
-            session$flushReact()
-            expect_false(grepl("alert-warning", output$record_status$html, fixed = TRUE))
-            session$setInputs(save = 1)
-            session$flushReact()
-            expect_match(output$record_status$html, "alert-success", fixed = TRUE)
-            expect_false(is.null(saved_results()))
-            expect_false(is.null(bus$integration_results))
-            expect_identical(bus$tab_status$integration_record, "complete")
-            # A later save of the results, from the Results tab, puts the report out of date as before.
-            results <- bus$integration_results
-            results$saved_at <- results$saved_at + 60
-            bus$integration_results <- results
-            session$flushReact()
-            expect_match(output$record_status$html, "The analysis changed after the report was written.", fixed = TRUE)
-            expect_null(bus$integration_record)
-        })
+        expect_false(grepl("could not be saved", said(), fixed = TRUE))
+        # One press saves the results and writes the report.
+        unsave()
+        session$flushReact()
+        bus$integration_save_results <- real
+        session$setInputs(`record-save` = 2)
+        session$flushReact()
+        expect_match(said(), "alert-success", fixed = TRUE)
+        expect_false(is.null(saved_results()))
+        expect_false(is.null(bus$integration_results))
+        expect_true(length(list.files(directory, "^integration_report")) == 1L)
+        expect_identical(bus$tab_status$integration_record, "complete")
+        # A second press whose save fails: the report written before is still the one in the folder.
+        time <- bus$integration_record$saved_at
+        bus$integration_save_results <- function() list(sentence = "The disk is full.", detail = NULL)
+        session$setInputs(`record-save` = 3)
+        expect_match(said(), sprintf(words[["record_kept"]], integrationTimeText(time)), fixed = TRUE)
+        expect_false(grepl("Report made", output[["record-card_head"]]$html, fixed = TRUE))
+        # A later save of the results, from the Results tab, puts the report out of date as before.
+        results <- bus$integration_results
+        results$saved_at <- results$saved_at + 60
+        bus$integration_results <- results
+        session$flushReact()
+        expect_match(said(), "The analysis changed after the report was written.", fixed = TRUE)
+        expect_null(bus$integration_record)
     })
 })
 
@@ -130,7 +145,7 @@ test_that("P-6: a report that fails after a good save keeps the results and take
     project <- intRecProject()
     journey <- intRecJourney(project)
     bus <- journey$bus
-    texts <- integrationRecordTexts()
+    words <- integrationRecordTexts()
     fails <- FALSE
     render <- function(record_path, output_dir, format) {
         if (fails) stop("no room left")
@@ -159,6 +174,8 @@ test_that("P-6: a report that fails after a good save keeps the results and take
         session$flushReact()
         said <- output$record_status$html
         expect_match(said, "The results are saved. The report could not be written.", fixed = TRUE)
+        expect_match(said, sprintf(integrationRecordTexts()[["record_old_file"]], "integration_report.docx"), fixed = TRUE)
+        expect_match(output$card_head$html, "No new report", fixed = TRUE)
         expect_identical(saves, 2)
         expect_false(is.null(bus$integration_results))
         expect_null(bus$integration_record)
@@ -290,7 +307,7 @@ test_that("after a new training the card says when the earlier record was saved 
     project <- intRecProject()
     journey <- intRecJourney(project)
     bus <- journey$bus
-    texts <- integrationRecordTexts()
+    words <- integrationRecordTexts()
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = journey$paths,
         renderFn = intRecRender, withProgressFn = function(message, value, expr, ...) force(expr)), {
         said <- function() gsub("&#39;", "'", output$record_status$html)
@@ -307,17 +324,17 @@ test_that("after a new training the card says when the earlier record was saved 
         bus$integration_results <- NULL
         session$flushReact()
         expect_match(output$card_head$html, "Out of date", fixed = TRUE)
-        expect_match(said(), sprintf(texts[["record_earlier"]], when), fixed = TRUE)
-        expect_match(said(), sprintf(texts[["record_earlier_save"]], texts[["record_button"]]), fixed = TRUE)
+        expect_match(said(), sprintf(words[["record_earlier"]], when), fixed = TRUE)
+        expect_match(said(), sprintf(words[["record_earlier_save"]], words[["record_button"]]), fixed = TRUE)
         # After a new import, before a training, the page only asks for the training.
         bus$integration_model <- NULL
         session$flushReact()
         expect_false(grepl("Out of date", output$card_head$html, fixed = TRUE))
-        expect_match(said(), texts[["record_not_ready"]], fixed = TRUE)
+        expect_match(said(), words[["record_not_ready"]], fixed = TRUE)
         expect_false(grepl("were made before", said(), fixed = TRUE))
         bus$integration_model <- model
         session$flushReact()
-        expect_match(said(), sprintf(texts[["record_earlier"]], when), fixed = TRUE)
+        expect_match(said(), sprintf(words[["record_earlier"]], when), fixed = TRUE)
     })
 })
 

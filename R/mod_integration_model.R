@@ -313,7 +313,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             started <<- NULL
             state <- if (!confirmed) "not_ready" else if (!is.null(remedy)) "refused" else
                 if (trained && !changed() && !isTRUE(workflow_data$integration_model_stale)) "done" else "ready"
-            # "The standard settings are filled in" only where they are, and not after a training that failed.
+            # "The standard values are filled in" only where they are, and not after a training that failed.
             variant <- if (state == "ready") {
                 if (trained && changed()) "changed" else if (!is.null(model$error) || !standard()) "own"
             }

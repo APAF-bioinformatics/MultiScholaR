@@ -83,7 +83,7 @@ test_that("the Model page: after a failed training and after a changed setting i
         session$setInputs(run = 1)
         session$flushReact()
         expect_identical(intStatePage(bus, "integration_model")$variant, "own")
-        expect_false(grepl("standard settings are filled in", intStateLine(bus, "integration_model")$line, fixed = TRUE))
+        expect_false(grepl("standard values are filled in", intStateLine(bus, "integration_model")$line, fixed = TRUE))
         state$fail <- FALSE
         session$setInputs(run = 2)
         session$flushReact()

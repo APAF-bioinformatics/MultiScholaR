@@ -382,6 +382,10 @@ integrationRecordTexts <- function() {
         # %s: the reason. Which of the button's two parts failed.
         record_results_failed = "The results could not be saved, so no report was written. %s",
         record_report_failed = "The results are saved. The report could not be written. %s",
+        # %s: when the report was saved.
+        record_kept = "The report saved on %s is still in the folder and has not changed.",
+        # %s: the file's name.
+        record_old_file = "An earlier report is still in the folder (%s). It was not written from the results just saved.",
         # UX review G1-25. %s: the Results tab's save button, then this tab's.
         record_unsaved = paste("The results of this model are not saved yet. The report would leave them out. Press '%s' on the",
             "Results tab, then '%s' here."),

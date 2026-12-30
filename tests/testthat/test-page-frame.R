@@ -296,7 +296,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("alignment", "done"), "Next: open Model and press Train the model.")
     expect_identical(line("alignment", "refused", sample = "WT_2"), "Next: correct WT_2, then confirm again.")
     expect_identical(line("model", "not_ready"), "Next: go to Sample matching and confirm the table.")
-    expect_identical(line("model", "ready"), "Next: press Train the model. The standard settings are filled in.")
+    expect_identical(line("model", "ready"), "Next: press Train the model. The standard values are filled in.")
     expect_identical(line("model", "done"), "Next: open Results.")
     expect_identical(line("model", "refused"), "Next: correct what the message names, then train again.")
     expect_identical(line("model", "refused", remedy = "lower the number of factors"),

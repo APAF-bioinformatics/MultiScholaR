@@ -106,6 +106,8 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         }
         shiny::observeEvent(workflow_data$integration_results, {
             saved$unsaved <- FALSE
+            # The results have been saved since: the failure to save them is no longer true.
+            if (identical(saved$error$part, "results")) saved$error <- NULL
             # The save this tab made for the record on the page does not take that record away.
             at <- workflow_data$integration_results$saved_at
             if (!is.null(at) && identical(at, saved$results_at) && !is.null(saved$bundle)) return()
@@ -145,6 +147,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                     table_changed = isTRUE(workflow_data$integration_model_stale))),
                 error = function(error) {
                     saved$error <- c(integrationRefusalText(error, texts), part = "report")
+                    saved$error$old <- grep("^integration_report[.]", list.files(directory), value = TRUE)
                     NULL
                 })
             if (is.null(bundle)) {
@@ -172,8 +175,15 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             if (!is.null(saved$error)) {
                 said <- switch(saved$error$part %||% "", results = "record_results_failed",
                     report = "record_report_failed", "record_refused")
-                return(integrationRefusalUi(sprintf(record_texts[[said]], saved$error$sentence), saved$error$detail,
-                    texts = texts))
+                # What the folder still holds: after a failed save the report of these results; after a failed report one
+                # that is not of the results just saved.
+                kept <- if (identical(saved$error$part, "results") && !is.null(saved$bundle)) {
+                    sprintf(record_texts[["record_kept"]], integrationTimeText(saved$saved_at))
+                } else if (length(saved$error$old)) {
+                    sprintf(record_texts[["record_old_file"]], paste(saved$error$old, collapse = ", "))
+                }
+                return(integrationRefusalUi(paste(c(sprintf(record_texts[[said]], saved$error$sentence), kept), collapse = " "),
+                    saved$error$detail, texts = texts))
             }
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", record_texts[["record_not_ready"]]))
             bundle <- saved$bundle
@@ -256,6 +266,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 done = layout[["record_bar_done"]]))
         })
         head <- shiny::reactive({
+            if (!is.null(saved$error$part)) return(layout[["record_head_failed"]])
             if (!is.null(earlier_at())) return(layout[["record_head_earlier"]])
             if (is.null(saved$bundle) || is.na(report())) return(layout[["record_head_none"]])
             sprintf(layout[["record_head_done"]], report())

@@ -378,7 +378,7 @@ omicNextStepTexts <- function() {
             "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
-        integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready = say("Next: press Train the model. The standard values are filled in."),
         integration_model.ready.own = say("Next: check the settings, then press Train the model."),
         integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
@@ -647,9 +647,9 @@ omicNextStep <- function(omic, route = NULL, facts) {
         if (held && work != page) {
             later <- at > match(work, status_keys)
             own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da)) ||
-                # the Record tab's button saves the results itself; results that are out of date are looked at first
+                # the Record tab's button saves the results itself; after a changed sample table the model comes first
                 (page == "integration_record" && work == "integration_results" && state == "ready" &&
-                    !work %in% facts$outdated)
+                    !isTRUE(facts$table_changed))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||

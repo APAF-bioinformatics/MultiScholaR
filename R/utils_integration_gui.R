@@ -47,17 +47,30 @@ integrationScalingEvidenceText <- function() {
 
 #' T-3: a note that reports simulations, as what stays in view and what goes under "Details and simulation results".
 #' In view: every sentence up to the first that reports a simulation, that one, and every later sentence that reports
-#' none, so that one sentence of simulation text shows and no caution is folded away.
+#' none. With `visible`, that sentence stands in view instead of any that reports a simulation, and all of those are
+#' folded: for a note whose first such sentence holds favourable figures and not the highest false-call rate.
 #' @param text One note.
+#' @param visible NULL, or the sentence to show in place of the simulations' own.
 #' @return `list(shown, rest)`; `rest` is NULL when there is nothing to fold.
 #' @noRd
-integrationSimulationSplit <- function(text) {
+integrationSimulationSplit <- function(text, visible = NULL) {
     sentences <- strsplit(text, "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+    reports <- grepl("%|simulat|In the same check|it found", sentences)
     first <- which(grepl("simulat", sentences, fixed = TRUE))[1L]
     if (is.na(first)) return(list(shown = text, rest = NULL))
-    folded <- seq_along(sentences) > first & grepl("%|simulat|In the same check|it found", sentences)
-    list(shown = paste(sentences[!folded], collapse = " "),
-        rest = if (any(folded)) paste(sentences[folded], collapse = " "))
+    folded <- reports & if (is.null(visible)) seq_along(sentences) > first else TRUE
+    shown <- if (is.null(visible)) sentences[!folded] else
+        append(sentences[!folded], visible, after = sum(!folded[seq_len(which(folded)[1L] - 1L)]))
+    list(shown = paste(shown, collapse = " "), rest = if (any(folded)) paste(sentences[folded], collapse = " "))
+}
+
+#' T-3: an enrichment test's note, split. The "negative correlation counted as zero" and permutation tests show their
+#' highest false-call rate.
+#' @noRd
+integrationEnrichmentNoteSplit <- function(note, test, omic) {
+    key <- paste0("enrich_visible_", test, "_", integrationEnrichmentEvidenceKind(omic))
+    layout <- integrationLayoutTexts()
+    integrationSimulationSplit(note, if (key %in% names(layout)) layout[[key]])
 }
 
 #' Every user-facing string of the integration GUI (KIT-138, KIT-139): one table, drafts the user sets the final
@@ -2798,9 +2811,20 @@ integrationLayoutTexts <- function() {
             "variation is correlated with the groups, and can be chosen only when every data set in the model has them. In",
             "simulations, each choice found a pattern that the other one often lost."),
         model_help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features",
-            "are chosen. In a simulation with many missing values, this found a small shared pattern in 26 rather than 12",
+            "are chosen. In a simulation with 20 samples and many missing values, this found a small shared pattern in 26 rather than 12",
             "of 30 simulated data sets."),
-        model_more = "More settings (the standard values are filled in)",
+        model_more = "More settings",
+        step_ready = "Ready",
+        enrich_visible_camera_floor_genes_proteins = paste("In simulations, on factors weaker than the main effect,",
+            "terms of the features the model used were called at the 5 % level in up to 12.8 % of cases."),
+        enrich_visible_camera_floor_metabolites = paste("In simulations, on factors weaker than the main effect, terms of",
+            "the metabolites the model used were called at the 5 % level in up to 6.7 % of cases. No lipid data were",
+            "simulated."),
+        enrich_visible_permutation_genes_proteins = paste("In simulations, on factors weaker than the main effect,",
+            "terms of the features the model used were called at the 5 % level in up to 12.7 % of cases."),
+        enrich_visible_permutation_metabolites = paste("In simulations, on factors weaker than the main effect, terms of",
+            "the metabolites the model used were called at the 5 % level in up to 8.6 % of cases. No lipid data were",
+            "simulated."),
         model_off_running = "The training is running.",
         model_running_step = "the training",
         model_head_none = "No result yet",
@@ -2861,6 +2885,7 @@ integrationLayoutTexts <- function() {
         enrich_bar_done = "The result is below.",
         record_head_none = "No result yet",
         record_head_earlier = "Out of date",
+        record_head_failed = "No new report",
         results_summary_scroll = "Factor summary table, scrolls sideways",
         record_head_done = "Report made: %s",
         record_bar_ready = "Not saved yet.",
@@ -2934,12 +2959,18 @@ integrationOutdatedSteps <- function(workflow_data) {
 #' @noRd
 integrationFrameValues <- function(experiment_label, paths, workflow_data, selected, shell) {
     where <- list(omic = shell$label, experiment = experiment_label, folder = paths$results_dir %||% paths$source_dir)
-    facts <- list(tab_status = workflow_data$tab_status, outdated = integrationOutdatedSteps(workflow_data))
+    facts <- list(tab_status = workflow_data$tab_status, outdated = integrationOutdatedSteps(workflow_data),
+        table_changed = isTRUE(workflow_data$integration_model_stale))
     values <- vapply(shell$tabs, `[[`, character(1), "value")
     keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
     open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
     page <- workflow_data$page_states[[open]]
     states <- tryCatch(omicFactStates("integration", facts), error = function(error) NULL)
+    # The Record tab's button saves the results itself: with a trained model its step is not one that cannot be done.
+    if (!is.null(states) && !facts$table_changed && !is.null(workflow_data$integration_model) &&
+        !isTRUE(workflow_data$integration_training) && is.function(workflow_data$integration_save_results)) {
+        states$word[states$key == "integration_record" & states$state == "wait"] <- integrationLayoutTexts()[["step_ready"]]
+    }
     next_step <- tryCatch(omicWorkflowNextLine("integration", NULL, open, facts, states, page),
         error = function(error) omicNextLineFailed(conditionMessage(error)))
     # a page that says its own state always has a line

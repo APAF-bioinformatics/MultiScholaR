@@ -314,7 +314,13 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 return(NULL)
             }
             shiny::tagList(shiny::checkboxInput(session$ns("adjust_ruv_factors"), texts[["enrich_adjust_ruv"]], value = FALSE),
-                shiny::p(shiny::em(texts[["enrich_adjust_ruv_help"]])))
+                {
+                    # T-3: the caution is the sentence in view.
+                    help <- strsplit(texts[["enrich_adjust_ruv_help"]], "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+                    caution <- startsWith(help, "Because the unwanted factors are estimated")
+                    shiny::tagList(shiny::p(shiny::em(help[caution])),
+                        simulationDetails(paste(help[!caution], collapse = " ")))
+                })
         })
         simulationDetails <- function(text) {
             if (!is.null(text)) shiny::tags$details(
@@ -330,7 +336,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 facts$omics[[input$view]], texts, permutations = as.integer(input$permutations %||% "1000"))
             if (!length(notes)) return(NULL)
             # T-3: the test's own note shows one sentence of simulation results; the warnings after it stay whole.
-            main <- integrationSimulationSplit(notes[[1L]])
+            main <- integrationEnrichmentNoteSplit(notes[[1L]], input$test, facts$omics[[input$view]])
             shiny::tagList(lapply(c(main$shown, notes[-1L]), function(sentence) shiny::p(shiny::em(sentence))),
                 simulationDetails(main$rest))
         })

@@ -813,7 +813,7 @@ test_that("KIT-183 T11: the tab: the test selector, its default, notes, counts, 
         session$setInputs(test = "camera")
         # T-3: one sentence of simulation results is shown; the others are under "Details and simulation results".
         shows <- function(note) {
-            split <- integrationSimulationSplit(note)
+            split <- integrationEnrichmentNoteSplit(note, input$test, "metabolomics")
             html <- as.character(output$test_note$html)
             expect_match(html, escaped(split$shown), fixed = TRUE)
             if (!is.null(split$rest)) {

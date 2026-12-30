@@ -1,16 +1,38 @@
 # T-3 and S-18: one sentence of simulation results stays in view, the rest is under "Details and simulation results".
 library(testthat)
 
-test_that("the split keeps the first sentence about the simulations and loses no words", {
+test_that("each enrichment note shows one sentence of simulation results, with its least favourable false-call rate", {
     texts <- integrationGuiTexts()
-    keys <- grep("^enrich_test_.*_note_", names(texts), value = TRUE)
-    expect_gt(length(keys), 0L)
-    squeeze <- function(x) sort(strsplit(x, "\\s+")[[1L]])
-    for (key in keys) {
-        split <- integrationSimulationSplit(texts[[key]])
-        expect_identical(squeeze(paste(c(split$shown, split$rest), collapse = " ")), squeeze(texts[[key]]), info = key)
-        expect_match(split$shown, "simulat", info = key)
+    words <- function(x) sort(strsplit(x, "\\s+")[[1L]])
+    # test, kind of data: the figure that has to stay in view
+    least <- list(camera = c(genes_proteins = "12.8 %", metabolites = "6.7 %"),
+        camera_floor = c(genes_proteins = "12.8 %", metabolites = "6.7 %"),
+        permutation = c(genes_proteins = "12.7 %", metabolites = "8.6 %"),
+        gsea = c(genes_proteins = "43.0 %", metabolites = "13.5 %"))
+    for (test in names(least)) {
+        for (kind in names(least[[test]])) {
+            omic <- if (kind == "metabolites") "metabolomics" else "proteomics"
+            note <- integrationEnrichmentTestNotes(test, 12L, "uncorrected", omic, texts)[[1L]]
+            split <- integrationEnrichmentNoteSplit(note, test, omic)
+            expect_match(split$shown, least[[test]][[kind]], fixed = TRUE, info = paste(test, kind))
+            if (kind == "metabolites" && test %in% c("camera_floor", "permutation")) {
+                expect_match(split$shown, "No lipid data were simulated.", fixed = TRUE)
+            }
+            # nothing of the note is lost: each of its words is in view or under Details
+            expect_true(all(words(note) %in% words(paste(split$shown, split$rest))), info = paste(test, kind))
+            # one sentence in view reports figures
+            sentences <- strsplit(split$shown, "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+            expect_identical(sum(grepl("[0-9] %", sentences)), 1L, info = paste(test, kind))
+        }
     }
+})
+
+test_that("the RUV adjustment's help shows its caution and folds the rest", {
+    help <- integrationGuiTexts()[["enrich_adjust_ruv_help"]]
+    sentences <- strsplit(help, "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+    caution <- sentences[startsWith(sentences, "Because the unwanted factors are estimated")]
+    expect_length(caution, 1L)
+    expect_match(caution, "8.1 to 29.6 % of cases", fixed = TRUE)
 })
 
 test_that("the Model tab shows the short help and folds the simulation text", {
