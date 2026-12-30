@@ -738,14 +738,22 @@ notifyProtNormNormalizationPrereqWarning <- function(
 protNormQcTable <- function(manager) {
   unknown <- list(ready = NA, missing = character())
   if (!inherits(manager, "DIAStateAdapter")) return(unknown)
-  tryCatch(withDIAStateScope(manager, function() {
+  # Each part is read on its own: a list that cannot be made never turns Run off. What failed is logged.
+  read <- function(what, value, fun) tryCatch(withDIAStateScope(manager, fun), error = function(error) {
+    logger::log_warn(logger::skip_formatter(sprintf("Normalisation could not read %s: %s", what, conditionMessage(error))))
+    value
+  })
+  ready <- read("the Quality control table", NA, function() {
     state <- diaQcTableState(manager)
-    if (identical(state, "initial")) return(list(ready = FALSE, missing = character()))
+    !identical(state, "initial") &&
+      identical(readDIALineageRecord(manager, getDIAStateReference(manager, state))$class, "ProteinQuantitativeData")
+  })
+  missing <- if (isTRUE(ready)) read("the steps not applied", character(), function() {
     history <- diaStateHistory(manager)
-    ready <- identical(readDIALineageRecord(manager, getDIAStateReference(manager, state))$class, "ProteinQuantitativeData")
-    list(ready = ready, missing = if (ready) qcStepsNotApplied(history[seq_len(match(state, history))], "proteomics",
-      manager$workflow_type, qcSkippedSteps(manager)) else character())
-  }), error = function(e) unknown)
+    qcStepsNotApplied(history[seq_len(match(diaQcTableState(manager), history))], "proteomics", manager$workflow_type,
+      qcSkippedSteps(manager))
+  }) else character()
+  list(ready = ready, missing = missing)
 }
 
 #' Before a run: the steps not applied and the two ways on; NULL when none is missing (DRAFT wording, VAL-41).

@@ -19,9 +19,16 @@ gateRead <- function(manager) {
     out
 }
 
+# The protein table an import of label-free or TMT data saves with the design.
+gateImported <- function(type = "LFQ", envir = parent.frame()) {
+    fixture <- kit244Owner(type, envir = envir)
+    kit244Commit(fixture, "protein_s4_initial", fixture$original)
+    fixture
+}
+
 gateOff <- function(shown) {
     expect_false(shown$run)
-    expect_match(shown$bar, "Quality control is not finished.", fixed = TRUE)
+    expect_match(shown$bar, "Not ready", fixed = TRUE)
     expect_no_match(shown$bar, "Not applied", fixed = TRUE)
 }
 
@@ -35,11 +42,24 @@ gateOn <- function(shown, missing) {
 
 for (type in c("LFQ", "TMT")) {
     test_that(paste(type, "- an imported protein table can be normalised, the steps left out are named"), {
-        fixture <- kit244Owner(type)
+        fixture <- gateImported(type)
         gateOn(gateRead(fixture$manager),
             "Accession Cleanup, Protein Intensity Filter, Duplicate Removal, Protein Replicate Filter")
     })
 }
+
+test_that("no Run before any table is saved", {
+    gateOff(gateRead(kit244Owner("LFQ")$manager))
+})
+
+test_that("steps that cannot be listed leave Run on, and the failure is logged", {
+    fixture <- gateImported()
+    said <- character()
+    testthat::local_mocked_bindings(qcStepsNotApplied = function(...) stop("no list"))
+    testthat::local_mocked_bindings(log_warn = function(...) said <<- c(said, paste(...)), .package = "logger")
+    expect_identical(protNormQcTable(fixture$manager), list(ready = TRUE, missing = character()))
+    expect_match(said, "could not read the steps not applied: no list", fixed = TRUE)
+})
 
 test_that("DIA with limpa: no Run on a peptide table", {
     skip_if_not_installed("limpa")
@@ -56,7 +76,7 @@ test_that("DIA with limpa: Run from the protein table of DPC Quantification on, 
 })
 
 test_that("the step list and the next line do not say Normalisation waits while Run is on", {
-    fixture <- kit244Owner("LFQ")
+    fixture <- gateImported()
     status <- list(setup_import = "complete", design_matrix = "complete", quality_control = "pending",
         normalization = "pending")
     facts <- shiny::isolate(omicSavedFacts(list(tab_status = status, state_manager = fixture$manager)))
@@ -77,7 +97,7 @@ test_that("a table that cannot be read leaves the tab's own rule", {
 })
 
 test_that("the notice on opening the page names the steps, and does not ask to finish Quality control", {
-    fixture <- kit244Owner("LFQ")
+    fixture <- gateImported()
     said <- character()
     testthat::local_mocked_bindings(notifyProtNormNotApplied = function(text) said <<- c(said, text))
     kit244Quiet(shiny::isolate(runProtNormTabEntryWorkflow("normalization",
