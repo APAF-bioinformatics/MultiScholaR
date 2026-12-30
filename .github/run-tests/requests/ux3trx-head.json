@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux fix2: a session file chosen in an ordinary browser loads; synthetic data",
+  "label": "ux3trx-head",
+  "package_commit": "d7379e69eea5eed3b33854e9bf0a78f368952838",
+  "base_commit": "d35a096ad394fa3383afe92a34101cda8ac55fe8",
+  "tools_ref": "",
+  "tests": [
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-prot-import.R",
+    "test-module-ci-trx-app.R",
+    "test-module-ci-trx-da.R",
+    "test-module-ci-trx-design.R",
+    "test-module-ci-trx-import.R",
+    "test-module-ci-trx-norm.R",
+    "test-module-ci-trx-qc.R",
+    "test-module-ci-trx-summary.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
