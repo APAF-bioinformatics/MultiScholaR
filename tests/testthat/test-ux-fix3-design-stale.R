@@ -101,7 +101,8 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
       expect_no_match(said, "Import the folder again", fixed = TRUE)
       # Save Design with nothing changed on the page, the files closed
       workflow <- project$workflow
-      results <- shiny::isolate(buildOmicsDesignSavePayload(workflow$design_matrix, character(0), workflow$data_cln,
+      results <- shiny::isolate(buildOmicsDesignSavePayload(workflow$design_matrix, character(0),
+        getWorkflowOmicsBusTables(workflow, "data_cln"),
         workflow$column_mapping, NULL, workflow$config_list, "~ 0 + group",
         idKey = project$config$design$id_mapping_key, unmarkedWithoutColumn = FALSE))
       results$contrasts_tbl <- shiny::isolate(workflow$contrasts_tbl)
