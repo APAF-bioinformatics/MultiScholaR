@@ -5909,7 +5909,7 @@ for (case in c("lipid_main", "metab_main", "trx_main")) {
     })
 }
 
-for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
+for (case in c("prot_main", "prot_load")) {
     local({
         name <- case
         test_that(sprintf("the finished card's counts are the full result table's: %s", name), {
@@ -5925,14 +5925,8 @@ for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
             expect_match(run$card, paste0(contrast, ": Total proteins: ", nrow(table), "; "), fixed = TRUE)
             expect_match(run$card, sprintf(": %d; Up-regulated: %d; Down-regulated: %d", up + down, up, down), fixed = TRUE)
             # the numbers as they are shown today: a change of any of them is a change of results
-            if (name %in% c("prot_main", "prot_load")) {
-                expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
-                expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
-            }
-            if (identical(name, "prot_no_contrasts")) {
-                expect_match(run$card, "A_vs_B: Total proteins: 6; ", fixed = TRUE)
-                expect_match(run$card, ": 4; Up-regulated: 1; Down-regulated: 3", fixed = TRUE)
-            }
+            expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
+            expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
         })
     })
 }

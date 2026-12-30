@@ -67,7 +67,7 @@ library(testthat)
     e2e_wait_for_idle(driver, timeout = 240000L)
     shown <- text_of(driver, e2e_input_id("proteomics", "design", "builder-defined_contrasts_display"))
     message(sprintf("---- %s design page comparisons: [%s]", case_id, shown))
-    expect_true(shown %in% c("", "No contrasts defined yet."), info = shown)
+    expect_true(shown %in% c("", "No comparisons defined yet."), info = shown)
   }
 
   root <- folder(case_id)
