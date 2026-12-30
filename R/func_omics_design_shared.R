@@ -105,6 +105,19 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
         paste(listed, collapse = "; ")), class = "omics_da_design_values_missing")
 }
 
+#' What the page says before Run when a sample has no value in a column of the formula: `assertOmicsDaDesignValues()`'s
+#' message over the samples of the assays, or NULL. Any other error is left to the run.
+#' @param design,formula,sample_column As there.
+#' @param assay_list The assays; their column names hold the samples of the data.
+#' @return The message, or NULL.
+#' @noRd
+omicsDaDesignValuesRefusal <- function(design, formula, assay_list, sample_column) {
+    tryCatch({
+        assertOmicsDaDesignValues(design, formula, unlist(lapply(assay_list, names), use.names = FALSE), sample_column)
+        NULL
+    }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
+}
+
 #' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
 #' replicate number (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design) and a column named
 #' for a person, an animal, a pairing, a batch or a replicate, in any capitals, in the plural, and with or without an
@@ -1596,11 +1609,7 @@ validateLipidDaAnalysisPreflight <- function(
         formulaString = formulaString,
         allowEmpty = FALSE
     )
-    values <- tryCatch({
-        assertOmicsDaDesignValues(currentS4@design_matrix, formulaString,
-            unlist(lapply(currentS4@lipid_data, names), use.names = FALSE), currentS4@sample_id)
-        NULL
-    }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
+    values <- omicsDaDesignValuesRefusal(currentS4@design_matrix, formulaString, currentS4@lipid_data, currentS4@sample_id)
     errors <- c(alignment$errors, contrastValidation$errors, values)
     warnings <- c(alignment$warnings, contrastValidation$warnings)
 

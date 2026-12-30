@@ -3407,11 +3407,19 @@ omicGuiMetabDa <- function() {
     # a formula (mod_metab_da_observer_helpers.R:351-362 at fe97aac1). It is looked up by name when it runs.
     da$preflight <- function(currentS4, contrastsTbl, formulaString) {
         if (is.null(formulaString)) return(list(valid = TRUE))
-        validateMetabDesignDaPreflight(designMatrix = currentS4@design_matrix, assayList = currentS4@metabolite_data,
+        preflight <- validateMetabDesignDaPreflight(designMatrix = currentS4@design_matrix, assayList = currentS4@metabolite_data,
             contrastsTbl = contrastsTbl, formulaString = formulaString, sampleIdCol = currentS4@sample_id,
             groupCol = currentS4@group_id, requireContrasts = TRUE,
             # G2-05: a numeric identifier column is not a sample column.
             columnMapping = list(metabolite_id_col = currentS4@metabolite_id_column, annotation_col = currentS4@annotation_id_column))
+        # a sample without a value in a column of the formula: said before Run, as lipidomics says it
+        values <- omicsDaDesignValuesRefusal(currentS4@design_matrix, formulaString, currentS4@metabolite_data,
+            currentS4@sample_id)
+        if (!is.null(values)) {
+            preflight$valid <- FALSE
+            preflight$errors <- c(preflight$errors, values)
+        }
+        preflight
     }
     da
 }
