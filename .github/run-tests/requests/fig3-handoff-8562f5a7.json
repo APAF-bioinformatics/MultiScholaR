@@ -1,0 +1,46 @@
+{
+  "requested_by": "later-figures (test-prot-qc-core #7 report)",
+  "label": "fig3-handoff-8562f5a7",
+  "package_commit": "8562f5a73513ee0d8a361d37e95e6e22b2463a08",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "handoff-dump.R",
+      "args": [
+        "a26647af0",
+        "6b38cc289",
+        "5d2c92043",
+        "101aeb0aa",
+        "027f82fc6",
+        "9d5f56205",
+        "725c803d4",
+        "8df82cae2",
+        "c53f37129",
+        "3d926785a",
+        "6f05b9ca1",
+        "ce87e27df",
+        "273f5123d",
+        "d9dab3e94",
+        "b309a9971",
+        "b1ece3b62",
+        "166c5018c",
+        "ce529145c",
+        "45dd1c681",
+        "d95ffa36"
+      ],
+      "out": "handoff-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
