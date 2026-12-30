@@ -7,3 +7,5 @@ library(testthat)
 result <- testthat::test_local(".", filter = "e2e-ux-layout-screens", load_package = "installed", stop_on_failure = FALSE,
     reporter = "summary")
 print(as.data.frame(result)[c("test", "nb", "failed", "skipped", "error")])
+source(file.path("tests", "testthat", "ux-layout-run-check.R"))
+uxRunEnd(result)

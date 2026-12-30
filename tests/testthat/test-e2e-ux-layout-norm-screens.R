@@ -53,6 +53,7 @@ screensNormPage <- function(driver, omic, tab, name, filled = TRUE) {
     Sys.sleep(1)
     screensShoot(driver, paste0(name, "-scrolled"))
     driver$run_js("window.scrollTo(0, 0)")
+    invisible(as.character(buttons))
 }
 
 # The app's log, printed when a journey stops.
@@ -90,7 +91,10 @@ test_that("proteomics: states of the Normalisation page", {
     screensNormJourney("proteomics", "prot_dia", function(driver, lane, case_id, root) {
         e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
         guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
-        screensNormPage(driver, "proteomics", "normalization", "prot-norm-1-before-any-data")
+        # Quality control is not finished: Run is off and no button is filled
+        before <- screensNormPage(driver, "proteomics", "normalization", "prot-norm-1-before-any-data", filled = FALSE)
+        expect_match(before, "run_normalization outlined off", fixed = TRUE)
+        expect_no_match(before, "filled", fixed = TRUE)
         e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
         e2e_upload_lane_inputs(driver, lane)
         e2e_click_process_import(driver, "proteomics")
