@@ -67,9 +67,12 @@ uxfContrast <- "
     if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
-    // Text in a zero-size box that cuts off its content is not drawn (the dropdown library measures widths there).
+    // Text whose own ancestor clips it to zero area is not drawn: nobody can read it, so it has no contrast to meet.
+    // The ancestor must be positioned, or an absolutely placed child would escape its clipping. (The dropdown library
+    // keeps the span it measures widths with in such a box.)
     for (var p = el.parentElement; p; p = p.parentElement) {
-      if ((p.offsetWidth === 0 || p.offsetHeight === 0) && getComputedStyle(p).overflow === 'hidden') return;
+      var ps = getComputedStyle(p);
+      if ((p.offsetWidth === 0 || p.offsetHeight === 0) && ps.overflow === 'hidden' && ps.position !== 'static') return;
     }
     var bg = behind(el);
     if (!bg) return;
@@ -112,6 +115,22 @@ uxfHashes <- function(folder) {
   files <- sort(list.files(folder, recursive = TRUE, full.names = TRUE, all.files = TRUE))
   tools::md5sum(files)
 }
+
+test_that("the contrast check finds visible low-contrast text and leaves out only what is clipped to nothing", {
+  expect_true(uxfWait(function() uxfJs("!!document.getElementById('msr-announce')")))
+  uxfDriver$run_js("
+    var box = document.createElement('div'); box.id = 'uxf-counter';
+    var low = 'color:#bbbbbb;background:#ffffff';
+    box.innerHTML = '<p style=\"' + low + '\">Counter seen</p>' +
+      '<div style=\"position:relative;width:200px;height:20px;overflow:hidden\"><span style=\"' + low + '\">Counter boxed</span></div>' +
+      '<div style=\"position:absolute;width:0;height:0;overflow:hidden\"><span style=\"position:absolute;' + low + '\">Counter clipped</span></div>';
+    document.body.appendChild(box);")
+  found <- uxfJs(uxfContrast)
+  uxfDriver$run_js("document.getElementById('uxf-counter').remove();")
+  expect_match(found, "Counter seen", fixed = TRUE)
+  expect_match(found, "Counter boxed", fixed = TRUE)
+  expect_no_match(found, "Counter clipped", fixed = TRUE)
+})
 
 test_that("G5-02: a project is started with the keyboard alone", {
   expect_true(uxfWait(function() uxfJs("!!document.getElementById('msr-announce')")))
