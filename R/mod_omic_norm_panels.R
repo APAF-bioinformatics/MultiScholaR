@@ -1572,10 +1572,10 @@ omicNormQcTabset <- function(ns, view) {
     assays <- seq_len(view$assay_slots)
     # KIT-344 (M16, DRAFT wording, VAL-836): lipid and metabolomics (the omics with the ITSD tab) log2 only in the normalisation
     # step; their first RLE panel is drawn on log2 values for display, and the caption says so.
-    figure <- function(title, icon, kind) {
+    figure <- function(title, icon, kind, help = NULL) {
         labels <- view$stage_labels
         if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(shown on the log2 scale)")
-        shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
+        shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(), if (!is.null(help)) shiny::helpText(help),
             omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels)))
     }
     centred <- function(title, icon, heading, help, ...) shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
@@ -1592,7 +1592,7 @@ omicNormQcTabset <- function(ns, view) {
         pca = figure("PCA", "project-diagram", "pca"),
         density = figure("PC1/PC2 box plots", "chart-area", "density"),
         rle = figure("RLE", "chart-bar", "rle"),
-        correlation = figure("Correlation", "th", "correlation"),
+        correlation = figure("Correlation", "th", "correlation", view$correlation_help),
         # KIT-120: the filtering-progression figure and text, filled by the omic's server (proteomics).
         post_norm_qc = shiny::tabPanel("Post-Normalisation QC", icon = shiny::icon("chart-bar"), shiny::br(),
             shiny::fluidRow(shiny::column(12, shiny::h5(view$post_norm_qc$heading, style = "text-align: center;"),

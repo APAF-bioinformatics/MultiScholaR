@@ -1380,9 +1380,8 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
         previous <- shiny::isolate(owner$filtering_progress)
         succeeded <- FALSE
         on.exit(if (!succeeded) writeWorkflowFilteringProgress(owner, previous), add = TRUE)
-        prior <- if (is.null(result$priorProgress)) methods::new("FilteringProgress") else
-            do.call(methods::new, c(list(Class = "FilteringProgress"), result$priorProgress))
-        writeWorkflowFilteringProgress(owner, prior)
+        writeWorkflowFilteringProgress(owner, workflowPublicationPriorProgress(manager, result$priorProgress,
+            arguments$step_name))
         workflowExportBoundary("before_qvalue_figures")
         grid <- do.call(render_fn, arguments)
         files <- file.path(staged, expected)

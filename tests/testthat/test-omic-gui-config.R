@@ -1102,7 +1102,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
         percentage_step = 5, k_penalty_weight = 0.05, percentage = 10, k = 2))
     expect_identical(norm$panels$actions, list())
     # The profile's tabs, captions and RUV texts (mod_transcriptomics.R:48-52), one assay row.
-    expect_identical(norm$plot_tabs, c("ruv", "pca", "rle", "log"))
+    expect_identical(norm$plot_tabs, c("ruv", "pca", "rle", "correlation", "log"))
     expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
@@ -1303,10 +1303,12 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         labels = "Show Metabolite Labels", cluster = "metabolites"))
     expect_identical(prot$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
         label_top = "Label Top Proteins", cluster = "proteins"))
-    expect_null(trx$nouns)
+    # P-10: trx has the heat map tab, with genes' nouns.
+    expect_identical(trx$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
+        cluster = "genes"))
     # The tabs, the assay and table-filter rules.
     expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results"))
-    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "Results Table"))
+    expect_identical(trx$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Results Table"))
     expect_identical(vapply(configs, `[[`, "", "assays"),
         c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
     expect_identical(vapply(configs, `[[`, "", "table_filter"),
@@ -1328,7 +1330,8 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(prot$views$heatmap, list(kernel = generateProtDAHeatmap, labels_argument = "show_gene_names",
         tree_cut = list(default = "k_clusters", n_clusters = 4, cut_height = 0.5, min_cluster_size = 3), save_prefix = "prot_",
         save_note = FALSE))
-    expect_null(trx$views$heatmap)
+    expect_identical(trx$views$heatmap[c("kernel", "labels_argument", "save_prefix", "save_note")],
+        list(kernel = generateTrxDAHeatmap, labels_argument = "show_gene_names", save_prefix = "trx_", save_note = FALSE))
     for (da in configs) expect_identical(da$views$table, list(significance = "significant", max_rows = 1000))
     # The run (proteomics: its plugin), the source, the session load and the preflight.
     for (da in list(lipid, metab, trx)) expect_identical(da$run$managed, runWorkflowOmicsManagedDa)
@@ -1462,8 +1465,8 @@ test_that("KIT-106 W1 (D8): each da field, required or conditional, is refused b
     bad <- prot
     bad$da$columns$id <- "uniprot_acc"
     expectGuiConfigRefused(bad, "da$columns")
-    # The heatmap view with the heatmap tab: required for lipid and proteomics; trx has neither, and validates.
-    for (config in list(lipid, prot)) {
+    # The heatmap view with the heatmap tab: required for lipid, proteomics and trx.
+    for (config in list(lipid, prot, trx)) {
         for (path in c("views$heatmap", "views$heatmap$kernel", "views$heatmap$labels_argument", "views$heatmap$tree_cut",
             "views$heatmap$save_prefix", "views$heatmap$save_note", "views$heatmap$tree_cut$default",
             "views$heatmap$tree_cut$n_clusters", "views$heatmap$tree_cut$cut_height", "views$heatmap$tree_cut$min_cluster_size")) {
@@ -1474,7 +1477,7 @@ test_that("KIT-106 W1 (D8): each da field, required or conditional, is refused b
     bad$da$views$heatmap$tree_cut$default <- "always"
     expectGuiConfigRefused(bad, "da$views$heatmap$tree_cut$default")
     with_tab <- trx
-    with_tab$da$tabs <- c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "Differential abundance results")
+    with_tab$da$views$heatmap <- NULL
     expectGuiConfigRefused(with_tab, "da$views$heatmap")
     with_tab$da$views$heatmap <- lipid$da$views$heatmap
     expect_identical(validateOmicGuiConfig(with_tab), with_tab)
