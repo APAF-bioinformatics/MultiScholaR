@@ -468,7 +468,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     buttons <- list(
         run_normalization = list(label = run_label, reason = function() {
-            if (!is.null(active_step())) "A step is still running." else
+            if (!is.null(active_step()) || !is.null(busy())) "A step is still running." else
                 if (!normalised() && !qc_done()) "Quality control is not finished." else loaded_only()
         }),
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
@@ -590,7 +590,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
             ready = omicBarStatusUi("ready", paste(c(if (unfinished()) unfinished_text() %||%
                 "The last run did not finish. Run it again." else "Not run yet.",
-                protNormNotAppliedText(qc_table()$missing)), collapse = " "),
+                # while a step runs, the list of steps is not settled
+                if (is.null(said("run_normalization"))) protNormNotAppliedText(qc_table()$missing)), collapse = " "),
                 off = said("run_normalization")),
             # That the filter or the factors are owed stays said while their button is off.
             filter = {
@@ -626,7 +627,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
             plots <- "The plots appear below after the normalisation."
-            left_out <- protNormNotAppliedText(qc_table()$missing)
+            left_out <- if (can_run) protNormNotAppliedText(qc_table()$missing)
             if (unfinished()) return(head("No result yet",
                 unfinished_text() %||% paste(c("The last run did not finish.", if (can_run) "Run it again."),
                     collapse = " "), left_out, plots))

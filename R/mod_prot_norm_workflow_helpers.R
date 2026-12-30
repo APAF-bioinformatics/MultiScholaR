@@ -745,8 +745,11 @@ protNormQcTable <- function(manager) {
   })
   ready <- read("the Quality control table", NA, function() {
     state <- diaQcTableState(manager)
-    !identical(state, "initial") &&
-      identical(readDIALineageRecord(manager, getDIAStateReference(manager, state))$class, "ProteinQuantitativeData")
+    if (identical(state, "initial")) return(FALSE)
+    record <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
+    # an unreadable record comes back as NULL, which says nothing about the table
+    if (is.null(record)) stop("its saved record could not be read")
+    identical(record$class, "ProteinQuantitativeData")
   })
   missing <- if (isTRUE(ready)) read("the steps not applied", character(), function() {
     history <- diaStateHistory(manager)
@@ -754,6 +757,20 @@ protNormQcTable <- function(manager) {
       qcSkippedSteps(manager))
   }) else character()
   list(ready = ready, missing = missing)
+}
+
+#' Why a table with a protein ID on two rows cannot be normalised (DRAFT wording, VAL-41).
+#' @noRd
+protNormDuplicateIdText <- function() {
+  paste("The table holds the same protein ID on more than one row, so it cannot be normalised. Go to Quality control,",
+    "run Duplicate Removal, then run the normalisation again.")
+}
+
+#' The error of R's matrix step for such a table, said in the user's words; any other error as it is.
+#' @noRd
+protNormDuplicateIdError <- function(error) {
+  if (!grepl("duplicate 'row.names'", conditionMessage(error), fixed = TRUE)) return(error)
+  rlang::error_cnd("prot_norm_duplicate_ids", message = protNormDuplicateIdText())
 }
 
 #' Before a run: the steps not applied and the two ways on; NULL when none is missing (DRAFT wording, VAL-41).
@@ -919,6 +936,7 @@ runProtNormNormalizationWorkflow <- function(
 ) {
   # AUDIT-KIT-257-impl I05: a run that stopped after removing its earlier files says so in its error notice.
   fail <- function(e) {
+    e <- protNormDuplicateIdError(e)
     handleErrorFn(error = protNormRemovedFilesNotice(e))
     forgetProtNormReplacedResult(workflowData, normData)
     if (!isTRUE(shiny::isolate(normData$normalization_complete))) {
