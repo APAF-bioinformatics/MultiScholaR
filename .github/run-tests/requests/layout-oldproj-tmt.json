@@ -1,0 +1,36 @@
+{
+  "requested_by": "ux layout: projects and sessions of the testers version 6fec0c6c opened in the layout head bf9c5339, synthetic app runs",
+  "label": "layout old project tmt",
+  "package_commit": "695b863ce6984bc700ca6b8833eba5dfe6a13574",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "prot_tmt",
+        "session-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/tmt"
+      },
+      "out": "ux-out/tmt",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+      "timeout_minutes": 270
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
