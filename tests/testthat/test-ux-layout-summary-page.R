@@ -550,3 +550,10 @@ test_that("an empty label is said once in the bar", {
         expect_true(shown$generate_report_why)
     })
 })
+
+test_that("the comparisons table stays in the copy when it cannot be read whether an analysis was run", {
+    testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, code) code())
+    expect_true(workflowSummaryNothingTested(list(.context = list(snapshot = list(da_results = NULL)))))
+    testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, code) stop("the store cannot be read"))
+    expect_false(workflowSummaryNothingTested(list()))
+})
