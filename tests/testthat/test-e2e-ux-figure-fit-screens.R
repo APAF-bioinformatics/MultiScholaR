@@ -4,7 +4,7 @@
 library(testthat)
 
 screensDir <- function() Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
-fitLong <- function(groups) paste0(groups, "_heat_inactivated_donor_serum_condition")
+fitLong <- function(groups) paste0(groups, "_heat_inactivated_donor")
 
 fitShoot <- function(driver, name, id) {
     driver$run_js(sprintf("document.getElementById('%s').scrollIntoView({block: 'start'}); window.scrollBy(0, -130)", id))
@@ -50,7 +50,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
         Sys.sleep(8)
         norm_tab <- if (omic == "proteomics") "normalization" else "norm"
         for (width in c(1366L, 1024L)) {
-            driver$set_window_size(width, 768L, wait_ = FALSE)
+            driver$set_window_size(width, 768L, wait = FALSE)
             e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
                 timeout = 120000L)
             Sys.sleep(8)
@@ -66,7 +66,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
                 " + ' of ' + window.innerWidth; })()")))
             fitShoot(driver, paste0(short, "-pca-", width), e2e_input_id(omic, "norm", "norm_qc_tabs"))
         }
-        driver$set_window_size(1366L, 768L, wait_ = FALSE)
+        driver$set_window_size(1366L, 768L, wait = FALSE)
         e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
             timeout = 120000L)
         Sys.sleep(5)
