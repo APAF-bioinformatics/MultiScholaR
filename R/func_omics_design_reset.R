@@ -185,7 +185,7 @@ tellOmicsDesignImportBehind <- function(error, manager, lead = NULL) {
 #' After a session load: an earlier notice was about the replaced analysis. A file exported while the project's design
 #' files were behind says so, unless they hold its design now (DRAFT wording).
 #' @noRd
-sayProtSessionDesignBehind <- function(workflowData, sessionData, sourceDir) {
+sayOmicsSessionDesignBehind <- function(workflowData, sessionData, sourceDir) {
   noteOmicsDesignFiles(shiny::isolate(workflowData$state_manager))
   if (!isTRUE(sessionData$design_files_behind) || shiny::isolate(omicsDesignFilesHold(workflowData, sourceDir))) {
     return(invisible(NULL))

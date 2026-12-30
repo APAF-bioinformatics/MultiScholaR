@@ -247,14 +247,14 @@ test_that("a session export made while the design files are behind records it, a
   held <- FALSE
   testthat::local_mocked_bindings(omicsDesignFilesHold = function(...) held)
   workflow <- list(state_manager = manager)
-  sayProtSessionDesignBehind(workflow, list(design_files_behind = TRUE), tempdir())
+  sayOmicsSessionDesignBehind(workflow, list(design_files_behind = TRUE), tempdir())
   expect_true(context$design_files_behind)
   expect_match(paste(seen$events, collapse = " "), "exported while the project's design files were not updated",
     fixed = TRUE)
   held <- TRUE
-  sayProtSessionDesignBehind(workflow, list(design_files_behind = TRUE), tempdir())
+  sayOmicsSessionDesignBehind(workflow, list(design_files_behind = TRUE), tempdir())
   expect_false(context$design_files_behind)
-  sayProtSessionDesignBehind(workflow, list(), tempdir())
+  sayOmicsSessionDesignBehind(workflow, list(), tempdir())
   expect_false(context$design_files_behind)
 })
 
@@ -263,4 +263,113 @@ test_that("the report press asks once the record is in place, before the render"
   at <- function(name) as.integer(regexpr(name, text, fixed = TRUE))
   expect_gt(at("assertWorkflowDesignFilesNotRead"), at("workflowSummaryReportSettings"))
   expect_lt(at("assertWorkflowDesignFilesNotRead"), at("workflowSummaryRenderReport"))
+})
+
+# The wide omics' session files: exported while the project's design file is the earlier one, then loaded.
+local({
+  for (file in c("test-workflow-omics-sessions.R", "test-ux-fix2-omics-session.R", "test-ux-fix2-session-h2.R")) {
+    for (e in parse(testthat::test_path(file))) {
+      if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, parent.frame(2L))
+    }
+  }
+})
+
+.uxib_said <- "exported while the project's design files were not updated"
+
+.uxib_earlier_file <- function(design, source_dir) {
+  design <- as.data.frame(design)
+  design$group <- rev(as.character(design$group))
+  utils::write.table(design, file.path(source_dir, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+}
+
+for (omic in c("lipidomics", "metabolomics")) local({
+  case <- omicsSessionCase(omic)
+  test_that(sprintf("a %s session exported while the design files are behind says so when loaded", case$omic), {
+    skip_if_not(workflowOwnerCapable())
+    for (behind in c(TRUE, FALSE)) {
+      root <- withr::local_tempdir()
+      paths <- h2Project(case, file.path(root, "a"))
+      workflow <- omicsSessionWorkflow(case, paths$source_dir, omicsOwnerSession())
+      .uxib_earlier_file(workflow$design_matrix, paths$source_dir)
+      workflow$state_manager$.context$design_files_behind <- behind
+      omicsSessionExport(case, workflow, paths$source_dir)
+      archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)[[1L]]
+      rds <- list.files(paths$source_dir, "_latest[.]rds$", full.names = TRUE)[[1L]]
+      expect_identical(isTRUE(readRDS(rds)$design_files_behind), behind)
+      loaded <- h2Load(case, h2Project(case, file.path(root, "b")), chosen = archive)
+      expect_identical(loaded$result$status, "success", info = loaded$notes)
+      expect_identical(grepl(.uxib_said, loaded$notes, fixed = TRUE), behind, info = loaded$notes)
+      expect_identical(omicsDesignFilesAreBehind(loaded$workflow$state_manager), behind)
+      # the .rds load writes the design files from the file: nothing is behind then
+      from_rds <- h2Load(case, h2Project(case, file.path(root, "c")), chosen = rds)
+      expect_identical(from_rds$result$status, "success", info = from_rds$notes)
+      expect_false(grepl(.uxib_said, from_rds$notes, fixed = TRUE))
+      expect_false(omicsDesignFilesAreBehind(from_rds$workflow$state_manager))
+    }
+  })
+})
+
+test_that("a transcriptomics session exported while the design files are behind says so when loaded", {
+  helpers <- new.env(parent = globalenv())
+  for (e in parse(testthat::test_path("test-ux-fix-trx-session.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
+  }
+  helpers$trxSessionSkip()
+  root <- withr::local_tempdir()
+  corpus <- file.path(root, "corpus")
+  dir.create(corpus)
+  design <- helpers$trxSessionCorpus(corpus)
+  exported <- helpers$trxSessionNormalised(file.path(root, "made"), corpus, design, FALSE)
+  .uxib_earlier_file(exported$workflow$design_matrix, exported$paths$source_dir)
+  exported$workflow$state_manager$.context$design_files_behind <- TRUE
+  helpers$trxSessionExport(exported)
+  archive <- list.files(exported$paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)[[1L]]
+  empty <- helpers$trxSessionEmptyProject(file.path(root, "empty"))
+  notes <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, paste(ui, collapse = " ")),
+    .package = "shiny")
+  loaded <- shiny::isolate(loadTrxDaSession(empty$session, empty$workflow, new.env(), empty$paths, chosen = archive))
+  expect_identical(loaded$status, "success", info = loaded$message)
+  expect_true(any(grepl(.uxib_said, notes, fixed = TRUE)))
+  expect_true(omicsDesignFilesAreBehind(shiny::isolate(empty$workflow$state_manager)))
+})
+
+# Proteomics: the export button's workflow writes the session file, the load button opens it.
+test_that("a proteomics session exported while the design files are behind says so when loaded, and not otherwise", {
+  helpers <- new.env(parent = environment())
+  for (e in parse(testthat::test_path("test-ux-fix-export-audit.R"), keep.source = FALSE)) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
+    if (is.call(e) && identical(e[[1L]], as.name("for"))) eval(e, helpers)
+  }
+  helpers$uxfShiny()
+  said <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, paste(ui, collapse = " ")),
+    withProgress = function(message = NULL, value = NULL, expr, ...) force(expr), incProgress = function(...) NULL,
+    updateTextAreaInput = function(...) NULL, showModal = function(...) NULL, removeNotification = function(...) NULL,
+    .package = "shiny")
+  for (behind in c(TRUE, FALSE)) {
+    fixture <- helpers$uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    helpers$uxaNormaliseWith(fixture, norm, "quantile")
+    source_dir <- fixture$paths$source_dir
+    .uxib_earlier_file(fixture$workflow$design_matrix, source_dir)
+    # the comparisons file agrees with the window: only the design differs
+    writeLines(as.character(fixture$workflow$contrasts_tbl$contrasts), file.path(source_dir, "contrast_strings.tab"))
+    fixture$manager$.context$design_files_behind <- behind
+    helpers$uxaExport(fixture, norm)
+    expect_length(list.files(source_dir, "[.]msdia[.]tar$"), 1L)
+    workflow <- shiny::reactiveValues(state_manager = WorkflowState$new(audit_enabled = FALSE))
+    da_data <- shiny::reactiveValues()
+    said <- character()
+    shiny::testServer(function(input, output, session) {
+      da_server_load_session_handler(input, output, session, da_data, workflow, list(source_dir = source_dir))
+    }, {
+      session$setInputs(load_filtered_session = 1)
+      session$flushReact()
+    })
+    expect_match(paste(said, collapse = " | "), "loaded", ignore.case = TRUE)
+    expect_identical(any(grepl(.uxib_said, said, fixed = TRUE)), behind, info = paste(said, collapse = " | "))
+    manager <- shiny::isolate(workflow$state_manager)
+    expect_identical(omicsDesignFilesAreBehind(manager), behind)
+  }
 })
