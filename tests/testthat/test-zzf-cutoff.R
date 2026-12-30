@@ -6,7 +6,7 @@ dg <- function(x) substr(digest::digest(x, algo = "sha256"), 1, 12)
 has <- function(f) exists(f, asNamespace("MultiScholaR"), inherits = FALSE)
 # The annotation UniProt would give: `own` entries belong to the organism, the others to cow; some cow entries carry a gene name of the organism.
 zeWorld <- function(taxon, own_taxon = taxon, own_lineage = "1 (no rank)") {
-  raw <- goPropT7Raw(); n <- nrow(raw); foreign <- seq(1L, n, by = 7L); set.seed(1)
+  raw <- goPropT7Raw(); raw$Gene.Names..ordered.locus. <- NULL; n <- nrow(raw); foreign <- seq(1L, n, by = 7L); set.seed(1)
   raw$Gene.Names <- paste0("GENE", seq_len(n), " ALT", seq_len(n)); raw$Gene.Names[foreign] <- paste0("COW", foreign)
   raw$Gene.Names[foreign[2:3]] <- c("GENE2 X", "GENE3"); raw$Gene.Names[5] <- ""; raw$Gene.Names[12] <- raw$Gene.Names[13]
   raw$Organism <- "Host"; raw$Organism[foreign] <- "Bos taurus (Bovine)"
