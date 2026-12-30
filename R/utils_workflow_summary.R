@@ -1312,7 +1312,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
 #' @noRd
 assertWorkflowDesignFilesNotRead <- function(workflowData, paths, omicType) {
     if (identical(omicType, "transcriptomics") ||
-            !omicsDesignFilesAreBehind(shiny::isolate(workflowData$state_manager))) {
+            !omicsDesignFilesAreBehind(workflowData$state_manager)) {
         return(invisible(TRUE))
     }
     path <- file.path(paths$source_dir, "analysis_record.json")
