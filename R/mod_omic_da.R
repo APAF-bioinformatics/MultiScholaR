@@ -538,6 +538,8 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             logger::log_error(logger::skip_formatter(paste("The heat map could not be drawn:", conditionMessage(e))))
             NULL
         })
+        # A kernel that catches its own error gives NULL: that is a failed drawing too.
+        if (is.null(state)) tab$heatmap_not_drawn <- TRUE
         shiny::validate(shiny::need(!is.null(state), omicDaHeatmapNotDrawnText(da$nouns[["cluster"]])))
         omicDaStoreHeatmap(state, tab)
     })
