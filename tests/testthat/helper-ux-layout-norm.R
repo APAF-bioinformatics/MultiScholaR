@@ -114,9 +114,19 @@ normFailWait <- function(driver, omic, label, pattern, look, limit = 420) {
 # request file names.
 normFailWorkers <- function() {
     found <- list(handle = list(), command = character(), operation = character())
-    for (handle in ps::ps_children(ps::ps_handle(), recursive = TRUE)) {
-        args <- tryCatch(ps::ps_cmdline(handle), error = function(error) character())
-        if (!any(grepl("workflowWorkerMain", args, fixed = TRUE))) next
+    own <- Sys.getpid()
+    # each process on its own: one that is gone while it is read is skipped
+    for (pid in ps::ps_pids()) {
+        read <- tryCatch({
+            handle <- ps::ps_handle(pid)
+            args <- ps::ps_cmdline(handle)
+            above <- if (any(grepl("workflowWorkerMain", args, fixed = TRUE))) ps::ps_ppid(handle) else 0L
+            while (above > 1L && above != own) above <- ps::ps_ppid(ps::ps_handle(above))
+            if (above == own) list(handle = handle, args = args)
+        }, error = function(error) NULL)
+        if (is.null(read)) next
+        handle <- read$handle
+        args <- read$args
         request <- grep("request[.]rds$", args, value = TRUE)
         operation <- tryCatch(as.character(readRDS(request[[1L]])$operation), error = function(error) "unreadable")
         found$handle <- c(found$handle, list(handle))
