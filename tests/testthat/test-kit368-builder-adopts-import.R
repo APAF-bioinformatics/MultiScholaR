@@ -753,27 +753,78 @@ test_that("(fifth audit) proteomics: after new data or Reset all, samples moved 
 })
 
 # The comparisons-only import (design and data unchanged): the builder takes the comparisons and keeps the rest.
-test_that("a comparisons-only import replaces the listed comparisons and keeps the unsaved design entries", {
+# An import whose design and data are the ones held: comparisons entered and not saved, and a formula typed and not
+# saved, give way to the imported ones with one line; other entries stay.
+.kit368_replaced <- list(
+    "nothing unsaved" = list(said = NULL),
+    "an unsaved comparison" = list(add = TRUE,
+        said = "Comparisons you had not saved were replaced by the imported ones."),
+    "an unsaved removal" = list(remove = TRUE,
+        said = "Comparisons you had not saved were replaced by the imported ones."),
+    "the unsaved comparison is the imported one" = list(same = TRUE, said = NULL),
+    "an unsaved formula" = list(formula = TRUE,
+        said = "The model formula you had not saved was replaced by the imported one."),
+    "an unsaved comparison and formula" = list(add = TRUE, formula = TRUE,
+        said = "The comparisons and model formula you had not saved were replaced by the imported ones."))
+
+for (case in names(.kit368_replaced)) local({
+    case <- case
+    test_that(paste("an import of comparisons or a formula replaces them and keeps the other entries:", case), {
+        set <- .kit368_replaced[[case]]
+        seen <- kit368Events()
+        runs <- paste0("s", 1:8)
+        h <- kit368WideBuilder(runs, "lipidomics")
+        design <- kit368Design(runs, rep(c("Ctrl", "Trt"), c(5L, 3L)))
+        shiny::testServer(mod_omic_design_builder_server, args = h$args, {
+            session$flushReact()
+            h$tables(h$assays)
+            session$flushReact()
+            kit368Import(h$signal, design, c("Ctrl", "Trt"),
+                data.frame(contrasts = "groupTrt-groupCtrl"), design_rv = h$design)
+            session$flushReact()
+            listed <- function() paste(contrasts()$numerator, contrasts()$denominator)
+            expect_identical(listed(), "Trt Ctrl")
+            session$setInputs(new_factor = "typed")
+            session$setInputs(add_factor = 1L)
+            session$setInputs(formula_string = if (isTRUE(set$formula)) "~ 0 + group + batch" else "~ 0 + group")
+            if (isTRUE(set$add)) contrasts(rbind(contrasts(), data.frame(contrast_name = "Ctrl.vs.typed",
+                numerator = "Ctrl", denominator = "typed")))
+            if (isTRUE(set$remove)) contrasts(contrasts()[0L, ])
+            if (isTRUE(set$same)) contrasts(data.frame(contrast_name = "Ctrl.vs.Trt", numerator = "Ctrl",
+                denominator = "Trt"))
+            removed_samples("s8")
+            session$flushReact()
+            seen$events <- character()
+            bus <- new.env(parent = emptyenv())
+            bus$design_matrix <- design
+            bus$contrasts_tbl <- data.frame(contrasts = "groupCtrl-groupTrt")
+            signalOmicsDesignImported(h$signal, bus, kept = list(comparisons = TRUE,
+                previous = data.frame(contrasts = "groupTrt-groupCtrl"), previousFormula = "~ 0 + group",
+                formula = if (isTRUE(set$formula)) "~ 0 + group + replicates"))
+            session$flushReact()
+            expect_identical(listed(), "Ctrl Trt")
+            expect_true("typed" %in% factors())
+            expect_identical(removed_samples(), "s8")
+        })
+        expect_identical(grep("not saved", seen$events, value = TRUE),
+            if (is.null(set$said)) character(0) else paste("warning:", set$said))
+    })
+})
+
+test_that("an error while the builder takes imported comparisons is shown, not raised", {
     seen <- kit368Events()
     runs <- paste0("s", 1:8)
-    h <- kit368WideBuilder(runs)
+    h <- kit368WideBuilder(runs, "lipidomics")
     design <- kit368Design(runs, rep(c("Ctrl", "Trt"), c(5L, 3L)))
+    testthat::local_mocked_bindings(adoptOmicsDesignComparisons = function(...) stop("broken"))
     shiny::testServer(mod_omic_design_builder_server, args = h$args, {
-        h$tables(h$assays)
-        kit368Import(h$signal, design, c("Ctrl", "Trt"),
-            data.frame(contrasts = "groupTrt-groupCtrl"), design_rv = h$design)
         session$flushReact()
-        session$setInputs(new_factor = "typed")
-        session$setInputs(add_factor = 1L)
+        h$tables(h$assays)
+        session$flushReact()
         bus <- new.env(parent = emptyenv())
         bus$design_matrix <- design
-        bus$contrasts_tbl <- data.frame(contrasts = "groupCtrl-groupTrt")
-        signalOmicsDesignImported(h$signal, bus, kept = list(comparisons = TRUE,
-            previous = data.frame(contrasts = "groupTrt-groupCtrl"), formula = NULL))
-        session$flushReact()
-        listed <- gsub("<[^>]+>", " ", paste(as.character(output$defined_contrasts_display$html), collapse = " "))
-        expect_match(listed, "groupCtrl-groupTrt", fixed = TRUE)
-        expect_no_match(listed, "groupTrt-groupCtrl", fixed = TRUE)
+        signalOmicsDesignImported(h$signal, bus, kept = list(comparisons = TRUE))
+        expect_no_error(session$flushReact())
     })
-    expect_false(any(grepl("not saved were replaced", seen$events)))
+    expect_true(any(grepl("the builder could not show it", seen$events, fixed = TRUE)))
 })
