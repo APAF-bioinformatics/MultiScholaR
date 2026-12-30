@@ -173,25 +173,40 @@ omicsHeatmapTitleFits <- function(plot, args) {
     })
 }
 
-#' A ggplot figure whose title, from the panel's left edge, does not fit a file of this size gets it on further lines; a
-#' figure whose title fits is returned as it is.
+#' A ggplot figure whose title or subtitle would be cut off in a file of this size gets it on further lines, at its own
+#' alignment; a figure whose titles fit, and anything that is not a ggplot, is returned as it is.
 #' @param width,height The file, in inches.
 #' @noRd
 omicsFitFigureTitle <- function(figure, width, height) {
-    title <- figure$labels$title
-    if (!length(title) || !nzchar(title)) return(figure)
-    # the device ggsave writes a png with, so that the title is measured as it will be drawn
+    if (!inherits(figure, "ggplot")) return(figure)
+    elements <- c(title = "plot.title", subtitle = "plot.subtitle")
+    texts <- Filter(function(text) is.character(text) && length(text) == 1L && nzchar(text),
+        stats::setNames(lapply(names(elements), function(name) figure$labels[[name]]), names(elements)))
+    if (!length(texts)) return(figure)
+    # the device ggsave writes a png with, so that the text is measured as it will be drawn
     device <- if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
     wrapped <- omicsOnScratchDevice(width, height, device = device, code = {
         table <- ggplot2::ggplotGrob(figure)
-        left <- sum(grid::convertWidth(table$widths[seq_len(table$layout$l[table$layout$name == "title"] - 1L)], "in",
-            valueOnly = TRUE))
-        style <- ggplot2::calc_element("plot.title", ggplot2::theme_get() + figure$theme)
-        gp <- grid::gpar(fontsize = style$size, fontfamily = style$family, fontface = style$face)
-        paste(omicsWrapText(title, width - left, function(text)
-            grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE)), collapse = "\n")
+        inches <- function(at) if (length(at)) sum(grid::convertWidth(table$widths[at], "in", valueOnly = TRUE)) else 0
+        theme <- ggplot2::theme_get() + figure$theme
+        lapply(stats::setNames(nm = names(texts)), function(name) {
+            cell <- table$layout[table$layout$name == name, ]
+            left <- inches(seq_len(cell$l - 1L))
+            right <- inches(seq_along(table$widths)[-seq_len(cell$r)])
+            style <- ggplot2::calc_element(elements[[name]], theme)
+            hjust <- style$hjust %||% 0
+            # the room a line has about the point it is aligned on
+            at <- left + hjust * (width - left - right)
+            room <- min(if (hjust > 0) at / hjust else Inf, if (hjust < 1) (width - at) / (1 - hjust) else Inf)
+            gp <- grid::gpar(fontsize = style$size, fontfamily = style$family, fontface = style$face)
+            paste(omicsWrapText(texts[[name]], room, function(text)
+                grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE)),
+                collapse = "\n")
+        })
     })
-    if (identical(wrapped, title)) figure else figure + ggplot2::labs(title = wrapped)
+    changed <- wrapped[!vapply(names(wrapped), function(name) identical(wrapped[[name]], texts[[name]]), logical(1))]
+    if (!length(changed)) return(figure)
+    figure + do.call(ggplot2::labs, changed)
 }
 
 #' `code` run on a bitmap device of this size that is thrown away, the current device kept.

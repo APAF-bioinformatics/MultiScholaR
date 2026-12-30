@@ -1293,7 +1293,8 @@ computeWorkflowTrxDaPublicationAction <- function(manager, request, variant) {
                 fdr_thresh = qvalue)
             files <- trxDaPublicationNames(name)
             utils::write.csv(de$de_annotated, file.path(da_dir, files$table), row.names = FALSE)
-            trxSaveFigure(trxVolcano(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
+            trxSaveFigure(omicsFitFigureTitle(trxVolcano(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, 8, 7),
+                file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
             trxSaveFigure(trxSignificanceBar(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "NumSigDeMolecules"), files$bar, 7, 5)
             annotated[[contrast]] <- de
         }
