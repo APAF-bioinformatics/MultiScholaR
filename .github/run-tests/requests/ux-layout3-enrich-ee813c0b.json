@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-layout3-enrich-1229: last audit points 1 and 2, affected files",
+  "label": "enrich last points",
+  "package_commit": "ee813c0bbb9edc08c39154199527a67a2403cdc1",
+  "base_commit": "519a53568571ebc362dae49ace8014ab287fca99",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-annotation-uniprot-empty.R",
+    "test-ux-layout3-enrich-page.R",
+    "test-ux-fix3-enrich-organism.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-kit215-not-tested-lists.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
