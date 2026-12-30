@@ -1,0 +1,36 @@
+{
+  "requested_by": "words: last text fixes, and the enrichment module against 81268587; synthetic data",
+  "label": "words-final-fixes",
+  "package_commit": "4764d39561d50c8bf88ed9504f584a0a8a2f3191",
+  "base_commit": "81268587a5dd6111391a27dcde1c736b00bf307d",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-omic-da-module.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-words.R",
+    "test-workflow-native-session.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-omic-enrich-module.R": 120,
+    "test-omic-da-module.R": 120,
+    "test-ux-layout-qcprot.R": 120,
+    "test-ux-words.R": 120,
+    "test-workflow-native-session.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
