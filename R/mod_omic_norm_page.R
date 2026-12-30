@@ -334,6 +334,13 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
     }, error = function(error) NULL))
 }
 
+#' The bar where the page holds only a loaded table, on which the filter cannot run (DRAFT wording).
+#' @noRd
+omicNormNoFilterText <- function() {
+    paste("No correlation filter step can be done here: this page holds no normalised data (it was loaded from a saved",
+        "session). To filter or normalise again, import the data again.")
+}
+
 #' Whether a Normalisation run is going on the omic's runner (its press to the end of its last step).
 #' @noRd
 omicNormRunGoing <- function(runner) is.function(runner$sequence) && isTRUE(runner$sequence())
@@ -412,6 +419,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         tryCatch(omicNormLoadedOnly(omicGuiConfig(omic)$binding$binding, workflowData$state_manager, normData),
             error = function(error) NULL)
     })
+    # ... and then no filter step can be done either: nothing of the page asks for one.
+    no_filter <- shiny::reactive(has_filter && !filtered() && !is.null(loaded_only()))
     preview <- if (has_filter) registerOmicNormFilterPreview(input, session, workflowData, normData, omic) else
         shiny::reactive(NULL)
     effect <- shiny::reactive(omicsFilterEffect(preview(), input$min_pearson_correlation_threshold))
@@ -434,6 +443,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (running()) return("running")
         if (failed() && (!limpa() || filtered())) return("refused")
         if (!normalised()) return(if (qc_done()) "ready" else "not_ready")
+        if (no_filter()) return("done")
         if (has_filter && !filtered()) return(if (isTRUE(effect()$all)) "empty" else "filter")
         if (owed()) "ruv" else "done"
     })
@@ -446,7 +456,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
         apply_correlation_filter = list(label = "Apply Correlation Filter",
             reason = function() if (normalised()) busy() %||% loaded_only()),
-        skip_correlation_filter = list(label = "Skip the correlation filter", reason = function() if (normalised()) busy()),
+        skip_correlation_filter = list(label = "Skip the correlation filter",
+            reason = function() if (normalised()) busy() %||% loaded_only()),
         apply_ruv_covariates = list(label = "Compute RUV-III Covariates", reason = function() {
             if (!normalised() || !limpa()) NULL else if (!is.null(own_step())) "A step is still running."
             else if (!filtered()) "Apply or skip the correlation filter first." else busy()
@@ -544,7 +555,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 omicsFilterEffectText(effect(), threshold)), collapse = " "), sprintf("Step 1 of %d done", steps())),
             empty = omicBarStatusUi("attention", omicsFilterEffectText(effect(), threshold)),
             ruv = omicBarStatusUi("ready", "The RUV factors are not computed yet.", "Step 2 of 3 done"),
-            done = omicBarStatusUi("done", if (!has_filter) NULL else if (skipped())
+            done = omicBarStatusUi("done", if (!has_filter) NULL else if (no_filter()) omicNormNoFilterText() else if (skipped())
                 "Correlation filter skipped: every sample is kept." else "Correlation filter applied."))
     })
 
@@ -561,7 +572,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
                 paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
         }
-        facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (!filtered())
+        facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (no_filter())
+            "Correlation filter: not applied." else if (!filtered())
             "Correlation filter: neither applied nor skipped yet." else
             omicNormFilterFact(workflowData, normData, omic, skipped()))
         do.call(head, c(list("Normalisation done"), as.list(facts)))
@@ -573,6 +585,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     shiny::observe({
         now <- state()
         value <- list(state = switch(now, empty = "refused", now), button = run_label)
+        if (no_filter()) value$loaded <- TRUE
         if (identical(now, "refused") && !limpa()) value$variant <- "ruv"
         if (identical(now, "empty")) {
             keeps <- floor(effect()$highest * 20) / 20
