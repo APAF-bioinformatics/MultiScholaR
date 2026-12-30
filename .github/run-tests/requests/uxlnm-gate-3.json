@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux layout, Normalisation page: step list and next line with Run on before Quality control has ended; synthetic data",
+  "label": "uxlnm-gate-3",
+  "package_commit": "82405c29c95fcf92fe677e062111781e738db4bb",
+  "base_commit": "7586a2764f70bb78afbd4cda5bbd56c74756c803",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R",
+    "test-page-frame.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-summary-page.R",
+    "test-ux-layout-comparisons-done.R",
+    "test-ux-layout-qc-page.R",
+    "test-ux-layout-da-page.R",
+    "test-e2e-ux-layout-step-row.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
