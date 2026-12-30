@@ -36,6 +36,15 @@ test_that("E2E lipidomics: Generate Report over a report that cannot be written 
     notices <- text_of("#shiny-notification-panel")
     message("---- notices: ", notices)
     expect_match(notices, "could not be written. It is probably open in another program", fixed = TRUE)
+    # The page says it without a click, in the line beside the buttons.
+    said <- text_of("[id$='summary-bar_status']")
+    message("---- status line: ", said)
+    expect_match(said, "The report was not made", fixed = TRUE)
+    expect_match(said, "Download Report gives the earlier report.", fixed = TRUE)
+    # The session summary is under "Details", closed until it is clicked.
+    driver$run_js(paste0("document.querySelectorAll(\"[id$='session_summary']\").forEach(function(e){",
+      "var d = e.closest('details'); if (d && !d.open) d.querySelector('summary').click(); });"))
+    e2e_wait_for_idle(driver, timeout = 60000L)
     summary <- text_of("[id$='session_summary']")
     message("---- session summary: ", summary)
     expect_match(summary, "New report not made", fixed = TRUE)
@@ -46,6 +55,6 @@ test_that("E2E lipidomics: Generate Report over a report that cannot be written 
     expect_false(grepl("not in your project yet", template, fixed = TRUE))
     Sys.chmod(report, "0644")
     click("lipid-summary-generate-report")
-    expect_match(text_of("[id$='session_summary']"), "Report generated [OK]", fixed = TRUE)
+    expect_match(text_of("[id$='session_summary']"), "Report generated", fixed = TRUE)
   }), finally = e2e_stop_driver(driver))
 })

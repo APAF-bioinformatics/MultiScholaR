@@ -10,10 +10,13 @@ library(testthat)
 
 # `shows` (a text, or a function of what was read) is waited for before the notices are read and taken off the page.
 .uxd_notes <- function(app, when, shows = NULL) {
-  read <- function() .uxd_text(app, ".shiny-notification-content-text")
+  # with the notices kept since before a Save (`e2e_note_notices()`): a notice stays a few seconds only
+  read <- function() paste(c(unlist(app$driver$get_js("window.__noted || []")),
+    .uxd_text(app, ".shiny-notification-content-text")), collapse = " | ")
   said <- if (is.null(shows)) read() else e2e_read_until(read, shows)
   cat("UXD", app$omic, when, "notifications:", said, "\n")
-  app$driver$run_js("document.querySelectorAll('.shiny-notification').forEach(function(e) { e.remove(); });")
+  app$driver$run_js(paste0("clearInterval(window.__noting); window.__noted = [];",
+    " document.querySelectorAll('.shiny-notification').forEach(function(e) { e.remove(); });"))
   said
 }
 
@@ -42,6 +45,7 @@ library(testthat)
 .uxd_file <- function(app, name) file.path(app$paths$source_dir, name)
 .uxd_design_file <- function(app) utils::read.delim(.uxd_file(app, "design_matrix.tab"), colClasses = "character")
 .uxd_save <- function(app, when, shows = NULL) {
+  e2e_note_notices(app$driver)
   .uxd_click(app, "save_results")
   e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
   e2e_wait_for_idle(app$driver, timeout = 120000L)
@@ -330,6 +334,7 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
     .uxd_select(opened, "contrast_group2", e2e_match_available_values("KO", groups))
     .uxd_click(opened, "add_contrast")
     # The step is already complete from the import: the save's own message and file are what is waited on.
+    e2e_note_notices(opened$driver)
     .uxd_click(opened, "save_results")
     e2e_wait_for_idle(opened$driver, timeout = 180000L)
     expect_match(.uxd_notes(opened, "save again with a comparison added", "saved successfully! "), "saved successfully! ",
