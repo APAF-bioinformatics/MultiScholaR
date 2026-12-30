@@ -269,3 +269,12 @@ test_that("VAL-1263: a number none of the looked-up proteins belongs to is refus
   }, error = function(e) conditionMessage(e))
   expect_match(said, "for organism 10116, and none of the looked-up proteins belongs to it", fixed = TRUE)
 })
+
+test_that("VAL-1263 (N11): the Enrichment notice never advises a second Save beside the refusal; the Design step still does", {
+  outcome <- list(reason = "no_uniprot_accessions", requested = 0L)
+  annotations <- structure(data.frame(Entry = character()), annotation_outcome = outcome)
+  shown <- workflowEnrichmentAnnotationProblem(annotations, list())$notice
+  expect_match(shown, "no protein identifiers to look up.", fixed = TRUE)
+  expect_false(grepl("Save the design again", shown, fixed = TRUE))
+  expect_match(uniprotAnnotationNotice(outcome), "Save the design again", fixed = TRUE)
+})

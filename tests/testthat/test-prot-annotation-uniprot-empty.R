@@ -868,7 +868,7 @@ test_that("KIT-175 T5 (f): the enrichment step's own retrieval on its real path 
     project <- k175Project(withr::local_tempdir())
     expect_true(inherits(project$error, "workflow_enrichment_annotation"))
     expect_identical(project$notes[[1L]]$text, paste("Protein annotation could not be requested at this step: it has",
-        "no protein identifiers to look up. Save the design again to retrieve the annotation."))
+        "no protein identifiers to look up."))
     expect_identical(log$calls, 0L)
     expect_null(project$outcomes)
     cache_file <- file.path(project$paths$results_dir, "cache", "uniprot_annotations", "uniprot_annotations.RDS")

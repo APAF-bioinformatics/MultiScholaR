@@ -872,8 +872,9 @@ uniprotOutcomeFromCondition <- function(cnd) {
 #' The first sentence of the annotation notice for an outcome (KIT-175 section 12; wording VAL-41, the owner's to edit).
 #' @param outcome The outcome list (`uniprotOutcomeFromCondition`), or NULL for "no reason known".
 #' @return One string.
+#' @param save_again FALSE where saving the design again would look nothing up (the Enrichment step).
 #' @noRd
-uniprotAnnotationSentence <- function(outcome) {
+uniprotAnnotationSentence <- function(outcome, save_again = TRUE) {
   reason <- outcome$reason %||% ""
   detail <- outcome$detail %||% NA_character_
   detail <- if (length(detail) && !is.na(detail[[1L]])) detail[[1L]] else "no detail"
@@ -896,8 +897,9 @@ uniprotAnnotationSentence <- function(outcome) {
         "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id))
     },
     no_uniprot_accessions = if (identical(as.integer(outcome$requested %||% NA), 0L)) {
-      paste("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
-        "Save the design again to retrieve the annotation.")
+      # VAL-1263 audit (N11): at Enrichment a second Save looks nothing up, so that step gives no such advice.
+      paste(c("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
+        if (save_again) "Save the design again to retrieve the annotation."), collapse = " ")
     } else {
       # KIT-345 (P04; DRAFT): not "requested" (it was not the user's choice), and the consequence is stated below.
       sprintf("UniProt annotation was not retrieved: none of the %s protein identifiers is a UniProt accession.",

@@ -886,7 +886,7 @@ workflowEnrichmentAnnotationProblem <- function(annotations, resolved) {
     }
     if (!is.null(resolved$creationError)) {
         notices <- c(notices, uniprotAnnotationSentence(list(reason = resolved$creationReason,
-            detail = resolved$creationDetail)))
+            detail = resolved$creationDetail), save_again = FALSE))
     }
     if (!is.null(outcome)) {
         if (identical(outcome$reason, "incomplete")) {
@@ -894,7 +894,7 @@ workflowEnrichmentAnnotationProblem <- function(annotations, resolved) {
                 "have no annotation and were left out."), outcome$accessions_not_looked_up, outcome$accessions_requested))
             outcomes <- c(outcomes, uniprotRecordSummary("incomplete", outcome))
         } else {
-            notices <- c(notices, uniprotAnnotationSentence(outcome))
+            notices <- c(notices, uniprotAnnotationSentence(outcome, save_again = FALSE))
         }
     }
     if (!length(notices)) return(NULL)
