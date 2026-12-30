@@ -83,9 +83,6 @@ for (.trx_call in parse(testthat::test_path("test-e2e-trx-journey.R"))) {
   succeed()
 }
 
-test_that("PROBE lipidomics: a sample with no batch", .pz_lane("lipid_canonical", "lipidomics"))
-test_that("PROBE metabolomics: a sample with no batch", .pz_lane("metab_lc", "metabolomics"))
-
 test_that("PROBE transcriptomics: a sample with no batch", {
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
@@ -124,6 +121,12 @@ test_that("PROBE transcriptomics: a sample with no batch", {
     e2e_click_input_id(driver, .e2e_trx("design", "show_import_modal"), timeout = 120000L)
     e2e_set_input_and_idle(driver, .e2e_trx("design", "import_dir"), saved, timeout = 60000L)
     e2e_click_input_id(driver, .e2e_trx("design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    Sys.sleep(5)
+    cat("\nPROBE transcriptomics | asked about the folder |", driver$get_js(paste0(
+      "(function(){var b=document.querySelector('[id$=foreign_design_confirm]');if(!b)return 'no';",
+      "var t=b.closest('.modal-content').innerText.replace(/\\s+/g,' ');b.click();return t;})()")), "\n")
+    Sys.sleep(5)
     e2e_wait_for_idle(driver, timeout = 120000L)
     pane <- function(when) cat("\nPROBE transcriptomics |", when, "|", driver$get_js(paste0(
       "(document.querySelector('[id$=trx-tab-norm]')||document.querySelector('.tab-pane.active')||document.body).innerText",
