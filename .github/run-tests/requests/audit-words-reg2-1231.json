@@ -1,0 +1,27 @@
+{
+  "requested_by": "audit words regression, relational",
+  "label": "audit-words-reg2-1231",
+  "package_commit": "ecc1dd8cd29bab1937472e24d7a8c357d7767744",
+  "base_commit": "81268587a5dd6111391a27dcde1c736b00bf307d",
+  "tools_ref": "",
+  "tests": [
+    "tests/testthat/test-workflow-bulk-relational.R",
+    "tests/testthat/test-workflow-execution-process.R",
+    "tests/testthat/test-prot-qc-peptide-evidence-filters.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
