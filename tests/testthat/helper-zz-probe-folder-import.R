@@ -91,6 +91,9 @@ probeReport <- function(path, info) {
   old <- paste0("(^|[^A-Za-z0-9_])", info$from, "($|[^A-Za-z0-9_])|group", info$from, "|(^|[^A-Za-z])", info$from, "_vs_|_vs_", info$from, "($|[^A-Za-z])")
   probeSay("report mentions of Zed:", sum(grepl("Zed", words)), " of the old group", info$from, "as a word:", sum(grepl(old, words)))
   cat(paste0("PROBE   old ", substr(head(words[grepl(old, words)], 15L), 1L, 220L)), sep = "\n")
+  told <- words[grepl("[Ss]ample|[Gg]roup|[Rr]eplicate|[Cc]omparison|Zed", words)]
+  probeSay("report sentences on samples and groups:", length(told))
+  cat(paste0("PROBE   text ", substr(head(told, 60L), 1L, 300L)), sep = "\n")
 }
 
 # The files a reader takes away: the project's design files, Copy to Publication's tables, and the statistics.
