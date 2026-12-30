@@ -132,15 +132,29 @@ workflowRecordProvenanceAliases <- c(no_default = "no_shipped_default")
 workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record, records, context) {
     selection <- vapply(omicsDeclarationBindings(), function(binding) identical(operation, paste0(binding$prefix, "_pearson_selection")),
         logical(1))
-    if (!any(selection)) return(outcomes)
+    proteomics <- identical(operation, "pearson-selection")
+    if (!any(selection) && !proteomics) return(outcomes)
     runs <- function(entry) {
         reference <- entry$data$components$design_matrix
         if (is.null(reference)) return(NULL)
         as.character(as.data.frame(materializeWorkflowTable(context, reference))[[entry$data$slots$sample_id %||% "Run"]])
     }
     previous <- record$previous_state
+    # A proteomics filter applied over an earlier one reads the normalisation's table again and replaces that filter, but
+    # the state's record names what was in use at the press: itself, or a RUV step run after the earlier filter and no
+    # longer in the history. The removed samples are then counted against the step before the filter in the history.
+    if (proteomics) {
+        history <- as.character(unlist(context$snapshot$state_history))
+        earlier <- history[seq_len(match("correlation_filtered", history, nomatch = 1L) - 1L)]
+        if (length(earlier) && !isTRUE(previous %in% earlier)) previous <- earlier[[length(earlier)]]
+    }
     before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
     removed <- if (is.null(before)) character() else setdiff(before, runs(record))
+    # Proteomics removes whole samples only: their names, and nothing for a step that removed none.
+    if (proteomics) {
+        if (length(removed)) outcomes$correlation_removed_from_design <- as.list(removed)
+        return(outcomes)
+    }
     excluded <- args$correlation_exclusions
     if (is.null(excluded) && !length(removed)) return(outcomes)
     outcomes$correlation_excluded_per_assay <- stats::setNames(lapply(names(excluded$excluded), function(assay) {
@@ -522,8 +536,46 @@ workflowStoredLine <- function(snapshot) {
     entry <- snapshot$step_provenance[[state]]
     ids <- as.character(entry$line)
     if (!length(ids) || !identical(entry$line_table, snapshot$states[[state]]$entity_id) ||
-        !all(ids %in% names(snapshot$line_steps))) return(NULL)
+        !all(ids %in% names(snapshot$line_steps)) || !all(vapply(snapshot$line_steps[ids], is.list, logical(1)))) return(NULL)
     unname(snapshot$line_steps[ids])
+}
+
+#' Run `read` with each table of the stored line under its own name. After a later run used the same names, "Undo last
+#' step" leaves a name holding that run's table, and what reads states by name must read the press that made the table in
+#' use. The view is in this process only, for the length of `read`: nothing is published.
+#' @param manager The session's owner. @param read `function()`; it must not publish a head.
+#' @return `read()`'s value, or NULL where a table of the line is no longer open in this session.
+#' @noRd
+withWorkflowLineTables <- function(manager, read) {
+    snapshot <- manager$.context$snapshot
+    view <- snapshot
+    seen <- character()
+    for (step in rev(workflowStoredLine(snapshot))) {
+        state <- step$state
+        if (state %in% seen) next
+        seen <- c(seen, state)
+        if (identical(snapshot$states[[state]]$entity_id, step$result_entity_id)) next
+        reference <- describeSavedWorkflowEntity(manager$.context$store, step$result_entity_id)
+        if (is.null(reference)) return(NULL)
+        view$states[[state]] <- reference
+        view$step_provenance[[state]] <- list(operation = step$operation, variant = step$variant,
+            committed_at = step$committed_at, parameter_names = vapply(step$parameters, function(p) p$name, ""),
+            values = stats::setNames(lapply(step$parameters, function(p) decodeWorkflowRecordValue(p$value)),
+                vapply(step$parameters, function(p) p$name, "")))
+    }
+    if (identical(view, snapshot)) return(read())
+    manager$.context$snapshot <- view
+    on.exit(manager$.context$snapshot <- snapshot)
+    read()
+}
+
+#' Without a stored line: whether a name holds a table saved after `than`'s, so it belongs to another run and did not make
+#' `than`'s table. Lipidomics, metabolomics and transcriptomics only.
+#' @noRd
+workflowNewerTable <- function(manager, state, than = manager$current_state) {
+    snapshot <- manager$.context$snapshot
+    is.null(workflowStoredLine(snapshot)) && isTRUE(snapshot$workflow_type %in% toupper(omicsWorkflowTypes())) &&
+        isTRUE(workflowStateCommittedAt(snapshot, state) > workflowStateCommittedAt(snapshot, than))
 }
 
 #' Plain values only, as the head holds them: a factor as its labels, a saved reference as its id.
@@ -759,10 +811,18 @@ workflowResetSource <- function(manager, reset) {
 workflowRuvDiagnosticsState <- function(manager, entry) {
     snapshot <- manager$.context$snapshot
     line <- workflowLineHistory(manager)
+    # A table that keeps its steps: the diagnostics are of one of the presses that made it, whatever holds its name now.
+    stored <- workflowStoredLine(snapshot)
+    made <- vapply(stored, function(step) step$result_entity_id, "")
+    at <- match(entry$source$entity_id, made)
+    if (length(at) && !is.na(at)) return(stored[[at]]$state)
     for (state in names(snapshot$states)) {
         if (!identical(snapshot$states[[state]]$entity_id, entry$source$entity_id)) next
-        if (isTRUE(grepl("_reset$", state))) state <- workflowResetSource(manager, state)
-        if (length(state) && state %in% line) return(state)
+        reset <- isTRUE(grepl("_reset$", state))
+        if (reset) state <- workflowResetSource(manager, state)
+        if (!length(state) || !state %in% line) next
+        if (!is.null(stored) && !(reset && snapshot$states[[state]]$entity_id %in% made)) next
+        if (!workflowNewerTable(manager, state)) return(state)
     }
     NULL
 }
@@ -1501,7 +1561,12 @@ workflowReplayRuleMarkers <- list(
     # biological unit and the unit means are tested; the token names the rule version and t. A DA made before used the
     # estimate as the block's correlation whatever it was ("always_blocked"). Written in the DA model record.
     replicate_averaging = list(option = "MultiScholaR.replicate_averaging_rule", current = "unit_average_le_0.05",
-        earlier = "always_blocked"))
+        earlier = "always_blocked"),
+    # VAL-1262: a feature that does not vary at all does not enter the estimate of the correlation between technical
+    # replicates ("varying_features_only"); a DA made before used every feature ("all_features"). Written in the DA model
+    # record only when features were left out, and both rules compute the same where none is.
+    replicate_estimate = list(option = "MultiScholaR.replicate_estimate_rule", current = "varying_features_only",
+        earlier = "all_features"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1599,7 +1664,40 @@ workflowDaReplayRuleOptions <- function(model) {
             i = "this version replays {.val {averaging$current}} and records made before the rule"), class = "workflow_replay_invalid")
     }
     averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
-    c(options, stats::setNames(list(averaging_rule), averaging$option))
+    # VAL-1262: the same for the features entering the replicate correlation (`replicate_estimate_rule`)
+    estimate <- workflowReplayRuleMarkers$replicate_estimate
+    recorded_estimate <- as.character(unlist(model$replicate_estimate_rule))
+    if (length(recorded_estimate) && !recorded_estimate[[1L]] %in% c(estimate$current, estimate$earlier)) {
+        cli::cli_abort(c("the record's replicate-estimate rule {.val {recorded_estimate[[1L]]}} is not one this version can replay",
+            i = "this version replays {.val {estimate$current}} and records made before the rule"), class = "workflow_replay_invalid")
+    }
+    estimate_rule <- if (identical(recorded_estimate, estimate$current)) estimate$current else estimate$earlier
+    c(options, stats::setNames(list(averaging_rule, estimate_rule), c(averaging$option, estimate$option)))
+}
+
+#' Whether features that do not vary stay out of the replicate correlation (VAL-1262): TRUE under the current rule, FALSE
+#' only while a DA recorded before the change replays.
+#' @return One logical.
+#' @noRd
+workflowReplicateEstimateCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_estimate
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's `replicate_estimate_rule` (VAL-1262): the current token when a fit left features out, else NULL.
+#' @param records The model record's `replicate_averaging`.
+#' @noRd
+workflowReplicateEstimateRule <- function(records) {
+    if (length(daReplicateLeftOutCounts(records))) workflowReplayRuleMarkers$replicate_estimate$current
+}
+
+#' What a base-fit identity adds under VAL-1262: the rule's token when it would leave features of these data out, so a fit
+#' made with every feature is not served; NULL otherwise, which keeps the identity as it was.
+#' @param data Feature-by-sample matrix. @param design The model matrix of its columns.
+#' @noRd
+workflowReplicateEstimateToken <- function(data, design) {
+    if (workflowReplicateEstimateCurrent() && !all(replicateCorrelationRows(data, design)))
+        workflowReplayRuleMarkers$replicate_estimate$current
 }
 
 #' The replicate decision of a replayed DA against the recorded one (KIT-434, I434-04): the record names, per fit (proteomics) or per
@@ -2456,12 +2554,40 @@ workflowRecordReportSources <- list(
     # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
     # without it ("not recorded") was made with every list tested or before KIT-215.
     enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # G3-39: the g:Profiler lists answered with no term, and the directions with no protein to test ("none" when there is
+    # no such list); a record without them ("not recorded") was made before they were recorded.
+    enrichment_lists_without_terms = list(record = c("outcomes", "enrichment", "enrichment_lists_without_terms")),
+    enrichment_lists_no_proteins = list(record = c("outcomes", "enrichment", "enrichment_lists_no_proteins")),
     # KIT-429 (FD-4): the lists of 1 to 4 proteins, tested as they are ("<comparison>: <direction> (<proteins>)", joined
     # by "; "); a record without it ("not recorded") had no such list or was made before KIT-429.
     enrichment_lists_small = list(record = c("outcomes", "enrichment", "enrichment_lists_small")),
     # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
+
+#' What a report says about the g:Profiler lists of a run (G3-39; DRAFT wording): which were answered with no
+#' significant term, which held no protein. A record without the two outcomes keeps the earlier sentence.
+#' @param numbers The report's numbers.
+#' @return A string.
+#' @noRd
+reportGprofilerListsText <- function(numbers) {
+    recorded <- function(value) is.character(value) && length(value) == 1L && !is.na(value) && nzchar(value) &&
+        !identical(value, "not recorded")
+    without <- numbers$enrichment_lists_without_terms
+    empty <- numbers$enrichment_lists_no_proteins
+    if (!recorded(without) || !recorded(empty)) {
+        return(paste("On g:Profiler, a list for which no term is significant cannot be told apart from a list in which",
+            "the service recognised none of the gene names."))
+    }
+    shown <- function(value) gsub("([^;]+): (up|down)(?=;|$)", "\\1 (\\2-regulated)", value, perl = TRUE)
+    answered <- if (identical(without, "no list sent")) "No list was sent to g:Profiler." else c(
+        "g:Profiler answered every list sent to it; a run in which a list gets no answer stops and saves nothing.",
+        if (identical(without, "none")) "Every list it answered has at least one significant term." else
+            paste0("Answered with no significant term (or with none of its gene names recognised): ", shown(without), "."))
+    paste(c(answered,
+        if (!identical(empty, "none")) paste0("Not run, because no protein passed the cut-offs: ", shown(empty), ".")),
+        collapse = " ")
+}
 
 #' What a report says when a design holds technical replicates and the results do not record how they were modelled.
 #' @param ids The design's technical replicate id of each run, NULL when it records none.
@@ -2525,6 +2651,27 @@ workflowRecordUnrunSteps <- function(params, record, complete) {
     if (absent("_log2$")) params$log_transform_applied <- FALSE
     if (absent("_between_sample_normalisation$")) params$normalisation_method <- "none"
     if (absent("_ruv$")) params$ruv_applied <- FALSE
+    params
+}
+
+#' The enrichment settings a report states, from the record's enrichment step (the last of the analysed table's line). It
+#' wins over study_parameters.txt, whose block a loaded session does not restore and which can be of an earlier run. A
+#' method or cutoff the step does not carry stays as the file gave it, or unknown.
+#' @param params The report's parameters. @param record The analysis record.
+#' @noRd
+workflowRecordEnrichmentSettings <- function(params, record) {
+    steps <- Filter(function(step) identical(step$operation, "enrichment"), record$steps)
+    if (!length(steps)) return(params)
+    step <- steps[[length(steps)]]
+    described <- regmatches(as.character(step$description %||% ""),
+        regexec("^Enrichment analysis completed using ([A-Za-z0-9_.]+) for contrast:", as.character(step$description %||% "")))[[1L]]
+    if (length(described) == 2L) params$ui_enrichment_database_source <- described[[2L]]
+    for (name in list(c("up_cutoff", "ui_enrichment_up_lfc"), c("down_cutoff", "ui_enrichment_down_lfc"),
+        c("q_cutoff", "ui_enrichment_q_value_cutoff"), c("taxon_id", "ui_enrichment_organism_selected"))) {
+        hit <- Filter(function(parameter) identical(parameter$name, name[[1L]]), step$parameters)
+        value <- if (length(hit)) decodeWorkflowRecordValue(hit[[1L]]$value)
+        if (is.atomic(value) && length(value) == 1L && !is.na(value)) params[[name[[2L]]]] <- as.numeric(value)
+    }
     params
 }
 
@@ -2593,6 +2740,7 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }
+    params <- workflowRecordEnrichmentSettings(params, record)
     # KIT-341: the methods sentence for the samples the analyst removed (none for a record without a removal).
     removal <- workflowSampleRemovalSummary(record)
     if (!is.null(removal)) params$sample_removal_methods <- removal$methods

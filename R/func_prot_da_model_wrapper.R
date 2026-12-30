@@ -44,24 +44,16 @@ daAnalysisWrapperFunction <- function(
   starts_with_number <- grepl("^[0-9]", group_col)
   if (any(starts_with_number)) {
     original_groups <- unique(group_col)
-    safe_groups <- purrr::map_chr(original_groups, \(x) {
-      if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-    })
+    safe_groups <- daSafeGroupNames(original_groups)
     group_mapping <- setNames(original_groups, safe_groups)
 
     # Update design matrix with safe names
-    design_matrix[[theObject@group_id]] <- purrr::map_chr(group_col, \(x) {
-      if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-    })
+    design_matrix[[theObject@group_id]] <- safe_groups[match(group_col, original_groups)]
+    daAssertSameGroups(group_col, design_matrix[[theObject@group_id]])
 
     # Update contrasts table if it exists
     if (!is.null(contrasts_tbl)) {
-      contrasts_tbl[[1]] <- purrr::map_chr(contrasts_tbl[[1]], \(x) {
-        for (orig in names(group_mapping)) {
-          x <- gsub(group_mapping[orig], orig, x, fixed = TRUE)
-        }
-        x
-      })
+      contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
     }
 
     theObject@design_matrix <- design_matrix
@@ -270,7 +262,7 @@ daAnalysisWrapperFunction <- function(
     p <- ggplot(da_tbl, aes(x = raw_pvalue)) +
       geom_histogram(aes(y = after_stat(density)), bins = 30, boundary = 0, color = "black", fill = "lightblue") +
       labs(
-        title = paste("Raw P-value Distribution for:", contrast_name),
+        title = paste("Raw P-value Distribution for:", daComparisonTitle(contrast_name)),
         subtitle = "A uniform distribution (red line) is expected under the null hypothesis.",
         x = "Raw P-value",
         y = "Density"
@@ -447,7 +439,7 @@ daAnalysisWrapperFunction <- function(
       # KIT-329: the largest raw p-value called significant, on the height's scale
       significant_p <- x[[raw_pvalue_column]][!is.na(x[[qvalue_column]]) & x[[qvalue_column]] < da_q_val_thresh]
       p_threshold <- if (length(significant_p)) max(significant_p) else min(x[[raw_pvalue_column]], na.rm = TRUE) / 10
-      plotOneVolcanoNoVerticalLines(x, y,
+      plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y, daComparisonExpression(x, y)),
         log_q_value_column = lqm,
         log_fc_column = log2FC,
         q_val_thresh = p_threshold,

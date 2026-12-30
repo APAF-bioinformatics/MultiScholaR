@@ -43,7 +43,7 @@ keepStartedOmics <- function(requested, started) {
 overwriteChoiceText <- function(omics = character()) {
   paste(
     "Use Existing Project keeps the files that are there. Your earlier steps do not open by themselves.",
-    "A new import and the later steps replace files of the same name; you are asked before the import.",
+    "Importing new data here and running the later steps replaces files of this project. Copy the project folder first to keep them.",
     "Overwrite Project deletes the", overwriteOmicsPhrase(omics), "folders inside results, results_summary and scripts",
     "(the scripts folder holds saved sessions and designs) and starts again. Other files are kept."
   )
@@ -102,13 +102,11 @@ projectOpenModal <- function(label, folder, integration = FALSE, earlier = FALSE
   )
 }
 
-#' G4-05. What Home says under the Start Analysis button while a project is open.
+#' G4-05. What Home says under the Start Analysis button while a project is open. The line above the next step names
+#' the project and its folder.
 #' @noRd
-projectOpenHomeText <- function(label, folder) {
-  paste0(
-    "Open project: ", label, ", in ", folder, ". Tick another omic to add it to this project. To work on another ",
-    "project, press Start Analysis."
-  )
+projectOpenHomeText <- function() {
+  "Tick another omic to add it to this project. To work on another project, press Start Analysis."
 }
 
 #' The steps of each omic's analysis as the overview writes them, read from the tab configuration that draws the pages.
@@ -131,7 +129,7 @@ homeOverviewSteps <- function(omics = c("proteomics", "lipidomics", "metabolomic
 homeOverviewUi <- function() {
   shiny::tagList(
     # Bootstrap takes the triangle off a summary, so that nothing shows it opens and closes.
-    shiny::tags$style("#home-overview > summary { display: list-item; cursor: pointer; font-weight: 700; }"),
+    shiny::tags$style(shiny::HTML("#home-overview > summary { display: list-item; cursor: pointer; font-weight: 700; }")),
     shiny::tags$details(id = "home-overview", open = NA,
       shiny::tags$summary("How an analysis goes"),
       shiny::tags$ul(
@@ -159,7 +157,6 @@ homeOverviewUi <- function() {
 homeTopUi <- function() {
   shiny::fluidRow(shiny::column(12,
     shiny::h2("Welcome to MultiScholaR Interactive Workflow"),
-    shiny::p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
     shiny::uiOutput("home_next"),
     omicActionBarUi(identity,
       main = testid(shiny::actionButton("start_analysis", "Start Analysis", class = "btn-primary",
@@ -185,7 +182,12 @@ homePageState <- function(selected, initialized, reopened = FALSE, problem = NUL
   }
   named <- function(omics) tools::toTitleCase(as.character(omics))
   if (length(initialized) > 0L) {
-    omics <- named(initialized)
+    # the menu lists the ticked omics, so only a ticked one whose page was made can be opened
+    omics <- named(intersect(initialized, selected))
+    if (length(omics) == 0L) {
+      return(list(state = "done", word = "Project open", status = NULL,
+        next_step = "Next: tick an omic to add it to this project."))
+    }
     several <- length(omics) > 1L
     listed <- if (several) paste(paste(utils::head(omics, -1L), collapse = ", "), "or", utils::tail(omics, 1L)) else omics
     return(list(state = "done", word = "Project open", status = NULL, next_step = paste0(
@@ -314,7 +316,7 @@ reopenedProjectText <- function(omic, paths) {
     "reused with 'Import Existing Design' on the Design tab. Import the data first, then the design, and check ",
     "the formula on the ", if (identical(omic, "transcriptomics")) "Differential expression" else "Differential abundance",
     " tab. Earlier result files are in ", paths$results_dir,
-    ". A new import and the later steps replace files of the same name; you are asked before the import."
+    ". Importing new data here and running the later steps replaces files of this project. Copy the project folder first to keep them."
   )
 }
 
@@ -409,7 +411,6 @@ setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "")
       # Filled from the folder above; the label and folder are not asked a second time.
       shinyjs::hidden(shiny::div(label_box, folder_row)),
       shiny::uiOutput("project_dir_problem"),
-      shiny::textOutput("project_path_preview"),
       disk_advice
     )
   } else {
@@ -430,10 +431,17 @@ setupModalUi <- function(label, project_dir, earlier = FALSE, earlier_path = "")
       disk_advice
     )
   }
+  # The body has one height whatever it says, so that a note or message that comes or goes above the buttons does not
+  # move them between the press and the release of the mouse: the browser would send no click.
+  body_style <- shiny::tags$style(shiny::HTML(paste(
+    ".msr-setup-body { height: 500px; max-height: calc(100vh - 200px); overflow-y: auto; overflow-x: hidden; }",
+    ".msr-setup-body.msr-setup-earlier { height: 300px; }")))
   shiny::modalDialog(
     title = if (earlier) "Use the folder of an earlier project" else "Experiment Setup",
     size = "m",
-    shiny::fluidRow(shiny::column(12, body)),
+    body_style,
+    shiny::div(class = paste("msr-setup-body", if (earlier) "msr-setup-earlier"),
+      shiny::fluidRow(shiny::column(12, body))),
     footer = shiny::tagList(
       shiny::modalButton("Cancel"),
       # KIT-373: the browser disables the button at the click, so a second click cannot be queued behind the first
@@ -518,20 +526,6 @@ enableSetupContinue <- function() {
 #' @noRd
 setupOnWindows <- function() identical(.Platform$OS.type, "windows")
 
-#' KIT-374. Whether Windows has long paths switched on (`LongPathsEnabled` = 1). Any error, missing value or other value
-#' counts as off, so the user is warned rather than left unwarned. The key is the one packaging/verify/figure-paths.R reads.
-#' `readRegistry` exists in utils on Windows only, so it is looked up by name (a plain `utils::readRegistry` is reported by
-#' R CMD check on other systems).
-#' @param readFn Returns the registry value (injectable for tests).
-#' @noRd
-windowsLongPathsEnabled <- function(readFn = function() {
-                                      reader <- get("readRegistry", envir = asNamespace("utils"))
-                                      reader("SYSTEM\\CurrentControlSet\\Control\\FileSystem", "HLM")$LongPathsEnabled
-                                    }) {
-  value <- tryCatch(readFn(), error = function(e) NULL)
-  isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
-}
-
 #' KIT-374. The default "Directory Path": `<profile>/MultiScholaR`, a short folder the user can always create; on Windows
 #' outside the OneDrive-redirected Documents folder that `~` means to R there, and on Linux not the bare home folder
 #' (G6-11). An empty profile path keeps `normalizePath("~")`.
@@ -571,7 +565,9 @@ setupLockWorks <- function(path, runFn = processx::run) {
   code <- paste("lock <- tryCatch(filelock::lock(commandArgs(TRUE)[[1L]], timeout = 0), error = function(e) NULL);",
     "quit(status = if (is.null(lock)) 3L else 0L)")
   result <- tryCatch(runFn(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", code, path),
-    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30), error = function(error) NULL)
+    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30,
+    # No pipes: R 4.6.1 on Windows can die asking whether a pipe is a terminal. Only the exit status is read.
+    stdout = NULL, stderr = NULL), error = function(error) NULL)
   !identical(result$status, 3L)
 }
 
@@ -859,18 +855,6 @@ app_server <- function(input, output, session) {
     shiny::req(earlier_problem())
     shiny::div(class = "alert alert-danger", role = "alert", earlier_problem())
   })
-  # The label and folder boxes are not shown there, so the press says here what is missing. DRAFT wording.
-  observeEvent(input$confirm_setup, {
-    typed <- input$browse_earlier_typed %||% ""
-    if (setup_earlier && is.null(earlierProjectParts(typed))) {
-      earlier_problem(if (nzchar(setupCleanPath(typed))) {
-        "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
-      } else {
-        "Continue did nothing: type or choose the folder of the earlier project."
-      })
-      enableSetupContinue()
-    }
-  })
   openProjectSetup <- function(label, earlier = FALSE) {
     open <- length(values$initialized_omics) > 0L
     # The buttons are off in this state; the press is still checked.
@@ -941,7 +925,7 @@ app_server <- function(input, output, session) {
   output$home_project <- shiny::renderUI({
     if (length(values$initialized_omics) == 0L) return(NULL)
     shinyjs::addClass(selector = "body", class = "msr-project-open")
-    shiny::p(projectOpenHomeText(values$experiment_label, values$project_base_dir))
+    shiny::p(projectOpenHomeText())
   })
 
   # G4-06: where the project goes, while the two boxes are typed.
@@ -950,13 +934,29 @@ app_server <- function(input, output, session) {
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
     exists <- !is.null(earlierProjectParts(folder))
     if (!exists && !is.null(experimentLabelProblem(trimws(input$experiment_label)))) return("")
-    paste(if (exists) "A project is already at:" else "The project will be created at:", folder)
+    # not under a refusal that stands
+    if (!exists && !is.null(folder_problem())) return("")
+    # Not for a folder that Continue refuses; the default one is made by Continue where it is not there yet.
+    base <- setupCleanPath(input$project_dir)
+    path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    if (!exists && !dir.exists(base) &&
+          !identical(path_key(base), path_key(setupDefaultProjectDir(windows = setupOnWindows())))) {
+      return("")
+    }
+    # DRAFT
+    paste(if (exists) {
+      "A project is already at:"
+    } else if (dir.exists(folder)) {
+      "A folder with this name already exists:"
+    } else {
+      "The project will be created at:"
+    }, folder)
   })
-  # Not under "A project is already at:".
+  # Not where the folder is already there.
   observe({
     shiny::req(input$experiment_label, input$project_dir)
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
-    shinyjs::toggle(id = "new_folder_help", condition = is.null(earlierProjectParts(folder)))
+    shinyjs::toggle(id = "new_folder_help", condition = !dir.exists(folder))
   })
 
   # G3-31: a message about the folder stands under the folder box, and goes when the box changes or Continue is accepted.
@@ -976,6 +976,9 @@ app_server <- function(input, output, session) {
     label_problem(NULL)
   }
   observeEvent(input$experiment_label, label_problem(NULL))
+  # The long-path warning stands until what it is about changes, or Continue is accepted.
+  observeEvent(list(input$experiment_label, input$project_dir), removeNotification("setup_long_path_warning"),
+    ignoreInit = TRUE)
 
   # G4-05: the folder of an earlier project fills in its label and the folder that holds it.
   output$earlier_project_note <- shiny::renderUI({
@@ -1057,14 +1060,30 @@ app_server <- function(input, output, session) {
       },
       add = TRUE
     )
-    req(input$experiment_label)
-    req(input$project_dir)
-    project_dir <- setupCleanPath(input$project_dir)
-    req(nzchar(project_dir))
-
-    label <- input$experiment_label
-    if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
-    req(nzchar(label))
+    if (setup_earlier) {
+      # From the folder box itself: the hidden label and folder boxes are refilled by a round trip through the browser,
+      # which a quick press is ahead of. DRAFT wording.
+      typed <- input$browse_earlier_typed %||% ""
+      parts <- earlierProjectParts(typed)
+      if (is.null(parts)) {
+        earlier_problem(if (nzchar(setupCleanPath(typed))) {
+          "Continue did nothing: this folder holds no MultiScholaR project. Choose the folder that holds results and scripts."
+        } else {
+          "Continue did nothing: type or choose the folder of the earlier project."
+        })
+        return()
+      }
+      label <- parts$label
+      project_dir <- parts$dir
+    } else {
+      project_dir <- setupCleanPath(input$project_dir %||% "")
+      label <- input$experiment_label %||% ""
+      # DRAFT
+      if (!nzchar(trimws(label))) label_problem("Continue did nothing: type a name for the experiment.")
+      if (!nzchar(project_dir)) showFolderProblem("Continue did nothing: type or choose the folder to save the project in.")
+      if (!nzchar(trimws(label)) || !nzchar(project_dir)) return()
+      if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
+    }
     # G4-06: a new project's label must be a folder name. An existing folder, from any earlier version, opens as it is
     # when it is a project.
     if (is.null(earlierProjectParts(file.path(project_dir, label)))) {
@@ -1114,24 +1133,27 @@ app_server <- function(input, output, session) {
       return()
     }
 
-    # KIT-374: a project folder longer than 60 characters is warned about on Windows when long paths are off (KIT-052
-    # measured the limits at 77 and about 99 characters; 60 is the documented margin). With long paths on every figure was
-    # present at 101 to 131 characters, so no warning is shown; beyond 131 is not measured. A registry read that fails
-    # counts as off. The first Continue shows the warning and keeps this window open; Continue again with the same folder
-    # goes on, and a changed folder is checked again. showNotification is the imported binding, as in the code around it
-    # (the same package-namespace mocks capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
-    if (on_windows) {
-      measured <- setupMeasuredPath(project_dir, label)
-      if (nchar(measured, type = "chars") > 60L && !windowsLongPathsEnabled() && !identical(setup_path_warned(), measured)) {
-        setup_path_warned(measured)
-        showNotification(
-          setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
-          type = "warning", duration = 30, id = "setup_long_path_warning"
-        )
-        return()
-      }
+    # KIT-374: the paths the app will write below this folder, against what this system takes (found by writing, not by
+    # its name or setting). Where nothing could be saved the folder is refused; where some files may not fit, the first
+    # Continue warns and keeps this window open, Continue again with the same folder goes on, and a changed folder is
+    # checked again. showNotification is the imported binding, as in the code around it (the same package-namespace mocks
+    # capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
+    measured <- setupMeasuredPath(project_dir, label)
+    path_verdict <- setupProjectPathVerdict(measured, values$selected_omics)
+    if (identical(path_verdict$state, "refuse")) {
+      showFolderProblem(path_verdict$text)
+      return()
+    }
+    if (identical(path_verdict$state, "warn") && !identical(setup_path_warned(), measured)) {
+      setup_path_warned(measured)
+      showNotification(
+        setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
+        type = "warning", duration = 30, id = "setup_long_path_warning"
+      )
+      return()
     }
 
+    removeNotification("setup_long_path_warning")
     values$experiment_label <- label
     values$project_base_dir <- new_base_dir
     clearFolderProblem()
@@ -1145,14 +1167,16 @@ app_server <- function(input, output, session) {
       # The user is asked what to do next, so nothing is in progress.
       removeSetupInProgressNotice()
       window_open <- FALSE
+      is_project <- !is.null(earlierProjectParts(values$project_base_dir))
       # Show modal asking user what to do
       showModal(modalDialog(
-        title = "Project Already Exists",
-        paste0("A project named '", values$experiment_label, "' already exists at this location."),
+        title = if (is_project) "Project Already Exists" else "Folder Already Exists",
+        paste0("A ", if (is_project) "project" else "folder", " named '", values$experiment_label,
+          "' already exists at this location."),
         " ", overwriteChoiceText(values$selected_omics),
         footer = tagList(
           actionButton("cancel_reuse", "Cancel", class = "msr-cancel"),
-          testid(actionButton("reuse_project", "Use Existing Project"), "btn-reuse-project"),
+          testid(actionButton("reuse_project", "Use Existing Project", class = "btn-primary"), "btn-reuse-project"),
           testid(actionButton("overwrite_project", "Overwrite Project", class = "btn-danger"), "btn-overwrite-project")
         )
       ))
@@ -1587,6 +1611,7 @@ app_server <- function(input, output, session) {
 
               # Store the workflow data
               values$workflow_state[[omic]] <- workflow_data
+              if (!is.null(workflow_data)) watchWorkflowDesignPaths(workflow_data, omic, values$project_dirs[[omic]])
               message(sprintf("   Workflow data stored for %s", omic))
 
               # Mark as initialized immediately to prevent re-entry
@@ -1600,6 +1625,9 @@ app_server <- function(input, output, session) {
           error = function(e) {
             message(sprintf("   ERROR initializing server for %s: %s", omic, e$message))
             logger::log_error(paste("Could not initialize server for", omic, ":", e$message))
+            # The page is never left dead without a word: it says so itself, for any reason.
+            shiny::insertUI(paste0("#shiny-tab-", omic, "_tab"), where = "afterBegin",
+              ui = omicStartFailedNotice(omic, e$message, values$project_dirs[[omic]]), immediate = TRUE, session = session)
             # Even on error, we might want to mark as initialized to prevent infinite loops,
             # or we might want to retry? For now, let's NOT mark it so it might try again if fixed?
             # Actually, better to mark it to avoid crashing the observer repeatedly.

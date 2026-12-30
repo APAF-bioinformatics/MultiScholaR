@@ -410,7 +410,7 @@ k361WithTab <- function(code, launcher_error = NULL, query = integrationStringRa
     httr2::local_mocked_responses(log$mock$handler)
     log$fixture <- fixture
     log$bus <- bus
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths, query = query,
         withProgressFn = no_progress), expr = {
         session$flushReact()

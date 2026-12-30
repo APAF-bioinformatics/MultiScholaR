@@ -799,7 +799,7 @@ test_that("KIT-183 T11: the tab: the test selector, its default, notes, counts, 
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     bus$state_manager <- manager
     bus$integration_model <- list(reference = fixture$run$reference, status = fixture$run$status)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
         download = intEtKeggDownload(sets), withProgressFn = no_progress), {
         session$flushReact()

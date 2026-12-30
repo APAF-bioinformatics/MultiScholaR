@@ -387,7 +387,8 @@ setMethod(f="calcPeptideMatrix"
             ])
             if (any(duplicate_identity)) {
               stop(
-                "Peptide matrix input contains duplicate protein/peptide/sample identities.",
+                paste("The peptide table holds more than one row for the same protein, peptide and sample, so it cannot be used.",
+                  "Check the input file for repeated rows, or for two runs with one sample name, then import it again."),
                 call. = FALSE
               )
             }

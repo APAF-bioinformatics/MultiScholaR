@@ -34,42 +34,22 @@ workflowPeptideSampleAckScript <- function() {
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_sample_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Sample Quality",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-          shiny::wellPanel(
-          shiny::h4("Minimum Peptides per Sample"),
-          shiny::p("Remove samples with fewer than the required distinct protein-group/stripped-peptide identities."),
-          shiny::hr(),
-          
-          shiny::numericInput(ns("min_peptides_per_sample"), 
-            "Min Peptides per Sample", 
-            value = 500, min = 100, max = 5000, step = 100,
-            width = "100%"
-          ),
-          shiny::helpText("Repeated rows do not add evidence. Higher = stricter (packaged default: 500)."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_sample_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_sample"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("sample_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("sample_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Sample Quality",
+    apply = shiny::actionButton(ns("apply_sample_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_sample"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Sample Quality"),
+      shiny::p("Samples below this number are removed from the rest of the analysis.",
+        shiny::textOutput(ns("undo_note"), inline = TRUE)),
+      shiny::numericInput(ns("min_peptides_per_sample"), "Min Peptides per Sample",
+        value = 500, min = 100, max = 5000, step = 100, width = "100%"),
+      shiny::uiOutput(ns("preview")),
+      protQcFold(
+        shiny::helpText("A sample needs this many distinct protein-group/stripped-peptide identities."),
+        shiny::helpText("Repeated rows do not add evidence. Higher = stricter (packaged default: 500)."))
+    ),
+    results = "sample_results", plot = "sample_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_sample
@@ -282,22 +262,27 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
     managed_action <- managed_step$active
 
     # Step 5: Sample Quality Filter (chunk 14)
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "sample_without_qvalue",
+      "^minimum_peptides_per_sample$")
     shiny::observeEvent(input$apply_sample_filter, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "sample quality filter", "sample_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list(peptides_per_sample_cutoff = input$min_peptides_per_sample))
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(
-        workflowData = workflow_data,
-        minPeptidesPerSample = input$min_peptides_per_sample,
-        output = output,
-        samplePlot = sample_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label
-      )
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideSampleApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "sample quality filter", "sample_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list(peptides_per_sample_cutoff = input$min_peptides_per_sample))
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(
+          workflowData = workflow_data,
+          minPeptidesPerSample = input$min_peptides_per_sample,
+          output = output,
+          samplePlot = sample_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label
+        )
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideSampleApplyObserver, apply_arguments)
+      })
     })
 
     # Revert Sample Filter

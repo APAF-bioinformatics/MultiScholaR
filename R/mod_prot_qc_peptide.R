@@ -59,7 +59,7 @@ mod_prot_qc_peptide_ui <- function(id, workflowType = "DIA") {
   ns <- shiny::NS(id)
 
   tabList <- lapply(getProtQcPeptideModuleSpecs(workflowType), buildProtQcPeptideTab, ns = ns)
-  do.call(shiny::tabsetPanel, c(list(id = ns("peptide_filter_tabs")), tabList))
+  protQcStepGroupUi(ns, do.call(shiny::tabsetPanel, c(list(id = ns("peptide_filter_tabs")), tabList)))
 }
 
 #' @rdname mod_prot_qc_peptide

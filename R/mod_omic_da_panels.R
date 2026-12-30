@@ -144,9 +144,7 @@ omicDaFeatureLayout <- function(da) {
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
-        # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
-        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")))
+        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))))
     tabs <- list(volcano = omicDaFeatureVolcanoTab(da), heatmap = if ("heatmap" %in% names(da$tabs)) omicDaFeatureHeatmapTab(da),
         table = omicDaFeatureTableTab(da))
     tabset <- node("tabsetPanel", ns_id = "da_results_tabs", testid = da$testids[["results_tabs"]],
@@ -168,6 +166,8 @@ omicDaCardNode <- function(tabset) {
 
 #' The tab's action bar: Run filled, then Download All Results and, where the omic has it, Load Filtered Session, with the
 #' ids and test ids these buttons had in the settings column.
+#' KIT-129 fifth pass item 5: the factor-tied-to-groups warning is in the bar's message area, with the gate on only, so
+#' that it is seen before Run is pressed.
 #' @noRd
 omicDaActionBar <- function(ns, da) {
     button <- function(tag, testid_value) if (is.null(testid_value)) tag else testid(tag, testid_value)
@@ -179,7 +179,8 @@ omicDaActionBar <- function(ns, da) {
         button(shiny::actionButton(ns("load_filtered_session"), "Load Filtered Session", class = "btn-info",
             icon = shiny::icon("upload")), da$testids[["load_session"]])
     }
-    omicActionBarUi(ns, main = run, others = Filter(Negate(is.null), list(download, load)))
+    omicActionBarUi(ns, main = run, others = Filter(Negate(is.null), list(download, load)),
+        notice = if (omicGuiRuvDesignEnabled(da$ruv_omic)) shiny::uiOutput(ns("ruv_association_warning")))
 }
 
 #' The Run button's words for an omic.
@@ -664,10 +665,9 @@ omicDaPluginLayout <- function(da) {
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("br"),
         list(plugin = da$plugins[["archive"]]),
-        node("helpText", "Load Filtered Session: the latest session, a portable native DIA archive, or a historical RDS session.")),
-        # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
-        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning"))))
+        node("helpText", paste("Load Filtered Session: this project's latest session, a session file ending .msdia.tar,",
+            "or an .rds session of an earlier version."))),
+        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines")))))
     tabset <- node("tabsetPanel", ns_id = "da_results_tabs", testid = da$testids[["results_tabs"]],
         children = list(omicDaPluginVolcanoTab(da), omicDaPluginHeatmapTab(da), omicDaPluginTableTab(da)))
     node("wellPanel", children = list(node("fluidRow", children = list(node("column", 3, children = list(sidebar)),

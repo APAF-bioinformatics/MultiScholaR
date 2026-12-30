@@ -92,8 +92,10 @@ test_that("E2E-UXD lipidomics: a new import after a load shows the page defaults
     e2e_set_input_and_idle(first, input("norm", "ruv_k_rule"), "user", timeout = 240000L)
     e2e_set_input_and_idle(first, input("norm", "ruv_k_user"), 1, timeout = 240000L)
     e2e_click_testid(first, "lipid-norm-run", timeout = 240000L)
+    e2e_wait_for_norm_step(first, omic, 1L)
     e2e_set_input_and_idle(first, input("norm", "norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
     e2e_click_input_id(first, input("norm", "skip_correlation_filter"), timeout = 240000L)
+    e2e_wait_for_norm_step(first, omic, 2L)
     e2e_click_norm_export(first, omic)
     .uxd_wait_for_file(file.path(e2e_lipidomics_project_paths(root, labels[["a"]])$source_dir, "filtered_session_latest.json"))
     e2e_wait_for_idle(first, timeout = 240000L)
@@ -205,7 +207,7 @@ test_that("E2E-UXD transcriptomics: a new import after a load shows the page def
 
 test_that("E2E-UXD proteomics: a new import after a load shows the page defaults and runs", {
   skip_if_no_e2e_browser()
-  # The product's RUV panel, as the other cases: with it off (the browser harness's default) the tab has no observer that
+  # The product's RUV panel, as the other cases: with it off the tab has no observer that
   # puts a loaded run's options back to the page's defaults at a new import.
   withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
   omic <- "proteomics"

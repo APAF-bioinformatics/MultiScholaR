@@ -33,9 +33,9 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
   if (!is.null(dataTbl) && !is.null(dataFormat)) {
     success <- shiny::tags$div(
       class = "alert alert-success",
-      shiny::tags$strong("[OK] Data imported successfully!"),
+      shiny::tags$strong("Data imported successfully!"),
       shiny::tags$br(),
-      paste("Format:", dataFormat, "| Type:", dataType),
+      paste("Format:", protImportFormatWords(dataFormat), "| Type:", dataType),
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
     )
@@ -54,7 +54,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   summaryInfo <- setupImportLog
 
   listItems <- list(
-    shiny::tags$li(paste("Data format:", toupper(summaryInfo$detected_format))),
+    shiny::tags$li(paste("Data format:", protImportFormatWords(summaryInfo$detected_format))),
     shiny::tags$li(paste("Data type:", summaryInfo$data_type)),
     shiny::tags$li(paste("Total rows:", format(summaryInfo$n_rows, big.mark = ","))),
     shiny::tags$li(paste("Number of runs:", summaryInfo$n_runs)),
@@ -74,6 +74,10 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     paste("Organism:", summaryInfo$organism, "(taxon:", summaryInfo$taxon_id, ")")
   }
   listItems <- append(listItems, list(shiny::tags$li(organismLine)))
+  source <- if (!isTRUE(organismPending) && length(summaryInfo$organism_source) == 1L) {
+    switch(summaryInfo$organism_source, fasta = "taken from the FASTA file", user = "entered by you")
+  }
+  if (!is.null(source)) listItems <- append(listItems, list(shiny::tags$li(paste("Organism source:", source))))
   # KIT-345 (VAL-835; DRAFT): the organism is the unchecked default.
   if (!isTRUE(organismPending) && identical(summaryInfo$organism_source, "default") && isTRUE(as.numeric(summaryInfo$taxon_id) == 9606)) {
     listItems <- append(listItems, list(shiny::tags$li(
@@ -168,7 +172,7 @@ buildProtImportChannelModal <- function(channels, ns) {
       footer = shiny::tagList(
         shiny::actionButton(ns("tmt_repeats_different"), different),
         shiny::actionButton(ns("tmt_repeats_same"), same),
-        shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+        shiny::actionButton(ns("tmt_cancel_channels"), "Cancel", class = "msr-cancel")),
       easyClose = FALSE))
   }
   others <- n - channels$unnamed
@@ -187,7 +191,7 @@ buildProtImportChannelModal <- function(channels, ns) {
     footer = shiny::tagList(
       keep,
       if (channels$can_drop) shiny::actionButton(ns("tmt_drop_channels"), "Import without these channels"),
-      shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+      shiny::actionButton(ns("tmt_cancel_channels"), "Cancel", class = "msr-cancel")),
     easyClose = FALSE)
 }
 
@@ -300,7 +304,12 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
       shiny::checkboxInput(ns("fragpipe_use_maxlfq"),
         "Use MaxLFQ intensities",
         value = TRUE
-      )
+      ),
+      shiny::helpText(paste("Reads the 'MaxLFQ Intensity' columns when the file has them; untick to read the plain",
+        "'Intensity' columns.")),
+      shiny::helpText(paste("The import removes no contaminant rows from a FragPipe table. To leave contaminants out",
+        "from the start, remove them in FragPipe or in the file before importing.")),
+      shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "maxquant" = shiny::tagList(
       shiny::h5("MaxQuant LFQ Options"),
@@ -308,10 +317,14 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
         "Use LFQ intensities",
         value = TRUE
       ),
+      shiny::helpText(paste("Recommended. LFQ intensities are normalised between samples by MaxQuant; untick to read",
+        "the plain 'Intensity' columns.")),
       shiny::checkboxInput(ns("maxquant_filter_contaminants"),
         "Filter contaminants",
         value = TRUE
-      )
+      ),
+      shiny::helpText("Removes the rows marked '+' under 'Potential contaminant' or 'Reverse' (decoys)."),
+      shiny::helpText("A change here takes effect when you press 'Process Imported Data' again.")
     ),
     "pd_tmt" = if (is.null(psmInfo)) {
       shiny::helpText(paste("Proteome Discoverer protein table: no options to set. The 'Abundance:' columns are read,",
@@ -371,6 +384,8 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
     )),
     shiny::numericInput(ns("psm_q_threshold"), "Confidence cut-off (largest q-value kept)",
       value = used$q_threshold %||% 0.01, min = 0.0001, max = 1, step = 0.001),
+    shiny::helpText("A number above 0 and at most 1. Usual value 0.01."),
+    shiny::uiOutput(ns("psm_q_note")),
     shiny::radioButtons(ns("psm_interference"), "Isolation interference",
       choices = c(
         "Do not leave out any matches" = "none",
@@ -387,6 +402,7 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
       "Proteins that are mostly seen at low abundance may have fewer matches or be missing."
     )),
     shiny::actionButton(ns("psm_confirm"), "Combine the matches and import", class = "btn-primary"),
+    omicActionWhyUi(ns("psm_confirm")),
     buildProtImportPsmCountsUi(psmRollup)
   )
 }
@@ -442,4 +458,106 @@ buildProtImportPsmCountsUi <- function(rollup) {
       }))
     )
   )
+}
+
+#' "Which file do I need?" for the proteomics routes. DRAFT wording.
+#' @noRd
+protImportFileHelpUi <- function(id = NULL) {
+  omicImportFileHelpUi(id = id,
+    paste("DIA-NN: choose the main report, report.parquet (DIA-NN 1.9 and later) or report.tsv, one row per precursor",
+      "and run. Do not choose report.pg_matrix.tsv or report.pr_matrix.tsv."),
+    paste("Proteome Discoverer TMT: export the Proteins table (one row per protein) with the columns 'Accession' and",
+      "'Abundance: ...'. The columns 'Abundances (Normalized)' and 'Abundances (Grouped)' are not used. One file per",
+      "plex: put the files in one .zip. The PSMs table also works; MultiScholaR then combines the matches into protein",
+      "values."),
+    paste("Label-free: MaxQuant proteinGroups.txt (from the combined/txt folder) or FragPipe combined_protein.tsv (from",
+      "the results folder). Not the peptide or evidence tables."),
+    paste("Spectronaut: a report with the columns 'PG.ProteinGroups', 'PG.Quantity', 'PG.Qvalue' and 'R.FileName', with",
+      "protein quantities. Peptide quantities ('PEP.Quantity') cannot be analysed yet."))
+}
+
+#' The sample names of the imported table, as the import recorded them; NULL when it recorded none.
+#' @noRd
+protImportSampleNames <- function(workflowData) {
+  tryCatch({
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter")) as.character(getDIAImportMetadata(manager)$samples[[1L]])
+  }, error = function(error) NULL)
+}
+
+#' The words of a DIA-NN, TMT or label-free workflow type.
+#' @noRd
+protImportRouteWords <- function(type) {
+  if (length(type) != 1L) return(NULL)
+  switch(type, DIA = "DIA, iq MaxLFQ", DIA_LIMPA = "DIA with limpa", TMT = "TMT", LFQ = "Label-free (LFQ)", type)
+}
+
+#' The columns of the file that the import read, under the file's own headings; NULL where they are not known.
+#' @param headers The file's column headings. @param format The imported format.
+#' @param options The reader's `import_options`, or NULL.
+#' @noRd
+protImportFileColumns <- function(headers, format, options = NULL) {
+  present <- function(...) intersect(c(...), headers)
+  several <- function(start = "", end = "") sprintf("the '%s...%s' columns", start, end)
+  columns <- switch(as.character(format)[1L],
+    diann = if (all(c("Protein.Group", "Stripped.Sequence", "Run") %in% headers)) present("Protein.Group",
+      "Stripped.Sequence", "Run", "Precursor.Quantity", "Precursor.Normalised", "Q.Value", "PG.Q.Value"),
+    spectronaut = if (all(c("PG.ProteinGroups", "PG.Quantity", "R.FileName") %in% headers))
+      present("PG.ProteinGroups", "R.FileName", "PG.Quantity", "PG.Qvalue"),
+    pd_tmt = {
+      id <- present("Accession", "Master.Protein.Accessions", "Master Protein Accessions")
+      if (length(id) && any(startsWith(headers, "Abundance: "))) c(id[[1L]], several("Abundance: "))
+    },
+    maxquant = {
+      dotted <- normaliseMaxQuantColumnNames(headers)
+      id <- headers[match(c("Majority.protein.IDs", "Protein.IDs", "Protein.Ids", "Protein ID"), dotted)]
+      id <- id[!is.na(id)]
+      start <- switch(options$quantity_used %||% "", lfq = "LFQ intensity ", intensity = "Intensity ")
+      if (length(id) && !is.null(start) && any(startsWith(headers, start))) c(id[[1L]],
+        headers[dotted %in% c("Gene.names", "Protein.names")], several(start),
+        headers[dotted %in% options$flags_filtered])
+    },
+    fragpipe = {
+      names <- tolower(headers)
+      id <- headers[match(c("protein id", "protein.id", "protein_id", "protein"), names)]
+      id <- id[!is.na(id)]
+      end <- switch(options$quantity_used %||% "", maxlfq = "MaxLFQ Intensity", intensity = "Intensity")
+      if (length(id) && !is.null(end) && any(endsWith(names, tolower(end)))) c(id[[1L]], several(end = end))
+    })
+  if (length(columns)) paste(columns, collapse = ", ")
+}
+
+#' What the card says was read from the imported file, beside the Data Summary.
+#' @param columns `protImportFileColumns()` of the imported file; NULL leaves the row out.
+#' @noRd
+buildProtImportReadFactsUi <- function(workflowData, columns = NULL) {
+  if (is.null(workflowData$data_tbl)) return(NULL)
+  omicImportFactsUi(list(
+    "Workflow of this project" = protImportRouteWords(tryCatch(workflowData$state_manager$workflow_type,
+      error = function(error) NULL)),
+    "Columns read" = columns,
+    "Samples" = omicImportSamplesFact(protImportSampleNames(workflowData))
+  ))
+}
+
+#' Why the confidence cut-off of a peptide-spectrum match import cannot be used, or NULL.
+#' @noRd
+protImportPsmCutoffProblem <- function(value) {
+  if (!is.null(value)) omicNumberProblem(value, above = 0, at_most = 1)
+}
+
+#' Said when the limpa package is missing.
+#' @noRd
+protImportNoLimpaText <- function(import) {
+  label <- names(import$route_choice)[match(import$default_route, import$route_choice)]
+  sprintf(paste("The limpa route is not available in this installation (the limpa package is missing). Choose '%s', or",
+    "ask your administrator to install limpa."), label)
+}
+
+#' A detected format as words.
+#' @noRd
+protImportFormatWords <- function(format) {
+  words <- c(diann = "DIA-NN", spectronaut = "Spectronaut", fragpipe = "FragPipe", maxquant = "MaxQuant",
+    pd_tmt = "Proteome Discoverer TMT")
+  if (length(format) == 1L && format %in% names(words)) words[[format]] else toupper(format)
 }

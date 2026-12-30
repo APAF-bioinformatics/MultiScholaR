@@ -253,13 +253,13 @@ for (omic in c("lipidomics", "metabolomics")) {
   })
 }
 
-test_that("the load message names the restored cutoff, or says that the thresholds on the page are kept", {
+test_that("the load message names the restored cutoff, and nothing without one", {
   settings <- list(da_test = "limma_voom", da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.5)
   expect_match(trxSessionRestoredText(settings, NULL), "(significance threshold 0.1, fold-change line 0.5).", fixed = TRUE)
   settings$da_test <- NULL
   expect_match(trxSessionRestoredText(settings, NULL, "lipidomics"),
     "significance threshold 0.1, log fold-change cutoff 0.5.", fixed = TRUE)
-  expect_match(trxSessionRestoredText(list(), NULL), "the thresholds on this page are kept", fixed = TRUE)
+  expect_false(any(grepl("threshold", trxSessionRestoredText(list(), NULL))))
 })
 
 test_that("a file name too long for a session file is refused in a sentence", {

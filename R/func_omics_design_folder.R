@@ -97,3 +97,52 @@ buildImportedOmicsDesignObject <- function(build, label) {
             "import that folder."), label))
     })
 }
+
+#' Say that a saved folder brought its data with it, when the folder is not the open project's own.
+#' @param importPath The folder restored.
+#' @param sourceDir The project's source folder.
+#' @param notify `shiny::showNotification`'s contract.
+#' @noRd
+noteOmicsDesignOtherFolderData <- function(importPath, sourceDir, notify = shiny::showNotification) {
+    if (omicsDesignOwnFolder(importPath, sourceDir)) return(invisible(NULL))
+    # DRAFT wording for the owner.
+    notify(sprintf(paste("The folder you imported holds a saved data table as well as a design, and it is not this",
+        "project's own folder. The data in this project are now the data of that folder: %s"), importPath),
+        type = "warning", duration = NULL, id = "design_folder_data")
+    held <- shiny::getDefaultReactiveDomain()$userData
+    if (is.environment(held)) held$design_folder_notice <- TRUE
+    invisible(NULL)
+}
+
+#' Take down the notice of `noteOmicsDesignOtherFolderData`, if this session raised it: a loaded session has replaced
+#' the data of that folder. Call it only once a load has succeeded.
+#' @noRd
+dropOmicsOtherFolderNotice <- function() {
+    held <- shiny::getDefaultReactiveDomain()$userData
+    if (is.environment(held) && isTRUE(held$design_folder_notice)) {
+        shiny::removeNotification("design_folder_data")
+        held$design_folder_notice <- FALSE
+    }
+    invisible(NULL)
+}
+
+#' Say under the folder box of "Import Existing Design" that no folder is chosen. Nothing else changes.
+#' @param session The design module's.
+#' @noRd
+showOmicsDesignNoFolder <- function(session) {
+    clearOmicsDesignNoFolder(session)
+    # DRAFT wording for the owner.
+    # Put above the line that shows the chosen folder, so that the window is unchanged until it is needed.
+    shiny::insertUI(paste0("#", session$ns("import_dir_path")), "beforeBegin", immediate = TRUE, session = session,
+        ui = shiny::div(id = session$ns("import_dir_problem"), class = "alert alert-danger", role = "alert",
+            paste("No folder is chosen. Choose the folder that holds your design file, then press Import.")))
+    invisible(NULL)
+}
+
+#' Take that line away again.
+#' @noRd
+clearOmicsDesignNoFolder <- function(session) {
+    shiny::removeUI(paste0("#", session$ns("import_dir_problem")), multiple = TRUE, immediate = TRUE,
+        session = session)
+    invisible(NULL)
+}

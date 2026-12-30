@@ -90,9 +90,12 @@ test_that("results brought back by a session are the finished step: Copy and Rep
       for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       loaded <- isTRUE(second$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
-        "function(n){return /Session loaded|Next: press|Load error|Error loading/.test(n.textContent||'');})")))
+        "function(n){return /Session (of [^\\n]*?)?loaded|Next: (press|open)|Load error|Error loading/.test(n.textContent||'');})")))
     }
     expect_true(loaded)
+    message <- as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' ~ ')"))
+    expect_match(message, "Its differential abundance results are shown. Next: open 'Summary and report'.", fixed = TRUE)
     e2e_wait_for_idle(second, timeout = 600000L)
     # no run: the step is done as soon as the session is loaded
     e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 60000L)
@@ -110,7 +113,7 @@ test_that("results brought back by a session are the finished step: Copy and Rep
     e2e_set_input_and_idle(second, summary_id("experiment_label"), case_id, timeout = 120000L)
     e2e_set_input_and_idle(second, summary_id("description"), "loaded results", timeout = 120000L)
     e2e_click_summary_action(second, "proteomics", "copy_publication")
-    e2e_read_until(function() page(second), function(x) grepl("Files copied to publication directory successfully", x),
+    e2e_read_until(function() page(second), function(x) grepl("Copied [0-9]+ files? to ", x),
       600000L)
     e2e_click_summary_action(second, "proteomics", "generate_report")
     e2e_wait_for_selector(second, "prot-summary-download-report", timeout = 900000L)

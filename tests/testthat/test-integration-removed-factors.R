@@ -936,7 +936,7 @@ test_that("KIT-184 K11: the tab: the control is off on either model; switched on
     texts <- integrationGuiTexts()
     escaped <- function(text) as.character(htmltools::htmlEscape(text))
     withr::local_options(MultiScholaR.integration_gui = TRUE)
-    no_progress <- function(message, value, expr) force(expr)
+    no_progress <- function(message, value, expr, ...) force(expr)
     inputs <- list(id_column = "kegg_id", correlation_method = "pearson", min_samples = 5L, seed = 20261121L,
         string_species = 9606L, string_fdr = 0.05, kegg_organism = "hsa", reactome_organism = "Homo sapiens",
         min_set_size = 5L, max_set_size = 500L)

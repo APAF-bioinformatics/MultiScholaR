@@ -9,7 +9,8 @@ layoutNamedButtons <- list("Start Analysis" = "app_server.R", "Save Design" = "m
     "Save Workflow Arguments" = "mod_omic_summary.R", "Import selected data" = "utils_integration_gui.R",
     "Confirm this sample table" = "utils_integration_gui.R", "Correct the match" = "utils_integration_gui.R",
     "Train the model" = "utils_integration_gui.R", "Save tables" = "utils_integration_gui.R",
-    "Save the record" = "utils_integration_record.R", "Run the enrichment" = "utils_integration_gui.R")
+    "Save the record" = "utils_integration_record.R", "Run the enrichment" = "utils_integration_gui.R",
+    "Download the pathway tables" = "utils_integration_gui.R")
 
 test_that("every button the next line names by itself exists", {
     skip_if_not(dir.exists(testthat::test_path("..", "..", "R")), "no source tree")

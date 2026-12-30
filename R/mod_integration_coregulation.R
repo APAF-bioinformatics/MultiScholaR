@@ -510,7 +510,7 @@ mod_integration_coregulation_ui <- function(id) {
         shiny::h3(texts[["cor_view_name"]]),
         shiny::p(texts[["cor_view_intro_glyph"]]), shiny::p(texts[["cor_view_intro_grid"]]), shiny::p(texts[["cor_view_intro_source"]]),
         testid(shiny::uiOutput(ns("status")), "integration-coregulation-status"),
-        shiny::wellPanel(
+        shiny::div(id = ns("controls"), shiny::wellPanel(
             shiny::fluidRow(
                 shiny::column(4, shiny::selectInput(ns("comparison"), texts[["cor_view_comparison_label"]], choices = character(),
                     width = "100%")),
@@ -527,9 +527,11 @@ mod_integration_coregulation_ui <- function(id) {
             if (integrationCoregulationApplyMode()) shiny::tagList(
                 testid(shiny::actionButton(ns("apply"), texts[["cor_view_apply"]], class = "btn-primary"), "integration-coregulation-apply"),
                 shiny::helpText(texts[["cor_view_apply_hint"]])),
-            shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE)),
+            shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE))),
         testid(shiny::uiOutput(ns("summary")), "integration-coregulation-summary"),
-        testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, plotly::plotlyOutput(ns("grid"), height = "auto")),
+        testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, role = "group",
+            `aria-label` = "Figure: genes by the change of their RNA and of their protein. The values are in the table below the figure.",
+            plotly::plotlyOutput(ns("grid"), height = "auto")),
             "integration-coregulation-grid"),
         testid(shiny::uiOutput(ns("details")), "integration-coregulation-details"),
         shiny::h4(texts[["cor_view_table_heading"]]),
@@ -654,11 +656,19 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
                 factor = chosen$factor, top_n = chosen$top_n, pairing = paired)))
         })
         # Controls: the comparisons offered, the factors the model holds in both data sets, the factor filter's state.
+        # A box is sent again only when what it offers changed: the value the server holds is one a pick on its way
+        # would be overwritten by.
+        offered <- new.env(parent = emptyenv())
+        offer <- function(id, choices, selected) {
+            if (identical(offered[[id]], choices)) return(invisible(NULL))
+            offered[[id]] <- choices
+            shiny::updateSelectInput(session, id, choices = choices, selected = selected)
+        }
         shiny::observe({
             known <- comparisons()
             if (is.null(known) || !nrow(known)) return()
-            shiny::updateSelectInput(session, "comparison", choices = stats::setNames(known$rna_id, known$name),
-                selected = if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
+            offer("comparison", stats::setNames(known$rna_id, known$name),
+                if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
         })
         shiny::observe({
             weights <- model()$weights
@@ -668,8 +678,8 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
                 held <- lapply(c(current$rna$view, current$protein$view), function(view) setdiff(names(weights[[view]]), "feature_id"))
                 if (all(vapply(held, length, integer(1)) > 0L)) factors <- Reduce(intersect, held)
             }
-            shiny::updateSelectInput(session, "factor", choices = c(stats::setNames("", texts[["cor_view_factor_none"]]),
-                stats::setNames(factors, factors)), selected = shiny::isolate(input$factor) %||% "")
+            offer("factor", c(stats::setNames("", texts[["cor_view_factor_none"]]), stats::setNames(factors, factors)),
+                shiny::isolate(input$factor) %||% "")
         })
         filter_available <- shiny::reactive({
             current <- result()
@@ -683,6 +693,15 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (inherits(result(), "integration_coregulation_top_n")) return()
             toggle("factor", filter_available())
             toggle("top_n", filter_available())
+        })
+        # The page: the controls show once there are two omics to compare; before, the box above them says what is missing.
+        shiny::observe({
+            shinyjs::toggle("controls", condition = isTRUE(nrow(comparisons()) > 0L))
+        })
+        shiny::observe({
+            ready <- usable(result())
+            setOmicPageState(workflow_data, "integration_coregulation", list(state = if (ready) "done" else "not_ready",
+                button = texts[["cor_view_apply"]], omic_name = "the omic named below"))
         })
         output$filter_note <- shiny::renderUI({
             # Audit M3: the factor filter reads the trained model; a model of an earlier table is said to be one.
@@ -764,7 +783,9 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (is.null(current)) return(shiny::div(class = "alert alert-info", texts[["cor_view_not_imported"]]))
             if (inherits(current, "error")) {
                 refusal <- integrationRefusalText(current, texts)
-                return(integrationRefusalUi(refusal$sentence, refusal$detail, texts = texts))
+                missing <- inherits(current, "integration_coregulation_views") || inherits(current, "integration_coregulation_no_da")
+                return(integrationRefusalUi(refusal$sentence, refusal$detail,
+                    class = if (missing) "alert alert-warning" else "alert alert-danger", texts = texts))
             }
             layout <- view_layout()
             shiny::tagList(

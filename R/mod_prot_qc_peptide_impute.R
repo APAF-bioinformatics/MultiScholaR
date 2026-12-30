@@ -27,51 +27,25 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput textInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_impute_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Imputation",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Imputation"),
-          shiny::p("Impute missing values using technical replicate averages."),
-          shiny::hr(),
-          
-          shiny::numericInput(ns("proportion_missing_values"), 
-            "Max Proportion Missing", 
-            value = 0.5, min = 0.1, max = 1.0, step = 0.1,
-            width = "100%"
-          ),
-          # KIT-049: the replicate-mean imputation is optional; skipping keeps missing values for IQ.
-          shiny::checkboxInput(ns("skip_imputation"), "Skip imputation (keep missing values for IQ)", value = FALSE),
-          shiny::helpText("A peptide is eligible when its missing fraction is less than or equal to this value (default: 0.5)."),
-          shiny::textInput(
-            ns("exclusion_column"),
-            "Design exclusion flag column (optional)",
-            value = "",
-            width = "100%"
-          ),
-          shiny::helpText("Optional design column containing explicit TRUE/FALSE flags. Sample names are never excluded by pattern by default."),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_imputation"), "Apply Imputation", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_imputation"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("imputation_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("imputation_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Imputation",
+    apply = shiny::actionButton(ns("apply_imputation"), "Apply Imputation", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_imputation"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Imputation"),
+      shiny::p(paste("Fills a missing peptide value with the average of the same sample's other technical replicates. Without",
+        "technical replicates nothing is imputed; the missing values are kept, and MaxLFQ handles them.")),
+      # KIT-049: the replicate-mean imputation is optional; skipping keeps missing values for IQ.
+      shiny::checkboxInput(ns("skip_imputation"), "Skip imputation (keep missing values for IQ)", value = FALSE),
+      shiny::numericInput(ns("proportion_missing_values"), "Max Proportion Missing",
+        value = 0.5, min = 0.1, max = 1.0, step = 0.1, width = "100%"),
+      shiny::selectInput(ns("exclusion_column"), "Design exclusion flag column (optional)",
+        choices = c("None" = ""), selected = "", width = "100%", selectize = FALSE),
+      protQcFold(
+        shiny::helpText("A peptide is eligible when its missing fraction is less than or equal to this value (default: 0.5)."),
+        shiny::helpText("Optional design column containing explicit TRUE/FALSE flags. Sample names are never excluded by pattern by default."))
+    ),
+    results = "imputation_results", plot = "imputation_plot", look = protQcLookForDrop())
 }
 
 runPeptideImputationStep <- function(workflow_data,
@@ -257,39 +231,44 @@ mod_prot_qc_peptide_impute_server <- function(id, workflow_data, omic_type, expe
       })
     
     # Step 7: Missing Value Imputation (chunk 16)
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "imputation_without_qvalue",
+      "^peptide_imputation$")
     shiny::observeEvent(input$apply_imputation, {
       shiny::req(workflow_data$state_manager)
       # a skipped imputation joins nothing
       if (!isTRUE(input$skip_imputation) && refuseMissingReplicateNumber(workflow_data$state_manager)) return(invisible(NULL))
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "missing value imputation", "imputed", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        parameters <- list(proportion_missing_values = input$proportion_missing_values)
-        exclusion <- input$exclusion_column
-        if (!is.null(exclusion) && length(exclusion) > 0L && !is.na(exclusion[[1L]]) &&
-            nzchar(trimws(as.character(exclusion[[1L]])))) parameters$exclusion_column <- trimws(as.character(exclusion[[1L]]))
-        if (isTRUE(input$skip_imputation)) parameters$skip <- TRUE
-        managed_step$apply(parameters)
-        return(invisible(NULL))
-      }
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "missing value imputation", "imputed", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          parameters <- list(proportion_missing_values = input$proportion_missing_values)
+          exclusion <- input$exclusion_column
+          if (!is.null(exclusion) && length(exclusion) > 0L && !is.na(exclusion[[1L]]) &&
+              nzchar(trimws(as.character(exclusion[[1L]])))) parameters$exclusion_column <- trimws(as.character(exclusion[[1L]]))
+          if (isTRUE(input$skip_imputation)) parameters$skip <- TRUE
+          managed_step$apply(parameters)
+          return(invisible(NULL))
+        }
 
-      apply_arguments <- list(
-        workflow_data = workflow_data,
-        proportionMissingValues = input$proportion_missing_values,
-        output = output,
-        imputationPlot = imputation_plot,
-        omicType = omic_type,
-        experimentLabel = experiment_label
-      )
-      if (!is.null(input$exclusion_column) && length(input$exclusion_column) > 0L &&
-          !is.na(input$exclusion_column[[1L]]) &&
-          nzchar(trimws(as.character(input$exclusion_column[[1L]])))) {
-        apply_arguments$exclusionColumn <- input$exclusion_column
-      }
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      if (isTRUE(input$skip_imputation)) apply_arguments$skipImputation <- TRUE
-      do.call(runPeptideImputationApplyObserver, apply_arguments)
+        apply_arguments <- list(
+          workflow_data = workflow_data,
+          proportionMissingValues = input$proportion_missing_values,
+          output = output,
+          imputationPlot = imputation_plot,
+          omicType = omic_type,
+          experimentLabel = experiment_label
+        )
+        if (!is.null(input$exclusion_column) && length(input$exclusion_column) > 0L &&
+            !is.na(input$exclusion_column[[1L]]) &&
+            nzchar(trimws(as.character(input$exclusion_column[[1L]])))) {
+          apply_arguments$exclusionColumn <- input$exclusion_column
+        }
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        if (isTRUE(input$skip_imputation)) apply_arguments$skipImputation <- TRUE
+        do.call(runPeptideImputationApplyObserver, apply_arguments)
+      })
     })
-    
+
     # Revert Imputation
     installQcUndoGuard(input, "revert_imputation", workflow_data, undo = function() {
       managed_step$cancel("reverted")

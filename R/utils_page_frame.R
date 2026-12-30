@@ -28,7 +28,8 @@
 #' @noRd
 omicStepWords <- function() {
     c(done = "Done", now = "Do this now", wait = "Not ready yet", optional = "Optional", outdated = "Out of date",
-        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish")
+        not_done = "Not done", skipped = "Skipped", needed = "Needed to finish",
+        not_recorded = "Not recorded")
 }
 
 #' The state of each step, from the saved tab statuses only, so that it goes back when they do (undo, new import).
@@ -66,7 +67,8 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     state <- ifelse(done, "done", ifelse(keys %in% optional, "optional", "wait"))
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
-    state[keys %in% outdated & state != "now"] <- "outdated"
+    # a differential analysis whose results no longer match says so also where its step is the next to run
+    state[keys %in% outdated & (state != "now" | keys %in% c("differential_expression", "differential_analysis"))] <- "outdated"
     # C3: an outdated step is work to do, so no step after it is "Do this now".
     # (an optional one never holds a later step back)
     holds <- which(state == "outdated" & !keys %in% optional)
@@ -78,10 +80,10 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
 
 #' `omicStepStates()` from the same facts as the next line, so that both name the same step.
 #' @noRd
-omicFactStates <- function(omic, facts) {
+omicFactStates <- function(omic, facts, tabs = omicPageTabs(omic)) {
     wide <- omic %in% c("lipidomics", "metabolomics", "transcriptomics")
     owes <- isTRUE(facts$ruv_open) || isTRUE(facts$filter_open) || isTRUE(facts$no_samples)
-    omicStepStates(omicPageTabs(omic), facts$tab_status, omicPageOptional(omic), ruv_open = owes,
+    omicStepStates(tabs, facts$tab_status, omicPageOptional(omic), ruv_open = owes,
         no_comparisons = wide && isTRUE(facts$comparisons == 0), outdated = facts$outdated,
         normalised = facts$normalised %||% NA)
 }
@@ -202,14 +204,16 @@ omicOutdated <- function(workflowData, paths = NULL) {
     out
 }
 
-#' The finished steps that are out of date (`omicOutdated()`), as status keys.
+#' The steps that are out of date (`omicOutdated()`), as status keys: the finished ones, and the differential analysis
+#' also where its step is pending again, because its stored results are then of earlier data.
 #' @noRd
 omicSavedOutdated <- function(workflowData, status) {
     out <- omicOutdated(workflowData)
     keys <- c(if ("differential" %in% out) c("differential_expression", "differential_analysis"),
         if ("enrichment" %in% out) "enrichment_analysis",
         if (any(c("report", "copy") %in% out)) "session_summary")
-    keys[vapply(keys, \(key) identical(status[[key]], "complete"), logical(1))]
+    keys[vapply(keys, \(key) identical(status[[key]], "complete") ||
+        startsWith(key, "differential") && identical(status[[key]], "pending"), logical(1))]
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -237,6 +241,7 @@ omicNextStepTexts <- function() {
         running = say("Please wait. The result appears on this page."),
         running.bar = say("Running {step}. Started {started}. Other buttons are paused until it has finished."),
         early = say("Next: go to {page}. This page opens after it."),
+        early.open = say("Next: go to {page}."),
         later = say("Next: open {page}."),
 
         home.not_ready = say("Next: choose what you want to analyse."),
@@ -245,6 +250,7 @@ omicNextStepTexts <- function() {
         home.refused = say("Next: choose a folder you may write to."),
 
         setup_import.not_ready = say("Next: choose your {files}, then press {button}."),
+        setup_import.not_ready.chosen = say("Next: correct what is named beside the button, then press {button}."),
         setup_import.ready = say("Next: check the format and the columns, then press {button}."),
         setup_import.ready.proteomics = say("Next: check the format, then press {button}."),
         setup_import.done = say("Next: open Design and give every sample a group.", "design_matrix"),
@@ -268,13 +274,17 @@ omicNextStepTexts <- function() {
         quality_control.ready.first_wide = say(paste("Next: check the settings, then press {button}. To go on without a",
             "filter, open {finish}.")),
         quality_control.ready.finish = say("Next: press {button}."),
+        quality_control.ready.detect = say("Next: press {button} to look for IDs that occur more than once."),
+        quality_control.ready.found = say("Next: {found} Press {button}."),
         quality_control.refused.failed = say("Next: read why it failed below, then press {button} again."),
+        quality_control.refused.removal = say("Next: read why it was not done below, choose other samples, then press {button}."),
         quality_control.ready.trx = say(paste("Next: resolve duplicate genes (only if an ID occurs twice), then apply",
             "the Expression Filter.")),
         quality_control.done = say("Next: open step {n}, {name}."),
         quality_control.done.trx = say("Next: open {finish}."),
         quality_control.done.last = say("Next: open Normalisation.", "normalization"),
         quality_control.refused = say("Next: correct '{box}', then press {button}."),
+        quality_control.refused.empty = say("Next: the filter left nothing. Press {button}, change the settings, then apply the filter again."),
         quality_control.refused.again = say("Next: open step {n}, {name}. To change this filter, press Undo first."),
 
         normalization.not_ready = say("Next: go to Quality control and finish its steps.", "quality_control"),
@@ -307,9 +317,14 @@ omicNextStepTexts <- function() {
             "lower threshold, or skip it."), "normalization"),
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
+        differential.ready.outdated = say("Next: press {button} again: the results are out of date."),
+        differential.not_ready.outdated = say(
+            "Next: the results are out of date. Read beside {button} why it cannot be used yet."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
         differential.done.proteomics = say("Next: open Summary and report. Enrichment is optional.", "session_summary"),
         differential.refused = say("Next: {remedy}, then press {button}."),
+        differential.refused.unsaved = say(paste("Next: the results are not saved. Read why below, correct it, then press",
+            "{button} again.")),
 
         enrichment_analysis.not_ready = say("Next: go to Differential abundance and run it.", "differential"),
         enrichment_analysis.not_ready.filter = say("Next: go to Normalisation and apply or skip the correlation filter.",
@@ -346,8 +361,8 @@ omicNextStepTexts <- function() {
         session_summary.done = say(paste("Finished. Your results are in {folder}. To combine this analysis with another",
             "omic, open Integration.")),
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
-        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
-            "the analysis settings.")),
+        session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you press",
+            "Save Workflow Arguments.")),
         session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
         integration_import.not_ready = say(paste("Next: finish at least two omics and press Save Workflow Arguments on",
@@ -366,9 +381,13 @@ omicNextStepTexts <- function() {
             "Next: correct the names with 'Correct the match', then confirm the table."),
         integration_alignment.done = say("Next: open Model and press Train the model.", "integration_model"),
         integration_alignment.refused = say("Next: correct {sample}, then confirm again."),
+        integration_alignment.refused.input = say("Next: read the reason below, correct the input, then import again.",
+            "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
         integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready.own = say("Next: check the settings, then press Train the model."),
+        integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
         integration_model.refused = say("Next: {remedy}, then train again."),
 
@@ -380,7 +399,7 @@ omicNextStepTexts <- function() {
         integration_results.refused = say("Next: free {file}, then save again."),
 
         integration_enrichment.not_ready = say("Next: go to Model.", "integration_model"),
-        integration_enrichment.not_ready.pathways = say("Next: download the pathway tables."),
+        integration_enrichment.not_ready.pathways = say("Next: press Download the pathway tables. This step is optional."),
         integration_enrichment.ready = say("Next: press Run the enrichment."),
         integration_enrichment.done = say("Next: open Record.", "integration_record"),
         integration_enrichment.refused = say("Next: {remedy}."),
@@ -448,10 +467,16 @@ omicQcNextStep <- function(omic, route, state, facts) {
     key <- paste0("quality_control.", state)
     target <- at
     if (state == "ready" && wide && at == 1L) key <- "quality_control.ready.first_wide"
-    if (state == "ready" && omic == "transcriptomics" && at <= 2L) key <- "quality_control.ready.trx"
-    # Finalise QC has no settings to check
-    if (state == "ready" && omic != "proteomics" && at == length(titles)) key <- "quality_control.ready.finish"
+    if (state == "ready" && omic == "transcriptomics" && at <= 2L && !isTRUE(facts$searched)) key <- "quality_control.ready.trx"
+    # Finalise QC has no settings to check, and neither has RNA's Expression Filter once no duplicate is left to look for
+    bare <- at == length(titles) || (omic == "transcriptomics" && at == 2L && isTRUE(facts$searched))
+    if (state == "ready" && omic != "proteomics" && bare) key <- "quality_control.ready.finish"
+    if (state == "ready" && isTRUE(facts$variant %in% c("detect", "found"))) {
+        key <- paste0("quality_control.ready.", facts$variant)
+    }
     if (state == "refused" && identical(facts$variant, "failed")) key <- "quality_control.refused.failed"
+    if (state == "refused" && identical(facts$variant, "removal")) key <- "quality_control.refused.removal"
+    if (state == "refused" && identical(facts$variant, "empty")) key <- "quality_control.refused.empty"
     if (state == "done") {
         if (at == length(titles)) {
             key <- "quality_control.done.last"
@@ -468,7 +493,9 @@ omicQcNextStep <- function(omic, route, state, facts) {
         target <- min(at + 1L, length(titles))
     }
     list(key = key, values = list(n = target, name = titles[[target]], finish = finish),
-        step = if (state %in% c("ready", "done", "refused")) titles[[target]], elsewhere = target != at)
+        step = if (state %in% c("ready", "done", "refused")) titles[[target]],
+        # `from`: the open tab, where the sentence speaks of another step
+        elsewhere = target != match(facts$from %||% titles[[at]], titles))
 }
 
 #' The entry of the text table for a page and state, before the step list has its say.
@@ -486,6 +513,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "setup_import.ready" && omic == "proteomics") variant <- "proteomics"
     if (key == "differential.done" && omic == "proteomics") variant <- "proteomics"
+    if (key == "differential.not_ready" && identical(variant, "outdated") && isFALSE(facts$normalised)) variant <- "run"
     if (key == "differential.not_ready" && is.null(variant) &&
         (omic == "transcriptomics" || isFALSE(facts$normalised))) variant <- "run"
     paste(c(key, variant), collapse = ".")
@@ -539,7 +567,7 @@ omicCheckFacts <- function(omic, facts) {
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
         "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
-        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
+        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
     missed <- setdiff(omicRequiredFacts(omic, page, facts), names(facts))
@@ -584,8 +612,12 @@ omicNextStep <- function(omic, route = NULL, facts) {
     step <- NULL
     elsewhere <- FALSE
     # a finished page whose result is out of date is not finished
+    if (isDa(page) && state %in% c("done", "ready") && page %in% facts$outdated) {
+        state <- "ready"
+        facts$variant <- "outdated"
+        facts$state <- state
+    }
     if (state == "done" && page %in% facts$outdated) {
-        if (isDa(page)) state <- "ready"
         if (page == "enrichment_analysis") {
             state <- "ready"
             facts$variant <- "stale"
@@ -602,7 +634,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
         qc <- omicQcNextStep(omic, route, state, facts)
         key <- qc$key
         step <- qc$step
-        elsewhere <- state %in% c("done", "refused") && qc$elsewhere
+        elsewhere <- (state %in% c("done", "refused") || !is.null(facts$from)) && qc$elsewhere
         values[names(qc$values)] <- qc$values
     } else {
         key <- omicNextStepKey(omic, route, key_page, state, facts)
@@ -625,7 +657,7 @@ omicNextStep <- function(omic, route = NULL, facts) {
                 (isTRUE(facts$without_da) || identical(facts$variant, "closed")))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
-                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table"))) ||
+                (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||
                 (state == "refused" && !identical(facts$variant, "again"))
             if (later && !own) {
                 if (page == "session_summary" && isDa(work)) {
@@ -647,7 +679,8 @@ omicNextStep <- function(omic, route = NULL, facts) {
             go <- "session_summary"
         }
         if (!is.null(to)) {
-            entry <- texts[[to]]
+            # the integration pages can all be opened, so none "opens after" another step
+            entry <- texts[[if (omic == "integration" && to == "early") "early.open" else to]]
             go <- work
             values$page <- pageName(work)
         }
@@ -745,8 +778,9 @@ omicActionWhyUi <- function(id) {
 #' @param slots TRUE for a page whose buttons differ by step: any number of buttons, each in a span `<button id>-slot`.
 #'   The page shows the step's buttons (`shinyjs::toggle`, at most one filled and two outlined) and moves the filled
 #'   style (`shinyjs::toggleClass(slot, "omic-main", ...)`); the reason of a hidden button is NULL.
+#' @param notice A warning output for the bar's message area, or NULL. A refusal is shown above it, the rest below.
 #' @noRd
-omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar", slots = FALSE) {
+omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar = "bar", slots = FALSE, notice = NULL) {
     if (!slots && length(others) > (if (is.null(main)) 3L else 2L)) {
         cli::cli_abort("An action bar holds at most three buttons.", class = "omic_page_frame_input")
     }
@@ -765,7 +799,7 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
         },
         shiny::div(class = "omic-status", role = "status",
             shiny::uiOutput(ns(paste0(bar, "_status")), inline = TRUE),
-            lapply(ids, omicActionWhyUi))), "omic-action-bar")
+            lapply(ids, omicActionWhyUi), notice)), "omic-action-bar")
 }
 
 #' The bar's one word and the sentence on what the app did.
@@ -1090,6 +1124,8 @@ pageFrameCss <- function() {
   .omic-bar { position: sticky; top: 0; z-index: 1000; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
     background: #fff; border: 1px solid #767e88; border-radius: 4px; padding: 8px 12px; margin: 10px 0 14px; }
   @media (max-height: 520px) { .omic-bar { position: static; } }
+  /* In a narrow window a bar holding a warning is tall: it scrolls away instead of covering the settings. */
+  @media (max-width: 600px) { .omic-bar:has(.ruv-design-warning) { position: static; } }
   .omic-bar .btn.btn { background: transparent; color: inherit !important; border: 1px solid #767e88; white-space: normal; }
   .omic-bar .omic-main .btn.btn, .omic-next .btn.btn { background: #1f6fa8; border-color: #1f6fa8; color: #fff !important;
     font-weight: 700; }
@@ -1122,6 +1158,12 @@ pageFrameCss <- function() {
   .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }
   .nav a[data-omic-state=now] .omic-step-word { font-weight: 700; text-decoration: underline; }
   .omic-status > * { margin-right: 8px; }
+  /* A warning in the message area: its own line, a refusal above it, the rest below. */
+  .omic-status:has(> [id$=ruv_association_warning]) { display: flex; flex-wrap: wrap; align-items: center; }
+  .omic-status > [id$=ruv_association_warning] { order: -1; flex: 1 1 100%; }
+  .omic-status > [id$=ruv_association_warning]:empty { display: none; }
+  .omic-status > [id$=bar_status]:has(.omic-tag-refused) { order: -2; flex: 1 1 100%; }
+  .omic-status .ruv-design-warning p { margin: 0; }
   .omic-tag { display: inline-block; border-radius: 3px; padding: 1px 8px; font-weight: 700; color: #fff; }
   .omic-tag-not_ready { background: #8a5a00; }
   .omic-tag-ready { background: #1f6fa8; }

@@ -49,12 +49,21 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Step 1: Load session data
           shiny::incProgress(0.3, detail = "Reading session file...")
           if (native_requested) {
+            # A cut, changed or wrong file is refused in the sentences of the other omics' archives.
+            texts <- trxSessionRefusalTexts("proteomics")
+            damaged <- function(error) {
+              logger::log_error(logger::skip_formatter(paste("The session file was refused:", conditionMessage(error))))
+              rlang::abort(texts$damaged, class = "trx_session_refused")
+            }
             session_data <- if (is.null(selected_session))
-              resolveDIANativeOwnedExport(workflow_data$state_manager, native_pointer) else NULL
+              tryCatch(resolveDIANativeOwnedExport(workflow_data$state_manager, native_pointer),
+                saved_entity_corrupt = damaged) else NULL
             own_export <- !is.null(session_data)
             if (is.null(session_data)) {
-              archive <- if (is.null(selected_session)) readDIANativeLatestPath(native_pointer) else selected_session
-              imported <- openDIANativeSession(archive, source_dir)
+              archive <- if (is.null(selected_session))
+                tryCatch(readDIANativeLatestPath(native_pointer), error = damaged) else selected_session
+              imported <- openRefusableSessionArchive(archive, source_dir, texts, function(workflow)
+                if (tolower(workflow) %in% omicsWorkflowTypes()) sprintf(texts$other, tolower(workflow)))
               session_data <- adoptDIANativeSession(imported, workflow_data, session, source_dir, experiment_paths, replace)
               if (!is.null(session_data$moved_aside_note)) shiny::showNotification(session_data$moved_aside_note,
                 type = "message", duration = NULL)
@@ -157,6 +166,46 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # The counts the report states are the file's own: without this, those of the analysis held before stay (a
           # session archive's are restored as it is adopted).
           if (!native_requested) workflow_data$protein_counts <- session_data$protein_counts
+          # An `.rds` records none of these unless it was written to: what it does not hold is as in a new window, never the
+          # replaced analysis's (annotation and sequences are read again from the project's own files; a session archive's
+          # are restored as it is adopted).
+          if (!native_requested && !own_export) {
+            for (field in c("organism_name", "taxon_id", "aa_seq_tbl_final", "uniprot_dat_cln", "column_mapping",
+                "ruv_control_list", "da_ui_params", "enrichment_ui_params", "enrichment_organism_filter")) {
+              workflow_data[[field]] <- session_data[[field]]
+            }
+            # The project's own files fill what an `.rds` does not hold, only where the session is this project's.
+            belongs <- adopted_legacy || isTRUE(tryCatch(assertDIASessionDesignCurrent(list(
+              design_matrix = session_data$design_matrix, project_inputs = session_data$project_inputs), source_dir),
+              error = function(e) FALSE))
+            fasta_table <- file.path(source_dir, "aa_seq_tbl_final.RDS")
+            if (belongs && is.null(session_data$aa_seq_tbl_final) && file.exists(fasta_table)) {
+              workflow_data$aa_seq_tbl_final <- tryCatch(readRDS(fasta_table), error = function(e) {
+                logger::log_warn(paste("Could not read aa_seq_tbl_final.RDS:", conditionMessage(e)))
+                NULL
+              })
+            }
+            if (belongs && !length(session_data$ruv_control_list)) {
+              workflow_data$ruv_control_list <- tryCatch(readOmicsDesignControlList(source_dir), error = function(e) {
+                shiny::showNotification(paste("The RUV control list in the project folder (ruv_control_list.txt) could",
+                  "not be read, so it was not loaded."), type = "warning", duration = NULL)
+                NULL
+              })
+            }
+            unrecorded <- c("the organism", "the column mapping", "a RUV control list")[c(
+              !length(session_data$organism_name), !length(session_data$column_mapping),
+              !length(shiny::isolate(workflow_data$ruv_control_list)))]
+            if (length(unrecorded)) {
+              shiny::showNotification(sprintf("Not recorded in this session: %s. Set them again where a step needs them.",
+                paste(unrecorded, collapse = ", ")), type = "message", duration = 15)
+            }
+          }
+          # What study_parameters.txt states of the analysis: assigned also when the session holds none, so that the
+          # replaced analysis's clean-up, RUV, QC, FASTA and species settings do not stay.
+          for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result", "qc_params",
+              "mixed_species_analysis")) {
+            workflow_data[[field]] <- session_data[[field]]
+          }
           # The session's design and data are what a later design save is compared with: without this, data imported
           # after the load would be compared with itself. A file without its data counts any import as new.
           session_table <- session_data$data_cln
@@ -239,7 +288,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
                 # Show notification to user
                 shiny::showNotification(
-                  sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprot_dat_cln)),
+                  sprintf(if (is.data.frame(shiny::isolate(workflow_data$aa_seq_tbl_final)))
+                    "Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none)." else
+                    "Protein annotations loaded for %d proteins (UniProt).", nrow(uniprot_dat_cln)),
                   type = "message",
                   duration = 5
                 )
@@ -247,10 +298,18 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 cat(sprintf("*** LOAD: No uniprot_dat_cln.RDS found at %s ***\n", scripts_uniprot_path))
                 logger::log_info("No UniProt annotations file found - enrichment analysis may have limited functionality")
 
+                fasta_names <- !is.null(protDaDisplayAnnotations(NULL,
+                  list(aa_seq_tbl_final = shiny::isolate(workflow_data$aa_seq_tbl_final))))
                 shiny::showNotification(
-                  "No UniProt annotations found in session. Enrichment analysis may be limited.",
+                  if (is.null(shiny::isolate(workflow_data$uniprot_dat_cln)) && fasta_names)
+                    paste("This session holds no UniProt annotation and the project folder has none: gene names come from",
+                      "the FASTA file, and enrichment analysis is limited.") else
+                  if (is.null(shiny::isolate(workflow_data$uniprot_dat_cln)))
+                    paste("This session holds no protein annotation and the project folder has none, so gene names are not",
+                      "shown and enrichment analysis is limited.") else
+                    "No UniProt annotations found in session. Enrichment analysis may be limited.",
                   type = "warning",
-                  duration = 5
+                  duration = 10
                 )
               }
             },
@@ -269,7 +328,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore FASTA metadata for complete audit trail
           cat("*** LOAD: Restoring FASTA metadata ***\n")
           if (!is.null(session_data$fasta_metadata)) {
-            workflow_data$fasta_metadata <- session_data$fasta_metadata
             cat(sprintf(
               "*** LOAD: FASTA metadata restored (format: %s, sequences: %d) ***\n",
               session_data$fasta_metadata$fasta_format,
@@ -282,7 +340,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore accession cleanup results
           cat("*** LOAD: Restoring accession cleanup results ***\n")
           if (!is.null(session_data$accession_cleanup_results)) {
-            workflow_data$accession_cleanup_results <- session_data$accession_cleanup_results
             cat(sprintf(
               "*** LOAD: Accession cleanup results restored (applied: %s, method: %s) ***\n",
               session_data$accession_cleanup_results$cleanup_applied,
@@ -295,7 +352,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore complete RUV optimization results
           cat("*** LOAD: Restoring complete RUV optimization results ***\n")
           if (!is.null(session_data$ruv_optimization_result)) {
-            workflow_data$ruv_optimization_result <- session_data$ruv_optimization_result
             cat(sprintf(
               "*** LOAD: RUV optimization results restored (k: %d, percentage: %.1f%%) ***\n",
               session_data$ruv_optimization_result$best_k,
@@ -308,7 +364,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore QC parameters
           cat("*** LOAD: Restoring QC parameters ***\n")
           if (!is.null(session_data$qc_params)) {
-            workflow_data$qc_params <- session_data$qc_params
             param_count <- length(unlist(session_data$qc_params, recursive = FALSE))
             cat(sprintf("*** LOAD: QC parameters restored (%d parameter groups) ***\n", param_count))
           } else {
@@ -318,8 +373,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # [OK] NEW: Restore mixed species FASTA analysis metadata for enrichment filtering
           cat("*** LOAD: Restoring mixed species analysis metadata ***\n")
           if (!is.null(session_data$mixed_species_analysis)) {
-            workflow_data$mixed_species_analysis <- session_data$mixed_species_analysis
-
             if (isTRUE(session_data$mixed_species_analysis$enabled)) {
               cat(sprintf(
                 "*** LOAD: Mixed species analysis restored (enabled: TRUE, organism: %s, taxon: %s) ***\n",
@@ -342,6 +395,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             cat("*** LOAD: No mixed species analysis metadata in session data ***\n")
           }
 
+          # A failed RUV-III request belongs to the analysis that is open. A session that replaces it ends the request; the
+          # window's own export is that analysis, so there it stands.
+          if (!own_export && protNormRuvFailed(workflow_data)) workflow_data$ruv_run_failed <- FALSE
+
           # Update tab status - must replace entire list to trigger reactivity
           # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
           if (!protNormRuvFailed(workflow_data)) {
@@ -354,14 +411,16 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           # A load of this window's own export adopts nothing: the Summary and Enrichment pages are told here.
           workflow_data$session_reloaded <- Sys.time()
+          dropOmicsOtherFolderNotice()
 
           # Trigger state update for other modules
           manager <- workflow_data$state_manager
           # KIT-177 outcome 4: a label-free or TMT design state saved by an earlier version (log2(x + 1)), told once.
           notifyProtDesignEarlierTransform(manager)
+          limits_set <- FALSE
           if (!is.null(manager$.context$snapshot$da_results)) {
             results <- resolveDIAStateValue(manager$.context, manager$.context$snapshot$da_results)
-            if (!isDIAResultManifest(results)) stop("Native differential abundance results metadata is invalid")
+            if (!isDIAResultManifest(results)) stop("The differential results in this session file are not complete. Choose another saved session file.")
             current_components <- readDIAStateMetadata(manager)$data$components
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],
@@ -382,6 +441,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             shiny::updateNumericInput(session, "da_q_val_thresh", value = results$parameters$qvalue)
             shiny::updateSelectInput(session, "da_significance_method", selected = daResultsSignificanceMethod(results))
             shiny::updateNumericInput(session, "treat_lfc_cutoff", value = results$parameters$lfc)
+            limits_set <- TRUE
             da_data$session_filled <- list(formula_string = results$parameters$formula,
               da_q_val_thresh = results$parameters$qvalue,
               da_significance_method = daResultsSignificanceMethod(results), treat_lfc_cutoff = results$parameters$lfc)
@@ -403,6 +463,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
                 type = "warning", duration = NULL)
             }
+          }
+          # The results' own limits are on the page; else those the file records, else the page's defaults and one line.
+          if (!limits_set && !own_export) {
+            da_data$session_filled <- omicsDaApplyLoadedLimits(input, session, shiny::isolate(da_data$session_filled),
+              omicsDaSessionLimits(session_data, loaded_args), omicsDaRecordLimits(source_dir),
+              formula = if (is.null(loaded_args$daAnalysisUI$formula_string %||% session_data$da_ui_params$formula_string))
+                list(shown = if (is.null(reopened$choice)) reopened$formula))
           }
           # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
           if (is.null(manager$.context$snapshot$da_results)) {
@@ -427,8 +494,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           # Results that belong to the loaded table (the checks above) are the finished step: Summary and report opens,
           # and no new run is asked for.
-          if (isTRUE(shiny::isolate(da_data$analysis_complete)) && !protNormRuvFailed(workflow_data) &&
-              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))) {
+          # One condition for the step and for the load message.
+          ruv_failed <- shiny::isolate(protNormRuvFailed(workflow_data))
+          step_done <- isTRUE(shiny::isolate(da_data$analysis_complete)) && !ruv_failed &&
+              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))
+          if (step_done) {
             done_status <- shiny::isolate(workflow_data$tab_status)
             done_status$differential_expression <- done_status$differential_abundance <- "complete"
             if (identical(done_status$enrichment_analysis %||% "disabled", "disabled")) {
@@ -437,9 +507,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             workflow_data$tab_status <- done_status
             omicResultsChanged(workflow_data)
           }
+          # Told once: loading this window's own export later is not that older file.
+          context <- manager$.context
+          if (is.environment(context)) context$session_notices <- NULL
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           setDaRunState(da_data, "refusal", NULL)
+          clearDaUnsaved(da_data)
           omicDaForgetNotTested(session)
           workflow_data$state_update_trigger <- Sys.time()
         })
@@ -451,9 +525,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
-        next_press <- if (isTRUE(shiny::isolate(da_data$analysis_complete))) {
-          "Its differential abundance results are shown. Next: open 'Summary and report'."
-        } else "Next: press 'Run differential abundance'."
+        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed,
+          identical(workflowDaResultStatus(manager), "stale"))
         summary_msg <- sprintf(
           "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
@@ -491,7 +564,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else
+          if (inherits(e, "trx_session_refused")) conditionMessage(e) else
+            if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else
               paste("The saved session could not be loaded.", e$message),
           type = "error",
           duration = 10
@@ -512,6 +586,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     source_dir <- experiment_paths$source_dir
+    # Nothing to load: the load says so and nothing is asked about replacing.
+    if (length(source_dir) && !isTRUE(file.exists(chosen_file()))) return(load_session())
     origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
     results <- !is.null(da_data$da_results_list)
     # The window's own latest export keeps the entries of this window, so only its results are asked about.
@@ -546,4 +622,19 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
     normalizePath(file, mustWork = FALSE) %in%
       normalizePath(as.character(c(owned$archive_path, owned$path)), mustWork = FALSE)
   }, error = function(e) FALSE)
+}
+
+#' What the load message says last: the next step, on the same condition that marks the differential step done.
+#' @param shown The session's differential results are on the page.
+#' @param done The differential step is marked done.
+#' @param ruvFailed A RUV-III request of this window failed and stands.
+#' @noRd
+protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE) {
+  if (outdated && !ruvFailed) {
+    return(paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
+      ". Next: press 'Run differential abundance' again."))
+  }
+  if (done) return("Its differential abundance results are shown. Next: open 'Summary and report'.")
+  paste(c(if (shown) "Its differential abundance results are shown.",
+    if (ruvFailed) protNormRuvFailedTexts()$da else "Next: press 'Run differential abundance'."), collapse = " ")
 }

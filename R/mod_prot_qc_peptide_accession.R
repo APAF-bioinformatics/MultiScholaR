@@ -31,36 +31,20 @@ NULL
 mod_prot_qc_peptide_accession_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  shiny::tabPanel(
-    "Peptide Accession Cleanup",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Peptide Accession Cleanup"),
-          shiny::p("Choose the best protein accession for each protein group using the FASTA metadata, then aggregate duplicate peptides within the resolved group."),
-          shiny::hr(),
-          shiny::textInput(ns("delimiter"), "Protein ID Delimiter", value = ";", width = "100%"),
-          shiny::helpText("Character separating multiple protein IDs (default: ';')"),
-          shiny::selectInput(ns("aggregation_method"), "Aggregation Method",
-            choices = c("mean", "sum", "median"), selected = "mean", width = "100%"),
-          shiny::helpText("Method for combining duplicate peptide quantities within a resolved group (the script's default: mean)"),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_peptide_accession"), "Apply Cleanup", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_peptide_accession"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("peptide_accession_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("peptide_accession_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "Peptide Accession Cleanup",
+    apply = shiny::actionButton(ns("apply_peptide_accession"), "Apply Cleanup", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_peptide_accession"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Peptide Accession Cleanup"),
+      shiny::p("Chooses one protein accession for each protein group from the FASTA file, then combines duplicate peptides."),
+      shiny::textInput(ns("delimiter"), "Protein ID Delimiter", value = ";", width = "100%"),
+      shiny::selectInput(ns("aggregation_method"), "Aggregation Method",
+        choices = c("mean", "sum", "median"), selected = "mean", width = "100%"),
+      protQcFold(
+        protQcDelimiterHelp(),
+        shiny::helpText("Method for combining duplicate peptide quantities within a resolved group (default: mean)"))
+    ),
+    results = "peptide_accession_results", plot = "peptide_accession_plot", look = protQcLookForDrop())
 }
 
 runPeptideAccessionApplyStep <- function(workflowData, delimiter, aggregationMethod,
@@ -179,17 +163,22 @@ mod_prot_qc_peptide_accession_server <- function(id, workflow_data, omic_type, e
         do.call(updatePeptideAccessionOutputs, arguments)
       })
 
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "accession_without_qvalue",
+      "^peptide_accession_cleanup$")
     shiny::observeEvent(input$apply_peptide_accession, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "peptide accession cleanup", "peptide_accession_cleaned", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(workflowData = workflow_data, delimiter = input$delimiter,
-        aggregationMethod = input$aggregation_method, output = output, accessionPlot = accession_plot,
-        omicType = omic_type, experimentLabel = experiment_label)
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideAccessionApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "peptide accession cleanup", "peptide_accession_cleaned", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(workflowData = workflow_data, delimiter = input$delimiter,
+          aggregationMethod = input$aggregation_method, output = output, accessionPlot = accession_plot,
+          omicType = omic_type, experimentLabel = experiment_label)
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideAccessionApplyObserver, apply_arguments)
+      })
     })
 
     installQcUndoGuard(input, "revert_peptide_accession", workflow_data, undo = function() {

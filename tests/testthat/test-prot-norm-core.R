@@ -31,7 +31,7 @@ protNormCoreBodyDigests <- c(
     resolveProtNormCorrelationResultFilenames = "55944dc746f87220718ccf901be206cb4db0c5186df5081736a71f766e10a7e6",
     saveProtNormCorrelationResults = "4b3a2391cea3ffa07f61d865eb60a872402a4862ec1ceee9970862c49348a58c",
     saveProtNormExportMetadataFiles = "51b26cb0b588270032a2f22f98350dbfebf324eed5b5ab76745daae45bab28f3",
-    buildProtNormExportSummaryContent = "6d9f6dfae03215a14af70506e13000499f519a2338c57414cb109e0461d9f1c9",
+    buildProtNormExportSummaryContent = "372632ac3de9040cd4d7e92f0d7a98b53879a6e71ab769039c7c98668b2c02ee",
     generateProtNormCompositeQcFigure = "53de966907828f2f8b54114e23d8df72509b18ecf400b4b1bcc667d055b8b37e",
     finalizeProtNormWorkflowState = "6348516fc7f8f3adfef0c9250aa6e92a616a0a9d6a5710992b1ed49bb8f93f89",
     buildProtNormManualRuvResult = "f83b5129eee4bae937f4c2462d229c187fa87d93326f25ec12058108ede24595",
@@ -315,7 +315,7 @@ protNormCoreOmicsRuv <- function(omic) {
     counted <- protNormCoreQuiet(if (omic == "lipid") {
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -324,7 +324,7 @@ protNormCoreOmicsRuv <- function(omic) {
     } else {
         runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
         runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalisation")
+        commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
         runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
         runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -1121,7 +1121,7 @@ test_that("KIT-111 W1 (a): the DIA_LIMPA pass-through, correlation and RUV covar
 # ------------------------------------------------------------------------------------------------
 
 #' The managed normalisation click: the gate and the request in the controller, the worker, the publication half.
-protNormW2Normalisation <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
+protNormW2Normalization <- function(fixture, dispatch, norm, settings, post_qc, ruv_qc) {
     manager <- fixture$manager
     request <- withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "normalization")
@@ -1197,7 +1197,7 @@ protNormW2Clicks <- function(fixture) {
     list(norm = norm, results = function() results,
         normalization = function(mode, ...) {
             settings <- utils::modifyList(protNormCoreSettings(mode), list(...))
-            capture(protNormW1Run(protNormW2Normalisation(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
+            capture(protNormW1Run(protNormW2Normalization(fixture, dispatch, norm, settings, callback("post"), callback("ruv"))))
         },
         correlation = function(threshold, skipped = FALSE) {
             capture(protNormW1Run(if (skipped) runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, threshold,

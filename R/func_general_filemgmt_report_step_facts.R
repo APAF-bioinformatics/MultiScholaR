@@ -542,7 +542,11 @@ reportCorrelationText <- function(facts) {
         "The number of samples it removed is not recorded."
     } else if (before == columns) {
         "It removed no sample."
-    } else sprintf("It removed %d %s.", before - columns, if (before - columns == 1L) "sample" else "samples")
+    } else {
+        named <- as.character(unlist(step$step$outcomes$correlation_removed_from_design))
+        sprintf("It removed %d %s%s.", before - columns, if (before - columns == 1L) "sample" else "samples",
+            if (length(named) == before - columns) paste0(": ", reportNameList(named)) else "")
+    }
     reportStepText(facts, "correlation_filtered", paste0("The sample-correlation filter was applied",
         if (length(threshold) == 1L) paste0(" (threshold ", threshold, ")"), ". ", removed),
         "The sample-correlation filter")
@@ -746,8 +750,18 @@ reportBatchFormula <- function(formula, declared) {
 
 #' The protein count after RUV-III. A declared design with factors tested the uncorrected values, and is described so;
 #' otherwise the sentence of earlier versions.
+#' @param count The proteins of the table after RUV.
+#' @param tested The proteins the differential analysis tested, or NA.
 #' @noRd
-reportRuvProteinCountText <- function(declared, count, da_present = TRUE) {
+reportRuvProteinCountText <- function(declared, count, da_present = TRUE, tested = NA) {
+    # The count for the differential analysis is the number tested. With factors in the model the table after RUV is not
+    # the tested one, so without that number no count is given.
+    if (da_present) {
+        if (!is.na(tested)) count <- tested
+        else if (!is.null(declared) && reportRuvFactorsInModel(declared)) {
+            return(" The uncorrected values were tested, with the factors in the model.")
+        }
+    }
     remained <- paste0(reportCounted(count, "protein"), " remained")
     for_da <- if (da_present) " for differential abundance analysis." else "."
     if (is.null(declared) || !reportRuvFactorsInModel(declared)) {

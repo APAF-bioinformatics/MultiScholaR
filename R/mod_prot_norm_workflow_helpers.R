@@ -971,6 +971,8 @@ finishProtNormNormalization <- function(completed, settings, workflowData, normD
       messageFn = messageFn
     )
   }
+  # the filter's summary may now be of a table that is no longer in use (`protNormFrameServer` looks)
+  if (isTRUE(completed)) normData$normalisation_runs <- (shiny::isolate(normData$normalisation_runs) %||% 0L) + 1L
   showNotificationFn(buildCompletionNotificationFn(settings$ruv_mode), type = "message", duration = 10)
   # KIT-242 Part C (VAL-373 Q-C): a sample with no value was removed from the design; the tab names it.
   removed <- shiny::isolate(normData$samples_removed)
@@ -1106,7 +1108,21 @@ runProtNormApplyCorrelationObserver <- function(
   finished <- FALSE
   # A filter that moved the table and then failed sets the finished later steps back, as for lipids and metabolites;
   # before the tab took the result, the filter is also to be done again.
+  # The samples the filter would remove, and the question before a whole group is lost (nothing is changed by then).
+  normData$correlation_removal <- NULL
+  normData$correlation_ask <- function(removal, threshold) {
+    normData$correlation_removal <- removal
+    if (!omicsCorrelationGroupAllowed(normData, removal, threshold)) {
+      rlang::abort("The correlation filter would remove a whole group, so it asked first.",
+        class = c("omics_correlation_group_loss", "omics_correlation_empty"), removal = removal, threshold = threshold)
+    }
+  }
+  page <- shiny::getDefaultReactiveDomain()
   failed <- function(e) {
+    if (inherits(e, "omics_correlation_group_loss")) {
+      return(shiny::showModal(omicsCorrelationGroupModal(e$removal, e$threshold, page$ns), session = page))
+    }
+    normData$correlation_confirmed <- NULL # an unused "Apply anyway" does not answer a later press
     handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
     settleNormFailedSteps(workflowData, at_press, "correlation")
@@ -1199,7 +1215,8 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
   # A refusal is told here, once: this runs as the pairs are delivered, where an error would also be reported as the step's.
   select <- function() {
     error <- tryCatch(shiny::isolate({
-      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold))
+      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold,
+        normData$correlation_ask))
       remove()
       NULL
     }), error = function(e) e)
@@ -1239,6 +1256,7 @@ settleProtNormStoppedFilter <- function(workflowData, normData, output, before) 
   status$normalization <- "pending"
   workflowData$tab_status <- status
   output$correlation_filter_summary <- shiny::renderText("The correlation filter did not finish. Apply or skip it again.")
+  normData$correlation_listed <- NULL
   if (identical(shiny::isolate(workflowData$state_manager)$workflow_type, "DIA_LIMPA"))
     output$ruv_covariates_summary <- shiny::renderText("")
   invisible(NULL)
@@ -1301,6 +1319,36 @@ runProtNormSkipCorrelationObserver <- function(
   value
 }
 
+#' Whether the session draws a real page (a test's mock session draws none).
+#' @noRd
+drawsPage <- function(session) !is.null(session) && inherits(session$rootScope(), "ShinySession")
+
+#' Say on the page, under an Export button, why nothing was exported: the line stays until `blocked()` turns FALSE.
+#' @param button The button's input id in the calling module.
+#' @param text The sentence.
+#' @param blocked A reactive condition: whether the export is still not possible.
+#' @param session The module's session.
+#' @return TRUE when the line was placed, FALSE where there is no page.
+#' @noRd
+showExportBlockedLine <- function(button, text, blocked, session = shiny::getDefaultReactiveDomain()) {
+  if (!length(button) || !nzchar(button) || !drawsPage(session)) return(FALSE) # no target: the caller's notice says it
+  line <- paste0(button, "_blocked")
+  shiny::removeUI(selector = paste0("#", session$ns(line)), immediate = TRUE, session = session)
+  shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
+    ui = shiny::uiOutput(session$ns(line)), immediate = TRUE, session = session)
+  # Once the export is possible the line is gone for good: only a new press sets it again.
+  slot <- session$ns(line)
+  if (!is.null(session$userData[[slot]])) session$userData[[slot]]$destroy()
+  standing <- shiny::reactiveVal(TRUE)
+  session$userData[[slot]] <- shiny::observe(if (!blocked()) {
+    standing(FALSE)
+    session$userData[[slot]]$destroy()
+  }, domain = session)
+  session$output[[line]] <- shiny::renderUI(if (standing() && blocked())
+    shiny::tags$p(class = "text-warning", role = "status", text))
+  TRUE
+}
+
 notifyProtNormExportSessionPrereqWarning <- function(
   showNotificationFn = shiny::showNotification,
   messageFn = message
@@ -1335,6 +1383,15 @@ runProtNormExportObserver <- function(
     correlationFilteringComplete = normData$correlation_filtering_complete,
     correlationFilteredObj = getDIAOwnedInput(normData, "correlation_filtered_obj")
   )) {
+    shown <- !isTRUE(normData$correlation_filtering_complete) && showExportBlockedLine("export_filtered_session",
+      paste("Nothing was exported, because the correlation filter has not been applied or skipped in this window (also after",
+        "a project is opened again). Run the normalisation if needed, then press 'Apply Correlation Filter' or 'Skip the",
+        "correlation filter (keep all samples)', then export."),
+      function() !isTRUE(normData$correlation_filtering_complete))
+    if (shown) {
+      messageFn("Export skipped because correlation filtering is not complete.")
+      return(invisible(FALSE))
+    }
     return(notifyExportPrereqFn())
   }
   # KIT-306 (VAL-498, AUDIT-KIT-306 F02): no session is written while a failed RUV request stands; restoring it would clear the marker.

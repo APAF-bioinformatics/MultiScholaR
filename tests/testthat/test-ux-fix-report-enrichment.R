@@ -24,7 +24,7 @@ uxrTable <- function(method, names, significant) {
 
 # A finished project: `tables` is a named list of result tables ("<contrast>_<direction>"), `ran` whether the record holds
 # an enrichment step. Returns the rendered report's text.
-uxrReport <- function(template, method, tables = list(), ran = TRUE) {
+uxrReport <- function(template, method, tables = list(), ran = TRUE, block = TRUE, step = NULL) {
     root <- withr::local_tempdir()
     paths <- list(base_dir = root, source_dir = file.path(root, "scripts", "proteomics"),
         results_dir = file.path(root, "results"), results_summary_dir = file.path(root, "summary"),
@@ -54,12 +54,14 @@ uxrReport <- function(template, method, tables = list(), ran = TRUE) {
     writeLines(c("Study Parameters", "================", "", "Basic Information:", "-----------------",
         "Workflow Name: uxr", "Description: enrichment text", "", "Workflow Parameters:", "-------------------", "",
         "  Parameters from Final S4 Object:", "  --------------------------------", "[deAnalysisParameters]",
-        "  formula_string = ~ 0 + group", "", "  User Interface Parameters:", "  -------------------------",
-        "[Enrichment Analysis UI Parameters]", "  up_log2fc_cutoff = 0", "  down_log2fc_cutoff = 0",
-        "  q_value_cutoff = 0.05", "  organism_selected = 9606", paste("  database_source =", if (ran) method else "N/A"),
-        "", "Contrasts:", "----------", "   KO_vs_WT=groupKO-groupWT"), file.path(paths$source_dir, "study_parameters.txt"))
-    if (ran) jsonlite::write_json(list(steps = list(list(order = 1L, operation = "enrichment", parameters = list(),
-        outcomes = list())), analyses = list(differential_abundance = list(model = list(model = "limma")))),
+        "  formula_string = ~ 0 + group", "",
+        if (block) c("  User Interface Parameters:", "  -------------------------",
+            "[Enrichment Analysis UI Parameters]", "  up_log2fc_cutoff = 0", "  down_log2fc_cutoff = 0",
+            "  q_value_cutoff = 0.05", "  organism_selected = 9606",
+            paste("  database_source =", if (ran) method else "N/A"), ""),
+        "Contrasts:", "----------", "   KO_vs_WT=groupKO-groupWT"), file.path(paths$source_dir, "study_parameters.txt"))
+    if (ran) jsonlite::write_json(list(steps = list(c(list(order = 1L, operation = "enrichment"),
+        if (is.null(step)) list(parameters = list()) else step, list(outcomes = list()))), analyses = list(differential_abundance = list(model = list(model = "limma")))),
         file.path(paths$source_dir, "analysis_record.json"),
         auto_unbox = TRUE)
     file.copy(system.file("reports", "proteomics", template, package = "MultiScholaR"),
@@ -88,7 +90,7 @@ uxrExpectNoOld <- function(text, info) {
     expect_false(uxrHas(text, "Error running Main function"), info = info)
 }
 
-uxrNotRun <- "No enrichment result of the current differential analysis is included."
+uxrNotRun <- "No enrichment result of the current differential analysis is included"
 
 test_that("an enrichment that was not run is said not to be included, and no finding is printed", {
     skip_if_not(rmarkdown::pandoc_available())
@@ -136,4 +138,109 @@ test_that("the printed terms are the saved tables' significant terms, per compar
             uxrExpectNoOld(text, info)
         }
     }
+})
+
+# A loaded session does not restore the enrichment block of study_parameters.txt: the record's enrichment step says what
+# ran, and what is not recorded is not stated.
+uxrStep <- function(method, q = 0.0123) {
+    value <- function(name, value) list(name = name, source = "provenance",
+        value = list(type = if (is.numeric(value)) "double" else "character", value = value, length = 1L))
+    list(description = sprintf("Enrichment analysis completed using %s for contrast: KO_vs_WT", method),
+        parameters = list(value("up_cutoff", 0), value("down_cutoff", 0), value("q_cutoff", q),
+            value("correction_method", "gSCS"), value("taxon_id", 9606)))
+}
+
+test_that("without the block every template names the method and cutoff of the record, or says they are not recorded", {
+    skip_if_not(rmarkdown::pandoc_available())
+    for (template in uxrTemplates) {
+        for (block in c(FALSE, TRUE)) {
+            # with a block that says clusterProfiler, the record still wins
+            text <- uxrReport(template, "clusterprofiler", block = block, step = uxrStep("gprofiler2"))
+            expect_true(uxrHas(text, "performed with g:Profiler"), info = template)
+            expect_true(uxrHas(text, "with g:SCS correction of the p-values"), info = template)
+            expect_true(uxrHas(text, "adjusted p-value was below 0.0123"), info = template)
+            expect_false(uxrHas(text, "clusterProfiler"), info = template)
+        }
+        text <- uxrReport(template, "gprofiler2", block = FALSE, step = uxrStep("clusterprofiler"))
+        expect_true(uxrHas(text, "tested with clusterProfiler"), info = template)
+        expect_false(uxrHas(text, "performed with g:Profiler"), info = template)
+        text <- uxrReport(template, "gprofiler2", block = FALSE)
+        expect_true(uxrHas(text, "The enrichment method and the multiple testing correction are not recorded"), info = template)
+        expect_true(uxrHas(text, "The enrichment cutoff is not recorded."), info = template)
+        expect_true(uxrHas(text, "The fold change cutoff is not recorded."), info = template)
+        for (phrase in c("clusterProfiler", "using the Benjamini-Hochberg method", "No fold change cutoff was applied"))
+            expect_false(uxrHas(text, phrase), info = paste(template, phrase))
+    }
+})
+
+# The tables a session load moved aside are named, not passed over as an analysis without a result table.
+test_that("result tables that are not in the project are found, named and said in the report", {
+    results <- methods::new("EnrichmentResults", contrasts = tibble::tibble(), enrichment_data = list(
+        "groupKO-groupWT" = list(up = list(result = data.frame(term_id = "GO:1")), down = NULL)))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        withWorkflowStateScope = function(manager, code) code(),
+        diaEnrichmentProduct = function(...) list(state = "enriched"),
+        readDIAStateObject = function(...) results, .package = "MultiScholaR")
+    folder <- withr::local_tempdir()
+    name <- "groupKO-groupWT_up_enrichment_results.tsv"
+    bus <- list(state_manager = NULL)
+    expect_identical(workflowEnrichmentMissingFiles(bus, "proteomics", folder), name)
+    writeLines(c("term_id", "GO:1"), file.path(folder, name))
+    expect_identical(workflowEnrichmentMissingFiles(bus, "proteomics", folder), character())
+    expect_identical(workflowEnrichmentMissingFiles(bus, "lipidomics", folder), character())
+    file.create(file.path(folder, reportEnrichmentNotHeldName("proteomics")))
+    expect_match(reportEnrichmentFindings(folder), "are not in this project's folder", fixed = TRUE)
+    expect_match(omicSummaryNotCopiedText(list(list(type = "enrichment_missing", display_name = "Enrichment results"))),
+        "run the enrichment analysis again", fixed = TRUE)
+})
+
+# A list with no significant term still has its table: the object's own row count leaves those terms out.
+test_that("a clusterProfiler table without a significant term is still named when it is not in the project", {
+    # the class is enrichit's; new() does not find it until that namespace is loaded
+    testthat::skip_if_not_installed("enrichit")
+    loadNamespace("enrichit")
+
+    term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.9,
+        p.adjust = 0.9, qvalue = 0.9, geneID = "A", Count = 1L, row.names = "GO:1")
+    object <- methods::new("enrichResult", result = term, pvalueCutoff = 0.05, qvalueCutoff = 0.05, pAdjustMethod = "BH")
+    results <- methods::new("EnrichmentResults", contrasts = tibble::tibble(), enrichment_data = list(
+        "groupKO-groupWT" = list(up = object, down = list(result = object))))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        withWorkflowStateScope = function(manager, code) code(),
+        diaEnrichmentProduct = function(...) list(state = "enriched"),
+        readDIAStateObject = function(...) results, .package = "MultiScholaR")
+    expect_identical(workflowEnrichmentMissingFiles(list(state_manager = NULL), "proteomics", withr::local_tempdir()),
+        paste0("groupKO-groupWT_", c("up", "down"), "_enrichment_results.tsv"))
+})
+
+# A later run that the loaded session does not have writes tables under the same names: they are not this analysis's.
+test_that("a table of another run under the same name is not taken as the analysis's table", {
+    # the class is enrichit's; new() does not find it until that namespace is loaded
+    testthat::skip_if_not_installed("enrichit")
+    loadNamespace("enrichit")
+
+    stored <- data.frame(term_id = c("GO:1", "GO:2"), p_value = c(1e-04, 0.02))
+    term <- data.frame(ID = "GO:1", Description = "one", GeneRatio = "1/10", BgRatio = "5/100", pvalue = 0.5,
+        p.adjust = 0.5, qvalue = 0.5, geneID = "A", Count = 1L, row.names = "GO:1")
+    object <- methods::new("enrichResult", result = term, pvalueCutoff = 0.05, qvalueCutoff = 0.05, pAdjustMethod = "BH")
+    empty <- list(result = stored[0L, ])
+    results <- methods::new("EnrichmentResults", contrasts = tibble::tibble(), enrichment_data = list(
+        "a b" = list(up = list(result = stored), down = object), "c" = list(up = empty, down = list(result = stored))))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        withWorkflowStateScope = function(manager, code) code(),
+        diaEnrichmentProduct = function(...) list(state = "enriched"),
+        readDIAStateObject = function(...) results, .package = "MultiScholaR")
+    folder <- withr::local_tempdir()
+    write <- function(table, name) readr::write_tsv(table, file.path(folder, paste0(name, "_enrichment_results.tsv")))
+    write(stored[2:1, ], "a b_up") # the same terms in another order
+    write(term, "a b_down")
+    write(stored, "c_up") # the analysis had no term here
+    write(data.frame(term_id = "GO:9", p_value = 0.01), "c_down")
+    unheld <- workflowEnrichmentUnheld(list(state_manager = NULL), "proteomics", folder)
+    expect_identical(unheld$missing, "c_down_enrichment_results.tsv")
+    expect_identical(unheld$other, c("c_up_enrichment_results.tsv", "c_up_enrichment_plot.html", "c_up_enrichment_plot.png",
+        "c_down_enrichment_results.tsv", "c_down_enrichment_plot.html", "c_down_enrichment_plot.png"))
+    write(transform(stored, p_value = p_value * 2), "a b_up")
+    expect_true("a_b_up_enrichment_plot.png" %in%
+        workflowEnrichmentUnheld(list(state_manager = NULL), "proteomics", folder)$other)
 })

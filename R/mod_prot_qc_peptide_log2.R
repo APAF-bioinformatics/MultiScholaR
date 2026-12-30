@@ -31,30 +31,17 @@ NULL
 mod_prot_qc_peptide_log2_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  shiny::tabPanel(
-    "Log2 Matrix",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Log2 Matrix"),
-          shiny::p("Pivot the rolled-up peptide quantities into a peptide-by-sample matrix and log2 transform it. Values at or below zero become missing; nothing is imputed."),
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_log2_matrix"), "Apply Log2 Matrix", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_log2_matrix"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("log2_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("log2_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+  protQcStepTab(ns, "Log2 Matrix",
+    apply = shiny::actionButton(ns("apply_log2_matrix"), "Apply Log2 Matrix", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_log2_matrix"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Log2 Matrix"),
+      shiny::p(paste("Required for limpa. Puts the peptide values in a table with one row per peptide and one column per",
+        "sample, on the log2 scale.")),
+      protQcFold(summary = "About this step",
+        shiny::helpText("Values at or below zero become missing; nothing is imputed."))
+    ),
+    results = "log2_results", plot = "log2_plot", look = protQcLookForDrop())
 }
 
 runPeptideLog2ApplyStep <- function(workflowData) {
@@ -150,16 +137,21 @@ mod_prot_qc_peptide_log2_server <- function(id, workflow_data, omic_type, experi
         do.call(updatePeptideLog2Outputs, arguments)
       })
 
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    ask_qvalue <- installQcQvalueQuestion(input, session, workflow_data, "log2_without_qvalue",
+      "^peptide_log2_matrix$")
     shiny::observeEvent(input$apply_log2_matrix, {
-      if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "log2 peptide matrix", "log2_matrix", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list())
-        return(invisible(NULL))
-      }
-      apply_arguments <- list(workflowData = workflow_data, output = output, log2Plot = log2_plot,
-        omicType = omic_type, experimentLabel = experiment_label)
-      if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
-      do.call(runPeptideLog2ApplyObserver, apply_arguments)
+      ask_qvalue(function() {
+        if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "log2 peptide matrix", "log2_matrix", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+          managed_step$apply(list())
+          return(invisible(NULL))
+        }
+        apply_arguments <- list(workflowData = workflow_data, output = output, log2Plot = log2_plot,
+          omicType = omic_type, experimentLabel = experiment_label)
+        if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+        do.call(runPeptideLog2ApplyObserver, apply_arguments)
+      })
     })
 
     installQcUndoGuard(input, "revert_log2_matrix", workflow_data, undo = function() {

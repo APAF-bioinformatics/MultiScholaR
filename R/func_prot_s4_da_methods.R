@@ -76,10 +76,7 @@
 
       tryCatch(
         {
-          safe_groups <- purrr::map_chr(original_groups, \(x) {
-            result <- if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-            result
-          })
+          safe_groups <- daSafeGroupNames(original_groups)
           message("   differentialAbundanceAnalysisHelper: safe_groups processing SUCCESS")
         },
         error = function(e) {
@@ -95,9 +92,8 @@
       message("   differentialAbundanceAnalysisHelper: About to update design matrix with purrr::map_chr")
       tryCatch(
         {
-          design_matrix[[group_id]] <- purrr::map_chr(group_col, \(x) {
-            if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-          })
+          design_matrix[[group_id]] <- safe_groups[match(group_col, original_groups)]
+          daAssertSameGroups(group_col, design_matrix[[group_id]])
           message("   differentialAbundanceAnalysisHelper: design matrix update SUCCESS")
         },
         error = function(e) {
@@ -113,13 +109,7 @@
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- purrr::map_chr(contrasts_tbl[[1]], \(x) {
-              result <- x
-              for (orig in names(group_mapping)) {
-                result <- gsub(group_mapping[orig], orig, result, fixed = TRUE)
-              }
-              result
-            })
+            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
@@ -398,12 +388,12 @@
       mutate(plot = purrr::map2(data, title, \(x, y) {
         # KIT-333 (VAL-820): the height is -log10 of the raw p-value; colours and the line come from the adjusted column
         if (raw_pvalue_column %in% names(x)) {
-          plotProtVolcanoAtPValue(x, y,
+          plotProtVolcanoAtPValue(x, daComparisonTitle(y, daComparisonExpression(x, y)),
             log_fc_column = "log2FC", fdr_column = qvalue_column,
             raw_pvalue_column = raw_pvalue_column, q_val_thresh = da_q_val_thresh
           )
         } else {
-          plotOneVolcanoNoVerticalLines(x, y,
+          plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y, daComparisonExpression(x, y)),
             log_q_value_column = lqm,
             log_fc_column = log2FC
           )
@@ -436,7 +426,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_only_significant <- num_sig_da_genes_barplot_only_significant
 
@@ -445,7 +435,7 @@
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_with_not_significant <- num_sig_da_genes_barplot_with_not_significant
     }

@@ -1741,6 +1741,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     run_x <- paste0(sample_id_col_name, ".x")
     run_y <- paste0(sample_id_col_name, ".y")
     by_name <- !is.null(names(correlations)) && all(nzchar(names(correlations))) && !is.null(names(assay_list))
+    assays_before <- assay_list
     excluded <- list()
     reached <- list()
     computed <- numeric()
@@ -1813,6 +1814,9 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
         message(sprintf("Total samples removed across all assays: %d", length(removed)))
     }
     methods::slot(theObject, slot) <- assay_list
+    # Kept only where there is one, so that a filter that empties no group leaves the object as before. Found here, on the
+    # compute side, because the page's process reads no assay table on the worker route.
+    theObject@args$correlation_blanked <- omicsCorrelationBlankedGroups(theObject, assays_before, assay_list)
     theObject@design_matrix <- design_matrix
     stays <- Filter(length, lapply(excluded, function(best) best[!(names(best) %in% removed)]))
     if (length(stays)) {
@@ -2063,7 +2067,9 @@ omicsDaBlockRecord <- function(models) {
     }
     c(list(block_reason = paste(reasons, collapse = "; "),
         uses_duplicate_correlation = any(as.logical(unlist(lapply(models, `[[`, "uses_duplicate_correlation"))))),
-        if (length(averaging)) list(replicate_averaging = averaging), workflowReplicateAveragingRuleField())
+        if (length(averaging)) list(replicate_averaging = averaging), workflowReplicateAveragingRuleField(),
+        # VAL-1262: named only when a fit left features out of the estimate
+        if (length(daReplicateLeftOutCounts(averaging))) list(replicate_estimate_rule = workflowReplicateEstimateRule(averaging)))
 }
 
 #' Identify one assay's uncontrasted limma fit (KIT-076): the values in order, the design and formula, the software.
@@ -2112,7 +2118,16 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
     }
     # KIT-434 (F434-08): the replicate-averaging rule is named in the identity of a fit with a technical block, so a fit made
     # under the earlier rule is never served for the current one; a design without a block keeps its identity.
-    if (!is.null(block)) ruv <- paste(c(ruv, workflowReplicateAveragingToken()), collapse = ":")
+    # VAL-1262: and the rule of the features entering the estimate, only where it leaves some of these data out. A design
+    # the model matrix cannot be made from adds nothing here; the fit below reports it.
+    if (!is.null(block)) ruv <- paste(c(ruv, workflowReplicateAveragingToken(), tryCatch({
+        rows <- as.data.frame(asOmicsDesignLabels(design))
+        rownames(rows) <- rows[[sample_id]]
+        model <- stats::model.matrix(stats::as.formula(formula_string),
+            stats::model.frame(stats::as.formula(formula_string), rows))
+        common <- intersect(colnames(data), rownames(model))
+        workflowReplicateEstimateToken(data[, common, drop = FALSE], model[common, , drop = FALSE])
+    }, error = function(e) NULL)), collapse = ":")
     identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv,
         test = test)
     factors <- list(route = binding$prefix, layer = "base_fit")
@@ -2185,7 +2200,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -2331,7 +2347,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
                 NULL
-            }, error = function(e) conditionMessage(e))
+            }, error = function(e) omicsDaPlainGroupErrors(conditionMessage(e), object@design_matrix, object@group_id,
+                data.frame(contrasts = contrast)))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
@@ -3301,6 +3318,8 @@ runWorkflowOmicsReferenceCorrelation <- function(binding, manager, group, thresh
     }
     withWorkflowStateScope(manager, function() {
         source <- getWorkflowStateReference(manager)
+        # What an Apply that failed left pending is not part of this one, or the record lists its sample pairs again.
+        clearWorkflowStepProvenance(manager)
         pairs <- runSavedOperation(manager, omicsPearsonPairsOperation(binding), source, list(correlation_group = group))
         # KIT-078: the selection reads the pairs through the head (a hit from a store whose head no longer roots it).
         if (is.null(manager$.context$snapshot$products[[pairs$reference$entity_id]])) rootWorkflowProduct(manager, pairs$reference, list(source))
@@ -3568,11 +3587,14 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
 #' KIT-316: the state that entered a step, as the head's history has it: the state before `source`, or NULL.
 #' @noRd
 ruvDiagnosticsEnteredState <- function(manager, source) {
-    snapshot <- manager$.context$snapshot
-    history <- workflowLineHistory(manager)
-    at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
-    if (!length(at) || at[[1L]] < 2L) return(NULL)
-    snapshot$states[[history[[at[[1L]] - 1L]]]]
+    withWorkflowLineTables(manager, function() {
+        snapshot <- manager$.context$snapshot
+        history <- workflowLineHistory(manager)
+        at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
+        if (!length(at) || at[[1L]] < 2L) return(NULL)
+        if (workflowNewerTable(manager, history[[at[[1L]] - 1L]], history[[at[[1L]]]])) return(NULL)
+        snapshot$states[[history[[at[[1L]] - 1L]]]]
+    })
 }
 
 #' KIT-316: what the after stage reads of a lipidomics or metabolomics RUV state. Per assay: the matrix that entered
@@ -3673,8 +3695,10 @@ acceptRuvDiagnosticsProduct <- function(manager, display) {
 #' @noRd
 ruvDiagnosticsStateOperation <- function(manager, source) {
     snapshot <- manager$.context$snapshot
+    # The history, and the line of the table: after "Undo last step" the history can end before a name a later run saved
+    # again, though the table's own step stands before it.
     state <- Find(function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id),
-        as.character(unlist(snapshot$state_history)))
+        unique(c(as.character(unlist(snapshot$state_history)), workflowLineHistory(manager))))
     if (is.null(state)) NULL else snapshot$step_provenance[[state]]$operation
 }
 
@@ -3683,13 +3707,16 @@ ruvDiagnosticsStateOperation <- function(manager, source) {
 #' NULL when the latest run made none (it skipped RUV).
 #' @noRd
 ruvDiagnosticsRunState <- function(manager, prefix) {
-    snapshot <- manager$.context$snapshot
-    for (state in rev(workflowLineHistory(manager))) {
-        operation <- snapshot$step_provenance[[state]]$operation %||% ""
-        if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
-        if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
-    }
-    NULL
+    withWorkflowLineTables(manager, function() {
+        snapshot <- manager$.context$snapshot
+        for (state in rev(workflowLineHistory(manager))) {
+            operation <- snapshot$step_provenance[[state]]$operation %||% ""
+            if (operation %in% paste0(prefix, c("_ruv", "_ruvs")))
+                return(if (!workflowNewerTable(manager, state)) snapshot$states[[state]])
+            if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
+        }
+        NULL
+    })
 }
 
 #' KIT-316: the diagnostics action of the lipidomics, metabolomics and transcriptomics routes
@@ -3701,7 +3728,8 @@ computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) 
     binding <- omicsDeclarationBindings()[[workflowActionSpec(request$operation)$omic_type]]
     parameters <- request$parameters
     head <- request$input_references$state
-    display <- tryCatch({
+    # The state and what it is read with, from the tables of the head's line; the product is saved outside that view.
+    read <- function() {
         after <- identical(parameters$stage, "after")
         source <- if (!is.null(parameters$state)) {
             getWorkflowStateReference(manager, parameters$state) %||%
@@ -3717,7 +3745,12 @@ computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) 
         } else {
             omicsRuvDiagnosticsRunInputs(binding, manager, source)
         }
-        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+        list(source = source, inputs = inputs)
+    }
+    display <- tryCatch({
+        of <- withWorkflowLineTables(manager, read) %||% cli::cli_abort(
+            "the tables behind this one are no longer open in this session", class = "workflow_execution_invalid")
+        ruvDiagnosticsActionDisplay(manager, of$source, parameters, of$inputs)
     }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
     list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }
@@ -3931,6 +3964,12 @@ writeOmicsIntegrationInput <- function(binding, manager, dir) {
 #'   as a whole legacy object.
 #' @noRd
 omicsIntegrationInputSource <- function(binding, manager) {
+    withWorkflowLineTables(manager, function() omicsIntegrationInputRead(binding, manager))
+}
+
+#' `omicsIntegrationInputSource`, over the tables of the head's line.
+#' @noRd
+omicsIntegrationInputRead <- function(binding, manager) {
     prefix <- binding$prefix
     ruvState <- paste0(prefix, "_ruv_corrected")
     normalised <- paste0(prefix, "_normalized")
@@ -3940,6 +3979,9 @@ omicsIntegrationInputSource <- function(binding, manager) {
     final <- utils::head(intersect(names(lineage), paste0(prefix, c("_correlation_filtered", "_norm_complete", "_ruv_corrected",
         "_normalized"))), 1L)
     if (!length(final) || is.null(lineage[[final]])) return(NULL)
+    # Without a stored line, a normalisation name may hold a later run's table: then no input is written.
+    if (any(vapply(intersect(names(lineage), omicNormStates(binding)), function(state) workflowNewerTable(manager, state),
+        logical(1)))) return(NULL)
     decider <- utils::head(intersect(names(lineage), c(ruvState, normalised)), 1L)
     reference <- getWorkflowStateReference(manager, final)
     object <- readWorkflowOmicsState(binding, manager, reference)

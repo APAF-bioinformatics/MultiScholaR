@@ -160,10 +160,7 @@ setMethod(
 
       tryCatch(
         {
-          safe_groups <- purrr::map_chr(original_groups, \(x) {
-            result <- if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-            result
-          })
+          safe_groups <- daSafeGroupNames(original_groups)
           message("   differentialAbundanceAnalysisHelper: safe_groups processing SUCCESS")
         },
         error = function(e) {
@@ -179,9 +176,8 @@ setMethod(
       message("   differentialAbundanceAnalysisHelper: About to update design matrix with purrr::map_chr")
       tryCatch(
         {
-          design_matrix[[group_id]] <- purrr::map_chr(group_col, \(x) {
-            if (grepl("^[0-9]", x)) paste0("grp_", x) else x
-          })
+          design_matrix[[group_id]] <- safe_groups[match(group_col, original_groups)]
+          daAssertSameGroups(group_col, design_matrix[[group_id]])
           message("   differentialAbundanceAnalysisHelper: design matrix update SUCCESS")
         },
         error = function(e) {
@@ -197,13 +193,7 @@ setMethod(
 
         tryCatch(
           {
-            contrasts_tbl[[1]] <- purrr::map_chr(contrasts_tbl[[1]], \(x) {
-              result <- x
-              for (orig in names(group_mapping)) {
-                result <- gsub(group_mapping[orig], orig, result, fixed = TRUE)
-              }
-              result
-            })
+            contrasts_tbl[[1]] <- daSafeGroupContrasts(contrasts_tbl[[1]], group_mapping)
             message("   differentialAbundanceAnalysisHelper: contrasts table update SUCCESS")
           },
           error = function(e) {
@@ -575,6 +565,7 @@ setMethod(
     if (!is.null(contrasts_results$replicate_averaging)) {
       da_model$replicate_averaging <- contrasts_results$replicate_averaging
       if (isTRUE(contrasts_results$replicate_averaging$replicates_averaged)) da_model$block_reason <- replicateAveragedBlockReason()
+      da_model$replicate_estimate_rule <- workflowReplicateEstimateRule(contrasts_results$replicate_averaging) # VAL-1262
     }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
@@ -774,7 +765,7 @@ setMethod(
         # KIT-329: the p-value that the adjusted threshold corresponds to: the largest raw p-value called significant
         significant_p <- x[[raw_pvalue_column]][!is.na(x[[qvalue_column]]) & x[[qvalue_column]] < da_q_val_thresh]
         p_threshold <- if (length(significant_p)) max(significant_p) else min(x[[raw_pvalue_column]], na.rm = TRUE) / 10
-        plotOneVolcanoNoVerticalLines(x, y,
+        plotOneVolcanoNoVerticalLines(x, daComparisonTitle(y, daComparisonExpression(x, y)),
           log_q_value_column = lqm,
           log_fc_column = log2FC,
           q_val_thresh = p_threshold,
@@ -810,7 +801,7 @@ setMethod(
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_only_significant <- num_sig_da_genes_barplot_only_significant
 
@@ -819,7 +810,7 @@ setMethod(
         geom_bar(stat = "identity") +
         geom_text(stat = "identity", aes(label = counts), vjust = -0.5) +
         theme(axis.text.x = element_text(angle = 90)) +
-        facet_wrap(~comparison)
+        facet_wrap(~comparison, labeller = ggplot2::as_labeller(daComparisonLabeller(da_proteins_long)))
 
       return_list$num_sig_da_genes_barplot_with_not_significant <- num_sig_da_genes_barplot_with_not_significant
     }
