@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX lane B: design import repair after audit, affected files",
+  "label": "design-stale2-unit-3bc7cbdcb",
+  "package_commit": "3bc7cbdcb9029a74328e2d9db55261033e69a497",
+  "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-design-stale.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
