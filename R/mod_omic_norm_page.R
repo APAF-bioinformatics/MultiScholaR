@@ -591,10 +591,12 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
-            return(head(if (unfinished()) paste(c("The last run did not finish.", if (can_run) "Run it again."),
-                collapse = " ") else if (undone()) paste0("Undone.", if (can_run)
+            plots <- "The plots appear below after the normalisation."
+            if (unfinished()) return(head("No result yet",
+                paste(c("The last run did not finish.", if (can_run) "Run it again."), collapse = " "), plots))
+            return(head(if (undone()) paste0("Undone.", if (can_run)
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
-                paste0("The plots appear below after the normalisation.", if (can_run) sprintf(" Press %s.", run_label))))
+                paste0(plots, if (can_run) sprintf(" Press %s.", run_label))))
         }
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (no_filter())
             "Correlation filter: not applied." else if (!filtered())
