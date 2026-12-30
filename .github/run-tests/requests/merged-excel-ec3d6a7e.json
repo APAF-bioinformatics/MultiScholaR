@@ -1,0 +1,45 @@
+{
+  "requested_by": "Coordinator: merge branch after Excel import and imputation statement, affected files only",
+  "label": "merged-excel-ec3d6a7e",
+  "package_commit": "ec3d6a7e7200e2134640b023f033336dd7ac6580",
+  "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix3-import-xlsx.R",
+    "test-e2e-ux-fix3-import-xlsx.R",
+    "test-e2e-ux-fix3-import-xlsx-sheets.R",
+    "test-ux-fix3-imputation-record.R",
+    "test-ux-fix2-import-omics.R",
+    "test-ux-fix2-import-omics-app.R",
+    "test-ux-fix2-import-omics-audit.R",
+    "test-ux-fix2-import-omics-ids.R",
+    "test-ux-fix2-import-omics-tables.R",
+    "test-ux-fix2-import-browser.R",
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-trx-import.R",
+    "test-module-ci-prot-import.R",
+    "test-workflow-omics-import.R",
+    "test-ux-fix2-report-sentences.R",
+    "test-kit236-report-sentences.R",
+    "test-kit213-study-parameters-labels.R",
+    "test-kit263-prot-study-parameters-sections.R",
+    "test-kit324-sepsis-limpa-path.R",
+    "test-ux-g132b-skipped-imputation.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": true,
+  "scripts": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "file_timeouts": {}
+}
