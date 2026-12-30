@@ -1455,6 +1455,19 @@ registerOmicEnrichPage <- function(session, output, input, tab, workflowData, co
   invisible(page)
 }
 
+#' The notice of a loaded session, kept so that a page can add to it in the same notice (S-25)
+#' @noRd
+showOmicSessionLoadedNotice <- function(session, text, duration) {
+  if (!is.null(session)) session$userData$omic_session_loaded <- list(text = text, duration = duration)
+  shiny::showNotification(text, id = "omic_session_loaded", type = "message", duration = duration)
+}
+
+#' @noRd
+addToOmicSessionLoadedNotice <- function(session, line) {
+  notice <- session$userData$omic_session_loaded
+  showOmicSessionLoadedNotice(session, paste(c(notice$text, line), collapse = "\n\n"), max(15, notice$duration))
+}
+
 #' The significance cutoff starts from the differential analysis's cutoff (S-25)
 #'
 #' The box is filled only while nobody has typed in it: with the cutoff of the run whose results are shown (a loaded
@@ -1469,7 +1482,9 @@ registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, 
   held$seen <- FALSE
   typed <- shiny::reactiveVal(FALSE)
   loads <- shiny::reactiveVal(0L)
+  held$replaced <- NULL # a typed value a load took away, until the load's notice names it
   start_over <- function() {
+    held$replaced <- if (shiny::isolate(typed())) shiny::isolate(input$q_cutoff)
     held$sent <- numeric()
     typed(FALSE)
   }
@@ -1498,6 +1513,13 @@ registerOmicEnrichCutoffStart <- function(session, output, input, workflowData, 
     loads()
     shown <- ran()$q_cutoff
     value <- if (length(shown) && !isTRUE(stale())) shown else analysis_value() %||% initial
+    if (!is.null(held$replaced)) {
+      replaced <- held$replaced
+      held$replaced <- NULL
+      if (!same(value, replaced)) addToOmicSessionLoadedNotice(session, sprintf(paste("The significance cutoff you had",
+        "typed on the Enrichment page (%s) was replaced by the loaded session's: the box now shows %s."), # DRAFT
+        protEnrichValue(replaced), protEnrichValue(value)))
+    }
     if (typed() || same(value, shiny::isolate(input$q_cutoff) %||% initial)) return()
     held$sent <- c(held$sent, value)
     shiny::updateNumericInput(session, "q_cutoff", value = value)

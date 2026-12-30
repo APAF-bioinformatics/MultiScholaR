@@ -553,11 +553,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
-        shiny::showNotification(
-          summary_msg,
-          type = "message",
-          duration = 10
-        )
+        showOmicSessionLoadedNotice(session, summary_msg, 10)
 
         cat("=== LOAD FILTERED SESSION COMPLETED SUCCESSFULLY ===\n")
       },

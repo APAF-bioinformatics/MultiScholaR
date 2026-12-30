@@ -75,6 +75,33 @@ test_that("S-25: a typed value stays when it equals the start value or the diffe
   })
 })
 
+test_that("S-25: a load that replaces a typed cutoff says so in the load's own notice", {
+  shown <- list()
+  testthat::local_mocked_bindings(updateNumericInput = function(...) invisible(NULL),
+    showNotification = function(ui, ..., id = NULL) shown[[length(shown) + 1L]] <<- list(text = ui, id = id),
+    .package = "shiny")
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichCutoffStart(session, output, input, workflow, omicGuiConfig("proteomics")$enrichment,
+      shiny::reactiveVal(NULL), shiny::reactiveVal(FALSE))
+  }, {
+    session$setInputs(q_cutoff = 0.05)
+    # nothing typed: the load's notice stays as it is
+    showOmicSessionLoadedNotice(session, "Session loaded.", 10)
+    workflow$session_reloaded <- 1
+    session$flushReact()
+    expect_length(shown, 1L)
+    session$setInputs(q_cutoff = 0.2)
+    showOmicSessionLoadedNotice(session, "Session loaded.", 10)
+    workflow$session_reloaded <- 2
+    session$flushReact()
+    expect_length(shown, 3L)
+    expect_identical(shown[[3L]]$id, shown[[2L]]$id)
+    expect_identical(shown[[3L]]$text, paste("Session loaded.", paste("The significance cutoff you had typed on the",
+      "Enrichment page (0.2) was replaced by the loaded session's: the box now shows 0.05."), sep = "\n\n"))
+  })
+})
+
 test_that("VAL-1263 and S-13: the page says what an empty box means, and names both numbers of a strain", {
   testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
   workflow <- shiny::reactiveValues()
