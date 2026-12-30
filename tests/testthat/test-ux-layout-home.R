@@ -238,6 +238,7 @@ test_that("A reopened project: the note about earlier steps goes once this windo
     session$setInputs(selected_omics = "lipidomics")
     session$setInputs(use_earlier_project = 1)
     session$setInputs(browse_earlier_typed = project, experiment_label = "", project_dir = base, confirm_setup = 1)
+    session$setInputs(reuse_project = 1)
     expect_match(homeText(output$reopen_note_lipidomics), "press 'Load Filtered Session'", fixed = TRUE)
     # a session load, a new import and then a design save all leave the import step complete
     values$workflow_state$lipidomics$tab_status <- list(setup_import = "complete")
@@ -255,6 +256,7 @@ test_that("A reopened project without an exported session: the copy-first advice
     session$setInputs(selected_omics = "lipidomics")
     session$setInputs(use_earlier_project = 1)
     session$setInputs(browse_earlier_typed = project, experiment_label = "", project_dir = base, confirm_setup = 1)
+    session$setInputs(reuse_project = 1)
     expect_match(homeText(output$reopen_note_lipidomics), "Copy the project folder first", fixed = TRUE)
     note <- function() tryCatch(homeText(output$reopen_note_lipidomics), shiny.silent.error = function(e) "")
     values$workflow_state$lipidomics$tab_status <- list(setup_import = "complete", design_matrix = "pending")
