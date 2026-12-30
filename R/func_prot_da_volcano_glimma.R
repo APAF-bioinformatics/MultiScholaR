@@ -248,6 +248,7 @@ generateProtDAVolcanoPlotGlimma <- function(
   # Prepare Counts Matrix with GUID rownames (to avoid tibble rownames crash and duplicates)
   counts_mat <- NULL
   groups_vec <- NULL
+  sample_colours <- NULL
   if (!is.null(da_results_list$theObject)) {
     # CRITICAL FIX: Use check.names = FALSE to prevent sample name mangling (e.g. replacing spaces with dots)
     counts_df <- as.data.frame(da_results_list$theObject@protein_quant_table, check.names = FALSE)
@@ -305,6 +306,9 @@ generateProtDAVolcanoPlotGlimma <- function(
 
           # CRITICAL: Glimma often expects a factor for groups to correctly partition the expression plot
           groups_vec <- factor(groups_vec)
+          # each sample in its group's colour of every other figure, over the design's full list of groups
+          full <- levels(this_design[[group_id_col]])
+          sample_colours <- omicsSampleColours(if (length(full)) factor(as.character(groups_vec), levels = full) else groups_vec)
 
           logger::log_info(sprintf("   Glimma: Grouping expression plot by '%s' with %d samples", group_id_col, length(groups_vec)))
           logger::log_info(sprintf("   Glimma: Unique groups detected: %s", paste(unique(groups_vec), collapse = ", ")))
@@ -377,6 +381,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     status = status_vec,
     counts = counts_mat,
     groups = groups_vec,
+    sample.cols = sample_colours,
     transform.counts = "none",
     anno = clean_anno,
     status.cols = omicsGlimmaStatusColours(),

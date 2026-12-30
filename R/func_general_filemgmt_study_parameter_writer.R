@@ -94,6 +94,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         cat("WORKFLOW ARGS: No S4 object provided or S4 @args is NULL\n")
     }
 
+    s4_params <- omicsAnalysisArgs(s4_params)
+
     # Fallback config_list: the workflow bus (the application), else the global environment (scripts)
     config_list <- if (!is.null(workflow_data) && is.list(workflow_data$config_list)) {
         workflow_data$config_list

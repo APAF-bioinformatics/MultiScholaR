@@ -271,7 +271,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
-                groups = groups,
+                groups = omicsShownGroups(groups),
                 transform.counts = "none",
                 anno = clean_anno,
                 status.cols = omicsGlimmaStatusColours(),
@@ -598,7 +598,7 @@ generateLipidDAHeatmap <- function(
                     daComparisonExpression(contrast_data, selected_contrast))),
                 row_title = "Lipids",
                 top_annotation = ComplexHeatmap::HeatmapAnnotation(
-                    Group = col_groups,
+                    Group = as.character(col_groups),
                     col = list(Group = group_colors)
                 ),
                 left_annotation = left_annotation
