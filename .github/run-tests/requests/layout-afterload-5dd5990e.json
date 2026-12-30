@@ -1,0 +1,29 @@
+{
+ "requested_by": "ux layout: design page after a session load, and the Cancel class, with the Import repair; synthetic data",
+ "label": "layout-afterload-5dd5990e",
+ "package_commit": "5dd5990e9b5fb51e2e0e8c3da0a90a47ec86a412",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-session-design-after-load.R",
+  "test-ux-layout-tables.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
