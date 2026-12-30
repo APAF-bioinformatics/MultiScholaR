@@ -555,15 +555,26 @@ runProtDesignImportConfirmationFlow <- function(
           importedArtifacts$importedGroupOrder, designImported, experimentPaths$source_dir), add = TRUE)
         shiny::removeNotification(successNotificationId)
         workflowData$config_list <- importedConfig
-        applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
-          config_list = workflowData$config_list), "differential_expression", quiet = length(detected) > 0L)
+        # what was saved is said once the project's files are written
+        held <- list()
+        differ <- applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
+          config_list = workflowData$config_list), "differential_expression", quiet = length(detected) > 0L,
+          notify = function(...) held[[length(held) + 1L]] <<- list(...))
         showOmicsImportedComparisonNote(importedArtifacts$comparisonNote)
         carried <- !length(detected) || isTRUE(carryProtDesignLimited(workflowData, experimentPaths, importArtifacts,
           taxonId, organismName, detected, hydrateFastaSidecar))
         # Other comparisons with the same design and data are still this folder's design.
+        wasBehind <- omicsDesignFilesAreBehind(manager)
         if (carried) {
           writeProtImportedDesignFiles(workflowData, experimentPaths, importArtifacts, importedArtifacts,
-            importedArtifacts$importedDesign, shiny::isolate(workflowData$state_manager$workflow_type))
+            importedArtifacts$importedDesign, shiny::isolate(workflowData$state_manager$workflow_type),
+            lead = if (differ) "The imported comparisons are in use. Run the differential analysis again for them.")
+        }
+        if (omicsDesignFilesAreBehind(manager)) {
+          setOmicsDesignStepStatus(workflowData, "pending")
+        } else {
+          if (wasBehind) setOmicsDesignStepStatus(workflowData, "complete")
+          for (note in held) do.call(shiny::showNotification, note)
         }
       }, limited = asking)))
     }
@@ -598,13 +609,14 @@ adoptProtDesignImportedTable <- function(workflowData, ownFolder = FALSE) {
 #' Proteomics' imported design written to the project (`writeOmicsImportedDesignFiles()`).
 #' @noRd
 writeProtImportedDesignFiles <- function(workflowData, experimentPaths, importArtifacts, importedArtifacts, design,
-    workflowType) {
+    workflowType, lead = NULL) {
   # read outside the session's domain: no dependency is taken
   held <- shiny::withReactiveDomain(NULL, shiny::isolate(list(config = workflowData$config_list,
     controls = workflowData$ruv_control_list)))
   written <- writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile, design,
     importedArtifacts$importedContrasts, configList = held$config, controlList = held$controls,
-    workflowType = workflowType)
+    workflowType = workflowType, manager = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$state_manager)),
+    lead = lead)
   # the project's data table now is the file this table was read from
   if (isTRUE(written)) {
     rememberOmicsDesignTableFile(shiny::isolate(workflowData$state_manager), experimentPaths$source_dir,
@@ -689,7 +701,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     experimentPaths = experimentPaths,
     session = session,
     qcTrigger = qcTrigger,
-    successMessage = successMessage,
+    # files that are behind the session leave the step open, and no success is said
+    successMessage = if (!omicsDesignFilesAreBehind(shiny::isolate(workflowData$state_manager))) successMessage,
     successNotificationId = successNotificationId
   )
   # The project's config.ini holds the imported formula, so a reopened project finds it (not beside an earlier design).
@@ -1314,8 +1327,8 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
       }
     }
     if (!is.null(detected$organism)) {
-      carryProtDesignOrganism(workflowData, experimentPaths, taxonId, organismName)
-      notify(omicsDesignLimitedNotice("organism"), type = "message")
+      older <- carryProtDesignOrganism(workflowData, experimentPaths, taxonId, organismName)
+      notify(paste(c(omicsDesignLimitedNotice("organism"), older), collapse = " "), type = "message")
     }
     if (!is.null(detected$formula)) {
       notify(carryOmicsDesignFormula(workflowData, "proteomics", detected$formula[["to"]], "differential_expression"),
@@ -1377,8 +1390,11 @@ carryProtDesignOrganism <- function(workflowData, experimentPaths, taxonId, orga
   setOmicsDaBack(workflowData, "differential_expression", "enrichment_analysis")
   integrationDir <- experimentPaths$integration_dir %||%
     if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
-  tryCatch(removeOmicIntegrationInput(integrationDir, "proteomics"), error = function(e) {
+  input <- tryCatch(removeOmicIntegrationInput(integrationDir, "proteomics"), error = function(e) {
     notify(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+    NULL
   })
-  invisible(NULL)
+  # what was set aside, for the caller's notice about the organism
+  aside <- attr(input, "set_aside")
+  invisible(if (length(aside)) workflowSummaryOlderInputText(aside, TRUE))
 }
