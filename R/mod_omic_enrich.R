@@ -526,10 +526,18 @@ restoreOmicEnrichRun <- function(tab, workflowData, config, ran) {
   # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
   recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
   # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
-  ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
-    list(significance_rule = recorded$significance_rule %||% "qvalue"),
-    if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
+  ran(omicEnrichRestoredParameters(recorded))
   invisible(TRUE)
+}
+
+#' The parameters of a restored run, from its step provenance. A step without a species number was run under the number
+#' entered, so it is described that way (`strain_rule`, S-13).
+#' @noRd
+omicEnrichRestoredParameters <- function(recorded) {
+  c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
+    list(significance_rule = recorded$significance_rule %||% "qvalue"),
+    if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE),
+      strain_rule = !is.null(recorded$species_taxon_id)))
 }
 
 #' The server's body: the reactive values, the method reactive, the observers and the outputs in today's order
@@ -742,10 +750,34 @@ omicEnrichRecordedFastaGeneNames <- function(workflowData, config) {
 #' filter on (mod_prot_enrich_registration_helpers.R:81-153 at 6129b546).
 #' @noRd
 registerOmicEnrichBusObservers <- function(session, workflowData, config) {
+  # VAL-1263: the number as typed, for a Save that needs one after an import without it (`protDesignLookupTaxon`).
+  shiny::observeEvent(session$input$organism_taxid, workflowData$taxon_id_entered <- session$input$organism_taxid,
+    ignoreInit = FALSE)
+  # VAL-1263: a box with no start value of its own follows the project also when the project holds no number.
+  blank <- !nzchar(config$taxon$default %||% "")
+  prefill <- function(only_if_different = FALSE) {
+    taxon <- shiny::isolate(workflowData[[config$taxon$prefill_from]])
+    value <- if (protOrganismTaxonUnset(taxon)) "" else taxon
+    held <- trimws(as.character(shiny::isolate(session$input$organism_taxid) %||% ""))
+    if (only_if_different && identical(held, as.character(value))) return(invisible(NULL))
+    shiny::updateTextInput(session, "organism_taxid", value = value)
+  }
   shiny::observeEvent(workflowData[[config$taxon$prefill_from]], {
-    taxon <- workflowData[[config$taxon$prefill_from]]
-    if (!is.null(taxon)) shiny::updateTextInput(session, "organism_taxid", value = taxon)
-  }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    none <- is.null(workflowData[[config$taxon$prefill_from]])
+    if (!none || blank) prefill(only_if_different = none)
+  }, ignoreInit = TRUE, ignoreNULL = FALSE)
+  if (blank) {
+    # a number typed for one import or project is not the next one's, though both hold none
+    shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded),
+      prefill(only_if_different = TRUE), ignoreInit = TRUE)
+    seen <- new.env(parent = emptyenv())
+    shiny::observeEvent(workflowData$processing_log$setup_import$timestamp, {
+      stamp <- workflowData$processing_log$setup_import$timestamp
+      if (identical(stamp, seen$stamp)) return(invisible(NULL))
+      seen$stamp <- stamp
+      prefill(only_if_different = TRUE)
+    })
+  }
   if (is.null(config$organism_filter)) return(invisible(NULL))
   shiny::observeEvent(workflowData[[config$organism_filter$mixed_species_from]], {
     mixed <- workflowData[[config$organism_filter$mixed_species_from]]
@@ -1022,6 +1054,7 @@ omicEnrichFastaStatusLine <- function(recorded, selectedContrast) {
 #' @noRd
 omicEnrichRunMethod <- function(used, config, supported) {
   if (is.null(used$organism_taxid)) return(NULL)
+  if (isFALSE(used$strain_rule)) withr::local_options(MultiScholaR.enrichment_strain_species = "strain")
   config[["organism"]]$method(organismTaxid = used$organism_taxid, supportedOrganisms = supported)$methodInfo
 }
 

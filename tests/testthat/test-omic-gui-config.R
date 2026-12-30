@@ -1547,7 +1547,7 @@ test_that("KIT-107 W1 (D1): the enrichment group holds proteomics' enrichment ta
     expect_identical(enrichment$correction, list(choices = c(`g:SCS (Conservative)` = "gSCS", `FDR (Less Conservative)` = "fdr"),
         selected = "gSCS"))
     expect_false(enrichment$exclude_iea)
-    expect_identical(enrichment$taxon, list(default = "9606", prefill_from = "taxon_id"))
+    expect_identical(enrichment$taxon, list(default = "", prefill_from = "taxon_id"))
     # The result tabs (STRING-DB the placeholder), the organism filter's toggle, the completed state.
     expect_identical(enrichment$services, c("gprofiler2", "clusterprofiler", "stringdb"))
     expect_identical(enrichment$organism_filter$mixed_species_from, "mixed_species_analysis")

@@ -5,6 +5,9 @@ The files of inst/extdata/reference_mapping/ (UniProt reference proteomes and th
 under the Creative Commons Attribution 4.0 International licence (CC BY 4.0; see ATTRIBUTION.txt there), not the
 package licence.
 
+inst/extdata/gprofiler_species_taxa.tsv (taxon numbers, ranks and names from the UniProt taxonomy, release 2026_04) is
+UniProt data under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), not the package licence.
+
 The functions of R/func_general_ruviiic_nipals.R (`ruvIIICNeedsFill()`, `ruvIIICCorrect()`, `ruvIIICAdjustPattern()` and `ruvIIICFillMatrix()`) are derived from the R reference implementation of the
 RUVIIIC package, version 1.0.19 (authors Rohan Shah, Sean Peters and Qing Zhong), which is under the MIT licence:
 

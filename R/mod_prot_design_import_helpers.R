@@ -811,8 +811,8 @@ runProtDesignImportObserverShell <- function(
   })
 }
 
-#' The import window's organism boxes (KIT-369): the session's organism when it is set, else human.
-#' "Set" is a finite positive taxon and a non-empty name; each falls back on its own.
+#' The import window's organism boxes (KIT-369): the session's organism when it is set, else empty (VAL-1263).
+#' "Set" is a finite positive taxon and a non-empty name; each on its own.
 #' @noRd
 protDesignModalOrganismDefaults <- function(workflowData = NULL) {
   taxon <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$taxon_id)
@@ -820,9 +820,42 @@ protDesignModalOrganismDefaults <- function(workflowData = NULL) {
   taxon <- if (is.atomic(taxon) && length(taxon) == 1L) suppressWarnings(as.numeric(taxon)) else NA_real_
   name <- if (is.character(name) && length(name) == 1L && !is.na(name) && nzchar(trimws(name))) name else NULL
   list(
-    taxon_id = if (is.finite(taxon) && taxon > 0) taxon else 9606,
-    organism_name = if (is.null(name)) "Homo sapiens" else name
+    taxon_id = if (is.finite(taxon) && taxon > 0) taxon else NA_real_,
+    organism_name = if (is.null(name)) "" else name
   )
+}
+
+#' The source an imported folder's record gives for its organism, for a window left empty (VAL-1203): such a number is
+#' not one the user entered. NULL when a number was typed or the folder records none.
+#' @return `list(organism = c(taxon, name), source)`.
+#' @noRd
+protDesignFolderSource <- function(importPath, typedTaxon) {
+  if (!protOrganismTaxonUnset(typedTaxon)) return(NULL)
+  record <- file.path(importPath %||% "", "analysis_record.json")
+  if (!file.exists(record)) return(NULL)
+  organism <- tryCatch(jsonlite::read_json(record)$organism, error = function(e) NULL)
+  found <- protDesignFolderOrganism(importPath, typedTaxon, "")
+  if (protOrganismTaxonUnset(found$taxon_id)) return(NULL)
+  list(organism = c(format(found$taxon_id, scientific = FALSE, trim = TRUE), trimws(found$organism_name)),
+    source = if (length(organism$source) == 1L) as.character(organism$source))
+}
+
+#' VAL-1263: an existing project keeps its number. When the window's number box is empty, the organism the imported folder's
+#' analysis record names is used.
+#' @param importPath The folder being imported.
+#' @param taxonId,organismName The window's organism boxes.
+#' @return `list(taxon_id, organism_name)`.
+#' @noRd
+protDesignFolderOrganism <- function(importPath, taxonId, organismName) {
+  typed <- list(taxon_id = taxonId, organism_name = organismName)
+  if (!protOrganismTaxonUnset(taxonId)) return(typed)
+  record <- file.path(importPath %||% "", "analysis_record.json")
+  if (!file.exists(record)) return(typed)
+  organism <- tryCatch(jsonlite::read_json(record)$organism, error = function(e) NULL)
+  taxon <- suppressWarnings(as.numeric(unlist(organism$taxon_id)))
+  if (length(taxon) != 1L || !is.finite(taxon) || taxon <= 0) return(typed)
+  list(taxon_id = taxon, organism_name = if (length(organism$organism_name) == 1L &&
+    !nzchar(trimws(organismName %||% ""))) as.character(organism$organism_name) else organismName)
 }
 
 registerProtDesignImportModalShell <- function(
@@ -927,7 +960,8 @@ registerProtDesignImportModalShell <- function(
       shiny::textOutput(ns("fasta_detection_status")),
       shiny::hr(),
       shiny::h5("Organism Information"),
-      shiny::p("Required for UniProt annotation lookups:"),
+      shiny::p(paste("Used to look up protein annotation in UniProt. Left empty, the number recorded in a saved",
+        "MultiScholaR folder is used; without one, names are looked up for all species.")), # DRAFT
       testid(shiny::numericInput(ns("import_taxon_id"), "Taxonomy ID:", value = organismDefaults$taxon_id, min = 1), "prot-design-import-taxon"),
       # KIT-384 (DRAFT): the design window's line, without the import screen's FASTA clause.
       shiny::helpText(
@@ -1028,8 +1062,10 @@ registerProtDesignImportConfirmationObserver <- function(
     removeModalFn()
 
     selectedFastaPath <- importFastaPath()
-    taxonId <- input$import_taxon_id
-    organismName <- input$import_organism_name
+    organism <- protDesignFolderOrganism(importPath, input$import_taxon_id, input$import_organism_name)
+    workflowData$prot_design_folder_organism <- protDesignFolderSource(importPath, input$import_taxon_id)
+    taxonId <- organism$taxon_id
+    organismName <- organism$organism_name
     askBeforeForeign(importPath, function() runImportObserverShell(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
@@ -1158,7 +1194,11 @@ protDesignOrganismChange <- function(workflowData, taxonId, organismName) {
   same <- if (!is.null(oldTaxon)) identical(as.character(oldTaxon), as.character(taxonId)) else
     is.null(oldName) || identical(trimws(as.character(oldName)), trimws(as.character(organismName)))
   if (same) return(NULL)
-  label <- function(name, taxon) sprintf("%s (%s)", name %||% "unnamed organism", taxon %||% "no taxonomy id")
+  label <- function(name, taxon) {
+    named <- length(name) == 1L && !is.na(name) && nzchar(trimws(name))
+    if (!named && protOrganismTaxonUnset(taxon)) return("none entered")
+    sprintf("%s (%s)", if (named) name else "unnamed organism", if (protOrganismTaxonUnset(taxon)) "no taxonomy id" else taxon)
+  }
   c(from = label(oldName, oldTaxon), to = label(organismName, taxonId))
 }
 
@@ -1297,8 +1337,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
 
 #' VAL-1203: the source of the organism the design window applies, read before the bus takes it. A value that differs from
 #' what the bus holds was typed in the window ("user"). An unchanged value keeps the recorded source when the head records
-#' the same organism; a bus that holds none and an unchanged Homo sapiens (9606) box is the default ("default"); anything
-#' else is not recorded (NULL).
+#' the same organism; an empty number or name box records no source (NULL; VAL-1263: the window has no filled-in default).
 #' @param workflowData Bus holding the organism before the import.
 #' @param taxonId,organismName The window's organism boxes.
 #' @param fastaFile The FASTA file the import applies, or NULL. A recorded "fasta" source is dropped when this file is not
@@ -1318,9 +1357,10 @@ protDesignOrganismSource <- function(workflowData, taxonId, organismName, fastaF
     if (identical(recorded$source, "fasta") && length(fastaFile) == 1L && file.exists(fastaFile) &&
         !identical(hashWorkflowFile(fastaFile), manager$.context$snapshot$file_dependencies$fasta$sha256)) return(NULL)
     recorded$source
-  } else if (!busSet && identical(c(taxon(taxonId), name(organismName)), c("9606", "Homo sapiens"))) {
-    "default"
-  } else if (is.null(taxon(taxonId)) || is.null(name(organismName))) NULL else "user"
+  } else if (is.null(taxon(taxonId)) || is.null(name(organismName))) NULL else {
+    folder <- shiny::isolate(workflowData$prot_design_folder_organism)
+    if (identical(folder$organism, c(taxon(taxonId), name(organismName)))) folder$source else "user"
+  }
 }
 
 #' KIT-277 (stage 2). On Save of an organism-only change: the bus takes the organism, the annotation is invalidated

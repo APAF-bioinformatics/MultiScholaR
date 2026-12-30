@@ -4097,10 +4097,11 @@ test_that("(R3, P-28) a filtered run declares the organism filter, records what 
     r3 <- seen$record$r3
     # KIT-173: `go_propagation` is appended after the filter's two and is declared on the clusterProfiler route only.
     # KIT-203: `significance_rule` after it, likewise.
-    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters, c("go_propagation", "significance_rule")), 2L),
-        omicEnrichR3FilterNames)
+    # S-13: `species_taxon_id` is declared only when a strain number was entered.
+    expect_identical(utils::tail(setdiff(diaEnrichmentOperation()$parameters,
+        c("go_propagation", "significance_rule", "species_taxon_id")), 2L), omicEnrichR3FilterNames)
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c("go_propagation", "significance_rule")))
+        c("go_propagation", "significance_rule", "species_taxon_id")))
     expect_identical(r3$provenance$values[omicEnrichR3FilterNames],
         list(organism_filter_enabled = TRUE, organism_filter_taxon = "9606"))
     expect_identical(omicEnrichR3Parameters(r3$step)[omicEnrichR3FilterNames],
@@ -4134,7 +4135,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     seen <- omicEnrichW3Drive("gprofiler", list(record = omicEnrichR3Record))
     r3 <- seen$record$r3
     expect_identical(r3$provenance$parameter_names, setdiff(diaEnrichmentOperation()$parameters,
-        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule"))) # KIT-173, KIT-203
+        c(omicEnrichR3FilterNames, "go_propagation", "significance_rule", "species_taxon_id"))) # KIT-173, KIT-203, S-13
     expect_length(r3$provenance$parameter_names, 9L)
     # KIT-205: the record step lists the fixed background rule marker after the declared names.
     expect_identical(names(omicEnrichR3Parameters(r3$step)), c(r3$provenance$parameter_names,

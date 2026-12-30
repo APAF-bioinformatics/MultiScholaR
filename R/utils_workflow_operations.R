@@ -524,6 +524,7 @@ workflowOperationDefaults <- local({
             exclude_iea = "no_shipped_default", correction_method = "no_shipped_default", protein_id_column = "input",
             contrast_names = "input", results = "input",
             organism_filter_enabled = "no_shipped_default", organism_filter_taxon = "input", # GUI audit R3, P-28
+            species_taxon_id = "input", # S-13
             go_propagation = "no_shipped_default", # KIT-173
             significance_rule = "no_shipped_default"), # KIT-203
         # KIT-031: the lipidomics declarations. `config.ini` ships no lipid filter section (the module's defaults
@@ -660,6 +661,7 @@ workflowParameterLabels <- local({
             correction_method = "Multiple-testing correction", protein_id_column = "Protein id column (input)",
             contrast_names = "Contrasts (input)", results = "Differential results (input)",
             organism_filter_enabled = "Organism filter enabled", organism_filter_taxon = "Organism filter target taxon",
+            species_taxon_id = "Species taxonomy ID used for the number entered", # DRAFT
             go_propagation = "Gene Ontology sets include parent terms (relations followed)", # KIT-173
             significance_rule = "Significance rule for Gene Ontology terms (clusterProfiler route)"), # KIT-203
         # KIT-031: the lipidomics declarations.

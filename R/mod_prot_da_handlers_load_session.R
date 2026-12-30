@@ -379,6 +379,11 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
           # [OK] NEW: Restore mixed species FASTA analysis metadata for enrichment filtering
           cat("*** LOAD: Restoring mixed species analysis metadata ***\n")
+          # VAL-1263: an existing project keeps its organism number (the enrichment box has no filled-in default).
+          savedTaxon <- session_data$taxon_id %||% session_data$mixed_species_analysis$selected_taxon_id
+          if (protOrganismTaxonUnset(shiny::isolate(workflow_data$taxon_id)) && !protOrganismTaxonUnset(savedTaxon)) {
+            workflow_data$taxon_id <- as.numeric(savedTaxon)
+          }
           if (!is.null(session_data$mixed_species_analysis)) {
             if (isTRUE(session_data$mixed_species_analysis$enabled)) {
               cat(sprintf(

@@ -112,12 +112,12 @@ protImportPanelUi <- function(ns, config) {
               id = ns("organism_inputs_container"),
               shiny::numericInput(ns("taxon_id"), 
                           "Taxonomy ID:", 
-                          value = 9606,  # Human default
+                          value = NA,  # VAL-1263: empty until a number is read or typed
                           min = 1),
               shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human."),
               shiny::textInput(ns("organism_name"), 
                        "Organism Name:", 
-                       value = "Homo sapiens")
+                       value = "")
             ),
             # Help text shown when mixed species is checked
             shiny::conditionalPanel(
