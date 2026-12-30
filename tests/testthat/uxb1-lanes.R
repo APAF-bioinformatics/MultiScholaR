@@ -119,6 +119,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 .uxb_check <- function(project, app, expected) {
   .uxr_go_da(app)
   .uxb_clear(app)
+  .uxb_record(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
   said <- .uxb_wait_load(app)
   e2e_wait_for_idle(app$driver, timeout = 240000L)
@@ -150,9 +151,27 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 .uxb_dialog <- function(app) gsub("[[:space:]]+", " ", .uxr_js(app, paste0("Array.from(document.querySelectorAll(",
   "'.modal-body')).map(function(e){return e.innerText;}).join(' | ')")))
 
+# Every notice from here on is kept in the page, also one that has gone when the test reads again: a notice stays a few
+# seconds, and a press helper first waits for the page to be idle.
+.uxb_record <- function(app) .uxr_js(app, paste0("window.__uxbSeen=[]; if (!window.__uxbWatch) { window.__uxbWatch=",
+  "new MutationObserver(function(){document.querySelectorAll('.shiny-notification').forEach(function(e){",
+  "var t=e.textContent.trim(); if (t && !window.__uxbSeen.some(function(s){return s.text===t;}))",
+  " window.__uxbSeen.push({text:t, at:Date.now()});});});",
+  " window.__uxbWatch.observe(document.body,{childList:true,subtree:true,characterData:true}); } ''"))
+
+.uxb_recorded <- function(app) gsub("[[:space:]]+", " ", .uxr_js(app,
+  "(window.__uxbSeen||[]).map(function(s){return s.text;}).join(' | ')"))
+
+# For a load's notice: how long ago it appeared, and whether it is still on the page.
+.uxb_notice_age <- function(app) .uxr_js(app, paste0("(window.__uxbSeen||[]).filter(function(s){return ",
+  "/Session (of .{0,40} )?loaded/.test(s.text);}).map(function(s){var here=Array.from(document.querySelectorAll(",
+  "'.shiny-notification')).some(function(e){return e.textContent.trim()===s.text;}); return 'appeared ' + ",
+  "((Date.now()-s.at)/1000).toFixed(1) + ' s before this read; still on the page: ' + here;}).join(' | ')"))
+
 # Waits for a load to end and answers what it asks on the way (each question is printed). When it does not end, the
 # page, the dialog and the app's log are printed.
 .uxb_wait_load <- function(app) {
+  cat("UXB1", app$label, "at the first read after the press, the loaded notice:", .uxb_notice_age(app), "\n")
   said <- ""
   asked <- character()
   for (attempt in 1:90) {
@@ -164,7 +183,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
         "var b=document.getElementById(%s); if (b) b.click(); ''",
         jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
     }
-    said <- .uxr_said(app)
+    said <- paste(.uxb_recorded(app), .uxr_said(app))
     if (grepl(paste(.uxb_loaded, .uxb_failed, sep = "|"), said)) return(said)
     Sys.sleep(2)
   }
@@ -182,6 +201,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 .uxb_refused <- function(app, words) {
   .uxr_go_da(app)
   .uxb_clear(app)
+  .uxb_record(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
   said <- .uxb_wait_load(app)
   cat("UXB1", app$label, "refused load says:", substr(said, 1L, 900L), "\n")
@@ -251,6 +271,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 .uxb_load <- function(app) {
   .uxr_go_da(app)
   .uxb_clear(app)
+  .uxb_record(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
   said <- .uxb_wait_load(app)
   e2e_wait_for_idle(app$driver, timeout = 240000L)
