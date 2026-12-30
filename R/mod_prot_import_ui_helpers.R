@@ -70,6 +70,8 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   # KIT-250: no organism is shown before one is confirmed in the organism dialog.
   organismLine <- if (isTRUE(organismPending)) {
     "Organism: not confirmed"
+  } else if (protOrganismTaxonUnset(summaryInfo$taxon_id)) {
+    "Organism: no taxonomy number entered. Enrichment stays off until you enter one on the Enrichment page." # DRAFT
   } else {
     paste("Organism:", summaryInfo$organism, "(taxon:", summaryInfo$taxon_id, ")")
   }

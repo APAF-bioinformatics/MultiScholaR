@@ -785,10 +785,15 @@ registerProtImportOrganismTouched <- function(input, organism_state, observeEven
 #' @noRd
 recordProtImportOrganismSource <- function(workflowData, organism) {
   source <- organism$source
+  manager <- shiny::isolate(workflowData$state_manager)
+  # VAL-1263: no number and no name entered; an earlier import's organism is not left in the record.
+  if (protOrganismTaxonUnset(organism$taxon_id) && !nzchar(trimws(as.character(organism$organism_name %||% "")))) {
+    restoreWorkflowOrganism(manager, NULL)
+    return(invisible(NULL))
+  }
   if (identical(source, "default") && !(isTRUE(as.numeric(organism$taxon_id) == 9606) &&
       identical(trimws(as.character(organism$organism_name)), "Homo sapiens"))) source <- NULL
-  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
-    publish = FALSE, source = source)
+  recordWorkflowOrganism(manager, organism$taxon_id, organism$organism_name, publish = FALSE, source = source)
   invisible(NULL)
 }
 

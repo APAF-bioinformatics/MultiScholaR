@@ -505,11 +505,10 @@ resolveProtEnrichUniprotAnnotations <- function(workflowData,
       }
 
       if (!is.null(currentS4Object) && !is.null(currentS4Object@protein_quant_table)) {
-        uniprotDatCln <- getUniprotAnnotationsFn(
-          input_tbl = currentS4Object@protein_quant_table,
-          cache_dir = cacheDir,
-          taxon_id = as.numeric(organismTaxid)
-        )
+        # VAL-1263: without an organism number (the DA page's labels) the query names no organism.
+        uniprotDatCln <- do.call(getUniprotAnnotationsFn, c(list(input_tbl = currentS4Object@protein_quant_table,
+          cache_dir = cacheDir, taxon_id = as.numeric(organismTaxid %||% NA)),
+          if (protOrganismTaxonUnset(organismTaxid)) list(organism_filter = FALSE)))
 
         workflowData$uniprot_dat_cln <- uniprotDatCln
         shareAnnotations(uniprotDatCln)

@@ -38,7 +38,8 @@ completeProtDesignPostCheckpoint <- function(
       progressCallback = progressUpdater,
       fastaTable = workflowData$aa_seq_tbl_final,
       # KIT-351 (D4): a mixed species FASTA is annotated for every organism, not the selected one only.
-      organismFilter = !isTRUE(workflowData$mixed_species_analysis$enabled)
+      # VAL-1263: without an organism number the accessions are looked up under every organism.
+      organismFilter = !isTRUE(workflowData$mixed_species_analysis$enabled) && !protOrganismTaxonUnset(workflowData$taxon_id)
     )
   })
 
@@ -167,7 +168,7 @@ prepareProtDesignUniprotBackground <- function(workflowData, experimentPaths) {
   resultsDir <- experimentPaths$results_dir
   sourceDir <- experimentPaths$source_dir
   fastaTable <- workflowData$aa_seq_tbl_final
-  organismFilter <- !isTRUE(workflowData$mixed_species_analysis$enabled)
+  organismFilter <- !isTRUE(workflowData$mixed_species_analysis$enabled) && !protOrganismTaxonUnset(taxonId)
   if (is.null(proteinColumn) || is.null(taxonId)) return(NULL)
   cacheDir <- protDesignUniprotCacheDir(resultsDir)
   cache <- uniprotCacheStatus(file.path(cacheDir, "uniprot_annotations.RDS"), organismFilter)

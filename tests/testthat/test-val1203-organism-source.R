@@ -103,8 +103,9 @@ test_that("VAL-1203: the organism chosen in the mixed-species dialog is recorded
 test_that("VAL-1203: the design window's source is read before the bus takes the organism", {
     manager <- val1203Fixture()
     bus <- list2env(list(state_manager = manager, config_list = list()))
-    # a fresh session: no organism on the bus; the window's unchanged fallback is the default, a typed one is the user's
-    expect_identical(protDesignOrganismSource(bus, 9606, "Homo sapiens"), "default")
+    # a fresh session: no organism on the bus; the window's boxes start empty (VAL-1263), so an entered one is the user's
+    expect_identical(protDesignOrganismSource(bus, 9606, "Homo sapiens"), "user")
+    expect_null(protDesignOrganismSource(bus, NA_real_, ""))
     expect_identical(protDesignOrganismSource(bus, 10090, "Mus musculus"), "user")
     # a bus and record that agree keep the recorded source; an edited box is the user's
     recordWorkflowOrganism(manager, 562L, "Escherichia coli", source = "fasta")
@@ -241,18 +242,17 @@ val1203ImportScreen <- function(header) {
             loadConfigurationResourcesFn = function(...) NULL,
             processFastaDataFn = function(...) NULL)
     }, {
-        session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606, process_data = 1L)
+        session$setInputs(sanitize_names = TRUE, organism_name = "", taxon_id = NA, process_data = 1L) # VAL-1263: empty boxes
         out$organism <- manager$.context$snapshot$organism
     })
     out$organism
 }
 
-test_that("VAL-1203 (OS-02): the real import screen records 'fasta' for a FASTA with one OX= taxon and 'default' for none", {
+test_that("VAL-1203 (OS-02): the real import screen records 'fasta' for a FASTA with one OX= taxon and nothing for none", {
     skip_if_not(workflowOwnerCapable())
     fromFasta <- val1203ImportScreen(">sp|P1|A A OS=Escherichia coli OX=562 GN=a PE=1 SV=1")
     expect_identical(fromFasta[c("taxon_id", "organism_name", "source")],
         list(taxon_id = "562", organism_name = "Escherichia coli", source = "fasta"))
     unlabelled <- val1203ImportScreen(">sp|P1|A")
-    expect_identical(unlabelled[c("taxon_id", "organism_name", "source")],
-        list(taxon_id = "9606", organism_name = "Homo sapiens", source = "default"))
+    expect_null(unlabelled) # VAL-1263: nothing read and nothing typed records no organism
 })

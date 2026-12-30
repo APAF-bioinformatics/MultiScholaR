@@ -261,7 +261,9 @@ resolveProtEnrichProcessEnrichmentsFn <- function(processEnrichmentsFn = process
 }
 
 resolveProtEnrichAnalysisMethod <- function(organismTaxid, supportedOrganisms) {
-  organismTaxid <- normaliseProtEnrichTaxonId(organismTaxid)
+  enteredTaxid <- normaliseProtEnrichTaxonId(organismTaxid)
+  # S-13: a strain of a species on g:Profiler's list is analysed under the species number; both numbers are shown.
+  organismTaxid <- protEnrichSpeciesTaxon(enteredTaxid)
   isSupported <- organismTaxid %in% supportedOrganisms$taxid
 
   if (isTRUE(isSupported)) {
@@ -275,6 +277,12 @@ resolveProtEnrichAnalysisMethod <- function(organismTaxid, supportedOrganisms) {
       species_name = speciesInfo$name[1],
       description = paste("gprofiler2 analysis for", speciesInfo$name[1])
     )
+    if (!identical(organismTaxid, enteredTaxid)) {
+      methodInfo$species_taxid <- organismTaxid
+      methodInfo$entered_taxid <- enteredTaxid
+      methodInfo$species_name <- sprintf("%s (taxonomy ID %s, used for %s)", speciesInfo$name[1], organismTaxid, enteredTaxid) # DRAFT
+      methodInfo$description <- paste("gprofiler2 analysis for", methodInfo$species_name)
+    }
   } else {
     methodInfo <- list(
       method = "clusterprofiler",
@@ -1173,6 +1181,13 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         if (is.null(reference)) workflow$uniprot_dat_cln <- annotations
     }
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
+    # VAL-1263: annotations looked up under every organism are cut to the organism entered.
+    if (is.null(reference) && is.null(user_annotation) && !is.null(annotations)) {
+        scoped <- protEnrichOrganismScope(annotations, da_results, parameters$organism_taxid,
+            source_object@protein_id_column, workflow$aa_seq_tbl_final)
+        annotations <- scoped$annotations
+        da_results <- scoped$da_results
+    }
     if (if (is.null(annotations)) !is_test_mode() else nrow(annotations) == 0L) {
         if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
         outcome <- attr(annotations, "annotation_outcome")
@@ -1277,6 +1292,8 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         run_arguments$annotation_table_columns <- unname(user_annotation$columns[c("id", "go")])
         run_arguments$annotation_table_matched <- as.integer(user_annotation$counts$ids_matched)
     }
+    # S-13: the species number g:Profiler is asked under, declared only when it differs from the number entered.
+    if (!is.null(method$species_taxid)) run_arguments$species_taxon_id <- as.numeric(method$species_taxid)
     if (filter_enabled) {
         run_arguments$organism_filter_enabled <- TRUE
         run_arguments$organism_filter_taxon <- as.character(parameters$organism_taxid)
@@ -1492,6 +1509,7 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         stringdbResults = if (shown$found) shown$stringdbResults, fullEnrichmentResults = results,
         selectedContrast = selected, analysisMethod = method$method, upCutoff = parameters$up_cutoff,
         downCutoff = parameters$down_cutoff, qCutoff = parameters$q_cutoff, organismTaxid = parameters$organism_taxid)
+    workflow$enrichment_analysis_results$parameters$species_taxid <- method$species_taxid
     stamped <- propagateProtEnrichResultsArgs(enrichmentResults = results, currentS4Object = source_object,
         selectedContrast = selected, methodInfo = method, upCutoff = parameters$up_cutoff,
         downCutoff = parameters$down_cutoff, qCutoff = parameters$q_cutoff, organismTaxid = parameters$organism_taxid,
@@ -1868,6 +1886,10 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         }
         run_parameters$annotation_table <- list(path = annotation_path, name = basename(annotation_path),
             id_column = parameters$annotation_table_columns[[1L]], go_column = parameters$annotation_table_columns[[2L]])
+    }
+    # S-13: a step recorded without a species number was run under the number entered.
+    if (is.null(parameters$species_taxon_id)) {
+        withr::local_options(MultiScholaR.enrichment_strain_species = "strain")
     }
     reference_ids <- identical(parameters$id_source, "reference")
     if (reference_ids) run_parameters$id_source <- "reference"
