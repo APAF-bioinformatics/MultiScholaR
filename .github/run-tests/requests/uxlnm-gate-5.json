@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout, Normalisation page: proteomics gate with a saved protein table in the fixtures, values beside the testers version; synthetic data",
+  "label": "uxlnm-gate-5",
+  "package_commit": "8ca428211eda7dc949e8bc5318c35879a58e6f77",
+  "base_commit": "5d957ff7ac827d1bd984baf21975433b6204555b",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R",
+    "test-ux-layout-norm-qc-gate-values.R",
+    "test-ux-layout-norm-page.R",
+    "test-prot-norm-core.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-e2e-ux-layout-norm-again.R",
+    "test-e2e-proteomics-dia-limpa.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
