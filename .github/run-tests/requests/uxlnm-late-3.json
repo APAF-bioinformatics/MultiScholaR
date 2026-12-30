@@ -1,0 +1,53 @@
+{
+  "requested_by": "ux layout, Normalisation page: late repairs merged with the layout branch; synthetic data",
+  "label": "uxlnm-late-3",
+  "package_commit": "4189caa1d157d5754a0b2454c7a49ef40950fae5",
+  "base_commit": "759a52e91858a53f745a8493e6391a7d56a5feb4",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-norm-left-out.R",
+    "test-ux-layout-norm-qc-gate.R",
+    "test-ux-layout-norm-reason.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-late.R",
+    "test-ux-layout-norm-late-parameters.R",
+    "test-ux-layout-norm-qc-gate-values.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-limpa-done.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-kit213-study-parameters-labels.R",
+    "test-kit263-prot-study-parameters-sections.R",
+    "test-kit269-config-vector-values.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-kit248-correlation-skip-record.R",
+    "test-general-filemgmt-config-roundtrip-contracts.R",
+    "test-general-filemgmt-config-direct-shared.R",
+    "test-general-filemgmt-s4-contracts.R",
+    "test-ux-g130-left-out.R",
+    "test-kit-ids-record-text-1220.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-prot-norm-input-current.R",
+    "test-omic-norm-ruv-design.R",
+    "test-ux-stopped-filter.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
