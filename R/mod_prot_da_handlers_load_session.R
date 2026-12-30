@@ -49,7 +49,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
 
         if (!file.exists(latest_session_file)) {
-          stop("No exported session data found. Please export session data from the Normalisation tab first.")
+          stop("No exported session data found. Please export session data from the Normalization tab first.")
         }
 
         shiny::withProgress(message = "Loading filtered session data...", value = 0, {
@@ -163,7 +163,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Step 3: Restore workflow data
           shiny::incProgress(0.2, detail = "Restoring workflow data...")
 
-          # A session of a design without comparisons holds none: the Design page shows none and every pair is compared.
+          # A session of a design without comparisons holds none: the Design page shows none, and a run asks for one.
           workflow_data$contrasts_tbl <- if (NROW(session_data$contrasts_tbl) > 0L) session_data$contrasts_tbl
           workflow_data$design_matrix <- session_data$design_matrix
           # A session saved without the record leaves none: Undo then does not guess.
@@ -223,7 +223,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             controlList = shiny::isolate(workflow_data$ruv_control_list))
 
           # Step 4: Update DA module state
-          shiny::incProgress(0.15, detail = "Updating the differential abundance page...")
+          shiny::incProgress(0.15, detail = "Updating DA module...")
 
           da_data$current_s4_object <- session_data$current_s4_object
 
@@ -379,11 +379,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
           # [OK] NEW: Restore mixed species FASTA analysis metadata for enrichment filtering
           cat("*** LOAD: Restoring mixed species analysis metadata ***\n")
-          # VAL-1263: an existing project keeps its organism number (the enrichment box has no filled-in default).
-          savedTaxon <- session_data$taxon_id %||% session_data$mixed_species_analysis$selected_taxon_id
-          if (protOrganismTaxonUnset(shiny::isolate(workflow_data$taxon_id)) && !protOrganismTaxonUnset(savedTaxon)) {
-            workflow_data$taxon_id <- as.numeric(savedTaxon)
-          }
           if (!is.null(session_data$mixed_species_analysis)) {
             if (isTRUE(session_data$mixed_species_analysis$enabled)) {
               cat(sprintf(
@@ -406,10 +401,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           } else {
             cat("*** LOAD: No mixed species analysis metadata in session data ***\n")
           }
-
-          # A failed RUV-III request belongs to the analysis that is open. A session that replaces it ends the request; the
-          # window's own export is that analysis, so there it stands.
-          if (!own_export && protNormRuvFailed(workflow_data)) workflow_data$ruv_run_failed <- FALSE
 
           # Update tab status - must replace entire list to trigger reactivity
           # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
@@ -504,21 +495,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           for (notice in manager$.context$session_notices) {
             shiny::showNotification(notice, type = "warning", duration = NULL)
           }
-          # Results that belong to the loaded table (the checks above) are the finished step: Summary and report opens,
-          # and no new run is asked for.
-          # One condition for the step and for the load message.
-          ruv_failed <- shiny::isolate(protNormRuvFailed(workflow_data))
-          step_done <- isTRUE(shiny::isolate(da_data$analysis_complete)) && !ruv_failed &&
-              !"differential" %in% shiny::isolate(omicOutdated(workflow_data))
-          if (step_done) {
-            done_status <- shiny::isolate(workflow_data$tab_status)
-            done_status$differential_expression <- done_status$differential_abundance <- "complete"
-            if (identical(done_status$enrichment_analysis %||% "disabled", "disabled")) {
-              done_status$enrichment_analysis <- "pending"
-            }
-            workflow_data$tab_status <- done_status
-            omicResultsChanged(workflow_data)
-          }
           # Told once: loading this window's own export later is not that older file.
           context <- manager$.context
           if (is.environment(context)) context$session_notices <- NULL
@@ -537,24 +513,26 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
-        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed,
-          identical(workflowDaResultStatus(manager), "stale"))
         summary_msg <- sprintf(
-          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
+          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: %s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
           session_data$final_protein_count,
           session_data$final_sample_count,
           ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl)),
           session_data$r6_current_state_name,
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S"),
-          next_press
+          if (NROW(session_data$contrasts_tbl)) "press 'Run DA Analysis'." else protDaNoComparisonText()
         )
         if (kept_comparisons) summary_msg <- paste(summary_msg, if (NROW(session_data$contrasts_tbl))
           "The comparisons saved since the export are kept." else
-          "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
+          "No comparison has been saved since the export.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
-        showOmicSessionLoadedNotice(session, summary_msg, 10)
+        shiny::showNotification(
+          summary_msg,
+          type = "message",
+          duration = 10
+        )
 
         cat("=== LOAD FILTERED SESSION COMPLETED SUCCESSFULLY ===\n")
       },
@@ -631,19 +609,4 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
     normalizePath(file, mustWork = FALSE) %in%
       normalizePath(as.character(c(owned$archive_path, owned$path)), mustWork = FALSE)
   }, error = function(e) FALSE)
-}
-
-#' What the load message says last: the next step, on the same condition that marks the differential step done.
-#' @param shown The session's differential results are on the page.
-#' @param done The differential step is marked done.
-#' @param ruvFailed A RUV-III request of this window failed and stands.
-#' @noRd
-protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE) {
-  if (outdated && !ruvFailed) {
-    return(paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
-      ". Next: press 'Run differential abundance' again."))
-  }
-  if (done) return("Its differential abundance results are shown. Next: open 'Summary and report'.")
-  paste(c(if (shown) "Its differential abundance results are shown.",
-    if (ruvFailed) protNormRuvFailedTexts()$da else "Next: press 'Run differential abundance'."), collapse = " ")
 }

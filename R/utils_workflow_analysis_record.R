@@ -1458,6 +1458,9 @@ workflowReplayRuleMarkers <- list(
     # ("tested"). DA-level, in the DA's model record, written when a comparison was refused (a run that refused none gives
     # the same numbers under both rules).
     estimability = list(option = "MultiScholaR.estimability_rule", current = "refused", earlier = "tested"),
+    # Owner decision of 29 Dec 2026: a comparison that uses a group of one biological sample is refused ("refused"); analyses
+    # recorded before tested it ("tested"). DA-level, in the DA's model record, written as `estimability` is.
+    one_sample_group = list(option = "MultiScholaR.one_sample_group_rule", current = "refused", earlier = "tested"),
     missing_value_comparison = list(option = "MultiScholaR.missing_filter_rule", current = "counts",
         earlier = "rounded_percentage"),
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
@@ -1664,7 +1667,7 @@ sayWorkflowReplayDesignColumns <- function(manager, binding, formula) {
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
     options <- list()
-    for (name in c("treat_moderation", "voom_moderation", "design_columns", "estimability")) {
+    for (name in c("treat_moderation", "voom_moderation", "design_columns", "estimability", "one_sample_group")) {
         marker <- workflowReplayRuleMarkers[[name]]
         recorded <- unlist(model[[name]])
         options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier

@@ -165,38 +165,11 @@ omicsSampleQcHeatmap <- function(correlation, groups) {
     plot
 }
 
-#' Why removing `samples` is refused, or NULL: the one rule of the removal itself and of the page's button.
-#' @param omic_type The omic. @param design The design. @param sample_id,group_id Its columns.
-#' @param samples The samples to remove.
-#' @noRd
-omicsSampleRemovalRefusal <- function(omic_type, design, sample_id, group_id, samples) {
-    samples <- sort(unique(as.character(samples)))
-    present <- as.character(design[[sample_id]])
-    if (!length(samples)) return("No sample was chosen for removal.")
-    unknown <- setdiff(samples, present)
-    if (length(unknown)) return(sprintf("These samples are not in the design: %s.", paste(unknown, collapse = ", ")))
-    if (!length(setdiff(present, samples))) return("At least one sample must stay.")
-    if (!group_id %in% names(design)) return(NULL)
-    groups <- as.character(design[[group_id]])
-    emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
-    if (length(emptied)) return(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
-        paste(emptied, collapse = ", ")))
-    # KIT-128 (trxDesignCheck): the transcriptomics design needs two biological units in every group (RUVs and RUVIII need
-    # replicates); a transcriptomics state has one sample per unit, because the design step sums technical replicates.
-    if (identical(omic_type, "transcriptomics")) {
-        left <- table(groups[!present %in% samples & !is.na(groups)])
-        small <- names(left)[left < 2L & names(left) %in% unique(groups[present %in% samples])]
-        if (length(small)) return(sprintf("Removing these samples would leave fewer than two samples in the group %s; the analysis needs at least two in every group.",
-            paste(small, collapse = ", ")))
-    }
-    NULL
-}
-
 #' Remove the chosen samples from every assay and from the design.
 #' Refused (class `omics_sample_removal_invalid`) when no sample is chosen, a sample is not in the design, no sample would
 #' stay, or a group would be left with no sample (its comparisons could not be made). The removal is recorded in
 #' `args$sample_removals` (the sample, named, with its group) and the last call's in `args$sample_removal_last`.
-#' A transcriptomics removal is also refused when a group would keep fewer than two samples (KIT-128).
+#' A transcriptomics removal is also refused when no group would keep two samples.
 #' @param binding The omic's declaration binding.
 #' @param object The omic's state.
 #' @param samples The samples to remove.
@@ -207,9 +180,22 @@ omicsSampleRemovalApply <- function(binding, object, samples) {
     refuse <- function(message) rlang::abort(message, class = "omics_sample_removal_invalid")
     design <- object@design_matrix
     present <- as.character(design[[object@sample_id]])
-    refusal <- omicsSampleRemovalRefusal(binding$omic_type, design, object@sample_id, object@group_id, samples)
-    if (!is.null(refusal)) refuse(refusal)
+    if (!length(samples)) refuse("No sample was chosen for removal.")
+    unknown <- setdiff(samples, present)
+    if (length(unknown)) refuse(sprintf("These samples are not in the design: %s.", paste(unknown, collapse = ", ")))
+    if (!length(setdiff(present, samples))) refuse("At least one sample must stay.")
     groups <- if (object@group_id %in% names(design)) as.character(design[[object@group_id]]) else rep(NA_character_, length(present))
+    if (object@group_id %in% names(design)) {
+        emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
+        if (length(emptied)) refuse(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
+            paste(emptied, collapse = ", ")))
+        # A group may keep one sample: the analysis refuses its comparisons (`daOneSampleReasons`). The RNA design needs
+        # one group of two, from which the variation is estimated (`trxDesignCheck`).
+        kept <- groups[!present %in% samples & !is.na(groups)]
+        if (identical(binding$omic_type, "transcriptomics") && !anyDuplicated(kept)) {
+            refuse("Removing these samples would leave no group with two samples; the analysis needs at least one.")
+        }
+    }
     methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), function(table) {
         table[, setdiff(names(table), samples), drop = FALSE]
     })

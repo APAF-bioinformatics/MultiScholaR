@@ -1543,6 +1543,11 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
     shiny::observeEvent(input$remove_samples, {
         shiny::req(input$samples_to_remove)
         samplesToRemove <- input$samples_to_remove
+        design <- state$design_matrix()
+        kept <- function(removed) design[!design$Run %in% removed, , drop = FALSE]
+        single <- if (is.data.frame(design)) daOneSampleRemovalNotice(kept(state$removed_samples()),
+            kept(c(state$removed_samples(), samplesToRemove)))
+        if (length(single)) shiny::showNotification(single, type = "warning", duration = 15)
         state$removed_samples(appendOmicsDesignRemovedSamples(state$removed_samples(), samplesToRemove))
         omicsDesignPressUsed(session, list(samples_to_remove = samplesToRemove))
         shiny::updateSelectizeInput(session, "samples_to_remove", selected = "")
