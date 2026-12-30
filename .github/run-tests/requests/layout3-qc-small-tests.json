@@ -1,0 +1,47 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "layout3 qc small repairs: affected files",
+  "package_commit": "f75dae0876f0bd85d842e22772ba63eca98887bb",
+  "base_commit": "6c67accf74480df39379eef58e4eac54b96bc68c",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-small-refusals.R",
+    "test-ux-qc-replicate-by-group.R",
+    "test-ux-qc-import-row-filters.R",
+    "test-ux-fix2-missing-number-route.R",
+    "test-ux-fix2-qvalue-question-all-steps.R",
+    "test-ux-fix2-import-1224.R",
+    "test-ux-layout-qcprot.R",
+    "test-prot-import-core.R",
+    "test-prot-01-import.R",
+    "test-kit415-maxquant-import-options.R",
+    "test-kit410-sparse-quantity.R",
+    "test-kit302-psm-import.R",
+    "test-prot-import-maxquant-direct-shared.R",
+    "test-prot-import-quantity-text.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-02m-qc-peptide-replicate-shared.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02q-qc-peptide-orchestrator-shared.R",
+    "test-kit312-qc-modules-control-list.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-missing-number-route.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
