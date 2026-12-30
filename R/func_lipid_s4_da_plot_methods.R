@@ -84,7 +84,7 @@
                         }
                         volcano +
                             scale_color_manual(
-                                values = volcano_colors,
+                                values = omicsSafeColourNames(volcano_colors),
                                 name = "Significance",
                                 limits = names(volcano_colors)
                             )
@@ -168,7 +168,7 @@
                     }
 
                     groups <- data.frame(Run = colnames(counts_matrix)) |>
-                        left_join(de_output_object@theObject@design_matrix,
+                        left_join(omicsFigureDesign(de_output_object@theObject),
                             by = join_by(!!sym(de_output_object@theObject@sample_id) == !!sym(de_output_object@theObject@sample_id))
                         ) |>
                         dplyr::pull(genotype_group)
@@ -214,7 +214,8 @@
                                 coef = idxb,
                                 anno = anno_df_for_glimma,
                                 counts = counts_matrix,
-                                groups = groups,
+                                groups = omicsShownGroups(groups),
+                                sample.cols = omicsSampleColours(groups),
                                 display.columns = if (!is.null(anno_tbl)) colnames(anno_tbl) else NULL,
                                 status = limma::decideTests(my_fit_eb, adjust.method = "none"),
                                 p.adj.method = "none",

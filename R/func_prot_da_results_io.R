@@ -453,7 +453,7 @@ outputDaAnalysisResults <- function(
     column_to_rownames((da_analysis_results_list$theObject)@protein_id_column) |>
     as.matrix()
 
-  this_design_matrix <- da_analysis_results_list$theObject@design_matrix
+  this_design_matrix <- omicsFigureDesign(da_analysis_results_list$theObject)
 
   rownames(this_design_matrix) <- this_design_matrix[, da_analysis_results_list$theObject@sample_id]
 

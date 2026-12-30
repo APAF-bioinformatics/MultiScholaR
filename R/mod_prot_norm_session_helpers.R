@@ -450,6 +450,8 @@ resetProtNormReactiveState <- function(
   if (!is.null(normData$ruv_covariates_input_reference)) normData$ruv_covariates_input_reference <- NULL
   normData$normalization_complete <- FALSE
   normData$ruv_complete <- FALSE
+  normData$ruv_covariates_complete <- FALSE
+  normData$ruv_record_result <- NULL
   normData$correlation_filtering_complete <- FALSE
   normData$correlation_listed <- NULL # the removed samples the page listed
   normData <- setDIAOwnedPayload(normData, "normalized_protein_obj", NULL)

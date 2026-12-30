@@ -530,7 +530,7 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
             input$da_q_val_thresh, input$heatmap_tree_cut_method, input$heatmap_n_clusters, input$heatmap_cut_height,
             input$heatmap_min_cluster_size, da$views$heatmap)
-        omicDaStoreHeatmap(state, tab)
+        omicsDrawHeatmap(omicDaStoreHeatmap(state, tab))
     })
     invisible(output)
 }
@@ -1868,10 +1868,10 @@ registerOmicDaPluginHeatmapOutputs <- function(output, input, tab, experimentPat
         ), "cp09", "heatmap_input")
     }, ignoreInit = TRUE)
     output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
-        "proteins"), diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
+        "proteins"), omicsDrawHeatmap(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
         input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_clustering, input$heatmap_scaling,
         input$heatmap_color_scheme, input$heatmap_show_labels, input$da_q_val_thresh, input$heatmap_tree_cut_method,
-        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro))
+        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro)))
     output$cluster_summary <- shiny::renderPrint(diaDaClusterSummaryView(input$heatmap_tree_cut_method, tab$current_row_clusters))
     shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, experimentPaths, da))
     invisible(output)

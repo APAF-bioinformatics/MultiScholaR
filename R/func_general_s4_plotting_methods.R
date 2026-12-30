@@ -60,6 +60,7 @@ setMethod(
                 {
                     # Create PC1 boxplot
                     pc1_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC1, fill = !!rlang::sym(grouping_variable))) +
+                        omicsGroupScales(pca_data_for_plot[[grouping_variable]]) +
                         geom_boxplot(notch = FALSE) +
                         theme_bw() +
                         labs(
@@ -80,6 +81,7 @@ setMethod(
 
                     # Create PC2 boxplot
                     pc2_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC2, fill = !!rlang::sym(grouping_variable))) +
+                        omicsGroupScales(pca_data_for_plot[[grouping_variable]]) +
                         geom_boxplot(notch = FALSE) +
                         theme_bw() +
                         labs(

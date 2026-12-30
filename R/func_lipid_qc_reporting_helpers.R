@@ -413,7 +413,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_fill_brewer(palette = "Set1")
+            scale_fill_manual(values = OMICS_GROUP_COLOURS)
     }
 
 
@@ -470,7 +470,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_color_brewer(palette = "Set2")
+            scale_color_manual(values = OMICS_GROUP_COLOURS)
     }
 
 
@@ -522,7 +522,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_fill_brewer(palette = "Set1")
+            scale_fill_manual(values = OMICS_GROUP_COLOURS)
     }
 
 
@@ -583,7 +583,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_color_brewer(palette = "Set2")
+            scale_color_manual(values = OMICS_GROUP_COLOURS)
     }
 
 
@@ -636,7 +636,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 panel.grid.major.x = element_blank()
             ) +
             coord_cartesian(ylim = c(0, q95)) +
-            scale_fill_brewer(palette = "Set1") +
+            scale_fill_manual(values = OMICS_GROUP_COLOURS) +
             facet_wrap(~group, scales = "free_y")
     }
 
@@ -688,7 +688,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_fill_brewer(palette = "Set1")
+            scale_fill_manual(values = OMICS_GROUP_COLOURS)
 
         # Create mean intensity plot for internal standards
         plot_list$is_intensity <- is_df |>
@@ -712,7 +712,7 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 axis.text.x = element_text(angle = 45, hjust = 1),
                 panel.grid.major.x = element_blank()
             ) +
-            scale_fill_brewer(palette = "Set1")
+            scale_fill_manual(values = OMICS_GROUP_COLOURS)
     } else if (length(prog_met@steps)) {
         plot_list$is_cv <- omicsItsdNoneFigure()
     }

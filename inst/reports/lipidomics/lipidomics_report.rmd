@@ -996,12 +996,16 @@ FormatDEDetails <- function(numbers) {
       paste0("'", formula_string_val, "' plus each assay's RUV factors")
   pvalue_text <- ReportPvalueClause(treat)
   failure_text <- ReportFailureText(numbers)
+  # S-16: said only where there is more than one assay to adjust within
+  adjusted_text <- if (isTRUE(suppressWarnings(as.numeric(numbers$num_assays %||% NA)) > 1)) {
+    " The p-values were adjusted within each assay, not across assays."
+  } else ""
 
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
 Differential abundance of lipids was tested separately within each assay, {matrix_text},
-for the comparisons defined in the contrast table{contrast_text}. The 'limma' R package (Ritchie et al., 2015) was
+for the comparisons defined in the contrast table{contrast_text}.{adjusted_text} The 'limma' R package (Ritchie et al., 2015) was
 used. A linear model was fitted using the formula {formula_text} with the 'lmFit' function, and {pvalue_text}.{block_text}{failure_text}
 {trend_robust_text} {fdr_text}
 {treat_desc} {significance_text}{outputs_text}{residual_df_text}",
