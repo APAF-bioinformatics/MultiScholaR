@@ -138,8 +138,9 @@ PROT_COUNTS_LONG_STEPS <- 4L
 #' @return A list of ggplot layers and scales.
 #' @noRd
 protCountsNumbers <- function(mapping, values, steps, panels) {
-  # pixels for one bar: a long figure is read stacked (or in the wide saved copy), a short one at a third of the page
-  room <- (if (panels == 1L || steps > PROT_COUNTS_LONG_STEPS) 310 else 100) / steps
+  # pixels for one bar in the narrowest place (the Correlation Filtering tab at 1024 pixels): a long figure is read
+  # stacked (or in the wide saved copy), a short one at a third of the page
+  room <- (if (panels == 1L || steps > PROT_COUNTS_LONG_STEPS) 250 else 100) / steps
   turned <- 7 * max(0L, nchar(as.character(values[!is.na(values)]))) > room
   list(
     if (turned) ggplot2::geom_text(mapping, angle = 90, hjust = -0.15, vjust = 0.5, size = 3) else
@@ -153,6 +154,8 @@ protCountsNumbers <- function(mapping, values, steps, panels) {
 #' @noRd
 protCountsStepLegend <- function(plot, steps) {
   plot <- plot + ggplot2::theme(plot.margin = ggplot2::margin(5.5, 16, 5.5, 5.5))
+  # beside the legend of a narrow figure the axis title needs two lines
+  plot$labels$x <- sub("Run ID ", "Run ID\n", plot$labels$x, fixed = TRUE)
   if (length(steps) <= PROT_COUNTS_LONG_STEPS) return(plot)
   plot + ggplot2::aes(shape = factor(step, levels = steps)) + ggplot2::labs(shape = "Step") +
     ggplot2::scale_shape_manual(values = rep_len(c(16, 17, 15, 3, 8), length(steps)), labels = protStepDisplayLabels)
@@ -166,6 +169,11 @@ protCountsTitle <- function(plot, width, size = NULL) {
   if (is.null(size)) plot else
     plot + ggplot2::theme(plot.title = ggplot2::element_text(size = size), plot.title.position = "plot")
 }
+
+#' The height, in pixels, of the picture under the correlation filter (the final data's PCA above this counts figure):
+#' 500 pixels leave the charts too little room to hold their numbers.
+#' @noRd
+protCountsFinalHeight <- function(grid) if (isTRUE(attr(grid, "tall"))) 2000 else 1300
 
 #' The five charts as one figure: three bar charts side by side above the two line charts, or, `stacked`, one below
 #' the other.

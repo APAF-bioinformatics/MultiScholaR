@@ -107,3 +107,9 @@ test_that("TMT: the counts figure", {
     countsJourney("prot_tmt", "tmt", e2e_run_prot_protein_qc, e2e_run_prot_normalization_export, FALSE,
         "qc_tabs_tmt")
 })
+
+test_that("DIA with RUV: the counts figure under Post-Normalisation QC and Correlation Filtering", {
+    countsJourney("prot_dia", "dia-ruv", e2e_run_prot_dia_qc,
+        function(driver, timeout) e2e_run_prot_dia_normalization_export(driver, timeout,
+            ruv_design = "groups_all_features"), FALSE)
+})

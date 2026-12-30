@@ -127,12 +127,12 @@ protQcFold <- function(..., summary = "Why these defaults?") {
   shiny::tags$details(class = "omic-fold", shiny::tags$summary(summary), ...)
 }
 
-#' Whether the counts figure of the step that made `state` holds so many steps that it is drawn stacked and tall.
-#' @param history The state names of the session, oldest first. @param state The step's state.
+#' Whether the counts figure of a step holds so many steps that it is drawn stacked and tall: the figure holds the
+#' counts up to the step's own (after a session is opened again these are fewer than the steps of the history).
+#' @param progress The session's counts (`FilteringProgress`), or NULL. @param saved The step's label there.
 #' @noRd
-protQcCountsFigureTall <- function(history, state) {
-  at <- match(state, history)
-  !is.na(at) && sum(history[seq_len(at)] %in% names(PROT_QC_STEP_COUNT_LABELS)) > PROT_COUNTS_LONG_STEPS
+protQcCountsFigureTall <- function(progress, saved) {
+  any(match(saved, if (methods::is(progress, "FilteringProgress")) progress@steps) > PROT_COUNTS_LONG_STEPS, na.rm = TRUE)
 }
 
 #' The line under a figure of the counts after each step.
@@ -185,7 +185,9 @@ protQcStepGroupUi <- function(ns, tabset) {
       ".omic-figure-tall .jqui-wrapper, .omic-figure-tall .shiny-plot-output,",
       ".jqui-wrapper:has(> .omic-figure-tall-plot), .shiny-plot-output.omic-figure-tall-plot {",
       "min-height: 1500px; max-width: 100% !important; }",
-      ".jqui-wrapper:has(> .omic-figure-tall-final), .shiny-plot-output.omic-figure-tall-final {",
+      ".jqui-wrapper:has(> .omic-figure-final-1300), .shiny-plot-output.omic-figure-final-1300 {",
+      "min-height: 1300px; max-width: 100% !important; }",
+      ".jqui-wrapper:has(> .omic-figure-final-2000), .shiny-plot-output.omic-figure-final-2000 {",
       "min-height: 2000px; max-width: 100% !important; }",
       ".omic-card .omic-report-wait { display: none; }",
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
@@ -628,7 +630,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         shinyjs::toggleClass(id = full(step$apply), class = "omic-quiet", condition = quiet)
         shinyjs::toggleClass(id = full("figure"), class = "omic-figure-off", condition = !step$state %in% history())
         shinyjs::toggleClass(id = full("figure"), class = "omic-figure-tall",
-          condition = protQcCountsFigureTall(history(), step$state))
+          condition = protQcCountsFigureTall(workflow_data$filtering_progress, step$saved))
         # today's text is drawn although "Details" is closed: with the worker the step is over only once it is on the page
         if (step$state %in% history()) {
           tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
