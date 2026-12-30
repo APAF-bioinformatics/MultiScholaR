@@ -1,0 +1,43 @@
+{
+ "requested_by": "layout",
+ "label": "layout-pooljoin",
+ "package_commit": "3fda44a3af0653fe13b6067416e048ef59967404",
+ "base_commit": "b3ec201ccba79225269d06be7065ab73e3b5d2d7",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-rna-pool-group.R",
+  "test-e2e-ux-fix3-rna-pool-group.R",
+  "test-kit407-trx-da-test-choice.R",
+  "test-module-ci-trx-da.R",
+  "test-module-ci-trx-design.R",
+  "test-module-ci-trx-norm.R",
+  "test-omic-da-head-fallback.R",
+  "test-omic-da-module.R",
+  "test-omic-norm-module.R",
+  "test-omic-norm-ruv-design.R",
+  "test-trx-da-without-ruv.R",
+  "test-trx-design.R",
+  "test-trx-norm-core.R",
+  "test-trx-norm-module.R",
+  "test-ux-fix2-missing-number-route.R",
+  "test-omics-module-globals.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-ux-fix2-missing-number-route.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
