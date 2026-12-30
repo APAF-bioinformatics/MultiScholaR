@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-layout-qc-counts-fit-1231: proteomics counts figure fit",
+  "label": "counts figure qc-counts-before-58301c16",
+  "package_commit": "58301c163da2ee188c05da5834309caab61f09d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-qc-counts-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "counts-screens",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
