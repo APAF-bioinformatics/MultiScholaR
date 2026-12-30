@@ -20,12 +20,16 @@ for (expression in parse(testthat::test_path("test-e2e-ux-fix2-design-own-folder
 
 .uxs_saved <- function(app) readLines(file.path(app$source_dir, "contrast_strings.tab"))
 
-# `A_vs_B=groupA-groupB` to `B_vs_A=groupB-groupA`.
-.uxs_reverse <- function(line) {
-  sides <- strsplit(sub("^.*=", "", line), "-", fixed = TRUE)[[1L]]
-  names <- sub("^group", "", sides)
-  sprintf("%s_vs_%s=%s-%s", names[[2L]], names[[1L]], sides[[2L]], sides[[1L]])
-}
+# The file holds `groupA-groupB`; the page lists `A_vs_B=groupA-groupB`.
+.uxs_reverse <- function(line) paste(rev(strsplit(sub("^.*=", "", line), "-", fixed = TRUE)[[1L]]), collapse = "-")
+.uxs_bare <- function(lines) sub("^.*=", "", lines)
+
+# Every notification's text is kept, also one that has closed since.
+.uxs_listen <- function(app) app$driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){",
+  "document.querySelectorAll('.shiny-notification-content-text').forEach(function(e){var t=e.innerText.trim(); ",
+  "if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+  "{childList:true,subtree:true,characterData:true}); true"))
+.uxs_heard <- function(app) gsub("[[:space:]]+", " ", paste(unlist(app$driver$get_js("window.__seen")), collapse = " | "))
 
 .uxs_journey <- function(app, qc) {
   before <- .uxs_saved(app)
@@ -42,27 +46,30 @@ for (expression in parse(testthat::test_path("test-e2e-ux-fix2-design-own-folder
     if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir")
   e2e_wait_for_input_id(app$driver, dir_input, timeout = 120000L)
   e2e_set_input_and_idle(app$driver, dir_input, folder, timeout = 60000L)
+  .uxs_listen(app)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   Sys.sleep(5)
-  cat("UXS", app$label, "after the import said:", substr(.uxp_said(app), 1L, 600L), "\n")
+  cat("UXS", app$label, "after the import said:", substr(.uxs_heard(app), 1L, 900L), "\n")
   imported <- .uxs_saved(app)
   shown <- .uxs_lines(app)
   cat("UXS", app$label, "project file after the import:", imported, "\n")
   cat("UXS", app$label, "page lists after the import:", shown, "\n")
+  .uxs_listen(app)
   .uxp_click(app, "save_results")
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   Sys.sleep(5)
-  cat("UXS", app$label, "after Save said:", substr(.uxp_said(app), 1L, 600L), "\n")
+  cat("UXS", app$label, "after Save said:", substr(.uxs_heard(app), 1L, 900L), "\n")
   written <- .uxs_saved(app)
   listed <- .uxs_lines(app)
   cat("UXS", app$label, "project file after Save:", written, "\n")
   cat("UXS", app$label, "page lists after Save:", listed, "\n")
   expect_length(imported, 1L)
   expect_false(identical(imported, before))
-  expect_identical(shown, imported)
-  expect_identical(written, imported)
-  expect_identical(listed, imported)
+  expect_identical(.uxs_bare(imported), .uxs_reverse(before[[1L]]))
+  expect_identical(.uxs_bare(shown), .uxs_bare(imported))
+  expect_identical(.uxs_bare(written), .uxs_bare(imported))
+  expect_identical(.uxs_bare(listed), .uxs_bare(imported))
 }
 
 .uxs_lane <- function(lane_id, omic, qc) {
