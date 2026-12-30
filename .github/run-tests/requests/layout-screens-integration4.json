@@ -1,0 +1,32 @@
+{
+ "requested_by": "layout: repeat the integration screens (empty picture fallback); synthetic data",
+ "label": "layout-screens-integration4",
+ "package_commit": "5338131fdc3bebac2ab932785cb8ec906424f5f8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-integration-screens-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 90,
+   "out": "layout-screens-integration"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
