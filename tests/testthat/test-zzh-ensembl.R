@@ -17,7 +17,7 @@ test_that("a second Save with the number typed on the Enrichment page gives what
       save <- function(session) tryCatch(suppressWarnings(utils::capture.output(withDIAStateScope(manager, function() shiny::isolate(completeProtDesignPostCheckpoint(bus, paths, session, successMessage = "saved"))))), error = function(e) say("   stopped: ", conditionMessage(e)))
       tryCatch(shiny::testServer(function(input, output, session) registerOmicEnrichBusObservers(session, bus, omicGuiConfig("proteomics")$enrichment), {
         withDIAStateScope(manager, function() shiny::isolate(setDIAOwnedPayload(bus, "data_cln", table)))
-        session$setInputs(organism_taxid = ""); told <- asked <- queries <- character()
+        session$setInputs(organism_taxid = ""); told <<- asked <<- queries <<- character()
         if (way == "typed later") { save(session); say(type, ", first Save without a number: conversion ", if (length(asked)) asked else "not asked", "; annotation rows ", NROW(shiny::isolate(bus$uniprot_dat_cln))); session$setInputs(organism_taxid = "9606"); session$flushReact(); told <<- asked <<- queries <<- character() }
         save(session)
       }), error = function(e) say("!! ", conditionMessage(e)))
