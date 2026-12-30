@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX lane B: items 3 and 4, crashed shards again and updated tests",
+  "label": "b-items34-engine3-b61328696",
+  "package_commit": "b61328696d4823f389e4b852637a5b4fb20c88ea",
+  "base_commit": "4217db79c2cd4761cbf358e566b88f465d05cce0",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen-listed.R",
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-omic-da-module.R",
+    "test-prot-07b-da-handlers-compat.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-session-reopen-listed.R": 200,
+    "test-e2e-ux-fix2-session-reopen.R": 200
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
