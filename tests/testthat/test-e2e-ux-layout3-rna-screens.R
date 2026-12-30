@@ -99,7 +99,8 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
             "(function() { var i = document.querySelector('#%s img'); return i ? i.clientWidth + 'x' + i.clientHeight : 'none'; })()",
             slot))
         for (size in list(c(1366L, 768L), c(1024L, 768L))) {
-            driver$set_window_size(size[[1L]], size[[2L]])
+            driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = size[[1L]], height = size[[2L]],
+                deviceScaleFactor = 1, mobile = FALSE)
             for (tab in c("Correlation", "PCA")) {
                 e2e_set_input_and_idle(driver, id("norm", "norm_qc_tabs"), tab, timeout = timeout)
                 Sys.sleep(3)
@@ -108,7 +109,8 @@ test_that("transcriptomics: the correlation tab and the heat map in the app", {
                 rnaShoot(driver, paste0("rna-1b-", tolower(tab), "-", size[[1L]]), id("norm", "norm_qc_tabs"))
             }
         }
-        driver$set_window_size(1366L, 768L)
+        driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = 1366L, height = 768L,
+            deviceScaleFactor = 1, mobile = FALSE)
 
         e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
         e2e_click_testid(driver, "trx-da-run", timeout = timeout)
