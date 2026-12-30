@@ -1,0 +1,31 @@
+{
+ "requested_by": "lane-b probe: Copy once said nothing, six repeats with the button state recorded",
+ "label": "probe-copy-silent",
+ "package_commit": "c102ecbe973ec13e32783e39c92a558be04b0b77",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-zz-probe-copy-1.R",
+  "test-e2e-zz-probe-copy-2.R",
+  "test-e2e-zz-probe-copy-3.R",
+  "test-e2e-zz-probe-copy-4.R",
+  "test-e2e-zz-probe-copy-5.R",
+  "test-e2e-zz-probe-copy-6.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
