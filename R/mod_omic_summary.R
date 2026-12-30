@@ -214,12 +214,14 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         if (!"session_summary" %in% workflowData$analysis_undone$steps) return()
         paths <- projectDirs[[omicType]]
         directory <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
-        removed <- tryCatch(length(removeOmicIntegrationInput(directory, omicType)) > 0L, error = function(e) {
+        input <- tryCatch(removeOmicIntegrationInput(directory, omicType), error = function(e) {
             shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
-            FALSE
+            character()
         })
-        if (removed) shiny::showNotification("The earlier integration input of this omic was removed.", type = "warning",
-            duration = 15)
+        aside <- attr(input, "set_aside")
+        said <- c(if (length(input)) "The earlier integration input of this omic was removed.",
+            if (length(aside)) workflowSummaryOlderInputText(aside, TRUE))
+        if (length(said)) shiny::showNotification(paste(said, collapse = " "), type = "warning", duration = 15)
     }, ignoreInit = TRUE)
     attr(values, "copied") <- copied
 
@@ -409,6 +411,8 @@ omicSummaryArgsWord <- function(saved) if (saved) "Arguments saved [OK]" else
 #' The save: the core's `saveWorkflowSummaryParameters`, then the session summary.
 #' @noRd
 omicSummarySave <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
+    # An earlier Save's success does not stand while this one runs (DRAFT wording for the owner).
+    output$session_summary <- shiny::renderText("This Save is running. Its result replaces this line when it ends.")
     saveWorkflowSummaryParameters(config, workflowData, projectDirs, omicType, label, description,
         notify = omicSummaryNotify,
         done = function(saved) {
@@ -429,7 +433,7 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
             values$workflow_args_saved <- FALSE
             # This Save's own result replaces what an earlier Save left on the page (DRAFT wording for the owner).
             text <- paste(c("This Save did not finish.", paste("Time:", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
-                cli::ansi_strip(conditionMessage(error)), error$integration_note), collapse = "\n")
+                workflowSummaryFailureSentence(error), error$integration_note), collapse = "\n")
             output$session_summary <- shiny::renderText(text)
         })
 }

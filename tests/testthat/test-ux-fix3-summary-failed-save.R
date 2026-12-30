@@ -190,3 +190,147 @@ test_that("a kept earlier input is said to belong to the earlier data once other
     expect_match(page$session_summary, "so it belongs to the earlier data. This Save wrote none.", fixed = TRUE)
     expect_identical(readLines(k228Manifest(input)), "{\"earlier\": true}")
 })
+
+# The other routes that remove an omic's earlier input: Undo, design saved again, import; a session load calls the same
+# function. Without a manifest the file is set aside, never deleted; a second time takes the next free name.
+asideNames <- function(file, count) {
+    file.path(dirname(file), paste0(c("earlier_", sprintf("earlier_%d_", seq_len(count - 1L) + 1L))[seq_len(count)],
+        basename(file)))
+}
+
+for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) local({
+    omic <- omic
+    test_that(paste("the removal every route uses sets a file without a manifest aside:", omic), {
+        root <- withr::local_tempdir()
+        dirs <- k207Dirs(root, omic)
+        for (count in 1:2) {
+            file <- olderFile(dirs, omic)
+            result <- removeOmicIntegrationInput(dirname(file), omic)
+            expect_identical(attr(result, "set_aside"), asideNames(file, count)[[count]])
+            expect_false(file.exists(file))
+        }
+        expect_identical(vapply(asideNames(file, 2L), readLines, "", USE.NAMES = FALSE), rep("made by 0.4.1.2", 2L))
+        # the integration's search takes nothing from them
+        expect_false(any(grepl("earlier_", unlist(integrationScanProject(dirname(file))), fixed = TRUE)))
+        # with a manifest the folder and the file beside it are removed as before
+        file <- olderFile(dirs, omic)
+        dir.create(k228Folder(dirs, omic))
+        writeLines("{}", k228Manifest(k228Folder(dirs, omic)))
+        result <- removeOmicIntegrationInput(dirname(file), omic)
+        expect_null(attr(result, "set_aside"))
+        expect_false(file.exists(file))
+        expect_false(dir.exists(k228Folder(dirs, omic)))
+    })
+    test_that(paste("Undo and a design saved again set the file aside and say so once:", omic), {
+        root <- withr::local_tempdir()
+        dirs <- k207Dirs(root, omic)
+        file <- olderFile(dirs, omic)
+        seen <- k194Notes()
+        bus <- shiny::reactiveValues(tab_status = list(session_summary = "pending"))
+        utils::capture.output(suppressMessages(suppressWarnings(shiny::testServer(mod_omic_summary_server,
+            args = list(project_dirs = dirs, omic_type = omic, experiment_label = "later", workflow_data = bus,
+                config = omicGuiConfig(omic)$summary), {
+                session$flushReact()
+                workflow_data$analysis_undone <- list(steps = "session_summary")
+                session$flushReact()
+            }))))
+        expect_identical(readLines(asideNames(file, 1L)), "made by 0.4.1.2")
+        expect_identical(sum(grepl(paste0("was set aside in ", dirname(file), ": earlier_", basename(file)), seen$notes,
+            fixed = TRUE)), 1L, info = paste(seen$notes, collapse = " | "))
+        expect_false(any(grepl("was removed", seen$notes, fixed = TRUE)))
+        file <- olderFile(dirs, omic)
+        said <- character()
+        shiny::isolate(completeOmicsDesignCut(shiny::reactiveValues(tab_status = list()), omic, dirs[[omic]],
+            notify = function(text, ...) said <<- c(said, text)))
+        expect_identical(readLines(asideNames(file, 2L)[[2L]]), "made by 0.4.1.2")
+        expect_length(said, 1L)
+        expect_match(said, paste0("was set aside in ", dirname(file), ": earlier_2_", basename(file)), fixed = TRUE)
+        expect_false(grepl("was removed", said, fixed = TRUE))
+    })
+})
+
+test_that("an organism taken from an import sets the file aside and hands the sentence to the caller's notice", {
+    root <- withr::local_tempdir()
+    dirs <- k207Dirs(root, "proteomics")
+    file <- olderFile(dirs, "proteomics")
+    testthat::local_mocked_bindings(protDesignOrganismSource = function(...) NULL, recordWorkflowOrganism = function(...) NULL,
+        invalidateProtAnnotations = function(...) NULL, setOmicsDaBack = function(...) NULL)
+    text <- shiny::isolate(carryProtDesignOrganism(shiny::reactiveValues(), dirs$proteomics, 10090L, "Mus musculus"))
+    expect_match(text, paste0("was set aside in ", dirname(file), ": earlier_", basename(file)), fixed = TRUE)
+    expect_identical(readLines(asideNames(file, 1L)), "made by 0.4.1.2")
+})
+
+test_that("two files to set aside, the second not renamable: what was renamed and what was not are both named", {
+    root <- withr::local_tempdir()
+    files <- file.path(root, c("lipidomics_a_final_s4.RDS", "lipidomics_b_final_s4.RDS"))
+    for (file in files) writeLines("x", file)
+    calls <- 0L
+    testthat::local_mocked_bindings(file.rename = function(from, to) {
+        calls <<- calls + 1L
+        calls == 1L && base::file.copy(from, to) && base::file.remove(from)
+    }, .package = "base")
+    error <- tryCatch(workflowSummarySetOlderAside(files), integration_input_invalid = function(e) e)
+    message <- conditionMessage(error)
+    expect_match(message, "not set aside, still under the old name: lipidomics_b_final_s4.RDS", fixed = TRUE)
+    expect_match(message, "was set aside in", fixed = TRUE)
+    expect_match(message, ": earlier_lipidomics_a_final_s4.RDS", fixed = TRUE)
+})
+
+# A writer that leaves part of the file beside the folder and then stops.
+halfWrite <- function(omic) {
+    config <- failingWrite(omic)
+    config$integration$write <- function(workflowData, path, object = NULL, sourceDir = NULL, saveRDSFn = saveRDS) {
+        writeLines("half", path)
+        stop("made-up failure while writing")
+    }
+    config
+}
+
+for (omic in c("lipidomics", "metabolomics")) local({
+    omic <- omic
+    class <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
+    test_that(paste("a Save that stops halfway takes its half-written file with it:", omic), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        q <- k207Normalised(file.path(root, "a"), class, da = TRUE)
+        dirs <- k207Dirs(file.path(root, "p"), omic)
+        folder <- k207IntegrationDir(dirs[[omic]])
+        half <- file.path(folder, paste0(omic, "_later_final_s4.RDS"))
+        page <- pageSave(q$fx$workflow, omic, dirs, halfWrite(omic))
+        expectFailedPage(page, "made-up failure while writing", omic)
+        expect_false(file.exists(half))
+        expect_identical(list.files(folder, all.files = TRUE, pattern = "unfinished|^earlier_"), character())
+        # the application stopped while writing: the next Save knows the file as its own broken one
+        dir.create(folder, showWarnings = FALSE, recursive = TRUE)
+        writeLines("half", half)
+        file.create(workflowSummaryUnfinishedMark(half))
+        page <- pageSave(q$fx$workflow, omic, dirs)
+        expect_false(any(grepl("older file", page$said, fixed = TRUE)), info = paste(page$said, collapse = " | "))
+        expect_identical(list.files(folder, all.files = TRUE, pattern = "unfinished|^earlier_"), character())
+    })
+    test_that(paste("a Save of an analysis that cannot have the files names none as its own:", omic), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        q <- k207Normalised(file.path(root, "a"), class, da = TRUE)
+        dirs <- k207Dirs(file.path(root, "p"), omic)
+        page <- pageSave(q$fx$workflow, omic, dirs)
+        testthat::local_mocked_bindings(omicsSummaryInputRefusal = function(...) "made-up reason.")
+        pageSave(q$fx$workflow, omic, dirs, output = page)
+        expect_match(page$session_summary,
+            "Integration file: not written: made-up reason. Files from an earlier Save are unchanged.", fixed = TRUE,
+            info = page$session_summary)
+        expect_false(grepl("_final_s4", page$session_summary, fixed = TRUE))
+    })
+})
+
+test_that("the page says that a Save is running, and a stopped analysis engine in plain words", {
+    testthat::local_mocked_bindings(renderText = function(expr, ...) expr, .package = "shiny")
+    testthat::local_mocked_bindings(saveWorkflowSummaryParameters = function(...) NULL)
+    output <- new.env()
+    omicSummarySave(output, new.env(), "later", "", list(), "lipidomics", list(), list())
+    expect_identical(output$session_summary, "This Save is running. Its result replaces this line when it ends.")
+    expect_identical(workflowSummaryFailureSentence(simpleError("managed action ended: worker_failed")),
+        "The analysis engine stopped before the Save had finished.")
+})

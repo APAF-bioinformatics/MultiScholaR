@@ -564,25 +564,38 @@ workflowSummaryOlderInput <- function(integrationDir, omicType) {
     if (is.null(integrationDir) || !dir.exists(integrationDir) ||
         file.exists(file.path(integrationDir, omicType, INTEGRATION_INPUT_MANIFEST))) return(character())
     files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
-    files[!dir.exists(files)]
+    files <- files[!dir.exists(files)]
+    # what a Save that stopped left half-written is its own broken file, not an older one
+    half <- files[file.exists(workflowSummaryUnfinishedMark(files))]
+    gone <- half[file.remove(half)]
+    file.remove(workflowSummaryUnfinishedMark(gone))
+    setdiff(files, half)
 }
+
+#' The mark a Save puts beside a file it is about to make and takes away when it has finished.
+#' @noRd
+workflowSummaryUnfinishedMark <- function(path) file.path(dirname(path), paste0(".unfinished-", basename(path), recycle0 = TRUE))
 
 #' Set such files aside as `earlier_<name>` (numbered when taken), before a Save writes: no later Save removes or
 #' overwrites a file under that name.
 #' @return The new paths.
 #' @noRd
 workflowSummarySetOlderAside <- function(files) {
-    vapply(files, function(file) {
+    done <- character()
+    for (file in files) {
         aside <- file.path(dirname(file), paste0("earlier_", basename(file)))
         number <- 1L
         while (file.exists(aside)) {
             number <- number + 1L
             aside <- file.path(dirname(file), paste0("earlier_", number, "_", basename(file)))
         }
-        if (!file.rename(file, aside)) abortIntegrationInput(sprintf(paste("the older file %s could not be set aside.",
-            "Close it if it is open in another program, then save again."), basename(file)))
-        aside
-    }, character(1), USE.NAMES = FALSE)
+        if (!file.rename(file, aside)) abortIntegrationInput(paste(c(sprintf(paste("not set aside, still under the old",
+            "name: %s. Close the file if it is open in another program, then save again."),
+            paste(basename(files[file.exists(files)]), collapse = ", ")),
+            if (length(done)) workflowSummaryOlderInputText(done, TRUE)), collapse = " "))
+        done <- c(done, aside)
+    }
+    done
 }
 
 #' DRAFT wording for the owner. @param files The older files. @param aside Whether they were renamed.
@@ -616,6 +629,11 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
     # Files without a manifest: kept by a Save that writes none, set aside by one that writes.
     older <- character()
     setAside <- FALSE
+    # The file beside the folder that this Save is making (NULL: none of its own).
+    making <- NULL
+    finished <- function() {
+        if (!is.null(making)) file.remove(workflowSummaryUnfinishedMark(making)[file.exists(workflowSummaryUnfinishedMark(making))])
+    }
     olderText <- function() {
         if (length(older) && any(file.exists(older))) workflowSummaryOlderInputText(older[file.exists(older)], setAside)
     }
@@ -633,8 +651,14 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
     }
     # Every failure ends here, so that the page can say what this Save left on disk (`integration_note`).
     endFailed <- function(error, removed = NULL) {
-        note <- olderText()
-        if (!is.null(note)) notify(note, "warning", NULL)
+        half <- NULL
+        if (!is.null(making)) {
+            if (file.exists(making) && !file.remove(making)) {
+                half <- sprintf("A half-written file could not be removed: %s. Do not use it.", making)
+            } else finished()
+        }
+        note <- c(half, olderText())
+        for (text in note) notify(text, "warning", NULL)
         error$integration_note <- c(removed, note)
         failed(error)
     }
@@ -730,12 +754,19 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                     older <<- workflowSummarySetOlderAside(older)
                     setAside <<- TRUE
                 }
+                path <- file.path(integrationDir, filename)
+                if (identical(basename(filename), filename) && !file.exists(path)) {
+                    making <<- path
+                    file.create(workflowSummaryUnfinishedMark(path))
+                }
             },
             failed = function(error) {
                 reasonShown <<- TRUE # the managed step's own notice names the reason
                 summaryFailed(error)
             },
             sourceDir = paths$source_dir, inputRemoved = earlier && !dir.exists(inputFolder), done = function(written) {
+                finished()
+                making <<- NULL
                 # F108-03: a write the gate refused shows no "Saved Integration" notice. KIT-108 W4: a route writer's
                 # notice is its own (proteomics': the native archive's, or the S4 RDS's).
                 if (!isFALSE(written)) {
@@ -751,8 +782,11 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 if (!is.null(note)) notify(note, "warning", NULL)
                 # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
                 if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
-                done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
-                    workflowSummaryText(config, "integration_not_written", filename), integrationNote = note))
+                # The page names a file only when this Save wrote it.
+                done(list(studyParamsFile = studyParamsFile, integrationFile = if (!is.null(refusal))
+                    paste("not written:", refusal, "Files from an earlier Save are unchanged.") else
+                    if (!isFALSE(written)) filename else workflowSummaryText(config, "integration_not_written",
+                    "not written"), integrationNote = note))
             })
     }, error = summaryFailed)
 }
@@ -1637,6 +1671,16 @@ workflowSummarySaveFailureText <- function(error) {
     plain <- workflowPathFailureSentence(message)
     paste(c("The session could not be saved:", plain %||% message, if (!is.null(plain)) workflowUnwrittenNames(message)),
         collapse = " ")
+}
+
+#' What the page says a Save failed of; the worker's internal status in plain words (DRAFT wording for the owner).
+#' @noRd
+workflowSummaryFailureSentence <- function(error) {
+    message <- cli::ansi_strip(conditionMessage(error))
+    if (grepl("managed action ended: worker_failed", message, fixed = TRUE)) {
+        return("The analysis engine stopped before the Save had finished.")
+    }
+    message
 }
 
 #' Where to look after a failed report (A41): the installed application writes its log in the folder the Help menu opens;

@@ -1266,8 +1266,8 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
       }
     }
     if (!is.null(detected$organism)) {
-      carryProtDesignOrganism(workflowData, experimentPaths, taxonId, organismName)
-      notify(omicsDesignLimitedNotice("organism"), type = "message")
+      older <- carryProtDesignOrganism(workflowData, experimentPaths, taxonId, organismName)
+      notify(paste(c(omicsDesignLimitedNotice("organism"), older), collapse = " "), type = "message")
     }
     if (!is.null(detected$formula)) {
       notify(carryOmicsDesignFormula(workflowData, "proteomics", detected$formula[["to"]], "differential_expression"),
@@ -1329,8 +1329,11 @@ carryProtDesignOrganism <- function(workflowData, experimentPaths, taxonId, orga
   setOmicsDaBack(workflowData, "differential_expression", "enrichment_analysis")
   integrationDir <- experimentPaths$integration_dir %||%
     if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
-  tryCatch(removeOmicIntegrationInput(integrationDir, "proteomics"), error = function(e) {
+  input <- tryCatch(removeOmicIntegrationInput(integrationDir, "proteomics"), error = function(e) {
     notify(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+    NULL
   })
-  invisible(NULL)
+  # what was set aside, for the caller's notice about the organism
+  aside <- attr(input, "set_aside")
+  invisible(if (length(aside)) workflowSummaryOlderInputText(aside, TRUE))
 }
