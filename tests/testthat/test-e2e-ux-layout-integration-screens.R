@@ -46,6 +46,20 @@ test_that("Integration pages: each state", {
         file = file.path(out, "checks.txt"), append = TRUE)
     js <- function(code) driver$get_js(code)
     idle <- function() Sys.sleep(10)
+    # The browser now and then returns no picture file: the picture is then taken once more.
+    picture <- function(file, selector) {
+        path <- file.path(out, file)
+        for (attempt in 1:2) {
+            said <- tryCatch({
+                driver$get_screenshot(path, selector = selector)
+                NULL
+            }, error = conditionMessage)
+            if (is.null(said) && file.exists(path)) return(invisible(path))
+            note("picture", paste(c(file, "attempt", attempt, "gave no file", said), collapse = " "))
+            Sys.sleep(3)
+        }
+        stop("No picture file: ", file)
+    }
     shoot <- function(name) {
         note("shooting", paste(name, format(Sys.time(), "%H:%M:%S")))
         idle()
@@ -53,10 +67,10 @@ test_that("Integration pages: each state", {
         for (theme in c("light", "dark")) {
             driver$run_js(sprintf("document.body.classList.toggle('dark-mode', %s)", tolower(theme == "dark")))
             Sys.sleep(1)
-            driver$get_screenshot(file.path(out, paste0(name, "-", theme, ".png")), selector = "viewport")
+            picture(paste0(name, "-", theme, ".png"), "viewport")
             note(paste(name, theme, "contrast"), js(r"---((function() { function rgb(c) { var m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? m.concat(1) : m; } function lum(c) { return [0,1,2].map(function(i) { var v = c[i]/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }).reduce(function(a,v,i) { return a + v*[0.2126,0.7152,0.0722][i]; }, 0); } function over(a,b) { return [0,1,2].map(function(i) { return a[i]*a[3] + b[i]*(1-a[3]); }).concat(1); } function bg(e) { var s = []; while (e) { var c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) s.push(c); if (c[3] === 1) break; e = e.parentElement; } var r = [255,255,255,1]; s.reverse().forEach(function(c) { r = over(c, r); }); return r; } var page = document.querySelector('.integration-page'); if (!page) return 'no page'; var n = 0, bad = {}; page.querySelectorAll('*').forEach(function(e) { if (!e.offsetParent || e.closest('svg')) return; var t = Array.from(e.childNodes).filter(function(x) { return x.nodeType === 3 && x.textContent.trim(); }).map(function(x) { return x.textContent.trim(); }).join(' '); if (!t) return; var b = bg(e), f = over(rgb(getComputedStyle(e).color), b), l = [lum(f), lum(b)].sort(function(x,y) { return y-x; }), k = (l[0]+0.05)/(l[1]+0.05); n++; if (k < 4.5) bad[k.toFixed(2) + (e.closest('[disabled]') ? ' off' : '') + ' ' + e.tagName + '.' + e.className + ' "' + t.slice(0,50) + '"'] = 1; }); var fill = Array.from(page.querySelectorAll('.btn, button')).filter(function(e) { return e.offsetParent && !e.disabled && rgb(getComputedStyle(e).backgroundColor).slice(0,3).join() !== rgb(getComputedStyle(page).color).slice(0,3).join(); }).map(function(e) { return e.innerText.trim().slice(0,40) + '=' + getComputedStyle(e).backgroundColor; }); return n + ' texts; under 4.5: ' + (Object.keys(bad).slice(0,15).join(' | ') || 'none') + '; buttons: ' + fill.join(' | '); })())---"))
         }
-        driver$get_screenshot(file.path(out, paste0(name, "-whole-dark.png")), selector = "scrollable_area")
+        picture(paste0(name, "-whole-dark.png"), "scrollable_area")
         driver$run_js("document.body.classList.remove('dark-mode')")
         note(name, js(paste0("(function() { var p = document.querySelector('.integration-page'); if (!p) return 'no page'; ",
             "var b = p.querySelector('.tab-pane.active .omic-bar .omic-main .btn'); var r = b && b.getBoundingClientRect(); ",
@@ -90,7 +104,7 @@ test_that("Integration pages: each state", {
                 "function(x) { var r = x.getBoundingClientRect(); var p = x.closest('[style*=overflow], .dataTables_scrollBody, .table-responsive, .shiny-html-output'); ",
                 "return r.width > 0 && r.right > wide + 1 && !(p && p.scrollWidth > p.clientWidth); }).map(function(x) { return x.tagName + '#' + x.id; }); ",
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
-            driver$get_screenshot(file.path(out, paste0(name, "-", size[[1L]], ".png")), selector = "viewport")
+            picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
         }
         driver$set_window_size(1366L, 768L, wait = FALSE)
         Sys.sleep(2)
@@ -166,14 +180,14 @@ test_that("Integration pages: each state", {
     for (section in c("groups", "top", "correlation", "files")) {
         driver$run_js(sprintf("var e = document.querySelector('[id$=section_%s]'); if (e) e.scrollIntoView()", section))
         Sys.sleep(3)
-        driver$get_screenshot(file.path(out, paste0("int-10-results-section-", section, "-light.png")), selector = "viewport")
+        picture(paste0("int-10-results-section-", section, "-light.png"), "viewport")
     }
     tryShoot({
         driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 0; $(e).trigger('change')")
         idle()
         driver$run_js("document.querySelector('[id$=section_top]').scrollIntoView()")
         Sys.sleep(2)
-        driver$get_screenshot(file.path(out, "int-11-results-number-refused-light.png"), selector = "viewport")
+        picture("int-11-results-number-refused-light.png", "viewport")
         driver$run_js("var e = document.querySelector('[data-testid=\"integration-results-param-top_features\"] input'); e.value = 10; $(e).trigger('change')")
     })
     tab("enrichment")
