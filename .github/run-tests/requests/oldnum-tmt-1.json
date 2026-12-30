@@ -1,0 +1,36 @@
+{
+  "requested_by": "old project numbers: 6fec0c6c against layout head aaee6c33, same settings, synthetic app runs",
+  "label": "oldnum-tmt-1",
+  "package_commit": "2f112e21c0304f017ad4de9a79c412b424824257",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-compat",
+        "prot_tmt",
+        "session-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/tmt"
+      },
+      "out": "ux-out/tmt",
+      "out_pattern": "(\\.json|\\.txt|\\.tsv|\\.log|\\.tgz|\\.rds)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
