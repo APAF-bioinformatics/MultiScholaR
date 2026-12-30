@@ -2,7 +2,8 @@ library(testthat)
 
 # Independent audit probe of the RNA heat map and sample correlation. It prints facts ("AUD ..."); synthetic data only.
 
-aud <- function(...) cat("AUD", paste(..., collapse = " "), "\n")
+# The journey helpers capture printed output, so the facts are written past them.
+aud <- function(...) cat("AUD", paste(..., collapse = " "), "\n", file = stderr())
 audTry <- function(expr) tryCatch(expr, error = function(e) paste0("<error> ", class(e)[[1L]], ": ", conditionMessage(e)))
 
 audHelpers <- function(file) {
@@ -55,6 +56,12 @@ for (mode in c("k0", "k2", "auto")) {
                 invisible(output$`de-heatmap_plot`)
                 "drawn or empty"
             })
+            # only what an earlier test session echoes: the comparison and the assay
+            audSet(session, audInputs(contrast)[c("de-da_q_val_thresh", "de-heatmap_contrast", "de-heatmap_assay")])
+            seen$some <- audTry({
+                invisible(output$`de-heatmap_plot`)
+                "drawn or empty"
+            })
             audSet(session, audInputs(contrast))
             seen$first <- audTry({
                 invisible(output$`de-heatmap_plot`)
@@ -67,7 +74,7 @@ for (mode in c("k0", "k2", "auto")) {
             seen$published <- utils::read.delim(tsv, check.names = FALSE)
         })
         aud(mode, "errors:", if (length(out$errors)) paste(names(out$errors), out$errors, collapse = " | ") else "none")
-        aud(mode, "render without heat map inputs:", seen$unset, "| with all inputs:", seen$first)
+        aud(mode, "render without heat map inputs:", seen$unset, "| with the comparison only:", seen$some, "| with all inputs:", seen$first)
         table <- as.matrix(seen$published[, -1L])
         rownames(table) <- as.character(seen$published$GeneID)
         long <- seen$long[seen$long$comparison == seen$contrast & !is.na(seen$long$FDR) & seen$long$FDR < 0.05, ]
@@ -141,7 +148,7 @@ test_that("AUDIT 1b: few genes, thresholds, Top N, other distances, saving after
 })
 
 # A three-group project of my own: K1 (4), K2 (4), K3 (4) and, when `roles`, two pooled and one QC sample; `lonely`: a group of one.
-audProject <- function(root, genes = 1500L, per = 4L, pools = FALSE, lonely = FALSE, shuffle = TRUE, seed = 11L) {
+audProject <- function(root, genes = 1500L, per = 4L, pools = FALSE, lonely = FALSE, shuffle = TRUE, seed = 11L, inside = FALSE) {
     set.seed(seed)
     group <- rep(c("K1", "K2", "K3"), each = per)
     runs <- paste0(group, "_", rep(seq_len(per), 3L))
@@ -174,6 +181,7 @@ audProject <- function(root, genes = 1500L, per = 4L, pools = FALSE, lonely = FA
         sep = "\t", quote = FALSE, row.names = FALSE, na = "")
     design <- data.frame(Run = runs, group = group, stringsAsFactors = FALSE)
     if (pools) design$sample_role <- role
+    if (inside) design$sample_role <- ifelse(runs == "K1_1", "pooled", "sample")
     if (shuffle) design <- design[sample(nrow(design)), ]
     paths <- list(source_dir = file.path(root, "source"), gene_qc_dir = file.path(root, "gene_qc"), da_output_dir = file.path(root, "da_genes"),
         publication_graphs_dir = file.path(root, "publication_graphs"), integration_dir = file.path(root, "integration"))
@@ -244,9 +252,9 @@ for (k in c(0L, 2L)) {
     })
 }
 
-test_that("AUDIT 1c: two comparisons, three groups, pools, names missing, shuffled design", {
+for (inside in c(FALSE, TRUE)) test_that(paste("AUDIT 1c: two comparisons, three groups, names missing, shuffled design, a pooled sample in K1:", inside), {
     root <- withr::local_tempdir()
-    p <- audProject(root, pools = TRUE)
+    p <- audProject(root, inside = inside)
     withr::defer(closeDIAStateAdapter(p$owner))
     audNormalise(p, 2L)
     manifest <- runTrxReferenceDaAnalysis(p$owner, getWorkflowStateReference(p$owner), list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), p$contrasts)
@@ -272,7 +280,26 @@ test_that("AUDIT 1c: two comparisons, three groups, pools, names missing, shuffl
     expect_true(length(unique(results$da_genes_long$comparison)) == 2L)
 })
 
-test_that("AUDIT 4: RUVIII export, saved heat map, then a new normalisation and analysis, then Copy", {
+test_that("AUDIT 9: a project whose pooled and QC samples have groups of their own: does the analysis run?", {
+    # the levels as the app's design page stores them
+    root <- withr::local_tempdir()
+    p <- audProject(root, pools = TRUE)
+    withr::defer(closeDIAStateAdapter(p$owner))
+    aud("9 levels the design page stores:", paste(trxDesignGroupLevels(p$design, character()), collapse = ","))
+    checked <- trxDesignCheck(list(design_matrix = p$design, excluded_runs = character()), list(sample_columns = colnames(p$counts)))
+    aud("9 the design page accepts it:", checked$valid, paste(checked$errors, collapse = " "))
+    for (k in c(0L, 2L)) {
+        audNormalise(p, k)
+        said <- audTry({
+            runTrxReferenceDaAnalysis(p$owner, getWorkflowStateReference(p$owner), list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), p$contrasts)
+            "analysis done"
+        })
+        aud("9 k", k, "analysis:", said)
+    }
+    expect_true(checked$valid)
+})
+
+for (second in c("k1", "none")) test_that(paste("AUDIT 4: RUVIII export, saved heat map, then a new normalisation and analysis, then Copy; second normalisation:", second), {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     fixture <- module_ci_trx_project(module_ci_trx_corpus())
     assign("project_dirs", fixture$project_dirs, envir = globalenv())
@@ -286,19 +313,19 @@ test_that("AUDIT 4: RUVIII export, saved heat map, then a new normalisation and 
         session$flushReact()
         session$setInputs(`summary-copy_to_publication` = n)
         session$flushReact()
-        aud("4 copy", n, "status:", gsub("\n", " / ", audTry(output$`summary-copy_status`)))
-        aud("4 copy", n, "QC_figures:", paste(list.files(file.path(result, "QC_figures")), collapse = ","))
-        aud("4 copy", n, "Heatmap:", paste(list.files(file.path(result, "Publication_figures", "Heatmap")), collapse = ","))
+        aud("4", second, "copy", n, "status:", gsub("\n", " / ", audTry(output$`summary-copy_status`)))
+        aud("4", second, "copy", n, "QC_figures:", paste(list.files(file.path(result, "QC_figures")), collapse = ","))
+        aud("4", second, "copy", n, "Heatmap:", paste(list.files(file.path(result, "Publication_figures", "Heatmap")), collapse = ","))
     }
     heat <- function(session, output, contrast, label) {
-        aud("4", label, "heat map output:", audTry({
+        aud("4", second, label, "heat map output:", audTry({
             x <- output$`de-heatmap_plot`
             if (is.null(x)) "empty" else "picture"
         }), "| kept:", if (is.null(audDrawn(session))) "none" else paste(nrow(audDrawn(session)@matrix), "genes"))
     }
     shown <- function(output, label) for (stage in c("post_filter", "post_norm", "ruv_corrected")) {
         x <- audTry(output[[paste0("norm-correlation_", stage, "_assay1")]])
-        aud("4", label, "correlation", stage, ":", if (is.list(x)) paste("src:", substr(as.character(x$src), 1, 30), "alt:", x$alt) else as.character(x))
+        aud("4", second, label, "correlation", stage, ":", if (is.list(x)) paste("src:", substr(as.character(x$src), 1, 30), "alt:", x$alt) else as.character(x))
     }
     out <- module_ci_trx_tabs_journey(fixture, norm = list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10), ruviii = "group",
         summary = function(session, output, out) {
@@ -310,13 +337,18 @@ test_that("AUDIT 4: RUVIII export, saved heat map, then a new normalisation and 
             session$setInputs(`de-save_heatmap` = 1L)
             session$flushReact()
             saved <- list.files(file.path(graphs, "Heatmap"), full.names = TRUE)
-            aud("4 saved:", paste(basename(saved), collapse = ","))
+            aud("4", second, "saved:", paste(basename(saved), collapse = ","))
             copy(session, output, 2L)
             first <- c(ruviii = audMd5(file.path(qc, "trx_ruviii_correlation.png")), ruvs = audMd5(file.path(qc, "trx_ruvs_correlation.png")),
                 heat = audMd5(grep("heatmap.png$", saved, value = TRUE)))
-            aud("4 files after run 1:", paste(names(first), first, collapse = " "), "| ruviii_before_and_after:",
+            aud("4", second, "files after run 1:", paste(names(first), first, collapse = " "), "| ruviii_before_and_after:",
                 file.exists(file.path(graphs, "ruviii_before_and_after.png")))
-            session$setInputs(`norm-ruv_mode` = "manual", `norm-ruv_k` = 1L, `norm-ruv_percentage` = 10, `norm-run_normalization` = 2L)
+            if (second == "k1") {
+                session$setInputs(`norm-ruv_mode` = "manual", `norm-ruv_k` = 1L, `norm-ruv_percentage` = 10)
+            } else {
+                session$setInputs(`norm-ruv_mode` = "automatic", `norm-ruv_design` = "none")
+            }
+            session$setInputs(`norm-run_normalization` = 2L)
             session$flushReact()
             heat(session, output, contrast, "after normalisation 2, before DA 2")
             shown(output, "after run 2")
@@ -325,25 +357,25 @@ test_that("AUDIT 4: RUVIII export, saved heat map, then a new normalisation and 
             session$flushReact()
             heat(session, output, contrast, "after DA 2")
             copy(session, output, 4L)
-            second <- c(ruviii = audMd5(file.path(qc, "trx_ruviii_correlation.png")), ruvs = audMd5(file.path(qc, "trx_ruvs_correlation.png")),
+            after <- c(ruviii = audMd5(file.path(qc, "trx_ruviii_correlation.png")), ruvs = audMd5(file.path(qc, "trx_ruvs_correlation.png")),
                 heat = audMd5(grep("heatmap.png$", saved, value = TRUE)))
-            aud("4 files after run 2:", paste(names(second), second, collapse = " "), "| ruviii_before_and_after:",
+            aud("4", second, "files after run 2:", paste(names(after), after, collapse = " "), "| ruviii_before_and_after:",
                 file.exists(file.path(graphs, "ruviii_before_and_after.png")))
-            aud("4 STALE RUVIII correlation in the copy:", file.exists(file.path(result, "QC_figures", "trx_ruviii_correlation.png")),
+            aud("4", second, "STALE RUVIII correlation in the copy:", file.exists(file.path(result, "QC_figures", "trx_ruviii_correlation.png")),
                 "same file as run 1:", identical(first[["ruviii"]], audMd5(file.path(result, "QC_figures", "trx_ruviii_correlation.png"))),
                 "| stale before/after in the copy:", file.exists(file.path(result, "QC_figures", "ruviii_before_and_after.png")))
-            aud("4 STALE heat map in the copy:", identical(first[["heat"]],
+            aud("4", second, "STALE heat map in the copy:", identical(first[["heat"]],
                 audMd5(file.path(result, "Publication_figures", "Heatmap", basename(grep("heatmap.png$", saved, value = TRUE))))),
                 "unmade says:", paste(basename(workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics")), collapse = ","))
             session$setInputs(`norm-reset_normalization` = 1L)
             session$flushReact()
             heat(session, output, contrast, "after Undo")
             shown(output, "after Undo")
-            aud("4 after Undo, state:", fixture$owner$current_state, "DA status:", audTry(workflowDaResultStatus(fixture$owner)))
+            aud("4", second, "after Undo, state:", fixture$owner$current_state, "DA status:", audTry(workflowDaResultStatus(fixture$owner)))
             copy(session, output, 5L)
         })
-    aud("4 errors:", if (length(out$errors)) paste(names(out$errors), out$errors, collapse = " | ") else "none")
-    for (n in out$notes) if (grepl("heat map|correlation|Heatmap|earlier|out of date", n$message)) aud("4 note", n$type, ":", substr(n$message, 1, 400))
+    aud("4", second, "errors:", if (length(out$errors)) paste(names(out$errors), out$errors, collapse = " | ") else "none")
+    for (n in out$notes) if (grepl("heat map|correlation|Heatmap|earlier|out of date", n$message)) aud("4", second, "note", n$type, ":", substr(n$message, 1, 400))
     expect_identical(out$errors, character())
 })
 
