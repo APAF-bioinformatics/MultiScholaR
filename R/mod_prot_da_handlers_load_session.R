@@ -221,6 +221,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           rememberOmicsDesignCommit(workflow_data$state_manager, session_data$design_matrix, session_table,
             controlList = shiny::isolate(workflow_data$ruv_control_list))
+          sayOmicsSessionDesignBehind(workflow_data, session_data, source_dir)
 
           # Step 4: Update DA module state
           shiny::incProgress(0.15, detail = "Updating the differential abundance page...")
