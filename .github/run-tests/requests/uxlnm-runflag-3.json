@@ -1,0 +1,43 @@
+{
+  "requested_by": "ux layout, Normalisation page: next-step line, export reason and step list during a run; synthetic data",
+  "label": "uxlnm-runflag-3",
+  "package_commit": "09bd4ef506f9fdebe39362f94b8e37807f51a412",
+  "base_commit": "ee4bb3ca1951c5a332bbad7d256c1e1a89c90820",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-preview.R",
+    "test-ux-layout-button-names.R",
+    "test-ux-layout-da-page.R",
+    "test-ux-layout-earlier-report.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-kit257-norm-own-files.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-val1184-d3-stale-diagnostics.R",
+    "test-ux-norm-stop-marks.R",
+    "test-ux-failed-norm-marks.R",
+    "test-ux-undo-1224b.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-prot-norm-core.R",
+    "test-e2e-ux-fix2-later-ruv-rule.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
