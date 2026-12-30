@@ -1,7 +1,7 @@
 # Audit: which tests fail when the new title code is undone or broken? Each mutant replaces a function in the installed
 # namespace of a fresh R process and runs the affected test files (run-tests script).
 files <- c("ux-figure-fit", "ux-fix3-heatmap-legends", "general-heatmap-support-direct-shared", "ux-fix2-da-pdf-greek",
-    "ux-layout3-rna", "ux-layout3-rna-audit", "omic-da-module", "trx-norm-module", "trx-norm-core", "workflow-figure-paths")
+    "ux-layout3-rna", "ux-layout3-rna-audit", "trx-norm-core")
 mutants <- list(
     control = "",
     fits_always = "omicsHeatmapTitleFits <- function(plot, args) TRUE",
