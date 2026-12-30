@@ -81,7 +81,9 @@ test_that("with one group of ordinary samples left, the refusal says so", {
 .pool_run <- function(where, ruv, env = parent.frame()) {
   corpus <- .pool_corpus(where, env)
   fixture <- module_ci_trx_project(corpus$dir, env = env, levels = corpus$levels)
-  out <- module_ci_trx_tabs_journey(fixture, norm = list(ruv_mode = "automatic", ruv_design = ruv))
+  # a declared RUV design takes the number of factors given by hand
+  out <- module_ci_trx_tabs_journey(fixture, norm = c(list(ruv_mode = "automatic", ruv_design = ruv),
+    if (!identical(ruv, "none")) list(ruv_k_rule = "user", ruv_k = 1)))
   list(out = out, fixture = fixture, table = out$da$da_genes_long)
 }
 
@@ -92,11 +94,12 @@ for (ruv in c("none", "groups_all_features")) local({
     skip_if_not_installed("RUVSeq")
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     spread <- .pool_run("spread", ruv)
-    expect_identical(spread$out$errors, character())
+    said <- function(run) paste(vapply(run$out$notes, `[[`, "", "message"), collapse = " | ")
+    expect_identical(spread$out$errors, character(), info = said(spread))
     expect_gt(NROW(spread$table), 0L)
     for (where in c("first", "middle", "last")) {
       own <- .pool_run(where, ruv)
-      expect_identical(own$out$errors, character(), info = where)
+      expect_identical(own$out$errors, character(), info = paste(where, said(own)))
       refused <- grep("empty group", vapply(own$out$notes, `[[`, "", "message"), value = TRUE)
       expect_identical(refused, character(), info = where)
       expect_identical(own$fixture$workflow$tab_status$differential_analysis, "complete", info = where)
