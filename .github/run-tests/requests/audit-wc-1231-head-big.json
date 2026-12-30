@@ -1,0 +1,37 @@
+{
+ "requested_by": "audit of 2a7ff943 (worker step counts): 6400 proteins, back to the peptide steps; made-up data",
+ "label": "audit-wc-1231-head-big",
+ "package_commit": "0d316f3966596559e4d439083af24b17793541f0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-wc-run.R",
+   "args": [
+    "big:on"
+   ],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "timeout_minutes": 100
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

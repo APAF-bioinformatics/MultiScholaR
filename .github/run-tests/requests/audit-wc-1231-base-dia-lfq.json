@@ -1,0 +1,38 @@
+{
+ "requested_by": "audit of 2a7ff943 (worker step counts): the parent 2bffb525, DIA and LFQ, engine on; made-up data",
+ "label": "audit-wc-1231-base-dia-lfq",
+ "package_commit": "f0879c4b98a786b6ab34605585e7348e9f996835",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-wc-run.R",
+   "args": [
+    "dia:on",
+    "lfq:on"
+   ],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
