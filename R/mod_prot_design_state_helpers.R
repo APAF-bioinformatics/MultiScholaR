@@ -56,7 +56,11 @@ protDesignLookupTaxon <- function(workflowData) {
   taxon <- workflowData$taxon_id
   typed <- trimws(as.character(workflowData$taxon_id_entered %||% ""))
   if (!protOrganismTaxonUnset(taxon) || !grepl("^[1-9][0-9]{0,8}$", typed)) return(taxon)
-  ids <- unlist(strsplit(as.character(workflowData$data_cln[[workflowData$column_mapping$protein_col]]), ";"))
+  column <- workflowData$column_mapping$protein_col
+  if (is.null(column)) return(taxon)
+  # the bus holds the table as a stored reference: the identifiers are read as the lookup reads them
+  found <- readDIAAnnotationIdentifiers(workflowData$state_manager, workflowData$data_cln, column)[[column]]
+  ids <- unlist(strsplit(as.character(found), ";"))
   if (isTRUE(detectEnsemblIds(trimws(ids))$is_ensembl)) as.integer(typed) else taxon
 }
 
