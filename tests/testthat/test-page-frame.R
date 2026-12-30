@@ -440,6 +440,8 @@ pfLimpa <- function(state, ruv = TRUE, tab = 4L) {
         bus$state_manager <- manager
         bus$ruv_correction_selected <- ruv
         bus$tab_status <- pfStatus(omicPageTabs("proteomics"), tab)
+        # a saved comparison: without one the step to work on is Design
+        bus$contrasts_tbl <- data.frame(contrasts = "groupB-groupA")
     })
     bus
 }
