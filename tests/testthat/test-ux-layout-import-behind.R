@@ -1,7 +1,7 @@
 library(testthat)
 
 # A changed-design folder import whose write of the project's design files fails: the notice stays, the step is not
-# complete, the report refuses, a session export says so, the record does not name the earlier file; Save clears it.
+# complete, a report that would read the files is refused, a session export says so, the record does not name the earlier file; Save clears it.
 
 for (file in c("test-ux-fix2-design-folder.R", "test-kit368-builder-adopts-import.R", "test-ux-fix3-design-stale.R",
     "test-ux-layout-stale-join.R")) {
@@ -57,12 +57,10 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
     expect_identical(.uxib_recorded(project), hashWorkflowFile(file.path(folder, "design_matrix.tab")))
     manager <- shiny::isolate(project$workflow$state_manager)
     expect_true(omicsDesignFilesAreBehind(manager))
-    expect_error(assertWorkflowDesignFilesCurrent(project$workflow), class = "workflow_design_files_behind")
 
     .uxj_save(project)
     expect_null(notice$text)
     expect_false(omicsDesignFilesAreBehind(manager))
-    expect_true(assertWorkflowDesignFilesCurrent(project$workflow))
     expect_identical(.uxib_status(project), "complete")
     expect_true("batch" %in% names(utils::read.delim(.uxib_design_file(project), check.names = FALSE)))
   })
@@ -104,10 +102,31 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
   })
 })
 
-test_that("the report press is refused by name while the design files are behind", {
-  body <- paste(deparse(body(renderWorkflowSummaryReport)), collapse = " ")
-  expect_match(body, "assertWorkflowDesignFilesCurrent", fixed = TRUE)
-  expect_lt(regexpr("assertWorkflowDesignFilesCurrent", body), regexpr("assertWorkflowSummarySaveCurrent", body))
+test_that("while the design files are behind, only a report that would read them is refused", {
+  context <- new.env()
+  context$design_files_behind <- TRUE
+  workflow <- list(state_manager = structure(list(.context = context), class = "DIAStateAdapter"))
+  paths <- list(source_dir = withr::local_tempdir())
+  record <- function(design = TRUE, comparisons = TRUE) {
+    jsonlite::write_json(c(if (design) list(design = list(rows = list(list(Run = "a")))),
+      list(analyses = list(differential_abundance = if (comparisons) list(contrasts = list(list(contrasts = "b-a")))))),
+      file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE)
+  }
+  refused <- function(omic = "lipidomics") {
+    inherits(tryCatch(assertWorkflowDesignFilesNotRead(workflow, paths, omic),
+      workflow_design_files_behind = function(e) e), "workflow_design_files_behind")
+  }
+  expect_true(refused())
+  expect_error(assertWorkflowDesignFilesNotRead(workflow, paths, "proteomics"), "Press Save on the Design page")
+  expect_false(refused("transcriptomics"))
+  record()
+  expect_false(refused())
+  record(design = FALSE)
+  expect_true(refused())
+  record(comparisons = FALSE)
+  expect_true(refused())
+  context$design_files_behind <- FALSE
+  expect_false(refused())
 })
 
 # Proteomics: a saved folder imported into a new project, then another folder whose write fails.
@@ -166,11 +185,11 @@ test_that("proteomics: a failed write of a changed folder import is said, kept a
   expect_match(notice$text, .uxib_text, fixed = TRUE)
   expect_identical(.uxib_status(project), "pending")
   expect_false(identical(.uxib_recorded(project), earlier))
-  expect_error(assertWorkflowDesignFilesCurrent(project$workflow), class = "workflow_design_files_behind")
+  expect_true(omicsDesignFilesAreBehind(shiny::isolate(project$workflow$state_manager)))
 
   .uxib_prot_save(project)
   expect_null(notice$text)
-  expect_true(assertWorkflowDesignFilesCurrent(project$workflow))
+  expect_false(omicsDesignFilesAreBehind(shiny::isolate(project$workflow$state_manager)))
   expect_identical(.uxib_status(project), "complete")
   expect_true("batch" %in% names(utils::read.delim(.uxib_design_file(project), check.names = FALSE)))
 })
@@ -237,4 +256,11 @@ test_that("a session export made while the design files are behind records it, a
   expect_false(context$design_files_behind)
   sayProtSessionDesignBehind(workflow, list(), tempdir())
   expect_false(context$design_files_behind)
+})
+
+test_that("the report press asks once the record is in place, before the render", {
+  text <- paste(deparse(body(renderWorkflowSummaryReport)), collapse = " ")
+  at <- function(name) as.integer(regexpr(name, text, fixed = TRUE))
+  expect_gt(at("assertWorkflowDesignFilesNotRead"), at("workflowSummaryReportSettings"))
+  expect_lt(at("assertWorkflowDesignFilesNotRead"), at("workflowSummaryRenderReport"))
 })

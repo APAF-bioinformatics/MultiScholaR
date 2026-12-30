@@ -448,7 +448,6 @@ omicSummaryAsksWithoutDa <- function(action, workflowData, omicType, paths, requ
         if (identical(action, "report")) assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
         assertWorkflowDaPublicationComplete(paths)
-        if (identical(action, "report")) assertWorkflowDesignFilesCurrent(workflowData)
         assertWorkflowSummarySaveCurrent(workflowData, paths)
         if (identical(action, "report")) assertWorkflowSummaryEnrichmentCurrent(workflowData, omicType, paths)
     }, error = function(e) e), "error")

@@ -269,17 +269,6 @@ assertWorkflowSummarySaveCurrent <- function(workflowData, paths) {
     invisible(TRUE)
 }
 
-#' The report reads the project's design files: it is refused while they are behind the session (DRAFT wording).
-#' @return TRUE, invisibly; otherwise a condition of class `workflow_design_files_behind`.
-#' @noRd
-assertWorkflowDesignFilesCurrent <- function(workflowData) {
-    if (omicsDesignFilesAreBehind(shiny::isolate(workflowData$state_manager))) {
-        rlang::abort(paste("This project's design files were not updated, so the report would read the earlier ones.",
-            "Press Save on the Design page, then generate the report again."), class = "workflow_design_files_behind")
-    }
-    invisible(TRUE)
-}
-
 #' KIT-219 (VAL-187; drafts for the owner's wording pass): the texts of the enrichment files' notice and refusal.
 #' @return A list of `sprintf` formats.
 #' @noRd
@@ -1228,7 +1217,6 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
         assertWorkflowDaPublicationComplete(paths)
-        assertWorkflowDesignFilesCurrent(workflowData)
         assertWorkflowSummarySaveCurrent(workflowData, paths)
         assertWorkflowSummaryEnrichmentCurrent(workflowData, omicType, paths)
     }, error = function(e) e)
@@ -1304,10 +1292,37 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
                 return(list(path = NULL, template = template, templateSource = templateSource, bundleError = NULL))
             }
             on.exit(done(), add = TRUE)
+            # asked once the record the report will read is in place
+            behind <- tryCatch(assertWorkflowDesignFilesNotRead(workflowData, paths, omicType), error = function(e) e)
+            if (inherits(behind, "error")) {
+                logger::log_error(logger::skip_formatter(paste("Report refused:", conditionMessage(behind))))
+                notify(paste("Report generation failed:", cli::ansi_strip(conditionMessage(behind))), "error", 15)
+                return(list(path = NULL, template = template, templateSource = templateSource, bundleError = NULL))
+            }
             workflowSummaryRenderReport(config, workflowData, paths, omicType, label, template, templateSource, notify,
                 progress, renderFn, exportRecordFn, noRecord = isTRUE(attr(done, "noRecord")))
         }
     })
+}
+
+#' The reports state the design and the comparisons from the analysis record, and read the project's design files only
+#' where the record does not hold one of them (`ReportRecordFacts`, source "file"). A report that would read them while
+#' they are behind the session is refused (DRAFT wording). The transcriptomics report reads neither file.
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_design_files_behind`.
+#' @noRd
+assertWorkflowDesignFilesNotRead <- function(workflowData, paths, omicType) {
+    if (identical(omicType, "transcriptomics") ||
+            !omicsDesignFilesAreBehind(shiny::isolate(workflowData$state_manager))) {
+        return(invisible(TRUE))
+    }
+    path <- file.path(paths$source_dir, "analysis_record.json")
+    record <- if (file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(e) NULL)
+    if (!length(record$design$rows) || !length(record$analyses$differential_abundance$contrasts)) {
+        rlang::abort(paste("This project's design files were not updated, and this report would have to read them,",
+            "because the analysis record does not hold both the design and the comparisons. Press Save on the Design",
+            "page, then generate the report again."), class = "workflow_design_files_behind")
+    }
+    invisible(TRUE)
 }
 
 #' The Word file `RenderReport` writes for a template, or NULL without a results folder.
