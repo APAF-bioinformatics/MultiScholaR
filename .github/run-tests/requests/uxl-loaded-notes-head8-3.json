@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-loaded-notes-head8-3",
+  "package_commit": "76eca5014e736a20508fa2b00e167d31953737a3",
+  "base_commit": "c5dfab02761e7bcf9078df8797afe7b36a7371fb",
+  "tests": [
+    "test-e2e-ux-fix2-loaded-threshold.R",
+    "test-integration-input-matrix.R",
+    "test-integration-removed-factors.R",
+    "test-kit224-ruv-feature-levels.R",
+    "test-module-ci-metab-da.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix-export.R",
+    "test-workflow-integration-input.R"
+  ],
+  "shards": 8,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
