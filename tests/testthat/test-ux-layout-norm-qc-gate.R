@@ -55,6 +55,22 @@ test_that("DIA with limpa: Run from the protein table of DPC Quantification on, 
     expect_match(shown$bar, "Between-Sample Normalisation, Peptide Count Filter. Go back to Quality control", fixed = TRUE)
 })
 
+test_that("the step list and the next line do not say Normalisation waits while Run is on", {
+    fixture <- kit244Owner("LFQ")
+    status <- list(setup_import = "complete", design_matrix = "complete", quality_control = "pending",
+        normalization = "pending")
+    facts <- shiny::isolate(omicSavedFacts(list(tab_status = status, state_manager = fixture$manager)))
+    states <- omicFactStates("proteomics", facts)
+    expect_identical(states$word[states$key == "quality_control"], "Do this now")
+    expect_identical(states$word[states$key == "normalization"], "Can run now")
+    out <- omicNextStep("proteomics", "LFQ", c(facts, list(page = "normalization", state = "ready",
+        button = "Run normalisation")))
+    expect_match(out$text, "check the method, then press Run normalisation.", fixed = TRUE)
+    closed <- omicSavedFacts(list(tab_status = status, state_manager = NULL))
+    states <- omicFactStates("proteomics", closed)
+    expect_identical(states$word[states$key == "normalization"], "Not ready yet")
+})
+
 test_that("a table that cannot be read leaves the tab's own rule", {
     expect_identical(protNormQcTable(structure(list(), class = "DIAStateAdapter"))$ready, NA)
     expect_identical(protNormQcTable(NULL)$ready, NA)
