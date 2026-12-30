@@ -1,0 +1,44 @@
+{
+ "requested_by": "layout",
+ "label": "layout-dedupjoin",
+ "package_commit": "b3ec201ccba79225269d06be7065ab73e3b5d2d7",
+ "base_commit": "c868009485581661276765a4e40975e2bf34903f",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-dedup-missing.R",
+  "test-kit279-history-superseded.R",
+  "test-perf107-audit.R",
+  "test-perf107-checkpoints.R",
+  "test-perf107-consumers.R",
+  "test-perf-107.R",
+  "test-perf107-synthetic.R",
+  "test-prot-02l-qc-protein-dedup-shared.R",
+  "test-prot-02c-qc-protein-module-contracts.R",
+  "test-prot-02p-qc-protein-orchestrator-shared.R",
+  "test-ux-layout-qcprot.R",
+  "test-ux-g132-qc-not-applied.R",
+  "test-ux-s5b-duplicate-split-rule.R",
+  "test-ux-fix2-report-sentences.R",
+  "test-ux-fix3-rendered-reports.R",
+  "test-prot-norm-input-current.R",
+  "test-workflow-prot-declarations.R",
+  "test-omics-module-globals.R",
+  "test-e2e-ux-layout-screens-qcprot.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

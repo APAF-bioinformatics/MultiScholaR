@@ -1,0 +1,32 @@
+{
+ "requested_by": "layout",
+ "label": "layout-deduplook",
+ "package_commit": "44e3f3cee7c7c37c36f8e866ecafe2329fb45379",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/look/dedup.R",
+   "args": [],
+   "env": {},
+   "out": "screens",
+   "timeout_minutes": 30
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
