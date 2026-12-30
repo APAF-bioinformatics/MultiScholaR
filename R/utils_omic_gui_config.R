@@ -3724,8 +3724,9 @@ omicGuiTrxNorm <- function() {
         plot_tabs = c("ruv", "pca", "rle", "correlation", "log"),
         # P-10: the tab shows the correlation only; RNA has no correlation filter (DRAFT wording for the owner).
         correlation_help = paste("Pearson correlation between every two samples of the same group (pooled and quality control",
-            "samples left out), on the log2 counts per million (logCPM) of each step: raw, after TMM, and after the RUV",
-            "correction (the table 'ruv_normalised_log_values.tsv'). No sample is removed by this figure."),
+            "samples left out), on the log2 counts per million (logCPM) of each step: raw, after TMM, and after the RUV step",
+            "(the table 'ruv_normalised_log_values.tsv', or 'normalised_log_values.tsv' when no RUV was applied).",
+            "No sample is removed by this figure."),
         stage_labels = c("Raw logCPM", "TMM logCPM", "With RUV factors in the model"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
         # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.

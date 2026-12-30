@@ -41,6 +41,21 @@ test_that("P-10: the RNA configuration has a heat map tab and a correlation tab,
     expect_false(grepl("ruv_normalised_log_values", htmltools::renderTags(mod_lipid_da_ui("de"))$html, fixed = TRUE))
 })
 
+rnaTableTexts <- function() {
+    config <- omicGuiConfig("transcriptomics")
+    c(heatmap = config$da$views$heatmap$note, correlation = config$norm$correlation_help)
+}
+
+test_that("P-10: with RUV applied, the heat map and correlation texts name the table that run writes", {
+    written <- trxDisplayLogCpmFiles(TRUE)[[1L]]
+    for (text in rnaTableTexts()) expect_match(text, paste0("table '", written, "'"), fixed = TRUE)
+})
+
+test_that("P-10: without RUV, the heat map and correlation texts name the table that run writes", {
+    written <- trxDisplayLogCpmFiles(FALSE)[[1L]]
+    for (text in rnaTableTexts()) expect_match(text, paste0("or '", written, "' when no RUV was applied"), fixed = TRUE)
+})
+
 test_that("P-10: the correlation is that of every two samples of a group, pooled samples left out", {
     set.seed(1L)
     mat <- matrix(stats::rnorm(350L, 5), 50L, 7L, dimnames = list(paste0("g", 1:50), paste0("s", 1:7)))

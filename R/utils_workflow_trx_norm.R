@@ -186,6 +186,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         logger::log_error(message)
         notify(message, type = "error", duration = 15)
         on_failed()
+        omicNormForgetLostResult(manager, normData)
     }
     finish <- function() {
         normData$normalization_complete <- TRUE

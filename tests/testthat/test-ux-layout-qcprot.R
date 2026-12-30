@@ -549,3 +549,33 @@ test_that("the step's own test of duplicate IDs is the one that decides", {
         expect_identical(anyDuplicated(ids) > 0L, resolve(ids))
     }
 })
+
+test_that("Duplicate Removal's card names the method its step recorded, also when no press was seen", {
+    head_of <- function(config, press = NULL) {
+        box <- new.env()
+        box$states <- "protein_intensity_filtered"
+        data <- shiny::reactiveValues(state_manager = list(workflow_type = "LFQ", getHistory = function() as.list(box$states),
+            states = list(duplicates_removed = list(config = config))), state_update_trigger = 0L,
+            tab_status = list(design_matrix = "complete", quality_control = "pending"), filtering_progress = NULL)
+        out <- NULL
+        shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+            session$flushReact()
+            if (!is.null(press)) {
+                session$setInputs(`protein_qc-duplicate_removal-duplicate_aggregation_method` = press)
+                session$setInputs(`protein_qc-duplicate_removal-apply_duplicate_removal` = 1L)
+            }
+            box$states <- c("protein_intensity_filtered", "duplicates_removed")
+            data$state_update_trigger <- 1L
+            session$flushReact()
+            out <<- qcprotText(output[["protein_qc-duplicate_removal-card_head"]])
+        })
+        out
+    }
+    # run by itself (LFQ, TMT), or opened again from a session
+    expect_match(head_of(list(aggregation_method = "mean")), "Settings: Aggregation Method mean.", fixed = TRUE)
+    # what the record says, not what a press that was not taken asked for
+    expect_match(head_of(list(aggregation_method = "mean"), press = "max"), "Settings: Aggregation Method mean.",
+        fixed = TRUE)
+    # none recorded: none named
+    expect_false(grepl("Settings:", head_of(list()), fixed = TRUE))
+})

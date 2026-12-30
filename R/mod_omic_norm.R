@@ -751,7 +751,10 @@ omicNormForgetLostResult <- function(manager, normData) {
     if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(final)) return(invisible(FALSE))
     held <- any(vapply(as.character(unlist(manager$getHistory())), function(state)
         identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
-    if (!held) normData$normalization_complete <- normData$ruv_complete <- FALSE
+    if (!held) {
+        if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+        normData$normalization_complete <- normData$ruv_complete <- FALSE
+    }
     invisible(!held)
 }
 
