@@ -1707,10 +1707,15 @@ omicDaPluginRunBlocker <- function(workflowData) {
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText({
         tab$analysis_complete
+        # without a saved comparison there is nothing to list: what is missing is said instead (29 Dec 2026)
+        none <- !is.null(workflowData) && !NROW(workflowData$contrasts_tbl)
+        texts <- da$texts
+        if (none) texts[["contrasts_none"]] <- protDaNoComparisonText()
         omicsDaSampleRoleNote( # VAL-1253
-            omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
-                if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
-                tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
+            omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(
+                if (!none || isTRUE(tab$analysis_complete)) tab$contrasts_available,
+                if (none && isTRUE(tab$analysis_complete)) daComparedText(texts, tab$da_results_list) else texts),
+                tab$da_results_list, !is.null(workflowData)),
                 omicDaComparisonsChanged(tab, workflowData)),
             if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list)
     })
@@ -1725,6 +1730,10 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+        if (!isTRUE(tab$analysis_complete) && !is.null(tab$current_s4_object) && !is.null(workflowData) &&
+                !NROW(workflowData$contrasts_tbl) && is.null(omicDaPluginRunBlocker(workflowData))) {
+            shown <- paste0("[NOT READY] ", protDaNoComparisonText())
+        }
         if (isTRUE(tab$analysis_complete)) {
             shown <- omicDaOutdatedStatus(omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData),
                 omicDaRunLabel(da), !NROW(workflowData$contrasts_tbl)), workflowData)
@@ -1740,23 +1749,27 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
     invisible(output)
 }
 
-#' The proteomics contrasts list, headed by why it holds every pair when the design was saved without comparisons.
+#' The proteomics contrasts list, headed, over results made before 29 Dec 2026 without saved comparisons, by what they
+#' compare.
 #' @noRd
-daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results = NULL, design = NULL) {
-    if (!workflow) return(text)
-    line <- "The design was saved without comparisons, so every pair of groups is compared"
-    if (identical(results$schema, "dia.da_results.v1")) {
-        # Results are on the page: the line is about the run that made them.
-        if (!isTRUE(results$comparisons_generated)) return(text)
-        count <- NROW(results$contrasts)
-        if (NROW(contrastsTbl)) {
-            line <- "The results shown compare every pair of groups, because the design had no comparisons when the analysis was run"
-        }
-    } else {
-        if (NROW(contrastsTbl) || !length(offered) || (!is.null(design) && !protDaEveryPair(offered, design))) return(text)
-        count <- length(offered)
-    }
-    paste(sprintf("%s (%d comparison%s).", line, count, if (count == 1L) "" else "s"), text, sep = "\n")
+daAllPairsNote <- function(text, results = NULL, workflow = TRUE) {
+    if (!workflow || !identical(results$schema, "dia.da_results.v1") || !isTRUE(results$comparisons_generated)) return(text)
+    count <- NROW(results$contrasts)
+    paste(sprintf(paste("The results shown compare every pair of groups, because the design had no comparisons when the",
+        "analysis was run (%d comparison%s)."), count, if (count == 1L) "" else "s"), text, sep = "\n")
+}
+
+#' Without a saved comparison, what the results on the page compare, before what is missing. A run made before the
+#' every-pair mark (26 Dec 2026) has no other line saying so. DRAFT wording.
+#' @param texts The group's `texts`, `contrasts_none` already the sentence. @param results The tab's results.
+#' @noRd
+daComparedText <- function(texts, results) {
+    table <- results$contrasts
+    if (!NROW(table) || isTRUE(results$comparisons_generated)) return(texts)
+    compared <- as.character(table$friendly_names %||% table$contrasts)
+    texts[["contrasts_none"]] <- paste(sprintf("The results shown compare: %s.", paste(compared, collapse = ", ")),
+        texts[["contrasts_none"]], sep = "\n")
+    texts
 }
 
 #' Whether the results on the page are of another list of comparisons than the design holds now. A run that compared

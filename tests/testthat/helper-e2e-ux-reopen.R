@@ -145,7 +145,8 @@
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 300
     said <- ""
-    while (!grepl("Next: (press 'Run differential abundance'|open 'Summary and report')|not opened|Error", said) && Sys.time() < until) {
+    while (!grepl("Next: (press 'Run differential abundance'|open 'Summary and report')|Next: No comparison is saved|not opened|Error",
+        said) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
@@ -163,6 +164,19 @@
     note("design page list", got$page)
     since <- Sys.time()
     Sys.sleep(2)
+    # no comparison in use: the run is refused
+    if (!length(.uxr_pairs(if (save) change else session_list))) {
+      watch()
+      e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+      e2e_click_da_run(driver, "proteomics")
+      Sys.sleep(3)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+      got$refused <- paste(text_of(da("da_status")), seen())
+      note("run said", got$refused)
+      got$tested <- results_since(since)
+      got$file <- contrast_file()
+      return(got)
+    }
     run_da()
     got$da <- text_of(da("contrasts_display"))
     note("analysis page list", got$da)
@@ -186,41 +200,45 @@
 
 # The rule: the list saved last in the window is used everywhere. For "analysed" the load is refused (the analysis has
 # moved the project past the export); the saved list stays in use all the same.
-# every: the pair compared when none is saved (the order of the design's groups decides its direction)
-.uxr_expect <- function(got, session_list, change, route, every, typed = change) {
+# With no comparison saved, none is compared (owner decision of 29 Dec 2026).
+.uxr_expect <- function(got, session_list, change, route, typed = change) {
   wanted <- .uxr_pairs(change)
+  none <- "No comparison is saved. Go to Design, add one or press 'Add every pair', and save."
   if (identical(route, "analysed")) {
     expect_match(got$said, "not opened", fixed = TRUE)
     expect_match(got$said, paste("Nothing was changed.", if (length(wanted))
-      "The analysis can go on with the comparisons on the Design page." else
-      "No comparison is saved, so every pair of groups is compared."), fixed = TRUE)
+      "The analysis can go on with the comparisons on the Design page." else none), fixed = TRUE)
     expect_false(grepl("run Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
-    expect_match(got$said, "Next: (press 'Run differential abundance'|open 'Summary and report')")
+    expect_match(got$said, if (length(wanted)) "Next: (press 'Run differential abundance'|open 'Summary and report')" else
+      "Next: No comparison is saved[.] Go to Design")
     kept <- if (length(wanted)) "The comparisons saved since the export are kept." else
-      "No comparison is saved since the export, so every pair of groups is compared."
+      "No comparison has been saved since the export."
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl("saved since the export", got$said,
       fixed = TRUE)) else expect_match(got$said, kept, fixed = TRUE)
     # results are shown as complete only beside the comparisons they were made with
-    tested <- function(x) if (length(x)) .uxr_pairs(x) else every
+    # results whose comparisons were since removed stay open, said to be for the earlier list
+    removed <- !length(wanted) && length(.uxr_pairs(session_list)) > 0L
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
-    expect_identical(shown, route == "copied" && identical(tested(session_list), tested(change)), info = got$da_status)
+    expect_identical(shown, route == "copied" && (removed || identical(.uxr_pairs(session_list), wanted)),
+      info = got$da_status)
+    if (shown && removed) expect_match(got$da_status, "these results are for the earlier list", fixed = TRUE)
   }
   # the Design page keeps what was typed and not saved
   expect_identical(.uxr_pairs(got$page), .uxr_pairs(typed), info = got$page)
-  expect_identical(got$tested, if (length(wanted)) wanted else every)
   expect_identical(.uxr_pairs(got$file), wanted, info = got$file)
+  if (!length(wanted)) {
+    expect_match(got$refused, none, fixed = TRUE)
+    expect_length(got$tested, 0L)
+    return(invisible(NULL))
+  }
+  expect_identical(got$tested, wanted)
   # the copy is refused while the earlier analysis's files are in the results folder: it then copies no list at all
-  # (without any comparison saved, Copy also says that it has no contrasts table to copy, as it did before)
   if (identical(got$copy, "(none written)")) {
-    expect_match(got$copy_said, paste0("files that no differential analysis of this session made",
-      if (!length(wanted)) "|1 file could not be copied: Contrasts Table"))
+    expect_match(got$copy_said, "files that no differential analysis of this session made")
   } else {
-    # the copy describes the analysis run after the load: without a saved list that run compared every pair
-    expect_identical(.uxr_pairs(got$copy), if (length(wanted)) wanted else every, info = got$copy)
+    expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
     expect_identical(.uxr_pairs(got$copy), got$tested, info = got$copy)
-    if (!length(wanted)) expect_match(got$copy, "every pair of groups (the design was saved without comparisons)",
-      fixed = TRUE)
   }
 }
 
@@ -229,8 +247,6 @@
   case_id <- paste("E2E-REOPEN", lane_id, route, label(session_list), label(change), if (save) "saved" else "typed", sep = "-")
   testthat::test_that(case_id, {
     got <- .uxr_journey(lane_id, session_list, change, route, save, case_id = case_id)
-    # measured: the order of the design's rows decides the direction of the pair a route compares on its own
-    every <- if (lane_id %in% c("prot_tmt", "prot_lfq")) "WT-KO" else "KO-WT"
-    .uxr_expect(got, session_list, if (save) change else session_list, route, every, typed = change)
+    .uxr_expect(got, session_list, if (save) change else session_list, route, typed = change)
   })
 }
