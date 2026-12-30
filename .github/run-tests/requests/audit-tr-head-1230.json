@@ -1,0 +1,28 @@
+{
+  "requested_by": "audit: DIA protein count trace head",
+  "label": "audit-tr-head-1230",
+  "package_commit": "b09ed23e053af8ff2300c9575c2fc68cd799445d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-trace-prot_dia.R",
+    "test-audit-trace-prot_dia_limpa.R",
+    "test-audit-trace-prot_lfq.R",
+    "test-audit-trace-prot_tmt.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
