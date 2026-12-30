@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-limpa-h, synthetic data",
+ "label": "sweep-limpa-h",
+ "package_commit": "6b0aa82299a1bd6713f8e1429bd13906d972b12b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-h-limpa.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
