@@ -154,11 +154,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     registerOmicNormStartValues(output, identical(config$binding$binding$omic_type, "proteomics"))
     registerOmicNormPage(input, output, session, workflowData, normData, config$binding$binding$omic_type, norm)
     if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
-        output$norm_next_step <- shiny::renderUI({
-            if (!isTRUE(normData$normalization_complete)) return(NULL)
-            shiny::helpText(omicNormNextStepText(config$binding$binding$omic_type, isTRUE(normData$correlation_filtering_complete),
-                shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
-        })
+        registerOmicNormNextStep(input, output, workflowData, normData, config)
     }
     shiny::observeEvent(input$reset_normalization, if (is.null(norm$reset)) {
         resetOmicNorm(workflowData, normData, addLog, config)
@@ -187,6 +183,18 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
             experimentLabel, normData, addLog, config))
     }
     invisible(normData)
+}
+
+#' The next-step line beside the Run button, after a finished run: nothing while a run goes.
+#' @noRd
+registerOmicNormNextStep <- function(input, output, workflowData, normData, config) {
+    omic <- config$binding$binding$omic_type
+    output$norm_next_step <- shiny::renderUI({
+        if (omicNormRunGoing(workflowOmicsManagedActions(omic)) || !isTRUE(normData$normalization_complete)) return(NULL)
+        shiny::helpText(omicNormNextStepText(omic, isTRUE(normData$correlation_filtering_complete),
+            shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
+    })
+    invisible(NULL)
 }
 
 #' The stage grid's image slots and labels for `norm$output_assay_slots` assay rows (else `norm$assay_slots`; trx

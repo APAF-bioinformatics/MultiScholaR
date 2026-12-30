@@ -119,11 +119,13 @@ dropOmicQcOnRestart <- function(workflowData, output, tab, values = list(), text
     invisible(NULL)
 }
 
-#' DIA with limpa: the next step, kept beside the Run button (G3-19). NULL on the other routes and before the run.
+#' DIA with limpa: the next step, kept beside the Run button (G3-19). NULL on the other routes, before the run and while a
+#' run goes.
 #' @param workflowData The workflow bus.
 #' @param normData The normalisation tab's values.
 #' @noRd
 protNormNextStepText <- function(workflowData, normData) {
+    if (omicNormRunGoing(workflowOmicsManagedActions("proteomics"))) return(NULL)
     manager <- workflowData$state_manager
     if (is.null(manager) || !identical(manager$workflow_type, "DIA_LIMPA") || !isTRUE(normData$normalization_complete)) return(NULL)
     if (!isTRUE(normData$correlation_filtering_complete)) return("Next: apply or skip the correlation filter.")
