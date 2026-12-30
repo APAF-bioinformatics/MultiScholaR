@@ -57,6 +57,7 @@ mod_prot_qc_protein_dedup_ui <- function(id) {
         )
       ),
       shiny::column(8,
+        shiny::uiOutput(ns("duplicate_missing_note")),
         shiny::verbatimTextOutput(ns("duplicate_removal_results")),
         shiny::br(),
         shinyjqui::jqui_resizable(
@@ -224,6 +225,29 @@ bindProteinDuplicateRemovalPlot <- function(output, duplicateRemovalPlot, plotId
   }, alt = function() plotIdentity())
 }
 
+#' The card's sentence for a Duplicate Removal recorded before missing values were kept (`reportDuplicateMissingNote`),
+#' read again when the steps of the project change (a load, a run, an Undo).
+#' @noRd
+registerProteinDuplicateMissingNote <- function(output, session, workflow_data) {
+  # a stand-in session (the module's plain-list test double) can hold no poll
+  if (!inherits(session, "session_proxy") && !inherits(session, "ShinySession")) return(invisible(NULL))
+  history <- function() paste(tryCatch(diaStateHistory(workflow_data$state_manager), error = function(e) character()),
+    collapse = "|")
+  steps <- shiny::reactivePoll(1000, session, history, history)
+  output$duplicate_missing_note <- shiny::renderUI({
+    steps()
+    manager <- workflow_data$state_manager
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    note <- tryCatch(reportDuplicateMissingNote(reportRecordFacts(
+      withWorkflowStateScope(manager, function() buildWorkflowAnalysisRecord(manager)))), error = function(e) {
+      logger::log_warn(logger::skip_formatter(paste("The duplicate removal record could not be read:",
+        conditionMessage(e))))
+      NULL
+    })
+    if (!is.null(note)) shiny::p(shiny::strong(note))
+  })
+}
+
 mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths = NULL, omic_type, experiment_label) {
   shiny::moduleServer(id, function(input, output, session) {
     
@@ -231,6 +255,7 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
     duplicate_removal_plot_identity <- shiny::reactiveVal("Duplicate protein removal summary")
     dropOmicQcOnRestart(workflow_data, output, "protein_qc-duplicate_removal", list(duplicate_removal_plot), "duplicate_removal_results") # G3-01, G1-07
     duplicate_removal_plot_value <- duplicate_removal_plot
+    registerProteinDuplicateMissingNote(output, session, workflow_data)
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.
