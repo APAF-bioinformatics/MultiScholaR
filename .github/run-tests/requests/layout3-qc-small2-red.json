@@ -1,0 +1,27 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "layout3 qc small repairs, second",
+  "package_commit": "693950fec845daa725968cd51e420217bf866903",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-small-refusals.R",
+    "test-ux-qc-replicate-by-group.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
