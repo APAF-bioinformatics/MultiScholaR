@@ -1,0 +1,26 @@
+{
+ "requested_by": "lane-b join: the browser page-frame test, skipped for Chrome in the last run",
+ "label": "groups-pageframe",
+ "package_commit": "c0ce56e6b0593bc2b37053ae664d304b667c15da",
+ "base_commit": "945f5c41120729e4930dad39cc4e297664610ff8",
+ "tools_ref": "",
+ "tests": [
+  "test-page-frame-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
