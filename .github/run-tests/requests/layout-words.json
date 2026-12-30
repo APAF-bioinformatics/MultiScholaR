@@ -1,0 +1,47 @@
+{
+  "requested_by": "ux layout: words sweep",
+  "label": "layout words",
+  "package_commit": "a4d76c56058ca3c6570a74cb7bc815be5dc4b5a0",
+  "base_commit": "fcdafe56c0716ade24976fbc46b1518e7871b13a",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-words.R",
+    "test-omics-qc-core.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-qc-core.R",
+    "test-integration-removed-factors.R",
+    "test-general-filemgmt-s4-contracts.R",
+    "test-prot-12-summary-module-contracts.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-prot-qc-peptide-replicate-filters-direct-shared.R",
+    "test-gui-entry-proteomics.R",
+    "test-kit236-report-sentences.R",
+    "test-ux-fix2-session-audit.R",
+    "test-module-ci-prot-import.R",
+    "test-module-ci-metab-qc.R",
+    "test-ux-layout-qcprot.R",
+    "test-ux-qc-revert-1222.R",
+    "test-omics-da-core.R",
+    "test-ux-g116-internal-standards.R",
+    "test-ux-g116c-standards-same-everywhere.R",
+    "test-workflow-ui-shared.R",
+    "test-ux-fix2-report-held-1228.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
