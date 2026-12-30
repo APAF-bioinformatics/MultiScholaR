@@ -1118,6 +1118,9 @@ e2e_click_norm_export <- function(driver, omic) {
     lipidomics = "lipid-norm-export-session",
     stop(sprintf("Unsupported omic: %s", omic), call. = FALSE)
   )
+  # The button is off until Apply or Skip has finished, and a click on a button that is off is lost.
+  e2e_wait_for_js(driver, sprintf(paste0("(function() { var b = document.querySelector('[data-testid=\"%s\"]'); ",
+    "return !!b && !b.disabled && !b.classList.contains('disabled'); })()"), test_id), timeout = 240000L)
   e2e_click_and_report_wait(driver, test_id)
 }
 

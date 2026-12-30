@@ -93,8 +93,10 @@ test_that("VAL-1203: the help text states what each proteomics choice estimates 
   for (omic in c("lipidomics", "metabolomics")) {
     text <- omicGuiConfig(omic)$norm$panels$between_sample$help
     expect_match(text, "Recommended where your samples contain internal standards", fixed = TRUE)
-    expect_match(text, "quantile 0.053", fixed = TRUE)
-    expect_match(text, "cyclic loess 0.068", fixed = TRUE)
+    # The page shows the figures of its own omic only.
+    expect_match(text, if (identical(omic, "lipidomics")) "quantile 0.053, cyclic loess 0.068" else
+        "quantile 0.059, cyclic loess 0.045", fixed = TRUE)
+    expect_false(grepl(if (identical(omic, "lipidomics")) "metabolomics" else "lipidomics", text, fixed = TRUE))
     expect_false(grepl("scale", text, ignore.case = TRUE))
   }
 })

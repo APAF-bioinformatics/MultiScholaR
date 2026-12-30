@@ -214,7 +214,7 @@ protNormRuvPendingText <- function() paste0("Differential analysis needs the RUV
 #' @noRd
 protNormRuvNextStepText <- function(workflowData) {
   if (!protNormRuvPendingForDa(workflowData)) return(NULL)
-  paste0("Next: press 'Compute RUV-III Covariates' below to apply your RUV choice; the differential analysis needs it.")
+  paste0("Next: press 'Compute RUV-III Covariates' at the top of the page to apply your RUV choice; the differential analysis needs it.")
 }
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
@@ -707,10 +707,10 @@ buildProtNormCompletionNotification <- function(ruvMode) {
         "Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice.")))
   }
   if (ruvMode == "skip") {
-    return("Normalisation completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
+    return("Normalisation completed (RUV skipped)! Next: apply or skip the correlation filter.")
   }
 
-  "Normalisation and RUV correction completed! Next: the 'Correlation Filtering' tab."
+  "Normalisation and RUV correction completed! Next: apply or skip the correlation filter."
 }
 
 notifyProtNormNormalizationPrereqWarning <- function(
@@ -723,7 +723,7 @@ notifyProtNormNormalizationPrereqWarning <- function(
     currentState
   ))
   showNotificationFn(
-    "Please complete the Quality Control filtering steps before accessing normalisation.",
+    "Please complete the Quality control filtering steps before accessing normalisation.",
     type = "warning",
     duration = 5
   )
@@ -915,6 +915,7 @@ runProtNormNormalizationWorkflow <- function(
         })
         return(withProtNormRemovedFiles(removed, pass_through(pre = TRUE, build = TRUE)))
       }
+      omicNormRunBegins(runner)
       return(dispatchProtNormPassThrough(runner, settings, workflowData, normData, pass_through, fail, experimentPaths,
         preQc = generatePreNormalizationQcFn, composite = function() protNormLimpaCompositeAction(workflowData$state_manager,
           normData, experimentPaths, omicType, omicNormPlotAestheticsGetter(settings), mode = "skip")))
@@ -933,13 +934,20 @@ runProtNormNormalizationWorkflow <- function(
         technical = omicNormRuvHeadTechnicalReplicates(workflowData$state_manager))
       recordProtNormMethod(workflowData, settings$norm_method)
       status_at_press <- shiny::isolate(workflowData$tab_status)
-      finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
-        buildCompletionNotificationFn, showNotificationFn, messageFn, status_before = status_at_press)
+      finish <- function(completed) {
+        finishProtNormNormalization(completed, settings, workflowData, normData, buildCompletionNotificationFn,
+          showNotificationFn, messageFn, status_before = status_at_press)
+        omicNormRunEnds(runner)
+        completed
+      }
       # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
       runner <- workflowOmicsManagedActions("proteomics")
-      if (!is.null(runner)) dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
-        omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn,
-        finish, fail, preQc = generatePreNormalizationQcFn) else
+      if (!is.null(runner)) {
+        omicNormRunBegins(runner)
+        dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths, omicType, experimentLabel,
+          generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn, finish, fail,
+          preQc = generatePreNormalizationQcFn)
+      } else
         # KIT-259 (B2): after the completion notice, one warning names the figures that could not be drawn.
         withProtNormFigureNotice(finish(runDIAReferenceNormalization(settings, workflowData, normData, experimentPaths,
           omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn,
@@ -1415,6 +1423,7 @@ runProtNormExportObserver <- function(
     )
 
     markSessionExported(workflowData)
+    normData$session_saved <- export_result$exportArtifacts$sessionFilepath
     # Stays on the page until closed: it says where the one file that reopens the analysis is.
     showNotificationFn(
       sprintf(
