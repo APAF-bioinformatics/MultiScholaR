@@ -1657,6 +1657,8 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
 #' @noRd
 restartOmicNormState <- function(normData, workflowData, omicType) {
     if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
+    normData$run_unfinished <- FALSE
+    normData$run_reason <- NULL
     # After an Undo the run's start is kept: Reset itself says whether it can still be brought back (KIT-247).
     manager <- shiny::isolate(workflowData$state_manager)
     anew <- is.null(manager) || length(tryCatch(diaStateHistory(manager), error = function(e) character())) <= 1L

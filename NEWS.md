@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Proteomics, Normalisation: the run is available as soon as Quality control has a protein table; the Quality control steps not applied are named on the page instead of being required.
 * DRAFT WORDING FOR THE OWNER. A run of the normalisation that fails, the first one included: the page says "The last run did not finish." with the reason, or "Run it again." where no reason is recorded, and not "Not run yet", or "Normalisation done" (RNA) where the earlier result has gone.
 * DRAFT WORDING FOR THE OWNER. Transcriptomics now has the heat map on the Differential expression page and the sample-correlation tab on the Normalisation page, as the other omics. Both draw log2 counts per million (the heat map the values of ruv_normalised_log_values.tsv, or of normalised_log_values.tsv when no RUV was applied); no result changes and no sample is removed.
 * DRAFT WORDING FOR THE OWNER. Normalising again after the correlation filter: the page no longer says the filter is done; it asks for it again.

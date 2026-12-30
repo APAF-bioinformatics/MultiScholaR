@@ -731,6 +731,34 @@ notifyProtNormNormalizationPrereqWarning <- function(
   invisible(FALSE)
 }
 
+#' The table of the Quality control tab, as normalisation would read it (S-8: a step left out refuses nothing).
+#' @return `ready`: whether it is a protein table (NA where it cannot be read, so that the tab's status decides);
+#'   `missing`: the titles of the Quality control steps not applied to it.
+#' @noRd
+protNormQcTable <- function(manager) {
+  unknown <- list(ready = NA, missing = character())
+  if (!inherits(manager, "DIAStateAdapter")) return(unknown)
+  tryCatch(withDIAStateScope(manager, function() {
+    state <- diaQcTableState(manager)
+    if (identical(state, "initial")) return(list(ready = FALSE, missing = character()))
+    history <- diaStateHistory(manager)
+    ready <- identical(readDIALineageRecord(manager, getDIAStateReference(manager, state))$class, "ProteinQuantitativeData")
+    list(ready = ready, missing = if (ready) qcStepsNotApplied(history[seq_len(match(state, history))], "proteomics",
+      manager$workflow_type, qcSkippedSteps(manager)) else character())
+  }), error = function(e) unknown)
+}
+
+#' Before a run: the steps not applied and the two ways on; NULL when none is missing (DRAFT wording, VAL-41).
+#' @noRd
+protNormNotAppliedText <- function(missing) {
+  if (!length(missing)) return(NULL)
+  sprintf("Not applied: %s. Go back to Quality control, or run the normalisation without %s.",
+    paste(missing, collapse = ", "), if (length(missing) == 1L) "it" else "them")
+}
+
+#' @noRd
+notifyProtNormNotApplied <- function(text) shiny::showNotification(text, type = "warning", duration = 10)
+
 handleProtNormPreQcGenerationError <- function(
   error,
   showNotificationFn = shiny::showNotification,
@@ -794,6 +822,15 @@ runProtNormTabEntryWorkflow <- function(
     # the QC has finished, so they need no status (a restored session, or the DA tab's load-session, may not have one).
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA") &&
         current_state %in% c("peptide_count_filtered", "ruv_covariates")) {
+      return(invisible(FALSE))
+    }
+    # A protein table can be normalised as it is: the steps left out are named instead.
+    table <- protNormQcTable(workflowData$state_manager)
+    if (isTRUE(table$ready)) {
+      text <- if (isTRUE(normData$normalization_complete)) {
+        if (length(table$missing)) sprintf("Not applied in this analysis: %s.", paste(table$missing, collapse = ", "))
+      } else protNormNotAppliedText(table$missing)
+      if (!is.null(text)) notifyProtNormNotApplied(text)
       return(invisible(FALSE))
     }
     return(notifyInvalidStateFn(currentState = current_state))

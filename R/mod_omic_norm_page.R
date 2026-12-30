@@ -434,8 +434,17 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     # Apply is the filled button only with the warning before a whole group is removed.
     fill_apply <- exists("omicsCorrelationGroupModal", mode = "function")
 
+    # Proteomics asks the table itself: any protein table can be normalised (S-8), the steps left out are named. The
+    # other omics end Quality control with a required step.
+    qc_table <- shiny::reactive({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        if (proteomics) protNormQcTable(workflowData$state_manager) else list(ready = NA, missing = character())
+    })
     qc_done <- shiny::reactive({
         workflowData$state_update_trigger
+        ready <- qc_table()$ready
+        if (!is.na(ready)) return(ready)
         status <- workflowData$tab_status$quality_control
         is.null(status) || identical(status, "complete")
     })
@@ -573,8 +582,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
             refused = omicBarStatusUi("refused", "The correction for unwanted variation was not applied."),
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
-            ready = omicBarStatusUi("ready", if (unfinished()) unfinished_text() %||%
+            ready = omicBarStatusUi("ready", paste(c(if (unfinished()) unfinished_text() %||%
                 "The last run did not finish. Run it again." else "Not run yet.",
+                protNormNotAppliedText(qc_table()$missing)), collapse = " "),
                 off = said("run_normalization")),
             # That the filter or the factors are owed stays said while their button is off.
             filter = {
@@ -595,7 +605,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
 
     output$norm_card <- shiny::renderUI({
-        head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline), lapply(list(...), shiny::tags$p))
+        head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline),
+            lapply(Filter(Negate(is.null), list(...)), shiny::tags$p))
         # The table is normalised before the run ends, and before it is normalised the run is already going.
         if (running()) return(head(if (run_going()) "Normalisation is running" else "A step is running",
             "The result appears here when it has finished."))
@@ -605,17 +616,20 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
             plots <- "The plots appear below after the normalisation."
+            left_out <- protNormNotAppliedText(qc_table()$missing)
             if (unfinished()) return(head("No result yet",
                 unfinished_text() %||% paste(c("The last run did not finish.", if (can_run) "Run it again."),
-                    collapse = " "), plots))
+                    collapse = " "), left_out, plots))
             return(head(if (undone()) paste0("Undone.", if (can_run)
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
-                paste0(plots, if (can_run) sprintf(" Press %s.", run_label))))
+                left_out, paste0(plots, if (can_run) sprintf(" Press %s.", run_label))))
         }
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (no_filter())
             "Correlation filter: not applied." else if (!filtered())
             "Correlation filter: neither applied nor skipped yet." else
             omicNormFilterFact(workflowData, normData, omic, skipped()))
+        if (length(qc_table()$missing)) facts <- c(facts, sprintf("Not applied in this analysis: %s.",
+            paste(qc_table()$missing, collapse = ", ")))
         do.call(head, c(list("Normalisation done"), as.list(facts)))
     })
     output$session_saved <- shiny::renderUI({
