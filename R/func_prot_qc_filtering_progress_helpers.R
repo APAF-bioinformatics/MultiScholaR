@@ -23,13 +23,19 @@ workflowFilteringProgressOwner <- function() {
   if (is.null(owner)) globalenv() else owner
 }
 
-#' Read the owner's `filtering_progress`, or a fresh object when it holds none.
+#' Read the owner's `filtering_progress`, or a fresh object when it holds none. In a proteomics session the counts of
+#' steps that are no longer in the history are left out, for every reader.
 #' @param owner Workflow bus (`reactiveValues` or environment) or the global environment.
+#' @param publishing NULL, or the label of the step about to be counted again: its earlier counts are left out too.
 #' @return A `FilteringProgress` object.
 #' @noRd
-readWorkflowFilteringProgress <- function(owner) {
+readWorkflowFilteringProgress <- function(owner, publishing = NULL) {
   value <- shiny::isolate(owner$filtering_progress)
-  if (methods::is(value, "FilteringProgress")) value else methods::new("FilteringProgress")
+  if (!methods::is(value, "FilteringProgress")) return(methods::new("FilteringProgress"))
+  manager <- shiny::isolate(owner$state_manager)
+  # a script's owner has no such history: what it holds is its own
+  if (!inherits(manager, "DIAStateAdapter")) return(value)
+  trimFilteringProgress(value, diaStateHistory(manager), publishing)
 }
 
 #' Store the `filtering_progress` object on its owner.
@@ -40,6 +46,53 @@ readWorkflowFilteringProgress <- function(owner) {
 writeWorkflowFilteringProgress <- function(owner, progress) {
   owner$filtering_progress <- progress
   invisible(progress)
+}
+
+#' The counts a publication starts from: the ones its product carries, else (the background worker is given none) the
+#' ones the session holds. Left out: counts of a step that is no longer in the history (Undo, a step to be applied
+#' again), and the published step's own earlier counts, so that all its numbers are those of this application.
+#' @param manager The session's state manager. @param slots The product's `priorProgress`, or NULL.
+#' @param publishing The label of the step being published.
+#' @return A `FilteringProgress`.
+#' @noRd
+workflowPublicationPriorProgress <- function(manager, slots = NULL, publishing = NULL) {
+  prior <- if (length(slots)) do.call(methods::new, c(list(Class = "FilteringProgress"), slots))
+  if (is.null(prior)) {
+    owner <- workflowFilteringProgressOwner()
+    # outside a session the owner is the global environment, which belongs to no project
+    prior <- if (identical(owner, globalenv())) methods::new("FilteringProgress") else
+      readWorkflowFilteringProgress(owner)
+  }
+  trimFilteringProgress(prior, diaStateHistory(manager), publishing)
+}
+
+# The progress label each Quality control and Normalisation step saves its counts under, by the state the step makes.
+PROT_QC_STEP_COUNT_LABELS <- c(qvalue_filtered = "2_qval_filtered", protein_peptide_filtered = "3_protein_peptide_filtered",
+    precursor_rollup = "4_precursor_rollup", intensity_filtered = "5_intensity_filtered",
+    sample_filtered = "6_sample_filtered", replicate_filtered = "7_replicate_filtered", imputed = "8_imputed",
+    log2_matrix = "4_log2_matrix", peptide_accession_cleaned = "7_annotation_cleanup",
+    protein_s4_created = "9_protein_s4_created", protein_accession_cleaned = "10_protein_accession_cleaned",
+    protein_intensity_filtered = "11_protein_intensity_filtered", duplicates_removed = "12_duplicates_removed",
+    protein_replicate_filtered = "13_protein_replicate_filtered", protein_dpc_quant = "9_protein_dpc_quant",
+    protein_normalised = "10_protein_normalised", peptide_count_filtered = "11_peptide_count_filtered",
+    ruv_corrected = "11_RUV_filtered", ruv_covariates = "11_RUV_filtered",
+    correlation_filtered = "12_correlation_filtered", correlation_filtered = "12_samplecorr_filtered")
+
+#' Drop the counts of the steps that are not in `history`, and those of the step being published.
+#' @param progress A `FilteringProgress`. @param history State names. @param publishing NULL or a step label.
+#' @return The `FilteringProgress`, every slot kept parallel to `steps`.
+#' @noRd
+trimFilteringProgress <- function(progress, history, publishing = NULL) {
+  applied <- names(PROT_QC_STEP_COUNT_LABELS) %in% history
+  undone <- setdiff(PROT_QC_STEP_COUNT_LABELS[!applied], PROT_QC_STEP_COUNT_LABELS[applied])
+  keep <- !progress@steps %in% c(undone, publishing)
+  if (all(keep)) return(progress)
+  total <- length(progress@steps)
+  for (name in methods::slotNames(progress)) {
+    value <- methods::slot(progress, name)
+    if (length(value) == total) methods::slot(progress, name) <- value[keep]
+  }
+  progress
 }
 
 # ----------------------------------------------------------------------------
@@ -172,7 +225,7 @@ updateProteinFiltering <- function(data, step_name,
                                    project_dirs = NULL,
                                    progress_owner = workflowFilteringProgressOwner()) {
   # Get the owner's current filtering_progress object (a fresh one when none is held yet)
-  filtering_progress <- readWorkflowFilteringProgress(progress_owner)
+  filtering_progress <- readWorkflowFilteringProgress(progress_owner, publishing = if (overwrite) step_name)
 
   # DEBUG66: Memory check
   message(sprintf("   [updatePeptideFiltering] Step Name: %s", step_name))
