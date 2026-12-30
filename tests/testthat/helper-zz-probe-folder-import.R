@@ -71,7 +71,7 @@ probeImport <- function(driver, omic, folder) {
 # Every table row of the report (docx or html) that names a sample, a group or a comparison.
 probeReport <- function(path, info) {
   probeSay("report file:", basename(path), file.size(path))
-  if (grepl("[.]docx$", path)) {
+  if (identical(readBin(path, "raw", 2L), charToRaw("PK"))) {
     doc <- xml2::read_xml(unz(path, "word/document.xml"))
     ns <- xml2::xml_ns(doc)
     rows <- vapply(xml2::xml_find_all(doc, ".//w:tr", ns), function(row) paste(vapply(xml2::xml_find_all(row, "./w:tc", ns),
