@@ -1,0 +1,36 @@
+{
+  "requested_by": "Independent audit: RNA heat map with few genes and three groups; Undo, loaded session and pooled groups in the app; synthetic data",
+  "label": "audit-rna-hm-undo-1",
+  "package_commit": "590a04d883893bfe484c49ae702819a2bf76bf4f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-rna-heatmap-2.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-rna-undo-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
