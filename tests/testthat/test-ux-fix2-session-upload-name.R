@@ -30,7 +30,7 @@ library(testthat)
         askOmicDaSessionReplace = function(session, message, load) load(),
         resolveDIAOwnedExport = function(manager, path) {
             # as the app's own: no export of this window, so another file than an `.rds` goes on to the reader
-            if (!grepl("[.]rds$", path)) return(NULL)
+            if (!grepl("[.]rds$", path, ignore.case = TRUE)) return(NULL)
             seen$rds <- c(seen$rds, basename(path))
             stop("stop after reading the path")
         })
@@ -80,5 +80,36 @@ test_that("an upload without a usable name is told by its path, as before", {
         seen <- .upload_name_load(name, ext = "tar")
         expect_length(seen$archive, 0L)
         expect_match(seen$notes, "Choose a file whose name ends in .msdia.tar or .rds.", fixed = TRUE, all = FALSE)
+    }
+})
+
+test_that("a second download and a name in capitals are still the user's session archive", {
+    for (name in c("filtered_session_1.msdia (1).tar", "filtered_session_1.msdia(2).tar", "X.MSDIA.TAR")) {
+        seen <- .upload_name_load(name)
+        expect_identical(seen$archive, paste0("0.", tools::file_ext(name)), info = paste(name, seen$notes, collapse = " | "))
+    }
+})
+
+test_that("a second download and a name in capitals are read as an .rds", {
+    for (name in c("older (1).rds", "OLDER.RDS")) {
+        seen <- .upload_name_load(name)
+        expect_identical(seen$rds, paste0("0.", tools::file_ext(name)), info = paste(name, seen$notes, collapse = " | "))
+        expect_length(seen$archive, 0L)
+    }
+})
+
+test_that("the refusal of an unreadable file reads as a sentence", {
+    seen <- .upload_name_load("session.tar")
+    expect_match(seen$notes, "The saved session could not be loaded. This file is not a saved", fixed = TRUE, all = FALSE)
+})
+
+# Lipidomics, metabolomics and transcriptomics tell the kind of file by the upload's own ending, which keeps the user's
+# capitals: the project a session archive records is read from "0.TAR" as from "0.tar".
+test_that("an archive's project record is read whatever the case of its ending", {
+    root <- withr::local_tempdir()
+    writeLines('{"origin": {"project": "Made up", "saved": "2026-12-29 10:00"}}', file.path(root, "manifest.json"))
+    for (file in c("0.tar", "0.TAR")) {
+        withr::with_dir(root, utils::tar(file, "manifest.json", tar = "internal"))
+        expect_identical(readSessionFileOrigin(file.path(root, file))$project, "Made up", info = file)
     }
 })
