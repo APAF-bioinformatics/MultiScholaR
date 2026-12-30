@@ -449,7 +449,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         label = norm$panels$export$label %||% "Export Normalised Data",
         # Proteomics exports the correlation-filtered table; the other omics export from the normalised one.
         reason = function() {
-            if (!normalised()) "Run the normalisation first."
+            if (run_going()) "A step is still running." else if (!normalised()) "Run the normalisation first."
             else if (proteomics && !filtered()) "Apply or skip the correlation filter first."
         })
     # One call per button, each with its own values: a loop's variable would be read late, when the last one holds it.
