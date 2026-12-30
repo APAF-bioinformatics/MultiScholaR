@@ -72,6 +72,20 @@ plr_journey <- function(lane_id) {
     # is lost.
     e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
       " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 240000L)
+    # What the page holds at the press, printed: the button, its reason, any open window, and the files already copied.
+    look <- function(when) {
+      cat("\n---- at", when, "----\n", as.character(driver$get_js(paste0("(function(){",
+        "var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
+        "var w=b && document.querySelector('[data-omic-why=\"'+b.id+'\"]');",
+        "var t=function(s){return Array.from(document.querySelectorAll(s)).map(function(e){return e.textContent.trim();}).join(' / ');};",
+        "return JSON.stringify({disabled: b && (b.disabled || b.classList.contains('disabled')), shown: b && b.offsetParent!==null,",
+        " why: w && w.textContent, bar: t('[id$=\"summary-bar_status\"]'), part: t('[id$=\"summary-part_copy\"]'),",
+        " modal: t('.modal-body'), progress: t('.shiny-progress-notification'), busy: document.documentElement.className});})()"))), "\n")
+      tar <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary"), "[.]msdia[.]tar$|^design_matrix",
+        recursive = TRUE, full.names = TRUE)
+      cat(sprintf("%s  %s", format(file.mtime(tar), "%H:%M:%OS3"), basename(tar)), sep = "\n")
+    }
+    look("the press")
     # every notice from before the press: one stays a few seconds only
     e2e_note_notices(driver)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
@@ -83,6 +97,7 @@ plr_journey <- function(lane_id) {
         collapse = " | ")
     }
     cat("\n---- copy, ", label, " ----\n", said, "\n")
+    look("after the press")
     cat("\n---- copy status on the page ----\n", as.character(driver$get_js(sprintf("(document.getElementById('%s')||{}).textContent",
       e2e_input_id("proteomics", "summary", "copy_status")))), "\n")
     if (grepl("Copy error", said, fixed = TRUE) || !grepl("copied", said, ignore.case = TRUE)) {
