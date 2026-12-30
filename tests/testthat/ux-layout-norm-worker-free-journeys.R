@@ -35,17 +35,19 @@ normFreeIds <- function(omic) {
 
 # What the page says and which of its buttons are held, as one list.
 normFreeLook <- function(driver, ids) {
+    own <- sub("skip_correlation_filter$", "", ids$skip)
     jsonlite::fromJSON(driver$get_js(sprintf(paste0("(function(){",
         "var one = function(i){ return document.querySelector('[data-testid=\"' + i + '\"]') || document.getElementById(i); };",
         "var off = %s.filter(function(i){ var b = one(i); return !!b && (b.disabled || b.classList.contains('disabled') ||",
         " b.classList.contains('msr-pressed')); });",
+        "var own = %s;",
         "var text = function(q){ return Array.from(document.querySelectorAll(q)).map(function(e){ return e.textContent; })",
         ".join(' ').replace(/\\s+/g, ' ').trim(); };",
-        "return JSON.stringify({off: off.join(' '), card: text('[id$=\"norm-norm_card\"]'),",
-        " bar: text('[id$=\"norm-bar_status\"]'), why: text('[id$=\"norm-run_normalization_why\"], ",
-        "[id$=\"norm-apply_correlation_filter_why\"], [id$=\"norm-skip_correlation_filter_why\"]'),",
-        " notices: text('.shiny-notification')}); })()"),
-        jsonlite::toJSON(unname(unlist(ids))))))
+        "var id = function(i){ return text('[id=\"' + own + i + '\"]'); };",
+        "return JSON.stringify({off: off.join(' '), card: id('norm_card'), bar: id('bar_status'),",
+        " why: [id('run_normalization_why'), id('apply_correlation_filter_why'), id('skip_correlation_filter_why')]",
+        ".join(' ').trim(), notices: text('.shiny-notification')}); })()"),
+        jsonlite::toJSON(unname(unlist(ids))), jsonlite::toJSON(own, auto_unbox = TRUE))))
 }
 
 # What has failed so far: a failure is noted and the journey goes on; the test fails at its end.
@@ -61,7 +63,7 @@ normFreeCheck <- function(ok, text) {
 # The browser's log of the application since the last call, and what the browser has confirmed so far.
 normFreeLog <- function(driver, label) {
     log <- utils::capture.output(print(driver$get_logs()))
-    log <- grep("shiny +R stderr|shiny +R stdout", log, value = TRUE)
+    log <- grep("R +(stderr|stdout)", log, value = TRUE)
     seen <- normFreeFailed$seen %||% 0L
     normFreeFailed$seen <- length(log)
     if (length(log) > seen) message("NORMFREE log ", label, ":\n", paste(utils::tail(log, length(log) - seen), collapse = "\n"))
@@ -80,7 +82,7 @@ normFreeShot <- function(driver, name) {
 # Free: Run, Apply and Skip are on again, no step's notice stands and no reason says a step is running. `early` presses
 # Skip while this step runs: it must stand there switched off, or answer with a text. `quiet` (Run on a page that already
 # shows a result): finished once no step's notice has stood for 3 s.
-normFreePress <- function(driver, omic, button, words, label, away = FALSE, early = FALSE, quiet_end = away || early, limit = 600) {
+normFreePress <- function(driver, omic, button, words, label, away = FALSE, early = FALSE, quiet_end = away || early, limit = 300) {
     ids <- normFreeIds(omic)
     held <- ids[c("run", "apply", "skip")]
     id <- ids[[button]]
@@ -131,7 +133,7 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         }
         off <- setdiff(strsplit(seen$off, " ")[[1L]], "")
         # Every change of what holds the page, with its time.
-        holding <- paste("off:", seen$off, "| why:", seen$why, "| notices:", seen$notices, "| bar:", seen$bar)
+        holding <- paste("off:", seen$off, "| why:", seen$why, "| notices:", seen$notices, "| bar:", seen$bar, "| card:", substr(seen$card, 1L, 60L))
         if (!identical(holding, last)) message("NORMFREE ", omic, " ", label, " at ", round(now, 1), " s | ", holding)
         last <- holding
         if (!is.na(finished) && !working && !length(off)) free <- now
@@ -150,7 +152,7 @@ normFreePress <- function(driver, omic, button, words, label, away = FALSE, earl
         e2e_switch_workflow_tab(driver, omic, c(lipidomics = "norm", proteomics = "normalization")[[omic]],
             timeout = 120000L)
         normFreePress_shown <- tryCatch({
-            driver$wait_for_js(sprintf(paste0("Array.from(document.querySelectorAll('[id$=\"norm-norm_card\"]'))",
+            driver$wait_for_js(sprintf(paste0("Array.from(document.querySelectorAll('[id$=\"-norm_card\"]'))",
                 ".some(function(e){ return e.textContent.indexOf('%s') !== -1; })"), words), timeout = 15000L)
             TRUE
         }, error = function(error) FALSE)
@@ -176,35 +178,6 @@ normFreeJourney <- function(driver, omic) {
     expect_false(any(grepl("did not confirm", log, fixed = TRUE)), info = omic)
     expect_identical(as.character(normFreeFailed$list), character(), info = omic)
 }
-
-test_that("DIA with the worker: Run, Apply, Skip, Reset, Run again, Run while on another page", {
-    skip_if_no_e2e_browser()
-    lane <- read_e2e_manifest()[["prot_dia"]]
-    case_id <- "UXN-prot"
-    root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
-    dir.create(root, recursive = TRUE, showWarnings = FALSE)
-    paths <- e2e_proteomics_project_paths(root, case_id)
-    driver <- normFreeDriver(case_id)
-    on.exit(e2e_stop_driver(driver), add = TRUE)
-    e2e_with_failure_artifacts(driver, case_id, {
-        e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
-        e2e_select_omics(driver, "proteomics", timeout = 60000L)
-        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
-        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
-        guiEntryInstallUniprotCache(paths)
-        e2e_upload_lane_inputs(driver, lane)
-        e2e_click_process_import(driver, "proteomics")
-        e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
-        e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
-        e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
-        e2e_run_prot_dia_qc(driver, timeout = 600000L)
-        e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
-        e2e_switch_workflow_tab(driver, "proteomics", "normalization", timeout = 600000L)
-        e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 600000L)
-        e2e_choose_ruv_design(driver, "proteomics", "groups_all_features", timeout = 600000L)
-        normFreeJourney(driver, "proteomics")
-    })
-})
 
 test_that("lipidomics with the worker: Run, Apply, Skip, Reset, Run again, Run while on another page", {
     skip_if_no_e2e_browser()
@@ -232,5 +205,34 @@ test_that("lipidomics with the worker: Run, Apply, Skip, Reset, Run again, Run w
         e2e_set_input_and_idle(driver, e2e_input_id("lipidomics", "norm", "apply_itsd"), FALSE, timeout = 600000L)
         e2e_choose_ruv_design(driver, "lipidomics", "groups_all_features", timeout = 600000L)
         normFreeJourney(driver, "lipidomics")
+    })
+})
+
+test_that("DIA with the worker: Run, Apply, Skip, Reset, Run again, Run while on another page", {
+    skip_if_no_e2e_browser()
+    lane <- read_e2e_manifest()[["prot_dia"]]
+    case_id <- "UXN-prot"
+    root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+    dir.create(root, recursive = TRUE, showWarnings = FALSE)
+    paths <- e2e_proteomics_project_paths(root, case_id)
+    driver <- normFreeDriver(case_id)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, case_id, {
+        e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+        e2e_select_omics(driver, "proteomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+        guiEntryInstallUniprotCache(paths)
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "proteomics")
+        e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+        e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+        e2e_run_prot_dia_qc(driver, timeout = 600000L)
+        e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
+        e2e_switch_workflow_tab(driver, "proteomics", "normalization", timeout = 600000L)
+        e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 600000L)
+        e2e_choose_ruv_design(driver, "proteomics", "groups_all_features", timeout = 600000L)
+        normFreeJourney(driver, "proteomics")
     })
 })
