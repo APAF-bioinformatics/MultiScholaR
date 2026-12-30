@@ -48,7 +48,7 @@ probeFolderB <- function(source_dir) {
 }
 
 probeImport <- function(driver, omic, folder) {
-  e2e_switch_workflow_tab(driver, omic, "design", timeout = 180000L)
+  e2e_switch_workflow_tab(driver, omic, if (identical(omic, "proteomics")) "design_matrix" else "design", timeout = 180000L)
   e2e_click_input_id(driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
   field <- e2e_input_id(omic, "design", if (identical(omic, "proteomics")) "import_dir_text" else "import_dir")
   e2e_wait_for_input_id(driver, field, timeout = 120000L)
@@ -115,6 +115,7 @@ probeFiles <- function(base, omic, info) {
     probeSay(basename(path), "columns", paste(head(names(table), 40L), collapse = " "))
     for (design_name in c("a", "b")) {
       design <- info[[design_name]]
+      for (sample in design[[1L]]) names(table)[startsWith(names(table), paste0("intensity.", sample, "."))] <- sample
       samples <- intersect(design[[1L]], names(table))
       if (length(samples) < nrow(design)) next
       for (comparison in comparisons) {
