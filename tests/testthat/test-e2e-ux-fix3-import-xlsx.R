@@ -78,7 +78,8 @@ test_that("lipidomics: a workbook is analysed; its name stays in the project, th
   Sys.sleep(5)
   project <- dirname(dirname(app$source_dir))
   stores <- list.files(project, "^store[.]json$", recursive = TRUE, all.files = TRUE, full.names = TRUE)
-  stores <- stores[basename(dirname(stores)) == ".workflow-entities"]
+  # The export's staging copy (.workflow-export) is not a store a project is opened from.
+  stores <- stores[basename(dirname(stores)) == ".workflow-entities" & !grepl("/.workflow-export/", stores, fixed = TRUE)]
   message("---- stores: ", paste(sub(project, "", stores, fixed = TRUE), collapse = " | "))
   expect_gte(length(stores), 1L)
   recorded <- 0L
