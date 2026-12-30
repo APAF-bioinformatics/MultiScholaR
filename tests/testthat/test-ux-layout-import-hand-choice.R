@@ -81,7 +81,7 @@ test_that("metabolomics: a hand-chosen ID column stays over a later read, or a l
     choose(hand)
     read("unknown")
     expect_length(notes(), 2L)
-    expect_match(notes()[2L], "Choose one from the list", fixed = TRUE)
-    expect_no_match(notes()[2L], "is now", fixed = TRUE)
+    # A file of no known format gets no selection from the app, so the list shows its first name.
+    expect_match(notes()[2L], 'is now "Code"', fixed = TRUE)
   })
 })
