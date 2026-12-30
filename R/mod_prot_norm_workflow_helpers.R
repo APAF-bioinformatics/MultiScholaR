@@ -876,6 +876,7 @@ runProtNormNormalizationWorkflow <- function(
   fail <- function(e) {
     handleErrorFn(error = protNormRemovedFilesNotice(e))
     forgetProtNormReplacedResult(workflowData, normData)
+    if (!isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
   }
   return(tryCatch({
     settings <- resolveProtNormReferenceSettings(input)

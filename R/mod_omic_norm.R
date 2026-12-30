@@ -744,18 +744,18 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
 }
 
 #' After a run that did not finish: where the history no longer holds the result the tab showed (the run went back to the
-#' table it starts from), the tab does not say it is normalised.
+#' table it starts from), the tab does not say it is normalised. A tab that shows no result, the first run's included, is
+#' told that the run did not finish.
+#' @return Invisibly, whether an earlier result went with the run.
 #' @noRd
 omicNormForgetLostResult <- function(manager, normData) {
     final <- shiny::isolate(normData$ruv_corrected_obj %||% normData$post_norm_obj)
-    if (!inherits(manager, "DIAStateAdapter") || !isSavedWorkflowReference(final)) return(invisible(FALSE))
-    held <- any(vapply(as.character(unlist(manager$getHistory())), function(state)
-        identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
-    if (!held) {
-        if (isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
-        normData$normalization_complete <- normData$ruv_complete <- FALSE
-    }
-    invisible(!held)
+    lost <- inherits(manager, "DIAStateAdapter") && isSavedWorkflowReference(final) &&
+        !any(vapply(as.character(unlist(manager$getHistory())), function(state)
+            identical(getWorkflowStateReference(manager, state)$entity_id, final$entity_id), logical(1)))
+    if (lost) normData$normalization_complete <- normData$ruv_complete <- FALSE
+    if (!isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+    invisible(lost)
 }
 
 #' KIT-247 (VAL-239, OD-2 (a); VAL-203's rule for lipidomics, metabolomics and transcriptomics): whether the table a
