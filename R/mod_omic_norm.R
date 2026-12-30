@@ -185,12 +185,17 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     invisible(normData)
 }
 
-#' The next-step line beside the Run button, after a finished run: nothing while a run goes.
+#' The next-step line beside the Run button, after a finished run: nothing while a run goes, nor on a loaded table
+#' that cannot be filtered.
 #' @noRd
 registerOmicNormNextStep <- function(input, output, workflowData, normData, config) {
     omic <- config$binding$binding$omic_type
     output$norm_next_step <- shiny::renderUI({
         if (omicNormRunGoing(workflowOmicsManagedActions(omic)) || !isTRUE(normData$normalization_complete)) return(NULL)
+        # a loaded table on which no filter step can be done asks for none
+        loaded_only <- tryCatch(omicNormLoadedOnly(config$binding$binding, workflowData$state_manager, normData),
+            error = function(error) NULL)
+        if (!is.null(loaded_only)) return(NULL)
         shiny::helpText(omicNormNextStepText(omic, isTRUE(normData$correlation_filtering_complete),
             shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
     })

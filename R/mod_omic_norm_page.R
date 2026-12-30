@@ -337,8 +337,8 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
 #' The bar where the page holds only a loaded table, on which the filter cannot run (DRAFT wording).
 #' @noRd
 omicNormNoFilterText <- function() {
-    paste("No correlation filter step can be done here: this page holds no normalised data (it was loaded from a saved",
-        "session). To filter or normalise again, import the data again.")
+    # why, and the way on, are the sentences of the buttons that are off
+    "No correlation filter step can be done here."
 }
 
 #' Whether a Normalisation run is going on the omic's runner (its press to the end of its last step).
@@ -473,10 +473,12 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             else if (proteomics && !filtered()) "Apply or skip the correlation filter first."
         })
     # One call per button, each with its own values: a loop's variable would be read late, when the last one holds it.
-    lapply(names(buttons), function(button) {
+    off <- lapply(stats::setNames(nm = names(buttons)), function(button) {
         force(button)
         registerOmicAction(session, button, buttons[[button]]$reason, buttons[[button]]$label, output, toggle)
     })
+    # The sentence of a button while it is off: the bar then says neither Ready nor what to press.
+    said <- function(button) if (!is.null(off[[button]])) off[[button]]()
     if ("actions" %in% names(norm$panels)) {
         registerOmicAction(session, "reset_normalization", function() {
             if (!normalised() && !isTRUE(normData$ruv_run_stopped) && is.null(normData$post_filter_obj)) {
@@ -549,12 +551,22 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         switch(now,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
             refused = omicBarStatusUi("refused", "The correction for unwanted variation was not applied."),
-            not_ready = omicBarStatusUi("not_ready", "Quality control is not finished."),
-            ready = omicBarStatusUi("ready", "Not run yet."),
-            filter = omicBarStatusUi("ready", paste(c("The correlation filter is neither applied nor skipped yet.",
-                omicsFilterEffectText(effect(), threshold)), collapse = " "), sprintf("Step 1 of %d done", steps())),
+            not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
+            ready = omicBarStatusUi("ready", "Not run yet.", off = said("run_normalization")),
+            # That the filter or the factors are owed stays said while their button is off.
+            filter = {
+                held <- !is.null(said("apply_correlation_filter"))
+                omicBarStatusUi(if (held) "not_ready" else "ready",
+                    paste(c("The correlation filter is neither applied nor skipped yet.",
+                        omicsFilterEffectText(effect(), threshold)), collapse = " "),
+                    if (!held) sprintf("Step 1 of %d done", steps()))
+            },
             empty = omicBarStatusUi("attention", omicsFilterEffectText(effect(), threshold)),
-            ruv = omicBarStatusUi("ready", "The RUV factors are not computed yet.", "Step 2 of 3 done"),
+            ruv = {
+                held <- !is.null(said("apply_ruv_covariates"))
+                omicBarStatusUi(if (held) "not_ready" else "ready", "The RUV factors are not computed yet.",
+                    if (!held) "Step 2 of 3 done")
+            },
             done = omicBarStatusUi("done", if (!has_filter) NULL else if (no_filter()) omicNormNoFilterText() else if (skipped())
                 "Correlation filter skipped: every sample is kept." else "Correlation filter applied."))
     })
@@ -568,9 +580,10 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
                 if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
         if (!normalised()) {
-            return(head(if (undone()) paste0("Undone.", if (qc_done())
+            can_run <- qc_done() && is.null(said("run_normalization"))
+            return(head(if (undone()) paste0("Undone.", if (can_run)
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
-                paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
+                paste0("The plots appear below after the normalisation.", if (can_run) sprintf(" Press %s.", run_label))))
         }
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (no_filter())
             "Correlation filter: not applied." else if (!filtered())
