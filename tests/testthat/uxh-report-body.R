@@ -68,6 +68,10 @@ plr_journey <- function(lane_id) {
     lines <- gsub("/[^ ]*/", "<dir>/", lines)
     out <- paths[[key]]$da_output_dir
     files <- list.files(out, pattern = "[.](tsv|csv)$", recursive = TRUE)
+    # The report's steps end with the session export; Copy is off while that runs, and a click on a button that is off
+    # is lost.
+    e2e_wait_for_js(driver, paste0("(function(){var b=document.querySelector('[data-testid=\"prot-summary-copy-publication\"]');",
+      " return !!b && !b.disabled && !b.classList.contains('disabled');})()"), timeout = 240000L)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     said <- ""
     until <- Sys.time() + 180

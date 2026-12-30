@@ -117,6 +117,8 @@ e2eFeatureTableUpload <- function(server, file_name) {
   seen <- new.env(parent = emptyenv())
   withr::with_options(list(multischolar.test_mode = TRUE), suppressMessages(shiny::testServer(server,
     args = list(workflow_data = shiny::reactiveValues(tab_status = list()), experiment_paths = list()), {
+      # The page has drawn its empty file box before a file can be chosen: the server's first look is that empty one.
+      session$flushReact()
       session$setInputs(assay1_file_std = data.frame(name = file_name, datapath = path, stringsAsFactors = FALSE))
       seen$path <- output$assay1_path
       seen$columns <- output$available_columns_display

@@ -58,7 +58,7 @@ test_that("E2E DIA: an exported session chosen in the browser loads into a new p
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       said <- as.character(second$get_js(
         "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' // ')"))
-      loaded <- any(grepl("Next: press 'Run DA Analysis'.", said, fixed = TRUE))
+      loaded <- any(grepl("Next: press 'Run differential abundance'.", said, fixed = TRUE))
       if (any(grepl("Load error|not a saved MultiScholaR session", said))) break
     }
     expect_true(loaded, info = paste(said, collapse = " // "))
