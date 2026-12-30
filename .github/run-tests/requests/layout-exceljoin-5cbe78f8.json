@@ -1,0 +1,42 @@
+{
+ "requested_by": "ux layout: Excel reader, imputation statement and Import texts joined; synthetic data",
+ "label": "layout-exceljoin-5cbe78f8",
+ "package_commit": "5cbe78f817eea08c728658843ef4041eec50ab0d",
+ "base_commit": "625f749b092cc4a12aaa2b7a559b5f273fdc99a3",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix3-import-xlsx.R",
+  "test-e2e-ux-fix3-import-xlsx-sheets.R",
+  "test-e2e-ux-layout-import-escape.R",
+  "test-e2e-ux-layout-import-reread.R",
+  "test-e2e-ux-layout-import-screens.R",
+  "test-kit236-report-sentences.R",
+  "test-ux-fix2-report-sentences.R",
+  "test-ux-fix3-import-xlsx.R",
+  "test-ux-fix3-imputation-record.R",
+  "test-ux-layout3-import-texts.R",
+  "test-ux-layout-import-audit.R",
+  "test-ux-layout-import-hand-choice.R",
+  "test-ux-layout-import-page.R",
+  "test-workflow-operation-registry.R"
+ ],
+ "shards": 14,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
