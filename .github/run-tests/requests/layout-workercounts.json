@@ -1,0 +1,37 @@
+{
+ "requested_by": "layout",
+ "label": "layout-workercounts",
+ "package_commit": "1ec6a78853dad657a8eb237cae0201cd31ca73a5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix3-worker-counts.R",
+  "test-e2e-ux-layout-worker-free.R",
+  "test-e2e-ux-fix3-worker-counts-big.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-fix3-worker-counts-run.R",
+   "args": [],
+   "env": {},
+   "out": "ux-worker-shots",
+   "timeout_minutes": 90
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
