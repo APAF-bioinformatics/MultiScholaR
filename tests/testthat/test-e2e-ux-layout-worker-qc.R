@@ -34,6 +34,12 @@ qcw_press <- function(driver, case_id, button, state) {
         " })()"), id, ack)
     e2e_wait_for_input_id(driver, id, timeout = 120000L)
     driver$wait_for_js(sprintf("!document.getElementById('%s').disabled", id), timeout = 120000L)
+    # every change of: confirmations asked and answered, the button, its reason; in seconds since the press
+    driver$run_js(sprintf(paste0("window.__qcw = []; clearInterval(window.__qcwTimer); var t0 = Date.now(), last = '';",
+        "window.__qcwTimer = setInterval(function() { var a = %s || {}, b = document.getElementById('%s'),",
+        "w = document.getElementById('%s_why'); var v = [a.received, a.sent, b && b.disabled, w && w.textContent].join(' ; ');",
+        "if (v !== last) { last = v; window.__qcw.push(((Date.now() - t0) / 1000).toFixed(1) + ' ; ' + v); } }, 100);"),
+        ack, id, id))
     driver$run_js(sprintf("document.getElementById('%s').click()", id))
     e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 240000L)
     begun <- Sys.time()
@@ -48,6 +54,7 @@ qcw_press <- function(driver, case_id, button, state) {
     card <- as.character(driver$get_js(paste0("Array.from(document.querySelectorAll('.omic-card h3')).filter(function(h)",
         " { return h.offsetParent !== null; }).map(function(h) { return h.innerText; }).join(' | ')")))
     message(sprintf("QCW %s %s: free=%s after %.1f s; %s; card: %s", case_id, button, ok, seconds, seen, card))
+    message(paste("QCWT", case_id, button, unlist(driver$get_js("window.__qcw")), collapse = "\n"))
     expect_true(ok, info = paste(case_id, button, seen))
     if (!ok) Sys.sleep(30)
 }
@@ -76,6 +83,10 @@ qcw_case <- function(case_id, lane_id, steps) {
     e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
     e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 120000L)
     steps(driver)
+    # the route the run itself recorded, not the choice pressed
+    e2e_assert_state_digest(driver, selected_omics = "proteomics", initialized_omics = "proteomics",
+        required_project_dir_keys = "proteomics", workflow_types = list(proteomics = lane$workflow_type), timeout = 60000L)
+    message("QCW ", case_id, " route recorded: ", lane$workflow_type)
     lines <- grep("did not confirm", utils::capture.output(print(driver$get_logs())), value = TRUE, fixed = TRUE)
     expect_identical(lines, character(), info = case_id)
 }
