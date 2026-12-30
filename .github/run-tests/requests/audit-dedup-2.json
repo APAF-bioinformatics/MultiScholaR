@@ -1,0 +1,25 @@
+{
+  "requested_by": "audit: duplicate removal note and adopted sessions",
+  "label": "audit-dedup-2",
+  "package_commit": "de0e980738c27984be0c29823813db679a4188b6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-dedup-missing.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
