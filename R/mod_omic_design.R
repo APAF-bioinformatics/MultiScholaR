@@ -404,6 +404,7 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
                 results$config_list), error = notifyOmicsDesignNotWritten)
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
                 config_list = results$config_list), config, formula)
+            showOmicsImportedComparisonNote(results$comparison_note)
         }, limited = if (asks) list(formula = formula) else character())
     invisible(NULL)
 }
@@ -614,6 +615,7 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
                 # KIT-368: signalled by the commit itself, so an import that asked first (over later steps) signals
                 # only after the user confirmed and the design was saved.
                 signalOmicsDesignImported(designImported, workflowData, results$group_order)
+                showOmicsImportedComparisonNote(results$comparison_note)
             }
             saved
         }
@@ -624,7 +626,10 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
         runOmicsDesignGuardedSave(function() {
             # KIT-368: the builder adopts the design once it is committed (after the user's answer when it asks first).
             runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session,
-                onCommitted = function() signalOmicsDesignImported(designImported, workflowData, results$group_order))
+                onCommitted = function() {
+                    signalOmicsDesignImported(designImported, workflowData, results$group_order)
+                    showOmicsImportedComparisonNote(results$comparison_note)
+                })
         })
         # The commit reports through notifications; what it did is read from the committed state.
         committed <- tryCatch(!is.null(workflowData$state_manager$getState(config$design$state_name)) &&
@@ -634,6 +639,12 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
     # KIT-359 (D11): which group order the import used.
     if (committed && !is.null(results$group_order_note)) shiny::showNotification(results$group_order_note, type = "message", duration = 15)
     invisible(list(ok = committed, stage = "commit", design_file = picked$file))
+}
+
+#' What an import says about the names a comparisons file gave (`omicsImportedContrastLines`); stays until closed.
+#' @noRd
+showOmicsImportedComparisonNote <- function(note) {
+    if (!is.null(note)) shiny::showNotification(note, type = "warning", duration = NULL)
 }
 
 #' KIT-350. The question when a folder has no design_matrix.tab, or several design files: which one is the design. The
@@ -755,6 +766,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             committed$n_assays, committed$n_samples), type = "message")
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
+        showOmicsImportedComparisonNote(imported$comparison_note)
         noteOmicsDesignOtherFolderData(importPath, experimentPaths$source_dir)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
     }, error = failed)
@@ -788,6 +800,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
                 shiny::removeNotification("importing_design")
                 carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
+                showOmicsImportedComparisonNote(imported$comparison_note)
                 # Other comparisons with the same design and data are still this folder's design.
                 if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
             }, limited = if (asks) list(formula = formula) else character())
