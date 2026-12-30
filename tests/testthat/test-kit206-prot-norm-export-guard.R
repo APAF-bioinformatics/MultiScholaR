@@ -200,8 +200,10 @@ k206Reopen <- function(archive, envir = parent.frame()) {
     workflow <- new.env(parent = emptyenv())
     workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
     workflow$qc_params <- list()
+    workflow$filtering_progress <- "the step counts of the analysis open before"
     imported <- protNormCoreQuiet(openDIANativeSession(archive, paths$source_dir))
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, paths$source_dir, paths))
+    expect_null(workflow$filtering_progress)
     withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
     norm <- new.env(parent = emptyenv())
     testthat::local_mocked_bindings(updateSelectInput = function(...) invisible(NULL), .package = "shiny")
