@@ -185,3 +185,15 @@ test_that("the rule the removal button asks allows a group of one sample and ref
     expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", "s1"),
         "Group A will have 1 biological sample. Comparisons with this group will not be tested.")
 })
+
+test_that("pooled samples are not a group with two: RNA refuses a removal that leaves only single ordinary samples", {
+    design <- data.frame(Run = paste0("s", 1:5), group = c("P", "P", "A", "A", "B"),
+        sample_role = c("pooled", "pooled", "sample", "sample", "sample"))
+    expect_match(omicsSampleRemovalRefusal("transcriptomics", design, "Run", "group", "s3"), "no group with two samples",
+        fixed = TRUE)
+    # lipids and metabolites have no such refusal; their analysis does not count the pooled pair either
+    expect_null(omicsSampleRemovalRefusal("lipidomics", design, "Run", "group", "s3"))
+    expect_null(omicsSampleRemovalRefusal("metabolomics", design, "Run", "group", "s3"))
+    expect_identical(daGroupSizes(design[-3L, ]), c(A = 1L, B = 1L))
+    expect_identical(daOneSampleGroups(design[-3L, ]), character())
+})

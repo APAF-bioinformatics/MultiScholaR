@@ -182,9 +182,10 @@ omicsSampleRemovalRefusal <- function(omic_type, design, sample_id, group_id, sa
     if (length(emptied)) return(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
         paste(emptied, collapse = ", ")))
     # A group may keep one sample: the analysis refuses its comparisons (`daOneSampleReasons`). The RNA design needs one
-    # group of two, from which the variation is estimated (`trxDesignCheck`); its state has one sample per unit, because
-    # the design step sums technical replicates.
-    if (identical(omic_type, "transcriptomics") && !anyDuplicated(groups[!present %in% samples & !is.na(groups)])) {
+    # group of two ordinary samples (not pooled or QC, as `trxDesignCheck` counts), from which the variation is
+    # estimated; its state has one sample per unit, because the design step sums technical replicates.
+    ordinary <- omicsDesignSampleRoles(design) == "sample"
+    if (identical(omic_type, "transcriptomics") && !anyDuplicated(groups[ordinary & !present %in% samples & !is.na(groups)])) {
         return("Removing these samples would leave no group with two samples; the analysis needs at least one.")
     }
     NULL
