@@ -1,0 +1,37 @@
+{
+ "requested_by": "third audit of lane H (f24a8bb3): files whose runner failed at the package installation in 52742161136 and 52741977020; synthetic data",
+ "label": "audit-integ-keep-5",
+ "package_commit": "a74d33f71873bd827db8266a815a2a6526563fa1",
+ "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-text.R",
+  "test-integration-record.R",
+  "test-integration-results-mofa.R",
+  "test-kit247-design-resave.R",
+  "test-kit260-itsd-default-pattern.R",
+  "test-lipid-15-summary-module-seams.R",
+  "test-metab-05-summary-module-characterization.R",
+  "test-prot-12-summary-module-contracts.R",
+  "test-u1-da-recommit-lineage.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-ux-fix2-session-c.R",
+  "test-ux-second-norm-marks.R",
+  "test-ux-undo-1224d.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
