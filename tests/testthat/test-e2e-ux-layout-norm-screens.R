@@ -41,7 +41,7 @@ screensNormPage <- function(driver, omic, tab, name, filled = TRUE) {
         "(e.disabled || e.classList.contains('disabled') ? ' off' : '') + ' ' + Math.round(r.top) + '-' + ",
         "Math.round(r.bottom); }).join('; ')"))
     said <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .omic-bar .omic-status'))",
-        ".map(function(e) { return e.innerText; }).join(' ')"))
+        ".filter(function(e) { return e.offsetParent !== null; }).map(function(e) { return e.innerText; }).join(' ')"))
     screensNote(name, c("buttons:", buttons, "| bar:", gsub("[[:space:]]+", " ", said)))
     # No output of the page is left turning: nothing that is on the screen still waits for its first value.
     turning <- driver$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .recalculating'))",
@@ -118,7 +118,8 @@ test_that("proteomics: states of the Normalisation page", {
         e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
         Sys.sleep(15)
         screensNormPage(driver, "proteomics", "normalization", "prot-norm-6-done", filled = FALSE)
-        expect_match(driver$get_js("document.querySelector('.tab-pane.active .omic-bar .omic-status').innerText"),
+        # the page's own status line: an inner tab of another page is also an active pane
+        expect_match(driver$get_js(sprintf("document.getElementById('%s').innerText", norm("bar_status"))),
             "Correlation filter skipped", fixed = TRUE)
     })
 })
