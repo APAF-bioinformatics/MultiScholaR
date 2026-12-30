@@ -83,7 +83,7 @@ test_that("with one group of ordinary samples left, the refusal says so", {
   fixture <- module_ci_trx_project(corpus$dir, env = env, levels = corpus$levels)
   # a declared RUV design takes the number of factors given by hand
   out <- module_ci_trx_tabs_journey(fixture, norm = c(list(ruv_mode = "automatic", ruv_design = ruv),
-    if (!identical(ruv, "none")) list(ruv_k_rule = "user", ruv_k = 1)))
+    if (!identical(ruv, "none")) list(ruv_k_rule = "user", ruv_k_user = 1)))
   list(out = out, fixture = fixture, table = out$da$da_genes_long)
 }
 
