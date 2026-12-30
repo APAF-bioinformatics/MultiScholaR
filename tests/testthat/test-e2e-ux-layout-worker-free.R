@@ -153,7 +153,7 @@ for (round in 1:3) test_that(sprintf("away %d", round), {
     Sys.sleep(10)
     cat(paste("DIAG", round, unlist(driver$get_js("window.__t"))), sep = "\n")
     log <- utils::capture.output(print(driver$get_logs()))
-    cat(paste("DIAGLOG", round, grep("DIAGBUSY|confirm|Q-value|Error|WARN", log, value = TRUE)), sep = "\n")
+    cat(paste("DIAGLOG", round, grep("DIAGBUSY|DIAGWHY|DIAGDRAW|confirm|Q-value|Error|WARN", log, value = TRUE)), sep = "\n")
     expect_true(TRUE)
   })
 })

@@ -843,6 +843,8 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
     sentence <- shiny::reactive({
         # A `req()` inside the reason means "cannot tell": the button stays on and its handler still checks. An error
         # turns it off and is logged: it must not end the session.
+        diag_start <- proc.time()[["elapsed"]]
+        on.exit(message("DIAGWHY ", button, " ", round(proc.time()[["elapsed"]] - diag_start, 4)), add = TRUE)
         why <- tryCatch(omicReasonText(reason()), shiny.silent.error = \(condition) NULL, error = \(condition) {
             logger::log_error(logger::skip_formatter(
                 paste("Whether", label, "can run could not be checked:", conditionMessage(condition))))
@@ -850,7 +852,10 @@ registerOmicAction <- function(session, button, reason, label, output, toggle = 
         })
         if (!is.null(why)) sprintf("%s is off. %s", label, why)
     })
-    output[[paste0(button, "_why")]] <- shiny::renderText(sentence())
+    output[[paste0(button, "_why")]] <- shiny::renderText({
+        message("DIAGDRAW ", button)
+        sentence()
+    })
     omicKeepWhyCurrent(output, paste0(button, "_why"))
     shiny::observe({
         # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
