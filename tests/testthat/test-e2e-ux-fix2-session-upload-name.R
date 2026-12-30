@@ -35,6 +35,9 @@ test_that("E2E DIA: an exported session chosen in the browser loads into a new p
   }), finally = e2e_stop_driver(first))
   exported <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
   expect_length(exported, 1L)
+  figure <- list.files(file.path(root, "from"), "^12_correlation_filtered_combined_plots[.]png$", recursive = TRUE,
+    full.names = TRUE)
+  expect_length(figure, 1L)
 
   second <- start(file.path(root, "into"))
   on.exit(e2e_stop_driver(second), add = TRUE)
@@ -62,5 +65,25 @@ test_that("E2E DIA: an exported session chosen in the browser loads into a new p
       if (any(grepl("Load error|not a saved MultiScholaR session", said))) break
     }
     expect_true(loaded, info = paste(said, collapse = " // "))
+    e2e_wait_for_idle(second, timeout = 600000L)
+    # Copy in the new project holds the filter's figure, the same file
+    e2e_switch_workflow_tab(second, "proteomics", "session_summary")
+    e2e_wait_for_selector(second, "prot-tab-session-summary", timeout = 240000L)
+    for (input in list(c("experiment_label", case_id), c("description", "loaded"))) {
+      e2e_set_input_and_idle(second, e2e_input_id("proteomics", "summary", input[[1L]]), input[[2L]], timeout = 240000L)
+    }
+    for (action in c("save_workflow_args", "copy_publication")) {
+      e2e_click_summary_action(second, "proteomics", action)
+      e2e_wait_for_idle(second, timeout = 600000L)
+    }
+    card <- as.character(second$get_js(sprintf("var c=document.getElementById(%s); c ? c.textContent : ''",
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE))))
+    message(sprintf("---- %s copy lines [%s]", case_id, card))
+    expect_false(grepl("Correlation Filtered Plots", card, fixed = TRUE), info = card)
+    copied <- list.files(file.path(root, "into"), "^12_correlation_filtered_combined_plots[.]png$", recursive = TRUE,
+      full.names = TRUE)
+    copied <- copied[grepl("QC_figures", copied, fixed = TRUE)]
+    expect_length(copied, 1L)
+    expect_identical(unname(tools::md5sum(copied)), unname(tools::md5sum(figure)))
   })
 })

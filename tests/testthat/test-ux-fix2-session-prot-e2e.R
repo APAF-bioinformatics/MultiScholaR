@@ -151,16 +151,12 @@ library(testthat)
     cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
     if (grepl("Load it?", question, fixed = TRUE)) cat("\n", substr(grep("The session load asks first",
       as.character(unlist(second$get_logs()$message)), value = TRUE), 1L, 2000L), sep = "\n")
-    # its own newest session: no question about files, nothing moved. DIA with limpa asks: its two RUV tables are not
-    # in the session file. Nothing is said to come from a later analysis.
+    # its own newest session: no question about files, nothing moved, on every route
     ruv_tables <- file.path(paths$results_dir, "protein_qc",
       # A declared rule gives the number of factors, so there is no search table (ruv_covariates_optimization.tsv).
       c("ruv_adjusted_protein_matrix.tsv", "ruv_covariates_design.tsv"))
-    if (limpa) {
-      expect_true(all(file.exists(ruv_tables)))
-      expect_match(question, "not part of the data saved .*Load it\\?")
-      expect_false(grepl("come from a later analysis", question, fixed = TRUE), info = question)
-    } else expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
+    if (limpa) expect_true(all(file.exists(ruv_tables)))
+    expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
     second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(da("confirm_replace_session"), auto_unbox = TRUE)))
     .uxp_wait_note(second, "Data Summary:")
@@ -177,7 +173,7 @@ library(testthat)
     again <- .uxp_da_tables(paths)
     cat("\n---- files set aside ----\n", list.files(paths$source_dir, "^replaced_by_session_load_"), "\n")
     expect_identical(again[names(tables)], tables)
-    expect_length(list.files(paths$source_dir, "^replaced_by_session_load_"), if (limpa) 1L else 0L)
+    expect_length(list.files(paths$source_dir, "^replaced_by_session_load_"), 0L)
     if (limpa) expect_true(all(file.exists(ruv_tables)))
     # A later analysis (another fold-change cutoff), not saved by the Summary: loading asks and says so. It differs in
     # the tables, except on DIA with limpa, whose test takes no cutoff: there the cutoff marks results on the page only,

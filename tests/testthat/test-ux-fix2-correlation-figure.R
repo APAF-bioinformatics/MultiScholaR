@@ -211,3 +211,59 @@ test_that("DIA with limpa: the Copy holds the figure its filter drew, also in a 
     }
   })
 })
+
+# The project's session file loaded into an empty project: `edit` changes the figure's note before the file is written.
+uxcIntoEmpty <- function(type, edit = function(note) invisible(NULL), check) {
+  name <- protCorrelationFigureName(type)
+  uxcDrive(type = type, after = function(press, fixture, paths) {
+    drawn <- unname(tools::md5sum(file.path(paths$time_dir, name)))
+    edit(file.path(paths$protein_qc_dir, ".correlation_figure.json"))
+    protNormCoreQuiet(fixture$workflow$export_session_for_copy())
+    archive <- jsonlite::read_json(file.path(paths$source_dir, "filtered_session_latest.json"))$archive
+    root <- withr::local_tempdir()
+    empty <- paths
+    for (field in grep("_dir$", names(paths), value = TRUE)) {
+      empty[[field]] <- file.path(root, field)
+      dir.create(empty[[field]])
+    }
+    empty$publication_graphs_dir <- file.path(root, "publication_graphs")
+    empty$time_dir <- file.path(empty$publication_graphs_dir, "filtering_qc", "new-window")
+    dir.create(empty$time_dir, recursive = TRUE)
+    workflow <- uxcLoaded(file.path(paths$source_dir, archive), empty)
+    check(uxcCopy(workflow, empty, name), drawn)
+  })
+}
+
+for (type in c("DIA", "LFQ", "TMT", "DIA_LIMPA")) local({
+  type <- type
+  test_that(paste(type, "a session loaded into an empty project keeps the filter's figure for the Copy"), {
+    skip_if_not(workflowOwnerCapable())
+    uxcIntoEmpty(type, check = function(copied, drawn) {
+      expect_identical(copied$md5, drawn, info = copied$notes)
+      expect_no_match(copied$notes, "Correlation Filtered Plots")
+    })
+  })
+})
+
+for (type in c("DIA", "DIA_LIMPA")) local({
+  type <- type
+  test_that(paste(type, "a session without the figure's note loads, and the Copy claims no earlier version"), {
+    skip_if_not(workflowOwnerCapable())
+    uxcIntoEmpty(type, edit = unlink, check = function(copied, drawn) {
+      expect_identical(copied$md5, NA_character_)
+      expect_match(copied$notes, "no record of which table the filter figure belongs to", fixed = TRUE)
+      expect_no_match(copied$notes, "earlier version", fixed = TRUE)
+    })
+  })
+  test_that(paste(type, "a session whose note is of another table does not give the figure to the Copy"), {
+    skip_if_not(workflowOwnerCapable())
+    uxcIntoEmpty(type, edit = function(note) {
+      noted <- jsonlite::read_json(note)
+      noted$table <- "another-table"
+      jsonlite::write_json(noted, note, auto_unbox = TRUE)
+    }, check = function(copied, drawn) {
+      expect_identical(copied$md5, NA_character_, info = copied$notes)
+      expect_match(copied$notes, "Correlation Filtered Plots")
+    })
+  })
+})
