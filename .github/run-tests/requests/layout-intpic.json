@@ -1,0 +1,34 @@
+{
+  "requested_by": "layout: step row and factor summary repairs; synthetic data",
+  "label": "layout-intpic",
+  "package_commit": "6ab46bef36785872dbd9d383015040fe88ba246e",
+  "base_commit": "6397fbf5112ae93c9d62db84bd12f1efcaed0066",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-step-row.R",
+    "test-page-frame.R",
+    "test-e2e-ux-layout-home.R",
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-ux-layout-step-row.R": 120,
+    "test-page-frame.R": 120,
+    "test-e2e-ux-layout-home.R": 120,
+    "test-e2e-proteomics-dia.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

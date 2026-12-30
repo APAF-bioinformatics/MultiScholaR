@@ -1,0 +1,28 @@
+{
+  "requested_by": "layout: step row and summary tests on the earlier code; synthetic data",
+  "label": "layout-intpic-red",
+  "package_commit": "6e071eda986bdb86055d4287d23e29bc50a752b3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-step-row.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-ux-layout-step-row.R": 60
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
