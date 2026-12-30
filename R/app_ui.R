@@ -316,9 +316,12 @@ app_ui <- function(request) {
         # press guard, so that a stopped press is not held.
         shiny::tags$script(shiny::HTML(uploadGateScript())),
         shiny::tags$style(shiny::HTML(".msr-loading { opacity: 0.65; cursor: not-allowed; }")),
-        # While it is off for that reason, the page's "Ready" or "choose a file" words would say otherwise.
+        # While it is off for that reason, or while the arrived file is being read, the page's "Ready" or "choose a
+        # file" words would say otherwise.
         shiny::tags$style(shiny::HTML(paste(".omic-bar:has(.msr-loading) .omic-status,",
-            ".tab-pane:has(.omic-bar .msr-loading) .omic-next { visibility: hidden; }"))),
+            ".tab-pane:has(.omic-bar .msr-loading) .omic-next,",
+            "body:has(.omics-reading) .omic-bar .omic-status, body:has(.omics-reading) .omic-next",
+            "{ visibility: hidden; }"))),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
         shiny::tags$script(shiny::HTML(pressGuardScript())),
         shiny::tags$style(shiny::HTML(".msr-pressed { opacity: 0.65; cursor: wait; }"))
