@@ -1952,6 +1952,10 @@ protSessionOwnCovariatesFiles <- function(files, listed, manager, saved) {
     own
 }
 
+# The note that ties the correlation filter's figure to its table (`noteProtCorrelationFigure`). A session holds it beside
+# the figure; the Copy takes the figure only where the note matches the table in use.
+DIA_CORRELATION_FIGURE_NOTE <- "protein_qc/.correlation_figure.json"
+
 #' Include declared scientific/report artifacts, not a blanket project backup.
 #' @param manager Native owner with experiment paths.
 #' @param metadata Frozen metadata for the export.
@@ -1993,7 +1997,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
             rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
         # KIT-327: the figure of the RUV factors against the design, when the run wrote one
-        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES)
+        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES, basename(DIA_CORRELATION_FIGURE_NOTE))
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",
@@ -2187,7 +2191,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     conflicting <- stats::setNames(relative[differs], names(targets)[differs])
     # Text files the application writes again after a session file was made (a Save, a later export).
     derived <- conflicting %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
-        "filtered_session_summary.txt"))
+        "filtered_session_summary.txt")) | conflicting == DIA_CORRELATION_FIGURE_NOTE
     empty <- !length(history) && !any(files != "source/config.ini")
     identity <- metadata$project_identity
     evidence <- vapply(targets, function(entry) {
@@ -2365,6 +2369,8 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL, timed = T
         if (file.exists(target)) {
             if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings, timed) &&
                     !diaNativeSameAnnotation(dependency$path, target)) {
+                # The project's own note of its figure stays: the Copy checks it against the table in use.
+                if (identical(dependency$destination, DIA_CORRELATION_FIGURE_NOTE)) next
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
                 if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {

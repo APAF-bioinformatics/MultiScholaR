@@ -678,14 +678,11 @@ omicSummaryNotCopiedText <- function(optional) {
     unrecorded <- Filter(function(failure) !is.null(failure$unrecorded_in), optional)
     if (length(unrecorded)) {
         folders <- unrecorded[[1L]]$unrecorded_in
-        return(paste(text, if (!length(folders)) {
-            "This project has no record of which table the filter figure belongs to, so none is copied."
-        } else {
-            paste0("This project was made with an earlier version, which did not record which table the figure belongs to. ",
-                if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs") else
-                    paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
-                " to this analysis before using it.")
-        }))
+        # why there is no record (an earlier version, a session file without it) is not known here, so none is named
+        return(paste(c(text, "This project has no record of which table the filter figure belongs to, so none is copied.",
+            if (length(folders)) paste0(if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs")
+                else paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
+                " to this analysis before using it.")), collapse = " "))
     }
     # a filter figure that cannot be found is drawn again only by the filter itself
     no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&

@@ -58,6 +58,8 @@ trxSessionSourcePattern <- function() {
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 isSessionCodeFile <- function(relative) {
+    # the one hidden file a session holds: the figure's note (`DIA_CORRELATION_FIGURE_NOTE`), data only
+    if (identical(relative, ".correlation_figure.json")) return(FALSE)
     parts <- strsplit(relative, "/", fixed = TRUE)[[1L]]
     any(startsWith(parts, ".")) ||
         grepl("[.](r|rmd|qmd|rnw|rprofile|lua)$|^_(output|site|bookdown)[.]ya?ml$|^rprofile[.]site$", parts[[length(parts)]],
