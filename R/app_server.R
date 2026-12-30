@@ -1348,7 +1348,10 @@ app_server <- function(input, output, session) {
   drawn_pages$omics <- character()
   omicPage <- function(omic) {
     output[[paste0("reopen_note_", omic)]] <- shiny::renderUI({
-      shiny::req(isTRUE(values$reopened), omic != "integration", values$project_dirs[[omic]])
+      # Once this window holds the project's data (a loaded session, a new import), following the note would load
+      # over that work.
+      shiny::req(isTRUE(values$reopened), omic != "integration", values$project_dirs[[omic]],
+        !identical(values$workflow_state[[omic]]$tab_status$setup_import, "complete"))
       shiny::div(
         class = "alert alert-info alert-dismissible",
         shiny::tags$button(type = "button", class = "close", `data-dismiss` = "alert", `aria-label` = "Close", "\u00d7"),
