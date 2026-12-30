@@ -53,8 +53,8 @@ test_that("metabolomics with the worker: the worker process ends during the step
         button <- "document.querySelector('[data-testid=\"metab-norm-run\"]')"
         free <- function() isTRUE(driver$get_js(paste0("(function(){ var b = ", button, "; return !!b && !b.disabled &&",
             " !b.classList.contains('disabled') && !b.classList.contains('msr-pressed'); })()")))
+        normFailReady(driver, "metab-norm-run")
         e2e_note_notices(driver)
-        expect_true(free())
         # pressed without waiting for the app to be idle, which would be the end of the run
         driver$run_js(paste0(button, ".click()"))
         started <- proc.time()[["elapsed"]]
@@ -82,6 +82,7 @@ test_that("metabolomics with the worker: the worker process ends during the step
         expect_match(look(), "The last run did not finish. Run it again.", fixed = TRUE)
         expect_true(free())
         # ... and the next run works
+        normFailReady(driver, "metab-norm-run")
         e2e_note_notices(driver)
         e2e_click_testid(driver, "metab-norm-run", timeout = 240000L)
         normFailWait(driver, "metabolomics", "5-run-after-kill", "Normali[sz]ation pipeline complete", look)

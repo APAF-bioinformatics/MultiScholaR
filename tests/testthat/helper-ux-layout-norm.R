@@ -58,6 +58,7 @@ normFailJourney <- function(driver, omic, testid, flag) {
         jsonlite::toJSON(e2e_input_id(omic, "norm", id), auto_unbox = TRUE))), collapse = "")
     run <- function(fail, notice, label) {
         if (fail) file.create(flag) else unlink(flag)
+        normFailReady(driver, testid)
         e2e_note_notices(driver)
         e2e_click_testid(driver, testid, timeout = 240000L)
         normFailWait(driver, omic, label, notice, function() paste(text("norm_card"), "| bar:", text("bar_status")))
@@ -88,6 +89,11 @@ normFailJourney <- function(driver, omic, testid, flag) {
     expect_no_match(paste(done$card, done$bar), "did not finish", fixed = TRUE)
     told(run(TRUE, failure, "3-second-run-fails"), "second run fails")
 }
+
+# Waits until Run is on: a click while a step still holds it (the pictures) is lost.
+normFailReady <- function(driver, testid) driver$wait_for_js(sprintf(paste0(
+    "(function(){ var b = document.querySelector('[data-testid=\"%s\"]'); return !!b && !b.disabled &&",
+    " !b.classList.contains('disabled') && !b.classList.contains('msr-pressed'); })()"), testid), timeout = 240000L)
 
 # Waits for a notice and writes down, with its time, what the page says and which workers run while it waits.
 normFailWait <- function(driver, omic, label, pattern, look, limit = 420) {
