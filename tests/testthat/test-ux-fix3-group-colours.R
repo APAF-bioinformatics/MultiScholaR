@@ -90,3 +90,59 @@ test_that("saved QC figures and the diagnostics' D4 use the design's colours", {
     plot <- plotRuvDiagD4(d4, list(diag_axis_pattern = "Pattern %s", diag_axis_group = "Group"), group_levels = groups)
     expect_identical(ggplot2::ggplot_build(plot)$data[[1L]]$colour, unname(full[c("A", "C")]))
 })
+
+test_that("a column that still holds every value is left as it is, so figures are what they were", {
+    object <- lipidObject()
+    expect_identical(omicsFigureDesign(object), object@design_matrix)
+    expect_true(is.factor(omicsFigureDesign(withoutB(object, "lipid_data"))$group))
+    old <- object
+    old@args$figure_levels <- NULL # an object saved by an earlier version
+    expect_identical(omicsFigureDesign(withoutB(old, "lipid_data")), withoutB(old, "lipid_data")@design_matrix)
+})
+
+test_that("saving a design again replaces the list, and a legend names only the groups shown", {
+    object <- lipidObject()
+    object@design_matrix <- object@design_matrix[object@design_matrix$group != "B", ]
+    object@design_matrix$group[object@design_matrix$group == "C"] <- "D"
+    expect_identical(omicsStampFigureLevels(object)@args$figure_levels$group, c("A", "D"))
+    current <- withoutB(lipidObject(), "lipid_data")
+    pca <- suppressWarnings(plotPca(current, grouping_variable = "group"))[[1L]]
+    built <- ggplot2::ggplot_build(pca)
+    expect_identical(built$plot$scales$get_scales("colour")$get_breaks()[!is.na(
+        built$plot$scales$get_scales("colour")$get_breaks())], c("A", "C"))
+})
+
+test_that("the list of values is no analysis setting: the study parameters do not print it", {
+    args <- omicsAnalysisArgs(lipidObject()@args)
+    expect_false("figure_levels" %in% names(args))
+    source_dir <- withr::local_tempdir()
+    shown <- utils::capture.output(written <- createWorkflowArgsFromConfig("test", source_dir_path = source_dir,
+        final_s4_object = lipidObject(), omic_type = "lipidomics"))
+    files <- list.files(source_dir, recursive = TRUE, full.names = TRUE)
+    expect_gt(length(files), 0L)
+    expect_false(any(grepl("figure_levels", c(shown, unlist(lapply(files, readLines))), fixed = TRUE)))
+})
+
+test_that("the correlation filters and a saved session keep the list", {
+    object <- lipidObject()
+    values <- matrix(stats::rnorm(20L * 9L, 10), 20L, dimnames = list(NULL, design$Run))
+    protein <- omicsStampFigureLevels(ProteinQuantitativeData(
+        protein_quant_table = data.frame(Protein.Ids = paste0("P", 1:20), values, check.names = FALSE),
+        protein_id_column = "Protein.Ids", protein_id_table = data.frame(Protein.Ids = paste0("P", 1:20)),
+        design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "tech_rep_group",
+        args = list()))
+    # every pair of group B correlates badly, so the filter takes the whole group out
+    pairs <- do.call(rbind, lapply(groups, function(g) {
+        runs <- design$Run[design$group == g]
+        data.frame(Run.x = runs[c(1L, 1L, 2L)], Run.y = runs[c(2L, 3L, 3L)],
+            pearson_correlation = if (g == "B") 0.1 else 0.99)
+    }))
+    filtered <- filterSamplesByProteinCorrelationThreshold(protein, pearson_correlation_per_pair = pairs,
+        min_pearson_correlation_threshold = 0.5)
+    expect_false("B" %in% filtered@design_matrix$group)
+    path <- withr::local_tempfile(fileext = ".rds")
+    saveRDS(filtered, path)
+    pca <- suppressWarnings(plotPca(readRDS(path), grouping_variable = "group", label_column = "", title = ""))
+    drawn <- drawnColours(pca, pca$data$group)
+    expect_identical(unname(drawn), unname(full[names(drawn)]))
+})

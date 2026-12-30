@@ -86,14 +86,16 @@ omicsStampFigureLevels <- function(object) {
     object
 }
 
-#' A design as the figures take it: each recorded column as a factor over the design's full list of values. A column with
-#' a value the record does not hold (the design was changed by hand) stays as it is.
+#' A design as the figures take it: a recorded column that has lost a value becomes a factor over the design's full list,
+#' so the values left keep their colours. A column that still holds every value, or holds one the record does not (the
+#' design was changed by hand), stays as it is.
 #' @noRd
 omicsApplyFigureLevels <- function(design, levels) {
     for (column in intersect(names(levels), names(design))) {
         values <- as.character(design[[column]])
         known <- as.character(unlist(levels[[column]]))
-        if (all(values[!is.na(values)] %in% known)) design[[column]] <- factor(values, levels = known)
+        present <- unique(values[!is.na(values)])
+        if (all(present %in% known) && length(present) < length(known)) design[[column]] <- factor(values, levels = known)
     }
     design
 }
@@ -102,6 +104,18 @@ omicsApplyFigureLevels <- function(design, levels) {
 #' @noRd
 omicsFigureDesign <- function(object) {
     omicsApplyFigureLevels(object@design_matrix, if (is.list(object@args)) object@args$figure_levels)
+}
+
+#' The groups as a figure lists them: only those its samples are in.
+#' @noRd
+omicsShownGroups <- function(groups) if (is.factor(groups)) droplevels(groups) else groups
+
+#' An object's arguments without the figures' record of the design's values, which is no analysis setting: for every list
+#' or print of the settings.
+#' @noRd
+omicsAnalysisArgs <- function(args) {
+    if (is.list(args)) args$figure_levels <- NULL
+    args
 }
 
 #' Each sample's colour by its group, in the samples' order, or NULL without groups.

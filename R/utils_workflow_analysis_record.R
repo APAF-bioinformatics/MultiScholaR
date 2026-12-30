@@ -912,7 +912,7 @@ workflowRecordStep <- function(context, snapshot, state, record, records, input,
     provenance <- snapshot$step_provenance[[state]] %||% list(operation = "legacy", variant = NA_character_, parameter_names = character())
     operation <- provenance$operation
     entry <- tryCatch(workflowOperationEntry(operation), error = function(e) NULL)
-    args <- record$data$slots$args
+    args <- omicsAnalysisArgs(record$data$slots$args)
     config <- record$config
     section <- unname(sections[operation])
     if (!length(section) || is.na(section)) section <- NULL

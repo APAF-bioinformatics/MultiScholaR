@@ -273,7 +273,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
-                groups = groups,
+                groups = omicsShownGroups(groups),
                 transform.counts = "none",
                 anno = clean_anno,
                 status.cols = omicsGlimmaStatusColours(),

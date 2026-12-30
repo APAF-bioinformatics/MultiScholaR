@@ -1638,7 +1638,7 @@ buildProtDesignStateCheckpoint <- function(
       values = list(sample_id = checkpoint$slots$sample_id, group_id = checkpoint$slots$group_id,
         technical_replicate_id = checkpoint$slots$technical_replicate_id))
     commitDIAReferenceState(workflowData$state_manager, "raw_data_s4", checkpoint,
-      checkpoint$slots$args, "Initial Peptide S4 object created after design matrix.")
+      omicsAnalysisArgs(checkpoint$slots$args), "Initial Peptide S4 object created after design matrix.")
     return("raw_data_s4")
   }
 
