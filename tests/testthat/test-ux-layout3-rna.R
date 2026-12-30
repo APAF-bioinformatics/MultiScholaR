@@ -121,8 +121,6 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         invisible(output$`de-heatmap_plot`)
         seen$matrix <- shiny::isolate(drawnBy(session))@matrix
         seen$title <- shiny::isolate(drawnBy(session))@column_title
-        # The design's full list of groups is recorded with the object, so a group keeps its colour.
-        seen$levels <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)$slots$args$figure_levels$group
         seen$clusters <- output$`de-cluster_summary`
         session$setInputs(`de-save_heatmap` = 1L)
         session$flushReact()
@@ -153,7 +151,6 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
     rownames(table) <- published$GeneID
     expect_identical(dim(seen$matrix)[[1L]], 30L)
     expect_match(seen$title, "Values shown: corrected for display only", fixed = TRUE)
-    expect_gt(length(seen$levels), 1L)
     expect_equal(seen$matrix, table[rownames(seen$matrix), colnames(seen$matrix)], tolerance = 1e-12)
     expect_setequal(colnames(seen$matrix), colnames(table))
     # Every value the heat map can read is the table's, not only the drawn rows'.
@@ -197,4 +194,25 @@ test_that("P-10: after a saved session is loaded the heat map's values are the e
     loaded <- shiny::isolate(loadTrxDaSession(project$session, project$workflow, project$tab, project$paths))
     expect_identical(loaded$status, "success")
     expect_identical(trxDaHeatmapValues(project$workflow$state_manager, NULL, genes)$values, expected)
+})
+
+test_that("P-10: the design's full list of groups reaches the heat map, so a group keeps its colour", {
+    testthat::skip_if_not(workflowOwnerCapable())
+    fixture <- module_ci_trx_project(module_ci_trx_corpus())
+    # The app's design step records the list with the object; this fixture's object is built without it.
+    stamped <- omicsStampFigureLevels(fixture$object)
+    fixture$owner$saveState("trx_raw_data_s4_stamped", stamped, list(), "synthetic")
+    args <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)$slots$args
+    expect_identical(unlist(args$figure_levels$group, use.names = FALSE), c("RPMI", "Sera"))
+})
+
+test_that("P-10: the heat map's design is a factor over the recorded groups when one is gone", {
+    meta <- list(design_matrix = data.frame(Run = c("s1", "s2"), group = c("B", "B"), W_1 = c(1, 2)),
+        slots = list(sample_id = "Run", group_id = "group", args = list(figure_levels = list(group = list("A", "B")))))
+    testthat::local_mocked_bindings(readWorkflowOmicsMetadata = function(...) meta, trxStateRuvs = function(...) list(),
+        trxSavedMatrix = function(...) matrix(1:2, 1L, dimnames = list("g1", c("s1", "s2"))),
+        withWorkflowStateScope = function(manager, operation) operation())
+    source <- trxDaHeatmapValues(NULL, list(), "g1")
+    expect_identical(levels(source$design$group), c("A", "B"))
+    expect_true(source$corrected)
 })
