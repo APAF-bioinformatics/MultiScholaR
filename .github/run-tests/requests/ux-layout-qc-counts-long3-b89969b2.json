@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux-layout-qc-counts-fit-1231: the three files not covered by the earlier runs",
+  "label": "counts figure long and browser files b89969b2",
+  "package_commit": "b89969b2f075746a9b2a697efd9319ad95a7d3cd",
+  "base_commit": "9807472b62c40678d59aa53b8456292133768a13",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-ux-fix2-missing-number-route.R",
+    "test-ux-correlation-removed-browser.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-ux-fix2-missing-number-route.R": 150,
+    "test-kit129-run-path.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
