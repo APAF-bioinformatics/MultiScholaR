@@ -99,9 +99,18 @@ library(testthat)
   tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-load"), {
     e2e_switch_workflow_tab(again, "proteomics", "differential_expression")
     again$get_js(.uxe_watch)
+    listing <- function(when) {
+      found <- list.files(paths$source_dir, recursive = TRUE, full.names = TRUE)
+      message(sprintf("---- PROBE %s %s source: %s", case_id, when, paste(sprintf("%s (%s, %s)", sub(paste0(paths$source_dir, "/"), "",
+        found, fixed = TRUE), format(file.mtime(found), "%H:%M:%S"), file.size(found)), collapse = "; ")))
+    }
+    listing("before")
+    asked <- character()
     e2e_click_da_load_session(again, "proteomics")
     for (i in seq_len(30L)) {
       Sys.sleep(2)
+      asked <- unique(c(asked, as.character(again$get_js(
+        "Array.from(document.querySelectorAll('.modal-body')).map(function(n){return n.textContent.trim();}).join(' | ')"))))
       for (button in c("confirm_load_session", "confirm_replace_session")) again$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true",
         jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
@@ -109,6 +118,11 @@ library(testthat)
     e2e_wait_for_idle(again, timeout = 600000L)
     message(sprintf("---- %s load said: %s", case_id, as.character(again$get_js("window.__seen.join(' | ')"))))
     held <- tables()
+    message(sprintf("---- PROBE %s asked: %s", case_id, paste(asked[nzchar(asked)], collapse = " || ")))
+    listing("after")
+    logs <- tryCatch(as.data.frame(again$get_logs()), error = function(e) data.frame(message = conditionMessage(e)))
+    hit <- grep("session load asks|does not hold|Reopened|Adopted|[Ss]ession|moved aside|replaced_by", logs$message, value = TRUE)
+    message(paste0("---- PROBE ", case_id, " log: ", hit, collapse = "\n"))
     got <- deliver(again, "loaded")
     message(sprintf("---- %s tables before [%s] after the load [%s]", case_id, toString(made$tables), toString(held)))
     # never the method that did not run
