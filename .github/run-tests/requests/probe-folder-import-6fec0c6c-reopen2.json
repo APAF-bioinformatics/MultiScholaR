@@ -1,0 +1,32 @@
+{
+ "requested_by": "lane-b probe folder import",
+ "label": "probe-folder-import-6fec0c6c-reopen2",
+ "package_commit": "b78b213197e1de18cdb2feeaf1e85a5c66dffe7f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-probe-reopen-lipid.R",
+  "test-e2e-probe-save-lipid.R",
+  "test-e2e-probe-reopen-prot.R",
+  "test-e2e-probe-save-prot.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
