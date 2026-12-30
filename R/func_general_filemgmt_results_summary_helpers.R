@@ -1100,7 +1100,8 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     # KIT-327: the figure of the RUV factors against the design, listed only when the run wrote one
     factors_design <- file.path(graphs, ruvFactorsDesignFileName())
     # The sample-correlation figures of the stages, and the heat maps saved with 'Save Heatmap': each only when there.
-    correlations <- list.files(qc %||% character(), pattern = "^trx_[a-z]+_correlation\\.png$")
+    # The three normalisation stages only: an export's own figure (ruviii) can be of an earlier normalisation.
+    correlations <- list.files(qc %||% character(), pattern = "^trx_(raw|tmm|ruvs)_correlation\\.png$")
     c(specs, if (file.exists(factors_design)) list(file(graphs, ruvFactorsDesignFileName(), "QC_figures",
         "RUV factors against the study design")),
         lapply(correlations, function(name) file(qc, name, "QC_figures", paste("Sample correlation", name))),

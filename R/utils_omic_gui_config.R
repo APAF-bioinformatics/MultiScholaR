@@ -3719,6 +3719,7 @@ omicGuiTrxNorm <- function() {
             "samples left out), on the log2 counts per million (logCPM) of each step: raw, after TMM, and after the RUV",
             "correction (the table 'ruv_normalised_log_values.tsv'). No sample is removed by this figure."),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
+        stage_heading_follows_run = TRUE,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
         # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.
         ruv_help = paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",

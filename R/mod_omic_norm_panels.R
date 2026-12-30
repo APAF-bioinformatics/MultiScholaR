@@ -1448,12 +1448,23 @@ omicNormOptionsColumn <- function(ns, norm) {
 # The QC tabset (column 9).
 # ------------------------------------------------------------------------------------------------
 
+#' The caption over the third stage's figures: what they draw after the run.
+#' @param label The omic's caption for a RUV step that corrected the values (`norm$stage_labels[[3]]`).
+#' @param result `normData$ruv_design_result`, or NULL. @param complete Whether the RUV step ran.
+#' @noRd
+omicNormRuvStageHeading <- function(label, result, complete) {
+    if (!isTRUE(complete) || is.null(result)) return("RUV step")
+    if (identical(result$design, "none") || (length(result$assays) && !any(vapply(result$assays, function(assay)
+        isTRUE(assay$applied), logical(1))))) return("No RUV applied")
+    label
+}
+
 #' One figure tab's rows: per assay its label and the three stages' images (`<kind>_<stage>_assay<n>`;
 #' mod_lipid_norm_ui_helpers.R:270-279 at f8d4c5fc).
 #' @param labels The three stages' captions.
 #' @param assays The assay rows.
 #' @noRd
-omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
+omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE, thirdFollowsRun = FALSE) {
     stages <- c("post_filter", "post_norm", "ruv_corrected")
     # G3-12: as many rows as there are assays; a further row is shown once its assay has a name.
     row_of <- function(n, ...) if (n > 1L && assayLabels) shiny::conditionalPanel(
@@ -1462,7 +1473,8 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
     rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
-            shiny::tags$small(labels[[i]], style = "display: block; text-align: center;"),
+            shiny::tags$small(if (i == 3L && thirdFollowsRun) shiny::textOutput(ns(sprintf("ruv_stage_heading_%s_%d", kind, n)),
+                inline = TRUE) else labels[[i]], style = "display: block; text-align: center;"),
             shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
     shiny::tagList(rows)
 }
@@ -1479,7 +1491,7 @@ omicNormQcTabset <- function(ns, view) {
         labels <- view$stage_labels
         if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(shown on the log2 scale)")
         shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(), if (!is.null(help)) shiny::helpText(help),
-            omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels)))
+            omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels), isTRUE(view$stage_heading_follows_run)))
     }
     centred <- function(title, icon, heading, help, ...) shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
         shiny::fluidRow(shiny::column(12, shiny::h5(heading, style = "text-align: center;"), shiny::helpText(help), shiny::hr(), ...)))

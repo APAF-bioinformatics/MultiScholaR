@@ -525,14 +525,31 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             if (!is.null(nothing)) omicDaForgetHeatmap(tab)
             shiny::validate(shiny::need(is.null(nothing), nothing))
         }
-        state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
+        # Forgotten before drawing: a drawing that fails must not leave the previous one for Save Heatmap.
+        omicDaForgetHeatmap(tab)
+        state <- tryCatch(omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
             input$heatmap_contrast, input$heatmap_assay, input$heatmap_top_n, input$heatmap_clustering, input$heatmap_scaling,
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
             input$da_q_val_thresh, input$heatmap_tree_cut_method, input$heatmap_n_clusters, input$heatmap_cut_height,
-            input$heatmap_min_cluster_size, da$views$heatmap)
+            input$heatmap_min_cluster_size, da$views$heatmap), error = function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            logger::log_error(logger::skip_formatter(paste("The heat map could not be drawn:", conditionMessage(e))))
+            NULL
+        })
+        shiny::validate(shiny::need(!is.null(state),
+            omicDaHeatmapNotDrawnText(input$heatmap_distance_method, da$nouns[["cluster"]])))
         omicDaStoreHeatmap(state, tab)
     })
     invisible(output)
+}
+
+#' What the heat map tab says in place of a drawing that failed (DRAFT wording).
+#' @noRd
+omicDaHeatmapNotDrawnText <- function(distance, noun) {
+    if (isTRUE(distance %in% c("pearson", "spearman"))) return(sprintf(paste("The heat map cannot be drawn: the Pearson",
+        "and Spearman distances need at least two %s and values that differ. Choose Euclidean or Manhattan distance, or",
+        "show more %s."), noun, noun))
+    "The heat map cannot be drawn with these settings. Change the number shown, the distance, the clustering or the scaling."
 }
 
 #' Forget the last drawn heatmap and its clusters: the tab no longer shows it, so Save Heatmap must not save it under the

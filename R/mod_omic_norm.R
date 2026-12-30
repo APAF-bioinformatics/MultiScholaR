@@ -214,6 +214,11 @@ registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, q
         registerOmicNormQcImageOutputs(output, renderer, stagePrefixes = norm$stage_prefixes, assaySlots = slots)
     }
     if (!isFALSE(norm$assay_labels)) registerOmicNormAssayLabelOutputs(output, omicNormAssayLabelRenderer(normData), slots)
+    if (isTRUE(norm$stage_heading_follows_run)) for (kind in c("pca", "rle", "correlation")) local({
+        slot <- kind
+        output[[sprintf("ruv_stage_heading_%s_1", slot)]] <- shiny::renderText(omicNormRuvStageHeading(norm$stage_labels[[3L]],
+            normData$ruv_design_result, isTRUE(normData$ruv_complete)))
+    })
 }
 
 # ------------------------------------------------------------------------------------------------

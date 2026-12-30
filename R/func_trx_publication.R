@@ -149,7 +149,7 @@ trxPearsonPlot <- function(pairs, title) {
     ggplot2::ggplot(data.frame(pearson_correlation = values), ggplot2::aes(x = .data$pearson_correlation)) +
         ggplot2::geom_histogram(breaks = seq(lower, 1, length.out = 101)) +
         ggplot2::scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
-        ggplot2::labs(title = title, x = "Pearson Correlation", y = "Counts",
+        ggplot2::labs(title = title, x = "Pearson Correlation", y = "Sample pairs",
             caption = sprintf("Lowest correlation: %.3f.", min(values))) +
         ggplot2::theme_bw(base_size = 22) +
         ggplot2::theme(panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
