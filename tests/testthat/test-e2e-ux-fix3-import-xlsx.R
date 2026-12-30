@@ -45,8 +45,10 @@ test_that("lipidomics: a workbook is analysed; its name stays in the project, th
     expect_match(card, .xl3_note, fixed = TRUE)
     sources <- list.files(file.path(app$source_dir, "import_sources"))
     message("---- import_sources: ", paste(sources, collapse = " "))
+    # The lane has a second assay, a text file: the workbook and the text file are imported together.
+    sources <- grep("^assay1_", sources, value = TRUE)
     expect_length(sources, 1L)
-    expect_match(sources, "^assay1_.*[.]xlsx$")
+    expect_match(sources, "[.]xlsx$")
     .uxe_wait_for_file(file.path(app$source_dir, "filtered_session_latest.json"))
     Sys.sleep(8)
     e2e_wait_for_idle(driver, timeout = 600000L)
