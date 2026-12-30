@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. RNA: a project whose pooled or QC samples have a group of their own (for example Pool) can run the differential expression again. Before, it stopped with "empty group(s)", with and without RUV. The pooled and QC samples are left out of the model, and their group with them; other results do not change.
 * DRAFT WORDING FOR THE OWNER. Proteomics, DIA with iq MaxLFQ: study_parameters.txt says whether missing peptide values were imputed from technical replicates, the imputation was skipped, it filled nothing, it ran without a recorded count, or this is not recorded; before, it always said they were imputed. The report's imputation sentence says the same. No calculation changed.
 * DRAFT WORDING FOR THE OWNER. Design import: a `contrast_strings.tab` written by an older version (lines such as `KO_vs_WT=groupKO-groupWT`, sometimes under a first line `contrasts`) is now read: the comparison after `=` is used and the app gives it its own name; where the file's name differs, a message that stays says both names and the direction. Before, the differential analysis did not finish (proteomics, metabolomics, transcriptomics) or ran under a garbled name such as `WT_vs_KO=groupKO_vs_WT` (lipidomics). A line whose comparison cannot be read is refused and quoted.
 
