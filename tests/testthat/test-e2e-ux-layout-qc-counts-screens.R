@@ -31,6 +31,9 @@ countsShoot <- function(driver, dir, name) {
 countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_tabs_lfq") {
     dir <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
     skip_if(!nzchar(dir), "MULTISCHOLAR_SCREENS_DIR is not set")
+    # a repeat of one journey's pictures only, for example MULTISCHOLAR_SCREENS_ONLY=dia-ruv
+    only <- Sys.getenv("MULTISCHOLAR_SCREENS_ONLY")
+    skip_if(nzchar(only) && only != prefix, "another journey's pictures were asked for")
     skip_if_no_e2e_browser()
     dir.create(dir, showWarnings = FALSE, recursive = TRUE)
     project <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)

@@ -180,7 +180,9 @@ protCountsFinalHeight <- function(grid) if (isTRUE(attr(grid, "tall"))) 2000 els
 #' @noRd
 protCountsGrid <- function(bars, lines, stacked) {
   if (stacked) {
-    return(do.call(gridExtra::arrangeGrob, c(lapply(bars, protCountsTitle, width = 40), lines, list(ncol = 1))))
+    # beside its long legend a line chart is narrow: its title wraps sooner, or it runs into the legend's title
+    return(do.call(gridExtra::arrangeGrob, c(lapply(bars, protCountsTitle, width = 40),
+      lapply(lines, protCountsTitle, width = 20), list(ncol = 1))))
   }
   gridExtra::arrangeGrob(gridExtra::arrangeGrob(grobs = bars, ncol = 3), gridExtra::arrangeGrob(lines[[1]], ncol = 1),
     gridExtra::arrangeGrob(lines[[2]], ncol = 1), heights = c(1, 1, 1))
@@ -826,7 +828,8 @@ updateProteinFiltering <- function(data, step_name,
           tall <- step_count > PROT_COUNTS_LONG_STEPS
           saved_grid <- protCountsGrid(lapply(list(p1, p2, p3), protCountsTitle, width = 34), list(p4, p5), FALSE)
           grid_plot <- if (tall) protCountsGrid(list(p1, p2, p3), list(p4, p5), TRUE) else
-            protCountsGrid(lapply(list(p1, p2, p3), protCountsTitle, width = 20, size = 12), list(p4, p5), FALSE)
+            protCountsGrid(lapply(list(p1, p2, p3), protCountsTitle, width = 20, size = 12),
+              lapply(list(p4, p5), protCountsTitle, width = 40), FALSE)
           attr(grid_plot, "tall") <- tall
         } else {
           # For protein_quant_table without peptide data, only show protein plots

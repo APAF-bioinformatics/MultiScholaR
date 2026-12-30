@@ -177,3 +177,16 @@ test_that("bar numbers neither touch nor are cut, on the Quality control card an
     }
   }
 })
+
+test_that("a line chart's title stops short of the legend beside it, under the correlation filter", {
+  withr::local_pdf(NULL)
+  grid <- countsFitFigure(13, peptide_steps = 7)$grid
+  grDevices::pdf(NULL, width = 330 / 72, height = 1500 / 72)
+  on.exit(grDevices::dev.off())
+  inches <- function(units, convert) sum(convert(units[grid::unitType(units) != "null"], "in", valueOnly = TRUE))
+  for (chart in grid$grobs[4:5]) {
+    panel <- 330 - 72 * inches(chart$widths, grid::convertWidth)
+    title <- chart$grobs[[which(chart$layout$name == "title")]]
+    expect_lte(72 * grid::convertWidth(grid::grobWidth(title), "in", valueOnly = TRUE), panel + 8)
+  }
+})
