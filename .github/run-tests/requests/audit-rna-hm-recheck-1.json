@@ -1,0 +1,38 @@
+{
+  "requested_by": "Independent audit re-check: RNA heat map sentences, headings, copy after a second run, Undo and loaded session in the app; synthetic data",
+  "label": "audit-rna-hm-recheck-1",
+  "package_commit": "02db74548c0a1b0dd7495734401793cb582b3235",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-rna-heatmap.R",
+    "test-audit-rna-heatmap-2.R",
+    "test-audit-rna-heatmap-3.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-rna-undo-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
