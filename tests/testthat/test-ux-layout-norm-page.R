@@ -157,8 +157,10 @@ test_that("a threshold that would remove every sample has a next line, with or w
 normLayoutRunning <- function(omic, data, bus, rec) {
     function(input, output, session) {
         act <- shiny::reactiveVal(NULL)
+        flag <- shiny::reactiveVal(FALSE)
         session$userData$act <- act
-        session$userData$workflow_omics_actions <- stats::setNames(list(list(step = list(active = act))), omic)
+        session$userData$flag <- flag
+        session$userData$workflow_omics_actions <- stats::setNames(list(list(step = list(active = act), sequence = flag)), omic)
         normLayoutServer(omic, data, bus, rec)(input, output, session)
     }
 }
@@ -171,6 +173,7 @@ test_that("a running step is shown, and Run is off with its reason while it runs
         shiny::testServer(normLayoutRunning(omic, data, bus, rec), {
             session$flushReact()
             expect_true(rec$on$run_normalization, info = omic)
+            session$userData$flag(TRUE)
             session$userData$act(list(operation = "normalization-ruv"))
             session$flushReact()
             expect_match(as.character(session$getOutput("bar_status")$html), "Other buttons are paused", fixed = TRUE)
@@ -183,6 +186,7 @@ test_that("a running step is shown, and Run is off with its reason while it runs
             card <- function() as.character(session$getOutput("norm_card")$html)
             expect_no_match(card(), "Normalisation done", fixed = TRUE)
             expect_match(card(), "Normalisation is running", fixed = TRUE)
+            session$userData$flag(FALSE)
             session$userData$act(NULL)
             session$flushReact()
             expect_match(card(), "Normalisation done", fixed = TRUE)

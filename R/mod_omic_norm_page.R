@@ -302,6 +302,8 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
     held <- new.env(parent = emptyenv())
     source <- shiny::reactive({
         if (!isTRUE(normData$normalization_complete) || isTRUE(normData$correlation_filtering_complete)) return(NULL)
+        # The table is not the run's last one before the run has ended.
+        if (omicNormRunGoing(workflowOmicsManagedActions(omic))) return(NULL)
         workflowData$state_update_trigger
         manager <- workflowData$state_manager
         if (!inherits(manager, "DIAStateAdapter")) return(NULL)
@@ -331,6 +333,10 @@ registerOmicNormFilterPreview <- function(input, session, workflowData, normData
         if (is.null(value$message)) value
     }, error = function(error) NULL))
 }
+
+#' Whether a Normalisation run is going on the omic's runner (its press to the end of its last step).
+#' @noRd
+omicNormRunGoing <- function(runner) is.function(runner$sequence) && isTRUE(runner$sequence())
 
 #' The registered name of an omic's preview action.
 #' @noRd
@@ -379,20 +385,25 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         workflowData$state_update_trigger
         limpa() && normalised() && (failed() || protNormRuvPendingForDa(workflowData))
     })
-    # A step of this omic that is not a picture, and a step of any tab that a saving press would have to wait for.
-    own_step <- shiny::reactive({
+    # The step of this omic that holds Run, a step of it that is not the filter's preview, and a step of any tab that a
+    # saving press would have to wait for.
+    active_step <- shiny::reactive({
         runner <- workflowOmicsManagedActions(omic)
         action <- if (!is.null(runner) && is.function(runner$step$active)) runner$step$active()
-        if (is.null(action)) return(NULL)
-        operation <- omicNormStepOperation(action)
-        if (!grepl("filter[-_]preview$", operation)) operation
+        if (!is.null(action)) omicNormStepOperation(action)
     })
+    own_step <- shiny::reactive({
+        operation <- active_step()
+        if (!is.null(operation) && !grepl("filter[-_]preview$", operation)) operation
+    })
+    # From the press of Run to the end of its last step, whatever the steps are called.
+    run_going <- shiny::reactive(omicNormRunGoing(workflowOmicsManagedActions(omic)))
     busy <- shiny::reactive({
         running <- workflowSessionRunningStep(session)
         if (!is.null(running) && !workflowManagedQuietStale(running$operation %||% "")) "A step is still running."
     })
-    running <- shiny::reactive(!is.null(own_step()) && !workflowManagedQuietStale(own_step()) &&
-        grepl("normali[sz]|_log2$|_itsd|tmm|_ruvs?$|pearson|ruv_covariates", own_step()))
+    running <- shiny::reactive(run_going() || (!is.null(own_step()) && !workflowManagedQuietStale(own_step()) &&
+        grepl("normali[sz]|_log2$|_itsd|tmm|_ruvs?$|pearson|ruv_covariates", own_step())))
     preview <- if (has_filter) registerOmicNormFilterPreview(input, session, workflowData, normData, omic) else
         shiny::reactive(NULL)
     effect <- shiny::reactive(omicsFilterEffect(preview(), input$min_pearson_correlation_threshold))
@@ -421,7 +432,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     buttons <- list(
         run_normalization = list(label = run_label, reason = function() {
-            if (!is.null(own_step())) "A step is still running." else
+            if (!is.null(active_step())) "A step is still running." else
                 if (!normalised() && !qc_done()) "Quality control is not finished."
         }),
         # Apply, Skip and Compute are not shown before the run, and a button that is not shown gives no reason.
@@ -530,6 +541,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
 
     output$norm_card <- shiny::renderUI({
         head <- function(headline, ...) shiny::tagList(shiny::tags$h3(headline), lapply(list(...), shiny::tags$p))
+        # The table is normalised before the run ends, and before it is normalised the run is already going.
+        if (running()) return(head(if (run_going()) "Normalisation is running" else "A step is running",
+            "The result appears here when it has finished."))
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
                 if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
@@ -538,8 +552,6 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
                 paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
         }
-        # The table is normalised before the run ends (RUV follows).
-        if (running()) return(head("Normalisation is running", "The result appears here when it has finished."))
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (!filtered())
             "Correlation filter: neither applied nor skipped yet." else
             omicNormFilterFact(workflowData, normData, omic, skipped()))

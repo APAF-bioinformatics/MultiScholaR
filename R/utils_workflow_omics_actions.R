@@ -115,6 +115,7 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     step$queued_saves <- function() any(!vapply(run$queued, is_picture, logical(1)))
     #' Stop the running action at the user's request: its worker is stopped, nothing of it is kept, and what waited is dropped.
     runner$cancel <- function() {
+        omicNormRunEnds(runner)
         run$queued <- NULL
         run$actions <- NULL
         run$done <- NULL
@@ -132,9 +133,20 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     runner$displays <- shiny::reactiveValues()
     runner$requested <- character()
     runner$failures <- list()
+    # The Normalisation run's flag: set where a run's sequence starts, cleared where it finishes or is cancelled, and in any
+    # case once no action is active (a failure, a refused start, a replaced project), so that no path leaves it set.
+    runner$sequence <- shiny::reactiveVal(FALSE)
+    shiny::observe(if (runner$sequence() && is.null(step$active())) runner$sequence(FALSE))
     session$userData$workflow_omics_actions[[omic_type]] <- runner
     runner
 }
+
+#' A Normalisation run's sequence starts or ends on the omic's runner (NULL, in process: nothing to mark).
+#' @noRd
+omicNormRunBegins <- function(runner) if (is.function(runner$sequence)) runner$sequence(TRUE)
+
+#' @noRd
+omicNormRunEnds <- function(runner) if (is.function(runner$sequence)) runner$sequence(FALSE)
 
 #' One display from the worker, asked for once per key by the render that shows it (KIT-082). The render reads the entry, so
 #' it runs again when the action delivers it.

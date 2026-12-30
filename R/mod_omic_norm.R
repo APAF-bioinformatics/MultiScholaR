@@ -634,6 +634,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         shiny::showNotification("Normalisation pipeline complete!", type = "message")
         # The marks of the press: the app marks Differential abundance to do as soon as the table moves.
         settleNormReplacedSteps(workflowData, at_press$status)
+        omicNormRunEnds(runner)
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
@@ -683,6 +684,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         itsd_feature_ids <- if (isTRUE(input$apply_itsd)) omicsManualItsdFeatureIds(normData$itsd_selections, normData$itsd_candidate_ids, addLog)
         settings <- omicNormRunSettings(input, aesthetics, normData, experimentPaths, binding, itsd_feature_ids, ruv_design$choice,
             logOffset = config$norm$panels$log2$offset %||% 0)
+        omicNormRunBegins(runner)
         return(config$norm$run$managed(binding, runner, manager, settings, normData, workflowData$config_list, addLog,
             finish = finish, failed = function(error) {
                 addLog(paste("ERROR:", omicNormRuvControlListHint(conditionMessage(error))))

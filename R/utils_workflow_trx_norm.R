@@ -196,9 +196,13 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         setStatus("normalization", "complete")
         addLog("Normalisation complete - ready for differential expression")
         notify("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential expression tab.", type = "message")
+        omicNormRunEnds(runner)
     }
     runner <- workflowOmicsManagedActions(binding$omic_type)
-    if (!is.null(runner)) return(run$managed(binding, runner, manager, settings, normData, config, addLog, finish, failed))
+    if (!is.null(runner)) {
+        omicNormRunBegins(runner)
+        return(run$managed(binding, runner, manager, settings, normData, config, addLog, finish, failed))
+    }
     run$in_process(binding, manager, settings, normData, config, addLog, experimentPaths, finish, failed)
 }
 

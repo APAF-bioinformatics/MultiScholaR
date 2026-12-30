@@ -915,6 +915,7 @@ runProtNormNormalizationWorkflow <- function(
         })
         return(withProtNormRemovedFiles(removed, pass_through(pre = TRUE, build = TRUE)))
       }
+      omicNormRunBegins(runner)
       return(dispatchProtNormPassThrough(runner, settings, workflowData, normData, pass_through, fail, experimentPaths,
         preQc = generatePreNormalizationQcFn, composite = function() protNormLimpaCompositeAction(workflowData$state_manager,
           normData, experimentPaths, omicType, omicNormPlotAestheticsGetter(settings), mode = "skip")))
@@ -933,13 +934,20 @@ runProtNormNormalizationWorkflow <- function(
         technical = omicNormRuvHeadTechnicalReplicates(workflowData$state_manager))
       recordProtNormMethod(workflowData, settings$norm_method)
       status_at_press <- shiny::isolate(workflowData$tab_status)
-      finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
-        buildCompletionNotificationFn, showNotificationFn, messageFn, status_before = status_at_press)
+      finish <- function(completed) {
+        finishProtNormNormalization(completed, settings, workflowData, normData, buildCompletionNotificationFn,
+          showNotificationFn, messageFn, status_before = status_at_press)
+        omicNormRunEnds(runner)
+        completed
+      }
       # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
       runner <- workflowOmicsManagedActions("proteomics")
-      if (!is.null(runner)) dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
-        omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn,
-        finish, fail, preQc = generatePreNormalizationQcFn) else
+      if (!is.null(runner)) {
+        omicNormRunBegins(runner)
+        dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths, omicType, experimentLabel,
+          generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn, finish, fail,
+          preQc = generatePreNormalizationQcFn)
+      } else
         # KIT-259 (B2): after the completion notice, one warning names the figures that could not be drawn.
         withProtNormFigureNotice(finish(runDIAReferenceNormalization(settings, workflowData, normData, experimentPaths,
           omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn,
