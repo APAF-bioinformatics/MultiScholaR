@@ -89,6 +89,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       invisible(NULL)
     }
     if (protNormRuvFailed(workflow_data)) return(refuse(protNormRuvFailedTexts()$da, NULL))
+    if (!NROW(shiny::isolate(workflow_data$contrasts_tbl))) return(refuse(protDaNoComparisonText(), NULL))
 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) return(refuse(protNormRuvPendingText(), NULL))

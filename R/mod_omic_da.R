@@ -1682,8 +1682,7 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         tab$analysis_complete
         omicsDaSampleRoleNote( # VAL-1253
             omicDaNextRunContrasts(daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
-                if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
-                tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
+                tab$da_results_list, !is.null(workflowData)),
                 omicDaComparisonsChanged(tab, workflowData)),
             if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list)
     })
@@ -1713,23 +1712,14 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
     invisible(output)
 }
 
-#' The proteomics contrasts list, headed by why it holds every pair when the design was saved without comparisons.
+#' The proteomics contrasts list, headed, over results made before 29 Dec 2026 without saved comparisons, by what they
+#' compare.
 #' @noRd
-daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results = NULL, design = NULL) {
-    if (!workflow) return(text)
-    line <- "The design was saved without comparisons, so every pair of groups is compared"
-    if (identical(results$schema, "dia.da_results.v1")) {
-        # Results are on the page: the line is about the run that made them.
-        if (!isTRUE(results$comparisons_generated)) return(text)
-        count <- NROW(results$contrasts)
-        if (NROW(contrastsTbl)) {
-            line <- "The results shown compare every pair of groups, because the design had no comparisons when the analysis was run"
-        }
-    } else {
-        if (NROW(contrastsTbl) || !length(offered) || (!is.null(design) && !protDaEveryPair(offered, design))) return(text)
-        count <- length(offered)
-    }
-    paste(sprintf("%s (%d comparison%s).", line, count, if (count == 1L) "" else "s"), text, sep = "\n")
+daAllPairsNote <- function(text, results = NULL, workflow = TRUE) {
+    if (!workflow || !identical(results$schema, "dia.da_results.v1") || !isTRUE(results$comparisons_generated)) return(text)
+    count <- NROW(results$contrasts)
+    paste(sprintf(paste("The results shown compare every pair of groups, because the design had no comparisons when the",
+        "analysis was run (%d comparison%s)."), count, if (count == 1L) "" else "s"), text, sep = "\n")
 }
 
 #' Whether the results on the page are of another list of comparisons than the design holds now. A run that compared

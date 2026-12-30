@@ -514,17 +514,18 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
         # Create summary message
         summary_msg <- sprintf(
-          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: press 'Run DA Analysis'.",
+          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: %s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
           session_data$final_protein_count,
           session_data$final_sample_count,
           ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl)),
           session_data$r6_current_state_name,
-          format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
+          format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S"),
+          if (NROW(session_data$contrasts_tbl)) "press 'Run DA Analysis'." else protDaNoComparisonText()
         )
         if (kept_comparisons) summary_msg <- paste(summary_msg, if (NROW(session_data$contrasts_tbl))
           "The comparisons saved since the export are kept." else
-          "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
+          "No comparison has been saved since the export.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(

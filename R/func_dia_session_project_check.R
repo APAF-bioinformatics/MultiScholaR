@@ -90,7 +90,7 @@ diaNativeRefusalAdvice <- function() {
 #' @noRd
 diaComparisonsRefusalAdvice <- function(openHere, none) {
     if (openHere) return(paste("Nothing was changed.", if (none)
-        "No comparison is saved, so every pair of groups is compared." else
+        protDaNoComparisonText() else
         "The analysis can go on with the comparisons on the Design page."))
     paste("To open it, make a new, empty project and load this session there: on the Differential Analysis tab,",
         "choose this session file and press 'Load Filtered Session'. It opens there with the comparisons it was saved",
@@ -353,7 +353,7 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     tryCatch(diaNativeWriteSessionFiles(view, sourceDir, FALSE, TRUE), error = function(error) {
         cannot(conditionMessage(error))
     })
-    now <- if (none) "The session has none, so every pair of groups is compared." else
+    now <- if (none) paste("The session has none.", protDaNoComparisonText()) else
         "The session's comparisons are in use and were written to the project folder."
     c(notices, sprintf(paste("The project's comparisons differ from the session's. %s The list that was there is kept",
         "in its folder '%s'. You can save the design again on the Design page."), now, basename(kept)))
@@ -392,7 +392,7 @@ diaSessionResultsBelong <- function(results, session_data, formula, design = ses
     parameters <- results$parameters
     squeeze <- function(x) gsub("\\s", "", x %||% "")
     if (is.null(formula) || !identical(squeeze(formula), squeeze(parameters$formula))) return(FALSE)
-    # a session without comparisons compares every pair of its design's groups
+    # a session without comparisons, made before 29 Dec 2026, compared every pair of its design's groups
     contrasts <- session_data$contrasts_tbl$contrasts
     if (!length(contrasts)) contrasts <- diaAllComparisons(design)
     if (length(contrasts) && !identical(diaNativeComparisons(results$contrasts$contrasts),
@@ -404,7 +404,8 @@ diaSessionResultsBelong <- function(results, session_data, formula, design = ses
     agrees(ui$q_value_threshold, parameters$qvalue) && agrees(ui$log_fold_change_cutoff, parameters$lfc)
 }
 
-#' Every pair of a design's groups, as the analysis compares them when no comparison is saved; NULL under two groups.
+#' Every pair of a design's groups, as the analysis compared them before 29 Dec 2026 when no comparison was saved; NULL
+#' under two groups.
 #' @noRd
 diaAllComparisons <- function(design) {
     groups <- setdiff(unique(design$group), omicsExcludedGroups(design))
