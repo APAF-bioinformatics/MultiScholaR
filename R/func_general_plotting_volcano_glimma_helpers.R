@@ -46,7 +46,7 @@ plotOneVolcano <- function(input_data, input_title,
       x = {{ log_fc_column }}
     )) +
     geom_point(aes(col = label)) +
-    scale_colour_manual(values = avail_colours) +
+    scale_colour_manual(values = omicsSafeColourNames(avail_colours)) +
     geom_hline(yintercept = -log10(q_val_thresh)) +
     theme_bw() +
     xlab(expression(Log[2](`fold-change`))) +
@@ -119,7 +119,7 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
     geom_point()
 
   volcano_plot <- volcano_plot +
-    scale_colour_manual(values = avail_colours) +
+    scale_colour_manual(values = omicsSafeColourNames(avail_colours)) +
     # geom_vline(xintercept = 1, colour = "black", size = 0.2) +
     # geom_vline(xintercept = -1, colour = "black", size = 0.2) +
     geom_hline(yintercept = -log10(q_val_thresh)) +
@@ -449,14 +449,10 @@ getGlimmaVolcanoProteomics <- function(
     anno = anno_tbl,
     display.columns = colnames(anno_tbl),
     transform.counts = "none",
-    status.cols = c("#1052bd", "silver", "#cc212f"),
+    status.cols = omicsGlimmaStatusColours(),
     sample.cols = if (!is.null(groups)) {
       unique_groups <- unique(groups)
-      group_colors <- stats::setNames(
-        grDevices::hcl.colors(length(unique_groups), "Set2"), 
-        unique_groups
-      )
-      group_colors[groups]
+      omicsGroupColours(groups)[as.character(groups)]
     } else if (!is.null(counts_filtered)) {
       rep("#1f77b4", ncol(counts_filtered))
     } else {
@@ -617,11 +613,7 @@ getGlimmaVolcanoProteomicsWidget <- function(
       transform.counts = "none",
       sample.cols = if (!is.null(groups)) {
         unique_groups <- unique(groups)
-        group_colors <- stats::setNames(
-          grDevices::hcl.colors(length(unique_groups), "Set2"), 
-          unique_groups
-        )
-        group_colors[groups]
+        omicsGroupColours(groups)[as.character(groups)]
       } else if (!is.null(counts_tbl)) {
         rep("#1f77b4", ncol(counts_tbl))
       } else {
@@ -748,7 +740,7 @@ plotVolcano <- function(
     ggplot(aes(y = {{ log_q_value_column }}, x = {{ log_fc_column }})) +
     geom_point(aes(col = colour)) +
     scale_colour_manual(
-      values = c(levels(selected_data$colour)),
+      values = omicsSignificanceColours(levels(selected_data$colour)),
       labels = c(
         paste0(
           "Not significant, logFC > ",

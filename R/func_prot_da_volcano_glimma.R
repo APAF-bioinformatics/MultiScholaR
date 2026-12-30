@@ -269,7 +269,7 @@ generateProtDAVolcanoPlotGlimma <- function(
       counts_mat <- counts_df |> tibble::column_to_rownames(args_row_id) |> as.matrix()
       rm(counts_df)
 
-      this_design <- da_results_list$theObject@design_matrix
+      this_design <- omicsFigureDesign(da_results_list$theObject)
       sample_id_col <- da_results_list$theObject@sample_id
       group_id_col <- da_results_list$theObject@group_id
 
@@ -379,7 +379,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     groups = groups_vec,
     transform.counts = "none",
     anno = clean_anno,
-    status.cols = c("#1052bd", "silver", "#cc212f"),
+    status.cols = omicsGlimmaStatusColours(),
     main = paste("Interactive Volcano Plot:", daComparisonTitle(comparison_to_search,
       daComparisonExpression(da_results_list$contrasts, comparison_to_search) %||%
         daComparisonExpression(contrast_data, comparison_to_search)))

@@ -203,7 +203,7 @@ test_that("lipid S4 differentialAbundanceAnalysisHelper sanitizes numeric group 
     expect_false(captured_call$eBayes_trend)
     expect_true(captured_call$eBayes_robust)
     expect_identical(helper_result@contrasts_results_table[[1]]$comparison, c("2B-1A", "2B-1A"))
-    expect_identical(helper_result@theObject@design_matrix$group, c("grp_1A", "grp_1A", "grp_2B", "grp_2B"))
+    expect_identical(helper_result@theObject@design_matrix$group, c("1A", "1A", "2B", "2B")) # the user's own names
 })
 
 test_that("lipid S4 differentialAbundanceAnalysisHelper falls back to namespace runTestsContrasts", {

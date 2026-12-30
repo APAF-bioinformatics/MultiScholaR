@@ -3563,6 +3563,8 @@ publishWorkflowOmicsResult <- function(owner, paths, result) {
             "cannot stage the worker's files", class = "saved_entity_outputs_pending")
         list(completed = TRUE)
     }, identity = basename(paths$request_dir))
+    if ("gene_qc_dir" %in% roles) trxRemoveOtherDisplayTable(file.path(staged_root, folders[["gene_qc_dir"]]),
+        experiment_paths$gene_qc_dir)
     invisible(NULL)
 }
 
