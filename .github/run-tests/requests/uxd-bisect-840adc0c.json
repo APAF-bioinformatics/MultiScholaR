@@ -1,0 +1,25 @@
+{
+  "requested_by": "lane F: session-d-folder cause",
+  "label": "uxd bisect 840adc0c",
+  "package_commit": "840adc0c8655e189e8b626652e27d3dae96236a7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-folder-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 70,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
