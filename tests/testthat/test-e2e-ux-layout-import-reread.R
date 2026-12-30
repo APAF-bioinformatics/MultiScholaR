@@ -138,7 +138,19 @@ test_that("lipidomics: a typed standard pattern and second assay name stay; unto
       file.copy(seed, path)
       path
     }
+    # During a read neither the status line nor the next step is shown; both are back after it.
+    words <- paste0("Array.from(document.querySelectorAll('.omic-bar .omic-status, .omic-next'))",
+      ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return getComputedStyle(e).visibility;})")
+    driver$run_js(sprintf(paste0("window.__words=null; var o=new MutationObserver(function(){",
+      "if(!document.querySelector('.omics-reading')) return; o.disconnect(); window.__words=%s;});",
+      " o.observe(document.body, {childList:true});"), words))
     upload("assay1_file_std", seed)
+    during <- unlist(driver$get_js("window.__words"))
+    expect_gte(length(during), 2L)
+    expect_true(all(during == "hidden"))
+    after <- unlist(driver$get_js(words))
+    expect_gte(length(after), 2L)
+    expect_true(all(after == "visible"))
     expect_true(nzchar(value("is_pattern")))
     type_during_read("is_pattern", "^MINE")
     upload("assay1_file_std", seed)
