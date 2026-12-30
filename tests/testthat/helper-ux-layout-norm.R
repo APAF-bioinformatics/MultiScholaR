@@ -110,17 +110,18 @@ normFailWait <- function(driver, omic, label, pattern, look, limit = 420) {
     }
 }
 
-# The background workers of this test's own apps: those whose request file lies in a case folder of these journeys.
+# The background workers among this test process's own descendants (its apps' children), each with the operation its
+# request file names.
 normFailWorkers <- function() {
-    found <- list(handle = list(), command = character())
-    for (pid in ps::ps_pids()) {
-        handle <- tryCatch(ps::ps_handle(pid), error = function(error) NULL)
-        if (is.null(handle)) next
-        command <- tryCatch(paste(ps::ps_cmdline(handle), collapse = " "), error = function(error) "")
-        if (grepl("workflowWorkerMain", command, fixed = TRUE) && grepl("UXN-", command, fixed = TRUE)) {
-            found$handle <- c(found$handle, list(handle))
-            found$command <- c(found$command, paste(pid, command))
-        }
+    found <- list(handle = list(), command = character(), operation = character())
+    for (handle in ps::ps_children(ps::ps_handle(), recursive = TRUE)) {
+        args <- tryCatch(ps::ps_cmdline(handle), error = function(error) character())
+        if (!any(grepl("workflowWorkerMain", args, fixed = TRUE))) next
+        request <- grep("request[.]rds$", args, value = TRUE)
+        operation <- tryCatch(as.character(readRDS(request[[1L]])$operation), error = function(error) "unreadable")
+        found$handle <- c(found$handle, list(handle))
+        found$command <- c(found$command, paste(ps::ps_pid(handle), operation))
+        found$operation <- c(found$operation, operation)
     }
     found
 }

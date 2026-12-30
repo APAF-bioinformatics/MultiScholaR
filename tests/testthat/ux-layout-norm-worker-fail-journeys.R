@@ -50,25 +50,45 @@ test_that("metabolomics with the worker: the worker process ends during the step
             "((document.getElementById(%s) || {}).textContent || '').replace(/\\s+/g, ' ')",
             jsonlite::toJSON(e2e_input_id("metabolomics", "norm", id), auto_unbox = TRUE))), collapse = "")
         look <- function() paste(text("norm_card"), "| bar:", text("bar_status"))
+        button <- "document.querySelector('[data-testid=\\"metab-norm-run\\"]')"
+        free <- function() isTRUE(driver$get_js(paste0("(function(){ var b = ", button, "; return !!b && !b.disabled &&",
+            " !b.classList.contains('disabled') && !b.classList.contains('msr-pressed'); })()")))
         e2e_note_notices(driver)
-        e2e_click_testid(driver, "metab-norm-run", timeout = 240000L)
+        expect_true(free())
+        # pressed without waiting for the app to be idle, which would be the end of the run
+        driver$run_js(paste0(button, ".click()"))
         started <- proc.time()[["elapsed"]]
-        repeat {
+        seen <- character()
+        killed <- NULL
+        while (is.null(killed) && proc.time()[["elapsed"]] - started < 240) {
             workers <- normFailWorkers()
-            if (length(workers$handle) || proc.time()[["elapsed"]] - started > 240) break
-            Sys.sleep(0.05)
+            seen <- union(seen, workers$command)
+            step <- grep("_log2$", workers$operation)
+            if (length(step)) {
+                killed <- workers$command[[step[[1L]]]]
+                ps::ps_kill(workers$handle[[step[[1L]]]])
+            } else Sys.sleep(0.02)
         }
-        expect_true(length(workers$handle) > 0L)
-        message("NORMFAIL metabolomics kill after ", round(proc.time()[["elapsed"]] - started, 1), " s: ",
-            paste(workers$command, collapse = " ; "))
-        for (handle in workers$handle) try(ps::ps_kill(handle))
-        normFailWait(driver, "metabolomics", "4-worker-killed", "[Ee]rror|[Ff]ailed|did not|ended|could not", look)
+        at <- proc.time()[["elapsed"]]
+        message("NORMFAIL metabolomics workers seen: ", paste(seen, collapse = " ; "), " | ended: ",
+            if (is.null(killed)) "none" else paste(killed, "after", round(at - started, 1), "s"))
+        expect_false(is.null(killed))
+        normFailWait(driver, "metabolomics", "4-worker-killed", "[Ee]rror|[Ff]ailed|did not|ended|could not", look, 60)
+        expect_lt(proc.time()[["elapsed"]] - at, 30)
+        e2e_wait_for_idle(driver, timeout = 240000L)
         Sys.sleep(8)
         message("NORMFAIL metabolomics 4-worker-killed | ", look(), " | notices: ",
             paste(unlist(driver$get_js("window.__noted || []")), collapse = " // "))
         expect_match(look(), "The last run did not finish. Run it again.", fixed = TRUE)
-        free <- driver$get_js(paste0("(function(){ var b = document.querySelector('[data-testid=\\\"metab-norm-run\\\"]');",
-            " return !!b && !b.disabled && !b.classList.contains('disabled') && !b.classList.contains('msr-pressed'); })()"))
-        expect_true(isTRUE(free))
+        expect_true(free())
+        # ... and the next run works
+        e2e_note_notices(driver)
+        e2e_click_testid(driver, "metab-norm-run", timeout = 240000L)
+        normFailWait(driver, "metabolomics", "5-run-after-kill", "Normali[sz]ation pipeline complete", look)
+        e2e_wait_for_idle(driver, timeout = 600000L)
+        Sys.sleep(8)
+        message("NORMFAIL metabolomics 5-run-after-kill | ", look())
+        expect_match(look(), "Normalisation done", fixed = TRUE)
+        expect_no_match(look(), "did not finish", fixed = TRUE)
     })
 })
