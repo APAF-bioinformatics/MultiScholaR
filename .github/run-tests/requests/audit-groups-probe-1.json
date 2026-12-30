@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent audit of the items 3 and 4: audit-groups-probe-1",
+ "label": "audit-groups-probe-1",
+ "package_commit": "f6ef54295578e06616db33801a7ea54453923fa8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-groups-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
