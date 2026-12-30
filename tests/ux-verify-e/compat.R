@@ -165,6 +165,9 @@ run_case <- function() {
           stop_app(x); compat_log(paste0(side, "-direct")); unlink(all_of(kept), recursive = TRUE); file.copy(all_of(backup), kept, recursive = TRUE, copy.date = TRUE)
           x <- context("aud_compat"); x$project_root <- kept; step(L("open again"), { start(x); reopen_project(x) }); step(L("load again"), load_session(x, L("reloaded"))); compat_answer(x, L("load again"))
         }
+        # the earlier run's recorded settings, typed again before Run, so that its numbers can be compared
+        step(L("earlier settings"), { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
+          if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
         compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
         step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
