@@ -167,7 +167,8 @@ restartOmicAnalysis <- function(workflowData, config, announce = TRUE) {
     cleared <- setdiff(names(initial), c("state_manager", "tab_status"))
     for (name in cleared) workflowData[[name]] <- initial[[name]]
     # Audit M1: what the earlier analysis added to the bus beside its starting fields.
-    for (name in c("design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", OMIC_RESTART_DERIVED)) {
+    for (name in c("design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", "filtering_progress",
+        OMIC_RESTART_DERIVED)) {
         if (!is.null(shiny::isolate(workflowData[[name]]))) workflowData[[name]] <- NULL
     }
     workflowData$ruv_run_failed <- FALSE
