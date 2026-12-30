@@ -1,0 +1,27 @@
+{
+  "requested_by": "P-10 RNA: four files after test updates, and diagnosis of one line; synthetic data",
+  "label": "p10-rna-tests4",
+  "package_commit": "cc0951a938a49c3942080a252e42a0abdd35af01",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-rna.R",
+    "test-omic-gui-config.R",
+    "test-ux-fix-export.R",
+    "test-kit243-summary-current-outputs.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
