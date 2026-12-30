@@ -31,6 +31,8 @@ test_that("each button of the bar has one sentence and stands once on the page",
             expect_identical(count(sprintf("data-omic-why=\"norm-%s\"", id)), 1L, info = paste(omic, id))
         }
         expect_identical(count("class=\"omic-bar\""), 1L, info = omic)
+        # the samples the filter removed are listed in one place (a second output of the same name stays empty)
+        expect_identical(count("id=\"norm-correlation_removed_samples\""), 1L, info = omic)
         expect_identical(count("id=\"norm-reset_normalization\""), 1L, info = omic)
         expect_identical(count("data-omic-why=\"norm-reset_normalization\""), 1L, info = omic)
         expect_match(html, "data-testid=\"omic-result-card\"", fixed = TRUE, info = omic)
