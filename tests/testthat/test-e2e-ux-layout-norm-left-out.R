@@ -108,6 +108,10 @@ test_that("label-free without the Protein Replicate Filter: every later record s
             held <- sum(vapply(data$ids, function(id) any(grepl(id, table, fixed = TRUE)), logical(1)))
             say("DA", sprintf("%s rows=%d blanked=%d md5=%s", basename(path), length(table) - 1L, held,
                 leftOutDigest(path)))
+            # every row, so that a difference between two builds can be traced to its column
+            rows <- utils::read.delim(path, check.names = FALSE, colClasses = "character")
+            say("DACOLUMNS", paste(names(rows), collapse = " | "))
+            say("DAROW", do.call(paste, c(unname(as.list(rows)), sep = "\t")))
         }
 
         e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
@@ -140,6 +144,10 @@ test_that("label-free without the Protein Replicate Filter: every later record s
         named("record", readLines(record_path, warn = FALSE))
         parameters <- named("study_parameters", readLines(found[basename(found) == "study_parameters.txt"][[1L]],
             warn = FALSE))
+
+        for (at in grep("OnlyOneReplicate|not Applied|Not Applied", parameters)) {
+            say("parameters section", parameters[seq(max(1L, at - 1L), min(length(parameters), at + 6L))])
+        }
 
         expect_false("protein_replicate_filtered" %in% states)
         expect_false(any(grepl("protein replicate filter kept", report_text, ignore.case = TRUE)))
