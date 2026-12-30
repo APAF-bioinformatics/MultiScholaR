@@ -558,6 +558,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         rm(list = ls(pressed), envir = pressed)
         used(list())
         undone(character())
+        workflow_data$prot_qc_dedup_unpressed <- FALSE
       }
       before_step <- "protein_intensity_filtered"
       if (shiny::isolate(route()) %in% c("LFQ", "TMT") && length(held$history) && !before_step %in% held$history &&
@@ -762,11 +763,15 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
     # a reactiveVal set to the value it has wakes nobody, so a choice stops here
     drawn <- shiny::reactiveVal(character())
     shiny::observe(drawn(Filter(\(key) !is.null(input[[key]]), lists)))
+    # the column sent to the box and not yet answered by the browser
+    awaited <- new.env(parent = emptyenv())
+    shiny::observeEvent(input[[lists[[1L]]]], awaited$column <- NULL, priority = 10)
     shiny::observe({
       table <- design()
       if (is.null(table)) return(invisible(NULL))
       for (key in drawn()) {
-        current <- shiny::isolate(input[[key]])
+        current <- if (identical(key, lists[[1L]])) awaited$column
+        current <- current %||% shiny::isolate(input[[key]])
         optional <- grepl("exclusion_column$", key)
         # "None" is added after unique(), which drops names
         choices <- c(if (optional) c("None" = ""), unique(c(if (!optional) current, names(table))))
@@ -790,6 +795,7 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       key <- lists[[1L]]
       if (!is.null(value) && key %in% drawn() && !identical(shiny::isolate(input[[key]]), value)) {
         choices <- unique(c(value, names(shiny::isolate(design())) %||% c("group", "replicates")))
+        awaited$column <- value
         shiny::updateSelectInput(session, key, choices = choices, selected = value)
       }
     }, priority = -10)
