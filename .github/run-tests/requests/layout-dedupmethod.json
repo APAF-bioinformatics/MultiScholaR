@@ -1,0 +1,27 @@
+{
+ "requested_by": "layout",
+ "label": "layout-dedupmethod",
+ "package_commit": "aa630d9094108a8b6677c6b72301f1c9586450db",
+ "base_commit": "7c34c0d58b8b7608cbf47be5edc180b7e3178580",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-qcprot.R",
+  "test-ux-fix3-dedup-missing.R",
+  "test-omics-module-globals.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
