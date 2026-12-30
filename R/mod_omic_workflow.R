@@ -183,7 +183,7 @@ omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, wo
         if (identical(facts$tab_status[["session_summary"]], "complete")) facts$tab_status[["session_summary"]] <- "pending"
         facts$report_earlier <- TRUE
     }
-    if (isTRUE(differential$loaded)) {
+    if (isTRUE(differential$loaded) || isTRUE(pages$normalization$loaded)) {
         # a loaded session is what Run would test: nothing of the project's own table is owed (C1)
         facts$filter_open <- FALSE
         facts$normalised <- TRUE

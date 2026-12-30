@@ -1,8 +1,9 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Normalising again after the correlation filter: the page no longer says the filter is done; it asks for it again.
+* DRAFT WORDING FOR THE OWNER. Lipids and metabolites, a session loaded from an .rds file saved by an earlier version (only these cannot be normalised again): "Run Normalisation Pipeline", "Apply Correlation Filter" and "Skip" are off and say why, and the page says that no filter step can be done there (to filter or normalise again, import the data again); before, they could be pressed, refused, and the filter named a step that was refused too.
 * DRAFT WORDING FOR THE OWNER. A step whose button is off no longer reads "Ready" or asks you to press it (for example Quality control of a loaded, normalised session): it reads "Not ready", and the sentence beside it gives the reason and what to do.
-* DRAFT WORDING FOR THE OWNER. Lipids, metabolites and RNA, a loaded saved session: "Run Normalisation Pipeline" and "Apply Correlation Filter" are off and say why (to filter or normalise again, import the data again); before, they could be pressed, refused, and the filter named a step that was refused too.
 * DRAFT WORDING FOR THE OWNER. Reopened project: the note "Your earlier steps do not open by themselves ..." goes away once a saved session has been loaded or new data imported; it stayed, and following it loaded the earlier session over the new work.
 * DRAFT WORDING FOR THE OWNER. Reopened project without an exported session: after the import the Design page keeps the advice to copy the project folder and to check the formula, until the design is saved.
 * DRAFT WORDING FOR THE OWNER. Copy to Publication Directory: before a differential analysis has been run the copy holds no contrasts_tbl.tab, because the comparisons on Design have not been tested.
