@@ -509,7 +509,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             !(is.list(mapping) && identical(tolower(mapping$database), input$database) && is.data.frame(mapping$table))
         })
         running <- function() if (!is.null(working())) layout[["enrich_running"]]
-        registerOmicAction(session, "run", function() {
+        step_off <- registerOmicAction(session, "run", function() {
             busy <- running() %||% integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             if (is.null(workflow_data$integration_model)) return(texts[["enrich_not_trained"]])
@@ -539,7 +539,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         bar <- shiny::reactive({
             state_name <- page()$state
             if (state_name == "refused") return(list(state = "refused", text = layout[["bar_refused"]]))
-            list(state = state_name, text = switch(state_name, ready = layout[["enrich_bar_ready"]],
+            list(off = step_off(), state = state_name, text = switch(state_name, ready = layout[["enrich_bar_ready"]],
                 done = layout[["enrich_bar_done"]], running = layout[["enrich_running"]]))
         })
         head <- shiny::reactive({

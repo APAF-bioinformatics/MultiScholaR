@@ -121,7 +121,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     record <- omicQcFailureRecorder(session, workflow_data, omic_type, title)
     failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, omic_type, "failed")(), title, history()))
     reason <- function() omicQcBusyReason(session, "sample", binding$prefix) %||% omicQcHeadReason(workflow_data, config)
-    registerOmicAction(session, "check_samples", reason, "Check Samples", output)
+    check_off <- registerOmicAction(session, "check_samples", reason, "Check Samples", output)
     registerOmicAction(session, "remove_samples", function()
         reason() %||% if (!length(input$samples_to_remove)) "Choose at least one sample to remove." else {
             # a removal the step would always refuse is said before the press
@@ -145,7 +145,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     })
     output$bar_status <- shiny::renderUI(omicQcBarStatus(title, running(), done(),
         "An optional check. Nothing is removed unless you choose it.", !is.null(workflow_data$state_manager),
-        !is.null(failure())))
+        !is.null(failure()), check_off()))
     output$card <- shiny::renderUI({
         if (running()) return(omicQcCardHead("Removing the chosen samples. Please wait..."))
         if (!is.null(failure())) return(omicQcFailedHead(title, failure()))

@@ -211,7 +211,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             "This step is already running."))
         record <- omicQcFailureRecorder(session, workflow_data, "transcriptomics", title)
         failure <- shiny::reactive(omicQcFailureOf(omicQcShared(session, "transcriptomics", "failed")(), title, history()))
-        registerOmicAction(session, "apply_filter", function() {
+        apply_off <- registerOmicAction(session, "apply_filter", function() {
             manager <- workflow_data$state_manager
             reason <- omicQcBusyReason(session, "expression_filter", binding$prefix) %||%
                 if (!is.null(manager) && isDIASessionOwnerPending(manager)) "No count data are imported yet." else
@@ -229,7 +229,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         output$bar_status <- shiny::renderUI(if (gone()) omicQcEmptyBar(title) else
             omicQcBarStatus(title, running(), done(),
                 omicTrxFilterReadyText(omicQcShared(session, "transcriptomics", "duplicates")(), history()),
-                !is.null(workflow_data$state_manager), !is.null(failure())))
+                !is.null(workflow_data$state_manager), !is.null(failure()), apply_off()))
         output$card <- shiny::renderUI({
             if (running()) return(omicQcCardHead("Running Expression Filter. Please wait..."))
             if (!is.null(failure())) return(omicQcFailedHead(title, failure()))

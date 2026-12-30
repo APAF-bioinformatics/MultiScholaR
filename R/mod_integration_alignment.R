@@ -300,7 +300,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
         })
         shiny::outputOptions(output, "match_status", suspendWhenHidden = FALSE)
         shiny::outputOptions(output, "facts", suspendWhenHidden = FALSE)
-        registerOmicAction(session, "confirm", function() {
+        step_off <- registerOmicAction(session, "confirm", function() {
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             value <- preview()
@@ -327,7 +327,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 return(list(state = "refused", text = layout[["bar_refused"]]))
             }
             if (identical(now$variant, "mismatch")) return(list(state = "attention", text = layout[["align_bar_mismatch"]]))
-            list(state = now$state, text = switch(now$state, done = layout[["align_bar_done"]],
+            list(off = step_off(), state = now$state, text = switch(now$state, done = layout[["align_bar_done"]],
                 ready = layout[["align_bar_ready"]]))
         })
         head <- shiny::reactive({

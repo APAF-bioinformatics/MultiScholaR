@@ -275,7 +275,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
         })
         # Every button of the bar has its reason output, or the bar keeps a busy circle; Cancel is never off.
         output$cancel_why <- shiny::renderText(NULL)
-        registerOmicAction(session, "run", function() {
+        step_off <- registerOmicAction(session, "run", function() {
             busy <- integrationBusyReason(session)
             if (isTRUE(model$running)) return(layout[["model_off_running"]])
             if (!is.null(busy)) return(busy)
@@ -330,9 +330,9 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 return(list(state = "attention", text = layout[["model_bar_not_converged"]]))
             }
             if (state == "ready" && isTRUE(workflow_data$integration_model_stale)) {
-                return(list(state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
+                return(list(off = step_off(), state = "ready", text = sprintf(texts[["model_stale"]], texts[["run_button"]])))
             }
-            list(state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
+            list(off = step_off(), state = state, text = switch(state, ready = layout[["model_bar_ready"]], done = layout[["model_bar_done"]],
                 running = layout[["model_bar_training"]]))
         })
         head <- shiny::reactive({
