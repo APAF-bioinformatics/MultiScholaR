@@ -97,8 +97,8 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
       expect_false(is.null(told))
       said <- paste(seen$events, collapse = " | ")
       expect_match(said, paste("The imported comparisons are in use. Run the differential analysis again for them.",
-        "The design files in the project folder could not be updated and were left as they were.",
-        "Close any program that has the files open, then press Save Design."), fixed = TRUE)
+        "The design is loaded, but this project's design files were not updated: the file is open in another program.",
+        "Press Save on the Design page to try again."), fixed = TRUE)
       expect_no_match(said, "Comparisons saved", fixed = TRUE)
       expect_no_match(said, "Import the folder again", fixed = TRUE)
       # Save Design with nothing changed on the page, the files closed
