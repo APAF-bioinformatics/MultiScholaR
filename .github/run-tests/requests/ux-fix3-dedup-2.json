@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux layout Import page lane; synthetic data",
+  "label": "ux-fix3-dedup-2",
+  "package_commit": "20372a6084aededc208287fd4d08e6f5530eeefa",
+  "base_commit": "63c6235f30c8bce9a48b08a315a28eadb426c285",
+  "tests": [
+    "test-prot-02l-qc-protein-dedup-shared.R",
+    "test-ux-fix3-dedup-missing.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-02p-qc-protein-orchestrator-shared.R",
+    "test-module-ci-prot-protein-qc.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "tools_ref": ""
+}
