@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent audit of the stale-comparisons repair: audit-design-stale-probe-2-layout",
+ "label": "audit-design-stale-probe-2-layout",
+ "package_commit": "ab9b0aa3283681c878f2e3b7d94d502dc1621d63",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-design-stale-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
