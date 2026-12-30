@@ -1,0 +1,31 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "fix3 worker counts: the adapted test",
+  "package_commit": "03c3779443816a4ac623fd418331570122cdaef1",
+  "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+  "tools_ref": "",
+  "tests": [
+    "test-perf107-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-later-figures-steps.R": 90,
+    "test-e2e-proteomics-dia.R": 90,
+    "test-e2e-proteomics-dia-limpa.R": 90,
+    "test-e2e-proteomics-tmt-lfq.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
