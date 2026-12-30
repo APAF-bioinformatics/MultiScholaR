@@ -51,7 +51,7 @@ test_that("P-10: a heat map that cannot be drawn says so and leaves nothing to s
     for (omic in c("transcriptomics", "lipidomics")) {
         da <- omicGuiConfig(omic)$da
         columns <- da$columns
-        values <- matrix(c(1, 2, 3, 4, 5, 7, 2, 4, 3, 6, 8, 9), 2L, 6L, byrow = TRUE,
+        values <- matrix(c(1, 2, 3, 4, 5, 7, 2, 4, 5, 6, 8, 9), 2L, 6L, byrow = TRUE,
             dimnames = list(c("g1", "g2"), paste0("s", 1:6)))
         long <- data.frame(GeneID = c("g1", "g2"), GeneName = c("a", "b"), comparison = "B_vs_A", friendly_name = "B_vs_A",
             assay = "one")
