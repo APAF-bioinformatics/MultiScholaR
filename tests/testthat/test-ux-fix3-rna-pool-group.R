@@ -156,7 +156,7 @@ test_that("proteomics: a pool group of its own is left out and the run completes
     ids <- paste0("P", 1:60)
     runs <- paste0("S", 1:8)
     values <- withr::with_seed(1L, matrix(stats::rnorm(480L, 22, 0.3), 60L, dimnames = list(NULL, runs)))
-    design <- data.frame(Run = runs, group = c(rep(c("A", "B"), each = 3L), pool_group),
+    design <- data.frame(Run = runs, group = c(rep(c("A", "B"), each = 3L), rep_len(pool_group, 2L)),
       sample_role = c(rep("sample", 6L), "pooled", "pooled"), stringsAsFactors = FALSE)
     object <- methods::new("ProteinQuantitativeData",
       protein_quant_table = data.frame(Protein.Ids = ids, values, check.names = FALSE), design_matrix = design,
