@@ -1,0 +1,84 @@
+# Proteomics: Run is on when the table of Quality control is a protein table, whatever steps were left out; the page and
+# the notice on opening it name those steps. Fixtures are those of test-kit244-limpa-pass-through.R. Synthetic data only.
+library(testthat)
+
+for (part in parse(testthat::test_path("test-kit244-limpa-pass-through.R")))
+    if (is.call(part) && identical(part[[1L]], as.name("<-"))) eval(part)
+
+gateRead <- function(manager) {
+    rec <- normLayoutRecord()
+    bus <- shiny::reactiveValues(tab_status = list(quality_control = "pending"), state_manager = manager,
+        state_update_trigger = 0)
+    data <- shiny::reactiveValues(normalization_complete = FALSE, correlation_filtering_complete = FALSE)
+    out <- NULL
+    shiny::testServer(normLayoutServer("proteomics", data, bus, rec), {
+        session$flushReact()
+        out <<- list(run = isTRUE(rec$on$run_normalization), bar = as.character(session$getOutput("bar_status")$html),
+            card = as.character(session$getOutput("norm_card")$html))
+    })
+    out
+}
+
+gateOff <- function(shown) {
+    expect_false(shown$run)
+    expect_match(shown$bar, "Quality control is not finished.", fixed = TRUE)
+    expect_no_match(shown$bar, "Not applied", fixed = TRUE)
+}
+
+gateOn <- function(shown, missing) {
+    expect_true(shown$run)
+    for (part in shown[c("bar", "card")]) {
+        expect_match(part, paste0("Not applied: ", missing, ". Go back to Quality control, or run the normalisation without"),
+            fixed = TRUE)
+    }
+}
+
+for (type in c("LFQ", "TMT")) {
+    test_that(paste(type, "- an imported protein table can be normalised, the steps left out are named"), {
+        fixture <- kit244Owner(type)
+        gateOn(gateRead(fixture$manager),
+            "Accession Cleanup, Protein Intensity Filter, Duplicate Removal, Protein Replicate Filter")
+    })
+}
+
+test_that("DIA with limpa: no Run on a peptide table", {
+    skip_if_not_installed("limpa")
+    fixture <- kit244LimpaOwner(peptide = TRUE, upto = "log2_matrix")
+    gateOff(gateRead(fixture$manager))
+})
+
+test_that("DIA with limpa: Run from the protein table of DPC Quantification on, the later steps named", {
+    skip_if_not_installed("limpa")
+    fixture <- kit244LimpaOwner(upto = "protein_dpc_quant")
+    shown <- gateRead(fixture$manager)
+    expect_true(shown$run)
+    expect_match(shown$bar, "Between-Sample Normalisation, Peptide Count Filter. Go back to Quality control", fixed = TRUE)
+})
+
+test_that("a table that cannot be read leaves the tab's own rule", {
+    expect_identical(protNormQcTable(structure(list(), class = "DIAStateAdapter"))$ready, NA)
+    expect_identical(protNormQcTable(NULL)$ready, NA)
+})
+
+test_that("the notice on opening the page names the steps, and does not ask to finish Quality control", {
+    fixture <- kit244Owner("LFQ")
+    said <- character()
+    testthat::local_mocked_bindings(notifyProtNormNotApplied = function(text) said <<- c(said, text))
+    kit244Quiet(shiny::isolate(runProtNormTabEntryWorkflow("normalization",
+        list(state_manager = fixture$manager, tab_status = list(quality_control = "pending")),
+        list(pre_norm_qc_generated = FALSE, normalization_complete = FALSE), function() NULL,
+        notifyInvalidStateFn = function(currentState) stop("asked to finish Quality control"), messageFn = kit244Noop)))
+    expect_identical(said, paste0("Not applied: Accession Cleanup, Protein Intensity Filter, Duplicate Removal, ",
+        "Protein Replicate Filter. Go back to Quality control, or run the normalisation without them."))
+})
+
+test_that("a run on a table without the Quality control steps finishes, filters and computes as before", {
+    skip_if_not_installed("limpa")
+    fixture <- kit244LimpaOwner(upto = "protein_dpc_quant")
+    norm <- new.env(parent = emptyenv())
+    expect_true(is.na(kit244Press(fixture, norm)$error))
+    expect_true(is.na(kit244Correlate(fixture, norm, "in process", 0.5, "C1")$error))
+    expect_true(is.na(kit244RuvCovariates(fixture, norm, "in process", "covariates")))
+    expect_match(qcNotAppliedSentence(diaStateHistory(fixture$manager), "proteomics", "DIA_LIMPA"),
+        "Between-Sample Normalisation, Peptide Count Filter.", fixed = TRUE)
+})
