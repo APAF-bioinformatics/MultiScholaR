@@ -1,0 +1,38 @@
+{
+ "requested_by": "audit of 2a7ff943 (worker step counts): a session loaded in the same window; made-up data",
+ "label": "audit-wc-1231-head-load",
+ "package_commit": "e2eb9c59c11783e42ecf5ad033170ce51516dd25",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "TESTTHAT_MAX_FAILS": "Inf"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-wc-run.R",
+   "args": [
+    "load:on",
+    "load:off"
+   ],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "timeout_minutes": 100
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
