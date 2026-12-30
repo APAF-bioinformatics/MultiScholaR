@@ -103,7 +103,8 @@ omicsApplyFigureLevels <- function(design, levels) {
 #' @rdname omicsApplyFigureLevels
 #' @noRd
 omicsFigureDesign <- function(object) {
-    omicsApplyFigureLevels(object@design_matrix, if (is.list(object@args)) object@args$figure_levels)
+    args <- if (methods::.hasSlot(object, "args")) object@args
+    omicsApplyFigureLevels(object@design_matrix, if (is.list(args)) args$figure_levels)
 }
 
 #' The groups as a figure lists them: only those its samples are in.

@@ -95,9 +95,17 @@ test_that("MCI-027.2 the design commit's state and provenance are those of KIT-0
   expect_identical(gui$getHistory(), owner$getHistory())
   expect_identical(gui$current_state, owner$current_state)
   expect_identical(gui$.context$store$identity$workflow_id, owner$.context$store$identity$workflow_id)
-  expect_identical(trxDesignObjectValue(trxDesignStateObject(gui)), trxDesignObjectValue(trxDesignStateObject(owner)))
+  # the app's design step also records the design's values for the figures' colours, which the journey setup, building
+  # the object itself, does not
+  expect_identical(sort(trxDesignStateObject(gui)@args$figure_levels$group), sort(trxDesignStateObject(gui)@args$group_levels))
+  recorded <- function(object) {
+    object@args$figure_levels <- NULL
+    trxDesignObjectValue(object)
+  }
+  expect_identical(recorded(trxDesignStateObject(gui)), recorded(trxDesignStateObject(owner)))
   metadata <- function(manager) {
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager)
+    meta$slots$args$figure_levels <- NULL
     meta[c("class", "slots", "assay_names", "assay_rows", "design_matrix")]
   }
   expect_identical(metadata(gui), metadata(owner))
