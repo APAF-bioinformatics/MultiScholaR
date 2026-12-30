@@ -114,6 +114,45 @@ test_that("S-25: a load that replaces a typed cutoff says so in the load's own n
   })
 })
 
+test_that("VAL-1263: a load that replaces or empties a typed organism number says so in the load's notice", {
+  shown <- list()
+  testthat::local_mocked_bindings(updateTextInput = function(...) invisible(NULL),
+    showNotification = function(ui, ..., id = NULL) shown[[length(shown) + 1L]] <<- ui, .package = "shiny")
+  workflow <- shiny::reactiveValues()
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichBusObservers(session, workflow, list(taxon = list(prefill_from = "taxon_id")))
+  }, {
+    loads <- 0L
+    load <- function(taxon) {
+      showOmicSessionLoadedNotice(session, "Session loaded.", 10)
+      shown <<- list()
+      loads <<- loads + 1L
+      workflow$taxon_id <- taxon
+      workflow$session_reloaded <- loads
+      session$flushReact()
+    }
+    session$setInputs(organism_taxid = "")
+    load(9606) # an empty box: nothing to say
+    expect_length(shown, 0L)
+    session$setInputs(organism_taxid = "9606") # the page's own value comes back from the box
+    load(10090) # not typed: nothing to say
+    expect_length(shown, 0L)
+    session$setInputs(organism_taxid = "10090")
+    session$setInputs(organism_taxid = "4932") # typed
+    load(4932) # the same number
+    expect_length(shown, 0L)
+    session$setInputs(organism_taxid = "562")
+    load(9606)
+    expect_identical(shown, list(paste("Session loaded.", paste("The organism number you had typed on the Enrichment page",
+      "(562) was replaced by the loaded session's: the box now shows 9606."), sep = "\n\n")))
+    session$setInputs(organism_taxid = "9606")
+    session$setInputs(organism_taxid = "10116")
+    load(NULL)
+    expect_identical(shown, list(paste("Session loaded.", paste("The organism number you had typed on the Enrichment page",
+      "(10116) was not kept: the loaded session holds none, so the box is empty."), sep = "\n\n")))
+  })
+})
+
 test_that("VAL-1263 and S-13: the page says what an empty box means, and names both numbers of a strain", {
   testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) NULL)
   workflow <- shiny::reactiveValues()

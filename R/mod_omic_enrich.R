@@ -784,10 +784,14 @@ registerOmicEnrichBusObservers <- function(session, workflowData, config) {
     ignoreInit = FALSE)
   # VAL-1263: a box with no start value of its own follows the project also when the project holds no number.
   blank <- !nzchar(config$taxon$default %||% "")
+  filled <- new.env(parent = emptyenv()) # the number the page last put in the box: any other was typed by hand
+  filled$value <- ""
+  number <- function(x) if (protOrganismTaxonUnset(x)) "" else format(as.numeric(x), scientific = FALSE, trim = TRUE)
   prefill <- function(only_if_different = FALSE) {
     taxon <- shiny::isolate(workflowData[[config$taxon$prefill_from]])
     value <- if (protOrganismTaxonUnset(taxon)) "" else taxon
     held <- trimws(as.character(shiny::isolate(session$input$organism_taxid) %||% ""))
+    filled$value <- as.character(value)
     if (only_if_different && identical(held, as.character(value))) return(invisible(NULL))
     shiny::updateTextInput(session, "organism_taxid", value = value)
   }
@@ -797,8 +801,17 @@ registerOmicEnrichBusObservers <- function(session, workflowData, config) {
   }, ignoreInit = TRUE, ignoreNULL = FALSE)
   if (blank) {
     # a number typed for one import or project is not the next one's, though both hold none
-    shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded),
-      prefill(only_if_different = TRUE), ignoreInit = TRUE)
+    # first of the observers of a load: the box and `filled` still hold what was there before it
+    shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded), {
+      typed <- trimws(as.character(session$input$organism_taxid %||% ""))
+      new <- number(workflowData[[config$taxon$prefill_from]])
+      if (nzchar(typed) && !identical(typed, filled$value) && !identical(typed, new)) {
+        addToOmicSessionLoadedNotice(session, sprintf("The organism number you had typed on the Enrichment page (%s) %s",
+          typed, if (nzchar(new)) sprintf("was replaced by the loaded session's: the box now shows %s.", new) else
+            "was not kept: the loaded session holds none, so the box is empty.")) # DRAFT
+      }
+      prefill(only_if_different = TRUE)
+    }, ignoreInit = TRUE, priority = 10)
     seen <- new.env(parent = emptyenv())
     shiny::observeEvent(workflowData$processing_log$setup_import$timestamp, {
       stamp <- workflowData$processing_log$setup_import$timestamp
