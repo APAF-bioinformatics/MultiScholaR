@@ -1219,7 +1219,7 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
         save <- function(name, figure, width) saveFigureFile(file.path(directory, paste0("trx_", stage, "_", name, ".png")),
-            omicsFitFigureTitle(note(figure), width, 6), width = width, height = 6, dpi = 150)
+            note(figure), width = width, height = 6, dpi = 150)
         save("pca", trxPcaPlot(stats$pca, paste("PCA:", shown)), 7)
         save("rle", trxRlePlot(stats$rle, paste("RLE:", shown)), 9)
         save("correlation", trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), 7)

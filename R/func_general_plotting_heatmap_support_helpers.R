@@ -275,7 +275,7 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
   # 2. Save Heatmap Images (PNG & PDF)
   # A title that would be cut off is wrapped; a title that fits gives the drawing ComplexHeatmap makes by itself.
   drawSaved <- function() {
-    if (methods::is(heatmap_obj, "Heatmap")) omicsDrawHeatmap(heatmap_obj, list(), keep_if_fits = TRUE) else ComplexHeatmap::draw(heatmap_obj)
+    if (methods::is(heatmap_obj, "Heatmap")) ComplexHeatmap::draw(heatmap_obj) else ComplexHeatmap::draw(heatmap_obj)
   }
   save_one("_heatmap.png", function(path) {
     grDevices::png(path, width = 10, height = 8, units = "in", res = 300)
