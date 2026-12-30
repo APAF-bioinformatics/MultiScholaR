@@ -121,7 +121,8 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       if (grepl("The comparison .* was not tested", e$message)) {
         omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
       }
-      reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string))
+      reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string),
+        shiny::isolate(workflow_data$design_matrix))
       shiny::showNotification(
         paste("Error in DA analysis:", reason),
         type = "error",
