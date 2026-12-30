@@ -1,0 +1,36 @@
+{
+  "requested_by": "ux layout: join of the Integration pages on top of the Normalisation join",
+  "label": "layout integration join",
+  "package_commit": "1e3159c8cc9705f392cfa6e9ba30b882b444dbd9",
+  "base_commit": "14438f3032d7f443c59919c4584d4bf5e84c00e4",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-page-states.R",
+    "test-integration-record-page.R",
+    "test-integration-removed-factors.R",
+    "test-page-frame.R",
+    "test-ux-fix2-integration-record-buttons.R",
+    "test-ux-layout3-integration-double-press.R",
+    "test-ux-layout3-integration-text.R",
+    "test-ux-layout-button-names.R",
+    "test-ux-layout-integration.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
