@@ -31,7 +31,7 @@ test_that("RNA: a refused comparison leaves the other comparisons' files, integr
   fixture <- module_ci_trx_project(ux3_trx_one_sample_dir(), contrasts = contrasts, levels = c("RPMI", "Sera", "Extra"))
   assign("project_dirs", fixture$project_dirs, envir = globalenv())
   withr::defer(if (exists("project_dirs", envir = globalenv())) rm("project_dirs", envir = globalenv()))
-  out <- module_ci_trx_tabs_journey(fixture, summary = module_ci_trx_summary_steps_ux3)
+  out <- module_ci_trx_tabs_journey(fixture, ruviii = "group", summary = module_ci_trx_summary_steps_ux3)
   expect_identical(out$errors, character())
   shown <- vapply(out$notes, `[[`, "", "message")
   expect_false(any(grepl("subscript|Could not save", shown)), info = paste(shown, collapse = "\n"))

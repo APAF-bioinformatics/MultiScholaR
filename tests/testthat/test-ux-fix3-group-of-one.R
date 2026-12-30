@@ -145,7 +145,7 @@ for (omic in c("lipid", "metab")) {
         expect_identical(nrow(long), 120L)
         expect_identical(vapply(out$manifest$model$not_estimable, `[[`, "", "comparison"), "C_vs_A")
         file <- tempfile(fileext = ".csv")
-        binding <- if (identical(omic, "lipid")) lipidDeclarationBinding else metabDeclarationBinding
+        binding <- if (identical(omic, "lipid")) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
         writeWorkflowOmicsDaDownload(binding, out$manager, out$manifest, vapply(long, typeof, character(1)), file)
         expect_identical(nrow(utils::read.csv(file)), 120L)
     })
