@@ -247,7 +247,8 @@ test_that("G1-41: the first project's files are unchanged by an attempt, and by 
   before <- uxfHashes(first)
   uxfDriver$run_js("document.querySelector('.sidebar-menu a[data-value=\"home\"]').click();")
   Sys.sleep(1)
-  expect_match(uxfText("#home_project"), "Open project: first, in ", fixed = TRUE)
+  expect_match(uxfText("#home_next .omic-where"), "Project first", fixed = TRUE)
+  expect_match(uxfText("#home_next .omic-path"), "first", fixed = TRUE)
   # Start Analysis stays and asks; "Go on" changes nothing.
   expect_equal(uxfShown("#start_analysis"), 1)
   uxfDriver$run_js("document.getElementById('start_analysis').click();")
@@ -300,12 +301,13 @@ test_that("G4-05, G3-31: the earlier project's folder fills label and folder; a 
     info = "label filled")
   expect_identical(uxfJs("document.getElementById('project_dir').value", driver), uxfBase)
   driver$set_inputs(browse_earlier_typed = "", wait_ = FALSE)
-  Sys.sleep(1)
-  driver$set_inputs(project_dir = file.path(uxfBase, "nowhere"), wait_ = FALSE)
+  expect_true(uxfWait(function() identical(uxfJs("document.getElementById('experiment_label').value", driver), "")),
+    info = "no earlier project stays filled in")
+  driver$set_inputs(browse_earlier_typed = file.path(uxfBase, "nowhere"), wait_ = FALSE)
   Sys.sleep(1)
   driver$run_js("document.getElementById('confirm_setup').click();")
-  expect_true(uxfWait(function() grepl("does not exist", uxfText("#project_dir_problem", driver), fixed = TRUE)),
-    info = "message under the box")
+  expect_true(uxfWait(function() grepl("holds no MultiScholaR project",
+    uxfText("#earlier_project_problem", driver), fixed = TRUE)), info = "message under the box")
 })
 
 test_that("G1-41: a lost connection is still reported; the reload that starts another project is not", {

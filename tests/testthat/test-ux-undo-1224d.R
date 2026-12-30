@@ -17,7 +17,7 @@ test_that("N1: a cut back to Accession Cleanup lets go of the removed steps only
     expect_true(all(c("normalization", "session_summary") %in% undone$steps))
 })
 
-test_that("N2: a restored import tells the design builder to take the kept design and shows the DA results again", {
+test_that("N2: a restored import tells the design builder to take the kept design and shows the differential abundance results again", {
     bus <- shiny::reactiveValues(state_manager = NULL)
     localData <- shiny::reactiveValues()
     shiny::isolate(restoreProtImportState(bus, localData,

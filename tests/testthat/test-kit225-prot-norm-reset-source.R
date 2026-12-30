@@ -1,4 +1,4 @@
-# KIT-225 (KIT-182 F-b; triage H-5): the proteomics "Reset to Pre-Normalization" returns to the table the normalisation
+# KIT-225 (KIT-182 F-b; triage H-5): the proteomics "Reset to Pre-Normalisation" returns to the table the normalisation
 # started from (the recorded source, matched by its saved identity in the active history), changes no state when the
 # active history holds no normalisation-tab state, and refuses (nothing changed) when the recorded source is in no state
 # of the active history. On native owners as protNormCoreOwner makes them (helper-prot-norm-core.R), with each case's

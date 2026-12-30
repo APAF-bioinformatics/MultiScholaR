@@ -100,7 +100,7 @@ test_that("mod_lipid_qc_server keeps the empty-state info alert stable", {
     rendered <- renderLipidQcTabs(harness)
 
     expect_match(rendered, "alert alert-info", fixed = TRUE)
-    expect_match(rendered, "Please complete the 'Design Matrix' step first.", fixed = TRUE)
+    expect_match(rendered, "Please complete the 'Design' step first.", fixed = TRUE)
     expect_identical(harness$moduleEnv$serverCalls, character())
 })
 

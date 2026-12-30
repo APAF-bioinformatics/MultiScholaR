@@ -126,12 +126,14 @@ render_workflow_stepper <- function(steps, tab_status) {
 #' @description Launch a standalone Shiny applet from R Markdown workflows.
 #' Currently supports the design matrix builder applet.
 #' @param applet_type The type of applet to run (e.g., "designMatrix").
-#' @param omic_type The omics context for the applet (e.g., "proteomics", "metabolomics").
+#' @param omic_type The omics context for the applet. Only "proteomics" has a design window; for the other omics,
+#'   build the design in the app's Design step.
 #' @param experiment_label The label used when setting up directories (e.g., "workshop_data"). 
 #'   This is used to find the correct paths within the project_dirs_object.
 #' @param project_dirs_object_name The name of the list object in the parent frame that holds 
 #'   the directory structures (typically the output of setupDirectories). Defaults to "project_dirs".
-#' @param force Logical; if TRUE, skips user confirmation for overwriting existing files.
+#' @param force Logical; if TRUE, replaces existing design files without asking. Otherwise the window asks before
+#'   it replaces them.
 #' @return Invisibly returns the result from the applet (e.g., design matrix, contrasts).
 #' @export
 RunApplet <- function(applet_type, omic_type, experiment_label, 
@@ -217,7 +219,7 @@ RunApplet <- function(applet_type, omic_type, experiment_label,
 #' @param source_dir Path to the project's source directory, where the design files are written.
 #' @param output_dir Path to output directory for saving results.
 #' @param omic_type The omics type. Only `"proteomics"` has a standalone applet.
-#' @param force Logical; if TRUE, skips confirmation for overwriting.
+#' @param force Logical; if TRUE, replaces existing design files without asking (otherwise the window asks).
 #' @return List containing design_matrix, data_cln, contrasts_tbl, config_list
 #' @keywords internal
 .runDesignMatrixApplet <- function(source_dir, output_dir, omic_type, force = FALSE) {
@@ -255,18 +257,7 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
   }
   inputs <- readDesignAppletInputs(caller_env)
 
-  # Check for existing output
   output_file <- file.path(output_dir, "design_matrix_results.rds")
-  if (file.exists(output_file) && !force) {
-    response <- readline(prompt = paste0(
-      "Design matrix results already exist at:\n  ", output_file,
-      "\nOverwrite? (y/n): "
-    ))
-    if (!tolower(response) %in% c("y", "yes")) {
-      message("Applet cancelled. Existing results preserved.")
-      return(invisible(NULL))
-    }
-  }
 
   # The applet's own session store, removed with its owner when the applet ends.
   store_root <- tempfile("design-applet-store-")
@@ -281,8 +272,8 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
 
   result <- shiny::runApp(
     shiny::shinyApp(
-      ui = mod_prot_design_builder_ui("designBuilder"),
-      server = designAppletServer(inputs, source_dir, output_file, store_root, applet)
+      ui = designAppletUi(),
+      server = designAppletServer(inputs, source_dir, output_file, store_root, applet, force)
     ),
     launch.browser = TRUE
   )
@@ -293,6 +284,112 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
   }
 
   return(result)
+}
+
+#' The design applet's window: the next line, the action bar (Save Design and Close without saving) and the builder.
+#' ALL WORDING IS A PROPOSAL.
+#' @noRd
+designAppletUi <- function() {
+  builder_ns <- shiny::NS("designBuilder")
+  shiny::fluidPage(class = "omic-design-page", title = "Design", lang = "en",
+    appAccessibilityHead(),
+    omicsDesignPageStyle(),
+    shiny::tags$script(shiny::HTML(designAppletLeaveScript())),
+    shiny::h2("Design"),
+    shiny::uiOutput("applet_next"),
+    shiny::p(omicsDesignIntroText()),
+    omicActionBarUi(builder_ns, main = omicsDesignSaveButton(builder_ns, proteomics = TRUE),
+      others = list(shiny::actionButton("close_window", "Close without saving"))),
+    shiny::uiOutput("designBuilder-design_card"),
+    shiny::uiOutput("designBuilder-design_steps"),
+    shiny::uiOutput("designBuilder-residual_df_line"),
+    mod_prot_design_builder_ui("designBuilder", save_button = FALSE))
+}
+
+#' The browser's own question before a tab with unsaved entries is closed.
+#' @noRd
+designAppletLeaveScript <- function() {
+  "
+  Shiny.addCustomMessageHandler('omic_design_unsaved', function(x) { window.omicDesignUnsaved = x; });
+  window.addEventListener('beforeunload', function(e) {
+    if (window.omicDesignUnsaved) { e.preventDefault(); e.returnValue = ''; }
+  });
+  "
+}
+
+#' The window's last page. `folder` is where the design files were written, or NULL when none were.
+#' @noRd
+designAppletClosingModal <- function(title, folder = NULL) {
+  shiny::modalDialog(title = title, footer = NULL,
+    if (is.null(folder)) {
+      shiny::p("No file was written.")
+    } else {
+      shiny::tagList(shiny::p("The design files are in:"), shiny::p(shiny::tags$code(folder)),
+        shiny::p(paste("Go back to R: design_matrix, data_cln, contrasts_tbl and config_list are in your R session.",
+          "Continue with the next step of your workbook.")))
+    },
+    shiny::p("You can close this tab."))
+}
+
+#' The window's next line and its two ways out: the question before files are replaced, and the question before
+#' entries are thrown away. `finish(value)` ends the applet with `value`.
+#' @noRd
+registerDesignAppletWindow <- function(input, output, session, page, finish) {
+  ended <- FALSE
+  end <- function(value) {
+    if (ended) return(invisible(NULL))
+    ended <<- TRUE
+    finish(value)
+  }
+  unsaved <- function() {
+    ask <- session$userData$omics_design_unsaved_proteomics
+    is.function(ask) && isTRUE(ask())
+  }
+  # the browser asks before a tab with unsaved entries is closed or reloaded
+  shiny::observe({
+    # unsaved() reads its entries isolated: these are what it is asked again for
+    reader <- session$userData$omics_design_progress_proteomics
+    if (is.function(reader)) try(reader(), silent = TRUE)
+    session$sendCustomMessage("omic_design_unsaved", unsaved())
+  })
+  # R stops waiting when the browser tab is closed
+  session$onSessionEnded(function() {
+    if (!ended && isTRUE(shiny::isolate(unsaved()))) {
+      message("The design window was closed before the design was saved. No file was written.")
+    }
+    end(NULL)
+  })
+  # no reason ever stands beside Close: a value, or the place shows a busy circle
+  output$close_window_why <- shiny::renderText("")
+  output$applet_next <- shiny::renderUI({
+    value <- page()
+    state <- switch(value$state, done = "done", ready = "ready", refused = "ready", "not_ready")
+    omicPageFrameUi(identity, list(omic = "Design window"),
+      omicNextStep("proteomics", NULL, list(page = "applet", state = state, button = "Save Design")))
+  })
+  shiny::observeEvent(input$close_window, {
+    if (!unsaved()) {
+      shiny::showModal(designAppletClosingModal("Closed without saving"))
+      return(end(NULL))
+    }
+    shiny::showModal(shiny::modalDialog(title = "Close without saving?",
+      shiny::p("What you entered in this window has not been saved and will be lost. No file is written."),
+      footer = shiny::tagList(shiny::modalButton("Keep working"),
+        shiny::actionButton("confirm_close", "Close without saving", class = "btn-warning"))))
+  })
+  shiny::observeEvent(input$confirm_close, {
+    shiny::showModal(designAppletClosingModal("Closed without saving"))
+    end(NULL)
+  })
+  invisible(end)
+}
+
+#' The files a saved design of the applet writes that are there already.
+#' @noRd
+designAppletExistingFiles <- function(source_dir, output_file, contrasts) {
+  files <- c(file.path(source_dir, c("design_matrix.tab", "data_cln.tab",
+    if (NROW(contrasts)) "contrast_strings.tab")), output_file)
+  files[file.exists(files)]
 }
 
 #' The standalone design applet's inputs, as the workbooks define them before the design chunk:
@@ -337,14 +434,16 @@ readDesignAppletInputs <- function(caller_env) {
 #' The standalone design applet's server. It creates the session's owner over the applet's
 #' temporary store as the app does (`createDIASessionOwner`, bound to the DIA route as a DIA-NN
 #' import binds it), hands the table to the owner as the import does, and runs the design tab's
-#' builder on it. A saved design is written out and ends the app.
+#' builder on it. A saved design is written out and ends the app; where files would be replaced, the window asks
+#' first (not with `force`).
 #' @param inputs The applet's inputs (`readDesignAppletInputs()`).
 #' @param source_dir,output_file Where the design files and the result file are written.
 #' @param store_root The directory holding the applet's temporary store.
 #' @param applet An environment; `owner` is set to the session's owner, for the applet's cleanup.
+#' @param force TRUE replaces existing files without asking.
 #' @return A Shiny server function.
 #' @noRd
-designAppletServer <- function(inputs, source_dir, output_file, store_root, applet) {
+designAppletServer <- function(inputs, source_dir, output_file, store_root, applet, force = FALSE) {
   function(input, output, session) {
     workflow_data <- shiny::reactiveValues(config_list = inputs$config_list)
     store_paths <- list(source_dir = store_root)
@@ -370,14 +469,33 @@ designAppletServer <- function(inputs, source_dir, output_file, store_root, appl
 
     saved_design <- registerProtDesignBuilderModule(workflow_data, moduleId = "designBuilder")
 
-    # Write the saved design out and stop the app with it
-    shiny::observeEvent(getDIAReactiveReference(saved_design), {
+    page <- registerOmicsDesignProgress(session, output, "proteomics", prefix = "designBuilder-",
+      hasData = function() TRUE, toggle = function(...) NULL)
+    end <- registerDesignAppletWindow(input, output, session, page, finish = function(value) shiny::stopApp(value))
+
+    write_saved <- function() {
       withDIAStateScope(applet$owner, function() {
         saved <- saved_design()
         shiny::req(saved)
-        shiny::stopApp(writeDesignAppletResult(saved, applet$owner, source_dir, output_file))
+        result <- writeDesignAppletResult(saved, applet$owner, source_dir, output_file)
+        shiny::showModal(designAppletClosingModal("Design saved", source_dir))
+        end(result)
       })
+    }
+    # Write the saved design out and stop the app with it
+    shiny::observeEvent(getDIAReactiveReference(saved_design), {
+      contrasts <- withDIAStateScope(applet$owner, function() saved_design()$contrasts_tbl)
+      existing <- if (!isTRUE(force)) designAppletExistingFiles(source_dir, output_file, contrasts)
+      if (!length(existing)) return(write_saved())
+      shiny::showModal(shiny::modalDialog(title = "Replace the files that are there?",
+        shiny::p("Saving replaces these files:"), shiny::tags$ul(lapply(existing, shiny::tags$li)),
+        footer = shiny::tagList(shiny::modalButton("Keep the files"),
+          shiny::actionButton("confirm_replace", "Replace the files", class = "btn-warning"))))
     }, ignoreNULL = TRUE)
+    shiny::observeEvent(input$confirm_replace, {
+      shiny::removeModal()
+      write_saved()
+    })
   }
 }
 

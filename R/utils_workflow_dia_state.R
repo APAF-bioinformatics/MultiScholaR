@@ -248,7 +248,7 @@ readComponentMetadata <- function(manager, reference = NULL, classes = NULL) {
     if (!identical(reference$payload$codec, "rds") || reference$payload$bytes > 8388608) {
         # The empty state before a design is saved: after a new import every later step reads it.
         cli::cli_abort(if (identical(reference$identity$parameters, "initial")) paste("there is no table yet: press",
-            "'Save Design' on the Design Matrix tab and do the Quality Control steps first") else
+            "'Save Design' on the Design tab and do the Quality Control steps first") else
             "state requires explicit legacy conversion", class = "saved_entity_unsupported")
     }
     record <- resolveDIAStateValue(manager$.context, reference)
@@ -1319,13 +1319,14 @@ buildProtDesignInitialState <- function(
 
 buildProtDesignSaveResultsContrastsTable <- function(
     contrastData,
-    formulaString
+    formulaString,
+    design = NULL
 ) {
     if (is.null(contrastData) || nrow(contrastData) == 0) {
         return(NULL)
     }
 
-    formulaUsesGroupPrefix <- grepl("~ *0 *\\+ *group", formulaString)
+    formulaUsesGroupPrefix <- omicsDesignContrastsUseGroupPrefix(formulaString, design)
 
     contrastInfo <- lapply(seq_len(nrow(contrastData)), function(i) {
         friendlyName <- gsub("\\.", "_", contrastData$contrast_name[i])
@@ -1405,13 +1406,18 @@ buildProtDesignSaveResultsPayload <- function(
     configListFinal[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     configListFinal <- recordOmicsRemovedSamples(configListFinal, settled$removed, kept = designMatrixFinal$Run)
 
+    contrasts <- omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
+        contrastData = contrastData,
+        formulaString = formulaString,
+        design = settled$design
+    ), settled$design, settled$left_out)
+    ambiguous <- omicsDesignAmbiguousRefusal(designMatrixFinal, formulaString, contrasts)
+    if (!is.null(ambiguous)) return(ambiguous)
+
     list(
         design_matrix = designMatrixFinal,
         data_cln = dataClnFinal,
-        contrasts_tbl = omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
-            contrastData = contrastData,
-            formulaString = formulaString
-        ), settled$design, settled$left_out),
+        contrasts_tbl = contrasts,
         config_list = configListFinal
     )
 }

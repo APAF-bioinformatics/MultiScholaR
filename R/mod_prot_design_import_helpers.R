@@ -1,9 +1,10 @@
-readProtDesignImportedContrasts <- function(contrastFile) {
+readProtDesignImportedContrasts <- function(contrastFile, groups = NULL) {
   if (!file.exists(contrastFile)) {
     return(NULL)
   }
 
-  contrastStrings <- readLines(contrastFile)
+  read <- omicsImportedContrastLines(readLines(contrastFile), groups)
+  contrastStrings <- read$lines
   if (!length(contrastStrings)) {
     return(NULL)
   }
@@ -13,12 +14,12 @@ readProtDesignImportedContrasts <- function(contrastFile) {
   # KIT-118 (P-09): a dot in a group name is `_`, as the builder writes it.
   friendlyNames <- gsub(".", "_", gsub("-", "_vs_", cleanStrings), fixed = TRUE)
 
-  data.frame(
+  structure(data.frame(
     contrasts = contrastStrings,
     friendly_names = friendlyNames,
     full_format = paste0(friendlyNames, "=", contrastStrings),
     stringsAsFactors = FALSE
-  )
+  ), import_note = read$note)
 }
 
 hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, sourceDir) {
@@ -59,7 +60,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
   workflowData$uniprot_dat_cln <- NULL
 
   shiny::showNotification(
-    "Warning: No UniProt annotations found. Gene names in DE results will be limited.",
+    "Warning: No UniProt annotations found. Gene names in differential abundance results will be limited.",
     type = "warning",
     duration = 8
   )
@@ -303,10 +304,15 @@ loadProtDesignImportedConfigAndTables <- function(
       stop(omicsDesignFormulaProblem(recorded, importedDesign, "Proteomics", ""), call. = FALSE)
     }
   }
+  importedContrasts <- readOmicsDesignFile(contrastFile,
+    readProtDesignImportedContrasts(contrastFile, importedDesign$group))
+  comparisonNote <- attr(importedContrasts, "import_note")
+  if (!is.null(importedContrasts)) attr(importedContrasts, "import_note") <- NULL
   list(
     importedDesign = importedDesign,
     importedDataCln = readOmicsDesignFile(dataClnFile, readTabular(dataClnFile)),
-    importedContrasts = readOmicsDesignFile(contrastFile, readProtDesignImportedContrasts(contrastFile)),
+    importedContrasts = importedContrasts,
+    comparisonNote = comparisonNote,
     importedControlList = importedControlList,
     importedGroupOrder = groupOrder$levels,
     typeNotice = typeNotice
@@ -551,6 +557,7 @@ runProtDesignImportConfirmationFlow <- function(
         workflowData$config_list <- importedConfig
         applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
           config_list = workflowData$config_list), "differential_expression", quiet = length(detected) > 0L)
+        showOmicsImportedComparisonNote(importedArtifacts$comparisonNote)
         carried <- !length(detected) || isTRUE(carryProtDesignLimited(workflowData, experimentPaths, importArtifacts,
           taxonId, organismName, detected, hydrateFastaSidecar))
         # Other comparisons with the same design and data are still this folder's design.
@@ -693,6 +700,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   if (!is.null(importedArtifacts$typeNotice)) {
     shiny::showNotification(importedArtifacts$typeNotice, type = "warning", duration = NULL, id = "prot_import_type")
   }
+  showOmicsImportedComparisonNote(importedArtifacts$comparisonNote)
   endSessionFilledOptions(workflowData) # nothing above can refuse the import any more
   # After it: it takes away the notice of an earlier import.
   noteOmicsDesignOtherFolderData(importArtifacts$importPath, experimentPaths$source_dir)
@@ -1132,7 +1140,7 @@ protDesignFastaSteps <- function(manager) {
     DIA = c("Accession Cleanup", "Protein Intensity Filter", "Duplicate Removal", "Protein Replicate Filter",
       "normalisation", "correlation", "the differential analysis", "enrichment"),
     DIA_LIMPA = c("Peptide Accession Cleanup", "DPC Quantification", "Between-Sample Normalisation",
-      "Peptide Count Filter", "Run Normalization & RUV", "correlation", "RUV", "the differential analysis", "enrichment"),
+      "Peptide Count Filter", "Run Normalisation & RUV", "correlation", "RUV", "the differential analysis", "enrichment"),
     c("the four protein Quality Control steps (Accession Cleanup first)", "normalisation", "correlation",
       "the differential analysis", "enrichment"))
 }

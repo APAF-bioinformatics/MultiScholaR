@@ -1234,7 +1234,7 @@ test_that("metabolomics summary generate-report observer shell preserves invalid
   expect_identical(
     captured$notifications,
     list(list(
-      message = "Error: Project directories not properly initialized",
+      message = "Error: Project directories not properly initialised",
       type = "error",
       duration = 10
     ))
@@ -1243,7 +1243,7 @@ test_that("metabolomics summary generate-report observer shell preserves invalid
     visible$value,
     list(
       status = "invalid_project_dirs",
-      errorMessage = "Project directories not properly initialized"
+      errorMessage = "Project directories not properly initialised"
     )
   )
 })

@@ -20,7 +20,7 @@
 disconnectNoticeText <- function() {
   paste("The connection to the analysis engine was lost. Result files already written are in your project folder,",
     "but the open analysis cannot be continued. Close MultiScholaR and start it again. If you exported a session on the",
-    "Normalization tab, you can load it on the differential analysis tab.")
+    "Normalisation tab, you can load it on the differential analysis tab.")
 }
 
 #' Plain JavaScript: while a file chosen in an import form is still uploading, or after one failed to arrive, that
@@ -140,12 +140,23 @@ pressGuardScript <- function() {
     "  var release = function(entry) {",
     "    clearInterval(entry.timer);",
     "    entry.button.classList.remove('msr-pressed');",
+    "    if (entry.said) entry.said.remove();",
     "    held.splice(held.indexOf(entry), 1);",
     "  };",
     "  var releaseAll = function() { held.slice().forEach(release); };",
     "  var steps = function() { var d = window.msrDesktop; return d && d.running ? Object.keys(d.running) : []; };",
     "  var working = function(e) { return steps().some(function(id) { return e.before.indexOf(id) < 0; }); };",
     "  var busy = function() { return document.documentElement.classList.contains('shiny-busy'); };",
+    # The word "Running" the page shows meanwhile is drawn by the style sheet, which a screen reader is not told of.
+    "  var say = function(button) {",
+    "    if (!/(^|-)run_da_analysis$/.test(button.id)) return null;",
+    "    var pane = button.closest('.tab-pane'), region = pane && pane.querySelector('[role=status]');",
+    "    if (!region) return null;",
+    "    var said = document.createElement('span');",
+    "    said.className = 'sr-only msr-said';",
+    "    said.textContent = 'Running. Other buttons are paused until it has finished.';",
+    "    return region.appendChild(said);",
+    "  };",
     "  var watch = function(entry) {",
     "    var quiet = 0;",
     "    entry.timer = setInterval(function() {",
@@ -171,6 +182,7 @@ pressGuardScript <- function() {
     "    var entry = { button: button, fromIdle: idle, at: Date.now(), before: steps() };",
     "    watch(entry);",
     "    held.push(entry);",
+    "    entry.said = say(button);",
     "  }, true);",
     "  var connection = function() {",
     "    if (!window.jQuery) return;",
@@ -218,6 +230,26 @@ disconnectNoticeScript <- function() {
   )
 }
 
+#' D5. Light or dark before the page is first drawn: the user's choice (the switch's cookie, else the browser's store),
+#' else the computer's setting. Nothing is stored here, so that the computer's setting is followed until the switch is
+#' used. It runs from the head, so it waits for the body to appear.
+#' @noRd
+themeStartScript <- function() {
+  paste(
+    "(function() {",
+    "  var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);",
+    "  var chosen = cookie ? cookie[1] : localStorage.getItem('darkMode');",
+    "  var dark = chosen === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : chosen === 'true';",
+    "  if (!dark) return;",
+    "  var set = function() { if (document.body) document.body.classList.add('dark-mode'); return !!document.body; };",
+    "  if (set()) return;",
+    "  new MutationObserver(function(changes, observer) { if (set()) observer.disconnect(); })",
+    "    .observe(document.documentElement, { childList: true });",
+    "})();",
+    sep = "\n"
+  )
+}
+
 #' The application User-Interface
 #'
 #' @param request Internal parameter for `{shiny}`.
@@ -230,6 +262,7 @@ app_ui <- function(request) {
   page <- dashboardPage(
     dashboardHeader(
       title = "MultiScholaR",
+      desktopResultsFolderHeaderItem(),
       # Dark mode toggle in header
       tags$li(
         class = "dropdown",
@@ -268,6 +301,7 @@ app_ui <- function(request) {
       setupInProgressNoticeUi(),
 
       shiny::tags$head(
+        shiny::tags$script(shiny::HTML(themeStartScript())), # D5
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
@@ -282,6 +316,9 @@ app_ui <- function(request) {
         # press guard, so that a stopped press is not held.
         shiny::tags$script(shiny::HTML(uploadGateScript())),
         shiny::tags$style(shiny::HTML(".msr-loading { opacity: 0.65; cursor: not-allowed; }")),
+        # While it is off for that reason, the page's "Ready" or "choose a file" words would say otherwise.
+        shiny::tags$style(shiny::HTML(paste(".omic-bar:has(.msr-loading) .omic-status,",
+            ".tab-pane:has(.omic-bar .msr-loading) .omic-next { visibility: hidden; }"))),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
         shiny::tags$script(shiny::HTML(pressGuardScript())),
         shiny::tags$style(shiny::HTML(".msr-pressed { opacity: 0.65; cursor: wait; }"))
@@ -510,14 +547,22 @@ app_ui <- function(request) {
           color: #ecf0f1;
           font-weight: bold;
         }
-        #log-terminal-content {
-          padding: 10px;
+        /* The open log scrolls inside the box; its text keeps the panel's colours in both themes. */
+        #log-content-wrapper {
+          flex: 1;
+          min-height: 0;
           overflow-y: auto;
-          flex-grow: 1;
+        }
+        #log_terminal_content {
+          margin: 0;
+          padding: 10px;
+          border: 0;
+          background: transparent;
+          color: #ecf0f1;
           font-family: 'Courier New', Courier, monospace;
           font-size: 0.8em;
           white-space: pre-wrap;
-          word-break: break-all;
+          overflow-wrap: anywhere;
           display: block;
         }
 
@@ -923,14 +968,7 @@ app_ui <- function(request) {
         # Home tab with omics selection
         shinydashboard::tabItem(
           tabName = "home",
-          fluidRow(
-            column(
-              12,
-              h2("Welcome to MultiScholaR Interactive Workflow"),
-              p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
-              br()
-            )
-          ),
+          homeTopUi(),
           fluidRow(
             column(
               4,
@@ -966,7 +1004,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
+                  p("One table of RNA-seq read counts: gene ID, gene name (if you have it) and one column per sample.")
                 ),
                 "tile-transcriptomics"
               )
@@ -1001,29 +1039,6 @@ app_ui <- function(request) {
               )
             )
           ),
-          br(),
-          fluidRow(
-            column(
-              12,
-              testid(
-                actionButton(
-                  "start_analysis",
-                  "Start Analysis",
-                  class = "btn-primary btn-lg",
-                  width = "100%",
-                  icon = shiny::icon("play")
-                ),
-                "btn-start-analysis"
-              ),
-              testid(
-                actionButton("use_earlier_project", "Use the folder of an earlier project", width = "100%",
-                  icon = shiny::icon("folder-open"), style = "margin-top: 8px;"),
-                "btn-use-earlier-project"
-              ),
-              shiny::uiOutput("home_project")
-            )
-          ),
-
           # Hidden inputs to track selections
           shinyjs::hidden(
             shiny::div(
@@ -1085,16 +1100,11 @@ app_ui <- function(request) {
         document.cookie = 'msrDarkMode=' + (isDark ? 'true' : 'false') + '; max-age=31536000; path=/; SameSite=Strict';
       }
 
-      // Apply saved preference on page load
+      // The theme itself is set before the page is drawn (themeStartScript); only the switch's icon is left.
       document.addEventListener('DOMContentLoaded', function() {
-        var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);
-        var savedMode = cookie ? cookie[1] : localStorage.getItem('darkMode');
-        // Default to dark mode if no preference saved (user prefers dark)
-        if (savedMode === 'true' || savedMode === null) {
-          document.body.classList.add('dark-mode');
+        if (document.body.classList.contains('dark-mode')) {
           var icon = document.querySelector('#dark_mode_toggle i');
           if (icon) icon.className = 'fa fa-sun';
-          if (savedMode === null) saveDarkMode(true);
         }
       });
 

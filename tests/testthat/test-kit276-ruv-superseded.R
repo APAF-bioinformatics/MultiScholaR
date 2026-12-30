@@ -26,7 +26,7 @@ k276TextRunDa <- " Run the differential analysis again."
 k276TextAgain <- paste0("The correlation filter was applied again, so the table no longer carries the RUV-III result. ",
     "Compute the RUV-III covariates again to use them.")
 k276TextBusy <- "A step is still running. Press \"Compute RUV-III Covariates\" again when it has finished."
-k276TextOldSkip <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
+k276TextOldSkip <- "RUV-III covariates skipped by the user; the differential abundance model carries no W terms."
 
 # ---- fixtures ----
 

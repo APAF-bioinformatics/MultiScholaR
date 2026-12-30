@@ -301,7 +301,7 @@ test_that("KIT-063 A: the Sample Matching tab offers the table, takes the edited
     runs <- sum(object@design_matrix$omic == "transcriptomics")
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus2, paths = project$paths,
         probe = function() list(available = TRUE, reason = NA_character_), trainer = intMatchTrainer,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(run = 1)
         model <- bus2$integration_model
         expect_identical(model$status, "computed", info = output$run_status$html)

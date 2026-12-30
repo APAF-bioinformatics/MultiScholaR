@@ -80,7 +80,7 @@ test_that("MCI-022.1 reload matrix covers valid lipid sessions and failure branc
   expect_match(mismatch$message, "assay_names do not match", fixed = TRUE)
 })
 
-test_that("MCI-022.2 formula and contrast preflight rejects invalid DA inputs before analysis", {
+test_that("MCI-022.2 formula and contrast preflight rejects invalid differential inputs before analysis", {
   object <- module_ci_lipid_da_object(layout = "pos_gcms")
   valid_cases <- list(
     two_group = list(

@@ -39,7 +39,7 @@ loadSelectedExpressions(
   env = environment()
 )
 
-test_that("metabolomics DA results S4 class preserves slot layout and defaults", {
+test_that("metabolomics differential abundance results S4 class preserves slot layout and defaults", {
   class_def <- methods::getClassDef("MetabolomicsDifferentialAbundanceResults")
 
   expect_false(is.null(class_def))

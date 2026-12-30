@@ -203,7 +203,7 @@ openWorkflowTableWriter <- function(path, metadata, progress = NULL, backend = "
     if (file.exists(path)) cli::cli_abort("table writer destination exists", class = "saved_entity_conflict")
     if (!backend %in% c("arrow", "fast_arrow", "fast_r")) cli::cli_abort("unsupported table writer")
     if (!optimization %in% c("none", "metadata", "batch") ||
-        optimization != "none" && backend != "fast_r") cli::cli_abort("unsupported writer optimization")
+        optimization != "none" && backend != "fast_r") cli::cli_abort("unsupported writer optimisation")
     if (backend != "arrow") workflowFastWriterInfo(backend)
     if (backend == "fast_arrow" && !requireNamespace("nanoarrow", quietly = TRUE))
         cli::cli_abort("direct Arrow writer requires nanoarrow", class = "saved_entity_unsupported")

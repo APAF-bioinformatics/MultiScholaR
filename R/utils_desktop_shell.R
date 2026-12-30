@@ -164,6 +164,8 @@ sessionWorkFingerprint <- function(workflow_data) {
 #' @param session The session.
 #' @noRd
 markSessionExported <- function(workflow_data, session = shiny::getDefaultReactiveDomain()) {
+  # what the file holds, for `omicOutdated()`
+  if (shiny::is.reactivevalues(workflow_data)) noteOmicMade(workflow_data, "session_export")
   if (is.null(session) || !is.environment(session$userData)) return(invisible(NULL))
   fingerprint <- tryCatch(sessionWorkFingerprint(workflow_data), error = function(error) NULL)
   if (!is.null(fingerprint)) {
@@ -193,7 +195,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     if (!omic %in% c("proteomics", "lipidomics", "metabolomics")) {
       return(paste0(name, ": this analysis has no session export; result files in the project folder are all that stays."))
     }
-    export <- "Export Normalized Data"
+    export <- "Export Normalised Data"
   }
   normalised <- identical(shiny::isolate(workflow_data$tab_status)$normalization, "complete")
   # G1-36: on the DIA peptide states the checkpoint is what keeps the work; its button shows once the design is saved.
@@ -202,7 +204,7 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     isTRUE(tryCatch(shiny::isolate(isDIAPeptideCheckpoint(workflow_data$state_manager)), error = function(e) FALSE))) {
     return(paste0(name, ": press \"Save peptide checkpoint\" to keep the peptide data."))
   }
-  paste0(name, ": press \"", export, "\" on the Normalization tab",
+  paste0(name, ": press \"", export, "\" on the Normalisation tab",
     if (normalised) "." else " after normalisation; before that it cannot be exported.")
 }
 

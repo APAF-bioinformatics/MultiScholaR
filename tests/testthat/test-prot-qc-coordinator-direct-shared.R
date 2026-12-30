@@ -171,7 +171,7 @@ test_that("proteomics QC coordinator preserves the TMT existing-S4 routing path"
   expect_identical(workflow_data$tab_status$normalization, "pending")
 })
 
-test_that("proteomics QC completion helper advances workflow status for normalization", {
+test_that("proteomics QC completion helper advances workflow status for normalisation", {
   captured <- new.env(parent = emptyenv())
   captured$logs <- character()
   workflow_data <- new.env(parent = emptyenv())

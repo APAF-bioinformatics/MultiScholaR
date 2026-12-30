@@ -212,5 +212,5 @@ test_that("(KIT-116 P-02) the DIA_LIMPA normalisation choices label quantile as 
   expect_identical(unname(labels[c("none", "cyclicloess")]), c("None (limpa default)", "Cyclic loess"))
   expect_identical(unname(labels[["quantile"]]), "Quantile (approximate on limpa)")
   expect_match(html, paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
-    "so its DA results are approximate."), fixed = TRUE)
+    "so its differential abundance results are approximate."), fixed = TRUE)
 })

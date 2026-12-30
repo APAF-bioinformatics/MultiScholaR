@@ -12,7 +12,7 @@ test_that("A5: the refusal texts name the option that is on screen, per route", 
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
     for (text in c(protNormRuvFailedTexts(), protNormRuvPendingText())) {
-      expect_match(text, "'Skip RUV' in the options of the Normalization tab", fixed = TRUE)
+      expect_match(text, "'Skip RUV' in the options of the Normalisation tab", fixed = TRUE)
       expect_false(grepl("at the top", text, fixed = TRUE))
     }
   })
@@ -46,7 +46,7 @@ uxCorrelation <- function(selected) {
     getDIAStateReference = function(...) "reference")
   suppressWarnings(suppressMessages(completeProtNormCorrelationWorkflow(finalS4ForDe = "final", workflowData = bus,
     output = output, normData = new.env(), correlationThreshold = 0.8, skipped = FALSE,
-    successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
+    successNotification = "Correlation filtering completed! Ready for differential abundance analysis.",
     completionMessage = "done", messagePrefix = "Correlation",
     showNotificationFn = function(message, type, duration) notes[[length(notes) + 1L]] <<- message,
     renderTextFn = function(text) text, messageFn = function(...) NULL)))
@@ -59,7 +59,7 @@ test_that("A3: after the correlation filter on DIA with limpa the text names the
   expect_match(chosen$summary, "press 'Compute RUV-III Covariates'", fixed = TRUE)
   expect_match(chosen$notes[[1L]], "press 'Compute RUV-III Covariates'", fixed = TRUE)
   none <- uxCorrelation(FALSE)
-  expect_match(none$summary, "Ready for differential expression analysis.", fixed = TRUE)
+  expect_match(none$summary, "Ready for differential abundance analysis.", fixed = TRUE)
 })
 
 test_that("A3, A35: the correlation tab's texts match what the buttons do", {
@@ -90,7 +90,7 @@ test_that("A36: a skipped RUV stage says no RUV was chosen", {
 test_that("A37: the RUV QC tab presents the control search apart from what the run used", {
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   config <- omicGuiConfig("proteomics")$norm
-  expect_false(grepl("Parameter Optimization", config$ruv_heading, fixed = TRUE))
+  expect_false(grepl("Parameter Optimisation", config$ruv_heading, fixed = TRUE))
   expect_match(config$ruv_help, "search over several percentages", fixed = TRUE)
   expect_match(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "num_sv_be"), "proteins"),
     "did not choose", fixed = TRUE)
@@ -199,9 +199,9 @@ test_that("S-2: the summary box shows what was used and the headings are true un
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
     config <- omicGuiConfig("proteomics")$norm
-    expect_identical(config$ruv_heading, "RUV Parameter Optimization Results")
+    expect_identical(config$ruv_heading, "RUV Parameter Optimisation Results")
     expect_false(grepl("reference only", config$ruv_help, ignore.case = TRUE))
-    expect_match(as.character(omicNormRuvSingleResult(identity)), "Optimization Summary", fixed = TRUE)
+    expect_match(as.character(omicNormRuvSingleResult(identity)), "Optimisation Summary", fixed = TRUE)
   })
 })
 
@@ -210,7 +210,7 @@ test_that("N-3: after the normalisation with no RUV result the RUV boxes say whe
   text <- NULL
   renderProtNormRuvOptimizationSummary(data, renderTextFn = function(expr) text <<- eval(substitute(expr), parent.frame()))
   expect_match(text, "Compute RUV-III Covariates", fixed = TRUE)
-  expect_false(grepl("Run normalization", text, fixed = TRUE))
+  expect_false(grepl("Run normalisation", text, fixed = TRUE))
 })
 
 test_that("S-3 (V-15): the selector shows the method used by its code and goes back when the route changes", {

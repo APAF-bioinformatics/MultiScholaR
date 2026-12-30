@@ -45,7 +45,7 @@ test_that("KIT-385: the finished-import box names the next step; before completi
   workflow <- list(tab_status = list(setup_import = "complete"),
     processing_log = list(setup_import = list(detected_format = "trx_counts", n_assays = 1L, n_samples = 12L)))
   html <- html_of(omicImportStatusDisplay(workflow, c(trx_counts = "Count table")))
-  expect_match(html, "After the import, the next step is the Design Matrix tab.", fixed = TRUE)
+  expect_match(html, "After the import, the next step is the Design tab.", fixed = TRUE)
   expect_match(html, "each later step has its own button", fixed = TRUE)
   for (status in list("not_started", "in_progress", NULL)) {
     pending <- list(tab_status = list(setup_import = status), processing_log = workflow$processing_log)

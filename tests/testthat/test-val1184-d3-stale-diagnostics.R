@@ -1,5 +1,5 @@
 # VAL-1184 D3: a RUV diagnostics action (quality-control plots only) that ends "stale" because the table or project
-# changed under it (the session export does this) raises no error notice; a stale step that produces analysis results
+# changed under it (the session export does this) raises no error notice; a stale step that produces abundance results
 # still does. The poll's receipt is mocked (the form of test-kit252-managed-failure-text.R).
 
 val1184Press <- function(operation, status) {
@@ -73,7 +73,7 @@ test_that("VAL-1184 D3: a stale RUV diagnostics action (every route) shows no er
     }
 })
 
-test_that("VAL-1184 D3: a stale step that produces analysis results still shows the error notice", {
+test_that("VAL-1184 D3: a stale step that produces abundance results still shows the error notice", {
     seen <- val1184Press("protein_replicate_filter", "stale")
     expect_length(seen$notes, 1L)
     expect_match(seen$notes, "the table or the project changed", fixed = TRUE)

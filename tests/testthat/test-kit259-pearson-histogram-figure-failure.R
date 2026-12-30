@@ -322,7 +322,7 @@ test_that("KIT-259 B-E2, B-E6: in process, a figure that cannot be drawn complet
     expect_identical(sum(grepl(k259Warning, out$fail$notes)), 1L)
     expect_false(any(grepl("Error in normalization", out$fail$notes, fixed = TRUE)))
     expect_false(any(grepl("outputs are pending", out$apply$notes, fixed = TRUE)))
-    expect_true("[message 5] Correlation filtering completed! Ready for differential expression analysis." %in% out$apply$notes)
+    expect_true("[message 5] Correlation filtering completed! Ready for differential abundance analysis." %in% out$apply$notes)
 })
 
 test_that("KIT-259 B-E3: managed, a stage figure failing on the worker completes the chain with one warning", {

@@ -517,7 +517,7 @@ test_that("package-level chooseBestProteinAccession_s3 matches the canonical hel
   expect_true(any(grepl("Returning original data", package_fallback$output, fixed = TRUE)))
 })
 
-test_that("updateRuvParameters duplicate implementation is removed from general filemgmt while the normalization helper remains canonical", {
+test_that("updateRuvParameters duplicate implementation is removed from general filemgmt while the normalisation helper remains canonical", {
   collate_lines <- strsplit(
     read.dcf(file.path(repoRoot, "DESCRIPTION"), fields = "Collate")[1, 1],
     "\n"

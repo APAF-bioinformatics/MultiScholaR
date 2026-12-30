@@ -246,7 +246,7 @@ test_that("KIT-154: the workbook functions, step by step on the corpus, return w
 
     # The record and report.
     bundle <- integrationWriteRecord(project, format = "html")
-    expect_named(bundle, c("directory", "files", "methods"))
+    expect_named(bundle, c("directory", "files", "methods", "methods_short"))
     expect_identical(bundle$directory, inputs$paths$study_report_dir)
     expect_true(all(file.exists(bundle$files)))
     expect_true(all(c("analysis_record.json", "integration_report.html") %in% basename(bundle$files)))

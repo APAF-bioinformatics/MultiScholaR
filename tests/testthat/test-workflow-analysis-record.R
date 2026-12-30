@@ -200,7 +200,7 @@ test_that("KIT-027 audit PH-01/02/03: declared values come from provenance, both
 
 # GUI audit R1, A112-03 (b) (F112-01): the record names, per proteomics contrast, the multiple-testing method the
 # `fdr_qvalue` column holds: `qvalue`, or `BH` with the reason when the kernel reported its fallback.
-test_that("GUI audit A112-03: the record's DA results name the method each contrast's fdr_qvalue holds, and why when it fell back to BH", {
+test_that("GUI audit A112-03: the record's differential abundance results name the method each contrast's fdr_qvalue holds, and why when it fell back to BH", {
     fixture <- analysisRecordFixture(withr::local_tempdir())
     manager <- fixture$manager
     withr::defer(closeDIAStateAdapter(manager))
@@ -1007,7 +1007,7 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
         da_data$contrasts_available <- contrasts$contrasts
         manifest <- suppressMessages(suppressWarnings(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group",
             da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = contrasts, publish = FALSE)))
-        # The DA tables as the GUI's DA publication writes them (its one body), then the enrichment as the tab runs it.
+        # The differential abundance tables as the GUI's DA publication writes them (its one body), then the enrichment as the tab runs it.
         suppressMessages(suppressWarnings(produceDIADaPublication(manager, manifest, data.frame(), 0.05,
             paths[c("da_output_dir", "publication_graphs_dir")], save_assets = FALSE)))
         utils::capture.output(origin <<- suppressMessages(suppressWarnings(runWorkflowEnrichment(workflow,
@@ -1173,7 +1173,7 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     utils::capture.output(expect_error(suppressMessages(suppressWarnings(replayWorkflowAnalysisRecord(differing,
         prepared_differing, character(), paths, withr::local_tempdir()))), regexp = "organism_filter_rows_after",
         class = "workflow_replay_invalid"))
-    # A record with an enrichment step and no DA analysis is refused before any step runs.
+    # A record with an enrichment step and no differential abundance analysis is refused before any step runs.
     no_da <- record
     no_da$analyses$differential_abundance <- NULL
     expect_error(replayWorkflowAnalysisRecord(no_da, prepared, character(), paths, withr::local_tempdir()),

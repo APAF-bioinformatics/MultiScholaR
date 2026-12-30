@@ -58,7 +58,7 @@ buildMetabDaOutputResults <- function() {
   )
 }
 
-test_that("metabolomics DA results output helper preserves tabular and volcano exports", {
+test_that("metabolomics differential abundance results output helper preserves tabular and volcano exports", {
   tmp_root <- file.path(tempdir(), paste0("metab-da-output-", Sys.getpid()))
   unlink(tmp_root, recursive = TRUE, force = TRUE)
   dir.create(tmp_root, recursive = TRUE, showWarnings = FALSE)
@@ -143,7 +143,7 @@ test_that("metabolomics DA results output helper preserves tabular and volcano e
   )))
 })
 
-test_that("metabolomics DA results output helper preserves null-result exit", {
+test_that("metabolomics differential abundance results output helper preserves null-result exit", {
   expect_false(outputMetabDaResultsAllContrasts(
     da_results_list = NULL,
     da_output_dir = tempdir(),

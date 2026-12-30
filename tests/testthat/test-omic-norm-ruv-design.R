@@ -946,7 +946,7 @@ test_that("(fourth pass item 3) refusals reach the tab's error notice with the k
     # KIT-306 (VAL-498): a refused request leaves the tab unfinished, and the notice ends with the draft sentence.
     expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal,
         paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-        "Compute the RUV-III covariates again (with other settings if needed), or choose 'No removal of unwanted variation' at the top of the Normalization tab and press 'Compute RUV-III Covariates' to confirm that you go on without the correction.")))
+        "Compute the RUV-III covariates again (with other settings if needed), or choose 'No removal of unwanted variation' at the top of the Normalisation tab and press 'Compute RUV-III Covariates' to confirm that you go on without the correction.")))
     notes <- character()
     observe(c(ruvDesignInput(ruv_design = "none"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(norm_data$ruv_design_result$design, "none")
@@ -1090,14 +1090,18 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
     tags <- as.character(omicDaRuvAssociationTags(omicDaRuvAssociationLines(manager)))
     expect_match(tags, 'role="alert"', fixed = TRUE)
     expect_null(omicDaRuvAssociationTags(character()))
-    # the slot sits above the run button with the gate on, in both layouts; nothing with the gate off
+    # the slot sits in the message area of the run button's bar with the gate on, in both layouts; nothing with the gate off
     for (omic in c("lipidomics", "proteomics")) {
         html <- function(enabled) withr::with_options(list(MultiScholaR.ruv_design_panel = enabled),
             ruvDesignMaskTabs(as.character(htmltools::renderTags(mod_omic_da_ui("da", omicGuiConfig(omic)$da))$html)))
         on <- html(TRUE)
-        expect_lt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), regexpr('id="da-run_da_analysis"', on, fixed = TRUE),
-            label = omic)
-        expect_gt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), 0L, label = omic)
-        expect_identical(html(FALSE), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
+        at <- function(what) as.integer(regexpr(what, on, fixed = TRUE))
+        slot <- at('id="da-ruv_association_warning"')
+        expect_gt(at('class="omic-status"'), at('id="da-run_da_analysis"'), label = omic)
+        expect_gt(slot, at('class="omic-status"'), label = omic)
+        # before the page below the bar, and only once
+        expect_lt(slot, at('class="col-sm-3"'), label = omic)
+        expect_length(gregexpr('id="da-ruv_association_warning"', on, fixed = TRUE)[[1L]], 1L)
+        expect_identical(html(FALSE), gsub('\\s*<div id="da-ruv_association_warning" class="shiny-html-output"></div>', "", on), info = omic)
     }
 })

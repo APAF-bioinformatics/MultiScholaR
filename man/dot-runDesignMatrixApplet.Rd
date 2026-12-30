@@ -13,7 +13,7 @@
 
 \item{omic_type}{The omics type (proteomics, metabolomics, etc.)}
 
-\item{force}{Logical; if TRUE, skips confirmation for overwriting.}
+\item{force}{Logical; if TRUE, replaces existing design files without asking (otherwise the window asks).}
 }
 \value{
 List containing design_matrix, data_cln, contrasts_tbl, config_list

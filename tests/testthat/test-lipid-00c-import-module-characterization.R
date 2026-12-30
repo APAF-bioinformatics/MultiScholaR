@@ -241,7 +241,7 @@ test_that("lipid import format and column helpers preserve detection and fallbac
       assayImportResult = list(sample_columns = c("Sample_A_Norm", "Sample_B")),
       vendorFormat = "msdial",
       sampleColsPattern = "",
-      excludeNormalized = TRUE
+      excludeNormalised = TRUE
     ),
     "Sample_B"
   )

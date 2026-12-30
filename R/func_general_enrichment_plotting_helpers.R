@@ -343,7 +343,7 @@ set_enrichplot_color <- function(colors = get_enrichplot_color(2),
 
   n <- length(colors)
   if (n < 2) {
-    stop("'colors' should be of length >= 2")
+    stop("'colours' should be of length >= 2")
   } else if (n == 2) {
     params <- list(low = colors[1], high = colors[2])
     fn_suffix <- "continuous"

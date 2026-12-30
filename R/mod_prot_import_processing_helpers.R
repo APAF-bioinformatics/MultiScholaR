@@ -1,4 +1,4 @@
-buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing...") {
+buildProtImportProcessingModal <- function(ns, initialStatus = "Initialising...") {
   shiny::modalDialog(
     title = shiny::tagList(
       shiny::icon("cog", class = "fa-spin")

@@ -1198,7 +1198,8 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
-            shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
+            shiny::showNotification(protQcSay(message, session = session), type = "error",
+                duration = if (omicsCorrelationRefused(error)) 30 else 15)
             # A tab with its own error notice does not repeat this one.
             class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
@@ -1230,6 +1231,12 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         action$ack_started <- proc.time()[["elapsed"]]
         action$phase <- "awaiting_browser"
         managed_action(action)
+        # The browser can only confirm what it is sent: the awaited outputs are drawn also where the page does not show
+        # them (a closed "Details", a tab not open). A figure needs room as well: no page may remove it (display: none).
+        if (!is.null(ui$ack)) for (name in c(ui$text, ui$plot)) {
+            tryCatch(shiny::outputOptions(session$output, name, suspendWhenHidden = FALSE),
+                error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
+        }
         session$onFlushed(function() ready_message(action), once = TRUE)
         invisible(NULL)
     }
@@ -1268,6 +1275,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             }
             if (busy) workflowNoteRefusal(session)
             # One notice however often the button is pressed, taken away when no step runs.
+            if (!busy) protQcSay(conditionMessage(action$reservation), session = session)
             shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
                 id = if (busy) "workflow_press_refused")
             if (is.function(ui$failed)) ui$failed(action$reservation)

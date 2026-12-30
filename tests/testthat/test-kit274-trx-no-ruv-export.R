@@ -168,7 +168,7 @@ k274Figure <- function(results_dir) {
     file
 }
 
-#' Copy of `k264Run`: trx's "Run Normalization Pipeline" in process, on one `nd` shared by a project's runs (R1b, VAL-54).
+#' Copy of `k264Run`: trx's "Run Normalisation Pipeline" in process, on one `nd` shared by a project's runs (R1b, VAL-54).
 k274Run <- function(project, inputs, nd) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
     notify <- function(ui, ..., type = "default", duration = 5) invisible(NULL)

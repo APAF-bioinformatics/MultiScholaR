@@ -18,7 +18,7 @@ kit318Fixture <- function(env = parent.frame(), corpus = "trx_screen") {
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
     kit318Quiet(runTrxReferenceExpressionFilter(fixture$owner, list()))
     commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(),
-        "QC processing complete - ready for normalization")
+        "QC processing complete - ready for normalisation")
     fixture
 }
 
@@ -202,7 +202,7 @@ test_that("(T6, managed) the managed legacy step gives the in-process step's W a
         done
     }
     act("trx_expression_filter", list(), list(state_name = "trx_expression_filtered", config = list(), description = "filter"))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     logcpm <- act("trx_tmm_logcpm")
     grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters()))
     act("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id),
@@ -277,7 +277,7 @@ test_that("(T9, managed) the managed legacy step with raw counts gives the in-pr
         done
     }
     act("trx_expression_filter", list(), list(state_name = "trx_expression_filtered", config = list(), description = "filter"))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     logcpm <- act("trx_tmm_logcpm")
     grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters(), list(ruv_estimation_counts = "raw")))
     act("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id),

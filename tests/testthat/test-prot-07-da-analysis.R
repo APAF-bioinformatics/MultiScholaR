@@ -1,5 +1,5 @@
 # fidelity-coverage-compare: shared
-# testthat for Proteomics DA Analysis
+# testthat for Proteomics differential abundance
 # Phase 4 of Proteomics GUI Test Strategy
 
 repo_root <- normalizePath(file.path("..", ".."), mustWork = TRUE)
@@ -75,7 +75,7 @@ localSharedDaMethodMocks <- function(.local_envir = parent.frame()) {
   )
 }
 
-test_that("DA analysis snapshot is valid", {
+test_that("differential abundance analysis snapshot is valid", {
   cp_file <- test_path("..", "testdata", "sepsis", "proteomics", "cp07_da_results.rds")
   
   if (file.exists(cp_file)) {

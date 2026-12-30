@@ -103,7 +103,7 @@ test_that("MCI-032.2 a design with technical replicates offers M = technical_rep
   expect_identical(record$analyses$trx_ruviii_export$outcomes$ruviii_m_source, "technical_replicate")
   value <- module_ci_trx_ruviii_value(owner)
   expect_identical(value$m_source, "technical_replicate")
-  # The DA results are those the tab accepted: the manifest on the head is unchanged by either export.
+  # The differential abundance results are those the tab accepted: the manifest on the head is unchanged by either export.
   expect_false(is.null(out$da_reference))
   expect_identical(owner$.context$snapshot$da_results$entity_id, out$da_reference)
   expect_identical(record$analyses$differential_abundance$source_state, "trx_ruvs")

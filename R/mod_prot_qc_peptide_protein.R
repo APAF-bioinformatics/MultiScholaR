@@ -27,49 +27,22 @@ NULL
 #' @importFrom shiny NS tagList tabPanel br fluidRow column wellPanel h4 p hr numericInput helpText div actionButton verbatimTextOutput plotOutput
 mod_prot_qc_peptide_protein_ui <- function(id) {
   ns <- shiny::NS(id)
-  
-  shiny::tabPanel(
-    "Protein Evidence",
-    shiny::br(),
-    shiny::fluidRow(
-      shiny::column(4,
-        shiny::wellPanel(
-          shiny::h4("Minimum Identification Evidence"),
-          shiny::p("Keep protein groups with enough distinct q-valid peptide and peptidoform identities across the experiment."),
-          shiny::hr(),
-          
-          shiny::numericInput(ns("min_peptides_per_protein"), 
-            "Min Peptides per Protein", 
-            value = 1, min = 1, max = 5, step = 1,
-            width = "100%"
-          ),
-          shiny::helpText("Distinct stripped sequences; repeated runs do not increase this count (default: 1)"),
-          
-          shiny::numericInput(ns("min_peptidoforms_per_protein"), 
-            "Min Peptidoforms per Protein", 
-            value = 2, min = 1, max = 5, step = 1,
-            width = "100%"
-          ),
-          shiny::helpText("Distinct modified-sequence identities; charge states and repeated runs do not increase this count (default: 2)"),
-          
-          shiny::hr(),
-          shiny::div(
-            shiny::actionButton(ns("apply_protein_peptide_filter"), "Apply Filter", 
-              class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_peptide"), "Undo last step", 
-              class = "btn-warning", width = "48%", style = "margin-left: 4%")
-          )
-        )
-      ),
-      shiny::column(8,
-        shiny::verbatimTextOutput(ns("protein_peptida_results")),
-        shiny::br(),
-        shinyjqui::jqui_resizable(
-          shiny::plotOutput(ns("protein_peptide_plot"), height = "800px", width = "100%")
-        )
-      )
-    )
-  )
+
+  protQcStepTab(ns, "Protein Evidence",
+    apply = shiny::actionButton(ns("apply_protein_peptide_filter"), "Apply Filter", class = "btn-primary"),
+    undo = shiny::actionButton(ns("revert_protein_peptide"), "Undo last step", class = "btn-warning"),
+    settings = shiny::tagList(
+      shiny::h4("Protein Evidence"),
+      shiny::uiOutput(ns("rule")),
+      shiny::numericInput(ns("min_peptides_per_protein"), "Min Peptides per Protein",
+        value = 1, min = 1, max = 5, step = 1, width = "100%"),
+      shiny::numericInput(ns("min_peptidoforms_per_protein"), "Min Peptidoforms per Protein",
+        value = 2, min = 1, max = 5, step = 1, width = "100%"),
+      protQcFold(
+        shiny::helpText("Distinct stripped sequences; repeated runs do not increase this count (default: 1)"),
+        shiny::helpText("Distinct modified-sequence identities; charge states and repeated runs do not increase this count (default: 2)"))
+    ),
+    results = "protein_peptida_results", plot = "protein_peptide_plot", look = protQcLookForDrop())
 }
 
 #' @rdname mod_prot_qc_peptide_protein

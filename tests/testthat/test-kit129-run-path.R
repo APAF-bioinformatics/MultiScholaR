@@ -368,7 +368,7 @@ kit129TrxOwner <- function(env = parent.frame(), protected = NULL) {
     fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), reference$dir)
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
     kit129Quiet(runTrxReferenceExpressionFilter(fixture$owner, list(), protected_features = protected))
-    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     fixture
 }
 

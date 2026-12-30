@@ -101,7 +101,7 @@ test_that("MCI-009.1 DA session reload accepts workflow variants and refuses inv
   })
 })
 
-test_that("MCI-009.2 DA formula and contrast validation covers valid, invalid, duplicate, and reversed cases", {
+test_that("MCI-009.2 differential abundance formula and contrast validation covers valid, invalid, duplicate, and reversed cases", {
   two_group_object <- module_ci_prot_da_object()
   two_group <- validateProtDaModelAndContrasts(
     two_group_object,
@@ -149,7 +149,7 @@ test_that("MCI-009.2 DA formula and contrast validation covers valid, invalid, d
 
   expect_error(
     validateProtDaModelAndContrasts(two_group_object, "~ 0 + missing_term", module_ci_prot_da_contrasts("two_group")),
-    "Invalid DA formula",
+    "Invalid differential abundance formula",
     fixed = TRUE
   )
   expect_error(
@@ -786,12 +786,12 @@ test_that("GUI audit A112-04: validation refuses a formula variable whose design
   # A variable the design does not have keeps its message.
   expect_error(
     validateProtDaModelAndContrasts(object, "~ 0 + missing_term", contrasts),
-    "Invalid DA formula: object 'missing_term' not found",
+    "Invalid differential abundance formula: object 'missing_term' not found",
     fixed = TRUE
   )
 })
 
-# GUI audit R5, item 4 (P-26; F106-04): "Download All Results" is the long DA results table of every contrast, as CSV,
+# GUI audit R5, item 4 (P-26; F106-04): "Download All Results" is the long differential abundance results table of every contrast, as CSV,
 # as lipid, metab and trx download theirs. Shown failing on ec7db20e, where it wrote one placeholder line into
 # `DA_results_<date>.zip`. The end-to-end bytes are W1 (b)'s prot_main download capture (test-omic-da-module.R).
 test_that("(R5 item 4, P-26) proteomics' DA download is every contrast's long results table as CSV: a column one contrast lacks is NA, a results list is written as it is", {

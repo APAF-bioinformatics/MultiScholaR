@@ -69,7 +69,7 @@ f02RuvJourney <- function(fixture, listed, managed) {
         return(f02Quiet({
             runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE, protected_features = listed)
             runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-            commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+            commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
             runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
             runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
             runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -81,7 +81,7 @@ f02RuvJourney <- function(fixture, listed, managed) {
         list(state_name = step$state_name, config = config, description = step$description)))
     commit(omicsIntensityFilterStep(binding, 1, 0.5, protected_features = listed))
     commit(omicsDuplicateResolutionStep(binding))
-    f02Quiet(commitWorkflowOmicsStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization"))
+    f02Quiet(commitWorkflowOmicsStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation"))
     commit(omicsItsdNormalisationStep(binding, "median", NULL))
     commit(omicsLog2Step(binding, 1))
     commit(omicsBetweenSampleNormalisationStep(binding, "cyclicloess"))

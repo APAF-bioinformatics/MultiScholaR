@@ -59,7 +59,7 @@ test_that("KIT-152: with MOFA2, the outputs and both maps on the corpus model, r
         session$setInputs(confirm = 1)
     })
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(run = 1)
         expect_identical(bus$integration_model$status, "computed", info = output$run_status$html)
     })
@@ -134,7 +134,7 @@ test_that("KIT-152: with MOFA2, the outputs and both maps on the corpus model, r
         message(sprintf("KIT-152 results saved: %d tables, %d figures", length(saved$tables), length(saved$figures)))
     })
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(save = 1)
         expect_false(is.null(bus$integration_record), info = output$record_status$html)
     })

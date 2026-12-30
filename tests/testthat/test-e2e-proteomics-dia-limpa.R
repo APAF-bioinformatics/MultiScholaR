@@ -95,12 +95,12 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("volcano_glimma"), "iframe"), timeout = 240000L))
     e2e_set_input_and_idle(driver, da_id("da_results_tabs"), "Heatmap", timeout = 240000L)
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("heatmap_plot"), "img"), timeout = 240000L))
-    e2e_set_input_and_idle(driver, da_id("da_results_tabs"), "DA Results Table", timeout = 240000L)
+    e2e_set_input_and_idle(driver, da_id("da_results_tabs"), "Differential abundance results", timeout = 240000L)
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("da_results_table"), "tbody tr td"), timeout = 240000L))
     da_download <- e2e_get_download(driver, da_id("download_da_results"), artifact_dir = e2e_case_artifact_dir(case_id),
       filename = "downloaded-da-results.csv")
     e2e_assert_file_nonempty(da_download)
-    # P-26: the long DA results of every contrast, as CSV.
+    # P-26: the long differential abundance results of every contrast, as CSV.
     expect_gt(nrow(utils::read.csv(da_download, check.names = FALSE)), 0L)
     report_download <- e2e_run_prot_summary_report(
       driver,

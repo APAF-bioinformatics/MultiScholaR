@@ -226,7 +226,7 @@ test_that("before a differential analysis no omic's copy lists its figures as fa
         listed <- uxfCopy(omic, uxfPaths())
         cat("UXA not copied,", omic, ":", paste(listed, collapse = "; "), "\n")
         expect_identical(intersect(listed, c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots",
-            "Num Sig DE Molecules", "Top DE Genes", "DA Heatmaps", "Interactive Heatmaps")), character(), info = omic)
+            "Num Sig DE Molecules", "Top DE Genes", "Differential abundance heatmaps", "Interactive Heatmaps")), character(), info = omic)
     }
 })
 

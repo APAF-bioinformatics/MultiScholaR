@@ -84,7 +84,7 @@ test_that("KIT-063: an uploaded match, a MOFA2 model and its results on the corp
     expect_false(is.null(confirmed$parameters$sample_match))
     started <- Sys.time()
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(run = 1)
         expect_identical(bus$integration_model$status, "computed", info = output$run_status$html)
     })

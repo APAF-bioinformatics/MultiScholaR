@@ -77,11 +77,11 @@ test_that("runProtNormModuleServerShell preserves normalization entry-shell orch
       captured$ruv_grouping_request <- groupingVariable
       paste0("resolved:", groupingVariable)
     },
-    generatePreNormalizationQcArtifactsFn = function(...) {
+    generatePreNormalisationQcArtifactsFn = function(...) {
       captured$pre_qc <- list(...)
       list(pre = "qc-paths")
     },
-    generatePostNormalizationQcArtifactsFn = function(...) {
+    generatePostNormalisationQcArtifactsFn = function(...) {
       captured$post_qc <- list(...)
       list(post = "qc-paths")
     },

@@ -49,7 +49,9 @@ uxfContrast <- "
       if (s.backgroundImage !== 'none') {
         var g = s.backgroundImage.match(/rgba?\\([^)]*\\)/g);
         if (!g) return null;
-        st.push(rgb(g[0])); break;
+        var first = rgb(g[0]);
+        st.push(first);
+        if (first[3] >= 1) break;
       }
       var c = rgb(s.backgroundColor);
       if (c[3] > 0) { st.push(c); if (c[3] >= 1) break; }

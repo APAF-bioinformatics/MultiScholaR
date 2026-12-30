@@ -689,7 +689,7 @@ test_that("KIT-260 I10: E6's managed arm through the worker's own delivery (the 
     inputs <- omicsTabInputs()
     inputs[c("apply_itsd", "itsd_aggregation", "norm_method", "ruv_mode", "log_offset")] <- list(TRUE, "median", "cyclicloess", "skip", 0)
     do.call(session$setInputs, inputs)
-    commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", list(), "QC processing complete - ready for normalisation")
     session$setInputs(run_normalization = 1)
     for (i in seq_len(10L)) {
       session$elapse(200)

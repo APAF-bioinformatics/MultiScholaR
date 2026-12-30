@@ -110,7 +110,7 @@ test_that("MCI-028.4 the QC tab under the transcriptomics profile: the filter an
   # KIT-104 W6: the profile's QC tabs are the shared shell's tabset under the transcriptomics configuration.
   tabs <- htmltools::renderTags(omicQcTabsetUi(shiny::NS("qc"), omicGuiConfig("transcriptomics"), "TRANSCRIPTOMICS"))$html
   expect_match(tabs, "Expression Filter", fixed = TRUE)
-  expect_match(tabs, "Finalize QC", fixed = TRUE)
+  expect_match(tabs, "Finalise QC", fixed = TRUE)
   expect_match(tabs, "qc-filter-apply_filter", fixed = TRUE)
   expect_match(tabs, "qc-s4_finalize-finalize_qc", fixed = TRUE)
   # KIT-341: the shared duplicates and sample tabs and the before-and-after tab join the filter; no intensity filter or ITSD tab.

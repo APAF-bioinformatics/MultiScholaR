@@ -68,7 +68,7 @@ test_that("runMetabNormModuleServerShell preserves wrapper orchestration through
       captured$create_reactive_state <- TRUE
       norm_state
     },
-    appendNormalizationLogFn = function(...) {
+    appendNormalisationLogFn = function(...) {
       captured$append_log <- list(...)
       invisible(NULL)
     },
@@ -78,7 +78,7 @@ test_that("runMetabNormModuleServerShell preserves wrapper orchestration through
       captured$initialize_assay_names <- list(...)
       invisible(NULL)
     },
-    runAutoPreNormalizationQcObserverShellFn = function(...) {
+    runAutoPreNormalisationQcObserverShellFn = function(...) {
       captured$auto_pre_qc <- list(...)
       invisible(NULL)
     },
@@ -86,7 +86,7 @@ test_that("runMetabNormModuleServerShell preserves wrapper orchestration through
       captured$update_design_choices <- list(...)
       invisible(NULL)
     },
-    renderNormalizationLogFn = function(...) {
+    renderNormalisationLogFn = function(...) {
       captured$render_log <- list(...)
       "render-log-state"
     },
@@ -114,11 +114,11 @@ test_that("runMetabNormModuleServerShell preserves wrapper orchestration through
       captured$itsd_tracking_observer <- list(...)
       invisible(NULL)
     },
-    runNormalizationObserverWrapperFn = function(...) {
+    runNormalisationObserverWrapperFn = function(...) {
       captured$run_normalization <- list(...)
       invisible(NULL)
     },
-    runResetNormalizationObserverWrapperFn = function(...) {
+    runResetNormalisationObserverWrapperFn = function(...) {
       captured$reset_normalization <- list(...)
       invisible(NULL)
     },

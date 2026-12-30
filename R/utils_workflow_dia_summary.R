@@ -35,7 +35,7 @@ protSummaryCopyGate <- function() {
     # An export the user started did not finish: said in the page's words (the other pending outputs keep theirs).
     if (!inherits(manager, "DIAStateAdapter") || is.null(manager$.context$export_pending)) stop(e)
     rlang::abort(paste("the last session export did not finish, so nothing was copied. Press 'Export Filtered Data",
-      "Session' on the Normalization tab, then 'Copy to Publication Directory' again."),
+      "Session' on the Normalisation tab, then 'Copy to Publication Directory' again."),
       class = "saved_entity_outputs_pending")
   })
 }
@@ -223,9 +223,9 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir, renew = FALSE)
   }
   # DRAFT wording for the owner.
   invisible(if (renew) paste("The session file could not be made again and may still hold the moved files. Press",
-    "'Export Filtered Data Session' on the Normalization tab.") else
+    "'Export Filtered Data Session' on the Normalisation tab.") else
     paste("The session file could not be brought up to date: before closing, export the session again",
-      "on the Normalization tab."))
+      "on the Normalisation tab."))
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a

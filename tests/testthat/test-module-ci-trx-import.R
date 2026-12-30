@@ -21,8 +21,9 @@ test_that("MCI-026.1 the import accepts the screen corpus: names and order as in
     fixture <- module_ci_trx_fixture_owner()
     run <- module_ci_trx_import(fixture, file.path(dir, "counts.tsv"))
     workflow <- fixture$workflow
+    # the errors first, so that a failure names them
+    expect_identical(as.character(unlist(run$errors)), character(), info = dir)
     expect_identical(run$result$status, "success", info = dir)
-    expect_length(run$errors, 0L)
     expect_identical(workflow$data_format, "trx_counts")
     expect_identical(workflow$data_type, "transcriptomics")
     expect_identical(workflow$state_manager$workflow_type, "TRANSCRIPTOMICS")

@@ -72,7 +72,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       current_contrasts <- da_data$contrasts_available
 
                       # If contrasts don't start with "group" but should (based on formula), fix them
-                      if (any(grepl("~ 0 \\+ group", input$formula_string))) {
+                      if (omicsDesignContrastsUseGroupPrefix(input$formula_string, current_s4$design_matrix)) {
 
                         # Check if any contrast references raw group names without prefix
                         needs_prefix <- any(sapply(groups, function(g) any(grepl(paste0("\\b", g, "\\b"), current_contrasts))))
@@ -92,7 +92,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                 error = function(e) {
                   cat(paste("*** ERROR in DE initialization:", e$message, "\n"))
                   shiny::showNotification(
-                    paste("Error initializing DE analysis:", e$message),
+                    paste("Error initialising differential abundance analysis:", e$message),
                     type = "error",
                     duration = 10
                   )
@@ -100,11 +100,6 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
               )
             } else {
               cat(sprintf("*** State '%s' is not valid for DE analysis. User needs to complete normalization (with or without RUV) and correlation filtering. ***\n", current_state))
-              shiny::showNotification(
-                "Please complete the normalization (with or without RUV) and correlation filtering steps before accessing differential abundance analysis.",
-                type = "warning",
-                duration = 5
-              )
             }
           } else {
             cat("*** workflow_data$state_manager is NULL - cannot check state ***\n")

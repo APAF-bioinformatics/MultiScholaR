@@ -251,10 +251,10 @@ test_that("KIT-326 (9): the transcriptomics copy list leaves out the canonical-c
     dir.create(graphs)
     paths <- list(publication_graphs_dir = graphs, gene_qc_dir = file.path(root, "qc"), da_output_dir = file.path(root, "da"))
     labels <- function() vapply(transcriptomicsResultsSummaryFiles(paths), function(spec) spec$display_name, "")
-    expect_false(any(grepl("CCA Panels|RUV Grid Optimization", labels())))
+    expect_false(any(grepl("CCA Panels|RUV Grid Optimisation", labels())))
     file.create(file.path(graphs, c("canonical_correlation_panels.png", "canonical_correlation_optimization_summary.xlsx")))
     expect_true("CCA Panels .png" %in% labels())
-    expect_true("RUV Grid Optimization Workbook" %in% labels())
+    expect_true("RUV Grid Optimisation Workbook" %in% labels())
     expect_false("CCA Panels .pdf" %in% labels())
 })
 

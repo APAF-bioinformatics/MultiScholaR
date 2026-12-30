@@ -1,7 +1,7 @@
 # KIT-194 (VAL-99 (1), VAL-105): the normalisation state guards of lipidomics, metabolomics and transcriptomics.
-# Quality-control steps refuse a normalised table; "Run Normalization Pipeline" refuses a normalised input and, pressed
+# Quality-control steps refuse a normalised table; "Run Normalisation Pipeline" refuses a normalised input and, pressed
 # again at the tab's own result, runs again from the table the previous run started from (D1 (b)); for lipidomics and
-# metabolomics "Apply Correlation Filter", its Skip and "Export Normalized Data" refuse unless the head is the last run's
+# metabolomics "Apply Correlation Filter", its Skip and "Export Normalised Data" refuse unless the head is the last run's
 # result (or a correlation-step state made from it), and the DA's head fallback takes only the normalisation's states
 # (D2), with a loaded session named after a QC, reset, ITSD or log2 state refused (D4 (b1)). Written before the fix: on
 # the tests-only commit each refused case acts, so T1 to T8 fail at the values the ticket states (section 10); T9, T10
@@ -163,7 +163,7 @@ k194Input <- function(method = "quantile", itsd = FALSE, ruv = NULL, threshold =
         min_pearson_correlation_threshold = threshold)
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
 k194Run <- function(fixture, nd, input = k194Input(), runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, list(), nd, fixture$addLog,
@@ -203,7 +203,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
 }
 
 #' One QC press under `testServer` of its sub-tab's server: "Apply Filter" (`apply`), "Resolve Duplicates" (`resolve`),
-#' "Finalize QC" (`finalize`), in process (`runner` NULL) or managed.
+#' "Finalise QC" (`finalize`), in process (`runner` NULL) or managed.
 k194QcPress <- function(fixture, button, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     server <- switch(button, apply = mod_omic_qc_intensity_server, resolve = mod_omic_qc_duplicates_server,
@@ -287,7 +287,7 @@ k194QcLead <- "quality-control steps cannot be applied to a table that has alrea
 k194RunLead <- "this table has already been normalised, so it cannot be normalised again."
 k194RunUnknownLead <- "this tab does not know which table the earlier normalisation started from, so it cannot run it again."
 k194NoStep <- "This table was loaded from a saved normalised session, or no quality-control result before normalisation is left in this session"
-k194Busy <- "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished."
+k194Busy <- "A step is still running. Press \"Run Normalisation Pipeline\" again when it has finished."
 k194Stale <- "the current table is not the one the last normalisation produced"
 k194DaText <- "The current table is not the result of the last normalisation"
 k194Step <- function(prefix) "until 'Quality control finished' is marked (current)" # G3-02
@@ -301,7 +301,7 @@ omicsSessionInputK194 <- function() {
 # Transcriptomics' harness.
 # ------------------------------------------------------------------------------------------------
 
-#' trx's "Run Normalization Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
+#' trx's "Run Normalisation Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
 #' recorded in `seen$notes` and the tab's log in `nd`.
 k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -463,7 +463,7 @@ for (class in c("lipid", "metab")) {
         kit172Quiet(runWorkflowOmicsReferenceDuplicateResolution(binding, k194Owner(fx), config))
         k194F1(binding, k194Owner(fx), k194Ref(fx), TRUE, class, "in_process", "duplicate resolution on a normalised head")
         kit172Quiet(commitWorkflowOmicsStoreStep(k194Owner(fx), paste0(prefix, "_qc_finalize"), paste0(prefix, "_qc_complete"), config, "QC"))
-        k194F1(binding, k194Owner(fx), k194Ref(fx), TRUE, class, "in_process", "Finalize QC on a normalised head")
+        k194F1(binding, k194Owner(fx), k194Ref(fx), TRUE, class, "in_process", "Finalise QC on a normalised head")
         # J1's correlation state (a correlation on the QC table after a Revert, by the wrapper): not derived.
         fx2 <- k194Fixture(file.path(root, "j1"), class)
         k194Defer(fx2)
@@ -598,7 +598,7 @@ for (class in c("lipid", "metab")) {
             }
             qc_reference <- k194Ref(fx)
             kit172Quiet(commitWorkflowOmicsStoreStep(k194Owner(fx), paste0(prefix, "_reset"), paste0(prefix, "_reset"),
-                fx$workflow$config_list, "Reset to pre-normalization state", source = qc_reference))
+                fx$workflow$config_list, "Reset to pre-normalisation state", source = qc_reference))
             k194Revert(fx, until = paste0(prefix, "_raw_data_s4"), times = 40L)
             k194QcPress(fx, "apply", runner)
             expect_identical(k194Head(fx), paste0(prefix, "_intensity_filtered"), info = paste("T1 allowed after Reset", route))
@@ -633,7 +633,7 @@ for (class in c("lipid", "metab")) {
     })
 }
 
-test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse trx_ruvs, and run on trx_qc_complete", {
+test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalise QC refuse trx_ruvs, and run on trx_qc_complete", {
     skip_if_not_installed("edgeR")
     seen <- k194Notes()
     project <- module_ci_trx_project(module_ci_trx_corpus())
@@ -649,7 +649,7 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
         info <- paste("T2", button, paste(seen$notes, collapse = " | "), "head", owner$current_state)
         expect_identical(list(history = as.character(unlist(owner$getHistory())), head = owner$current_state), before, info = info)
         expect_true(k194Noted(seen, k194QcLead) && k194Noted(seen, k194Step("trx")), info = info)
-        expect_true(button != "apply" || k194Noted(seen, "then Finalize QC"), info = info)
+        expect_true(button != "apply" || k194Noted(seen, "then Finalise QC"), info = info)
         expect_false(k194Noted(seen, "omic_qc_input_normalised"), info = info)
         if (identical(owner$current_state, "trx_expression_filtered")) {
             cat(sprintf("KIT-194 T2 base\ttrx_expression_filtered committed on trx_ruvs with W columns: %s\n",
@@ -1038,7 +1038,7 @@ for (class in c("lipid", "metab")) {
         expect_true(k194Noted(seen, k194DaText), info = info)
     })
 
-    test_that(paste("KIT-194 T7:", class, "Export Normalized Data refuses a reverted head and writes at the correlation state"), {
+    test_that(paste("KIT-194 T7:", class, "Export Normalised Data refuses a reverted head and writes at the correlation state"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         seen <- k194Notes()

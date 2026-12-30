@@ -69,7 +69,7 @@ test_that("KIT-142: with MOFA2, a saved integration is reopened, repeated from i
         session$setInputs(confirm = 1)
     })
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(run = 1)
         expect_identical(bus$integration_model$status, "computed", info = output$run_status$html)
     })
@@ -79,7 +79,7 @@ test_that("KIT-142: with MOFA2, a saved integration is reopened, repeated from i
         expect_false(is.null(bus$integration_results), info = output$save_status$html)
     })
     shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = paths,
-        withProgressFn = function(message, value, expr) force(expr)), {
+        withProgressFn = function(message, value, expr, ...) force(expr)), {
         session$setInputs(save = 1)
         expect_false(is.null(bus$integration_record), info = output$record_status$html)
     })

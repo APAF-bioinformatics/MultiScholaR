@@ -36,12 +36,13 @@ test_that("Undo is not offered back past the table quality control starts from",
 
 test_that("the proteomics Run button's state is sent again when the button is drawn", {
     sent <- logical()
-    testthat::local_mocked_bindings(toggleState = function(id, condition = TRUE, ...) sent[[length(sent) + 1L]] <<- condition,
-        .package = "shinyjs")
+    testthat::local_mocked_bindings(toggleState = function(id, condition = TRUE, ...) {
+        if (id == "run_da_analysis") sent[[length(sent) + 1L]] <<- condition
+    }, .package = "shinyjs")
     tab <- omicDaPluginTabState()
     workflow <- shiny::reactiveValues(state_manager = NULL)
     shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) {
-        registerOmicDaPluginRunGate(session, tab, workflow)
+        registerOmicDaPage(session, output, input, tab, workflow, omicGuiConfig("proteomics")$da, NULL)
     }), {
         session$flushReact()
         before <- length(sent)

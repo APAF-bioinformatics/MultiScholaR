@@ -329,7 +329,7 @@ buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params
             cat(sprintf("WORKFLOW ARGS: Error formatting RUV results: %s\n", e$message))
             ruv_lines <- c(
                 ruv_lines,
-                paste("* [Error formatting RUV optimization results:", e$message, "]"),
+                paste("* [Error formatting RUV optimisation results:", e$message, "]"),
                 ""
             )
         }

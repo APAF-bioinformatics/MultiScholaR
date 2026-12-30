@@ -69,34 +69,34 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_metab_norm_ui("metab-norm"),
     c(
-      "Normalization Options",
+      "Normalisation Options",
       "RUV-III Batch Correction",
-      "Run Normalization Pipeline"
+      "Run Normalisation Pipeline"
     )
   )
 
   expectSharedUiContains(
     mod_prot_norm_ui("prot-norm"),
     c(
-      "Normalization Options",
+      "Normalisation Options",
       "RUV-III Batch Correction",
-      "Run Normalization &amp; RUV"
+      "Run Normalisation &amp; RUV"
     )
   )
 
   expectSharedUiContains(
     mod_prot_da_ui("prot-da"),
     c(
-      "DA Analysis Settings",
+      "Differential abundance settings",
       "Volcano Plot",
-      "DA Results Table"
+      "Differential abundance results"
     )
   )
 
   expectSharedUiContains(
     mod_lipid_da_ui("lipid-da"),
     c(
-      "Differential Abundance Analysis",
+      "Differential abundance analysis",
       "Volcano Plot",
       "Download All Results"
     )
@@ -123,7 +123,7 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_prot_design_builder_ui("prot-builder"),
     c(
-      "Design Matrix Builder",
+      ">Design</h2>",
       "Rename Samples",
       "Assign Technical Replicates"
     )
@@ -132,9 +132,9 @@ test_that("application and standalone workflow UIs render their core controls", 
   expectSharedUiContains(
     mod_lipid_design_builder_ui("lipid-builder"),
     c(
-      "Design Matrix Builder",
+      ">Design</h2>",
       "Information &amp; Assignments",
-      "Defined Contrasts"
+      ">Comparisons</h4>"
     )
   )
 })
@@ -170,9 +170,9 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
   expectSharedUiContains(
     mod_proteomics_ui("proteomics"),
     c(
-      "Setup &amp; Import",
-      "Differential Expression",
-      "Session Summary &amp; Report",
+      "Import",
+      "Differential abundance",
+      "Summary and report",
       "proteomics-enrich"
     )
   )
@@ -181,8 +181,8 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
     mod_lipidomics_ui("lipidomics"),
     c(
       "Lipidomics Workflow",
-      "Differential Analysis",
-      "Summary &amp; Export",
+      "Differential abundance",
+      "Summary and report",
       "lipidomics-summary"
     )
   )
@@ -191,8 +191,8 @@ test_that("top-level workflow UIs render orchestrator tabs with stubbed module b
     mod_metabolomics_ui("metabolomics"),
     c(
       "Metabolomics Workflow",
-      "Differential Analysis",
-      "Summary &amp; Export",
+      "Differential abundance",
+      "Summary and report",
       "metabolomics-summary"
     )
   )

@@ -147,7 +147,7 @@ kit314nOmicsObject <- function(omic, design) {
     }
 }
 
-test_that("F3 lipid and metab: the DA model holds the batch as levels (numeric = text), and the k limit counts that model", {
+test_that("F3 lipid and metab: the differential expression model holds the batch as levels (numeric = text), and the k limit counts that model", {
     skip_if_not_installed("ruv")
     contrasts <- data.frame(contrasts = "grouptreated-groupcontrol", friendly_names = "treated vs control", stringsAsFactors = FALSE)
     for (omic in c("lipid", "metab")) {

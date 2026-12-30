@@ -789,7 +789,7 @@ test_that("buildLipidDaStatusText keeps the waiting, ready, and plain-complete g
             daResultsList = NULL,
             currentS4Object = NULL
         ),
-        "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+        "Not ready yet: finish the Normalisation tab first (run it, then apply or skip the correlation filter)."
     )
 
     expect_identical(
@@ -1460,7 +1460,7 @@ test_that("restoreLipidDaCurrentS4FromSession keeps the S4/state-manager restore
     expect_identical(result$currentS4Object, current_s4_object)
     expect_identical(result$stateName, "loaded_for_de")
     expect_identical(result$sessionFile, "/tmp/lipid_filtered_session_data_latest.rds")
-    expect_identical(result$description, "Loaded from filtered session for DA analysis")
+    expect_identical(result$description, "Loaded from filtered session for differential abundance analysis")
     # KIT-030: the holder keeps the state name; the object lives in the state manager only.
     expect_identical(da_data$current_state_name, "loaded_for_de")
     expect_false(exists("current_s4_object", envir = da_data, inherits = FALSE))
@@ -1999,7 +1999,7 @@ test_that("prepareLipidDaRunAnalysisContext keeps the missing-data notification 
     expect_identical(info_messages, "=== RUN DA ANALYSIS BUTTON CLICKED ===")
     expect_length(notifications, 1)
     expect_identical(notifications[[1]], list(
-        message = "No lipidomics data loaded. Please load a filtered session first.",
+        message = "No lipidomics data loaded. Import your data first, or load a filtered session saved earlier.",
         type = "error",
         duration = 5,
         id = NULL
@@ -2337,7 +2337,7 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
             id = NULL
         ),
         list(
-            message = "DA results saved to disk (tables, volcano plots, heatmaps)",
+            message = "Differential abundance results saved to disk (tables, volcano plots, heatmaps)",
             type = "message",
             duration = 5,
             id = NULL
@@ -2788,7 +2788,7 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
     expect_identical(table_widget$styleCall$backgroundColor, style_equal_calls)
 })
 
-test_that("buildLipidDaResultsDownloadHandler keeps the DA results export contract stable", {
+test_that("buildLipidDaResultsDownloadHandler keeps the differential abundance results export contract stable", {
     handler_calls <- list()
     csv_call <- NULL
 

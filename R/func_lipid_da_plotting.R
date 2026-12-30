@@ -602,7 +602,7 @@ generateLipidDAHeatmap <- function(
                 show_row_names = show_lipid_names,
                 row_labels = row_labels,
                 show_column_names = TRUE,
-                column_title = paste("Top", nrow(expr_matrix), "DE Lipids:", daComparisonTitle(selected_contrast,
+                column_title = paste("Top", nrow(expr_matrix), "differentially abundant lipids:", daComparisonTitle(selected_contrast,
                     daComparisonExpression(contrast_data, selected_contrast))),
                 row_title = "Lipids",
                 top_annotation = ComplexHeatmap::HeatmapAnnotation(

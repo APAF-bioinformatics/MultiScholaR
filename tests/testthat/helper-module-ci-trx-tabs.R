@@ -182,7 +182,7 @@ module_ci_trx_project <- function(dir, technical = FALSE, contrasts = NULL, env 
   recordTrxDesignProvenance(owner, object, source_dir = paths$source_dir)
   owner$saveState("trx_raw_data_s4", object, list(), "Initial TranscriptomicsAssayData S4 object created after design matrix")
   runTrxReferenceExpressionFilter(owner, list())
-  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
   withr::defer(closeDIAStateAdapter(owner), envir = env)
   list(owner = owner, workflow = workflow, session = session, paths = paths, project_dirs = project_dirs, source_dir = paths$source_dir,
     object = object, dir = dir)

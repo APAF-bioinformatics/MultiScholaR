@@ -33,25 +33,25 @@ mod_omic_workflow_ui <- function(id, config) {
     validateOmicGuiConfig(config)
     shell <- config$shell
     ns <- shiny::NS(id)
-    panels <- lapply(shell$tabs, omicWorkflowTabPanel, style = shell$tab_style, ns = ns)
-    extras <- lapply(shell$extras, function(extra) omicGuiFunction(omicGuiComponent(extra)$ui)(ns))
-    tabset <- testid(do.call(shiny::tabsetPanel, c(list(id = ns(shell$tabset_id), type = "pills"), panels)),
-        paste0(shell$testid, "-workflow-tabs"))
-    progress <- shiny::uiOutput(ns("workflow_progress"))
-    if (is.null(shell$header_icon)) {
-        # No header (proteomics): the stepper in its own row, the extras, then the tabs.
-        return(shiny::tagList(shiny::fluidRow(shiny::column(12, progress)), extras, tabset))
-    }
-    header <- shiny::h2(shiny::icon(shell$header_icon), paste0(" ", shell$label, " Workflow"),
-        style = "margin-bottom: 20px;")
-    shiny::tagList(shiny::fluidRow(shiny::column(12, header, progress, extras, tabset)))
+    # an extra's parts are named by the status key of the tab they belong to
+    extras <- unlist(lapply(shell$extras, function(extra) omicGuiFunction(omicGuiComponent(extra)$ui)(ns)),
+        recursive = FALSE)
+    panels <- lapply(shell$tabs, function(tab) {
+        omicWorkflowTabPanel(tab, style = shell$tab_style, ns = ns, more = extras[[tab$status_key]])
+    })
+    # the step list first, the next line under it, then the page
+    tabset <- testid(do.call(shiny::tabsetPanel, c(list(id = ns(shell$tabset_id), type = "pills",
+        header = shiny::uiOutput(ns("next_line"))), panels)), paste0(shell$testid, "-workflow-tabs"))
+    # the omic's name is for screen readers only: the line under it says the same to the eye
+    heading <- if (!is.null(shell$header_icon)) shiny::h2(class = "sr-only", paste(shell$label, "Workflow"))
+    shiny::tagList(shiny::fluidRow(shiny::column(12, heading, shiny::uiOutput(ns("workflow_progress")), tabset)))
 }
 
 #' One workflow tab: its component's UI under the tab's test id. `icon_argument` (proteomics) gives the icon as
 #' `tabPanel`'s argument and a line break; `icon_in_title` puts it in the title.
 #' @noRd
-omicWorkflowTabPanel <- function(tab, style, ns) {
-    body <- shiny::div(`data-testid` = tab$testid, omicGuiComponentUi(tab$component, ns(tab$module_id)))
+omicWorkflowTabPanel <- function(tab, style, ns, more = NULL) {
+    body <- shiny::div(`data-testid` = tab$testid, omicGuiComponentUi(tab$component, ns(tab$module_id)), more)
     if (identical(style, "icon_argument")) {
         return(shiny::tabPanel(tab$title, value = tab$value, icon = shiny::icon(tab$icon), shiny::br(), body))
     }
@@ -115,10 +115,148 @@ startOmicWorkflow <- function(input, output, session, config, context) {
     for (extra in shell$extras) omicGuiFunction(omicGuiComponent(extra)$server)(input, output, session, context)
     workflow_data$active_tab <- context$selected_tab
     for (tab in shell$tabs) omicGuiComponentServer(tab$component, tab$module_id, context)
-    steps <- omicWorkflowSteps(shell$tabs, shell$chain_rules$optional)
-    output$workflow_progress <- shiny::renderUI(render_workflow_stepper(steps, workflow_data$tab_status))
+    registerOmicWorkflowFrame(input, output, session, config, context)
     installOmicWorkflowChain(workflow_data, shell)
     invisible(NULL)
+}
+
+#' Where the user is, the next line and the step states the page script writes into the tabs (the circles of the former
+#' stepper are gone: the tabs are the step list, and every one of them opens). The "go to" button selects its tab.
+#' @noRd
+registerOmicWorkflowFrame <- function(input, output, session, config, context) {
+    shell <- config$shell
+    omic <- context$omic_type
+    workflow_data <- context$workflow_data
+    frame <- shiny::reactive(omicWorkflowFrameValues(omic, context$experiment_label, context$experiment_paths,
+        workflow_data, input[[shell$tabset_id]], shell))
+    output$workflow_progress <- shiny::renderUI({
+        value <- frame()
+        omicPageFrameUi(session$ns, value$where, NULL, value$states)
+    })
+    output$next_line <- shiny::renderUI(omicNextLineUi(session$ns, frame()$next_step))
+    shiny::observeEvent(input$next_go, {
+        step <- frame()$next_step$step
+        # a button that names a step inside the page: the page's module selects that tab
+        if (!is.null(step)) workflow_data$omic_page_go <- list(step = step, n = input$next_go)
+        tab <- frame()$next_step$tab
+        if (!is.null(tab)) shiny::updateTabsetPanel(session, shell$tabset_id, selected = tab)
+    })
+    invisible(NULL)
+}
+
+#' Hands a page's state to the shell, for the next line: what the page alone knows (`state` and `button`, and as
+#' needed `variant`, `step`, a `{name}` of the text table such as `samples`, or `loaded`). Call it from an observer.
+#' @param workflowData The workflow bus.
+#' @param key The page's status key.
+#' @param value A list of those facts; a NULL entry is left out.
+#' @noRd
+setOmicPageState <- function(workflowData, key, value) {
+    pages <- shiny::isolate(workflowData$page_states)
+    if (!identical(pages[[key]], value)) {
+        pages[[key]] <- value
+        workflowData$page_states <- pages
+    }
+    invisible(value)
+}
+
+#' The frame's values. The next line is complete on the pages built on the shared parts (their state comes in
+#' `workflowData$page_states`, see `setOmicPageState()`); on the other pages it only says where the work is, when it is not on the open page. Facts
+#' that cannot be read leave the line out; they never stop the page.
+#' @return `list(where, next_step, states)`.
+#' @noRd
+omicWorkflowFrameValues <- function(omic, experiment_label, experiment_paths, workflowData, selected, shell) {
+    status <- workflowData$tab_status
+    name <- paste0(toupper(substring(omic, 1L, 1L)), substring(omic, 2L))
+    route <- tryCatch(workflowData$state_manager$workflow_type, error = function(error) NULL)
+    # the route is named once the data are in, and only where it says more than the omic does
+    named <- identical(status[[shell$tabs[[1L]]$status_key]], "complete") && length(route) == 1L && nzchar(route) &&
+        !identical(toupper(route), toupper(omic))
+    where <- list(omic = paste(c(name, if (named) gsub("_", " with ", route)), collapse = ", "), experiment = experiment_label, folder = experiment_paths$results_dir %||% experiment_paths$source_dir)
+    facts <- tryCatch(omicSavedFacts(workflowData), error = function(error) {
+        logger::log_debug(paste("The next line's facts could not be read:", conditionMessage(error)))
+        NULL
+    })
+    if (is.null(facts)) return(list(where = where))
+    pages <- workflowData$page_states
+    differential <- pages[["differential_expression"]] %||% pages[["differential_analysis"]]
+    if (omicEarlierReport(workflowData, facts$tab_status, experiment_paths)) {
+        if (identical(facts$tab_status[["session_summary"]], "complete")) facts$tab_status[["session_summary"]] <- "pending"
+        facts$report_earlier <- TRUE
+    }
+    if (isTRUE(differential$loaded)) {
+        # a loaded session is what Run would test: nothing of the project's own table is owed (C1)
+        facts$filter_open <- FALSE
+        facts$normalised <- TRUE
+    }
+    keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
+    values <- vapply(shell$tabs, `[[`, character(1), "value")
+    open <- keys[[max(1L, match(selected %||% values[[1L]], values), na.rm = TRUE)]]
+    page <- pages[[open]]
+    # On the Import page, a choice not yet imported: step list and next line both point here. Display only.
+    if (identical(open, "setup_import") && isTRUE(pages$setup_import_changed)) {
+        facts$outdated <- union(facts$outdated, "setup_import")
+    }
+    states <- tryCatch(omicFactStates(omic, facts, shell$tabs), error = function(error) NULL)
+    next_step <- tryCatch(omicWorkflowNextLine(omic, route, open, facts, states, page),
+        error = function(error) omicNextLineFailed(conditionMessage(error)))
+    # a page that says its own state always has a line
+    if (!is.null(page) && !length(next_step$text)) next_step <- omicNextLineFailed("the line is empty")
+    list(where = where, next_step = next_step, states = states)
+}
+
+#' A next line that could not be made. For a user it is logged and the line stays empty. In the tests
+#' (`MULTISCHOLAR_STRICT_NEXT_LINE`, set by helper-ux-layout-next-line.R) it is an error outside a running app, and in
+#' the app it is printed and shown, so that a browser journey fails on it.
+#' @param why What went wrong.
+#' @return NULL for a user; in a tested app a line that says so.
+#' @noRd
+omicNextLineFailed <- function(why) {
+    said <- paste("The next line could not be made:", why)
+    logger::log_warn(logger::skip_formatter(said))
+    if (!nzchar(Sys.getenv("MULTISCHOLAR_STRICT_NEXT_LINE"))) return(NULL)
+    session <- shiny::getDefaultReactiveDomain()
+    if (is.null(session) || inherits(session, "MockShinySession")) rlang::abort(said, class = "omic_next_line_failed")
+    message(said)
+    list(text = said)
+}
+
+#' The next line for the open page.
+#' @noRd
+omicWorkflowNextLine <- function(omic, route, open, facts, states, page) {
+    summary_page <- identical(open, "session_summary")
+    earlier <- isTRUE(facts$report_earlier) && (summary_page || identical(omicWorkStep(omic, states), "session_summary"))
+    if (earlier && summary_page && identical(page$state, "done")) page$state <- "ready"
+    line <- omicWorkflowStepLine(omic, route, open, facts, states, page)
+    # the differential page says this in its result card (`omicDaComparisonsChangedText()`), so only Design says it here
+    if (isTRUE(facts$comparisons_changed) && identical(open, "design_matrix")) {
+        line$text <- paste(paste("The comparisons on Design have changed since the analysis was run; its results are for",
+            "the comparisons it tested."), line$text)
+    }
+    if (!earlier) return(line)
+    said <- paste("A report from an earlier session is in the folder. Generate it again if the analysis has changed",
+        "since.")
+    line$text <- paste(c(said, line$text), collapse = " ")
+    line
+}
+
+#' The line about the step the work stands at, without what the whole analysis has to add to it.
+#' @noRd
+omicWorkflowStepLine <- function(omic, route, open, facts, states, page) {
+    # the frame's own fact: the sentence table does not know it
+    facts$report_earlier <- facts$comparisons_changed <- NULL
+    keys <- states$key
+    if (!is.null(page)) {
+        own <- Filter(Negate(is.null), page[setdiff(names(page), "loaded")])
+        return(omicNextStep(omic, route, c(facts, list(page = open), own)))
+    }
+    work <- omicWorkStep(omic, states)
+    if (!length(work) || identical(work, open)) return(NULL)
+    later <- match(open, keys) > match(work, keys)
+    if (!later && !identical(states$state[[match(open, keys)]], "done")) return(NULL)
+    names <- omicPageNames(omic)
+    name <- names[[if (work %in% c("differential_expression", "differential_analysis")) "differential" else work]]
+    text <- omicFillText(omicNextStepTexts()[[if (later) "early" else "later"]]$text, list(page = name))
+    list(text = text, tab = states$value[[match(work, keys)]], button = paste(if (later) "Go to" else "Open", name))
 }
 
 #' The initial bus: the configured fields in their order, `tab_status` in its place with the first tab `pending` and

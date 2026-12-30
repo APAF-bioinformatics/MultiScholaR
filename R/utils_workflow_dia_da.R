@@ -60,6 +60,7 @@ invalidateDIAVisibleResults <- function(da_data, workflow) {
     if (changed) {
         da_data$da_results_list <- NULL
         da_data$analysis_complete <- FALSE
+        clearDaUnsaved(da_data)
         da_data$current_heatmap_plot <- NULL
         da_data$current_row_clusters <- da_data$current_col_clusters <- NULL
         workflow$da_analysis_results_list <- NULL
@@ -927,13 +928,14 @@ diaDaPublicationIdentity <- function(manifest, annotations = NULL) digest::diges
 #' The DA tab's status text once a manifest is accepted (the render and the managed step's expected text).
 #' @noRd
 diaDaStatusText <- function(contrasts) paste("[OK] Analysis Complete\n",
-    sprintf("Contrasts analyzed: %d\n", contrasts), "Results available in all tabs")
+    sprintf("Contrasts analysed: %d\n", contrasts), "Results available in all tabs")
 
 #' Hand an accepted DA manifest to the module's holders and the tab status (after its publication).
 #' @noRd
 completeDIADaDisplay <- function(da_data, workflow, manifest) {
     da_data$da_results_list <- manifest
     da_data$analysis_complete <- TRUE
+    omicResultsChanged(workflow)
     # The one positive sign that the design held comparisons at this run: an earlier version's run of a design without
     # them stores every pair and no mark, so only a run seen here can later be said to have had them removed.
     # Kept on the owner, not on the tab or the bus: a session load makes another owner.
@@ -1275,7 +1277,7 @@ diaEnrichmentDeclaredNames <- function(declared, arguments) {
 #' @noRd
 runDIAReferenceEnrichment <- function(workflow, manifest, arguments, process_fn = NULL) {
     manager <- workflow$state_manager
-    if (!isDIAResultManifest(manifest)) cli::cli_abort("enrichment needs a DA result manifest", class = "saved_entity_invalid")
+    if (!isDIAResultManifest(manifest)) cli::cli_abort("enrichment needs a differential abundance results manifest", class = "saved_entity_invalid")
     declaration <- diaEnrichmentOperation()
     declared <- diaEnrichmentDeclaredNames(declaration$parameters, arguments) # P-28
     results <- vapply(names(manifest$results), function(name)
@@ -1444,7 +1446,7 @@ resolveDIAInteractiveVolcanoAsset <- function(manifest, contrast, qvalue, annota
 #' @noRd
 diaInteractiveVolcanoUnavailableText <- function(contrast) {
     sprintf(paste("The interactive volcano for contrast '%s' is not available: no protein has a finite FDR and log2 fold",
-        "change (the FDR could not be estimated, for example on too few proteins). The DA tables and the static volcano",
+        "change (the FDR could not be estimated, for example on too few proteins). The differential abundance tables and the static volcano",
         "are published."), contrast)
 }
 

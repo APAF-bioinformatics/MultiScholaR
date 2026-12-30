@@ -1,6 +1,6 @@
 # KIT-095: the transcriptomics binding on the shared omics core. Every state and product of the in-process journey and of
 # the worker is identical to the KIT-040 reference (and so to KIT-093's kernels, which are); the record is valid and replays
-# exactly, the realised DA formula included; the manual mode, the refusals, the technical-replicate RUVIII, the partitioned
+# exactly, the realised differential abundance formula included; the manual mode, the refusals, the technical-replicate RUVIII, the partitioned
 # variants, every worker step and publication operation, the registry shape and the owner refusals.
 library(testthat)
 
@@ -50,7 +50,7 @@ test_that("KIT-095: the journey's states and products are the KIT-040 reference'
     list(model = "edgeR_QL", dispersion = "estimateDisp(robust = TRUE)", fit = "glmQLFit(robust = TRUE)", test = "QL F-test (glmQLFTest)",
       adjust = "BH", formula_used = manifest$parameters$formula, w_columns = paste0("W_", seq_len(k)), treat_applied = FALSE))
   expect_true(isTrxResultManifest(manifest))
-  # The record: valid, the filter's counts, the RUV outcomes, the DA model and the RUVIII export with its M.
+  # The record: valid, the filter's counts, the RUV outcomes, the differential expression model and the RUVIII export with its M.
   record <- buildWorkflowAnalysisRecord(owner)
   expect_true(validateWorkflowAnalysisRecord(record)$valid)
   step <- function(name) Filter(function(s) identical(s$state, name), record$steps)[[1L]]
@@ -95,7 +95,7 @@ test_that("KIT-095: the journey's states and products are the KIT-040 reference'
   expect_identical(again$parameters, manifest$parameters)
   expect_identical(trxDeclValue(replayed, again$results[[1L]]$products$da_contrast)$assays[[1L]]$results$top_table, products$top_genes)
   expect_identical(trxDeclValue(replayed, replayed$.context$snapshot$exports$trx_ruviii_export$reference)$newY, products$ruviii_newY)
-  # A record whose DA formula is not the replayed head's is refused.
+  # A record whose differential abundance formula is not the replayed head's is refused.
   tampered <- record_read
   for (i in seq_along(tampered$analyses$differential_abundance$parameters)) {
     if (identical(tampered$analyses$differential_abundance$parameters[[i]]$name, "formula"))
@@ -115,7 +115,7 @@ test_that("KIT-095: the manual mode records its mode and outcomes; skip and a ma
   withr::defer(closeDIAStateAdapter(fixture$owner))
   owner <- fixture$owner
   suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(owner, list())))
-  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
   expect_error(suppressWarnings(suppressMessages(runTrxReferenceRuvs(owner, trxRuvGridParameters(ruv_mode = "skip"), list()))),
     class = "trx_ruv_mode_unsupported")
   # trx_edge_12 has 12 samples: the cap is 3.
@@ -144,7 +144,7 @@ test_that("KIT-095: RUVIII with technical replicates is a distinct product with 
   owner <- fixture$owner
   suppressWarnings(suppressMessages({
     runTrxReferenceExpressionFilter(owner, list())
-    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
     ruvs <- runTrxReferenceRuvs(owner, trxRuvGridParameters(), list())
     group <- runTrxReferenceRuviiiExport(owner, "group")
     tech <- runTrxReferenceRuviiiExport(owner, "technical_replicate")
@@ -277,7 +277,7 @@ test_that("KIT-095: every trx worker step and publication operation completes th
   commit <- function(operation, parameters, state_name) act(operation, parameters, list(state_name = state_name, config = list(), description = operation))
   filter <- commit("trx_expression_filter", list(), "trx_expression_filtered")
   expect_true(isSavedWorkflowReference(filter$display$filtering_metrics))
-  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+  commitWorkflowOmicsStoreStep(owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalisation")
   logcpm <- act("trx_tmm_logcpm")
   grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters()))
   ruvs <- commit("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id), "trx_ruvs")

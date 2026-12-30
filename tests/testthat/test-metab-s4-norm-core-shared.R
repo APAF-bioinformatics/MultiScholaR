@@ -165,7 +165,7 @@ test_that("logTransformAssays preserves negative-value cleanup, unnamed assays, 
   )
 })
 
-test_that("normaliseUntransformedData preserves regex and manual ITSD normalization flows", {
+test_that("normaliseUntransformedData preserves regex and manual ITSD normalisation flows", {
   assay_tbl <- tibble::tibble(
     Name = c("M1", "M2", "ISTD1"),
     annotation_id = c("alpha", "beta", "ISTD spike"),

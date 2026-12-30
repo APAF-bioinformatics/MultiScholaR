@@ -732,7 +732,7 @@ workflowSummaryFileWritable <- function(path) {
 workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
     "Upregulated processes included cellular stress response",
-    # lipidomics and metabolomics: findings that were never filled in
+    # lipidomics and metabolomics: findings that were never filled in (spelled as the earlier templates spell it)
     "Key findings from the pathway enrichment analysis are summarized",
     # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
     "Duplicate protein entries were removed to prevent redundancy",
@@ -1184,7 +1184,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
     downloadFileFn = utils::download.file, catFn = cat, description = "") {
     paths <- projectDirs[[omicType]]
     if (!omicType %in% names(projectDirs) || is.null(paths$base_dir)) {
-        notify("Error: Project directories not properly initialized", "error", 10)
+        notify("Error: Project directories not properly initialised", "error", 10)
         return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
     }
     # KIT-207 (SD-2 (b)): refused, before the template is looked up, when the head is not the normalisation's result.
@@ -1519,14 +1519,14 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
             } else {
                 notify(paste("Report generation failed: the report could not be written. Error:",
                     cli::ansi_strip(conditionMessage(failure))), "error", NULL)
-                notify(workflowSummaryFailureHint(), "warning", 10)
+                notify(workflowSummaryFailureHint(), "warning", NULL) # read at the user's pace: it holds an address
             }
             rendered <- NULL
         }
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
     }, error = function(e) {
         notify(paste("Report generation failed:", conditionMessage(e)), "error", 15)
-        notify(workflowSummaryFailureHint(), "warning", 10)
+        notify(workflowSummaryFailureHint(), "warning", NULL)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
 }
@@ -1546,7 +1546,7 @@ workflowSummarySaveFailureText <- function(error) {
 #' @noRd
 workflowSummaryFailureHint <- function() {
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
-        "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
+        paste("If this keeps failing, report it.", reportProblemText())
     } else {
         "Debug info: Check R console for detailed error trace"
     }
@@ -1655,7 +1655,7 @@ trxHeadHasTechnicalReplicates <- function(manager) {
 #' The status text of an accepted export.
 #' @noRd
 trxRuviiiStatusText <- function(value) {
-    paste(c("RUVIII export complete (integration only; DA results unchanged).", sprintf("M = %s", value$m_source),
+    paste(c("RUVIII export complete (integration only; differential expression results unchanged).", sprintf("M = %s", value$m_source),
         sprintf("k = %d, %d inferred negative controls", as.integer(value$k), as.integer(value$control_count %||% sum(value$ctl_mask)))), collapse = "\n")
 }
 

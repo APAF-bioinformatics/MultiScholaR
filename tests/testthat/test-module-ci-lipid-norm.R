@@ -1,6 +1,6 @@
 library(testthat)
 
-test_that("MCI-021.1 normalization method matrix preserves assay names, samples, and edge values", {
+test_that("MCI-021.1 normalisation method matrix preserves assay names, samples, and edge values", {
   raw_object <- module_ci_lipid_norm_object(layout = "combined", positive_only = FALSE)
   logged <- suppressWarnings(suppressMessages(logTransformAssays(raw_object, offset = 1)))
   logged_mat <- module_ci_lipid_norm_matrix(logged, "LCMS_Pos")
@@ -316,7 +316,7 @@ test_that("MCI-021.5 session export matrix preserves lipidomics, RUV, ITSD, and 
   expect_true(file.exists(file.path(export$source_dir, "lipid_qc_params.RDS")))
   expect_true(file.exists(export$summary_file))
   summary_text <- paste(export$summary, collapse = "\n")
-  expect_match(summary_text, "Lipidomics Normalized Session Data Export Summary", fixed = TRUE)
+  expect_match(summary_text, "Lipidomics Normalised Session Data Export Summary", fixed = TRUE)
   expect_match(summary_text, "- Method: quantile", fixed = TRUE)
   expect_match(summary_text, "- RUV mode: automatic", fixed = TRUE)
   expect_match(summary_text, "LCMS_Pos: k=1", fixed = TRUE)

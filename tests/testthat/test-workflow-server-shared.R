@@ -397,7 +397,7 @@ test_that("lipidomics workflow server wires modules, status progression, and lau
       expect_equal(captured$calls$norm$args$selected_tab(), "norm")
 
       progress_markup <- renderSharedOutput(output$workflow_progress)
-      expect_match(progress_markup, "Normalize", fixed = TRUE)
+      expect_match(progress_markup, "Normalisation", fixed = TRUE)
       expect_match(progress_markup, "Summary", fixed = TRUE)
 
       updated_tabs <- workflow_data$tab_status
@@ -530,7 +530,7 @@ test_that("metabolomics workflow server wires modules, status progression, and l
       expect_equal(captured$calls$norm$args$selected_tab(), "norm")
 
       progress_markup <- renderSharedOutput(output$workflow_progress)
-      expect_match(progress_markup, "Normalize", fixed = TRUE)
+      expect_match(progress_markup, "Normalisation", fixed = TRUE)
       expect_match(progress_markup, "Summary", fixed = TRUE)
 
       updated_tabs <- workflow_data$tab_status
@@ -736,7 +736,11 @@ test_that("KIT-102 W4: the shared shell builds the bus, the statuses, the regist
     expect_identical(session$userData$omics_workflow_data$lipidomics, workflow_data)
     expect_null(session$userData$workflow_data)
     markup <- renderSharedOutput(output$workflow_progress)
-    expect_match(markup, "Import|Design|QC", fixed = TRUE)
+    # the step frame names the three configured tabs, in order, and no step the shell was not given
+    at <- vapply(c("Import", "Design", "Quality control"), function(name)
+      as.integer(regexpr(paste0("&quot;name&quot;:&quot;", name), markup, fixed = TRUE)), integer(1))
+    expect_true(all(at > 0L) && !is.unsorted(at, strictly = TRUE), info = paste(at, collapse = ", "))
+    expect_no_match(markup, "&quot;name&quot;:&quot;Normalisation", fixed = TRUE)
     status <- workflow_data$tab_status
     status$design_matrix <- "complete"
     workflow_data$tab_status <- status

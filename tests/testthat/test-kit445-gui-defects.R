@@ -240,7 +240,7 @@ test_that("(KIT-445 S2-7) a record made before replays under eBayes' defaults; a
     expect_equal(current$results[[entry]]$top_table$PValue, k445VoomReference(fixture, TRUE)$P.Value)
 })
 
-test_that("(KIT-445 S2-7) the DA model record and the report sentence state the moderation that ran", {
+test_that("(KIT-445 S2-7) the differential expression model record and the report sentence state the moderation that ran", {
     now <- trxDaModel(list(formula = "~ 0 + group + W_1", da_test = "limma_voom"))
     expect_match(now$test, "trend = TRUE, robust = TRUE", fixed = TRUE)
     expect_identical(now$voom_moderation, "trend_robust")

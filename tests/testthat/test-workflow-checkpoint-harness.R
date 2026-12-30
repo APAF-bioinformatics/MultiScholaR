@@ -1894,10 +1894,10 @@ test_that("installed launch closure cannot capture source scientific objects", {
     expect_true("loadNamespace" %in% calls)
     expect_match(paste(deparse(body(launch)), collapse = "\n"),
         "multischolar.capture_test_checkpoints = FALSE", fixed = TRUE)
-    script <- environment$checkpointStepCompleteScript('Normalize"quoted')
+    script <- environment$checkpointStepCompleteScript('Normalise"quoted')
     expect_match(script, "step-completed", fixed = TRUE)
     expect_false(grepl("test_state_digest", script, fixed = TRUE))
-    expect_match(script, 'Normalize\\\"quoted', fixed = TRUE)
+    expect_match(script, 'Normalise\\\"quoted', fixed = TRUE)
     actions <- environment$checkpointPeptideActions()
     expect_identical(vapply(actions, \(x) x$state, character(1)),
         c("qvalue_filtered", "protein_peptide_filtered", "precursor_rollup",

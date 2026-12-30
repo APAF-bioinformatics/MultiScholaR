@@ -31,7 +31,7 @@ loadSelectedFunctions(
   env = environment()
 )
 
-test_that("metabolomics DA results long-format helper preserves intensity widening and ordering", {
+test_that("metabolomics differential abundance results long-format helper preserves intensity widening and ordering", {
   lfc_qval_tbl <- data.frame(
     metabolite_id = c("M1", "M2"),
     comparison = c("groupB-groupA", "groupB-groupA"),
@@ -69,7 +69,7 @@ test_that("metabolomics DA results long-format helper preserves intensity wideni
   expect_equal(result$intensity.S2.groupB, c(30, 40))
 })
 
-test_that("metabolomics DA results long-format helper keeps fallback numerator and denominator columns", {
+test_that("metabolomics differential abundance results long-format helper keeps fallback numerator and denominator columns", {
   lfc_qval_tbl <- data.frame(
     metabolite_id = c("M1", "M2"),
     comparison = c("no_delimiter", "no_delimiter"),

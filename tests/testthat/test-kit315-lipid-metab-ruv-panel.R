@@ -197,7 +197,7 @@ kit315Journey <- function(omic, ruv, env = parent.frame()) {
         kit315Quiet(if (lipid) {
             runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
             runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-            commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+            commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
             runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
             runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
             runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -206,7 +206,7 @@ kit315Journey <- function(omic, ruv, env = parent.frame()) {
         } else {
             runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
             runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-            commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
+            commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalisation")
             runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
             runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
             runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
@@ -296,7 +296,7 @@ kit315HeldJourney <- function(listed, ruv, env = parent.frame()) {
     kit315Quiet({
         runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE, protected_features = listed)
         runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalisation")
         runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
         runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
         runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)

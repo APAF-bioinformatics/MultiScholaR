@@ -140,7 +140,7 @@ k257ProtCorrelation <- function(fixture, norm, threshold = 0.5, skipped = FALSE)
     final
 }
 
-#' "Run Normalization & RUV": the tab's entry (`runProtNormNormalizationWorkflow`), in process (`runner` NULL) or
+#' "Run Normalisation & RUV": the tab's entry (`runProtNormNormalizationWorkflow`), in process (`runner` NULL) or
 #' managed, its notices and errors recorded.
 k257ProtTab <- function(fixture, norm, mode = "skip", runner = NULL, settings = k257ProtSettings(mode)) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -235,7 +235,7 @@ k257Notes <- function(env = parent.frame()) {
     seen
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed, on `paths`.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed, on `paths`.
 k257OmicRun <- function(fixture, nd, input = k257OmicInput(), paths = fixture$paths, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, paths, nd, fixture$addLog,
@@ -720,7 +720,7 @@ test_that("KIT-257 E10 (I05): a proteomics normalisation that stops after its st
     k257ProtCorrelation(fixture, norm, 0.5)
     expect_true(any(file.exists(file.path(qc, k257ProtTables[1:2]))))
     head <- k257ProtHead(fixture)
-    # The tab's error handler shows the error's message ("Error in normalization: ..."); the recorder keeps the error.
+    # The tab's error handler shows the error's message ("Error in normalisation: ..."); the recorder keeps the error.
     tab <- k257ProtTab(fixture, norm, "manual", settings = k257ProtSettings("manual", ruv_k = 50))
     shown <- if (length(tab$errors)) tab$errors[[1L]]$message else NA_character_
     k257Log("E10", "errors:", length(tab$errors), "shown:", shown)

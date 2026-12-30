@@ -13,7 +13,7 @@ test_that("before the normalisation, Apply and Skip say to run it first and chan
         }, .package = "shiny")
         normData <- list(ruv_complete = FALSE, normalization_complete = FALSE)
         expected <- paste("warning", omicNormNotNormalisedText(config$norm$panels$actions$run_label %||%
-            "Run Normalization Pipeline"))
+            "Run Normalisation Pipeline"))
         applied <- shiny::isolate(applyOmicNormCorrelation(list(), list(), normData, function(...) stop("logged"), config))
         skipped <- shiny::isolate(skipOmicNormCorrelation(list(), normData, function(...) stop("logged"), config))
         expect_false(applied, info = omic)
@@ -63,7 +63,7 @@ test_that("proteomics says the same before the normalisation", {
     for (route in c("DIA", "DIA_LIMPA")) {
         manager <- new.env()
         manager$workflow_type <- route
-        expect_error(diaCorrelationSource(manager, list()), omicNormNotNormalisedText("Run Normalization & RUV"),
+        expect_error(diaCorrelationSource(manager, list()), omicNormNotNormalisedText("Run Normalisation & RUV"),
             fixed = TRUE)
     }
 })

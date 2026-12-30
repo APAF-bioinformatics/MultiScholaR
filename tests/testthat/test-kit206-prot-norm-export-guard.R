@@ -116,7 +116,7 @@ k206RuvCovariates <- function(fixture, norm, mode) protNormCoreQuiet(runDIARefer
 #' The ticket's 7 text (VAL-41, proposed) after the export's prefix.
 k206Text <- paste0("the current table is not the normalisation tab's last result (from the correlation filter, its ",
     "Skip, or on DIA with limpa the RUV covariates step): a step was applied or reverted since that result was made, ",
-    "so the exported session would not describe the current table. Press \"Run Normalization & RUV\" again, apply or ",
+    "so the exported session would not describe the current table. Press \"Run Normalisation & RUV\" again, apply or ",
     "skip the correlation filter (on DIA with limpa, then the RUV covariates step), then export.")
 k206ExportNote <- paste("[error 10] Error exporting session:", k206Text)
 

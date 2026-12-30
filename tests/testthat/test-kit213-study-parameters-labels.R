@@ -87,7 +87,7 @@ k194Input <- function(method = "quantile", itsd = FALSE, ruv = NULL, threshold =
         min_pearson_correlation_threshold = threshold)
 }
 
-#' "Run Normalization Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
+#' "Run Normalisation Pipeline": the frame's `runOmicNormPipeline`, in process (`runner` NULL) or managed.
 k194Run <- function(fixture, nd, input = k194Input(), runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
     kit172Quiet(shiny::isolate(runOmicNormPipeline(input, fixture$workflow, list(), nd, fixture$addLog,
@@ -106,7 +106,7 @@ k194Apply <- function(fixture, nd, runner = NULL, threshold = 0.5) {
     kit172Quiet(shiny::isolate(applyOmicNormCorrelation(k194Input(threshold = threshold), fixture$workflow, nd, fixture$addLog,
         fixture$config)))
 }
-#' trx's "Run Normalization Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
+#' trx's "Run Normalisation Pipeline" (`runTrxNormalisation`, as test-trx-norm-core.R drives it) with the notifications
 #' recorded in `seen$notes` and the tab's log in `nd`.
 k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner, .package = "MultiScholaR")
@@ -163,7 +163,7 @@ k207Da <- function(fx) {
     invisible(fx)
 }
 
-#' A lipid or metab fixture after "Run Normalization Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
+#' A lipid or metab fixture after "Run Normalisation Pipeline" (`input`), Apply (unless `apply` is FALSE) and the DA
 #' (when `da`); closed when the calling test ends.
 k207Normalised <- function(root, class, input = k194Input(), apply = TRUE, da = FALSE, env = parent.frame()) {
     fx <- k194Fixture(root, class)
@@ -238,7 +238,7 @@ k213Masked <- function(lines, roots) {
 k213Sha <- function(lines) digest::digest(paste(lines, collapse = "\n"), algo = "sha256", serialize = FALSE)
 
 #' The store's incarnation and its entity ids: the store's index, and every `entity_id` under the head's states,
-#' products, exports and DA results and under the DA manifest (G5).
+#' products, exports and differential abundance results and under the DA manifest (G5).
 k213StoreIds <- function(owner) {
     context <- owner$.context
     walk <- function(x) {
