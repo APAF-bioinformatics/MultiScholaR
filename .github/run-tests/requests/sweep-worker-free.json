@@ -1,0 +1,32 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-worker-free, synthetic data",
+ "label": "sweep-worker-free",
+ "package_commit": "7b87543a42d5fc0be5972387d06f8c99b84287ad",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 90,
+   "out": "ux-worker-shots"
+  }
+ ],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
