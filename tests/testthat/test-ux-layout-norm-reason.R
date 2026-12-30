@@ -107,7 +107,8 @@ test_that("RUV chosen and another failure: lipids and metabolites give that reas
         expect_no_match(part, "unwanted variation", fixed = TRUE)
     }
     facts <- list(tab_status = list(quality_control = "complete", normalization = "pending"), page = "normalization",
-        state = "refused", button = "Run normalisation", ruv = TRUE, ruv_open = TRUE)
+        state = "refused", button = "Run normalisation", ruv = TRUE, ruv_open = TRUE, ruv_failed = TRUE,
+        filter_open = FALSE, normalised = FALSE, no_samples = FALSE, comparisons = 1L, outdated = character())
     expect_no_match(omicNextStep("lipidomics", NULL, facts)$text, "RUV", fixed = TRUE)
 })
 

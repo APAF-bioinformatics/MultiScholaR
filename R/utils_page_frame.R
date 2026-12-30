@@ -533,7 +533,10 @@ omicOwedKey <- function(omic, route, page, facts) {
     }
     if (page == "normalization" && filter && !identical(facts$state, "refused")) return("normalization.filter")
     if (page == "normalization" && ruv && !filter) {
-        if (!identical(route, "DIA_LIMPA")) return("normalization.refused.ruv")
+        # A run refused with no variant failed for another cause than RUV: the page's own line says it.
+        if (!identical(route, "DIA_LIMPA")) {
+            return(if (!identical(facts$state, "refused") || !is.null(facts$variant)) "normalization.refused.ruv")
+        }
         return(if (isTRUE(facts$ruv_failed)) "normalization.refused.ruv_limpa" else "normalization.ruv")
     }
     if (after && isTRUE(facts$no_samples)) return("differential.not_ready.samples")

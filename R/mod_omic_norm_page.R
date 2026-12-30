@@ -394,6 +394,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         if (length(reason) && nzchar(reason)) paste("The last run did not finish. Reason:", reason)
     })
     failed <- shiny::reactive(isTRUE(workflowData$ruv_run_failed))
+    # The stopped run asked for RUV, but something else failed (`omicsRuvRunStopped`).
+    other_cause <- shiny::reactive(failed() && !limpa() && isFALSE(normData$ruv_run_cause) && !is.null(unfinished_text()))
     owed <- shiny::reactive({
         workflowData$ruv_correction_selected
         workflowData$state_update_trigger
@@ -544,7 +546,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     # A loaded session replaces the data: nothing of the run before it is left to say.
     shiny::observeEvent(list(workflowData$design_session_loaded, workflowData$native_session_restored,
-        workflowData$session_norm_tab), {
+        workflowData$session_norm_tab, workflowData$omics_session_loaded), {
+        # Proteomics clears its own marker at its load.
+        if (!proteomics) workflowData$ruv_run_failed <- FALSE
         normData$run_unfinished <- FALSE
         normData$run_reason <- NULL
     }, ignoreInit = TRUE)
@@ -571,7 +575,9 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         threshold <- input$min_pearson_correlation_threshold
         switch(now,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
-            refused = omicBarStatusUi("refused", "The correction for unwanted variation was not applied."),
+            refused = omicBarStatusUi("refused", if (other_cause()) unfinished_text() else paste(c(
+                "The correction for unwanted variation was not applied.",
+                if (!limpa() && length(normData$run_reason)) paste("Reason:", normData$run_reason)), collapse = " ")),
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
             ready = omicBarStatusUi("ready", if (unfinished()) unfinished_text() %||%
                 "The last run did not finish. Run it again." else "Not run yet.",
@@ -599,9 +605,13 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         # The table is normalised before the run ends, and before it is normalised the run is already going.
         if (running()) return(head(if (run_going()) "Normalisation is running" else "A step is running",
             "The result appears here when it has finished."))
+        if (other_cause()) return(head("No result yet", unfinished_text(),
+            "The plots appear below after the normalisation."))
         if (failed()) return(head("Not done: the correction for unwanted variation (RUV) could not be applied",
             paste0("Nothing was saved for it. Change the RUV settings or choose no removal, then ",
-                if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
+                if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". ",
+                if (!limpa() && length(normData$run_reason)) paste("Reason:", normData$run_reason) else
+                    "The reason is in the log.")))
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
             plots <- "The plots appear below after the normalisation."
@@ -626,7 +636,7 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         now <- state()
         value <- list(state = switch(now, empty = "refused", now), button = run_label)
         if (no_filter()) value$loaded <- TRUE
-        if (identical(now, "refused") && !limpa()) value$variant <- "ruv"
+        if (identical(now, "refused") && !limpa() && !other_cause()) value$variant <- "ruv"
         if (identical(now, "empty")) {
             keeps <- floor(effect()$highest * 20) / 20
             value$variant <- "empty"

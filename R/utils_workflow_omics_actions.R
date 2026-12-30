@@ -754,6 +754,8 @@ omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, not
         grepl("RUV-III", conditionMessage(error), fixed = TRUE)
     # KIT-313 (DRAFT wording, VAL-41): a step that stopped because the estimated factors follow the groups says so, with the
     # value and the bound of the error.
+    # The page gives the RUV sentence only where the RUV step itself failed.
+    normData$ruv_run_cause <- ruv_cause || inherits(error, "ruv_factors_follow_groups")
     text <- if (inherits(error, "ruv_factors_follow_groups")) {
         paste0("The normalisation is not finished: ", conditionMessage(error), ". Choose another RUV option (Skip RUV runs the ",
             "normalisation without correction), then run the normalisation again. The next steps stay unavailable until it has run.")
