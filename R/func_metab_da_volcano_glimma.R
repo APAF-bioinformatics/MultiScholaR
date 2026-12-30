@@ -213,7 +213,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     }
 
     # Get groups
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- as.data.frame(omicsFigureDesign(theObject))
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -277,6 +277,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 transform.counts = "none",
                 anno = clean_anno,
                 status.cols = omicsGlimmaStatusColours(),
+                sample.cols = omicsSampleColours(groups),
                 main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_data[["friendly_name"]][1L] %||% selected_contrast,
                     contrast_data[["comparison"]][1L]))
             )

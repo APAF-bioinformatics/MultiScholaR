@@ -3670,6 +3670,8 @@ ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
         control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
         state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
         recorded_timeout = parameters$recorded_timeout, match_ids = parameters$match_ids)
+    # The design's full list of groups, so a group keeps its colour in D4 when another group has no samples left.
+    product$group_levels <- readWorkflowStateMetadata(manager, source)$data$slots$args$figure_levels[[inputs$group_column]]
     list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
 }
 

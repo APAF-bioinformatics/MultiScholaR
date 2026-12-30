@@ -191,6 +191,10 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
     addLog = function(entry) invisible(entry), generateCompositeFn = omicsNormCompositeFromFiles, savePlotFn = savePlot,
     dirExistsFn = dir.exists, logWarnFn = logger::log_warn) {
     log_entry <- "Generating composite QC figure..."
+    # omicsRuvShownMode(): the mode, then the assays no RUV factor was applied to where only some had one
+    ruv_mode <- unlist(ruv_mode, use.names = FALSE)
+    no_ruv <- ruv_mode[-1L]
+    ruv_mode <- ruv_mode[1L]
     addLog(log_entry)
     empty <- list(qcDir = qc_dir, ncolComposite = NULL, columnLabels = NULL, allPlotFiles = character(0), allRowLabels = list(),
         logEntry = log_entry)
@@ -198,7 +202,9 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
         if (is.null(qc_dir) || !dirExistsFn(qc_dir) || is.null(assay_names)) return(c(empty, list(compositeSaved = FALSE)))
         ncol_composite <- if (identical(ruv_mode, "skip")) 2 else 3
         stages <- c("pre_norm", "post_norm", "ruv_corrected")[seq_len(ncol_composite)]
-        column_labels <- c("Pre-Normalisation", "Post-Normalisation", omicsRuvColumnLabel(ruv_mode))[seq_len(ncol_composite)]
+        third <- if (length(no_ruv)) sprintf("RUV-Corrected (%s)\nNo RUV applied (%s)",
+            paste(setdiff(assay_names, no_ruv), collapse = ", "), paste(no_ruv, collapse = ", ")) else omicsRuvColumnLabel(ruv_mode)
+        column_labels <- c("Pre-Normalisation", "Post-Normalisation", third)[seq_len(ncol_composite)]
         all_plot_files <- c()
         all_row_labels <- list()
         # KIT-327: per assay, directly below its own rows, the figure of the RUV factors against the design across the
@@ -350,10 +356,14 @@ omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, c
 #' @noRd
 omicsRuvColumnLabel <- function(ruv_mode) if (identical(ruv_mode, "none")) "No RUV applied" else "RUV-Corrected"
 
-#' The RUV mode the combined figure is captioned with: `none` where the RUV step applied no factor to any assay.
+#' The RUV mode the combined figure is captioned with: `none` where the RUV step applied no factor to any assay; where
+#' it applied factors to some assays only, the mode followed by the names of the others.
 #' @param mode The run's RUV mode.
 #' @param applied The RUV product's `ruv_applied` (one logical, or one per assay); NULL where the product has none.
 #' @noRd
 omicsRuvShownMode <- function(mode, applied) {
-    if (identical(mode, "skip") || !length(applied) || any(unlist(applied))) mode else "none"
+    if (identical(mode, "skip") || !length(applied)) return(mode)
+    applied <- unlist(applied)
+    if (!any(applied)) return("none")
+    c(mode, names(applied)[!applied])
 }

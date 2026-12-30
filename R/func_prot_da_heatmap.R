@@ -241,7 +241,7 @@ computeProtDAHeatmapProduct <- function(
   }
 
   product <- list(expr_matrix = expr_matrix, top_proteins = top_proteins,
-    protein_id_col = protein_id_col, design = theObject@design_matrix,
+    protein_id_col = protein_id_col, design = omicsFigureDesign(theObject),
     sample_id = theObject@sample_id, group_id = theObject@group_id,
     row_clust = row_clust, col_clust = col_clust, row_clusters = row_clusters,
     cluster_rows = cluster_rows, cluster_cols = cluster_cols, selected_contrast = selected_contrast)

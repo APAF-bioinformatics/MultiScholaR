@@ -87,7 +87,7 @@ writeInteractiveVolcanoPlotProteomicsMain <- function(
     column_to_rownames(args_row_id) |>
     as.matrix()
 
-  this_design_matrix <- result_object@design_matrix
+  this_design_matrix <- omicsFigureDesign(result_object)
 
   rownames(this_design_matrix) <- this_design_matrix[, result_object@sample_id]
 

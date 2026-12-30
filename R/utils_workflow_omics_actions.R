@@ -362,6 +362,7 @@ runWorkflowOmicsPublicationInProcess <- function(binding, manager, operation, pa
         dir.create(target, recursive = TRUE, showWarnings = FALSE)
         # KIT-052: a copy that fails (a path over 259 characters, Windows long paths disabled) is named, not lost.
         copyWorkflowFolder(file.path(staged, role), target, "the publication's files could not be copied into the project")
+        if (identical(role, "gene_qc_dir")) trxRemoveOtherDisplayTable(file.path(staged, role), target)
     }
     done$display
 }

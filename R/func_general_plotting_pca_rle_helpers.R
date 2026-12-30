@@ -491,6 +491,8 @@ plotPcaListHelper <- function(data,
         theme(legend.title = element_blank())
     }
 
+    output <- output + omicsGroupScales(temp_tbl[[grouping_variable]])
+
     # Strip captured environment to prevent memory bloat
     output$plot_env <- rlang::base_env()
     return(output)
@@ -548,7 +550,7 @@ plotPcaGgpairs <- function(
     GGally::ggpairs(
       columns = pc_list, aes(colour = !!sym(grouping_variable), fill = !!sym(grouping_variable), alpha = 0.4),
       legend = 1
-    )
+    ) + omicsGroupScales(design_matrix[[grouping_variable]])
 
   pca_plot_ggpairs
 }
@@ -605,7 +607,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
     df_temp <- cbind(df, rowinfo)
 
     my.x.factor.levels <- df_temp |>
-      arrange(rowinfo) |>
+      arrange(as.character(rowinfo)) |> # the samples' order, whatever the group list's
       distinct(rle.x.factor) |>
       dplyr::pull(rle.x.factor)
 
@@ -613,7 +615,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
       mutate(rle.x.factor = factor(rle.x.factor,
         levels = my.x.factor.levels
       )) |>
-      arrange(rowinfo)
+      arrange(as.character(rowinfo))
   }
 
   rleplot <- ggplot(df, aes(x = .data[["rle.x.factor"]])) +
@@ -644,7 +646,7 @@ plotRleHelper <- function(Y, rowinfo = NULL, probs = c(
 
   if (!is.null(rowinfo)) {
     if (ncol(rowinfo) == 1) {
-      rleplot <- rleplot + aes(fill = rowinfo) + labs(fill = "")
+      rleplot <- rleplot + aes(fill = rowinfo) + omicsGroupScales(df$rowinfo, "fill") + labs(fill = "")
     }
   }
 

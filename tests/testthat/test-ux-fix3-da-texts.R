@@ -25,5 +25,7 @@ test_that("the lipid and metabolomics reports say the p-values are adjusted with
     for (omic in c("lipidomics", "metabolomics")) {
         template <- system.file("reports", omic, paste0(omic, "_report.rmd"), package = "MultiScholaR")
         expect_match(paste(readLines(template), collapse = "\n"), "adjusted within each assay, not across assays", fixed = TRUE)
+        # ... and only with more than one assay
+        expect_match(paste(readLines(template), collapse = "\n"), "as.numeric(numbers$num_assays %||% NA)) > 1", fixed = TRUE)
     }
 })

@@ -1098,12 +1098,7 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
     specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
             # T-4: the name the run wrote; a project of an earlier version holds the first name whether RUV ran or not
-            if (length(qc) && file.exists(file.path(qc, "normalised_log_values.tsv"))) {
-                file(qc, "normalised_log_values.tsv", "Publication_tables", "TMM logCPM, no RUV applied (display only)")
-            } else {
-                file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", if (trxRecordSaysNoRuv(current_paths$source_dir))
-                    "TMM logCPM, no RUV applied (display only)" else "RUVs-corrected logCPM (display only)")
-            },
+            trxResultsDisplayTable(file, qc, trxRecordSaysNoRuv(current_paths$source_dir)),
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
         figures(graphs, "canonical_correlation_panels", "Publication_figures", "CCA Panels"),
@@ -1140,4 +1135,17 @@ resultsSummaryReadTsv <- function(file) {
     ids <- intersect(headers, RESULTS_SUMMARY_ID_COLUMNS)
     readr::read_tsv(file, show_col_types = FALSE, col_types = do.call(readr::cols,
         stats::setNames(lapply(ids, function(x) readr::col_character()), ids)))
+}
+
+#' The transcriptomics display table Copy takes: the one of the name the run recorded writes (a table of the other name,
+#' left by an earlier run, is not preferred), else the one the folder holds.
+#' @noRd
+trxResultsDisplayTable <- function(file, qc, no_ruv) {
+    names <- trxDisplayLogCpmFiles(!no_ruv)
+    name <- if (length(qc) && !file.exists(file.path(qc, names[[1L]])) && file.exists(file.path(qc, names[[2L]]))) {
+        names[[2L]]
+    } else names[[1L]]
+    file(qc, name, "Publication_tables", if (no_ruv || identical(name, "normalised_log_values.tsv")) {
+        "TMM logCPM, no RUV applied (display only)"
+    } else "RUVs-corrected logCPM (display only)")
 }

@@ -1092,7 +1092,9 @@ trxDaReplayCheck <- function(manager, settings) {
 
 #' The design without the RUVs covariates: the figures join the notebook's design (Run, group and its own columns).
 #' @noRd
-trxFigureDesign <- function(x) x$design[, !startsWith(names(x$design), "W_"), drop = FALSE]
+trxFigureDesign <- function(x) {
+    omicsApplyFigureLevels(x$design[, !startsWith(names(x$design), "W_"), drop = FALSE], x$figure_levels)
+}
 
 #' The RUVs display matrix from a RUVs state's inputs (rmd:421-426): the same removeBatchEffect call on the same TMM logCPM
 #' and W, for the shared final PCA, which reads the state alone.
@@ -1158,13 +1160,11 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
         # KIT-129 fourth pass item 5: a declared design has no grid, so no canonical-correlation panels or grid workbook;
         # its corrected display matrix is published as today's.
         if (!is.null(grid[["ruv_design", exact = TRUE]])) {
-            # T-4: where no RUV ran (the design none, or k = 0) the table is not named or labelled as RUV-corrected; the
-            # other name's table from an earlier run is removed, so the folder holds one of the two.
+            # T-4: where no RUV ran (the design none, or k = 0) the table is not named or labelled as RUV-corrected. An
+            # earlier run's table under the other name is removed once this one is in the project (trxRemoveOtherDisplayTable).
             names <- trxDisplayLogCpmFiles(isTRUE(grid$ruv_design$applied))
             vroom::vroom_write(as.data.frame(trxSavedMatrix(manager, ruvs$corrected)) |> tibble::rownames_to_column("GeneID"),
                 file.path(omicsStagedPublicationDir(request, "gene_qc_dir"), names[[1L]]))
-            project <- workflowRequestExperimentPaths(request)$gene_qc_dir
-            if (!is.null(project)) unlink(file.path(project, names[[2L]]))
             return(list(saved = TRUE, ruv_design = grid$ruv_design$id))
         }
         panels <- trxCcaPanels(grid$best, grid$grid_summary, length(grid$prelim_order))
@@ -1187,6 +1187,22 @@ computeWorkflowTrxRuvPublicationAction <- function(manager, request, variant) {
 trxDisplayLogCpmFiles <- function(applied) {
     names <- c("ruv_normalised_log_values.tsv", "normalised_log_values.tsv")
     if (applied) names else rev(names)
+}
+
+#' Once a run's display table is in the project, the table of the other name (an earlier run's) is removed, so the folder
+#' holds one of the two. Nothing is removed before the new table is there.
+#' @param published The publication's staged gene QC folder.
+#' @param project The project's gene QC folder.
+#' @noRd
+trxRemoveOtherDisplayTable <- function(published, project) {
+    for (applied in c(TRUE, FALSE)) {
+        names <- trxDisplayLogCpmFiles(applied)
+        if (file.exists(file.path(published, names[[1L]])) && file.exists(file.path(project, names[[1L]])) &&
+            !file.exists(file.path(published, names[[2L]]))) {
+            unlink(path.expand(file.path(project, names[[2L]])), expand = FALSE)
+        }
+    }
+    invisible(NULL)
 }
 
 #' One stage's PCA and RLE (rmd:441-498): the statistics saved for the tab, the two figures staged.

@@ -26,7 +26,7 @@ setMethod(
             stop(sprintf("`label_column` '%s' not found in design_matrix.", label_column))
         }
 
-        design_matrix <- theObject@design_matrix
+        design_matrix <- omicsFigureDesign(theObject)
         sample_id_col_name <- theObject@sample_id
         metabolite_id_col_name <- theObject@metabolite_id_column
         assay_list <- theObject@metabolite_data
@@ -175,7 +175,7 @@ setMethod(
             stop(sprintf("`sample_label` '%s' not found in design_matrix.", sample_label))
         }
 
-        design_matrix_df <- as.data.frame(theObject@design_matrix) # Ensure it's a data.frame for rownames
+        design_matrix_df <- as.data.frame(omicsFigureDesign(theObject)) # Ensure it's a data.frame for rownames
         sample_id_col_name <- theObject@sample_id
         metabolite_id_col_name <- theObject@metabolite_id_column
         assay_list <- theObject@metabolite_data
@@ -340,7 +340,7 @@ setMethod(
             stop(sprintf("`grouping_variable` '%s' not found in design_matrix.", grouping_variable))
         }
 
-        design_matrix <- theObject@design_matrix
+        design_matrix <- omicsFigureDesign(theObject)
         sample_id_col_name <- theObject@sample_id
         metabolite_id_col_name <- theObject@metabolite_id_column
         assay_list <- theObject@metabolite_data
@@ -455,6 +455,7 @@ setMethod(
                 {
                     # Create PC1 boxplot
                     pc1_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC1, fill = !!rlang::sym(grouping_variable))) +
+                        omicsGroupScales(pca_data_for_plot[[grouping_variable]]) +
                         geom_boxplot(notch = FALSE, outlier.shape = NA) +
                         geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +
@@ -476,6 +477,7 @@ setMethod(
 
                     # Create PC2 boxplot
                     pc2_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC2, fill = !!rlang::sym(grouping_variable))) +
+                        omicsGroupScales(pca_data_for_plot[[grouping_variable]]) +
                         geom_boxplot(notch = FALSE, outlier.shape = NA) +
                         geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +

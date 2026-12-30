@@ -1213,6 +1213,7 @@ integrationPlotFactorsByGroup <- function(results, texts = integrationGuiTexts()
         ggplot2::geom_point(ggplot2::aes(shape = .data$lacks),
             position = ggplot2::position_jitter(width = 0.15, height = 0, seed = 1L)) +
         integrationLacksShape(data$lacks, texts) +
+        integrationGroupScale(results) +
         ggplot2::guides(colour = "none") +
         ggplot2::facet_wrap(ggplot2::vars(.data$factor), scales = "free_y") +
         ggplot2::labs(x = texts[["plot_group"]], y = texts[["plot_factor_value"]]) +
@@ -1293,6 +1294,7 @@ integrationPlotFactorPairs <- function(results, texts = integrationGuiTexts()) {
     ggplot2::ggplot(data, ggplot2::aes(x = .data$x, y = .data$y, colour = .data$group, shape = .data$lacks)) +
         ggplot2::geom_point(size = 2) +
         integrationLacksShape(data$lacks, texts) +
+        integrationGroupScale(results) +
         ggplot2::facet_grid(ggplot2::vars(.data$y_factor), ggplot2::vars(.data$x_factor), scales = "free") +
         ggplot2::labs(x = texts[["plot_factor_value"]], y = texts[["plot_factor_value"]], colour = texts[["plot_group"]]) +
         ggplot2::theme_bw()
@@ -1313,6 +1315,7 @@ integrationPlotTopFeatureScatter <- function(results, factor, view, texts = inte
     scale <- results$value_scales$scale[match(view, results$value_scales$view)]
     ggplot2::ggplot(data, ggplot2::aes(x = .data$factor_value, y = .data$value, colour = .data$group)) +
         ggplot2::geom_point(size = 1.8) +
+        integrationGroupScale(results) +
         ggplot2::facet_wrap(ggplot2::vars(.data$panel), scales = "free_y") +
         ggplot2::labs(x = sprintf(texts[["plot_scatter_x"]], factor), y = texts[[paste0("plot_values_", scale)]],
             colour = texts[["plot_group"]], title = sprintf(texts[["plot_scatter_title"]], factor, view),
@@ -1377,6 +1380,7 @@ integrationPlotFactorMap <- function(results, method, texts = integrationGuiText
     ggplot2::ggplot(map$coordinates, ggplot2::aes(x = .data$map_1, y = .data$map_2, colour = .data$group, shape = lacks)) +
         ggplot2::geom_point(size = 2.5) +
         integrationLacksShape(lacks, texts) +
+        integrationGroupScale(results) +
         ggplot2::labs(x = sprintf(texts[["plot_map_axis"]], name, 1L), y = sprintf(texts[["plot_map_axis"]], name, 2L),
             colour = texts[["plot_group"]], title = sprintf(texts[["plot_map_title"]], name, as.integer(s$factors),
                 as.integer(s$samples), details), caption = caution) +
@@ -1729,4 +1733,11 @@ integrationSaveResults <- function(manager, model_reference, results, paths, tex
         list(tables = file.path(destinations$mofa_tables_dir, display$tables),
             figures = file.path(destinations$mofa_plots_dir, display$figures)), identity)
     c(display, list(tables_dir = destinations$mofa_tables_dir, plots_dir = destinations$mofa_plots_dir))
+}
+
+#' The groups' colours in the result figures, the same as in the single-omic figures; a sample without a group is grey.
+#' @noRd
+integrationGroupScale <- function(results) {
+    groups <- results$factor_values$group
+    ggplot2::scale_colour_manual(values = c(omicsGroupColours(groups), stats::setNames("grey60", "")), na.value = "grey60")
 }

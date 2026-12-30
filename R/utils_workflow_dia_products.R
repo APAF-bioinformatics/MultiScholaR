@@ -103,7 +103,8 @@ rebuildWorkflowDiaQcPlot <- function(product) {
         axis.title.y = ggplot2::element_blank(),
         axis.text.y = ggplot2::element_text(size = ggplot2::rel(1.5)))
     if ("rowinfo" %in% names(data)) {
-      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + ggplot2::labs(fill = "")
+      plot <- plot + ggplot2::aes(fill = .data[["rowinfo"]]) + omicsGroupScales(data[["rowinfo"]], "fill") +
+        ggplot2::labs(fill = "")
     }
     return(plot)
   }

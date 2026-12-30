@@ -212,7 +212,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
         counts_mat[is.na(counts_mat) | is.nan(counts_mat) | is.infinite(counts_mat)] <- 0
     }
 
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- as.data.frame(omicsFigureDesign(theObject))
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -275,6 +275,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 transform.counts = "none",
                 anno = clean_anno,
                 status.cols = omicsGlimmaStatusColours(),
+                sample.cols = omicsSampleColours(groups),
                 main = paste("Interactive Volcano Plot:", daComparisonTitle(contrast_data[["friendly_name"]][1L] %||% selected_contrast,
                     contrast_data[["comparison"]][1L]))
             )
@@ -558,7 +559,7 @@ generateLipidDAHeatmap <- function(
     )
 
     # Get column annotations (groups)
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- as.data.frame(omicsFigureDesign(theObject))
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 
