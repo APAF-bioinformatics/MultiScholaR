@@ -25,7 +25,9 @@ test_that("a second Save with the number typed on the Enrichment page gives what
       say(type, ", ", way, ": conversion ", if (length(asked)) paste(asked, collapse = "|") else "not asked", "; UniProt ", paste(queries, collapse = "|"), "; rows ", NROW(a), "; ids ", paste(utils::head(a$Original_Ensembl_ID, 2), collapse = ","), "; told: ", substr(gsub("\\s+", " ", paste(told, collapse = " // ")), 1, 200))
       closeDIAStateAdapter(manager)
     }
-    say(type, ": the two annotation tables are identical: ", identical(made[[1]], made[[2]]))
+    plain <- lapply(made, function(a) lapply(as.list(a), function(v) { attributes(v) <- NULL; v })); at <- lapply(made, attributes)
+    differ <- Filter(function(n) !identical(at[[1]][[n]], at[[2]][[n]]), union(names(at[[1]]), names(at[[2]])))
+    say(type, ": every column and value the same: ", identical(plain[[1]], plain[[2]]), " (", length(plain[[1]]), " columns); attributes that differ: ", paste(vapply(differ, function(n) paste0(n, " (", paste(utils::head(format(at[[1]][[n]]), 2), collapse = ","), " / ", paste(utils::head(format(at[[2]][[n]]), 2), collapse = ","), ")"), ""), collapse = "; "))
   }
   expect_true(TRUE)
 })
