@@ -92,9 +92,7 @@ test_that("import and design say the design table's sentences in every omic and 
             "Next: choose report.tsv, then press Import data.")
         expect_identical(save("not_ready"), "Next: go to Import and import your data.")
         expect_identical(save("incomplete", samples = c("WT_2", "WT_3")), "Next: give WT_2, WT_3 a group.")
-        expect_identical(save("ready"), if (omic == "proteomics") paste("Next: check the groups and comparisons, then",
-            "press Save Design. Without comparisons, every pair of groups is compared.") else
-            "Next: check the groups, add at least one comparison, then press Save Design.")
+        expect_identical(save("ready"), "Next: check the groups, add at least one comparison, then press Save Design.")
         expect_identical(save("done"), "Next: open Quality control and work from left to right.")
         expect_identical(save("refused", file = "design_matrix.tab"),
             "Next: close design_matrix.tab, then press Save Design again.")
@@ -344,7 +342,7 @@ test_that("a running step says the same on every page and the bar names the step
     }
 })
 
-test_that("lipid, metabolite and RNA need a comparison, and the step list says Design with the line", {
+test_that("every omic needs a comparison, and the step list says Design with the line", {
     for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
         tabs <- omicPageTabs(omic)
         facts <- list(tab_status = pfStatus(tabs, 5L), comparisons = 0L)
@@ -357,7 +355,12 @@ test_that("lipid, metabolite and RNA need a comparison, and the step list says D
         pfAgree(omic, NULL, facts, "differential_analysis")
     }
     proteomics <- list(tab_status = pfStatus(omicPageTabs("proteomics"), 5L), comparisons = 0L)
-    expect_identical(pfNow("proteomics", proteomics), "differential_expression")
+    out <- pfCall("proteomics", NULL, c(proteomics, list(page = "differential", state = "ready", button = "B")))
+    expect_identical(out$text, "Next: go to Design, add a comparison and save.")
+    expect_identical(pfNow("proteomics", proteomics), "design_matrix")
+    # results made before without saved comparisons stay done
+    old <- pfCall("proteomics", NULL, c(proteomics, list(page = "differential", state = "done", button = "B")))
+    expect_identical(old$text, "Next: open Summary and report. Enrichment is optional.")
 })
 
 test_that("import, quality control, normalisation and undo as the app writes them: line and list agree", {

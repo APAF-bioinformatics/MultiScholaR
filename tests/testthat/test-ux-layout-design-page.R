@@ -51,7 +51,7 @@ test_that("the list names the step to do now, with its word", {
     expect_identical(words(none), c("Do this now", "Not done", "Not done", "Optional"))
     expect_identical(words(design_page_facts(c("KO", NA, "WT", NA))), c("Done", "Do this now", "Not done", "Optional"))
     expect_identical(words(design_page_facts()), c("Done", "Done", "Do this now", "Optional"))
-    expect_identical(words(design_page_facts(omic = "proteomics")), c("Done", "Done", "Optional", "Optional"))
+    expect_identical(words(design_page_facts(omic = "proteomics")), c("Done", "Done", "Do this now", "Optional"))
     one <- data.frame(contrast_name = "WT.vs.KO", numerator = "WT", denominator = "KO")
     expect_identical(words(design_page_facts(contrasts = one)), c("Done", "Done", "Done", "Optional"))
 })
@@ -466,7 +466,7 @@ test_that("a loaded session takes the files notice away only where the files hol
 
 test_that("the next line does not ask for a comparison that is already there", {
     one <- data.frame(contrast_name = "WT.vs.KO", numerator = "WT", denominator = "KO")
-    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics", "proteomics")) {
         for (contrasts in list(NULL, one)) {
             workflow <- new.env(parent = emptyenv())
             workflow$data_tbl <- data.frame(x = 1)
@@ -522,4 +522,12 @@ test_that("the group whose label was added first is the reference, whatever the 
     expect_identical(omicsDesignOrderGroups(c("KO_drug", "WT_drug", "KO_dmso", "WT_dmso"), c("WT", "KO", "dmso", "drug")),
         c("WT_dmso", "WT_drug", "KO_dmso", "KO_drug"))
     expect_identical(omicsDesignOrderGroups(c("b", "a"), character()), c("b", "a"))
+})
+
+test_that("both builder pages say that pairs are not modelled and what entering the pair as batch costs", {
+    for (html in list(mod_omic_design_builder_ui("d", omicGuiConfig("transcriptomics")), mod_prot_design_builder_ui("d"))) {
+        page <- as.character(htmltools::renderTags(html)$html)
+        expect_match(page, "Pairs are not modelled.", fixed = TRUE)
+        expect_match(page, "one degree of freedom for each pair after the first", fixed = TRUE)
+    }
 })

@@ -1,6 +1,9 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Design page, all omics: 'Add every pair' and 'Compare every group with this one' add the comparisons in one press.
+* DRAFT WORDING FOR THE OWNER. Design page, all omics: pairs (the same patient before and after) are not modelled; the page says so, and what entering the pair as batch costs.
+* DRAFT WORDING FOR THE OWNER. Proteomics: the step list, the next-step line and the Design page ask for a comparison, as for lipidomics, metabolomics and transcriptomics; the Design page no longer says that every pair of groups is compared without one. Results made so before stay done.
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the result card calls the threshold by the box's name, 'FDR threshold' (it said 'q-value threshold'). No calculation changed.
 * DRAFT WORDING FOR THE OWNER. Problems are reported on the repository's issue page: messages that asked to keep or send log files now give its address, name the two files, and say that logs can hold sample names and file paths and that the page is public. Installed application: a new Help > Report a problem.
 * At first start the theme (light or dark) follows the computer's setting; before, it was always dark. A theme chosen with the switch is kept, also in the installed application. An earlier version stored "dark" by itself, so where one was used before, the page stays dark until the switch is used.
