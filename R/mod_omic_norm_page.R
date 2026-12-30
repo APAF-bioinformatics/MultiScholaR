@@ -538,6 +538,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
                 paste0("The plots appear below after the normalisation.", if (qc_done()) sprintf(" Press %s.", run_label))))
         }
+        # The table is normalised before the run ends (RUV follows).
+        if (running()) return(head("Normalisation is running", "The result appears here when it has finished."))
         facts <- c(omicNormRunFacts(workflowData, normData, omic), if (!has_filter) NULL else if (!filtered())
             "Correlation filter: neither applied nor skipped yet." else
             omicNormFilterFact(workflowData, normData, omic, skipped()))
