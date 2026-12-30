@@ -1,0 +1,43 @@
+{
+  "requested_by": "Independent audit: long and short figure titles, saved files and screen; synthetic data",
+  "label": "audit-figfit-head-1",
+  "package_commit": "1cc4ec274aa7bb692c4af42c05aa340c59f2d05f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-figfit-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "figfit-out",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "tests/testthat/audit-figfit-mutants.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+      },
+      "out": "mutants-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
