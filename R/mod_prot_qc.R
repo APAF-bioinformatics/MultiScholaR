@@ -451,8 +451,10 @@ protQcSmallGroupText <- function(design, runs) {
   left <- table(factor(groups[as.character(samples$Run) %in% runs], levels = unique(groups)))
   small <- left[left < 2L]
   if (!length(small)) return(NULL)
-  paste(sprintf("Group %s %s. The differential analysis cannot measure the spread within this group.", names(small),
-    ifelse(small == 1L, "has 1 sample left", "has no sample left")), collapse = " ")
+  # a design with no replication at all is not a comparison's matter (`daOneSampleGroups`)
+  tested <- if (any(table(groups) >= 2L)) " Comparisons that use it will not be tested." else ""
+  paste(sprintf("Group %s %s.%s", names(small), ifelse(small == 1L, "has 1 sample left", "has no sample left"), tested),
+    collapse = " ")
 }
 
 #' The peptides of each sample before the Sample Quality step, those below the limit marked in words.

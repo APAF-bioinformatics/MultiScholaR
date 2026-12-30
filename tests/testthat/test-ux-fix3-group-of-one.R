@@ -183,7 +183,7 @@ test_that("the rule the removal button asks allows a group of one sample and ref
     expect_null(refusal("lipidomics", c("s1", "s3")))
     expect_null(refusal("metabolomics", c("s1", "s3")))
     expect_identical(omicQcSamplesGroupWarning(design, "Run", "group", "s1"),
-        "Group A will have 1 biological sample. Comparisons with this group will not be tested.")
+        "Group A will have 1 biological sample: comparisons that use it will not be tested.")
 })
 
 test_that("pooled samples are not a group with two: RNA refuses a removal that leaves only single ordinary samples", {

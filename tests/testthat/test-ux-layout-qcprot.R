@@ -137,7 +137,7 @@ test_that("a group left with one sample or none is named", {
     design <- data.frame(Run = paste0("s", 1:6), group = rep(c("a", "b"), each = 3L))
     expect_null(protQcSmallGroupText(design, design$Run))
     text <- protQcSmallGroupText(design, c("s1", "s2", "s3", "s4"))
-    expect_match(text, "Group b has 1 sample left.", fixed = TRUE)
+    expect_match(text, "Group b has 1 sample left. Comparisons that use it will not be tested.", fixed = TRUE)
     expect_match(protQcSmallGroupText(design, "s1"), "Group b has no sample left.", fixed = TRUE)
 })
 

@@ -89,12 +89,12 @@ omicQcSamplesGroupWarning <- function(design, sample_id, group_id, chosen) {
     has <- daGroupSizes(design[!out, , drop = FALSE])
     sentences <- lapply(unique(design$group[named & out]), function(group) {
         if (!any(named & !out & design$group == group)) {
-            return(sprintf("Group %s will have no samples left. Comparisons with this group will not be tested.", group))
+            return(sprintf("Group %s will have no samples left: comparisons that use it will not be tested.", group))
         }
         left <- if (group %in% names(has)) has[[group]] else 0L
         # a design with no replication at all is not a comparison's matter (`daOneSampleGroups`)
         if (left >= 2L || !any(had >= 2L)) return(NULL)
-        sprintf("Group %s will have %s biological sample. Comparisons with this group will not be tested.", group,
+        sprintf("Group %s will have %s biological sample: comparisons that use it will not be tested.", group,
             if (left) "1" else "no")
     })
     sentences <- as.character(unlist(sentences))
