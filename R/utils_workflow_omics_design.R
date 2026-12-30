@@ -516,24 +516,23 @@ keepOmicsEarlierDesign <- function(sourceDir, before) {
 #' @param configList Its model formula goes into `config.ini`; NULL leaves the file as it is.
 #' @param controlList The session's RUV control list, written when the folder records none.
 #' @param workflowType Proteomics' workflow type, which opening the folder needs in `config.ini`.
-#' @param notWritten What is said before and after the reason when the files cannot be written.
+#' @param manager The session owner, which records whether the project's files are behind the session.
+#' @param lead What is said before the files could not be written (`tellOmicsDesignImportBehind()`).
 #' @return Whether the project's folder holds the imported design.
 #' @noRd
 writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts, columnMapping = NULL,
                                           configList = NULL, controlList = NULL, workflowType = NULL,
-                                          notWritten = c("The design was imported into this session.",
-                                              "Import the folder again to update them.")) {
+                                          manager = NULL, lead = NULL) {
     if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
         # The session holds the design by now: a file that cannot be written is said, not thrown.
         return(invisible(tryCatch({
             updateOmicsOwnDesignFolder(sourceDir, configList, contrasts)
-            omicsDesignKeepBehind(NULL)
+            noteOmicsDesignFiles(manager)
             TRUE
         }, error = function(error) {
-            omicsDesignKeepBehind(omicsDesignNotWrittenText(error))
-            notifyOmicsDesignNotWritten(error, notWritten[[1L]], notWritten[[2L]])
+            tellOmicsDesignImportBehind(error, manager, lead)
             FALSE
         })))
     }
@@ -562,11 +561,10 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
             }
             writeOmicsImportedConfig(sourceDir, folder, configList, workflowType)
         }, keepEarlier = TRUE, copied = wanted)
-        omicsDesignKeepBehind(NULL)
+        noteOmicsDesignFiles(manager)
         invisible(TRUE)
     }, error = function(error) {
-        omicsDesignKeepBehind(omicsDesignNotWrittenText(error))
-        notifyOmicsDesignNotWritten(error, notWritten[[1L]], notWritten[[2L]])
+        tellOmicsDesignImportBehind(error, manager, lead)
         invisible(FALSE)
     })
 }
@@ -705,6 +703,7 @@ writeOmicsImportedDesign <- function(workflowData, imported, sourceDir, config, 
     writeOmicsImportedDesignFiles(sourceDir, imported$design_file, designMatrix, imported$contrasts_tbl,
         columnMapping = imported$column_mapping,
         configList = if (!identical(config$shell$omic_type, "transcriptomics")) imported$config_list,
+        manager = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$state_manager)),
         controlList = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$ruv_control_list)), ...)
 }
 
@@ -773,6 +772,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
             config_object = results$config_list, description = design$state_description)
         replaceOmicsDesignFormula(workflowData)
         dropOmicsPendingImport(workflowData)
+        noteOmicsDesignFiles(workflowData$state_manager)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
@@ -1324,16 +1324,19 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
-    if (isTRUE(importConfig$record_design_file)) {
-        design$record_provenance(manager, object, source_dir = sourceDir, design_file = imported$design_file)
-    } else {
-        design$record_provenance(manager, object, source_dir = manager$.context$experiment_paths$source_dir)
-    }
+    # the imported file is this design's input; the project's copy of it is recorded once it is written
+    projectDir <- if (isTRUE(importConfig$record_design_file)) sourceDir else manager$.context$experiment_paths$source_dir
+    design$record_provenance(manager, object, source_dir = projectDir, design_file = imported$design_file)
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
     held <- TRUE
     dropOmicsPendingImport(workflowData)
-    writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
+    written <- writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
+    behind <- omicsDesignFilesAreBehind(manager)
+    projectFile <- if (length(projectDir) == 1L) file.path(projectDir, "design_matrix.tab")
+    if (isTRUE(written) && !isTRUE(importConfig$record_design_file) && length(projectFile) && file.exists(projectFile)) {
+        recordWorkflowInputs(manager, c(design_file = projectFile))
+    }
     replaceOmicsDesignFormula(workflowData)
     tryCatch({
         importConfig$qc_baseline(theObject = object, step_name = "1_Raw_Data", omics_type = design$label_lower,
@@ -1343,7 +1346,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         logger::log_warn(paste("Could not initialize QC progress:", e$message))
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
-    invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
+    invisible(list(object = object, files_behind = behind, n_assays = length(imported$assay_list),
+        n_samples = nrow(imported$design_matrix),
         group_order_note = paste(c(omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
             used = is.function(design$group_levels))$note, omicsImportedSampleRoleNote(imported$design_matrix, config$shell$omic_type),
             if (length(settled$removed)) paste(omicsSampleRoleText(settled$removed, saved = TRUE,
@@ -1455,7 +1459,6 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
 rememberOmicsDesignCommit <- function(manager, design, data, config = NULL, controlList = NULL) {
     clearOmicsDesignDataPending()
     clearOmicsDesignRefusal()
-    omicsDesignKeepBehind(NULL) # a whole commit has written its files
     # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
     # KIT-312 (section C): and the supplied RUV control list.
     if (inherits(manager, "DIAStateAdapter")) {
@@ -2153,8 +2156,8 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
 #' @param apply Function of `notify`: takes them over (`runOmicsDesignUnchangedSave()`); FALSE when the formula could
 #'   not be carried.
 #' @param tell Function of the `kept` value of `signalOmicsDesignImported()`.
-#' @param write Function of the two texts around the reason (`writeOmicsImportedDesignFiles()`'s `notWritten`); FALSE
-#'   when the files could not be written. Not called when the formula could not be carried.
+#' @param write Function of the text said first (`writeOmicsImportedDesignFiles()`'s `lead`); FALSE when the files
+#'   could not be written. Not called when the formula could not be carried.
 #' @noRd
 finishOmicsImportUnchanged <- function(workflowData, contrasts, formula, omicType, apply, tell, write) {
     previous <- workflowData$contrasts_tbl
@@ -2168,16 +2171,17 @@ finishOmicsImportUnchanged <- function(workflowData, contrasts, formula, omicTyp
     }
     # DRAFT wording for the owner.
     what <- c(if (changed) "comparisons", if (!is.null(formula) && !identical(omicType, "transcriptomics")) "model formula")
-    said <- c(if (length(what)) sprintf("The imported %s %s in use. Run the differential analysis again for %s.",
-            paste(what, collapse = " and "), if (identical(what, "model formula")) "is" else "are",
-            if (identical(what, "model formula")) "it" else "them")
-        else "The design was imported into this session.",
-        "Close any program that has the files open, then press Save Design.")
+    said <- if (length(what)) sprintf("The imported %s %s in use. Run the differential analysis again for %s.",
+        paste(what, collapse = " and "), if (identical(what, "model formula")) "is" else "are",
+        if (identical(what, "model formula")) "it" else "them")
+    manager <- shiny::isolate(workflowData$state_manager)
+    wasBehind <- omicsDesignFilesAreBehind(manager)
     written <- !carried || !isFALSE(tryCatch(write(said), error = function(e) {
-        omicsDesignKeepBehind(omicsDesignNotWrittenText(e))
-        notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+        tellOmicsDesignImportBehind(e, manager, said)
         FALSE
     }))
+    if (!written) setOmicsDesignStepStatus(workflowData, "pending") else
+        if (wasBehind && carried) setOmicsDesignStepStatus(workflowData, "complete")
     for (note in held) if (written || identical(note$type, "error")) do.call(shiny::showNotification, note)
     invisible(carried)
 }

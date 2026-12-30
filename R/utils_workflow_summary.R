@@ -269,6 +269,17 @@ assertWorkflowSummarySaveCurrent <- function(workflowData, paths) {
     invisible(TRUE)
 }
 
+#' The report reads the project's design files: it is refused while they are behind the session (DRAFT wording).
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_design_files_behind`.
+#' @noRd
+assertWorkflowDesignFilesCurrent <- function(workflowData) {
+    if (omicsDesignFilesAreBehind(shiny::isolate(workflowData$state_manager))) {
+        rlang::abort(paste("This project's design files were not updated, so the report would read the earlier ones.",
+            "Press Save on the Design page, then generate the report again."), class = "workflow_design_files_behind")
+    }
+    invisible(TRUE)
+}
+
 #' KIT-219 (VAL-187; drafts for the owner's wording pass): the texts of the enrichment files' notice and refusal.
 #' @return A list of `sprintf` formats.
 #' @noRd
@@ -1217,6 +1228,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
         assertWorkflowDaPublicationComplete(paths)
+        assertWorkflowDesignFilesCurrent(workflowData)
         assertWorkflowSummarySaveCurrent(workflowData, paths)
         assertWorkflowSummaryEnrichmentCurrent(workflowData, omicType, paths)
     }, error = function(e) e)
