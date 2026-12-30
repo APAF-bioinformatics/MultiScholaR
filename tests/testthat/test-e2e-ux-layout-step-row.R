@@ -53,3 +53,64 @@ test_that("each step carries its word at 1366 and 1024 wide, and an amber box's 
         expect_gte(driver$get_js(ratio), 4.5)
     }
 })
+
+# The app's sidebar takes 230 px from a window of 768 px or wider.
+stepRowPage <- function(...) {
+    shiny::fluidPage(appAccessibilityHead(),
+        shiny::tags$head(shiny::tags$style("@media (min-width: 768px) { .beside { margin-left: 230px; } }")),
+        shiny::div(class = "beside", ...))
+}
+
+test_that("six and seven steps stand in one row at 1024 wide and in even rows when narrower, words whole", {
+    skip_if_no_e2e_browser()
+    skip_if_not_installed("shinytest2")
+    pages <- lapply(c("proteomics", "lipidomics", "integration"), function(omic) {
+        tabs <- omicPageTabs(omic)
+        value <- vapply(tabs, `[[`, "", "value")
+        states <- data.frame(value = paste0(omic, "-", value), name = value, state = "wait",
+            word = unname(omicStepWords()[["wait"]]))
+        titles <- lapply(tabs, \(tab) shiny::tagList(if (!is.null(tab$icon)) shiny::icon(tab$icon), trimws(tab$title)))
+        shiny::tagList(omicPageFrameUi(shiny::NS(omic), list(omic = omic), NULL, states),
+            do.call(shiny::tabsetPanel, c(list(id = omic), Map(\(title, v) shiny::tabPanel(title, value = v, "page"),
+                titles, states$value))))
+    })
+    driver <- shinytest2::AppDriver$new(shiny::shinyApp(stepRowPage(pages), function(input, output, session) NULL),
+        name = "layout-step-rows", load_timeout = 120000L, width = 1366L, height = 800L)
+    withr::defer(driver$stop())
+    driver$wait_for_js("document.querySelectorAll('ul.omic-steps .omic-step-word').length >= 19", timeout = 60000L)
+    for (width in c(1366L, 1024L, 960L, 800L, 640L)) {
+        driver$set_window_size(width = width, height = 800L)
+        Sys.sleep(1)
+        rows <- lapply(seq_along(pages), function(i) as.integer(unlist(driver$get_js(paste0(
+            "(function() { var rows = {}; document.querySelectorAll('ul.omic-steps')[", i - 1L, "]",
+            ".querySelectorAll(':scope > li').forEach(function(li) { rows[li.offsetTop] = (rows[li.offsetTop] || 0) + 1; });",
+            " return Object.keys(rows).sort(function(a, b) { return a - b; }).map(function(k) { return rows[k]; }); })()")))))
+        if (width >= 1024L) expect_identical(lengths(rows), c(1L, 1L, 1L), info = width)
+        expect_gte(min(unlist(rows)), 3L)
+        expect_true(driver$get_js(paste0("Array.from(document.querySelectorAll('ul.omic-steps > li > a'))",
+            ".every(function(a) { return a.scrollWidth <= a.clientWidth + 1; })")), info = width)
+    }
+})
+
+test_that("the factor summary keeps its last column on the page at 1366, 1280 and 1024 wide", {
+    skip_if_no_e2e_browser()
+    skip_if_not_installed("shinytest2")
+    views <- c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg", "metabolomics_LCMS_Pos", "metabolomics_GCMS",
+        "proteomics", "transcriptomics")
+    heads <- c("Factor", "Variation between groups (%)", "Adjusted p-value", sprintf("Explained in %s (%%)", views))
+    ui <- stepRowPage(integrationLayoutHead(), shiny::div(class = "integration-page", shiny::div(class = "omic-card",
+        shiny::div(id = "region", style = "overflow-x: auto;", shiny::div(`data-testid` = "integration-results-summary-table",
+            shiny::tags$table(class = "table shiny-table",
+                shiny::tags$thead(shiny::tags$tr(lapply(heads, shiny::tags$th))),
+                shiny::tags$tbody(shiny::tags$tr(lapply(c("Factor1", "99.2", "0.001", rep("14.27", 6L)),
+                    shiny::tags$td)))))))))
+    driver <- shinytest2::AppDriver$new(shiny::shinyApp(ui, function(input, output, session) NULL),
+        name = "layout-factor-summary", load_timeout = 120000L, width = 1366L, height = 800L)
+    withr::defer(driver$stop())
+    for (width in c(1366L, 1280L, 1024L)) {
+        driver$set_window_size(width = width, height = 800L)
+        Sys.sleep(1)
+        expect_lte(driver$get_js("(function() { var r = document.getElementById('region'); return r.scrollWidth - r.clientWidth; })()"),
+            0)
+    }
+})
