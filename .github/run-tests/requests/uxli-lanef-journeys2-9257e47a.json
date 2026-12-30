@@ -1,0 +1,32 @@
+{
+  "requested_by": "lane F",
+  "label": "lane f next-line fact: journeys",
+  "package_commit": "9257e47a6b95e122744dc5147efd4d15a5d18ff8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "out": "layout-screens-integration",
+      "out_pattern": "[.](png|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
