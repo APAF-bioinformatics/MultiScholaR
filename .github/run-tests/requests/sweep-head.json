@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-head, synthetic data",
+ "label": "sweep-head",
+ "package_commit": "971631557ca5d964ecb786459ff852224d6d88ed",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-designio-h-lfq.R",
+  "test-e2e-ux-fix2-designio-h-tmt.R",
+  "test-e2e-ux-fix2-designio-h-limpa.R",
+  "test-e2e-ux-fix2-report-held-1228.R",
+  "test-e2e-test-mode-integration.R",
+  "test-e2e-ux-fix2-session-upload-name.R",
+  "test-e2e-ux-fix2-designio-d-b1-dia.R",
+  "test-e2e-ux-fix2-design.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
