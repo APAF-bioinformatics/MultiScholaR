@@ -1,0 +1,38 @@
+{
+ "requested_by": "layout",
+ "label": "layout-qcjoin",
+ "package_commit": "7789ccef2a05b90d28b328458aff0b11edc0256c",
+ "base_commit": "2258ef1f82360b34d1cc74e4b3392d9c57395eee",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-qc-small-refusals.R",
+  "test-ux-qc-replicate-by-group.R",
+  "test-ux-qc-import-row-filters.R",
+  "test-ux-layout-qcprot.R",
+  "test-kit415-maxquant-import-options.R",
+  "test-prot-import-maxquant-direct-shared.R",
+  "test-prot-02m-qc-peptide-replicate-shared.R",
+  "test-ux-layout-qc-states.R",
+  "test-page-frame.R",
+  "test-omic-qc-module.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-ux-fix2-missing-number-route.R",
+  "test-prot-qc-core.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
