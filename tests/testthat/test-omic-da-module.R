@@ -4859,8 +4859,10 @@ test_that("(b) in process: prot_no_contrasts: nothing is generated on opening, a
     seen <- omicDaW1Case("prot_no_contrasts")$captures
     expect_identical(seen$open$notes, character(0))
     expect_match(paste(seen$run_no_contrasts$notes, collapse = " "), protDaNoComparisonText(), fixed = TRUE)
-    expect_identical(seen$run_no_contrasts$tab[["da_results_list"]], "<NULL>")
-    expect_identical(seen$run_no_contrasts$states, seen$open$states)
+    # no result and no new state
+    expect_identical(seen$open$tab[["da_results_list"]], "<NULL>")
+    expect_identical(seen$run_no_contrasts$tab, "<unchanged>")
+    expect_identical(seen$run_no_contrasts$states, "<unchanged>")
 })
 
 test_that("(c) the assay check: lipid compares the session's assay names as a set, metab in order; each with its own text", {

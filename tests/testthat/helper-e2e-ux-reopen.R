@@ -174,7 +174,7 @@
       note("run said", got$refused)
       got$tested <- results_since(since)
       got$file <- contrast_file()
-      return(invisible(NULL))
+      return(got)
     }
     run_da()
     got$da <- text_of(da("contrasts_display"))
