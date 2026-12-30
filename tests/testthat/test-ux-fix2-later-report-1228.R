@@ -308,6 +308,7 @@ test_that("proteomics: a comparison the run could not estimate is no change; rem
 })
 
 test_that("proteomics: a run without comparisons that left a pair out is not called one whose comparisons were removed", {
+    localOldNoComparisonRun(c("groupB-groupA", "groupC-groupA", "groupC-groupB"), generated = FALSE)
     run <- uxlProteomicsRun("~ 0 + group + batch", listed = FALSE)
     analysed <- workflowDaComparisons(list(state_manager = run$manager))
     expect_null(analysed$chosen_by)

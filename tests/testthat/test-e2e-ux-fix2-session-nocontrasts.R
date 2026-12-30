@@ -1,12 +1,13 @@
 library(testthat)
 
-# The app: a proteomics design saved without comparisons compares every pair of groups. The session it exports opens in
-# its own project and in a new, empty one, shows no comparisons there, and gives the same differential tables.
+# The app: a proteomics design saved without comparisons is refused at the differential analysis. The session it exports
+# opens in its own project and in a new, empty one, shows no comparisons there, and is refused in the same words.
+
+.uxn_said <- "No comparison is saved. Go to Design, add one or press 'Add every pair', and save."
 
 .uxn_tables <- function(source_dir) {
-  directory <- normalizePath(file.path(dirname(dirname(source_dir)), "results", "proteomics", "da_proteins"))
-  files <- sort(list.files(directory, pattern = "[.](tsv|csv)$", recursive = TRUE))
-  stats::setNames(unname(tools::md5sum(file.path(directory, files))), files)
+  directory <- file.path(dirname(dirname(source_dir)), "results", "proteomics", "da_proteins")
+  list.files(directory, pattern = "[.](tsv|csv)$", recursive = TRUE)
 }
 
 .uxn_journey <- function(lane_id) {
@@ -35,22 +36,10 @@ library(testthat)
   run_da <- function(driver) {
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
     e2e_click_da_run(driver, "proteomics")
-    e2e_click_optional_input_id(driver, da("acknowledge_qvalue_warning"), timeout = 240000L)
-    e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    e2e_wait_for_js(driver, sprintf("document.body.innerText.indexOf(%s) >= 0",
+      jsonlite::toJSON(.uxn_said, auto_unbox = TRUE)), timeout = 240000L)
     e2e_wait_for_idle(driver, timeout = 600000L)
-  }
-  # the report and the copy, and every notification on the page while they are made
-  deliver <- function(driver, what) {
-    driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(n){n.remove();}); true")
-    e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
-    for (action in c("copy_publication", "generate_report")) {
-      e2e_click_summary_action(driver, "proteomics", action)
-      e2e_wait_for_idle(driver, timeout = 600000L)
-    }
-    said <- as.character(driver$get_js(
-      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' | ')"))
-    status <- text_of(driver, e2e_input_id("proteomics", "summary", "copy_status"))
-    message(sprintf("---- %s %s: copy status [%s]\nnotifications [%s]", case_id, what, status, said))
+    expect_match(text_of(driver, da("da_status")), .uxn_said, fixed = TRUE)
   }
   load <- function(driver) {
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
@@ -62,14 +51,14 @@ library(testthat)
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 300
     said <- ""
-    while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+    while (!grepl(paste("Next:", .uxn_said), said, fixed = TRUE) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
       said <- as.character(driver$get_js("window.__seen.join(' | ')"))
     }
     message(sprintf("---- %s load said: %s", case_id, said))
-    expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
+    expect_match(said, paste("Next:", .uxn_said), fixed = TRUE)
     expect_match(said, "Contrasts: 0", fixed = TRUE)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }
@@ -105,26 +94,20 @@ library(testthat)
       e2e_run_prot_normalization_export(first, timeout = 900000L)
     }
     e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
-    run_da(first)
-    made$tables <- .uxn_tables(paths$source_dir)
-    made$listed <- text_of(first, da("contrasts_display"))
-    message(sprintf("---- %s the maker lists: %s", case_id, made$listed))
-    expect_true(length(made$tables) > 0L)
-    # the session file of the normalisation export; the copy below makes another
+    # the session file of the normalisation export
     made$archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
     made$held <- folder(paste0(case_id, "-held"))
     file.copy(c(made$archive, file.path(paths$source_dir, "filtered_session_latest.json")), made$held)
-    deliver(first, "maker")
+    run_da(first)
+    expect_length(.uxn_tables(paths$source_dir), 0L)
   }), finally = e2e_stop_driver(first))
   expect_length(made$archive, 1L)
 
   check <- function(driver, project, what) {
     run_da(driver)
-    expect_identical(.uxn_tables(project$source_dir), made$tables, info = what)
-    expect_identical(text_of(driver, da("contrasts_display")), made$listed, info = what)
+    expect_length(.uxn_tables(project$source_dir), 0L)
     shows_none(driver)
     expect_false(file.exists(file.path(project$source_dir, "contrast_strings.tab")), info = what)
-    deliver(driver, what)
   }
   own <- start(case_id, root, reopen = TRUE)
   tryCatch(e2e_with_failure_artifacts(own, paste0(case_id, "-own"), {
@@ -147,7 +130,7 @@ library(testthat)
 
 for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) local({
   lane_id <- lane_id
-  test_that(sprintf("E2E %s: a session of a design without comparisons opens again and compares every pair", lane_id), {
+  test_that(sprintf("E2E %s: a session of a design without comparisons opens again and is refused the analysis", lane_id), {
     .uxn_journey(lane_id)
   })
 })
