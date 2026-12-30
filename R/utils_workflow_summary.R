@@ -544,10 +544,52 @@ workflowSummaryKeptInput <- function(workflowData, omicType, inputFolder) {
     if (is.null(error) || !conditionMessage(error) %in% c(texts$summary_none, texts$summary_prot_none)) return(NULL)
     written <- tryCatch(as.character(jsonlite::read_json(manifest)$written_at), error = function(e) character())
     when <- if (length(written) == 1L) integrationSavedAtText(written) else format(file.mtime(manifest), "%Y-%m-%d %H:%M %Z")
+    # Data open in a session that never normalised them came after the file was written.
+    manager <- workflowData$state_manager
+    opened <- inherits(manager, "DIAStateAdapter") &&
+        !identical(withWorkflowStateScope(manager, function() manager$current_state), "initial")
     # DRAFT wording for the owner: the refusal as it was, and what is on disk.
-    structure(class = c("workflow_summary_input_kept", class(error)), list(message = paste(conditionMessage(error),
-        "The file for the integration on disk is the earlier one, written", paste0(when, "."), "This Save wrote none."),
-        call = NULL))
+    structure(class = c("workflow_summary_input_kept", class(error)), list(message = paste(c(conditionMessage(error),
+        "The file for the integration on disk is the earlier one, written", paste0(when, "."),
+        if (opened) "It was written before the data now open were imported or loaded, so it belongs to the earlier data.",
+        "This Save wrote none."), collapse = " "), call = NULL))
+}
+
+#' The files for combining with other omics that have no manifest beside them (version 0.4.1.2 wrote a finished table and
+#' none): top-level `<omic>_` files while `<omic>/integration_input.json` is absent. A Save never deletes them.
+#' @param integrationDir The project's integration directory. @param omicType The omic.
+#' @return Their paths.
+#' @noRd
+workflowSummaryOlderInput <- function(integrationDir, omicType) {
+    if (is.null(integrationDir) || !dir.exists(integrationDir) ||
+        file.exists(file.path(integrationDir, omicType, INTEGRATION_INPUT_MANIFEST))) return(character())
+    files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
+    files[!dir.exists(files)]
+}
+
+#' Set such files aside as `earlier_<name>` (numbered when taken), before a Save writes: no later Save removes or
+#' overwrites a file under that name.
+#' @return The new paths.
+#' @noRd
+workflowSummarySetOlderAside <- function(files) {
+    vapply(files, function(file) {
+        aside <- file.path(dirname(file), paste0("earlier_", basename(file)))
+        number <- 1L
+        while (file.exists(aside)) {
+            number <- number + 1L
+            aside <- file.path(dirname(file), paste0("earlier_", number, "_", basename(file)))
+        }
+        if (!file.rename(file, aside)) abortIntegrationInput(sprintf(paste("the older file %s could not be set aside.",
+            "Close it if it is open in another program, then save again."), basename(file)))
+        aside
+    }, character(1), USE.NAMES = FALSE)
+}
+
+#' DRAFT wording for the owner. @param files The older files. @param aside Whether they were renamed.
+#' @noRd
+workflowSummaryOlderInputText <- function(files, aside = FALSE) {
+    sprintf("An older file for combining with other omics %s in %s: %s. The Integration page cannot read this older file.",
+        if (aside) "was set aside" else "is kept", dirname(files[[1L]]), paste(basename(files), collapse = ", "))
 }
 
 #' Save the workflow's parameters: first the omic's earlier integration input is removed (KIT-228: one removal for every
@@ -571,6 +613,12 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
     inputFolder <- if (!is.null(earlierDir)) file.path(earlierDir, omicType)
     earlier <- FALSE
     removalFailed <- FALSE
+    # Files without a manifest: kept by a Save that writes none, set aside by one that writes.
+    older <- character()
+    setAside <- FALSE
+    olderText <- function() {
+        if (length(older) && any(file.exists(older))) workflowSummaryOlderInputText(older[file.exists(older)], setAside)
+    }
     # Whether a failure's reason was shown to the user: the managed step's own notice carries it (a failure from the runner).
     reasonShown <- FALSE
     # KIT-228 (E-5; audit I06): said only when an earlier input existed and this Save ends without a new one, chosen from
@@ -578,12 +626,17 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
     # there, else that it was removed. `kind`: "failed" (an error or refusal), "failed_unnamed", "gate", "no_table".
     notifyInputRemoved <- function(kind) {
         if (!earlier) return(invisible(NULL))
-        if (removalFailed && dir.exists(inputFolder)) {
-            notify(workflowSummaryInputNotRemovedText(inputFolder), "warning", NULL)
-        } else if (!file.exists(file.path(inputFolder, INTEGRATION_INPUT_MANIFEST))) {
-            notify(workflowSummaryInputRemovedText(omicType, kind), "warning", NULL)
-        }
-        invisible(NULL)
+        text <- if (removalFailed && dir.exists(inputFolder)) workflowSummaryInputNotRemovedText(inputFolder) else
+            if (!file.exists(file.path(inputFolder, INTEGRATION_INPUT_MANIFEST))) workflowSummaryInputRemovedText(omicType, kind)
+        if (!is.null(text)) notify(text, "warning", NULL)
+        invisible(text)
+    }
+    # Every failure ends here, so that the page can say what this Save left on disk (`integration_note`).
+    endFailed <- function(error, removed = NULL) {
+        note <- olderText()
+        if (!is.null(note)) notify(note, "warning", NULL)
+        error$integration_note <- c(removed, note)
+        failed(error)
     }
     summaryFailed <- function(error) {
         catFn("SESSION SUMMARY ERROR:", conditionMessage(error), "\n")
@@ -593,8 +646,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way.
         if (inherits(error, c("omic_norm_correlation_input_stale", "workflow_summary_da_stale"))) {
             notify(workflowSummarySaveFailureText(error), "error", NULL)
-            notifyInputRemoved("failed")
-            failed(error)
+            endFailed(error, notifyInputRemoved("failed"))
             return(invisible(NULL))
         }
         # KIT-052 (KIT-134 run 44379470655): a file the save could not write (the session archive's, on Windows with long
@@ -613,8 +665,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         }
         # Not said when the settings file itself is what could not be written.
         if (!inherits(error, "workflow_summary_file_unwritten")) notify("Study parameters saved with warnings", "warning", 5)
-        notifyInputRemoved(if (named || reasonShown) "failed" else "failed_unnamed")
-        failed(error)
+        endFailed(error, notifyInputRemoved(if (named || reasonShown) "failed" else "failed_unnamed"))
         invisible(basicParamsFile)
     }
     tryCatch({
@@ -626,7 +677,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # superseded, so the input is removed here as on every Save; the retry path says so (below).
         # A loaded analysis that cannot have integration files leaves the earlier ones as they are.
         refusal <- omicsSummaryInputRefusal(workflowData, omicType)
-        # G1-42: so does a session that never held a normalised table: it has nothing newer than the earlier file.
+        # G1-42: so does a session that never held a normalised table: the earlier file, of the same or of earlier data,
+        # is kept.
         kept <- if (!is.null(inputFolder)) workflowSummaryKeptInput(workflowData, omicType, inputFolder)
         if (!is.null(kept)) {
             notify(conditionMessage(kept), "error", NULL)
@@ -635,7 +687,9 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         }
         if (!is.null(inputFolder) && is.null(refusal)) {
             earlier <- dir.exists(inputFolder)
-            tryCatch(removeOmicIntegrationInput(earlierDir, omicType),
+            older <- workflowSummaryOlderInput(earlierDir, omicType)
+            tryCatch(if (length(older)) removeIntegrationInput(inputFolder) else
+                removeOmicIntegrationInput(earlierDir, omicType),
                 error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
             removalFailed <- dir.exists(inputFolder)
         }
@@ -671,6 +725,12 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         state <- NULL # KIT-075: the object leaves this frame once written
         startWorkflowSummaryIntegrationExport(config, workflowData, omicType, file.path(integrationDir, filename),
             stateName, object, notify = notify, saveRDSFn = saveRDSFn, refusal = refusal,
+            beforeWrite = function() {
+                if (length(older)) {
+                    older <<- workflowSummarySetOlderAside(older)
+                    setAside <<- TRUE
+                }
+            },
             failed = function(error) {
                 reasonShown <<- TRUE # the managed step's own notice names the reason
                 summaryFailed(error)
@@ -687,10 +747,12 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 if (isFALSE(written)) notifyInputRemoved(if (isTRUE(attr(written, "gate"))) "gate" else "no_table") else
                     if (!file.exists(file.path(inputFolder %||% "", INTEGRATION_INPUT_MANIFEST))) notifyInputRemoved("no_table")
                 notify("Study parameters saved successfully", "message", 5)
+                note <- olderText()
+                if (!is.null(note)) notify(note, "warning", NULL)
                 # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
                 if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
-                    workflowSummaryText(config, "integration_not_written", filename)))
+                    workflowSummaryText(config, "integration_not_written", filename), integrationNote = note))
             })
     }, error = summaryFailed)
 }
@@ -703,12 +765,14 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
 #' @param done `function(written)`: `written` is FALSE when the gate refused the write (with the attribute `gate`, KIT-228:
 #'   the Save's notice names the missing export), else TRUE, or a route writer's notice.
 #' @param sourceDir The project's source directory, for a route writer (KIT-108 W4: proteomics' native archive).
+#' @param beforeWrite Called once it is certain that this Save goes on to write.
 #' @param inputRemoved Whether this Save removed the omic's earlier integration input at its start (KIT-228).
 #' @param refusal Why this analysis cannot have integration files (`omicsSummaryInputRefusal`), or NULL: nothing is
 #'   written and the reason is shown after the Save.
 #' @noRd
 startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType, path, stateName, object, notify, done,
-    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE, refusal = NULL) {
+    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE, refusal = NULL,
+    beforeWrite = function() invisible(NULL)) {
     integration <- config$integration
     requires <- integration$requires
     # KIT-136: a requirement that depends on the session (transcriptomics: the RUVIII export only when RUV was applied).
@@ -721,6 +785,7 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
         return(done(structure(FALSE, notice_after = paste("The files for combining with other omics were not written:",
             refusal, "Files from an earlier save are unchanged."))))
     }
+    beforeWrite()
     # KIT-082: the integration object is the whole state, so a managed session's worker writes it.
     runner <- if (!is.null(integration$operation)) workflowOmicsManagedActions(omicType)
     if (!is.null(runner) && !is.null(stateName)) {

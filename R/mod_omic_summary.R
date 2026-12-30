@@ -420,17 +420,17 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                     "\nTimestamp:", Sys.time(),
                     "\nFile:", saved$studyParamsFile,
                     "\nSource: the settings of your final analysis",
-                    "\nIntegration file:", saved$integrationFile,
+                    "\nIntegration file:", paste(c(saved$integrationFile, saved$integrationNote), collapse = "\n"),
                     "\nStatus: Parameters saved [OK]"
                 )
             })
         },
         failed = function(error) {
             values$workflow_args_saved <- FALSE
-            # G1-42: the summary of an earlier press must not stand beside a file this press did not write
-            if (inherits(error, "workflow_summary_input_kept")) {
-                output$session_summary <- shiny::renderText(conditionMessage(error))
-            }
+            # This Save's own result replaces what an earlier Save left on the page (DRAFT wording for the owner).
+            text <- paste(c("This Save did not finish.", paste("Time:", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
+                cli::ansi_strip(conditionMessage(error)), error$integration_note), collapse = "\n")
+            output$session_summary <- shiny::renderText(text)
         })
 }
 
