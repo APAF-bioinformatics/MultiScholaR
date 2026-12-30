@@ -1,0 +1,44 @@
+{
+ "requested_by": "lane-b join with the layout head 945f5c41: affected files",
+ "label": "groups-layout-join3",
+ "package_commit": "c0ce56e6b0593bc2b37053ae664d304b667c15da",
+ "base_commit": "945f5c41120729e4930dad39cc4e297664610ff8",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-batch-gap.R",
+  "test-ux-layout-limpa-done.R",
+  "test-omic-gui-config.R",
+  "test-omic-norm-ruv-design.R",
+  "test-omic-da-module.R",
+  "test-ux-fix3-page-nocomparison.R",
+  "test-ux-fix3-group-of-one.R",
+  "test-ux-fix3-group-of-one-tabs.R",
+  "test-ux-layout-design-page.R",
+  "test-ux-fix2-later-report-1228.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-e2e-ux-fix-designio.R",
+  "test-e2e-ux-da-refused-run.R",
+  "test-e2e-ux-fix2-session-nocontrasts.R",
+  "test-e2e-ux-layout-da-page.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-omic-da-module.R": 90,
+  "test-e2e-ux-fix-designio.R": 120,
+  "test-e2e-ux-fix2-session-nocontrasts.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
