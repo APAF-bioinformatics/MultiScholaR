@@ -1,0 +1,32 @@
+{
+ "requested_by": "ux-layout-qc-counts-fit-1231: browser pictures of the counts figure",
+ "label": "counts figure screens 5e728d47",
+ "package_commit": "5e728d471086e67afb83190e0cd312b05a09b49f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-qc-counts-screens-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 150,
+   "out": "counts-screens"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
