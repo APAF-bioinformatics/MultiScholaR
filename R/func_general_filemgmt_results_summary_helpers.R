@@ -242,7 +242,7 @@ copyToResultsSummary <- function(omic_type,
             made <- isTRUE(suppressWarnings(file.copy(file.path(from, file), target, overwrite = FALSE, copy.mode = TRUE,
                 copy.date = TRUE)))
             # a file half put back would pass for the earlier one
-            if ((!made || length(not_same(file, from, summary_dir))) && file.exists(target)) unlink(path.expand(target))
+            if ((!made || length(not_same(file, from, summary_dir))) && file.exists(target)) unlink(path.expand(target), expand = FALSE)
         }
         all(file.exists(file.path(summary_dir, files)))
     }
@@ -261,7 +261,7 @@ copyToResultsSummary <- function(omic_type,
                 return(refuse(list(type = "dir_clear_failure", path = summary_dir, error = not_restored(kept))))
             }
         }
-        unlink(path.expand(note))
+        unlink(path.expand(note), expand = FALSE)
     }
 
     # Check if the results_summary_dir has any content

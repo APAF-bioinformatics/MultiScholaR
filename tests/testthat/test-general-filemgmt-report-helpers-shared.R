@@ -1023,7 +1023,7 @@ test_that("a backup of the same second is not written over", {
 # Clearing that removes everything but the report, as with the report open in Word.
 sharedHeldOpen <- function(paths) function(x, ...) {
   if (!identical(x, path.expand(paths$results_summary_dir))) return(base::unlink(x, ...))
-  base::unlink(file.path(x, "table.tsv"))
+  base::unlink(file.path(x, "table.tsv"), expand = FALSE)
   1L
 }
 
@@ -1072,4 +1072,30 @@ test_that("the app's copy turns an earlier folder that was not backed up into a 
     list(lipidomics = paths), "lipidomics", "uxf", "d", argsSaved = TRUE, notify = function(...) NULL,
     copyFn = function(...) list(list(type = "backup_content_copy", error = "The earlier results could not be backed up."))))))
   expect_identical(out$error, "The earlier results could not be backed up.")
+})
+
+test_that("a results folder whose name holds [1] leaves its neighbour alone when a note or a half file is removed", {
+  paths <- sharedEarlierResults()
+  root <- dirname(paths$results_summary_dir)
+  marked <- file.path(root, "summary [1]")
+  neighbour <- file.path(root, "summary 1")
+  file.rename(paths$results_summary_dir, marked)
+  paths$results_summary_dir <- marked
+  dir.create(neighbour)
+  writeLines("neighbour table", file.path(neighbour, "table.tsv"))
+  writeLines("neighbour note", paste0(neighbour, "_complete_backup.txt"))
+  cut_short <- function(from, to, ...) {
+    if (length(to) == 1L && startsWith(to, marked)) {
+      writeLines("", to)
+      return(FALSE)
+    }
+    base::file.copy(from, to, ...)
+  }
+  expect_identical(sharedCopy(paths, unlink = sharedHeldOpen(paths), file.copy = cut_short)$type, "dir_clear_failure")
+  expect_false(file.exists(file.path(marked, "table.tsv")))
+  expect_identical(readLines(file.path(neighbour, "table.tsv")), "neighbour table")
+  # the next press completes the folder and removes its own note only
+  expect_null(sharedCopy(paths))
+  expect_false(file.exists(paste0(marked, "_complete_backup.txt")))
+  expect_identical(readLines(paste0(neighbour, "_complete_backup.txt")), "neighbour note")
 })
