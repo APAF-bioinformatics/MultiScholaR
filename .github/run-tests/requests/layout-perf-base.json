@@ -1,0 +1,33 @@
+{
+ "requested_by": "layout: browser repaint and click-to-shown times, base; synthetic data",
+ "label": "layout-perf-base",
+ "package_commit": "0b56349577a8848df601e6ae92f14b8ee3c35477",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-perf-probe-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 90,
+   "out": "perf-out",
+   "out_pattern": "[.]txt$"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
