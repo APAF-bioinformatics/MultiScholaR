@@ -1245,7 +1245,8 @@ e2e_read_lane_design <- function(lane) {
   )
 }
 
-# The design table of the Design page as shown (its current page of rows), one row per sample.
+# The design table of the Design page as shown (its current page of rows), one row per sample, under the file's column names
+# (the page words its headings, omicsDesignColumnHeads()).
 e2e_design_table <- function(driver, table_id) {
   rows <- e2e_call_driver_method(driver, "get_js", script = sprintf(paste0(
     "(function(){var t=document.getElementById(%s); t=t&&(t.querySelector('.dataTables_scrollBody table')||t.querySelector('table'));",
@@ -1253,7 +1254,13 @@ e2e_design_table <- function(driver, table_id) {
     ".map(function(x){return x.textContent.trim();}); return JSON.stringify(Array.from(t.querySelectorAll('tbody tr')).filter(function(r){",
     "return r.children.length===h.length;}).map(function(r){var o={}; Array.from(r.children).forEach(function(c,i){if(h[i]){o[h[i]]=",
     "c.textContent.trim();}}); return o;}));})()"), jsonlite::toJSON(table_id, auto_unbox = TRUE)))
-  as.data.frame(jsonlite::fromJSON(as.character(rows)))
+  table <- as.data.frame(jsonlite::fromJSON(as.character(rows)))
+  words <- c(Sample = "Run", Group = "group", "Factor 1" = "factor1", "Factor 2" = "factor2", "Factor 3" = "factor3",
+    "Biological replicate" = "replicates", "Technical replicate" = "tech_reps", Batch = "batch",
+    "Sample type" = "sample_role")
+  shown <- names(table) %in% names(words)
+  names(table)[shown] <- unname(words[names(table)[shown]])
+  table
 }
 
 # Every Assign of a design helper reached the design table: `assigned` is the list of samples by group; each of them must be
