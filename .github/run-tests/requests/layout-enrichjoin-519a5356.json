@@ -1,0 +1,61 @@
+{
+ "requested_by": "ux layout: join of the accepted Enrichment page; synthetic data",
+ "label": "layout-enrichjoin-519a5356",
+ "package_commit": "519a53568571ebc362dae49ace8014ab287fca99",
+ "base_commit": "f709a8fa7e1d7d9bae24351238f9417019edde4a",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-e2e-enrichment-doubles.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-enrichment.R",
+  "test-e2e-ux-fix2-enrich-comparisons.R",
+  "test-e2e-ux-fix2-report-enrichment-1228.R",
+  "test-e2e-ux-layout-enrich-hash.R",
+  "test-e2e-ux-layout-enrich-screens.R",
+  "test-enrichment-significance.R",
+  "test-general-enrichment-shared.R",
+  "test-kit205-enrichment-background.R",
+  "test-kit216-prot-session-after-enrichment.R",
+  "test-kit219-enrichment-files-current.R",
+  "test-kit241-enrich-download-zip.R",
+  "test-kit267-enrichment-defaults.R",
+  "test-kit418-enrichment-background.R",
+  "test-module-ci-prot-enrich.R",
+  "test-multiomics-enrich-shared.R",
+  "test-omic-enrich-module.R",
+  "test-omics-enrich-core.R",
+  "test-page-frame.R",
+  "test-prot-11-enrichment-module-contracts.R",
+  "test-prot-11a-enrichment-module-characterization.R",
+  "test-reference-mapping-enrichment.R",
+  "test-ux-da-enrich-wording-1222.R",
+  "test-ux-fix-report-enrichment.R",
+  "test-ux-fix2-enrich-download-all.R",
+  "test-ux-fix2-enrich-figure-names.R",
+  "test-ux-fix2-enrich-nocomparisons.R",
+  "test-ux-fix2-enrich-settings.R",
+  "test-ux-fix2-enrich.R",
+  "test-ux-layout-enrich-page.R",
+  "test-ux-layout-tables.R",
+  "test-workflow-enrichment-small-list.R"
+ ],
+ "shards": 16,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
