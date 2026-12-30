@@ -5962,7 +5962,7 @@ omicDaCardPlain <- function(html) trimws(gsub("[[:space:]]+", " ", gsub("<[^>]+>
 omicDaCardRun <- function(case) {
     spec <- omicDaW1CaseSpec(case, environment())
     seen <- new.env()
-    steps <- c(spec$steps[intersect(names(spec$steps), c("norm", "open", "load", "run"))], list(card = function(ctx) {
+    steps <- c(spec$steps[intersect(names(spec$steps), c("norm", "open", "load", "run", "run_no_contrasts"))], list(card = function(ctx) {
         seen$card <- omicDaCardPlain(ctx$read("da_card")$html)
         seen$results <- ctx$results()
         # the proteomics owner lives only as long as the session
@@ -5989,6 +5989,10 @@ for (case in c("lipid_main", "metab_main", "trx_main")) {
             })
             expect_equal(run$results$significant_counts, counted)
             cat("\nDACARD", name, run$card, "| rows", nrow(long), "| ns", vapply(counted, `[[`, 1, "ns"), "\n")
+            # the numbers as they are shown today: a change of any of them is a change of results
+            shown <- if (identical(name, "trx_main")) "counts: 13 up, 23 down" else
+                "LCMS_Pos: 5 up, 3 down. GCMS: 5 up, 3 down"
+            expect_match(run$card, shown, fixed = TRUE)
             for (assay in assays) {
                 expect_match(run$card, sprintf("%s: %d up, %d down", assay, counted[[assay]]$up, counted[[assay]]$down),
                     fixed = TRUE)
@@ -6012,6 +6016,11 @@ for (case in c("prot_main", "prot_load", "prot_no_contrasts")) {
                 guiEntryDigest(table[order(table[[1L]]), ]), "\n")
             expect_match(run$card, paste0(contrast, ": Total proteins: ", nrow(table), "; "), fixed = TRUE)
             expect_match(run$card, sprintf(": %d; Up-regulated: %d; Down-regulated: %d", up + down, up, down), fixed = TRUE)
+            # the numbers as they are shown today: a change of any of them is a change of results
+            if (name %in% c("prot_main", "prot_load")) {
+                expect_match(run$card, "B_vs_A: Total proteins: 6; ", fixed = TRUE)
+                expect_match(run$card, ": 4; Up-regulated: 3; Down-regulated: 1", fixed = TRUE)
+            }
         })
     })
 }
