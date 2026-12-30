@@ -67,7 +67,7 @@ omicDaRunReason <- function(session, tab, workflowData, da, binding, input = NUL
         if (!is.null(blocker)) return(blocker)
         # the next line names the one step that is missing; the reason here names none
         if (is.null(tab$current_s4_object)) return("No normalised data is loaded yet.")
-        return(omicDaRunBoxProblem(input, da, NULL))
+        return(omicDaPluginDesignRefusal(workflowData, input$formula_string) %||% omicDaRunBoxProblem(input, da, NULL))
     }
     busy <- workflowDaBusyText(omicDaHoldingStep(session, binding$omic_type))
     if (!is.null(busy)) return(busy)

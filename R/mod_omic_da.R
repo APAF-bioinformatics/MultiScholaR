@@ -1607,7 +1607,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     tab <- omicDaPluginTabState()
     onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
-    registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
+    registerOmicDaPluginTextOutputs(output, tab, da, workflowData, input)
     registerOmicDaPage(session, output, input, tab, workflowData, da, NULL)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
     registerOmicDaSessionReset(input, session, workflowData, tab)
@@ -1702,9 +1702,18 @@ omicDaPluginRunBlocker <- function(workflowData) {
     NULL
 }
 
+#' Proteomics: why the run would refuse the design in use for the formula in the box (a sample with no value in one of
+#' its columns), or NULL. The same check and message as lipidomics and metabolomics.
+#' @noRd
+omicDaPluginDesignRefusal <- function(workflowData, formula) {
+    head <- omicNormRuvHeadDesign(workflowData$state_manager)
+    if (is.null(head)) return(NULL)
+    omicsDaDesignValuesRefusal(head$design, formula, list(), head$slots$sample_id %||% "Run")
+}
+
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
-registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
+registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL, input = NULL) {
     output$contrasts_display <- shiny::renderText({
         tab$analysis_complete
         omicsDaSampleRoleNote( # VAL-1253
@@ -1724,7 +1733,8 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         shown <- diaDaStatusView(tab$analysis_complete,
             if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
-            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData) %||%
+                if (!is.null(tab$current_s4_object)) omicDaPluginDesignRefusal(workflowData, input$formula_string))
         if (isTRUE(tab$analysis_complete)) {
             shown <- omicDaOutdatedStatus(omicDaCompleteStatus(shown, omicDaComparisonsChanged(tab, workflowData),
                 omicDaRunLabel(da), !NROW(workflowData$contrasts_tbl)), workflowData)

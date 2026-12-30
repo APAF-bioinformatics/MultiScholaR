@@ -31,7 +31,8 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
   expect_match(page$why, "Run differential abundance is off.", fixed = TRUE)
   expect_match(page$why, reason, fixed = TRUE)
   expect_length(gregexpr(reason, page$why, fixed = TRUE)[[1L]], 1L)
-  expect_match(page$status, "^Not ready")
+  expect_match(page$status, "^(Not ready|\\[NOT READY\\])")
+  expect_no_match(page$status, "[READY]", fixed = TRUE)
   expect_no_match(page$status, "Ready. Press", fixed = TRUE)
   # A press sent past the greyed button: the run itself refuses, and nothing is written.
   app$driver$get_js(sprintf("Shiny.setInputValue(%s, 99, {priority:'event'}); true", jsonlite::toJSON(run, auto_unbox = TRUE)))
@@ -84,17 +85,8 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     .uxm_tab(app, "da")
     e2e_click_da_load_session(app$driver, omic)
     e2e_wait_for_idle(app$driver, timeout = 240000L)
-    if (identical(omic, "proteomics")) {
-      cat("UXM", omic, "before the press:", .uxd_da_page(app), "\n")
-      e2e_click_da_run(app$driver, omic, timeout = 60000L)
-      e2e_click_optional_input_id(app$driver, da("acknowledge_qvalue_warning"), timeout = 30000L)
-      said("the design has no value in 'batch' for")
-      text <- .uxm_said(app, "after the run with a sample that has no batch")
-      expect_match(paste(text), sprintf("no value in 'batch' for %s", missing), fixed = TRUE)
-    } else {
-      # Lipids and metabolites say it before the press: Run is off, and a press sent past it writes nothing.
-      .uxd_refused_before_run(app, missing)
-    }
+    # The page says it before the press: Run is off, and a press sent past it writes nothing.
+    .uxd_refused_before_run(app, missing)
     if (identical(omic, "metabolomics")) return(invisible(NULL))
 
     # The project's config.ini now holds another formula and no time: nothing recorded says which is newer.
