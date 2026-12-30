@@ -1,0 +1,60 @@
+{
+  "requested_by": "Independent audit: RNA heat map and sample correlation on the joined layout; synthetic data",
+  "label": "audit-rna-hm-join-1",
+  "package_commit": "c8522d69b19a5ea5cabec44ed2b91985dd29a991",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-rna-heatmap.R",
+    "test-audit-rna-heatmap-2.R",
+    "test-audit-rna-heatmap-3.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-rna-undo-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "tests/testthat/audit-rna-worker-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "tests/testthat/audit-rna-pool-run.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "layout-screens",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
