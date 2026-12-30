@@ -1,0 +1,51 @@
+{
+  "requested_by": "ux layout, Normalisation page: the three repairs of the failed-run audit, merged into the gate branch; synthetic data",
+  "label": "uxlnm-gate-4",
+  "package_commit": "831be5993e74e98084f3042998733735172d65c7",
+  "base_commit": "03253a7c890888b9ba723843cac40e1f4d6290c7",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-reason.R",
+    "test-ux-layout-norm-qc-gate.R",
+    "test-ux-layout-norm-failed-run.R",
+    "test-ux-layout-norm-again.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-norm-preview.R",
+    "test-page-frame.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omics-norm-core.R",
+    "test-omics-norm-state-guards.R",
+    "test-kit257-norm-own-files.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-ux-layout-limpa-done.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-e2e-ux-layout-norm-fail.R",
+    "test-e2e-ux-layout-step-row.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-norm-worker-fail-run.R",
+      "out": "ux-norm-fail-shots",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
