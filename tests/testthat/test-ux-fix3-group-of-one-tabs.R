@@ -51,3 +51,24 @@ test_that("RNA: a refused comparison leaves the other comparisons' files, integr
   expect_match(text, "Extra_vs_RPMI", fixed = TRUE)
   expect_match(text, "has one", fixed = TRUE)
 })
+
+test_that("RNA: a comparison naming the pool group is named with the reason, and the other one's files are written", {
+  testthat::skip_if_not(workflowOwnerCapable())
+  dir <- ux3_trx_one_sample_dir()
+  design <- utils::read.delim(file.path(dir, "design_matrix.tab"), stringsAsFactors = FALSE)
+  design$group[design$group == "Extra"] <- "Pool"
+  utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", quote = FALSE, row.names = FALSE)
+  contrasts <- c("Pool_vs_RPMI=groupPool-groupRPMI", "Sera_vs_RPMI=groupSera-groupRPMI")
+  fixture <- module_ci_trx_project(dir, contrasts = contrasts, levels = c("RPMI", "Sera", "Pool"))
+  assign("project_dirs", fixture$project_dirs, envir = globalenv())
+  withr::defer(if (exists("project_dirs", envir = globalenv())) rm("project_dirs", envir = globalenv()))
+  out <- module_ci_trx_tabs_journey(fixture, summary = module_ci_trx_summary_steps_ux3)
+  expect_identical(out$errors, character())
+  shown <- paste(vapply(out$notes, `[[`, "", "message"), collapse = "\n")
+  expect_match(shown, "The comparison Pool_vs_RPMI was not tested: group Pool has only pooled, QC, blank or empty samples.",
+    fixed = TRUE)
+  expect_false(grepl("failed for|subscript|Could not save", shown), info = shown)
+  tables <- list.files(fixture$paths$results_summary_dir, recursive = TRUE)
+  expect_true(any(grepl("de_results_Sera_vs_RPMI.csv", tables, fixed = TRUE)), info = paste(tables, collapse = "\n"))
+  expect_false(any(grepl("Pool_vs_RPMI", tables, fixed = TRUE)))
+})

@@ -118,6 +118,22 @@ daOneSampleReasons <- function(x, contrasts, design) {
     }, "", USE.NAMES = FALSE)
 }
 
+#' Why a comparison that names a group without an ordinary sample is not tested, or NULL. Such a group's samples are
+#' left out of the model, so the model has no column for it.
+#' @param contrast The comparison. @param design The design with every sample. @param group_col Its group column.
+#' @return The reason, or NULL. DRAFT wording.
+#' @noRd
+daExcludedGroupReason <- function(contrast, design, group_col) {
+    design <- as.data.frame(design)
+    if (length(group_col) != 1L || !group_col %in% base::names(design)) return(NULL)
+    excluded <- omicsExcludedGroups(design)
+    if (!length(excluded)) return(NULL)
+    terms <- omicsDesignContrastTerms(omicsDesignContrastExpression(contrast))
+    used <- excluded[paste0(group_col, excluded) %in% terms | excluded %in% terms]
+    if (!length(used)) return(NULL)
+    sprintf("group %s has only pooled, QC, blank or empty samples", paste(used, collapse = " and "))
+}
+
 #' What is said when samples are removed and a group is left with one, also when that leaves every group with one.
 #' @param before,after The design before and after the removal.
 #' @return One or more sentences, or NULL when no group newly has one sample. DRAFT wording.

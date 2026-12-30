@@ -2154,6 +2154,15 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
     list(fit = fit, reference = reference)
 }
 
+#' A comparison that is not tested at all, in every assay's errors and the model record.
+#' @noRd
+omicsDaRefuseContrast <- function(accepted, assays, parameters, reason) {
+    refused <- list(list(contrast = parameters$contrast, comparison = parameters$friendly_name, reason = reason))
+    accepted$errors <- stats::setNames(rep(list(daNotEstimableLines(refused)), length(assays)), assays)
+    accepted$model$not_estimable <- lapply(refused, `[`, c("comparison", "reason"))
+    accepted
+}
+
 #' A comparison one assay's fit cannot estimate, in the contrast's errors and the model record.
 #' @noRd
 omicsDaRefuseAssay <- function(accepted, assay, refused, whole) {
@@ -2192,10 +2201,13 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
             # (`da_fit_takes_pooled`) is given every sample and takes them out itself, after normalisation.
             left_out <- omicsExcludedRuns(object@design_matrix, object@sample_id)
             fit_source <- if (isTRUE(binding$da_fit_takes_pooled) && length(left_out)) object
+            all_samples <- object@design_matrix
             object <- omicsModelObject(object)
             if (length(left_out)) accepted$model$pooled_left_out <- left_out
             assays <- methods::slot(object, binding$data_slot)
             design <- da_design(object)
+            no_samples <- daExcludedGroupReason(contrast, all_samples, object@group_id)
+            if (!is.null(no_samples)) return(omicsDaRefuseContrast(accepted, names(assays), parameters, no_samples))
             preflight <- tryCatch({
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
@@ -2339,10 +2351,13 @@ omicsDaContrastDeclaredOperation <- function(binding) {
             # VAL-1253: the model reads the object without its pooled and QC samples. A binding whose fit normalises
             # (`da_fit_takes_pooled`) is given every sample and takes them out itself, after normalisation.
             left_out <- omicsExcludedRuns(object@design_matrix, object@sample_id)
+            all_samples <- object@design_matrix
             object <- omicsModelObject(object)
             if (length(left_out)) accepted$model$pooled_left_out <- left_out
             assays <- methods::slot(object, binding$data_slot)
             design <- da_design(object)
+            no_samples <- daExcludedGroupReason(contrast, all_samples, object@group_id)
+            if (!is.null(no_samples)) return(omicsDaRefuseContrast(accepted, names(assays), parameters, no_samples))
             preflight <- tryCatch({
                 binding$da_preflight(object, data.frame(contrasts = contrast, friendly_names = parameters$friendly_name,
                     stringsAsFactors = FALSE), parameters$formula)
