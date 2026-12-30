@@ -356,6 +356,10 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtering_complete <- "correlation_filtered" %in% active_history &&
       !is.null(normData$correlation_filtered_obj)
     if (!normalized_active) normData$normalized_protein_obj <- normData$ruv_normalized_obj <- NULL
+    # the third heading says what the reopened analysis's RUV step did, from its record
+    omicNormSetRuvDesignResult(normData, NULL, "proteomics")
+    normData$ruv_covariates_complete <- FALSE
+    normData$ruv_record_result <- omicNormRuvRecordedResult(manager)
     if (!"correlation_filtered" %in% active_history) normData$correlation_filtered_obj <- normData$correlation_listed <- NULL
     ruv <- metadata$ruv_optimization_result
     if (!is.null(ruv$best_cancor_plot) && !inherits(ruv$best_cancor_plot, "grob"))
