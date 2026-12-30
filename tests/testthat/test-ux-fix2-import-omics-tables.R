@@ -182,6 +182,7 @@ test_that("a numeric column under a gene-name spelling is warned about, and a te
         shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
             experiment_paths = list(source_dir = file.path(dir, "source")),
             config = omicGuiConfig("transcriptomics")), {
+            session$flushReact() # as above
             session$setInputs(assay1_file_std = data.frame(name = "counts.tsv", size = file.size(path),
                 type = "text/plain", datapath = path))
             chosen <- preview$updates$annotation$selected
