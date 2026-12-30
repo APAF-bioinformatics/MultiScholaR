@@ -1,0 +1,23 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-filelist, synthetic data",
+ "label": "sweep-filelist",
+ "package_commit": "4900bbd4e7f363dd631ac628e00d3b200fd221ce",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-session-file-list.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
