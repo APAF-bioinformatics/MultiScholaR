@@ -1,0 +1,63 @@
+{
+ "requested_by": "layout: join of the DIA-limpa repair; limpa, export, model, session refresh and a journey per route; synthetic data",
+ "label": "layout-limpajoin",
+ "package_commit": "abdca885f70b5634dbbf3798965423509e441100",
+ "base_commit": "0623c38586584e4cf83a2cc5ca893ee3cb82e7c0",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-limpa-done.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-ux-export-buttons.R",
+  "test-e2e-ux-fix-model.R",
+  "test-e2e-ux-fix2-session-refresh.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-e2e-ux-export-buttons.R": 150,
+  "test-e2e-ux-fix-model.R": 120,
+  "test-e2e-ux-fix2-session-refresh.R": 120,
+  "test-e2e-proteomics-dia.R": 120,
+  "test-e2e-proteomics-tmt-lfq.R": 120,
+  "test-e2e-lipidomics-canonical.R": 120,
+  "test-e2e-metabolomics-lc-gc.R": 120,
+  "test-e2e-trx-journey.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-final-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_SCREENS_ONLY": "ux-final-limpa"
+   },
+   "timeout_minutes": 60,
+   "out": "layout-screens"
+  },
+  {
+   "path": "tests/testthat/ux-layout-limpa-done-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 90,
+   "out": "ux-limpa-done-shots"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
