@@ -1922,6 +1922,36 @@ assertDIANativeDependenciesPresent <- function(dependencies) {
 DIA_RUV_COVARIATES_FILES <- c("ruv_covariates_design.tsv", "ruv_adjusted_protein_matrix.tsv",
     "ruv_covariates_optimization.tsv", "ruv_covariates_cancor.png")
 
+#' Whether the session's analysis computed RUV covariates on DIA with limpa (covariates or correction mode).
+#' @noRd
+protSessionRuvCovariatesComputed <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() {
+        any(vapply(intersect(c("ruv_covariates", "ruv_corrected"), diaStateHistory(manager)), function(state) {
+            record <- readComponentMetadata(manager, getDIAStateReference(manager, state))
+            !is.null(record$products$ruv_covariates_science) && !identical(record$config$ruv_applied, FALSE)
+        }, logical(1)))
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The session's RUV record could not be read:",
+            conditionMessage(error))))
+        FALSE
+    })
+}
+
+#' Sessions saved before they listed the RUV covariates step's files: those files are the session's own only where it
+#' lists none of them, records that the step ran, and the file is not newer than its save.
+#' @param files The project's files, `<area>/<relative path>`, named by the full path.
+#' @param listed The session's files, `<area>/<relative path>`.
+#' @param saved The session's save time, or NULL where it records none.
+#' @return A logical per file.
+#' @noRd
+protSessionOwnCovariatesFiles <- function(files, listed, manager, saved) {
+    names <- paste0("protein_qc/", DIA_RUV_COVARIATES_FILES)
+    own <- files %in% names & file.mtime(as.character(names(files))) <= (saved %||% -Inf)
+    own[is.na(own)] <- FALSE
+    if (!any(own) || any(names %in% listed) || !protSessionRuvCovariatesComputed(manager)) return(logical(length(files)))
+    own
+}
+
 #' Include declared scientific/report artifacts, not a blanket project backup.
 #' @param manager Native owner with experiment paths.
 #' @param metadata Frozen metadata for the export.
@@ -2184,7 +2214,8 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     if (!empty) {
         saved <- metadata$export_timestamp %||% Sys.time()
         area <- sub("/.*", "", files)
-        same <- names(files) %in% names(targets)[held & !differs]
+        same <- names(files) %in% names(targets)[held & !differs] |
+            protSessionOwnCovariatesFiles(files, relative, imported$manager, metadata$export_timestamp)
         results <- area == "da" | grepl("^publication_graphs/(Volcano_Plots|NumSigDaMolecules|Heatmap)/", files)
         newer <- area %in% c("protein_qc", "peptide_qc", "publication_graphs") &
             file.mtime(as.character(names(files))) > saved + 60
