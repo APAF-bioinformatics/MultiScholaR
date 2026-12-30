@@ -78,10 +78,17 @@
     state <- function() driver$get_js(paste0("var b=Array.from(document.querySelectorAll('button[id$=copy_to_publication]'))[0];",
       " var w=document.querySelector('[id$=copy_to_publication_why]'); var l=document.querySelector('input[id$=experiment_label]');",
       " JSON.stringify({disabled: b ? b.disabled : null, why: w ? w.textContent.trim() : null, label: l ? l.value : null})"))
+    # the button's own counter as the server holds it: does a press reach the server?
+    button <- e2e_input_id("proteomics", "summary", "copy_to_publication")
+    counted <- function() tryCatch(format(unclass(driver$get_value(input = button))), error = conditionMessage)
+    note("copy button id on the page", driver$get_js(sprintf("!!document.getElementById(%s)",
+      jsonlite::toJSON(button, auto_unbox = TRUE))))
+    note("server's press count before", counted())
     note("copy button before the press", state())
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     e2e_wait_for_idle(driver, timeout = 600000L)
     note("copy button after the press", state())
+    note("server's press count after", counted())
     note("dropped messages in the browser log", sum(grepl("in an unexpected state",
       as.character(unlist(driver$get_logs(), use.names = FALSE)), fixed = TRUE)))
   }
