@@ -1,0 +1,30 @@
+{
+ "requested_by": "lane-b layout stale-join",
+ "label": "layout-stale-join-red-e94ccc015",
+ "package_commit": "e94ccc015079cf12e5dcd85d46a36829f5365f64",
+ "base_commit": "1e3159c8cc9705f392cfa6e9ba30b882b444dbd9",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-stale-join.R",
+  "test-e2e-ux-fix3-design-stale.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
