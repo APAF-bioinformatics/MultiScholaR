@@ -196,8 +196,8 @@ test_that("a session file's steps are named from their saved settings, where the
 
 test_that("doing what the sentence says, with the app's own Undo, ends as if the value had been kept missing", {
   marker <- workflowReplayRuleMarkers$duplicate_removal_missing
-  run <- function(earlier) {
-    manager <- dedupOwner("DIA", "max", earlier)
+  run <- function(earlier, env = parent.frame()) {
+    manager <- dedupOwner("DIA", "max", earlier, env)
     workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list()), config_list = list()))
     replicate <- function() dedupKit$k280Quiet(withDIAStateScope(manager, function() completeDIAProteinAction(workflow,
       computeDIAReferenceProteinReplicateFilter(manager, getDIAStateReference(manager),
