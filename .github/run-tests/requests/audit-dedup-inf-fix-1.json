@@ -1,0 +1,50 @@
+{
+ "requested_by": "audit: trial repair that keeps such a sample missing, on 2bffb525; the same probe and the tests of the step against 2bffb525; synthetic data",
+ "label": "audit-dedup-inf-fix-1",
+ "package_commit": "1d36ac63b869f8dc030f9629625c9ce373f5b918",
+ "base_commit": "2bffb525612776f9a57c41108489b0c921b9e152",
+ "tests": [
+  "test-dia-baseline-compatibility.R",
+  "test-kit279-history-superseded.R",
+  "test-kit280-prot-threshold-values.R",
+  "test-kit200-prot-da-no-value-proteins.R",
+  "test-module-ci-prot-protein-qc.R",
+  "test-prot-02c-qc-protein-module-contracts.R",
+  "test-prot-02l-qc-protein-dedup-shared.R",
+  "test-prot-02p-qc-protein-orchestrator-shared.R",
+  "test-prot-design-log2.R",
+  "test-prot-norm-input-current.R",
+  "test-ux-g115-accession-sum.R",
+  "test-ux-g129-replicate-filter-groups.R",
+  "test-workflow-analysis-record.R",
+  "test-workflow-memory-mechanism-member.R",
+  "test-workflow-operation-registry.R",
+  "test-workflow-prot-declarations.R",
+  "test-e2e-proteomics-tmt-lfq.R"
+ ],
+ "shards": 6,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-dedup-inf.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 60
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

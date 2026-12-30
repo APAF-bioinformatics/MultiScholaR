@@ -1,0 +1,28 @@
+{
+ "requested_by": "audit: what Duplicate Removal makes of a sample with no value (mean, median, max) and what the later steps do with it; merge branch 2bffb525; synthetic data",
+ "label": "audit-dedup-inf-head-1",
+ "package_commit": "25ec2460deab38ed15e8f60929bd4e7c5ed6425a",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-dedup-inf.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 60
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
