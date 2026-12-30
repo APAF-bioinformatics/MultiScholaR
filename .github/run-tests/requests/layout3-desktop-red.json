@@ -1,0 +1,23 @@
+{
+  "requested_by": "lane G desktop (subagent)",
+  "label": "lane G red: new test file on the base",
+  "package_commit": "280bba3dcd6cea610d12ad58241900919065f146",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-report-problem-theme.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

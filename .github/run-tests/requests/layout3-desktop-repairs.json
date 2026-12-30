@@ -1,0 +1,23 @@
+{
+  "requested_by": "lane G desktop (subagent)",
+  "label": "lane G audit repairs, new test file",
+  "package_commit": "62c0476089c5866287ed208cf92449d614b041ac",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-report-problem-theme.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
