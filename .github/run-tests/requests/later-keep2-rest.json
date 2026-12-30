@@ -1,0 +1,22 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-keep2-rest, synthetic data",
+ "label": "later-keep2-rest",
+ "package_commit": "5ce5640df2f145a7ac0bc36c2bf493de21856a4f",
+ "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+ "tools_ref": "",
+ "tests": [
+  "test-general-filemgmt-path-contracts.R",
+  "test-integration-workbook-api.R",
+  "test-kit305-ruv-failed-run-stops.R",
+  "test-ux-fix2-session-c.R",
+  "test-workflow-server-shared.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
