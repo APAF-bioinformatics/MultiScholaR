@@ -101,6 +101,9 @@ daOneSampleReasons <- function(x, contrasts, design) {
     groups <- unique(as.character(design$group[!is.na(design$group)]))
     vapply(as.character(contrasts), function(contrast) {
         expression <- sub("^[^=]*=", "", contrast)
+        # a weight ("/2", "0.5*") is not a group, also where a group is named by the same number
+        expression <- gsub("[*/][[:space:]]*[0-9.]+(?![A-Za-z0-9._])|(?<![A-Za-z0-9._])[0-9.]+[[:space:]]*[*]", " ",
+            expression, perl = TRUE)
         words <- regmatches(expression, gregexpr("[A-Za-z0-9._]+", expression))[[1L]]
         used <- intersect(groups, c(words, sub("^group", "", words)))
         # with an intercept, one group's own coefficient is its difference from the reference group

@@ -119,3 +119,40 @@ test_that("any saved step that removes samples names the group left with one", {
     runWorkflowOmicsReferenceStep(fixture$owner, step, list())
     expect_match(paste(said$text, collapse = " "), "Group Sera now has one biological sample", fixed = TRUE)
 })
+
+for (omic in c("lipid", "metab")) {
+    test_that(paste(omic, "analysis: a comparison with a group of one sample is named, the others are tested as before"), {
+        skip_if_not(workflowOwnerCapable())
+        run_omic <- function(design, contrasts) {
+            object <- omicsDaContrastsFixture(omic)
+            object@design_matrix <- design
+            workflow <- omicsTestOwner(object, "da_input", env = parent.frame())
+            manager <- workflow$state_manager
+            wrapper <- if (identical(omic, "lipid")) runLipidReferenceDaAnalysis else runMetabReferenceDaAnalysis
+            suppressWarnings(suppressMessages(utils::capture.output(out <- wrapper(manager, getWorkflowStateReference(manager),
+                list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0),
+                omicsDaContrastsTable(contrasts)))))
+            c(out, list(manager = manager))
+        }
+        design <- omicsDaContrastsFixture(omic)@design_matrix
+        design$group <- c(rep("A", 6L), rep("B", 5L), "C")
+        out <- run_omic(design, c("groupC-groupA", "groupB-groupA"))
+        refused <- out$manifest$results[["groupC-groupA"]]
+        expect_length(refused$assays, 0L)
+        expect_match(paste(unlist(refused$errors), collapse = " "), "group C has one biological sample", fixed = TRUE)
+        long <- out$results[[if (identical(omic, "lipid")) "da_lipids_long" else "da_metabolites_long"]]
+        expect_identical(unique(long$comparison), "groupB-groupA")
+        expect_identical(nrow(long), 120L)
+        expect_identical(vapply(out$manifest$model$not_estimable, `[[`, "", "comparison"), "C_vs_A")
+        file <- tempfile(fileext = ".csv")
+        binding <- if (identical(omic, "lipid")) lipidDeclarationBinding else metabDeclarationBinding
+        writeWorkflowOmicsDaDownload(binding, out$manager, out$manifest, vapply(long, typeof, character(1)), file)
+        expect_identical(nrow(utils::read.csv(file)), 120L)
+    })
+}
+
+test_that("a weight in a comparison is not read as a group of the same name", {
+    design <- one_group_design(c("1", "1", "3", "3", "2"))
+    split <- daSplitEstimableDesign(design, "~ 0 + group", c("x=(group1+group3)/2-group1", "y=group2-group1"))
+    expect_identical(split$contrasts, "x=(group1+group3)/2-group1")
+})
