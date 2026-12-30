@@ -122,3 +122,44 @@ test_that("S-13: a run entered as 559292 asks g:Profiler for yeast and records b
   expect_identical(c(values$taxon_id, values$species_taxon_id), c(559292, 4932))
   expect_match(out$run$method$species_name, "taxonomy ID 4932, used for 559292", fixed = TRUE)
 })
+
+test_that("S-13: a run that uses no species number declares the parameters it declared before", {
+  parameters <- diaEnrichmentOperation()$parameters
+  expect_false("species_taxon_id" %in% diaEnrichmentDeclaredNames(parameters, list(taxon_id = 9606)))
+  expect_true("species_taxon_id" %in%
+    diaEnrichmentDeclaredNames(parameters, list(taxon_id = 559292, species_taxon_id = 4932)))
+})
+
+test_that("S-13: a run restored from a step without the species number is described by the method it was run with", {
+  supported <- buildProtEnrichSupportedOrganisms()
+  group <- list(organism = list(method = function(organismTaxid, supportedOrganisms)
+    resolveProtEnrichAnalysisMethod(organismTaxid, supportedOrganisms)))
+  old <- omicEnrichRestoredParameters(list(taxon_id = 559292, q_cutoff = 0.05))
+  expect_identical(omicEnrichRunMethod(old, group, supported)$method, "clusterprofiler")
+  # a step that recorded the species number, and this session's run, follow the rule
+  new <- omicEnrichRestoredParameters(list(taxon_id = 559292, species_taxon_id = 4932, q_cutoff = 0.05))
+  expect_identical(omicEnrichRunMethod(new, group, supported)$method, "gprofiler2")
+  expect_identical(omicEnrichRunMethod(list(organism_taxid = "559292"), group, supported)$method, "gprofiler2")
+})
+
+test_that("VAL-1263: a number entered after the import reaches the next Save for Ensembl protein IDs only", {
+  bus <- function(ids, taxon = NA_integer_, entered = "9606") list(taxon_id = taxon, taxon_id_entered = entered,
+    data_cln = data.frame(Protein.Ids = ids), column_mapping = list(protein_col = "Protein.Ids"))
+  ensembl <- c("ENSP00000269305;ENSP00000398846", "ENSP00000275493")
+  expect_identical(protDesignLookupTaxon(bus(ensembl)), 9606L)
+  # UniProt accessions are looked up under every organism and cut at the run, so nothing changes for them
+  expect_identical(protDesignLookupTaxon(bus(c("P04637", "P00533"))), NA_integer_)
+  expect_identical(protDesignLookupTaxon(bus(ensembl, taxon = 10090)), 10090)
+  expect_identical(protDesignLookupTaxon(bus(ensembl, entered = "")), NA_integer_)
+  expect_identical(protDesignLookupTaxon(bus(ensembl, entered = "96a")), NA_integer_)
+  workflow <- shiny::reactiveValues()
+  testthat::local_mocked_bindings(updateTextInput = function(...) invisible(NULL), .package = "shiny")
+  shiny::testServer(function(input, output, session) {
+    registerOmicEnrichBusObservers(session, workflow, list(taxon = list(prefill_from = "taxon_id")))
+  }, {
+    session$setInputs(organism_taxid = "")
+    session$setInputs(organism_taxid = "9606")
+    expect_identical(shiny::isolate(workflow$taxon_id_entered), "9606")
+    expect_null(shiny::isolate(workflow$taxon_id))
+  })
+})

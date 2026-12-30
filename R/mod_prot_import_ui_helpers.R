@@ -71,7 +71,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   organismLine <- if (isTRUE(organismPending)) {
     "Organism: not confirmed"
   } else if (protOrganismTaxonUnset(summaryInfo$taxon_id)) {
-    "Organism: no taxonomy number entered. Enrichment stays off until you enter one on the Enrichment page." # DRAFT
+    "Organism: no taxonomy number entered. Enrichment stays off until you enter one on the Enrichment page. With Ensembl protein IDs, then save the design again." # DRAFT
   } else {
     paste("Organism:", summaryInfo$organism, "(taxon:", summaryInfo$taxon_id, ")")
   }

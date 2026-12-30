@@ -203,8 +203,8 @@ test_that("VAL-1203 (OS-02): the real folder import records the organism's sourc
             workflowData$organism_name <- organismName
             "DIA"
         }, buildStateCheckpointFn = function(...) "protein_s4_initial", completePostCheckpointFn = function(...) NULL))
-    run(9606L, "Homo sapiens")
-    expect_identical(val1203Organism(manager)[c("taxon_id", "source")], list(taxon_id = "9606", source = "default"))
+    run(9606L, "Homo sapiens") # VAL-1263: the window's boxes start empty, so an entered one is the user's
+    expect_identical(val1203Organism(manager)[c("taxon_id", "source")], list(taxon_id = "9606", source = "user"))
     run(10090L, "Mus musculus")
     expect_identical(val1203Organism(manager)[c("taxon_id", "source")], list(taxon_id = "10090", source = "user"))
     # unedited again: the bus and the head agree, so the recorded source is kept

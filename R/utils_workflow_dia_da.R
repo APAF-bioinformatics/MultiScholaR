@@ -1253,6 +1253,7 @@ diaEnrichmentDeclaredNames <- function(declared, arguments) {
         declared <- setdiff(declared, "go_propagation")
     if (is.null(arguments$significance_rule) || identical(arguments$significance_rule, "qvalue"))
         declared <- setdiff(declared, "significance_rule")
+    if (is.null(arguments$species_taxon_id)) declared <- setdiff(declared, "species_taxon_id")
     declared
 }
 
