@@ -1,0 +1,35 @@
+{
+ "requested_by": "ux layout: timeline of the away-tab confirmation; diagnostic; synthetic data",
+ "label": "layout-diag-away-1c622257",
+ "package_commit": "1c62225731bcf5b69b9aee19b0aa9bb5ffdff48e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-layout-run-check.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva",
+  "lobstr"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-worker-free-run.R",
+   "args": [],
+   "env": {},
+   "out": "ux-worker-shots",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
