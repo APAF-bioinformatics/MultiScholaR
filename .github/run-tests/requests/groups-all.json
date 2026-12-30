@@ -1,0 +1,27 @@
+{
+ "requested_by": "lane-b items 3/4: whole suite against the lane base (a notice at every state save)",
+ "label": "groups-all",
+ "package_commit": "23a9187c84896323a25c65b0cdf77e07d8820a64",
+ "base_commit": "4217db79c2cd4761cbf358e566b88f465d05cce0",
+ "tools_ref": "",
+ "tests": "all",
+ "shards": 16,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-kit277-resave-carried-through.R": 120,
+  "test-e2e-ux-fix3-design-stale.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
