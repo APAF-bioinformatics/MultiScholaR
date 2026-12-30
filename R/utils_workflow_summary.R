@@ -897,6 +897,14 @@ reportComparisonsText <- function(summaryDir) {
         nrow(table), if (nrow(table) == 1L) "" else "s", paste(table$friendly_names, collapse = ", "))
 }
 
+#' Whether the session holds no differential result. FALSE when that cannot be read, so that the copy then keeps the
+#' table of comparisons.
+#' @noRd
+workflowSummaryNothingTested <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() !isSavedWorkflowReference(manager$.context$snapshot$da_results)),
+        error = function(error) FALSE)
+}
+
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not
 #' saved; the contrasts and design from the bus, else the source directory's tables; the `project_dirs` global, assigned
 #' only when absent (`copy$inherits`); the gate (`copy$gate`); the exported `copyToResultsSummary(..., force = TRUE)`;
@@ -993,7 +1001,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
         # Before an analysis no comparison has been tested, so the copy holds no table of them; the report and a session
         # load do not read it then.
-        if (owned && identical(workflowDaResultStatus(workflowData$state_manager), "none")) {
+        if (owned && workflowSummaryNothingTested(workflowData$state_manager)) {
             unlink(path.expand(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab")), expand = FALSE)
         }
         # Before an analysis a design without comparisons has no contrasts table to lack.
