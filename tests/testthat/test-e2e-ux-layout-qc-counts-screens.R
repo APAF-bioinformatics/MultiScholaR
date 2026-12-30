@@ -3,16 +3,23 @@
 library(testthat)
 
 countsShoot <- function(driver, dir, name) {
-    for (size in list(c(1366L, 768L), c(1024L, 768L))) {
-        driver$set_window_size(width = size[[1L]], height = size[[2L]])
-        Sys.sleep(10)
-        e2e_wait_for_idle(driver, timeout = 180000L)
+    drawn <- function() driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-plot-output img'))",
+        ".filter(i => i.offsetParent).map(i => i.width + 'x' + i.height + ':' + i.src.slice(-80)).join('|')"))
+    for (width in c(1366L, 1024L)) {
+        # set_window_size() waits for an idle that may never come (test-e2e-ux-layout-home.R): wait here instead
+        driver$set_window_size(width, 768L, wait = FALSE)
+        Sys.sleep(15)
+        before <- drawn()
+        Sys.sleep(5)
+        expect_identical(drawn(), before, info = paste(name, width, "the figures are still being redrawn"))
         driver$run_js("window.scrollTo(0, 0)")
-        driver$get_screenshot(file.path(dir, sprintf("%s-%d.png", name, size[[1L]])), selector = "scrollable_area")
+        driver$get_screenshot(file.path(dir, sprintf("%s-%d.png", name, width)), selector = "scrollable_area")
     }
+    driver$set_window_size(1366L, 768L, wait = FALSE)
+    Sys.sleep(5)
 }
 
-countsJourney <- function(lane_id, prefix, qc, normalise, peptide) {
+countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_tabs_lfq") {
     dir <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
     skip_if(!nzchar(dir), "MULTISCHOLAR_SCREENS_DIR is not set")
     skip_if_no_e2e_browser()
@@ -50,7 +57,7 @@ countsJourney <- function(lane_id, prefix, qc, normalise, peptide) {
         qc(driver, timeout = 600000L)
         e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
         input <- function(id) e2e_input_id("proteomics", "qc", id)
-        e2e_set_input_and_idle(driver, input("qc_tabs_lfq"), "Protein QC", timeout = 60000L)
+        e2e_set_input_and_idle(driver, input(tabs), "Protein QC", timeout = 60000L)
         e2e_set_input_and_idle(driver, input("protein_qc-protein_filter_tabs"), "Protein Replicate Filter",
             timeout = 60000L)
         countsShoot(driver, dir, paste0(prefix, "-qc-last"))
@@ -81,9 +88,11 @@ test_that("DIA: the counts figure", {
 })
 
 test_that("LFQ: the counts figure", {
-    countsJourney("prot_lfq", "lfq", e2e_run_prot_protein_qc, e2e_run_prot_normalization_export, FALSE)
+    countsJourney("prot_lfq", "lfq", e2e_run_prot_protein_qc, e2e_run_prot_normalization_export, FALSE,
+        "qc_tabs_tmt")
 })
 
 test_that("TMT: the counts figure", {
-    countsJourney("prot_tmt", "tmt", e2e_run_prot_protein_qc, e2e_run_prot_normalization_export, FALSE)
+    countsJourney("prot_tmt", "tmt", e2e_run_prot_protein_qc, e2e_run_prot_normalization_export, FALSE,
+        "qc_tabs_tmt")
 })
