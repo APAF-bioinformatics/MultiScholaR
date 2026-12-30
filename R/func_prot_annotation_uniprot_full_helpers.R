@@ -182,6 +182,8 @@ getUniprotAnnotationsFull <- function(data_tbl,
     cat("Converting to UniProt IDs using gprofiler2...\n")
     
     tryCatch({
+      # VAL-1263: the conversion needs the organism.
+      if (protOrganismTaxonUnset(taxon_id)) stop("no organism number is entered. The conversion needs it and runs when the design is saved: enter the number on the Enrichment page, then press Save Design on the Design page again. If you have already run Quality Control, import the data again with the number entered on the Import page") # DRAFT
       # Map taxon ID to gprofiler2 organism
       organism_code <- taxonIdToGprofilerOrganism(taxon_id)
       cat(sprintf("Organism code for gprofiler2: %s\n", organism_code))

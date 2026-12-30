@@ -171,7 +171,8 @@ processFastaFile <- function(fasta_file_path, uniprot_search_results = NULL, uni
     flush.console()
 
     uniprot_filtered <- uniprot_search_results |>
-      dplyr::filter(Organism == organism_name) |>
+      # VAL-1263: with no organism name entered the mapping file is used as it is.
+      dplyr::filter(!nzchar(organism_name %||% "") | Organism == organism_name) |>
       dplyr::select("ncbi_refseq", "uniprot_id")
 
     uniparc_prepared <- uniparc_search_results |>
