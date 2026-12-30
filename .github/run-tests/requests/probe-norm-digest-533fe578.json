@@ -1,0 +1,26 @@
+{
+  "requested_by": "lane F: DA pre-check and batch gap",
+  "label": "probe norm digest 533fe578",
+  "package_commit": "533fe5784bcbe0d5485e98aa808d1d18c50a4738",
+  "base_commit": "691c8714be7c568bf0a760b9d2fe0990ed42cce8",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
