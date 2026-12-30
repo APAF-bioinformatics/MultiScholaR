@@ -229,6 +229,8 @@ bindProteinDuplicateRemovalPlot <- function(output, duplicateRemovalPlot, plotId
 #' read again when the steps of the project change (a load, a run, an Undo).
 #' @noRd
 registerProteinDuplicateMissingNote <- function(output, session, workflow_data) {
+  # a stand-in session (the module's plain-list test double) can hold no poll
+  if (!inherits(session, "session_proxy") && !inherits(session, "ShinySession")) return(invisible(NULL))
   history <- function() paste(tryCatch(diaStateHistory(workflow_data$state_manager), error = function(e) character()),
     collapse = "|")
   steps <- shiny::reactivePoll(1000, session, history, history)
