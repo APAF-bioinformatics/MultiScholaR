@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux layout, Normalisation page: run flag, red on base and green on head, with affected files; synthetic data",
+  "label": "uxlnm-runflag-1",
+  "package_commit": "ba6d097f85754b5bb033f23a9516361ce2d5b416",
+  "base_commit": "9a28ab5caae767be9c4fd8b7e59df3bcb6151307",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-run-flag.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-preview.R",
+    "test-kit261-norm-run-button.R",
+    "test-trx-norm-module.R",
+    "test-prot-norm-core.R",
+    "test-omics-norm-state-guards.R",
+    "test-omic-norm-module.R",
+    "test-ux-layout-button-names.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
