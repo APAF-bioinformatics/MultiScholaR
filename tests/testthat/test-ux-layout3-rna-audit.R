@@ -86,7 +86,7 @@ test_that("P-10: a heat map that cannot be drawn says so and leaves nothing to s
             session$setInputs(heatmap_top_n = 1)
             session$flushReact()
             shown <- tryCatch(output$heatmap_plot, error = conditionMessage)
-            expect_match(shown, "The heat map cannot be drawn", info = omic, fixed = TRUE)
+            expect_match(shown, "The heat map could not be drawn", info = omic, fixed = TRUE)
             expect_null(shiny::isolate(session$userData$tab$current_heatmap_plot), info = omic)
             session$setInputs(save_heatmap = 1L)
             session$flushReact()

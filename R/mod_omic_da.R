@@ -533,23 +533,22 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
             input$da_q_val_thresh, input$heatmap_tree_cut_method, input$heatmap_n_clusters, input$heatmap_cut_height,
             input$heatmap_min_cluster_size, da$views$heatmap), error = function(e) {
             if (inherits(e, "shiny.silent.error")) stop(e)
+            tab$heatmap_not_drawn <- TRUE
+            if (inherits(e, "multischolar_package_missing")) stop(e)
             logger::log_error(logger::skip_formatter(paste("The heat map could not be drawn:", conditionMessage(e))))
             NULL
         })
-        shiny::validate(shiny::need(!is.null(state),
-            omicDaHeatmapNotDrawnText(input$heatmap_distance_method, da$nouns[["cluster"]])))
+        shiny::validate(shiny::need(!is.null(state), omicDaHeatmapNotDrawnText(da$nouns[["cluster"]])))
         omicDaStoreHeatmap(state, tab)
     })
     invisible(output)
 }
 
-#' What the heat map tab says in place of a drawing that failed (DRAFT wording).
+#' What the heat map tab says in place of a drawing that failed, whatever the cause (DRAFT wording).
 #' @noRd
-omicDaHeatmapNotDrawnText <- function(distance, noun) {
-    if (isTRUE(distance %in% c("pearson", "spearman"))) return(sprintf(paste("The heat map cannot be drawn: the Pearson",
-        "and Spearman distances need at least two %s and values that differ. Choose Euclidean or Manhattan distance, or",
-        "show more %s."), noun, noun))
-    "The heat map cannot be drawn with these settings. Change the number shown, the distance, the clustering or the scaling."
+omicDaHeatmapNotDrawnText <- function(noun) {
+    sprintf(paste("The heat map could not be drawn. The Technical log may give the reason. The Pearson and Spearman",
+        "distances need at least two %s whose values differ; Euclidean and Manhattan do not."), noun)
 }
 
 #' Forget the last drawn heatmap and its clusters: the tab no longer shows it, so Save Heatmap must not save it under the
@@ -558,6 +557,7 @@ omicDaHeatmapNotDrawnText <- function(distance, noun) {
 omicDaForgetHeatmap <- function(tab) {
     tab$current_heatmap_plot <- NULL
     tab$current_row_clusters <- tab$current_col_clusters <- NULL
+    tab$heatmap_not_drawn <- FALSE
 }
 
 #' Keep a heatmap's clusters and drawing on the tab (mod_lipid_da_display_helpers.R:202-212 at 2269a45f).
@@ -1502,8 +1502,13 @@ saveOmicDaHeatmap <- function(input, tab, experimentPaths, da) {
     logger::log_info("Save Heatmap button clicked")
     say <- function(text, type, duration) shiny::showNotification(text, type = type, duration = duration)
     if (is.null(plot)) {
-        say(paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
-            "tab, then press 'Save Heatmap'."), "warning", 10)
+        say(if (isTRUE(tab$heatmap_not_drawn)) {
+            paste("There is no heat map to save: it could not be drawn. The Technical log may give the reason. Once the",
+                "heat map shows on this tab, press 'Save Heatmap'.")
+        } else {
+            paste("There is no heat map to save. Run the differential analysis and wait until the heat map shows on this",
+                "tab, then press 'Save Heatmap'.")
+        }, "warning", 10)
         return(invisible(NULL))
     }
     if (is.null(experimentPaths$publication_graphs_dir)) {
