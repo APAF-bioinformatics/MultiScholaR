@@ -134,6 +134,9 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         session$flushReact()
         seen$none <- tryCatch(output$`de-heatmap_plot`, error = conditionMessage)
         seen$none_plot <- shiny::isolate(drawnBy(session))
+        # Read before the new normalisation rewrites the table.
+        seen$published <- utils::read.delim(tsv, check.names = FALSE)
+        seen$all_values <- trxDaHeatmapValues(fixture$owner, NULL, seen$published$GeneID)$values
         # A new normalisation in the same session (a new session does not know the table it started from).
         session$setInputs(`norm-ruv_mode` = "manual", `norm-ruv_k` = 1, `norm-ruv_percentage` = 10,
             `norm-run_normalization` = 2L)
@@ -142,15 +145,14 @@ test_that("P-10: in the app's tabs the heat map draws the publication table's va
         seen$unmade_after <- workflowDaFilesUnmade(fixture$owner, fixture$paths, "transcriptomics")
     })
     expect_identical(out$errors, character())
-    published <- utils::read.delim(tsv, check.names = FALSE)
+    published <- seen$published
     table <- as.matrix(published[, -1L])
     rownames(table) <- published$GeneID
     expect_identical(dim(seen$matrix)[[1L]], 30L)
     expect_equal(seen$matrix, table[rownames(seen$matrix), colnames(seen$matrix)], tolerance = 1e-12)
     expect_setequal(colnames(seen$matrix), colnames(table))
     # Every value the heat map can read is the table's, not only the drawn rows'.
-    all_values <- trxDaHeatmapValues(fixture$owner, NULL, published$GeneID)$values
-    expect_equal(all_values, table, tolerance = 1e-12)
+    expect_equal(seen$all_values, table, tolerance = 1e-12)
     expect_match(seen$clusters, "Total Clusters: 3", fixed = TRUE)
     stem <- omicDaHeatmapSavePrefix("trx_", seen$contrast)
     expect_setequal(seen$saved, paste0(stem, c("_heatmap.png", "_heatmap.pdf", "_heatmap_methods.md", "_clusters.csv")))
