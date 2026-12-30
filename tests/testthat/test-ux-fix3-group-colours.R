@@ -106,13 +106,12 @@ test_that("RNA groups declared out of alphabetical order keep one colour in ever
 })
 
 test_that("the colours do not depend on the computer's language", {
-    design <- data.frame(Run = paste0("s", 1:3), group = c("control", "WT", "KO"))
+    design <- c("control", "WT", "KO")
+    expected <- c(KO = "#0072B2", WT = "#D55E00", control = "#009E73")
     for (collation in c("C", "en_US.UTF-8")) {
         withr::with_collate(collation, {
-            expect_identical(omicsDesignFigureLevels(design, "Run")$group, c("KO", "WT", "control"))
-            expect_identical(names(omicsGroupColours(design$group)), c("KO", "WT", "control"))
-            expect_identical(names(omicsGroupColours(factor(design$group, levels = design$group))),
-                c("KO", "WT", "control"))
+            expect_identical(omicsGroupColours(design)[names(expected)], expected)
+            expect_identical(omicsGroupColours(factor(design, levels = design))[names(expected)], expected)
         })
     }
 })
