@@ -618,7 +618,12 @@ omicSummaryW1Drive <- function(setup, steps) {
     server <- local({
         mount <- setup$server(acc)
         function(input, output, session) {
-            session$onUnhandledError(function(error) acc$errors <- c(acc$errors, paste("<unhandled>", conditionMessage(error))))
+            session$onUnhandledError(function(error) {
+                message("TRACE ", conditionMessage(error), " | call: ", paste(deparse(conditionCall(error)), collapse = " "))
+                message(paste("TRACE ", utils::capture.output(shiny::printStackTrace(error, full = TRUE), type = "message"),
+                    collapse = "\n"))
+                acc$errors <- c(acc$errors, paste("<unhandled>", conditionMessage(error)))
+            })
             mount(input, output, session)
         }
     })
