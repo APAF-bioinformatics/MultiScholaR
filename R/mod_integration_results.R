@@ -75,7 +75,8 @@ mod_integration_results_ui <- function(id) {
             testid(shiny::uiOutput(ns("advisories")), "integration-results-advisories"),
             testid(shiny::uiOutput(ns("summary_intro")), "integration-results-summary-intro"),
             # one column per data set: the scroll bar stays under the table, not at the foot of the card
-            shiny::div(style = "overflow-x: auto;", tabindex = "0",
+            shiny::div(style = "overflow-x: auto;", tabindex = "0", role = "region",
+                `aria-label` = integrationLayoutTexts()[["results_summary_scroll"]],
                 testid(shiny::tableOutput(ns("summary_table")), "integration-results-summary-table")),
             testid(shiny::uiOutput(ns("summary")), "integration-results-summary")),
         shinyjs::hidden(testid(shiny::div(id = ns("body"), links,
@@ -491,15 +492,17 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         output$umap_plot <- map_plot("umap")
         output$tsne_plot <- map_plot("tsne")
 
-        shiny::observeEvent(input$save, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
+        # The save, for this tab's button and for the Record tab's, which saves the results before it writes the report.
+        # Returns NULL when saved, else list(sentence, detail).
+        save_results <- function() {
             saved$error <- NULL
             value <- results()
             model <- workflow_data$integration_model
             manager <- workflow_data$state_manager
             if (!usable(value) || is.null(model) || is.null(manager)) {
-                saved$error <- list(sentence = texts[["results_not_trained"]], detail = NULL)
-                return()
+                saved$error <- list(sentence = if (!is.null(value$refusal)) value$refusal$sentence else
+                    texts[["results_not_trained"]], detail = NULL)
+                return(saved$error)
             }
             display <- tryCatch(shiny::withProgress(message = layout[["results_saving"]], value = 0.5,
                 integrationSaveResults(manager, model$reference, value, paths, texts)),
@@ -507,15 +510,25 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                     saved$error <- integrationRefusalText(error, texts)
                     NULL
                 })
-            if (is.null(display)) return()
+            if (is.null(display)) return(saved$error)
             saved$display <- c(display, list(saved_at = Sys.time()))
             workflow_data$integration_results <- list(model = model$reference$entity_id, tables_dir = display$tables_dir,
                 plots_dir = display$plots_dir, tables = display$tables, figures = display$figures, inputs = display$inputs, saved_at = saved$display$saved_at)
             # UX review G1-23: results of an earlier table are saved, and do not tick the step.
-            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
+            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return(NULL)
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_results <- "complete"
             workflow_data$tab_status <- tab_status
+            NULL
+        }
+        shiny::isolate(workflow_data$integration_save_results <- save_results)
+        # Where Shiny can end a module's session, the save goes with it.
+        if (is.function(session$onDestroy)) {
+            session$onDestroy(function() shiny::isolate(workflow_data$integration_save_results <- NULL))
+        }
+        shiny::observeEvent(input$save, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
+            save_results()
         })
         output$save_status <- shiny::renderUI({
             if (!is.null(saved$error)) {

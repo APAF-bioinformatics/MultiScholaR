@@ -387,7 +387,7 @@ omicNextStepTexts <- function() {
             "integration_import"),
 
         integration_model.not_ready = say("Next: go to Sample matching and confirm the table.", "integration_alignment"),
-        integration_model.ready = say("Next: press Train the model. The standard settings are filled in."),
+        integration_model.ready = say("Next: press Train the model. The standard values are filled in."),
         integration_model.ready.own = say("Next: check the settings, then press Train the model."),
         integration_model.ready.changed = say("Next: the settings have changed. Press Train the model again."),
         integration_model.done = say("Next: open Results.", "integration_results"),
@@ -407,7 +407,7 @@ omicNextStepTexts <- function() {
         integration_enrichment.refused = say("Next: {remedy}."),
 
         integration_record.not_ready = say("Next: go to Results and save the tables.", "integration_results"),
-        integration_record.ready = say("Next: press Save the record and the report."),
+        integration_record.ready = say("Next: press Save the results and write the report."),
         integration_record.done = say("The integration is finished. The report is in {folder}."),
         integration_record.refused = say("Next: free {file}, then save again."),
 
@@ -568,7 +568,7 @@ omicCheckFacts <- function(omic, facts) {
         cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
     }
     known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
-        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "comparisons_changed", "outdated", "table_changed",
         names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish", "from", "found", "searched")
     unknown <- setdiff(names(facts), known)
     if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
@@ -656,7 +656,10 @@ omicNextStep <- function(omic, route = NULL, facts) {
         if (held && work != page) {
             later <- at > match(work, status_keys)
             own <- identical(go, work) || (page == "session_summary" &&
-                (isTRUE(facts$without_da) || identical(facts$variant, "closed")))
+                (isTRUE(facts$without_da) || identical(facts$variant, "closed"))) ||
+                # the Record tab's button saves the results itself; after a changed sample table the model comes first
+                (page == "integration_record" && work == "integration_results" && state == "ready" &&
+                    !isTRUE(facts$table_changed))
             # An earlier page keeps what it says of its own inputs and of a refused press.
             keeps <- state %in% c("ready", "incomplete") ||
                 (state == "not_ready" && isTRUE(facts$variant %in% c("organism", "table", "pathways"))) ||

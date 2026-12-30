@@ -973,7 +973,12 @@ test_that("KIT-184 K11: the tab: the control is off on either model; switched on
         control <- paste(as.character(output$adjust_ui$html), collapse = "")
         expect_match(control, sprintf('id="%s"', session$ns("adjust_ruv_factors")), fixed = TRUE)
         expect_match(control, escaped(texts[["enrich_adjust_ruv"]]), fixed = TRUE)
-        expect_match(control, escaped(texts[["enrich_adjust_ruv_help"]]), fixed = TRUE)
+        # T-3: the caution is in view, the rest of the help under Details; no word of it is gone.
+        help <- strsplit(texts[["enrich_adjust_ruv_help"]], "(?<=[.])\\s+(?=[A-Z0-9])", perl = TRUE)[[1L]]
+        caution <- startsWith(help, "Because the unwanted factors are estimated")
+        details <- regexpr("<details", control, fixed = TRUE)
+        expect_match(substring(control, 1L, details), escaped(help[caution]), fixed = TRUE)
+        expect_match(substring(control, details), escaped(paste(help[!caution], collapse = " ")), fixed = TRUE)
         expect_false(grepl('checked="checked"', control, fixed = TRUE))
         session$setInputs(test = "camera_floor")
         expect_match(paste(as.character(output$adjust_ui$html), collapse = ""), session$ns("adjust_ruv_factors"), fixed = TRUE)

@@ -64,17 +64,18 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
     shiny::moduleServer(id, function(input, output, session) {
         record_texts <- integrationRecordTexts()
         saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE, replaced = FALSE,
-            outdated = FALSE, earlier = NULL)
-        # When the record of an earlier model of this project was saved, for the card of the new one.
+            outdated = FALSE, earlier = NULL, results_at = NULL)
+        # The Results tab's own save (`mod_integration_results_server`), which this tab's button runs first.
+        saves_results <- shiny::reactive(is.function(workflow_data$integration_save_results))
+        # When the last record was saved, for the card after a later training. It is taken from the time of the save, not
+        # from the page, which a later save of the results or an enrichment may have emptied. This module serves one
+        # project, so a new import keeps it.
         keep_earlier <- function() {
-            if (!is.null(shiny::isolate(saved$bundle))) {
-                saved$earlier <- list(at = shiny::isolate(saved$saved_at),
-                    manager = shiny::isolate(workflow_data$state_manager))
-            }
+            if (!is.null(shiny::isolate(saved$saved_at))) saved$earlier <- shiny::isolate(saved$saved_at)
         }
+        # Nothing while there is no model: the page then only asks for the training.
         earlier_at <- function() {
-            if (is.null(saved$bundle) && !is.null(saved$earlier) &&
-                identical(saved$earlier$manager, workflow_data$state_manager)) saved$earlier$at
+            if (is.null(saved$bundle) && !is.null(workflow_data$integration_model)) saved$earlier
         }
         # A new model is a new analysis: its record is not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
@@ -105,6 +106,11 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         }
         shiny::observeEvent(workflow_data$integration_results, {
             saved$unsaved <- FALSE
+            # The results have been saved since: the failure to save them is no longer true.
+            if (identical(saved$error$part, "results")) saved$error <- NULL
+            # The save this tab made for the record on the page does not take that record away.
+            at <- workflow_data$integration_results$saved_at
+            if (!is.null(at) && identical(at, saved$results_at) && !is.null(saved$bundle)) return()
             clear_record()
         }, ignoreInit = TRUE)
         shiny::observeEvent(workflow_data$integration_enrichment, clear_record(), ignoreInit = TRUE)
@@ -116,6 +122,16 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             if (is.null(manager) || is.null(workflow_data$integration_model)) {
                 saved$error <- list(sentence = record_texts[["record_not_ready"]], detail = NULL)
                 return()
+            }
+            # The results first: without a good save no report is written.
+            save_results <- workflow_data$integration_save_results
+            if (is.function(save_results)) {
+                failed <- save_results()
+                if (!is.null(failed)) {
+                    saved$error <- c(failed[c("sentence", "detail")], part = "results")
+                    return()
+                }
+                saved$results_at <- shiny::isolate(workflow_data$integration_results$saved_at)
             }
             # UX review G1-25: without saved results nothing is written, and nothing says that it was.
             if (is.null(manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results)) {
@@ -130,10 +146,15 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 integrationWriteRecordBundle(manager, directory, format = format, renderFn = renderFn,
                     table_changed = isTRUE(workflow_data$integration_model_stale))),
                 error = function(error) {
-                    saved$error <- integrationRefusalText(error, texts)
+                    saved$error <- c(integrationRefusalText(error, texts), part = "report")
+                    saved$error$old <- grep("^integration_report[.]", list.files(directory), value = TRUE)
                     NULL
                 })
-            if (is.null(bundle)) return()
+            if (is.null(bundle)) {
+                # The results were saved again: an earlier report no longer goes with them.
+                saved$results_at <- NULL
+                return()
+            }
             saved$replaced <- any(basename(bundle$files) %in% earlier)
             saved$bundle <- bundle
             saved$outdated <- FALSE
@@ -152,19 +173,33 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         })
         record_state <- function() {
             if (!is.null(saved$error)) {
-                return(integrationRefusalUi(sprintf(record_texts[["record_refused"]], saved$error$sentence), saved$error$detail,
-                    texts = texts))
+                said <- switch(saved$error$part %||% "", results = "record_results_failed",
+                    report = "record_report_failed", "record_refused")
+                # What the folder still holds: after a failed save the report of these results; after a failed report one
+                # that is not of the results just saved.
+                kept <- if (identical(saved$error$part, "results") && !is.null(saved$bundle)) {
+                    sprintf(record_texts[["record_kept"]], integrationTimeText(saved$saved_at))
+                } else if (length(saved$error$old)) {
+                    sprintf(record_texts[["record_old_file"]], paste(saved$error$old, collapse = ", "))
+                }
+                return(integrationRefusalUi(paste(c(sprintf(record_texts[[said]], saved$error$sentence), kept), collapse = " "),
+                    saved$error$detail, texts = texts))
             }
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", record_texts[["record_not_ready"]]))
             bundle <- saved$bundle
             if (!is.null(at <- earlier_at())) {
                 return(shiny::div(class = "alert alert-warning", role = "status",
                     sprintf(record_texts[["record_earlier"]], integrationTimeText(at)),
-                    if (results_saved()) sprintf(record_texts[["record_earlier_save"]], record_texts[["record_button"]]) else
+                    if (results_saved() || saves_results()) sprintf(record_texts[["record_earlier_save"]], record_texts[["record_button"]]) else
                         sprintf(record_texts[["record_unsaved"]], texts[["save_button"]], record_texts[["record_button"]])))
             }
             if (is.null(bundle)) {
                 if (!isTRUE(saved$unsaved) && !is.null(workflow_data$integration_results)) {
+                    if (!isTRUE(saved$outdated)) return(NULL)
+                    return(shiny::div(class = "alert alert-warning", role = "status", record_texts[["record_outdated"]]))
+                }
+                # The button saves the results itself, so there is nothing to do first.
+                if (saves_results()) {
                     if (!isTRUE(saved$outdated)) return(NULL)
                     return(shiny::div(class = "alert alert-warning", role = "status", record_texts[["record_outdated"]]))
                 }
@@ -210,7 +245,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             busy <- integrationBusyReason(session)
             if (!is.null(busy)) return(busy)
             if (is.null(workflow_data$integration_model)) return(record_texts[["record_not_ready"]])
-            if (!results_saved()) {
+            if (!results_saved() && !saves_results()) {
                 sprintf(record_texts[["record_unsaved"]], texts[["save_button"]], record_texts[["record_button"]])
             }
         }, record_texts[["record_button"]], output)
@@ -220,7 +255,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         })
         page <- shiny::reactive({
             state <- if (!is.null(saved$bundle)) "done" else
-                if (is.null(workflow_data$integration_model) || !results_saved()) "not_ready" else "ready"
+                if (is.null(workflow_data$integration_model) || (!results_saved() && !saves_results())) "not_ready" else "ready"
             list(state = state, button = record_texts[["record_button"]],
                 folder = if (state == "done") saved$bundle$directory)
         })
@@ -231,6 +266,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 done = layout[["record_bar_done"]]))
         })
         head <- shiny::reactive({
+            if (!is.null(saved$error$part)) return(layout[["record_head_failed"]])
             if (!is.null(earlier_at())) return(layout[["record_head_earlier"]])
             if (is.null(saved$bundle) || is.na(report())) return(layout[["record_head_none"]])
             sprintf(layout[["record_head_done"]], report())

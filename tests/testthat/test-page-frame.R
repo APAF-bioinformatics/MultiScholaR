@@ -296,7 +296,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("alignment", "done"), "Next: open Model and press Train the model.")
     expect_identical(line("alignment", "refused", sample = "WT_2"), "Next: correct WT_2, then confirm again.")
     expect_identical(line("model", "not_ready"), "Next: go to Sample matching and confirm the table.")
-    expect_identical(line("model", "ready"), "Next: press Train the model. The standard settings are filled in.")
+    expect_identical(line("model", "ready"), "Next: press Train the model. The standard values are filled in.")
     expect_identical(line("model", "done"), "Next: open Results.")
     expect_identical(line("model", "refused"), "Next: correct what the message names, then train again.")
     expect_identical(line("model", "refused", remedy = "lower the number of factors"),
@@ -312,7 +312,7 @@ test_that("integration says the design table's sentences", {
     expect_identical(line("enrichment", "done"), "Next: open Record.")
     expect_identical(line("enrichment", "refused", remedy = "download them again"), "Next: download them again.")
     expect_identical(line("record", "not_ready"), "Next: go to Results and save the tables.")
-    expect_identical(line("record", "ready"), "Next: press Save the record and the report.")
+    expect_identical(line("record", "ready"), "Next: press Save the results and write the report.")
     expect_identical(line("import", "not_ready", variant = "one", omic_name = "Lipidomics", button = "Search again"),
         "Next: go to Lipidomics and press Save Workflow Arguments on its Summary page. Then press Search again here.")
     expect_identical(line("alignment", "ready", variant = "mismatch"),
