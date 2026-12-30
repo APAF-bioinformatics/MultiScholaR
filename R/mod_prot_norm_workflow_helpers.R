@@ -876,9 +876,14 @@ runProtNormNormalizationWorkflow <- function(
   fail <- function(e) {
     handleErrorFn(error = protNormRemovedFilesNotice(e))
     forgetProtNormReplacedResult(workflowData, normData)
-    if (!isTRUE(shiny::isolate(normData$normalization_complete))) normData$run_unfinished <- TRUE
+    if (!isTRUE(shiny::isolate(normData$normalization_complete))) {
+      normData$run_unfinished <- TRUE
+      # the notice's own text, which the page keeps after the notice has gone
+      normData$run_reason <- omicNormRuvControlListHint(cli::ansi_strip(conditionMessage(protNormRemovedFilesNotice(e))))
+    }
   }
   return(tryCatch({
+    normData$run_reason <- NULL
     settings <- resolveProtNormReferenceSettings(input)
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA")) {
       # G1-06: the results made from an undone table leave the history first.

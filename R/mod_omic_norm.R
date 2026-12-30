@@ -645,6 +645,7 @@ omicNormItsdApplied <- function(normData) {
 runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config) {
     shiny::req(workflowData$state_manager)
     addLog("Starting normalisation pipeline...")
+    normData$run_reason <- NULL
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
         # This run replaces what a loaded `.rds` recorded of its own.
@@ -714,6 +715,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         return(config$norm$run$managed(binding, runner, manager, settings, normData, workflowData$config_list, addLog,
             finish = finish, failed = function(error) {
                 addLog(paste("ERROR:", omicNormRuvControlListHint(conditionMessage(error))))
+                normData$run_reason <- cli::ansi_strip(omicNormRuvControlListHint(conditionMessage(error)))
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)

@@ -888,6 +888,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         addLog(paste("ERROR:", message))
         logger::log_error(paste("Normalization pipeline error:", message))
         notify(paste("Error:", message), type = "error")
+        normData$run_reason <- cli::ansi_strip(message)
         omicsRuvRunStopped(normData, settings, addLog, e, ruv_delivered,
             function(text) notify(text, type = "error", duration = NULL), on_stopped)
         invisible(FALSE)
