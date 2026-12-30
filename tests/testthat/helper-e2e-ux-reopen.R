@@ -163,7 +163,7 @@
     note("design page list", got$page)
     since <- Sys.time()
     Sys.sleep(2)
-    # no comparison in use: the run is refused, and there is nothing of it to copy
+    # no comparison in use: the run is refused
     if (!length(.uxr_pairs(if (save) change else session_list))) {
       watch()
       e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
@@ -215,9 +215,12 @@
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl("saved since the export", got$said,
       fixed = TRUE)) else expect_match(got$said, kept, fixed = TRUE)
     # results are shown as complete only beside the comparisons they were made with
-    tested <- function(x) .uxr_pairs(x)
+    # results whose comparisons were since removed stay open, said to be for the earlier list
+    removed <- !length(wanted) && length(.uxr_pairs(session_list)) > 0L
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
-    expect_identical(shown, route == "copied" && identical(tested(session_list), tested(change)), info = got$da_status)
+    expect_identical(shown, route == "copied" && (removed || identical(.uxr_pairs(session_list), wanted)),
+      info = got$da_status)
+    if (shown && removed) expect_match(got$da_status, "these results are for the earlier list", fixed = TRUE)
   }
   # the Design page keeps what was typed and not saved
   expect_identical(.uxr_pairs(got$page), .uxr_pairs(typed), info = got$page)
