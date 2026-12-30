@@ -1,0 +1,28 @@
+{
+  "requested_by": "lane C page work, 29 Dec approvals; synthetic data",
+  "label": "QC steps with the background worker",
+  "package_commit": "e7af46f691cf90c8239154df2cd544aa5995b71c",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-layout-worker-qc.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-layout-worker-qc.R": 90
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
