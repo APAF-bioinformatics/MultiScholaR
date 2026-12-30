@@ -1,0 +1,32 @@
+{
+ "requested_by": "layout: repeat the Normalisation screens after the test repair; synthetic data",
+ "label": "layout-norm-screens-again",
+ "package_commit": "896ae433cd01ca44e0ff5a47877a7615348847b5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-norm-screens-run.R",
+   "args": [],
+   "env": {},
+   "timeout_minutes": 90,
+   "out": "layout-screens"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
