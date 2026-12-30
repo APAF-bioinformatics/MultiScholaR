@@ -1,0 +1,37 @@
+{
+  "requested_by": "ux layout, Normalisation page: the counts journey (trim on) after its wait was repaired; synthetic data",
+  "label": "uxlnm-gate-7",
+  "package_commit": "1bfad66cbce4cc701959d430f8f30c3732a5c6a7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-fix3-worker-counts-big-run.R",
+      "args": [
+        "trim",
+        "on"
+      ],
+      "out": "counts-on",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
