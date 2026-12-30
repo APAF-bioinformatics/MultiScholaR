@@ -1,0 +1,29 @@
+{
+  "requested_by": "P-10 RNA: the repair head, affected files against 821dfff0; synthetic data",
+  "label": "p10-rna-repair-final",
+  "package_commit": "f28145c52317e96ba92b78f9099c3601686d62ea",
+  "base_commit": "821dfff046fc364d045310452c4998a74c90676f",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout3-rna-audit.R",
+    "test-omic-da-module.R",
+    "test-metab-da-heatmap-shared.R",
+    "test-ux-fix2-later-da-heatmap.R",
+    "test-ux-fix2-da-pdf-greek.R",
+    "test-ux-layout3-rna.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
