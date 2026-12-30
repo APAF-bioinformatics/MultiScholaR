@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the DIA with limpa unit file on the merged norm-fail2 head; synthetic data",
+  "label": "uxlnm-fail2-merged-1",
+  "package_commit": "442da7f6aba5f1e28e8244e08c844b31d585091e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-limpa-done.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
