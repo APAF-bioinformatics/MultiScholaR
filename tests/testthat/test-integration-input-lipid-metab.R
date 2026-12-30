@@ -263,16 +263,16 @@ test_that("KIT-135: without RUV the normalised matrix is written; with no final 
 
     empty <- integrationOmicsOwner("metabolomics", file.path(root, "empty"))
     project <- file.path(root, "empty-project")
-    # An earlier save's input (K061-3): it must not stay to be read as this session's.
+    # An earlier save's input. G1-42 (approved 29 Dec 2026, an exception to VAL-201): a session that never held a
+    # normalised table keeps it and says that it is the earlier one.
     stale <- file.path(project, "integration", "metabolomics")
     dir.create(stale, recursive = TRUE)
     writeLines("{}", file.path(stale, INTEGRATION_INPUT_MANIFEST))
-    # A save at a head that is not the normalisation's result is refused and writes nothing; the earlier input is removed
-    # (K061-3; KIT-207 SD-5 (b))
+    # A save at a head that is not the normalisation's result is refused and writes nothing.
     expect_error(integrationOmicsSummarySave("metabolomics", empty, project), class = "omic_norm_correlation_input_stale",
         regexp = "No normalisation has been run in this session", fixed = TRUE)
     expect_false(file.exists(file.path(project, "integration", "metabolomics_kit135_final_s4.RDS")))
-    expect_false(dir.exists(stale))
+    expect_true(file.exists(file.path(stale, INTEGRATION_INPUT_MANIFEST)))
 })
 
 test_that("KIT-135: the worker's integration export writes the same input beside its RDS", {

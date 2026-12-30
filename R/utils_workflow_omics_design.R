@@ -1748,16 +1748,29 @@ cutOmicsDesignHistory <- function(manager, stateName) {
 #' refused Summary Save removes it, VAL-148) and the top-level file the Summary's Save writes beside it
 #' (`<omic>_<label>_final_s4.RDS`; transcriptomics `transcriptomics_normalized_data.tsv`).
 #' @param integrationDir The project's integration directory.
+#'   Without the folder's manifest such a top-level file (version 0.4.1.2 wrote a finished table and none) is never
+#'   deleted: it is set aside as `earlier_<name>` (`workflowSummarySetOlderAside`), for every route that removes.
 #' @param omicType The omic.
-#' @return The removed paths, invisibly.
+#' @return The removed paths, invisibly; the new paths of files set aside as the attribute `set_aside`.
 #' @noRd
 removeOmicIntegrationInput <- function(integrationDir, omicType) {
     if (is.null(integrationDir) || !dir.exists(integrationDir)) return(invisible(character()))
     folder <- file.path(integrationDir, omicType)
+    older <- workflowSummaryOlderInput(integrationDir, omicType) # asked before the folder goes
+    listed <- file.exists(file.path(folder, INTEGRATION_INPUT_MANIFEST))
     removed <- if (dir.exists(folder)) folder else character()
+    if (length(older)) {
+        # before the folder goes: a rename that fails leaves everything where it was
+        aside <- workflowSummarySetOlderAside(older)
+        removeIntegrationInput(folder)
+        logger::log_info(workflowSummaryOlderInputText(aside, TRUE))
+        return(invisible(structure(removed, set_aside = aside)))
+    }
     removeIntegrationInput(folder)
     files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
     files <- files[!dir.exists(files)]
+    # without a manifest nothing beside the folder is deleted, also not this version's own file without an input
+    if (!listed) files <- files[!workflowSummaryNoInput(files)]
     if (length(files) && !all(file.remove(files))) {
         abortIntegrationInput(sprintf("the earlier integration input %s could not be removed", paste(basename(files), collapse = ", ")))
     }
@@ -1788,11 +1801,13 @@ completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, noti
     }
     integrationDir <- experimentPaths$integration_dir %||%
         if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
-    removed <- tryCatch(length(removeOmicIntegrationInput(integrationDir, omicType)) > 0L, error = function(e) {
+    input <- tryCatch(removeOmicIntegrationInput(integrationDir, omicType), error = function(e) {
         notify(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
-        FALSE
+        character()
     })
-    notify(cutText(removed), type = "warning", duration = NULL)
+    aside <- attr(input, "set_aside")
+    notify(paste(c(cutText(length(input) > 0L), if (length(aside)) workflowSummaryOlderInputText(aside, TRUE)),
+        collapse = " "), type = "warning", duration = NULL)
     invisible(TRUE)
 }
 
