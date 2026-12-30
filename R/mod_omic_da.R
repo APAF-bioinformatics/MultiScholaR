@@ -1497,8 +1497,8 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (identical(res$status, "success")) {
         markSessionExported(workflowData) # the loaded work is the file's
         showOmicDaLoadedDesign(workflowData, res[["formula"]], res[["design_renames"]])
-        shiny::showNotification(res$message %||% "Session loaded successfully!", type = "message",
-            duration = if (is.null(res$message)) 3 else 15)
+        showOmicSessionLoadedNotice(session, res$message %||% "Session loaded successfully!",
+            if (is.null(res$message)) 3 else 15)
     } else {
         # VAL-1254: a session archive's refusals are whole sentences; the .rds read keeps the earlier wording.
         shiny::showNotification(if (isTRUE(res$plain)) res$message else if (isTRUE(res$unchanged))

@@ -138,9 +138,10 @@ k208Project <- function(root, annotations = NULL, id_gene_names = TRUE, bus = NU
 k208Blank <- function(x) sum(is.na(x) | !nzchar(as.character(x)))
 
 k208Refusal <- paste("g:Profiler tests gene names, and none of the tested proteins of comparison B_vs_A has one (0 of",
-    "70 tested proteins named), so nothing would be tested. Check that the protein annotation was retrieved for this organism",
-    "(save the design again). This happens when the annotation was not retrieved for these proteins, or when their",
-    "identifiers are not UniProt accessions.")
+    "70 tested proteins named), so nothing would be tested. Check that the protein annotation was retrieved for this organism.",
+    "This happens when the annotation was not retrieved for these proteins, or when their identifiers are not UniProt",
+    "accessions. To retrieve it, import the data again and run the steps again: after Quality Control, saving an unchanged",
+    "design again does not look it up.")
 
 k208NotTestedUp <- paste("Comparison B_vs_A, up: none of its 25 proteins has a gene name, so this list was not sent to",
     "g:Profiler and was not tested (its empty result does not mean that no term is enriched).")
@@ -296,8 +297,9 @@ test_that("KIT-208 T10: the refusal's n counts the tested proteins only", {
     error <- k208Capture(diaEnrichmentOperation()$kernel(NULL, parameters, NULL))
     expect_identical(conditionMessage(error), paste("g:Profiler tests gene names, and none of the tested proteins of",
         "comparison B_vs_A has one (0 of 4 tested proteins named), so nothing would be tested. Check that the protein",
-        "annotation was retrieved for this organism (save the design again). This happens when the annotation was not",
-        "retrieved for these proteins, or when their identifiers are not UniProt accessions."))
+        "annotation was retrieved for this organism. This happens when the annotation was not retrieved for these proteins,",
+        "or when their identifiers are not UniProt accessions. To retrieve it, import the data again and run the steps again:",
+        "after Quality Control, saving an unchanged design again does not look it up."))
     expect_true(inherits(error, "workflow_enrichment_no_identifiers"))
     expect_identical(log$calls, character())
 })
