@@ -971,21 +971,18 @@ workflowSessionApplication <- function(session) {
 }
 
 #' The completion context a GUI step hands to the managed action (KIT-008, audit PE-02): the bus's
-#' accumulated peptide QC parameters and the prior filtering progress, so the controller's completion
-#' writes the same `qc_progress` product the in-process path writes.
+#' accumulated peptide QC parameters. The filtering progress is not handed over: it grows with every step and
+#' protein, past the context's bound, and the publication starts from the session's own counts.
 #' @param workflow_data Workflow bus.
-#' @return List `peptide_qc` (list) and `prior_progress` (slot list or NULL).
+#' @return List `peptide_qc` (list).
 #' @noRd
 workflowCompletionContext <- function(workflow_data) {
     qc_params <- shiny::isolate(workflow_data$qc_params)
-    prior <- shiny::isolate(workflow_data$filtering_progress)
-    list(peptide_qc = qc_params$peptide_qc %||% list(),
-        prior_progress = if (methods::is(prior, "FilteringProgress")) stats::setNames(
-            lapply(methods::slotNames(prior), function(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL)
+    list(peptide_qc = qc_params$peptide_qc %||% list())
 }
 
 #' The completion context a managed step hands over: the peptide QC completion role reads it (the bus's
-#' peptide QC parameters and the prior filtering progress); every other role gets none. KIT-017 counted pair:
+#' peptide QC parameters); every other role gets none. KIT-017 counted pair:
 #' the DA publication step handed over the 300-sample filtering progress, which exceeds the 4 MiB bound, and the
 #' step failed at full size while the screen corpus passed.
 #' @noRd
@@ -1046,14 +1043,12 @@ validateWorkflowOmicsCompletionContext <- function(operation, context) {
 }
 
 #' The workflow owner the controller finishes a worker result on: the project owner plus the GUI's
-#' accumulated QC parameters and prior progress from the completion context (empty without one).
+#' accumulated QC parameters from the completion context (empty without one).
 #' @noRd
 newWorkflowCompletionWorkflow <- function(manager, context = NULL) {
     workflow <- new.env(parent = emptyenv())
     workflow$state_manager <- manager
     workflow$qc_params <- list(peptide_qc = context$peptide_qc %||% list())
-    if (is.list(context$prior_progress) && length(context$prior_progress))
-        workflow$filtering_progress <- do.call(methods::new, c(list(Class = "FilteringProgress"), context$prior_progress))
     workflow
 }
 
