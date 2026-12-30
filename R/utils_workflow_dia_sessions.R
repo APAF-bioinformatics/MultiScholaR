@@ -2230,6 +2230,17 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         # normalised table of the folders byte for byte, nothing is asked or moved. An `.rds` holds no tables.
         tables <- area %in% c("da", "protein_qc", "peptide_qc") & grepl("[.](tsv|tab|csv|xlsx|parquet)$", files)
         only_adds <- !rds && !unsaved && any(tables) && all(same[tables]) && !any(!derived)
+        probe <- function(...) message(paste0("PROBE ", ...))
+        probe("saved ", format(metadata$export_timestamp, "%H:%M:%OS6"), " class ", toString(class(metadata$export_timestamp)))
+        for (i in which(area %in% c("protein_qc", "peptide_qc", "da"))) probe("file ", files[[i]], " mtime ",
+            format(file.mtime(names(files)[[i]]), "%H:%M:%OS6"), " same ", same[[i]], " listed ", files[[i]] %in% relative)
+        probe("unsaved ", unsaved, " not derived ", toString(conflicting[!derived]), " rds ", rds, " any table ", any(tables))
+        probe("history ", toString(tryCatch(diaStateHistory(imported$manager), error = conditionMessage)))
+        for (state in c("ruv_covariates", "ruv_corrected")) probe(state, ": ", tryCatch(withWorkflowStateScope(imported$manager, function() {
+            record <- readComponentMetadata(imported$manager, getDIAStateReference(imported$manager, state))
+            paste("products", toString(names(record$products)), "| applied", toString(record$config$ruv_applied))
+        }), error = function(e) paste("error", conditionMessage(e))))
+        probe("computed ", protSessionRuvCovariatesComputed(imported$manager))
         if (!only_adds && (unsaved || length(later) || any(!derived))) {
             if (!replace) {
                 logger::log_info(logger::skip_formatter(paste("The session load asks first. Files of the project the session",
