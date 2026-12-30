@@ -145,6 +145,7 @@ omicQcRevertWhy <- function(output, button, workflow_data, session = shiny::getD
     }
     state <- if (is.null(session)) function() "" else shiny::reactivePoll(1000, session, why, why)
     output[[paste0(button, "_why")]] <- shiny::renderText(state())
+    omicKeepWhyCurrent(output, paste0(button, "_why"))
 }
 
 #' "Revert (<step>)" from the Undo guard's "Undo last step (<step>)".

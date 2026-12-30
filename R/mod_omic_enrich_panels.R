@@ -181,21 +181,13 @@ formatProtEnrichStatusText <- function(analysisComplete,
 
 formatProtEnrichAnalysisMethodText <- function(methodInfo) {
   if (isTRUE(methodInfo$supported)) {
-    return(paste(
-      "[OK] SUPPORTED ORGANISM\n",
-      sprintf("Method: %s\n", methodInfo$method),
-      sprintf("Species: %s\n", methodInfo$species_name),
-      sprintf("g:Profiler will be used for %s. It tests GO, KEGG and Reactome terms.", methodInfo$species_name)
-    ))
+    return(sprintf("This run will use: g:Profiler, for %s. It tests GO, KEGG and Reactome terms.",
+      methodInfo$species_name))
   }
 
-  paste(
-    "[WARNING] CUSTOM ORGANISM\n",
-    sprintf("Method: %s\n", methodInfo$method),
-    sprintf("Organism: %s\n", methodInfo$species_name),
-    paste("Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from",
-      "your own file, whatever number stands here. KEGG and Reactome are not tested.")
-  )
+  sprintf(paste("This run will use: clusterProfiler, with the Gene Ontology terms of your annotation (%s). This number",
+    "is not one of g:Profiler's 13 organisms here. The annotation is used, from your design or from your own file,",
+    "whatever number stands here. KEGG and Reactome are not tested."), methodInfo$species_name)
 }
 
 formatProtEnrichContrastsText <- function(contrastsAvailable) {
@@ -268,7 +260,7 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
     c(up = "Up-regulated pathways", down = "Down-regulated pathways"))
   small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(gprofilerResults) || nrow(gprofilerResults) == 0) {
-    return(paste(c("No gprofiler2 results available.", notes, small), collapse = "\n"))
+    return(paste(c("No g:Profiler results available.", notes, small), collapse = "\n"))
   }
 
   tryCatch({
@@ -315,7 +307,7 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
     c(up = "Up-regulated", down = "Down-regulated"))
   small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(clusterprofilerResults) || nrow(clusterprofilerResults) == 0) {
-    return(paste(c("No clusterProfileR results available.", notes, small), collapse = "\n"))
+    return(paste(c("No clusterProfiler results available.", notes, small), collapse = "\n"))
   }
 
   counts <- attr(clusterprofilerResults, "term_counts")
@@ -430,7 +422,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
     if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(gprofilerResultsNow) || nrow(gprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = protEnrichRenderValue(emptyMessage) %||% "No gprofiler2 results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No g:Profiler results available. Run analysis first."
       )))
     }
 
@@ -446,7 +438,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
         pager$read <- function(offset, limit) readDIADisplayTablePage(gprofilerResultsTableNow, filter = filter,
           offset = offset, limit = limit, manager = manager)$data
         readAll <- pager$read
-        pager$read <- function(offset, limit) protEnrichGprofilerScreenTable(readAll(offset, limit))
+        pager$read <- function(offset, limit) omicEnrichTermTable(protEnrichGprofilerScreenTable(readAll(offset, limit)))
         currentResults <- first$data
       } else {
       currentResults <- gprofilerResultsNow
@@ -459,10 +451,11 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
       }
       }
 
-      currentResults <- protEnrichGprofilerScreenTable(currentResults)
+      currentResults <- omicEnrichTermTable(protEnrichGprofilerScreenTable(currentResults))
 
       datatableFn(
         currentResults,
+        colnames = omicEnrichTermHeadings(names(currentResults)),
         options = if (is.null(pager$read)) list(
           pageLength = 25,
           scrollX = TRUE,
@@ -671,7 +664,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
     if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(clusterprofilerResultsNow) || nrow(clusterprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfileR results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfiler results available. Run analysis first."
       )))
     }
 
@@ -682,8 +675,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
         manager <- getDIAActiveManager()
         first <- readDIADisplayTablePage(clusterprofilerResultsTableNow, filter = filter, limit = 25L, manager = manager)
         pager$rows <- first$rows
-        pager$read <- function(offset, limit) readDIADisplayTablePage(clusterprofilerResultsTableNow, filter = filter,
-          offset = offset, limit = limit, manager = manager)$data
+        pager$read <- function(offset, limit) omicEnrichTermTable(readDIADisplayTablePage(
+          clusterprofilerResultsTableNow, filter = filter, offset = offset, limit = limit, manager = manager)$data)
         currentResults <- first$data
       } else {
       currentResults <- clusterprofilerResultsNow
@@ -695,8 +688,11 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
       }
       }
 
+      currentResults <- omicEnrichTermTable(currentResults)
+
       datatableFn(
         currentResults,
+        colnames = omicEnrichTermHeadings(names(currentResults)),
         options = if (is.null(pager$read)) list(
           pageLength = 25,
           scrollX = TRUE,
@@ -1025,4 +1021,432 @@ restoreProtEnrichResultsFromState <- function(enrichmentData, workflowData,
   holdOmicEnrichOptionalFields(enrichmentData, restored) # KIT-215
   enrichmentData$analysis_complete <- TRUE
   TRUE
+}
+
+# ------------------------------------------------------------------------------------------------
+# The page on the shared parts (utils_page_frame.R): the action bar's reasons, the result card and what the shell's next
+# line reads. ALL WORDING BELOW IS A DRAFT FOR THE OWNER.
+# ------------------------------------------------------------------------------------------------
+
+#' The clock time of an event of this session (the run's end, the arrival of a differential analysis), for the card.
+#' @noRd
+omicEnrichNoteTime <- function(session, name) {
+  if (!is.null(session) && is.environment(session$userData)) session$userData[[name]] <- sub("^0", "", format(Sys.time(), "%d %b %Y, %H:%M"))
+  invisible(NULL)
+}
+
+#' TRUE when the organism box is on the page and holds nothing.
+#' @noRd
+omicEnrichPageNoOrganism <- function(value) !is.null(value) && !nzchar(trimws(value))
+
+#' Why Run cannot be pressed, as one sentence, or NULL. The differential analysis the tab holds is checked as the press
+#' checks it.
+#' @noRd
+omicEnrichRunReason <- function(session, input, tab, workflowData, background) {
+  workflowData$state_update_trigger
+  workflowData$tab_status
+  workflowData$da_analysis_results_list
+  if (is.function(background$changed)) background$changed()
+  if (isTRUE(background$active)) return("The enrichment analysis is running.")
+  busy <- workflowDaBusyText(workflowSessionRunningStep(session))
+  if (!is.null(busy)) return(omicDaReasonWords(busy))
+  if (is.null(tab$da_results_data)) return("There is no differential analysis to test yet.")
+  if (omicEnrichPageEarlierTable(tab, workflowData)) {
+    return("The differential analysis was made on an earlier table.")
+  }
+  if (omicEnrichPageNoOrganism(input$organism_taxid)) return("No organism is entered.")
+  if (any(c(input$up_cutoff, input$down_cutoff) < 0, na.rm = TRUE)) return("A fold change cutoff is negative.")
+  if (identical(input$annotation_source, "file") && is.null(input$annotation_file)) {
+    "Choose your annotation file, or select UniProt (default)."
+  }
+}
+
+#' The card's sentence for a run that did not finish.
+#' @noRd
+omicEnrichUnfinishedText <- function(error) {
+  if (inherits(error, "workflow_enrichment_service")) return(omicEnrichUnreachableText())
+  paste0("Not finished: ", sub("[. ]+$", "", conditionMessage(error)), ". No results were saved.")
+}
+
+#' The notice of a run that failed; an organism number the engine refused is said in plain words.
+#' @noRd
+omicEnrichErrorNotice <- function(message) {
+  if (grepl("organism_taxid", message, fixed = TRUE)) {
+    message <- "The organism must be a positive whole NCBI taxonomy number, for example 9606."
+  }
+  sprintf("Error in enrichment analysis: %s", message)
+}
+
+#' The status texts without their bracketed labels.
+#' @noRd
+omicEnrichPlainWords <- function(text) gsub("\\[(OK|WAITING|WARNING|NOT READY)\\] ?", "", text)
+
+#' A comparison's name as the screen writes it.
+#' @noRd
+omicEnrichShownName <- function(name) gsub("_vs_", " vs ", name, fixed = TRUE)
+
+#' The term tables' first columns, in the order a reader needs them; the List column says Up or Down. Every other column
+#' follows, so none is lost.
+#' @noRd
+omicEnrichTermTable <- function(table) {
+  if (!is.data.frame(table)) return(table)
+  if (!is.null(table$directionality)) {
+    words <- c(positive = "Up", up = "Up", negative = "Down", down = "Down")
+    table$directionality <- unname(words[as.character(table$directionality)])
+  }
+  first <- intersect(c("term_name", "Description", "Significant", "directionality", "source", "p.adjust", "Count",
+    "term_size", "term_id", "ID", "intersection", "geneID"), names(table))
+  table[, c(first, setdiff(names(table), first)), drop = FALSE]
+}
+
+#' The headings of the term tables' columns, in the reader's words.
+#' @noRd
+omicEnrichTermHeadings <- function(names) {
+  words <- c(term_name = "Term", Description = "Term", directionality = "List", source = "Source",
+    p.adjust = "Adjusted p-value", Count = "Proteins in list", term_size = "Term size", term_id = "Term ID",
+    ID = "Term ID", intersection = "Proteins", geneID = "Proteins")
+  unname(ifelse(names %in% base::names(words), words[names], names))
+}
+
+#' The page's own style rules: one line for each row of the term tables, long protein lists cut short on screen (the
+#' cell keeps its whole text, so copying and saving give all of it).
+#' @noRd
+omicEnrichCss <- function() {
+  shiny::tags$style(shiny::HTML(paste(
+    ".omic-bar [data-omic-why$='download_all_comparisons'] { position: absolute; width: 1px; height: 1px;",
+    "overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }",
+    ".omic-enrich-results table.dataTable td { white-space: nowrap; max-width: 22em; overflow: hidden;",
+    "text-overflow: ellipsis; }")))
+}
+
+#' What a figure shows, for a screen reader.
+#' @noRd
+omicEnrichPlotText <- function(tool, shown_name, counts) {
+  found <- counts[[shown_name]]
+  if (is.null(found)) return("No enrichment plot yet.")
+  sprintf("Plot of the %s terms of %s: %d significant term%s.", tool, omicEnrichShownName(shown_name), found$total,
+    if (found$total == 1L) "" else "s")
+}
+
+#' TRUE when the differential analysis the tab holds is no longer the current one of the table (the Run refuses it).
+#' @noRd
+omicEnrichPageEarlierTable <- function(tab, workflowData) {
+  isDIAResultManifest(tab$da_results_data) && !omicEnrichManifestCurrent(workflowData, tab$da_results_data)
+}
+
+#' Which service gets which data, for the tool the organism leads to.
+#' @param method The method information, or NULL while no organism is entered.
+#' @noRd
+omicEnrichDataSentText <- function(method) {
+  if (is.null(method)) return("The tool and what it sends are named here once the organism is entered.")
+  if (identical(method$method, "gprofiler2")) {
+    return(paste("Needs the internet. The gene names of your listed proteins and of all tested proteins are sent to the",
+      "g:Profiler web service. Intensities and sample names are not sent. This connection is not encrypted. If the",
+      "project holds no annotation yet,",
+      "your protein accessions are also sent to UniProt."))
+  }
+  paste("The test runs on this computer. If the project holds no annotation yet, your protein accessions are sent to",
+    "UniProt to read their Gene Ontology terms (this needs the internet). With your own annotation file, nothing is sent.")
+}
+
+#' The terms of one comparison, as the card counts them.
+#' @param shown `resolveProtEnrichSelectedContrastResults()`'s value.
+#' @return A list: `total`, `up`, `down` (significant terms), `notes` (the lists not tested or empty) and
+#'   `nothing_tested`.
+#' @noRd
+omicEnrichComparisonCounts <- function(shown, name, not_tested, no_list) {
+  notes <- protEnrichDirectionNotes(not_tested, no_list, name, c(up = "Up list", down = "Down list"))
+  tables <- Filter(function(x) is.data.frame(x) && nrow(x) > 0, list(shown$gprofilerResults, shown$clusterprofilerResults))
+  term_counts <- attr(shown$clusterprofilerResults, "term_counts")
+  count <- function(direction, words) {
+    if (!is.null(term_counts)) return(as.integer(sum(term_counts[[direction]][["significant"]])))
+    sum(vapply(tables, function(x) sum(x$directionality %in% words), integer(1)))
+  }
+  up <- count("up", c("up", "positive"))
+  down <- count("down", c("down", "negative"))
+  total <- if (!is.null(term_counts)) up + down else sum(vapply(tables, nrow, integer(1)))
+  list(total = total, up = up, down = down, notes = unname(notes),
+    nothing_tested = total == 0 && length(notes) == 2L)
+}
+
+#' The contrasts table of the differential analysis the tab holds; Design's only where that holds none.
+#' @noRd
+omicEnrichRunContrasts <- function(tab, workflowData) {
+  tab$da_results_data$contrasts %||% resolveProtEnrichContrastsTable(workflowData)
+}
+
+#' "Both comparisons will be analysed: A, B." and its forms for one and for more.
+#' @noRd
+omicEnrichComparisonsText <- function(names, verb = "will be analysed") {
+  if (!length(names)) return(NULL)
+  lead <- if (length(names) == 1L) "1 comparison" else if (length(names) == 2L) "Both comparisons" else
+    sprintf("All %d comparisons", length(names))
+  sprintf("%s %s: %s.", lead, verb, paste(omicEnrichShownName(names), collapse = ", "))
+}
+
+#' TRUE when the tab shows results of a run that was not saved.
+#' @noRd
+omicEnrichPageUnsaved <- function(tab) {
+  !isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results) ||
+    length(tab$all_enrichment_results) > 0L)
+}
+
+#' The page's state, from what the tab holds.
+#' @return A list: `state` (the shell's words: not_ready, ready, running, done, refused), `variant` and `look` (the bar's
+#'   and card's state).
+#' @noRd
+omicEnrichPageState <- function(input, tab, workflowData, background, reason, stale, unfinished, counts) {
+  page <- function(state, look = state, variant = NULL) list(state = state, variant = variant, look = look)
+  if (is.function(background$changed)) background$changed()
+  if (isTRUE(background$active)) return(page("running"))
+  if (!is.null(unfinished)) return(page("refused"))
+  if (omicEnrichPageUnsaved(tab)) return(page("refused", "unsaved"))
+  earlier_table <- !is.null(tab$da_results_data) && omicEnrichPageEarlierTable(tab, workflowData)
+  if (earlier_table) return(page("not_ready", if (isTRUE(tab$analysis_complete)) "outdated" else "not_ready", "table"))
+  if (stale) {
+    # a new run needs the organism first
+    if (omicEnrichPageNoOrganism(input$organism_taxid)) return(page("not_ready", "outdated", "organism"))
+    return(page("ready", "outdated", "stale"))
+  }
+  if (isTRUE(tab$analysis_complete)) {
+    if (length(counts) && all(vapply(counts, `[[`, logical(1), "nothing_tested"))) {
+      return(page("done", "nothing", "nothing_tested"))
+    }
+    return(page("done"))
+  }
+  if (is.null(tab$da_results_data)) return(page("not_ready"))
+  if (omicEnrichPageNoOrganism(input$organism_taxid)) return(page("not_ready", variant = "organism"))
+  if (!is.null(reason)) page("not_ready") else page("ready")
+}
+
+#' The bar's word and sentence.
+#' @noRd
+omicEnrichBarStatus <- function(look, names, done_at) {
+  switch(look,
+    not_ready = omicBarStatusUi("not_ready"),
+    ready = omicBarStatusUi("ready", paste("Not run yet.", omicEnrichComparisonsText(names))),
+    running = omicBarStatusUi("running",
+      "Running the enrichment analysis. To stop it, press Cancel in the message at the corner of the page."),
+    refused = omicBarStatusUi("refused", "Nothing was saved. The reason is below."),
+    unsaved = omicBarStatusUi("attention", "The results below were not saved. Press 'Run Enrichment Analysis' again.",
+      "Not saved"),
+    done = omicBarStatusUi("done", paste(c(paste0("Done", if (length(done_at)) paste0(" ", done_at), "."),
+      omicEnrichComparisonsText(names, "analysed")), collapse = " ")),
+    nothing = omicBarStatusUi("attention", "Finished, but nothing was tested."),
+    outdated = omicBarStatusUi("attention", "The results below are out of date and cannot be downloaded.",
+      "Out of date"))
+}
+
+#' The card of a run that did not finish: a plain sentence, with the engine's words under Details.
+#' @noRd
+omicEnrichRefusedCard <- function(text, earlier_results) {
+  plain <- if (identical(text, omicEnrichUnreachableText())) {
+    text
+  } else if (grepl("organism_taxid", text, fixed = TRUE)) {
+    paste("Not finished: nothing was saved. The organism must be a positive whole NCBI taxonomy number, for example",
+      "9606. Correct it, then press 'Run Enrichment Analysis'.")
+  } else paste("Not finished: nothing was saved. Check the settings, then press 'Run Enrichment Analysis' again.",
+    "Details says what went wrong.")
+  omicResultCard("refused", "Not done", body = shiny::tagList(shiny::tags$p(plain),
+    if (earlier_results) shiny::tags$p("The results below are from the earlier run.")),
+    details = if (!identical(plain, text)) shiny::tags$p(text))
+}
+
+#' What was done, for the comparison on screen, and the settings of that run.
+#' @noRd
+omicEnrichDoneCard <- function(shown_name, counts, used, method, extra = character()) {
+  found <- counts[[shown_name]]
+  if (is.null(found)) return(omicResultCard("done", "Enrichment finished"))
+  organism <- if (!is.null(method)) paste0(method$species_name, if (length(used$organism_taxid) &&
+      !grepl(used$organism_taxid, method$species_name, fixed = TRUE)) paste0(" (", used$organism_taxid, ")"))
+  settings <- if (!is.null(used) && !is.null(method)) sprintf(paste("%s, %s; up list: log2 fold change above %s; down",
+    "list: below minus %s; cutoff %s%s."), if (identical(method$method, "gprofiler2")) "g:Profiler" else
+      "clusterProfiler", organism, protEnrichValue(used$up_cutoff), protEnrichValue(used$down_cutoff),
+    protEnrichValue(used$q_cutoff), if (identical(method$method, "gprofiler2"))
+      paste0("; ", sub("^Correction: ", "correction ", protEnrichCorrectionLine(method$method, used$correction_method) %||%
+        "Correction: not recorded")) else paste0("; ", enrichmentSignificanceLabel(used$significance_rule)))
+  notes <- shiny::tagList(lapply(c(found$notes, extra), shiny::tags$p))
+  title <- omicEnrichShownName(shown_name)
+  overview <- if (length(counts) > 1L) omicEnrichOverviewTable(counts)
+  if (found$nothing_tested) {
+    return(omicResultCard("attention", sprintf("%s: nothing could be tested", title), settings,
+      shiny::tagList(notes, shiny::tags$p("This says nothing about the biology."), overview)))
+  }
+  if (found$total == 0) {
+    return(omicResultCard("done", sprintf("%s: no significant term was found", title), settings,
+      shiny::tagList(shiny::tags$p(paste0("The lists that were tested gave no term that passed the cutoff. This is a ",
+        "valid result. If you did not expect it, check first that the organism is right", if (!is.null(organism))
+          paste0(": ", organism), ".")), notes, overview)))
+  }
+  omicResultCard("done", sprintf("%s: %d significant term%s, %d for the up list and %d for the down list", title,
+    found$total, if (found$total == 1L) "" else "s", found$up, found$down), settings, shiny::tagList(notes, overview))
+}
+
+#' One row for each comparison: its significant terms and what was not tested.
+#' @noRd
+omicEnrichOverviewTable <- function(counts) {
+  cell <- shiny::tags$td
+  shiny::tags$table(class = "table table-condensed", `aria-label` = "Overview of the comparisons",
+    shiny::tags$thead(shiny::tags$tr(lapply(c("Comparison", "Significant terms up", "Significant terms down", "Note"), shiny::tags$th,
+      scope = "col"))),
+    shiny::tags$tbody(lapply(names(counts), function(name) shiny::tags$tr(cell(omicEnrichShownName(name)), cell(counts[[name]]$up),
+      cell(counts[[name]]$down), cell(paste(counts[[name]]$notes, collapse = "; "))))))
+}
+
+#' The page's bar, button owners and card, and the state the shell's next line reads.
+#' @param earlierRun,noDa The status text's two notes, read when the card needs them.
+#' @noRd
+registerOmicEnrichPage <- function(session, output, input, tab, workflowData, config, method, ran, stale, run_method,
+                                   unfinished, background, selectedTab, earlierRun, noDa,
+                                   fastaGeneNames = function() NULL, folder = NULL) {
+  run_reason <- function() {
+    # Sent again when a tab is opened: a change sent before the page holds the button is lost.
+    if (!is.null(selectedTab)) selectedTab()
+    omicEnrichRunReason(session, input, tab, workflowData, background)
+  }
+  run <- registerOmicAction(session, "run_enrichment_analysis", run_reason, omicEnrichRunLabel(), output,
+    function(id, condition) if (!isTRUE(background$active)) omicEnrichSetRunEnabled(session, condition))
+  # off before there is a result, and for results that are out of date (a run that did not finish keeps its note)
+  no_download <- function() {
+    if (stale()) return("The results are out of date: run the enrichment again.")
+    if (is.function(background$changed)) background$changed()
+    if (omicEnrichPageUnsaved(tab)) return(omicEnrichUnsavedRunText())
+    if (!isTRUE(tab$analysis_complete) && is.null(unfinished())) {
+      if (isTRUE(background$active)) "There is no result yet: the enrichment is still running." else
+        "There is no result yet: run the enrichment first."
+    }
+  }
+  registerOmicAction(session, "download_enrichment_results", no_download, omicEnrichDownloadLabel(), output)
+  registerOmicAction(session, "download_all_comparisons", no_download, omicEnrichDownloadAllLabel(), output)
+  # both are off for one reason: the bar shows it once (the second button's own sentence stays for screen readers)
+  output$download_enrichment_results_why <- shiny::renderText({
+    why <- no_download()
+    if (!is.null(why)) paste("The two downloads are off.", why)
+  })
+  omicKeepWhyCurrent(output, "download_enrichment_results_why")
+
+  comparisons <- shiny::reactive({
+    held <- tab$contrasts_available
+    if (is.null(held)) character() else as.character(held)
+  })
+  counts <- shiny::reactive({
+    if (!isTRUE(tab$analysis_complete)) return(list())
+    table <- omicEnrichRunContrasts(tab, workflowData)
+    names <- comparisons()
+    stats::setNames(lapply(names, function(name) omicEnrichComparisonCounts(
+      resolveProtEnrichSelectedContrastResults(name, tab$all_enrichment_results, table), name,
+      tab$enrichment_not_tested, tab$enrichment_no_list)), names)
+  })
+  page <- shiny::reactive(omicEnrichPageState(input, tab, workflowData, background, run(), isTRUE(stale()),
+    unfinished(), counts()))
+
+  # The next line's facts of this page.
+  shiny::observe({
+    value <- page()
+    remedy <- if (value$state == "refused") {
+      if (identical(unfinished(), omicEnrichUnreachableText())) "check your internet connection" else
+        "read the reason below"
+    }
+    setOmicPageState(workflowData, "enrichment_analysis", Filter(Negate(is.null), list(state = value$state,
+      button = omicEnrichRunLabel(), variant = value$variant, remedy = remedy)))
+  })
+  # The results have a place once there are results; the tool that ran opens its tab.
+  shiny::observe({
+    # sent again when a tab is opened, as the method's boxes are
+    if (!is.null(selectedTab)) selectedTab()
+    shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
+    tryCatch(shiny::withReactiveDomain(session, shinyjs::toggle(id = "results_box", condition = shown)),
+      error = function(e) logger::log_warn(paste("The results could not be shown or hidden:", conditionMessage(e))))
+  })
+  shiny::observeEvent(ran(), {
+    used <- run_method(ran())$method
+    if (!is.null(used)) shiny::updateTabsetPanel(session, "enrichment_method_tabs", selected = used)
+  })
+  output$da_threshold_note <- shiny::renderUI({
+    used <- workflowData$da_ui_params$q_value_threshold
+    if (length(used) == 1L) shiny::helpText(sprintf("Your differential analysis used %s.", protEnrichValue(used)))
+  })
+  entered_method <- function() {
+    if (omicEnrichPageNoOrganism(input$organism_taxid)) return(NULL)
+    # a number that is no taxonomy number is refused by the run; the notes here just name no tool
+    tryCatch(method(), error = function(e) NULL)
+  }
+  output$annotation_note <- shiny::renderUI({
+    used <- entered_method()
+    if (identical(used$method, "gprofiler2")) shiny::helpText(sprintf(
+      "Not used for %s: g:Profiler has its own annotation.", used$species_name))
+  })
+  output$gprofiler_plot_about <- shiny::renderText(omicEnrichPlotText("g:Profiler", input$selected_contrast %||% "",
+    counts()))
+  output$clusterprofiler_plot_about <- shiny::renderText(omicEnrichPlotText("clusterProfiler",
+    input$selected_contrast %||% "", counts()))
+  # The one correction or rule that applies; both while the tool is not known.
+  shiny::observe({
+    if (!is.null(selectedTab)) selectedTab()
+    used <- tryCatch(method()$method, shiny.silent.error = function(e) NULL, error = function(e) NULL)
+    if (omicEnrichPageNoOrganism(input$organism_taxid)) used <- NULL
+    tryCatch(shiny::withReactiveDomain(session, {
+      shinyjs::toggle(id = "correction_box", condition = !identical(used, "clusterprofiler"))
+      shinyjs::toggle(id = "rule_box", condition = !identical(used, "gprofiler2"))
+    }), error = function(e) logger::log_warn(paste("The method's settings could not be changed:", conditionMessage(e))))
+  })
+  output$data_sent <- shiny::renderUI({
+    used <- entered_method()
+    shiny::helpText(omicEnrichDataSentText(used))
+  })
+  output$bar_status <- shiny::renderUI({
+    state <- page()
+    if (state$look == "ready" && isTRUE(background$cancelled)) {
+      return(omicBarStatusUi("undone", "The run was cancelled. No result was kept.", "Cancelled"))
+    }
+    if (state$look %in% c("done", "nothing") && isTRUE(background$cancelled)) {
+      at <- session$userData$omicEnrichDoneAt
+      return(omicBarStatusUi("undone", sprintf("The last run was cancelled. The results are from %s.",
+        if (length(at)) at else "an earlier run"), "Cancelled"))
+    }
+    omicEnrichBarStatus(state$look, comparisons(), session$userData$omicEnrichDoneAt)
+  })
+  output$enrich_card <- shiny::renderUI({
+    state <- page()
+    shown_name <- input$selected_contrast %||% ""
+    again <- omicEnrichComparisonsText(comparisons())
+    earlier <- function() earlierRun()
+    paragraphs <- function(text) if (length(text)) lapply(strsplit(text, "\n", fixed = TRUE)[[1L]], shiny::tags$p)
+    switch(state$look,
+      not_ready = omicResultCard("none", body = if (identical(state$variant, "table")) {
+          shiny::tags$p(protSessionAfterEnrichmentTexts()$enrichment_da_stale)
+        } else if (is.null(tab$da_results_data)) {
+          paragraphs(earlier() %||% noDa())
+        } else shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
+      ready = omicResultCard("none", body = shiny::tagList(paragraphs(earlier()), shiny::tags$p(again))),
+      running = omicResultCard("running", "Running the enrichment analysis"),
+      refused = omicEnrichRefusedCard(unfinished(), isTRUE(tab$analysis_complete)),
+      unsaved = omicResultCard("attention", "Not saved: these results are only on this page",
+        body = shiny::tags$p(omicEnrichUnsavedRunText())),
+      outdated = omicResultCard("attention", "Out of date: these results belong to an earlier differential analysis",
+        body = shiny::tagList(
+          if (length(session$userData$omicEnrichDoneAt)) shiny::tags$p(sprintf(
+            "The results below were made at %s, before the present differential analysis.",
+            session$userData$omicEnrichDoneAt)),
+          shiny::tags$p(if (identical(state$variant, "table")) {
+            protSessionAfterEnrichmentTexts()$enrichment_da_stale
+          } else "Do not use them with the new analysis. The files of the earlier run stay in the project folder."))),
+      {
+        used <- ran()
+        changed <- !is.null(used$organism_taxid) &&
+          !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))
+        cutoffs <- c("up_cutoff", "down_cutoff", "q_cutoff")
+        cutoffs_changed <- any(vapply(cutoffs, function(name) !is.null(used[[name]]) &&
+          !isTRUE(all.equal(as.numeric(input[[name]]), as.numeric(used[[name]]))), logical(1)))
+        extra <- c(if (changed) omicEnrichOrganismChangedNotice(), if (cutoffs_changed) omicEnrichCutoffsChangedNotice(),
+          protEnrichSmallListNotes(tab$enrichment_small_list, shown_name, c(up = "Up list", down = "Down list")),
+          omicEnrichFastaStatusLine(fastaGeneNames(), shown_name),
+          if (length(folder) && !isTRUE(counts()[[shown_name]]$nothing_tested))
+            sprintf("Finished. Tables and plots are in %s.", folder))
+        omicEnrichDoneCard(shown_name, counts(), used, run_method(used), extra)
+      })
+  })
+  # The status text is read where "Details" is closed too.
+  tryCatch(shiny::outputOptions(output, "enrichment_status", suspendWhenHidden = FALSE), error = function(error) NULL)
+  invisible(page)
 }

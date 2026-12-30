@@ -24,6 +24,7 @@ omicEnrichBackgroundState <- function(session) {
   state$progress_observer <- NULL
   state$teardown <- NULL
   shiny::withReactiveDomain(session, {
+    state$changed <- shiny::reactiveVal(0L) # the page reads it: a run started or ended
     # The child is started by the caller (so that a start failure reaches the in-process fallback); the task only
     # waits for its end and hands the outcome to the handler of the stage that started it.
     state$extended <- shiny::ExtendedTask$new(function(spec) {
@@ -47,6 +48,13 @@ omicEnrichBackgroundState <- function(session) {
   state
 }
 
+#' Tell the page that a background run started or ended.
+#' @noRd
+omicEnrichBackgroundChanged <- function(state) {
+  if (is.function(state$changed)) state$changed(shiny::isolate(state$changed()) + 1L)
+  invisible(NULL)
+}
+
 #' Cancel the running Enrichment task: kill the child, close the notice, leave the tab and the results as before.
 #' @noRd
 cancelOmicEnrich <- function(state) {
@@ -61,7 +69,7 @@ cancelOmicEnrich <- function(state) {
 omicEnrichWorkingUi <- function(session) {
   shiny::tagList(
     "Running the enrichment analysis. This can take several minutes. You can wait here, or press Cancel to stop it.",
-    shiny::actionButton(session$ns("enrichment_cancel"), "Cancel", class = "btn-sm"))
+    shiny::actionButton(session$ns("enrichment_cancel"), "Cancel", class = "btn-sm msr-cancel"))
 }
 
 #' DRAFT wording (the owner sets it): the notice after a cancelled run.
@@ -108,6 +116,8 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   state$serial <- state$serial + 1L
   serial <- state$serial
   state$active <- TRUE
+  state$cancelled <- FALSE
+  omicEnrichBackgroundChanged(state)
   state$task <- NULL
   run <- new.env(parent = emptyenv())
   run$context <- NULL
@@ -121,6 +131,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   # What every ending does: the window, the folders, the child and the Run button.
   teardown <- function() {
     state$active <- FALSE
+    omicEnrichBackgroundChanged(state)
     if (!is.null(state$progress_observer)) state$progress_observer$destroy()
     state$progress_observer <- NULL
     tryCatch(progress$close(), error = function(e) NULL)
@@ -138,7 +149,9 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     tab$current_s4_object <- tab$da_results_data$source
     teardown()
     if (isTRUE(completed)) {
+      omicEnrichNoteTime(session, "omicEnrichDoneAt")
       ran(parameters)
+      omicResultsChanged(workflowData)
       shiny::showNotification(omicEnrichCompletedText(parameters$selected_contrast, tab$all_enrichment_results),
         type = "message", duration = 5, session = session)
       cat("=== ENRICHMENT ANALYSIS COMPLETED ===\n")
@@ -148,12 +161,13 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   failed <- function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", conditionMessage(e)))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", conditionMessage(e)))
-    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s",
-      conditionMessage(e)), type = "error", duration = NULL, session = session))
-    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
+    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichErrorNotice(conditionMessage(e)),
+      type = "error", duration = NULL, session = session))
+    unfinished(omicEnrichUnfinishedText(e)) # G3-41
     conclude(FALSE)
   }
   cancelled <- function() {
+    state$cancelled <- TRUE
     teardown()
     omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = NULL,
       id = "enrichment_cancelled", session = session))

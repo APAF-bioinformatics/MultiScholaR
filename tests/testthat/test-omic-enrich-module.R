@@ -565,6 +565,8 @@ omicEnrichW1Drive <- function(setup, steps, live = FALSE) {
                 if (startsWith(name, "download_")) return("<download>")
                 guiEntryOutputValue(read(name), setup$roots)
             }, "")
+            # the page's clock times ("Done 28 Dec 2026, 13:27"): two runs may fall in two minutes
+            shown[] <- gsub("[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}, [0-9]{1,2}:[0-9]{2}", "<time>", shown)
             returned <- session$userData$enrich
             files <- unlist(guiEntryArtifacts(setup$files_root, setup$roots))
             record <- c(list(
@@ -2789,7 +2791,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "remove notification", "[default NULL enrichment_working] Running enrichment analysis...",
-            "[error NULL -] Error in enrichment analysis: organism_taxid must be a single positive integer NCBI taxonomy ID.",
+            "[error NULL -] Error in enrichment analysis: The organism must be a positive whole NCBI taxonomy number, for example 9606.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(

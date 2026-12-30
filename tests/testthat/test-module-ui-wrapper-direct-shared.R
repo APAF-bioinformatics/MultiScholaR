@@ -57,7 +57,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_lipid_design_ui("lipid-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "lipid-design-direct-show_import_modal",
       "lipid-design-direct-contrasts_preview"
     )
@@ -93,7 +93,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_prot_design_ui("prot-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "prot-design-direct-show_import_modal",
       "prot-design-direct-contrasts_preview"
     )
@@ -102,7 +102,7 @@ test_that("direct module UI wrappers render their current controls", {
   expectDirectUiContains(
     mod_metab_design_ui("metab-design-direct"),
     c(
-      "Design Matrix Builder",
+      "<h3>Design</h3>",
       "metab-design-direct-show_import_modal",
       "metab-design-direct-assays_preview"
     )

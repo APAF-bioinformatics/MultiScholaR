@@ -38,16 +38,18 @@
 #' @param id Module id (the design tab's `builder`).
 #' @param config An omic GUI configuration (`omicGuiConfig()`); its `design$multi_assay_note` and
 #'   `design$matrix_heading` are the omic's texts.
+#' @param save_button FALSE where the page holds Save Design in its action bar.
 #' @noRd
-mod_omic_design_builder_ui <- function(id, config) {
+mod_omic_design_builder_ui <- function(id, config, save_button = TRUE) {
     ns <- shiny::NS(id)
     design <- config$design
     shiny::fluidPage(
-        shiny::h2("Design Matrix Builder"), # G6-08: titlePanel also renamed the page, and every table export with it
+        if (save_button) shiny::h2("Design"), # G6-08: titlePanel also renamed the page, and every table export with it
         shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
         shiny::fluidRow(
             shiny::column(4,
-                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note, design$fixed_model_text)),
+                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note, design$fixed_model_text,
+                    residual_line = save_button)),
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(design$multi_assay_note)),
@@ -56,20 +58,19 @@ mod_omic_design_builder_ui <- function(id, config) {
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> Repeated measurements of the same biological sample.")),
                     shiny::helpText(shiny::HTML(
-                        "<b>Contrasts:</b> Statistical comparisons between groups for differential analysis.")),
+                        "<b>Comparisons:</b> Statistical comparisons between groups for differential analysis.")),
                     shiny::hr(),
                     shiny::h5("Available Factors"),
                     shiny::uiOutput(ns("available_factors_display")),
                     shiny::hr(),
-                    shiny::h5("Defined Contrasts"),
+                    shiny::h5("Defined comparisons"),
                     shiny::uiOutput(ns("defined_contrasts_display")))),
             shiny::column(8,
                 omicsSampleRolePanel(ns),
                 shiny::wellPanel(
-                    shiny::h4(design$matrix_heading),
+                    shiny::h4("Your design"),
                     DT::DTOutput(ns("data_table"))),
-                shiny::actionButton(ns("save_results"), "Save Design", class = "btn-primary",
-                    icon = shiny::icon("save"), style = "float: right;"))))
+                if (save_button) omicsDesignSaveButton(ns, style = "float: right;"))))
 }
 
 #' KIT-314 (VAL-559, VAL-560 F). The optional batch, plate or plex entry of the Assign Metadata tab, for the
@@ -83,7 +84,8 @@ omicsDesignBatchControls <- function(ns) {
             "or none does. Assign with the box empty to remove it from the selected samples."),
         shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
             "Normalisation tab."),
-        shiny::actionButton(ns("assign_batch"), "Assign batch"))
+        shiny::actionButton(ns("assign_batch"), "Assign batch"),
+        omicsDesignAnswerUi(ns("assign_batch")))
 }
 
 #' G3-05: the texts both builder pages show (the shared builder and the proteomics builder).
@@ -107,11 +109,11 @@ omicsDesignRenameHelp <- function() {
 omicsDesignGroupsHelp <- function(noun) {
     shiny::helpText(shiny::HTML(sprintf(paste0(
         "<b>Groups:</b> A group is a set of %1$s treated alike in the analysis, for ",
-        "example KO and WT. In the 'Factors' tab, type each label your samples can have ",
+        "example KO and WT. In the 'Group labels' tab, type each label your samples can have ",
         "(for example KO and WT). For a design with two kinds of condition (for example ",
         "genotype and treatment), add the labels of both (KO, WT, Treated, Untreated). ",
-        "Then, in the 'Assign Metadata' tab, select %1$s and choose their labels in ",
-        "Factor 1, Factor 2 and Factor 3 (up to three). The group is the chosen labels ",
+        "Then, in the 'Assign groups' tab, select %1$s and choose their labels in ",
+        "Group label, Second factor and Third factor (up to three). The group is the chosen labels ",
         "joined by '_', for example KO_Treated. %2$s left without a group cannot be saved."),
         noun, paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)))))
 }
@@ -180,16 +182,129 @@ omicsDesignPressUsed <- function(session, used) {
     }
 }
 
+#' Where a press that lacks something is answered.
+#' @noRd
+omicsDesignAnswerUi <- function(id, done = FALSE) {
+    shiny::tags$div(class = "omic-design-answer", `aria-live` = "polite",
+        shiny::textOutput(paste0(id, "_why"), inline = TRUE),
+        if (done) shiny::textOutput(paste0(id, "_done"), inline = TRUE))
+}
+
+#' The comparisons tab, shared with the proteomics builder. `tag` gives a control its test id.
+#' @noRd
+omicsDesignComparisonControls <- function(ns, tag = function(control, id) control) {
+    shiny::tagList(
+        shiny::h4("Comparisons"),
+        tag(shiny::selectInput(ns("contrast_group1"), "Compare:", choices = c("")), "contrast-group1"),
+        tag(shiny::selectInput(ns("contrast_group2"), "against (reference):", choices = c("")), "contrast-group2"),
+        shiny::uiOutput(ns("contrast_direction")),
+        shiny::tags$details(shiny::tags$summary("How a comparison is written in the files"),
+            shiny::verbatimTextOutput(ns("contrast_factors_info"))),
+        tag(shiny::actionButton(ns("add_contrast"), "Add Contrast"), "add-contrast"))
+}
+
+#' What technical replicates are not (DRAFT).
+#' @noRd
+omicsDesignPairsText <- function() {
+    paste("Samples from one patient before and after treatment are not technical replicates. Pairs are not modelled.",
+        "To allow for them, enter the pair as the batch (Assign groups tab) and use the batch in the model; this costs",
+        "one degree of freedom for each pair after the first.")
+}
+
+#' Whether the replicate numbers in the table differ from the numbers that end the sample names.
+#' @noRd
+omicsDesignReplicateNamesDiffer <- function(design) {
+    if (!is.data.frame(design) || !all(c("group", "replicates", "Run") %in% names(design))) return(FALSE)
+    held <- design[!is.na(design$group) & design$group != "", , drop = FALSE]
+    any(vapply(split(held, held$group), function(rows) {
+        named <- omicsDesignReplicateNumbersFromNames(rows$Run)
+        !is.null(named) && !identical(as.integer(named), as.integer(rows$replicates))
+    }, logical(1)))
+}
+
+#' The buttons of the builder's tabs (a press that lacks something is answered beside the button), the line on the direction of
+#' a comparison, and the note on replicate numbers.
+#' @noRd
+registerOmicsDesignGuidance <- function(input, output, session, state) {
+    filled <- function(value) length(value) > 0L && any(nzchar(trimws(as.character(value))))
+    needs <- function(button, ready, why) {
+        said <- shiny::reactiveVal("")
+        shiny::observeEvent(input[[button]], said(if (ready()) "" else why), priority = 10)
+        # `ready()` is read only while a refusal is on show
+        shiny::observe(if (nzchar(said()) && isTRUE(ready())) said(""))
+        output[[paste0(button, "_why")]] <- shiny::renderText(said())
+    }
+    needs("rename_sample", function() filled(input$sample_to_rename) && filled(input$new_sample_name),
+        "Nothing was renamed: choose a sample and enter its new name.")
+    needs("bulk_rename", function() filled(input$samples_to_transform), "Nothing was renamed: choose at least one sample.")
+    needs("add_factor", function() filled(input$new_factor), "No label was added: enter a label first.")
+    needs("assign_metadata", function() filled(input$selected_runs) && filled(input$factor1_select),
+        "Nothing was assigned: choose at least one sample and a group label, then press Assign.")
+    needs("assign_batch", function() filled(input$selected_runs), "No batch was assigned: choose at least one sample.")
+    needs("assign_tech_reps", function() filled(input$tech_rep_samples),
+        "Nothing was assigned: choose the samples first.")
+    needs("remove_samples", function() filled(input$samples_to_remove),
+        "Nothing was removed: choose at least one sample.")
+    # what the last Assign did, beside the button, for as long as those samples have that group (DRAFT wording)
+    shiny::observeEvent(input$assign_metadata, if (is.function(state$assigned)) state$assigned(NULL), priority = 10)
+    output$assign_metadata_done <- shiny::renderText({
+        done <- if (is.function(state$assigned)) state$assigned()
+        if (is.null(done)) return("")
+        design <- state$design_matrix()
+        held <- design$group[match(done$runs, design$Run)]
+        if (!length(held) || anyNA(held) || any(held != done$group)) return("")
+        sprintf("Assigned %d %s to group %s.", length(held), if (length(held) == 1L) "sample" else "samples",
+            done$group)
+    })
+    output$contrast_direction <- shiny::renderUI({
+        first <- input$contrast_group1
+        second <- input$contrast_group2
+        shiny::tagList(
+            if (filled(first) && filled(second) && !identical(first, second)) shiny::p(sprintf(
+                "%s compared with %s. A positive log2 fold change means higher in %s.", first, second, first)),
+            if (length(omicsComparableGroups(state$groups() %||% character(), state$design_matrix(),
+                    state$removed_samples())) >= 3L) shiny::helpText(
+                "To follow change over time, compare each time point with the first one."))
+    })
+    output$replicate_name_note <- shiny::renderUI({
+        if (omicsDesignReplicateNamesDiffer(state$design_matrix())) shiny::helpText(paste("Some replicate numbers differ",
+            "from the numbers at the end of your sample names. To use those, tick 'Take the replicate numbers from the",
+            "sample names' and assign again."))
+    })
+    invisible(NULL)
+}
+
 #' The builder's tabset (`main_tabs`).
 #' @noRd
-omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL) {
-    omicsDesignKeepChoices(shiny::tabsetPanel(id = ns("main_tabs"),
+omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL, residual_line = TRUE) {
+    # opens on the first part that is needed; renaming and removing samples are optional
+    omicsDesignKeepChoices(shiny::tabsetPanel(id = ns("main_tabs"), selected = "Factors",
+        shiny::tabPanel("1 Group labels", value = "Factors",
+            shiny::h4("Add New Group Label"),
+            shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
+            shiny::actionButton(ns("add_factor"), "Add group label"),
+            omicsDesignAnswerUi(ns("add_factor"))),
+        shiny::tabPanel("2 Assign groups", value = "Assign Metadata",
+            shiny::h4("Assign groups"),
+            shiny::selectizeInput(ns("selected_runs"), "Select Samples:", choices = NULL, multiple = TRUE),
+            shiny::selectInput(ns("factor1_select"), "Group label (required):", choices = c("")),
+            shiny::selectInput(ns("factor2_select"), "Second factor (optional):", choices = c("")),
+            shiny::selectInput(ns("factor3_select"), "Third factor (optional):", choices = c("")),
+            shiny::uiOutput(ns("replicate_inputs")),
+            omicsDesignReplicateNameControl(ns),
+            shiny::uiOutput(ns("replicate_name_note")),
+            shiny::actionButton(ns("assign_metadata"), "Assign"),
+            omicsDesignAnswerUi(ns("assign_metadata"), done = TRUE),
+            omicsDesignBatchControls(ns)),
+        shiny::tabPanel("3 Comparisons", value = "Contrasts",
+            omicsDesignComparisonControls(ns)),
         shiny::tabPanel("Rename Samples",
             shiny::h4("Individual Rename"),
             shiny::fluidRow(
                 shiny::column(6, shiny::selectizeInput(ns("sample_to_rename"), "Select Sample:", choices = NULL)),
                 shiny::column(6, shiny::textInput(ns("new_sample_name"), "New Name:"))),
             shiny::actionButton(ns("rename_sample"), "Rename"),
+            omicsDesignAnswerUi(ns("rename_sample")),
             shiny::hr(),
             shiny::h4("Bulk Rename"),
             shiny::selectizeInput(ns("samples_to_transform"), "Select Samples:", choices = NULL, multiple = TRUE),
@@ -203,7 +318,8 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 shiny::numericInput(ns("range_end"), "Last part to keep:", 1, min = 1),
                 shiny::h5("Preview (First Selected Sample):"),
                 shiny::verbatimTextOutput(ns("range_preview"))),
-            shiny::actionButton(ns("bulk_rename"), "Apply Transformation")),
+            shiny::actionButton(ns("bulk_rename"), "Apply Transformation"),
+            omicsDesignAnswerUi(ns("bulk_rename"))),
         shiny::tabPanel("Remove Samples",
             shiny::h4("Remove Samples from Analysis"),
             shiny::helpText(shiny::HTML("Select samples you want to exclude from the analysis. ",
@@ -214,23 +330,10 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 multiple = TRUE),
             shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger",
                 icon = shiny::icon("trash")),
+            omicsDesignAnswerUi(ns("remove_samples")),
             shiny::hr(),
             shiny::h5("Currently Removed Samples"),
             shiny::verbatimTextOutput(ns("removed_samples_display"))),
-        shiny::tabPanel("Factors",
-            shiny::h4("Add New Group Label"),
-            shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
-            shiny::actionButton(ns("add_factor"), "Add group label")),
-        shiny::tabPanel("Assign Metadata",
-            shiny::h4("Assign Metadata"),
-            shiny::selectizeInput(ns("selected_runs"), "Select Samples:", choices = NULL, multiple = TRUE),
-            shiny::selectInput(ns("factor1_select"), "Select Factor 1:", choices = c("")),
-            shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")),
-            shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")),
-            shiny::uiOutput(ns("replicate_inputs")),
-            omicsDesignReplicateNameControl(ns),
-            shiny::actionButton(ns("assign_metadata"), "Assign"),
-            omicsDesignBatchControls(ns)),
         shiny::tabPanel("Technical Replicates",
             shiny::h4("Assign Technical Replicates"),
             shiny::helpText(shiny::HTML("Select samples that are technical replicates of each other. ",
@@ -245,16 +348,12 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 "Specify replicate number" = "manual")),
             shiny::conditionalPanel(condition = paste0("input['", ns("tech_rep_assignment_mode"), "'] == 'manual'"),
                 shiny::numericInput(ns("manual_replicate_number"), "Replicate Number:", value = 1, min = 1)),
-            shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates", class = "btn-primary"),
+            shiny::actionButton(ns("assign_tech_reps"), "Assign Technical Replicates"),
+            omicsDesignAnswerUi(ns("assign_tech_reps")),
+            shiny::helpText(omicsDesignPairsText()),
             shiny::hr(),
             shiny::h5("Current Technical Replicate Assignments"),
             shiny::verbatimTextOutput(ns("tech_rep_summary"))),
-        shiny::tabPanel("Contrasts",
-            shiny::h4("Define Contrasts"),
-            shiny::selectInput(ns("contrast_group1"), "Group 1:", choices = c("")),
-            shiny::selectInput(ns("contrast_group2"), "Group 2:", choices = c("")),
-            shiny::verbatimTextOutput(ns("contrast_factors_info")),
-            shiny::actionButton(ns("add_contrast"), "Add Contrast")),
         shiny::tabPanel("Formula",
             shiny::h4("Model Formula"),
             # G1-05 (S-7): an omic with a fixed model (transcriptomics) shows it read-only.
@@ -263,7 +362,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             shiny::textInput(ns("formula_string"), "Formula:", value = "~ 0 + group"),
             omicsDesignFormulaHelp(),
             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed, before any unwanted-variation factor
-            shiny::uiOutput(ns("residual_df_line")))),
+            if (residual_line) shiny::uiOutput(ns("residual_df_line")))),
         shiny::tabPanel("Settings",
             shiny::h4("Session Management"),
             shiny::p("Reset options allow you to revert changes made during this session."),
@@ -479,8 +578,9 @@ formatOmicsDesignRemovedSamples <- function(removedSamples) {
 #' The contrast note: the omic's text for a `~ 0 + group` formula, else its as-is text. A NULL
 #' formula is an error, as today (the output shows it until the formula input arrives).
 #' @noRd
-formatOmicsDesignContrastFactorsInfo <- function(formulaString, builderTexts) {
-    if (grepl("~ *0 *\\+ *group", formulaString)) {
+formatOmicsDesignContrastFactorsInfo <- function(formulaString, builderTexts, design = NULL) {
+    stopifnot(length(formulaString) == 1L)
+    if (omicsDesignContrastsUseGroupPrefix(formulaString, design)) {
         builderTexts[["contrast_group_prefix"]]
     } else {
         builderTexts[["contrast_as_is"]]
@@ -602,6 +702,12 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         session$userData[[paste0("omics_design_unsaved_", config$shell$omic_type)]] <- function() {
             shiny::isolate(omicsDesignUnsavedEntries(builder_state, saved_design()))
         }
+        # What the page's step list and Save Design read (registerOmicsDesignProgress()), reactively.
+        session$userData[[paste0("omics_design_progress_", config$shell$omic_type)]] <- function() {
+            list(design = design_matrix(), removed = removed_samples(), factors = factors(), contrasts = contrasts(),
+                renames = renames(), formula = formula_typed(),
+                formula_box = if (is.null(fixed_formula)) input$formula_string, omic = config$shell$omic_type)
+        }
 
         registerOmicsDesignBuilderObservers(input, output, session, data_tbl, initial_state, column_mapping,
             config_list, list(design_matrix = design_matrix, data_cln = data_cln_reactive,
@@ -609,6 +715,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 removed_samples = removed_samples, result = result_rv, reset_all_tick = reset_all_tick,
                 renames = renames, snapshots = snapshots, saved_design = saved_design,
                 formula = formula_typed,
+                assigned = shiny::reactiveVal(NULL), # what the last Assign did, for the line beside its button
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
                 shown_tables = new.env(parent = emptyenv()), # what the page was last filled for
@@ -681,6 +788,7 @@ runOmicsDesignGuardedSave <- function(operation) {
             logOmicsDesignSaveError(e, frames)
             shiny::removeModal()
             shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+            omicsDesignKeepRefusal(omicsDesignSaveFailureText())
             invisible(NULL)
         })
 }
@@ -749,6 +857,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     registerOmicsSampleRoleObservers(input, output, session, state)
     registerOmicsDesignOutputs(input, output, session, proxyDataTable, state, builderTexts, replicateTestid)
     registerOmicsDesignEdits(input, session, state, adapter)
+    registerOmicsDesignGuidance(input, output, session, state)
     shiny::observeEvent(input$reset_changes, {
         shiny::showModal(adapter$reset_modal(input$reset_scope, session$ns))
     })
@@ -1138,14 +1247,31 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
 
 #' The text of the Information box.
 #' @noRd
-formatOmicsDesignSessionInfo <- function(activeDesignMatrix, factors, contrasts, now = Sys.time()) {
+formatOmicsDesignSessionInfo <- function(activeDesignMatrix, factors, contrasts) {
     paste0(
         "Total samples: ", nrow(activeDesignMatrix), "\n",
         "Assigned samples: ", sum(!is.na(activeDesignMatrix[["group"]])), "\n",
         "Available factors: ", if (length(factors)) paste(factors, collapse = ", ") else "none", "\n",
-        "Defined contrasts: ", if (is.data.frame(contrasts)) nrow(contrasts) else 0L, "\n",
-        "Last modified: ", format(now, "%Y-%m-%d %H:%M:%S")
+        "Comparisons: ", if (is.data.frame(contrasts)) nrow(contrasts) else 0L
     )
+}
+
+#' The design table's column heads on screen.
+#' @noRd
+omicsDesignColumnHeads <- function(columns) {
+    heads <- c(Run = "Sample", group = "Group", factor1 = "Factor 1", factor2 = "Factor 2", factor3 = "Factor 3",
+        replicates = "Biological replicate", tech_reps = "Technical replicate", batch = "Batch",
+        sample_role = "Sample type")
+    found <- columns %in% names(heads)
+    columns[found] <- unname(heads[columns[found]])
+    columns
+}
+
+#' The columns without any entry, hidden on screen (never in the file). Targets count the row numbers as column 0.
+#' @noRd
+omicsDesignHiddenColumns <- function(table) {
+    empty <- which(vapply(table, function(x) all(is.na(x) | !nzchar(as.character(x))), logical(1)))
+    if (length(empty)) list(list(visible = FALSE, targets = unname(empty))) else list()
 }
 
 #' The builder's outputs: the design table (rendered, then replaced in place), the technical
@@ -1157,8 +1283,10 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     output$data_table <- DT::renderDT({
         currentDesignMatrix <- state$design_matrix()
         shiny::req(currentDesignMatrix)
-        activeTable(currentDesignMatrix)
-    }, selection = "none", options = list(pageLength = 10, scrollX = TRUE, server = FALSE))
+        shown <- activeTable(currentDesignMatrix)
+        DT::datatable(shown, selection = "none", colnames = omicsDesignColumnHeads(names(shown)),
+            options = list(pageLength = 25, scrollX = TRUE, columnDefs = omicsDesignHiddenColumns(shown)))
+    })
     shiny::observe({
         shiny::req(proxyDataTable)
         currentDesignMatrix <- state$design_matrix()
@@ -1181,30 +1309,35 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         formatOmicsDesignSessionInfo(activeTable(currentDesignMatrix), state$factors(), state$contrasts())
     })
     output$contrast_factors_info <- shiny::renderText({
-        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts)
+        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts, state$design_matrix())
     })
     # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
     output$residual_df_line <- shiny::renderUI({
         omic <- state$omic_type %||% ""
-        shiny::req(!identical(omic, "transcriptomics"))
         design <- state$design_matrix()
-        shiny::req(is.data.frame(design), nzchar(input$formula_string %||% ""))
+        # a value from the start: an output that never had one keeps Shiny's busy circle
+        if (identical(omic, "transcriptomics") || !is.data.frame(design) || !nzchar(input$formula_string %||% ""))
+            return(NULL)
+        # before two groups have samples there is no model to count; DRAFT wording for the owner
+        if (length(unique(design$group[!is.na(design$group) & design$group != ""])) < 2L) return(shiny::p(
+            "Samples left over for the differential model: counted once at least two groups have samples."))
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
             lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })
     output$available_factors_display <- shiny::renderUI({
         currentFactors <- state$factors()
         shiny::p(if (length(currentFactors) == 0) {
-            "No factors defined yet (use the 'Factors' tab)."
+            "No factors defined yet (use the 'Group labels' tab)."
         } else {
             paste(currentFactors, collapse = ", ")
         })
     })
     output$defined_contrasts_display <- shiny::renderUI({
         contrastData <- state$contrasts()
-        if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No contrasts defined yet."))
-        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula())$full_format
+        if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No comparisons defined yet."))
+        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula(),
+            state$design_matrix())$full_format
         stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), contrastData, state$formula())
         shiny::tagList(lapply(seq_along(contrastLines), function(i) {
             name <- contrastData$contrast_name[[i]]
@@ -1316,6 +1449,10 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
             gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[
                 match(input$selected_runs, updatedDesignMatrix$Run)])
             if (!is.null(gapWarning)) shiny::showNotification(gapWarning, type = "warning", duration = NULL)
+        }
+        if (is.function(state$assigned)) {
+            rows <- which(updatedDesignMatrix$Run %in% input$selected_runs)
+            state$assigned(list(runs = updatedDesignMatrix$Run[rows], group = updatedDesignMatrix$group[rows][1L]))
         }
     })
     shiny::observeEvent(input$assign_batch, {

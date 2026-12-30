@@ -1183,8 +1183,7 @@ omicGuiFeatureDesign <- function(prefix, label_lower, builder_word, id_mapping_k
                 " workflow supports multiple assays ",
                 " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
                 " sample assignments, factors, and contrasts apply uniformly across all assays."),
-        matrix_heading = paste0("Current Design Matrix (All Samples) - ",
-            paste0(toupper(substr(builder_word, 1L, 1L)), substring(builder_word, 2L))),
+        matrix_heading = "Your design",
         # mod_lipid_design_builder_state_helpers.R:621, :626; mod_lipid_design_builder_display_helpers.R
         # :41, :43, :132 (mod_metab_design_builder_server.R:783, :859, :493, :495)
         builder_texts = c(save_success = "Design saved successfully!",
