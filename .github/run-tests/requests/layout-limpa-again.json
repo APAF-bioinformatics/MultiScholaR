@@ -1,0 +1,42 @@
+{
+ "requested_by": "layout: files whose DIA-limpa cases stopped at the old Export fault, once on the repaired head; synthetic data",
+ "label": "layout-limpa-again",
+ "package_commit": "fe307aca46d8f5b69ac24f443f67c2c8dddc116b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-session-prot-e2e.R",
+  "test-e2e-ux-fix2-designio-h-limpa.R",
+  "test-e2e-ux-fix2-later-group-digits-limpa.R",
+  "test-e2e-ux-fix2-session-newdata-limpa.R",
+  "test-ux-fix2-late-filter-load-e2e.R",
+  "test-e2e-ux-fix2-report-enrichment-1228.R",
+  "test-e2e-ux-fix2-later-report-1228.R",
+  "test-e2e-ux-fix2-session-nocontrasts.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-ux-fix2-session-prot-e2e.R": 150,
+  "test-e2e-ux-fix2-designio-h-limpa.R": 150,
+  "test-e2e-ux-fix2-later-group-digits-limpa.R": 150,
+  "test-e2e-ux-fix2-session-newdata-limpa.R": 150,
+  "test-ux-fix2-late-filter-load-e2e.R": 150,
+  "test-e2e-ux-fix2-report-enrichment-1228.R": 150,
+  "test-e2e-ux-fix2-later-report-1228.R": 150,
+  "test-e2e-ux-fix2-session-nocontrasts.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
