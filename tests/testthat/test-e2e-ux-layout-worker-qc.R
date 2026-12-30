@@ -32,6 +32,7 @@ qcw_press <- function(driver, case_id, button, state) {
         "document.querySelectorAll('.shiny-notification')).some(function(n) { return /^Applying /.test(n.innerText); });",
         " var a = %s; return !b.disabled && !b.classList.contains('disabled') && !said && (!a || !a.received || a.sent);",
         " })()"), id, ack)
+    e2e_wait_for_input_id(driver, id, timeout = 120000L)
     driver$wait_for_js(sprintf("!document.getElementById('%s').disabled", id), timeout = 120000L)
     driver$run_js(sprintf("document.getElementById('%s').click()", id))
     e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 240000L)
