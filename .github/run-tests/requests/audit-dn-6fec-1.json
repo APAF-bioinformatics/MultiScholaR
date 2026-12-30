@@ -1,0 +1,24 @@
+{
+  "requested_by": "audit: digit group names by position (6fec), synthetic data",
+  "label": "audit-dn-6fec-1",
+  "package_commit": "8f0d7a2cba0b236955fb29c08545391214f6fe30",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-dn-session.R",
+    "test-zz-audit-dn-position.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
