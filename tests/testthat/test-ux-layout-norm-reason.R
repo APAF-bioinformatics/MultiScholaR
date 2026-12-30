@@ -153,6 +153,8 @@ test_that("a refused press gives its own reason", {
     shiny::isolate(omicNormApplyRunStart(NULL, NULL, data, function(...) NULL))
     expect_identical(shiny::isolate(data$run_reason), "the table has changed")
 
+    # outside an app there is no session to show the notice in
+    testthat::local_mocked_bindings(showNotification = function(...) NULL, .package = "shiny")
     testthat::local_mocked_bindings(omicNormRuvDesignChoice = function(...) {
         rlang::abort("Choose a number of factors.", class = "omic_norm_ruv_design_invalid")
     }, omicNormRuvRunTable = function(...) NULL, omicNormRuvInput = function(input, ...) input)
