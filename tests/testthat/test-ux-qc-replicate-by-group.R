@@ -61,6 +61,7 @@ test_that("the line about one condition is said when one group is enough, on DIA
     expect_false(said("DIA", 2))
     expect_false(said("DIA_LIMPA", 1))
     expect_false(said("DIA", 1, "replicates"))
+    expect_false(said("DIA", 1, "batch"))
 })
 
 test_that("the box is set to a project's own column, and to 'replicates' after a session that ran without one", {
