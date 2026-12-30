@@ -559,7 +559,8 @@ omicDaHeatmapNotDrawnText <- function(noun) {
 omicDaForgetHeatmap <- function(tab) {
     tab$current_heatmap_plot <- NULL
     tab$current_row_clusters <- tab$current_col_clusters <- NULL
-    tab$heatmap_not_drawn <- FALSE
+    # Written only after a failure, so a tab that never had one holds no such value.
+    if (isTRUE(shiny::isolate(tab$heatmap_not_drawn))) tab$heatmap_not_drawn <- FALSE
 }
 
 #' Keep a heatmap's clusters and drawing on the tab (mod_lipid_da_display_helpers.R:202-212 at 2269a45f).
