@@ -1,0 +1,26 @@
+{
+ "requested_by": "lane-b join: the refused-run browser test, skipped for Chrome in the whole suite",
+ "label": "groups-refused-run",
+ "package_commit": "8ed760ca2e3a5e854adc913e8a66a0eee07cec46",
+ "base_commit": "0623c38586584e4cf83a2cc5ca893ee3cb82e7c0",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-da-refused-run.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
