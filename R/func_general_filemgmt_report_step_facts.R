@@ -512,6 +512,22 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
         outcome), name)
 }
 
+#' Said on the Duplicate Removal card and in the report when the recorded step ran with "max", "min" or "sum" before a
+#' sample with no value was kept missing (the step's record holds no `duplicate_removal_missing`); NULL otherwise.
+#' DRAFT wording for the owner.
+#' @param facts `reportStepFacts()` or `reportRecordFacts()`.
+#' @noRd
+reportDuplicateMissingNote <- function(facts) {
+    step <- reportStep(facts, "duplicates_removed")
+    if (!isTRUE(step$applied)) return(NULL)
+    method <- as.character(reportStepParameter(step, "aggregation_method"))[1L]
+    if (!method %in% c("max", "min", "sum") || identical(workflowReplayRule(step$step, "duplicate_removal_missing"),
+        workflowReplayRuleMarkers$duplicate_removal_missing$current)) return(NULL)
+    paste0("Duplicate Removal was run with '", method, "' by a version of MultiScholaR that counted missing values as ",
+        "measured in the Protein Replicate Filter; pressing Undo back to Duplicate Removal and running the steps again ",
+        "from there corrects this.")
+}
+
 #' Duplicate removal on the protein table: the rows it merged, from the sizes of this step and the one before.
 #' @noRd
 reportDuplicateText <- function(facts) {
@@ -526,7 +542,8 @@ reportDuplicateText <- function(facts) {
     } else {
         sprintf("Duplicate Removal combined rows with the same protein ID: %d rows before, %d after.", before, rows)
     }
-    reportStepText(facts, "duplicates_removed", text, "Duplicate Removal")
+    reportStepText(facts, "duplicates_removed", paste(c(text, reportDuplicateMissingNote(facts)), collapse = " "),
+        "Duplicate Removal")
 }
 
 #' The protein replicate filter. The number of groups follows the record's rule: the intensity filter's "Min Groups
