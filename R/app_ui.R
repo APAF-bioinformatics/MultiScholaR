@@ -915,6 +915,35 @@ app_ui <- function(request) {
           }
         }
 
+        /* A long name in a comparison list stays inside its own box and wraps, at any character if it has no space.
+           The comparison lists have an id ending in _contrast, the integration tab's in -comparison. */
+        select[id$='_contrast'] ~ .selectize-control .selectize-input > .item,
+        select[id$='_contrast'] ~ .selectize-control .selectize-dropdown-content .option,
+        select[id$='-comparison'] ~ .selectize-control .selectize-input > .item,
+        select[id$='-comparison'] ~ .selectize-control .selectize-dropdown-content .option {
+          max-width: 100%;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        /* room for the arrow of these boxes, so that a wrapped name does not run under it */
+        select[id$='_contrast'] ~ .selectize-control.single .selectize-input,
+        select[id$='-comparison'] ~ .selectize-control.single .selectize-input {
+          padding-right: 32px;
+        }
+        /* The three stage figures of a normalisation tab: at least 250 px each, never more than three across. The
+           clearfix boxes of a Bootstrap row would otherwise each take a place in the grid. */
+        .row.omic-stage-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(max(250px, 33%), 1fr));
+        }
+        .row.omic-stage-row::before,
+        .row.omic-stage-row::after {
+          content: none;
+        }
+        .row.omic-stage-row > [class*='col-'] {
+          width: auto;
+        }
+
         /* KIT-344 (DRAFT wording): long status lines wrap instead of being cut off (M13, M20) */
         pre.shiny-text-output {
           white-space: pre-wrap;

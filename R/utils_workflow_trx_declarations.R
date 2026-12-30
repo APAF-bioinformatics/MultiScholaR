@@ -1218,10 +1218,11 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_correlation.png")),
-            note(trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown))), width = 7, height = 6, dpi = 150)
+        save <- function(name, figure, width) saveFigureFile(file.path(directory, paste0("trx_", stage, "_", name, ".png")),
+            omicsFitFigureTitle(note(figure), width, 6), width = width, height = 6, dpi = 150)
+        save("pca", trxPcaPlot(stats$pca, paste("PCA:", shown)), 7)
+        save("rle", trxRlePlot(stats$rle, paste("RLE:", shown)), 9)
+        save("correlation", trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), 7)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png", "_correlation.png"))),
             "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
