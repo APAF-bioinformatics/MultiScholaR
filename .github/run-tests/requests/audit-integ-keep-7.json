@@ -1,0 +1,33 @@
+{
+ "requested_by": "fourth audit of lane H (d122cca1): files that ran out of time in later-join and later-join-e2e, and one corrected audit test; synthetic data",
+ "label": "audit-integ-keep-7",
+ "package_commit": "6007eb82382b786aadc073a49c701d400459f8b2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-audit-integration-third-press.R",
+  "test-e2e-ux-fix-model.R",
+  "test-e2e-ux-fix2-session-refresh.R",
+  "test-kit277-resave-carried-through.R",
+  "test-ux-fix2-session-prot-e2e.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 150,
+  "test-e2e-ux-fix2-session-refresh.R": 150,
+  "test-kit277-resave-carried-through.R": 150,
+  "test-ux-fix2-session-prot-e2e.R": 150
+ }
+}
