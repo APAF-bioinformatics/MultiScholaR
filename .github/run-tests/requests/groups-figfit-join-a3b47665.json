@@ -1,0 +1,28 @@
+{
+ "requested_by": "lane-b join with the layout head 6397fbf5: the RNA file both sides touch",
+ "label": "groups-figfit-join",
+ "package_commit": "a3b476654813e23430f4a8491a0f96ff83b2060f",
+ "base_commit": "6397fbf5112ae93c9d62db84bd12f1efcaed0066",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix3-group-of-one-tabs.R",
+  "test-ux-fix3-group-of-one.R",
+  "test-ux-figure-fit.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
