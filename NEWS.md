@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * DRAFT WORDING FOR THE OWNER. Differential abundance / expression: the result card calls the threshold by the box's name, 'FDR threshold' (it said 'q-value threshold'). No calculation changed.
+* DRAFT WORDING FOR THE OWNER. Problems are reported on the repository's issue page: messages that asked to keep or send log files now give its address, name the two files, and say that logs can hold sample names and file paths and that the page is public. Installed application: a new Help > Report a problem.
+* At first start the theme (light or dark) follows the computer's setting; before, it was always dark. A theme chosen with the switch is kept, also in the installed application. An earlier version stored "dark" by itself, so where one was used before, the page stays dark until the switch is used.
 * DRAFT WORDING FOR THE OWNER. After a normalisation, filter or RUV step is applied again, the earlier differential results read "Out of date" in the step list, on the result card, in the next line and in the message after loading a saved session, with the reason and what to press.
 * DRAFT WORDING FOR THE OWNER. Integration: after a new model the Record page says when the earlier record and report were saved and that they belong to an earlier model; the summary table of the factors scrolls sideways on a narrow screen.
 * DRAFT WORDING FOR THE OWNER. Proteomics enrichment: the line about a saved comparison that was not analysed yet now names the button and page as they are called ("Run differential abundance", "Differential abundance").
