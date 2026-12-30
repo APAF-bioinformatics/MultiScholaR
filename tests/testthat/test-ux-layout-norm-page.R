@@ -195,6 +195,15 @@ test_that("a running step is shown, and Run is off with its reason while it runs
             expect_identical(shiny::isolate(bus$page_states$normalization$state), "running", info = omic)
             expect_false(rec$on$run_normalization, info = omic)
             expect_match(session$getOutput("run_normalization_why"), "A step is still running.", fixed = TRUE)
+            # The table is normalised before the run ends (RUV follows): the card does not say done while it runs.
+            data$normalization_complete <- TRUE
+            session$flushReact()
+            card <- function() as.character(session$getOutput("norm_card")$html)
+            expect_no_match(card(), "Normalisation done", fixed = TRUE)
+            expect_match(card(), "Normalisation is running", fixed = TRUE)
+            session$userData$act(NULL)
+            session$flushReact()
+            expect_match(card(), "Normalisation done", fixed = TRUE)
         })
     }
 })
