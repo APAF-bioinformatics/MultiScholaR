@@ -132,7 +132,8 @@ omicsRuvReplicateLabels <- function(labels, design) {
 }
 
 #' An object as a differential model takes it: the pooled and QC samples' columns and design rows taken out. The object
-#' itself when its design names none.
+#' itself when its design names none. A declared group level (`args$group_levels`, transcriptomics) all of whose samples
+#' are taken out goes with them; with fewer than two left, the groups taken out are noted in `args$left_out_groups`.
 #' @param object A protein, lipid, metabolite or transcript data object.
 #' @noRd
 omicsModelObject <- function(object) {
@@ -141,6 +142,11 @@ omicsModelObject <- function(object) {
     if (!length(excluded)) return(object)
     kept <- design[!as.character(design[[object@sample_id]]) %in% excluded, , drop = FALSE]
     object@design_matrix <- droplevels(kept)
+    if (length(object@args$group_levels)) {
+        removed <- setdiff(as.character(design[[object@group_id]]), as.character(kept[[object@group_id]]))
+        object@args$group_levels <- object@args$group_levels[!object@args$group_levels %in% removed]
+        if (length(removed) && length(object@args$group_levels) < 2L) object@args$left_out_groups <- removed
+    }
     drop_columns <- function(table) table[, !colnames(table) %in% excluded, drop = FALSE]
     if (methods::.hasSlot(object, "protein_quant_table")) {
         object@protein_quant_table <- drop_columns(object@protein_quant_table)
