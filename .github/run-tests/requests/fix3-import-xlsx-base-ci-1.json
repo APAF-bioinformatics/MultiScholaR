@@ -1,0 +1,24 @@
+{
+  "requested_by": "P-3 (approved no. 13): workbook import; synthetic data",
+  "label": "P-3 import: the three module-ci import files on the base",
+  "package_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-trx-import.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
