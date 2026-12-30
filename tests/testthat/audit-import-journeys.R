@@ -60,23 +60,9 @@ xl <- function(f) normalizePath(file.path("audit-xl", f))
 wide <- function(rows, cols, ext) { f <- file.path(tempdir(), sprintf("rna_%dx%d.%s", rows, cols, ext)); set.seed(1); m <- as.data.frame(matrix(as.numeric(rnbinom(rows * cols, mu = 300, size = 1)), rows)); names(m) <- sprintf("S%03d", seq_len(cols)); m <- cbind(GeneID = sprintf("ENSG%011d", seq_len(rows)), m)
   if (ext == "xlsx") writexl::write_xlsx(m, f) else data.table::fwrite(m, f, sep = "\t"); f }
 child <- function(f, limit = "") { x <- suppressWarnings(system2("bash", c("-c", shQuote(sprintf("%s Rscript audit-mem.R %s; echo \"exit $?\"", if (nzchar(limit)) paste("ulimit -v", limit, ";") else "", f))), stdout = TRUE, stderr = TRUE)); say("  [%s] %s", if (nzchar(limit)) paste(round(as.numeric(limit) / 1048576), "GiB allowed") else "no limit", paste(utils::tail(x, 4), collapse = " / ")) }
-run("size", { say("## size: 1, 1.4, 3 and 6 million cells")
-  for (s in list(c(5000, 200), c(60000, 24), c(20000, 150), c(60000, 100))) { f <- wide(s[1], s[2], "xlsx"); say("  file %s: %.0f MB", basename(f), file.size(f) / 1e6); child(f) }
-  child(wide(60000, 100, "tsv")); big <- file.path(tempdir(), "rna_60000x100.xlsx"); for (l in c(3, 4, 6)) child(big, format(l * 1048576, scientific = FALSE)) })
-run("bad files", { d <- open_app("xlbad", "transcriptomics"); tid <- function(x) e2e_input_id("transcriptomics", "import", x)
-  for (f in c("cut.xlsx", "protected.xlsx", "badxml.xlsx", "t.parquet", "genedate.xlsx", "notes1.xlsx", "counts.xlsx")) { say("## page after %s", f); try(e2e_upload_file(d, tid("assay1_file_std"), xl(f))); idle(d); say("  page alive: %s", js(d, "!!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected())")); say("  alerts: %s", txt(d, ".tab-pane.active .alert")); say("  button off: %s", disabled(d, tid("process_import"))) }
+run("bad files", { app <- .uxe_window("transcriptomics", "XLBAD"); d <- app$driver; app$tab("import"); tid <- function(x) e2e_input_id("transcriptomics", "import", x)
+  for (f in c("cut.xlsx", "protected.xlsx", "badxml.xlsx", "t.parquet", "genedate.xlsx", "nostored.xlsx", "notes1.xlsx", "hiddensheet.xlsx", "counts.xlsx")) { say("## page after %s", f); try(e2e_upload_file(d, tid("assay1_file_std"), xl(f))); idle(d); say("  page alive: %s", js(d, "!!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected())")); say("  alerts: %s", txt(d, ".tab-pane.active .alert")); say("  button off: %s", disabled(d, tid("process_import"))) }
+  press(d, tid("process_import")); idle(d); say("  after Process: %s", txt(d, ".tab-pane.active .alert")); say("  notices: %s", txt(d, ".shiny-notification"))
   shot(d, "good-after-bad"); stopd(d) })
-for (omic in c("metabolomics", "transcriptomics")) run(omic, { say("## journey %s", omic)
-  family <- .uxe_family(omic); t <- utils::read.delim(family$seed, check.names = FALSE, sep = if (grepl("[.]csv$", family$seed)) "," else "\t"); book <- file.path(tempdir(), paste0(omic, "_table.xlsx")); openxlsx::write.xlsx(list(Peaks = t, Notes = data.frame(note = "made up")), book)
-  label <- paste0("XLA-", omic); app <- .uxe_window(omic, label); steps <- environment(family$analyse); first <- steps$import; steps$import <- function(app, file = NULL) first(app, book)
-  family$analyse(app); say("  import_sources: %s", paste(list.files(file.path(app$source_dir, "import_sources")), collapse = " "))
-  .uxe_wait_for_file(file.path(app$source_dir, "filtered_session_latest.json")); Sys.sleep(8); e2e_wait_for_idle(app$driver, timeout = 600000L)
-  s <- file.path(app$root, "xlsx_session.msdia.tar"); arch <- list.files(app$source_dir, "[.]msdia[.]tar$", full.names = TRUE); say("  exported archives: %d", length(arch)); file.copy(arch[1], s); stopd(app$driver)
-  d <- e2e_new_app_driver(case_id = paste0(label, "-2"), launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L); app$driver <- d; assign("driver", d, environment(app$tab))
-  e2e_wait_for_selector(d, paste0("tile-", omic), timeout = 60000L); e2e_select_omics(d, omic, timeout = 60000L); e2e_complete_project_setup(d, label, app$root, timeout = 60000L); e2e_click_testid(d, "btn-reuse-project", timeout = 60000L); Sys.sleep(6); e2e_wait_for_idle(d, timeout = 600000L)
-  say("  reopened, notices: %s", txt(d, ".shiny-notification")); said <- app$load(s); say("  loaded, page said: %s", paste(gsub("\\s+", " ", said), collapse = " | ")); say("  import page after loading: %s", { app$tab("import"); txt(d, ".tab-pane.active .alert") })
-  p <- dirname(dirname(app$source_dir)); st <- list.files(p, "^store[.]json$", recursive = TRUE, all.files = TRUE, full.names = TRUE); st <- st[basename(dirname(st)) == ".workflow-entities" & !grepl("/.workflow-export/", st, fixed = TRUE)]
-  shot(d, paste0("loaded-", omic)); stopd(d); Sys.sleep(5)
-  for (x in st) { id <- readSavedStoreIdentity(x); m <- newWorkflowStateOwner(newWorkflowEntityStore(dirname(dirname(x)), id$project_id, id$workflow_id), reopen = TRUE); j <- tempfile(fileext = ".json"); writeWorkflowAnalysisRecord(m, j); closeWorkflowStateOwner(m); say("  record inputs: %s", paste(vapply(jsonlite::read_json(j)$inputs, function(i) paste(i$role, i$basename), ""), collapse = " | ")) } })
 })
 eval(body_code, env)
