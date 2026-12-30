@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: run flag test after its stand-in was corrected; red on base, green on head; synthetic data",
+  "label": "uxlnm-runflag-2",
+  "package_commit": "ee4bb3ca1951c5a332bbad7d256c1e1a89c90820",
+  "base_commit": "9a28ab5caae767be9c4fd8b7e59df3bcb6151307",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-run-flag.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
