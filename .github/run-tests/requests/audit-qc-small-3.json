@@ -1,0 +1,34 @@
+{
+ "requested_by": "audit of f75dae08: the browser check of the column box, on the installed package; synthetic data",
+ "label": "audit-qc-small-3",
+ "package_commit": "901015c9e50d0a30a85fd01243c8866b71116a5e",
+ "base_commit": "none",
+ "tests": [],
+ "shards": 1,
+ "scripts": [
+  {
+   "path": "tests/testthat/zz-audit-qc-small.R",
+   "args": [],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "timeout_minutes": 15
+  }
+ ],
+ "tools_ref": "",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "TESTTHAT_MAX_FAILS": "Inf",
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
