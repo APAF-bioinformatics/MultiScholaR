@@ -177,8 +177,14 @@ protQcStepGroupUi <- function(ns, tabset) {
       # Before a step has run its figure takes no height but keeps its width: Shiny sends a plot's size only when it is
       # not zero, and without one a figure that arrives while the tab is closed is never drawn.
       ".omic-card > .omic-figure-off { height: 0; overflow: hidden; visibility: hidden; }",
-      ".omic-figure-tall .shiny-plot-output, .shiny-plot-output.omic-figure-tall-plot { min-height: 1500px; }",
-      ".shiny-plot-output.omic-figure-tall-final { min-height: 2000px; }",
+      # The counts figures that are drawn tall. shinyjqui's wrapper keeps the pixel size the figure first had, so it is
+      # given the same height, and never more width than its column (the figure is then drawn again when it narrows).
+      ".omic-card .jqui-wrapper { max-width: 100% !important; }",
+      ".omic-figure-tall .jqui-wrapper, .omic-figure-tall .shiny-plot-output,",
+      ".jqui-wrapper:has(> .omic-figure-tall-plot), .shiny-plot-output.omic-figure-tall-plot {",
+      "min-height: 1500px; max-width: 100% !important; }",
+      ".jqui-wrapper:has(> .omic-figure-tall-final), .shiny-plot-output.omic-figure-tall-final {",
+      "min-height: 2000px; max-width: 100% !important; }",
       ".omic-card .omic-report-wait { display: none; }",
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only

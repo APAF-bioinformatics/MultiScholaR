@@ -12,6 +12,13 @@ countsShoot <- function(driver, dir, name) {
         before <- drawn()
         Sys.sleep(5)
         expect_identical(drawn(), before, info = paste(name, width, "the figures are still being redrawn"))
+        # every figure stays inside its column and the page, and its wrapper is as tall as the figure
+        expect_identical(driver$get_js(paste0("Array.from(document.querySelectorAll('.jqui-wrapper'))",
+            ".filter(w => w.offsetParent).filter(w => { const b = w.getBoundingClientRect(), p = w.firstElementChild",
+            ".getBoundingClientRect(), c = w.parentElement.getBoundingClientRect(), page = document.querySelector(",
+            "'.content-wrapper').getBoundingClientRect(); return b.right > c.right + 1 || p.right > c.right + 1 ||",
+            " p.bottom > b.bottom + 1 || p.bottom > page.bottom + 1; }).map(w => w.firstElementChild.id).join()")), "",
+            info = paste(name, width))
         driver$run_js("window.scrollTo(0, 0)")
         driver$get_screenshot(file.path(dir, sprintf("%s-%d.png", name, width)), selector = "scrollable_area")
     }
