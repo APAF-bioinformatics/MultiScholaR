@@ -100,30 +100,30 @@ library(testthat)
     e2e_switch_workflow_tab(again, "proteomics", "differential_expression")
     again$get_js(.uxe_watch)
     e2e_click_da_load_session(again, "proteomics")
+    # the session is this analysis's own: nothing is to be asked, and nothing moved
+    asked <- character()
     for (i in seq_len(30L)) {
       Sys.sleep(2)
+      asked <- unique(c(asked, as.character(again$get_js(
+        "Array.from(document.querySelectorAll('.modal-body')).map(function(n){return n.textContent.trim();}).join(' ')"))))
       for (button in c("confirm_load_session", "confirm_replace_session")) again$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true",
         jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
     }
     e2e_wait_for_idle(again, timeout = 600000L)
     message(sprintf("---- %s load said: %s", case_id, as.character(again$get_js("window.__seen.join(' | ')"))))
+    archives <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
+    message(sprintf("---- %s session file sizes: %s", case_id, toString(file.size(archives))))
+    expect_identical(asked[nzchar(asked)], character())
+    expect_length(list.files(paths$source_dir, "^replaced_by_session_load"), 0L)
     held <- tables()
+    expect_identical(held, made$tables)
     got <- deliver(again, "loaded")
-    message(sprintf("---- %s tables before [%s] after the load [%s]", case_id, toString(made$tables), toString(held)))
     # never the method that did not run
     expect_false(grepl("clusterProfiler R package", got$text, fixed = TRUE))
     expect_match(got$text, "performed with g:Profiler", fixed = TRUE)
-    if (length(held)) {
-      expect_false(grepl("are not in this project", got$text, fixed = TRUE))
-      expect_false(grepl("enrichment result tables are not", paste(got$said, got$card), fixed = TRUE))
-    } else {
-      # the document holds a typographic apostrophe
-      expect_match(got$text, "Result tables of this enrichment analysis are not in this project", fixed = TRUE)
-      expect_match(got$said, "The enrichment result tables are not in this project's folder", fixed = TRUE)
-      expect_match(got$card, "The enrichment result tables are not in this project's folder", fixed = TRUE)
-      expect_false(grepl("Publication files copied", got$said, fixed = TRUE))
-    }
+    expect_false(grepl("are not in this project", got$text, fixed = TRUE))
+    expect_false(grepl("enrichment result tables are not", paste(got$said, got$card), fixed = TRUE))
   }), finally = e2e_stop_driver(again))
 }
 
