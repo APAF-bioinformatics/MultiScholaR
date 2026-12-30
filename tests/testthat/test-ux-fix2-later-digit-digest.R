@@ -15,6 +15,15 @@ test_that("table digests of designs that ran before", {
     writeLines(c(paste(names(table), collapse = "\t"), sort(text, method = "radix")), file)
     unname(tools::md5sum(file))
   }
+  # Columns by position, headings dropped: shows that only headings differ.
+  by_position <- function(table) {
+    table <- as.data.frame(table)
+    table <- table[, !vapply(table, is.list, NA), drop = FALSE]
+    text <- do.call(paste, c(lapply(unname(as.list(table)), function(x) if (is.double(x)) sprintf("%.13g", x) else gsub("grp_", "", as.character(x))), sep = "\t"))
+    file <- tempfile()
+    writeLines(sort(text, method = "radix"), file)
+    unname(tools::md5sum(file))
+  }
   for (case in list(list(c("KO", "WT", "RES"), "WT_vs_KO=groupWT-groupKO"), list(c("1h", "24h", "48h"), "24h_vs_1h=group24h-group1h"),
     list(c("7d", "1d", "KO"), "7d_vs_1d=group7d-group1d"), list(c("T11h", "T1h", "T2h"), "T1h_vs_T11h=groupT1h-groupT11h"))) {
     design <- module_ci_prot_da_design(samples)
@@ -30,6 +39,7 @@ test_that("table digests of designs that ran before", {
       tables <- if (is.data.frame(item)) list(item) else if (is.list(item) && !ggplot2::is_ggplot(item) && length(item)) Filter(is.data.frame, item) else list()
       for (i in seq_along(tables)) {
         cat("UXDN ", case[[1L]][[1L]], " ", name, " ", i, " ", canonical(tables[[i]]), "\n", sep = "", file = stderr())
+        cat("UXDNVALUES ", case[[1L]][[1L]], " ", name, " ", i, " ", by_position(tables[[i]]), "\n", sep = "", file = stderr())
         cat("UXDNCOLS ", case[[1L]][[1L]], " ", name, " ", paste(names(tables[[i]]), collapse = ","), "\n", sep = "", file = stderr())
       }
     }
