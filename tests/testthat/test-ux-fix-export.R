@@ -497,7 +497,7 @@ test_that("the proteomics page names what could not be copied instead of saying 
         argsSaved = TRUE, notify = function(message, type, duration) notes <<- c(notes, message),
         copyFn = function(...) list(list(display_name = "Volcano Plots")))
     expect_identical(omicSummaryCopyStatusText(out),
-        "1 file could not be copied: Volcano Plots. The other files were copied. [WARNING]")
+        "Warning: 1 file could not be copied: Volcano Plots. The other files were copied.")
     expect_identical(notes, "The copy is incomplete. 1 file could not be copied: Volcano Plots.")
 })
 

@@ -531,7 +531,8 @@ workflowSummaryInputNotRemovedText <- function(folder) {
 #' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
-#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile)`.
+#' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile,
+#' integrationWritten)`.
 #' @param failed `function(error)` after the fallback.
 #' @noRd
 saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omicType, label, description, notify, done,
@@ -657,7 +658,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
                 if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
-                    workflowSummaryText(config, "integration_not_written", filename)))
+                    workflowSummaryText(config, "integration_not_written", filename),
+                    integrationWritten = !isFALSE(written)))
             })
     }, error = summaryFailed)
 }
@@ -989,6 +991,11 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 if (!is.null(ownReport)) ownReport()
             })
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
+        # Before an analysis no comparison has been tested, so the copy holds no table of them; the report and a session
+        # load do not read it then.
+        if (owned && identical(workflowDaResultStatus(workflowData$state_manager), "none")) {
+            unlink(path.expand(file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab")), expand = FALSE)
+        }
         # Before an analysis a design without comparisons has no contrasts table to lack.
         if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
             !identical(failure$display_name, "Contrasts Table"), failures)

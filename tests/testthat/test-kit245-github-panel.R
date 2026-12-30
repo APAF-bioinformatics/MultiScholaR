@@ -2,7 +2,7 @@
 # "Push to GitHub" is not offered in the installed application, recognised by MSR_BUNDLE (set by the Windows shell,
 # the Linux launcher and passed to systemd units; E-1). Declared before the run, the base value beside each case:
 #   E1  with MSR_BUNDLE set, the Summary UI of the four omics creates no enable_github, github_org, github_email,
-#       github_username, project_id or push_to_github input, keeps the heading "Version Control (Optional)" and shows
+#       github_username, project_id or push_to_github input, keeps the heading "Optional: push to GitHub" and shows
 #       the sentence saying pushing is not available there (base: every input present, no sentence);
 #   G1  with MSR_BUNDLE unset, the UI's HTML is identical to the one rendered by the same call with MSR_BUNDLE
 #       explicitly unset (passes on the base too; the frozen digests of test-omic-summary-module.R guard the rest).
@@ -24,7 +24,7 @@ test_that("KIT-245 E1: the installed application shows no GitHub push controls, 
             expect_false(grepl(paste0("id=\"", module_id, "-", input, "\""), html, fixed = TRUE),
                 info = paste(omic, input))
         }
-        expect_true(grepl("Version Control (Optional)", html, fixed = TRUE), info = omic)
+        expect_true(grepl("Optional: push to GitHub", html, fixed = TRUE), info = omic)
         expect_true(grepl("Pushing to GitHub is not available in the installed application.", html, fixed = TRUE),
             info = omic)
     }

@@ -11,10 +11,10 @@
 #       in the snapshot; history and head unchanged.                                      base: no error, export accepted (fails by value)
 #   T2  a declared design whose estimated k is forced to 0, then the export in process: the same refusal.   base: accepted (fails)
 #   T3  the design none through the mounted tabs in process: the error notification "RUVIII export error: <message>
-#       (trx_ruviii_no_ruv)", the status "Not run yet.", no ruviii_before_and_after file, no export.   base: the status reads
+#       " (no code), the status the reason and that nothing is lost, no ruviii_before_and_after file, no export.   base: the status reads
 #       "RUVIII export complete ... k = 0 ...", no notification (fails)
 #   T4  the same, managed (the journey helper's runner on the chain mocks): one error notification equal to T3's, the status
-#       "Not run yet.", nothing escaped the observer, no export, the products unchanged by the press.   base: complete (fails)
+#       likewise, nothing escaped the observer, no export, the products unchanged by the press.   base: complete (fails)
 #   T5  a planted older export (the state of T1 under the old acceptance): the record does not list it.   base: listed (fails)
 #   T6  the report chunks on the record an old build wrote (the analysis injected): "No RUVIII integration export was recorded
 #       for this analysis." and "Figure not available: ruviii_before_and_after.png"; no "was applied".   base: the applied
@@ -286,9 +286,9 @@ test_that("KIT-274 T3: the design none through the mounted tabs, in process: the
     expect_length(notes, 1L)
     if (length(notes)) {
         expect_identical(notes[[1L]]$type, "error")
-        expect_identical(notes[[1L]]$message, paste("RUVIII export error:", K274Refusal(K274Reason), paste0("(", K274Class, ")")))
+        expect_identical(notes[[1L]]$message, paste("RUVIII export error:", K274Refusal(K274Reason)))
     }
-    expect_identical(out$ruviii_status, "Not run yet.")
+    expect_match(out$ruviii_status, "Nothing is lost", fixed = TRUE)
     expect_length(k274Files(fixture), 0L)
     expect_null(k274Snapshot(fixture$owner)$exports$trx_ruviii_export)
 })
@@ -315,9 +315,9 @@ test_that("KIT-274 T4: the same, managed (the journey's runner on the chain mock
     expect_length(notes, 1L)
     if (length(notes)) {
         expect_identical(notes[[1L]]$type, "error")
-        expect_identical(notes[[1L]]$message, paste("RUVIII export error:", K274Refusal(K274Reason), paste0("(", K274Class, ")")))
+        expect_identical(notes[[1L]]$message, paste("RUVIII export error:", K274Refusal(K274Reason)))
     }
-    expect_identical(out$status, "Not run yet.")
+    expect_match(out$status, "Nothing is lost", fixed = TRUE)
     expect_null(k274Snapshot(fixture$owner)$exports$trx_ruviii_export)
     expect_identical(out$products_after, out$products_before)
 })
@@ -512,4 +512,64 @@ test_that("KIT-274 T12: the parameters of the managed request and the acceptance
     k274Row("T12", "acceptance:", if (inherits(accepted, "condition")) paste(class(accepted), collapse = "/") else "<no error>")
     expect_s3_class(accepted, K274Class)
     expect_null(k274Snapshot(owner)$exports$trx_ruviii_export)
+})
+
+# ------------------------------------------------------------------------------------------------
+# T13, T14: the Summary page says why it offers no export, for as long as that is true.
+# ------------------------------------------------------------------------------------------------
+
+test_that("KIT-274 T13: with k = 0 the Summary page gives the refusal's reason in place of the export", {
+    skip_if_not_installed("edgeR")
+    project <- k274Project()
+    owner <- project$owner
+    k274NoneRun(owner)
+    text <- omicSummaryNoRuvText(list(state_manager = owner))
+    expect_match(text, paste0("(k = 0; ", K274Reason, ")"), fixed = TRUE)
+    expect_match(text, "does not need this file, and neither does the report.", fixed = TRUE)
+    expect_match(k274Attempt(owner)$message, paste0("(k = 0; ", K274Reason, ")"), fixed = TRUE)
+    expect_null(trxSummaryIntegrationRequires(list(state_manager = owner)))
+})
+
+test_that("KIT-274 T14: with k > 0 the Summary page offers the export, also after a run that applied none", {
+    skip_if_not_installed("edgeR")
+    project <- k274Project()
+    nd <- omicNormReactiveState()
+    k274Run(project, K274Design, nd)
+    expect_false(is.null(omicSummaryNoRuvText(list(state_manager = project$owner))), info = "precondition: k is 0")
+    k274Run(project, K274Legacy2, nd)
+    expect_null(omicSummaryNoRuvText(list(state_manager = project$owner)))
+    expect_identical(trxSummaryIntegrationRequires(list(state_manager = project$owner)), "trx_ruviii_export")
+    expect_identical(k274Attempt(project$owner)$message, "<no error>")
+})
+
+test_that("KIT-274 T15: the Summary page's own control keeps the reason with no correction, and writes the export with one", {
+    skip_if_not_installed("edgeR")
+    project <- k274Project()
+    nd <- omicNormReactiveState()
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
+        workflowSummaryTemplateStatus = function(...) "", .package = "MultiScholaR")
+    k274Run(project, K274Design, nd) # as T14: the normalisation run, so that a later run can follow it
+    config <- omicGuiConfig("transcriptomics")$summary
+    page <- function(input, output, session) {
+        runOmicSummaryServer(input, output, session, list(transcriptomics = project$paths), "transcriptomics", "demo",
+            project$workflow, config)
+    }
+    shiny::testServer(page, {
+        session$setInputs(experiment_label = "demo", description = "")
+        expect_match(output$export_not_needed_why, "Nothing is lost", fixed = TRUE)
+        kit172Quiet(session$setInputs(run_ruviii_export = 1))
+        expect_match(output$ruviii_status, "Nothing is lost", fixed = TRUE)
+        expect_false(grepl("trx_ruviii_no_ruv|Not run yet", output$ruviii_status))
+        session$setInputs(experiment_label = "demo2")
+        expect_match(output$ruviii_status, "Nothing is lost", fixed = TRUE)
+    })
+    k274Run(project, K274Legacy2, nd)
+    # this test project's bus is a plain environment, which tells a page nothing: the page is mounted again
+    shiny::testServer(page, {
+        session$setInputs(experiment_label = "demo", description = "")
+        expect_identical(output$export_not_needed_why, "")
+        kit172Quiet(session$setInputs(run_ruviii_export = 1))
+        expect_match(output$ruviii_status, "Export written:", fixed = TRUE)
+        expect_false(is.null(k274Snapshot(project$owner)$exports$trx_ruviii_export))
+    })
 })
