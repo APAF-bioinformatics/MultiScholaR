@@ -1,0 +1,33 @@
+{
+  "requested_by": "layout: Integration pictures from int-07 on; synthetic data",
+  "label": "layout-screens-integration6",
+  "package_commit": "0a22f746e6756c2081916344e73e16016e4f597d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "MULTISCHOLAR_INT_SCREENS_FROM": "int-07"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/ux-layout-integration-screens-run.R",
+      "args": [],
+      "env": {},
+      "timeout_minutes": 90,
+      "out": "layout-screens-integration"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
