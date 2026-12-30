@@ -1,0 +1,26 @@
+{
+ "requested_by": "layout",
+ "label": "layout-sumcore",
+ "package_commit": "e078dde7ec652d5719a1b3549cc8c2a18bc57e38",
+ "base_commit": "61b6ebc15b8f83a2f963d066114171785ce94634",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-summary-core.R",
+  "test-omic-summary-module.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
