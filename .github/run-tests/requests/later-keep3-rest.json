@@ -1,0 +1,29 @@
+{
+ "requested_by": "ux fix2 later-sessions: later-keep3-rest, synthetic data",
+ "label": "later-keep3-rest",
+ "package_commit": "f24a8bb3ed1b460aa91dcea3705c72cad921db56",
+ "base_commit": "f70e94d58d5bf50f55d28f8b17358b8677e29a1d",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-record.R",
+  "test-kit247-design-resave.R",
+  "test-lipid-15-summary-module-seams.R",
+  "test-prot-12-summary-module-contracts.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-ux-second-norm-marks.R",
+  "test-integration-results-mofa.R",
+  "test-kit260-itsd-default-pattern.R",
+  "test-metab-05-summary-module-characterization.R",
+  "test-u1-da-recommit-lineage.R",
+  "test-ux-fix2-session-c.R",
+  "test-ux-undo-1224d.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [],
+ "check": false,
+ "scripts": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
