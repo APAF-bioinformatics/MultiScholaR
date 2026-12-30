@@ -748,7 +748,7 @@ omicsDaPlainGroupErrors <- function(errors, design, group_col, contrasts) {
     # with one group left, proteomics refuses the group column and lipidomics and metabolomics the formula, both before
     # they look at the model matrix
     model <- grepl("model matrix", errors, fixed = TRUE) |
-        grepl(sprintf("DA formula variable '%s' has a single level", group_col), errors, fixed = TRUE) |
+        grepl(sprintf("formula variable '%s' has a single level", group_col), errors, fixed = TRUE) |
         (length(groups) == 1L & grepl("2 or more levels", errors, fixed = TRUE))
     if (!any(model)) return(errors)
     listed <- function(x) {
@@ -1051,7 +1051,7 @@ daRunShownSettings <- function(results) {
 #' @noRd
 daFormulaMismatchReason <- function(message, contrastsTbl, formula, design) {
     found <- regmatches(message, regexec(
-        "DA contrast '([^']+)' references terms absent from the model matrix: ([A-Za-z0-9._]+(, [A-Za-z0-9._]+)*)",
+        "contrast '([^']+)' references terms absent from the model matrix: ([A-Za-z0-9._]+(, [A-Za-z0-9._]+)*)",
         message))[[1L]]
     if (!length(found) || length(formula) != 1L || !"group" %in% names(design)) return(NULL)
     missing <- strsplit(found[[3L]], ", ", fixed = TRUE)[[1L]]

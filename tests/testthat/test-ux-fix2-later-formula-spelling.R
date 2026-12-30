@@ -135,3 +135,16 @@ test_that("proteomics Run: the refusal is said, stays on the status line, and a 
     })
   }
 })
+
+# The refusals are read by their words: the page's own sentences follow from the messages the run raises today.
+test_that("the page's plain reasons are read from the messages as they are worded now", {
+  design <- data.frame(group = c("A", "A", "B", "B"))
+  contrasts <- data.frame(contrasts = "B-A", friendly_names = "B_vs_A")
+  raised <- tryCatch(stop(sprintf("Differential abundance contrast '%s' references terms absent from the model matrix: %s",
+    "B-A", "B, A")), error = conditionMessage)
+  expect_match(daFormulaMismatchReason(raised, contrasts, "~ group + 0", design),
+    "the comparison B_vs_A (B-A) cannot be tested with the formula ~ group + 0", fixed = TRUE)
+  one <- data.frame(group = rep("A", 4))
+  single <- "Differential abundance formula variable 'group' has a single level in the design; a model term needs at least two."
+  expect_false(identical(omicsDaPlainGroupErrors(single, one, "group", contrasts), single))
+})
