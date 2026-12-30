@@ -50,7 +50,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
         Sys.sleep(8)
         norm_tab <- if (omic == "proteomics") "normalization" else "norm"
         for (width in c(1366L, 1024L)) {
-            driver$set_window_size(width, 768L, wait_ = FALSE)
+            driver$set_window_size(width, 768L, wait = FALSE)
             e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
                 timeout = 120000L)
             Sys.sleep(8)
@@ -66,7 +66,7 @@ fitJourney <- function(short, omic, lane_name, design, analyse) {
                 " + ' of ' + window.innerWidth; })()")))
             fitShoot(driver, paste0(short, "-pca-", width), e2e_input_id(omic, "norm", "norm_qc_tabs"))
         }
-        driver$set_window_size(1366L, 768L, wait_ = FALSE)
+        driver$set_window_size(1366L, 768L, wait = FALSE)
         e2e_switch_workflow_tab(driver, omic, if (omic == "proteomics") "differential_expression" else "de",
             timeout = 120000L)
         Sys.sleep(5)
@@ -115,12 +115,12 @@ test_that("lipid route: heat map and normalisation figures with long group names
 })
 
 # The journeys above run with RUV; this is the third correlation figure of a run without it, as its file is written.
-test_that("the third correlation figure of an RNA run without RUV, its title on two lines", {
+test_that("the third correlation figure of an RNA run without RUV, its title wrapped", {
     skip_if(!nzchar(screensDir()), "MULTISCHOLAR_SCREENS_DIR is not set")
     dir.create(screensDir(), showWarnings = FALSE, recursive = TRUE)
     path <- file.path(screensDir(), "rna-no-ruv-correlation-file.png")
     pairs <- data.frame(pearson_correlation = seq(0.9, 0.99, length.out = 30L))
-    saveFigureFile(path, trxPearsonPlot(pairs, "Sample correlation: after TMM\n(no unwanted variation removed)"),
-        width = 7, height = 6, dpi = 150)
+    saveFigureFile(path, omicsFitFigureTitle(trxPearsonPlot(pairs,
+        "Sample correlation: after TMM (no unwanted variation removed)"), 7, 6), width = 7, height = 6, dpi = 150)
     expect_true(file.exists(path))
 })
