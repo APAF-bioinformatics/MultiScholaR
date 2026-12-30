@@ -643,6 +643,13 @@ omicSummaryRetireReport <- function(output, values) {
         "Generate the report again.")
 }
 
+#' The number of files the copy's `optional` records name: one record can name several (`files`, `missing_files`).
+#' @noRd
+omicSummaryNotCopiedCount <- function(optional) {
+    sum(vapply(optional, function(failure)
+        max(1L, length(unique(as.character(failure$files %||% failure$missing_files)))), integer(1)))
+}
+
 #' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
 #' @param optional The copy's `optional` records (`display_name`).
 #' @return A string.
@@ -658,7 +665,8 @@ omicSummaryNotCopiedText <- function(optional) {
             paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
             collapse = "; "))
     }, character(1))
-    text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
+    count <- omicSummaryNotCopiedCount(optional)
+    text <- sprintf("%d %s could not be copied: %s.", count, if (count == 1L) "file" else "files",
         paste(names, collapse = "; "))
     # DRAFT: the enrichment's tables are made again only by the enrichment
     if (any(vapply(optional, function(failure) identical(failure$type, "enrichment_missing"), logical(1)))) {
@@ -694,7 +702,8 @@ omicSummaryNotCopiedText <- function(optional) {
 #' @noRd
 omicSummaryCopyStatusWord <- function(copied) {
     if (length(copied$failed) > 0L) return("Files copied, but the combined results workbook failed")
-    if (length(copied$optional) > 0L) return(sprintf("Files copied, but %d not copied", length(copied$optional)))
+    if (length(copied$optional) > 0L) return(sprintf("Files copied, but %d not copied",
+        omicSummaryNotCopiedCount(copied$optional)))
     "Files copied"
 }
 

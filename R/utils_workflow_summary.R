@@ -1214,7 +1214,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             if (length(unheld)) writeLines(unheld, note) else if (file.exists(note)) unlink(path.expand(note), expand = FALSE)
         }
         if (length(unheld)) optional <- c(optional, list(list(type = "enrichment_missing",
-            display_name = sprintf("Enrichment results (%s)", paste(unheld, collapse = ", ")))))
+            display_name = sprintf("Enrichment results (%s)", paste(unheld, collapse = ", ")), missing_files = unheld)))
         if (length(required) > 0L) {
             stop(sprintf(paste("The copy is incomplete: %s could not be copied. Check the design on the Design step, press",
                 "'Save Workflow Arguments', then 'Copy to Publication Directory' again."),
