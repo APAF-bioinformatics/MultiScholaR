@@ -1,0 +1,36 @@
+{
+ "requested_by": "ux fix2 sweep-fixes: the same journey on the merge branch, to see whether the layout caused it; synthetic data",
+ "label": "sweep-wcb-trim-base",
+ "package_commit": "8a4703403b2437051bc73b3ed004f477d6935815",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-fix3-worker-counts-big-run.R",
+   "args": [
+    "trim",
+    "on"
+   ],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+   },
+   "timeout_minutes": 90
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
