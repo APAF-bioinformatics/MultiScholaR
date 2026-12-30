@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the enrichment items at 3f86d3ce and 96c3d825; synthetic data",
+  "label": "audl-b3-277",
+  "package_commit": "58da1ad043dc9ca7c284bdae7ca1e97ba87d959f",
+  "tests": [
+    "test-zzg-organism-resave.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
