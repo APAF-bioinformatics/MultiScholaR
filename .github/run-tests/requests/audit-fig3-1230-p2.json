@@ -1,0 +1,35 @@
+{
+  "requested_by": "audit of figure colours and captions (synthetic data)",
+  "label": "audit-fig3-1230-p2",
+  "package_commit": "efc5d888cdf08b5c38022f91eb041cdcb09f77d1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-figures/run.R",
+      "args": [
+        "prot_dia-noruv",
+        "lipid_canonical-noruv",
+        "trx_screen-noruv",
+        "prot_dia_limpa-noruv"
+      ],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
