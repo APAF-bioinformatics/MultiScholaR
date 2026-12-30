@@ -1,0 +1,28 @@
+{
+  "requested_by": "layout: the combined LC+GC report link once more; synthetic data",
+  "label": "layout-dacard-lcgc",
+  "package_commit": "0a22f746e6756c2081916344e73e16016e4f597d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-metabolomics-lc-gc.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-metabolomics-lc-gc.R": 150
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
