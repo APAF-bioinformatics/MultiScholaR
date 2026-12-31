@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-enrich-left-1",
+  "package_commit": "d68147a24975b85422e3464273a9f74da50c447b",
+  "tests": [
+    "test-ux-enrich-followup.R",
+    "test-ux-session-covariates-files.R",
+    "test-kit273-limpa-ruv-delivery.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit271-limpa-table-name.R",
+    "test-ux-fix2-session-prot.R",
+    "test-e2e-ux-session-figure-empty-limpa.R",
+    "test-e2e-ux-fix2-report-enrichment-1228.R"
+  ],
+  "shards": 8,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "ce310ebbb2457123c95108937dee58064bade9ee"
+}
