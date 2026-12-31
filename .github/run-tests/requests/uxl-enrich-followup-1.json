@@ -1,0 +1,47 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-enrich-followup-1",
+  "package_commit": "efa1b68d3716589aeaf48caf6c99102c4a273410",
+  "tests": [
+    "test-ux-enrich-followup.R",
+    "test-ux-session-covariates-files.R",
+    "test-ux-fix2-correlation-figure.R",
+    "test-ux-fix-export-audit.R",
+    "test-ux-fix-export-audit2.R",
+    "test-ux-fix-report-enrichment.R",
+    "test-omics-summary-core.R",
+    "test-omic-summary-module.R",
+    "test-module-ci-prot-summary.R",
+    "test-module-ci-lipid-summary.R",
+    "test-module-ci-metab-summary.R",
+    "test-module-ci-trx-summary.R",
+    "test-general-filemgmt-report-helpers-shared.R",
+    "test-kit236-report-sentences.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-kit339-ux-quick-fixes.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit273-limpa-ruv-delivery.R",
+    "test-kit271-limpa-table-name.R",
+    "test-e2e-ux-session-figure-empty-dia.R",
+    "test-e2e-ux-session-figure-empty-limpa.R",
+    "test-e2e-ux-fix3-removed-copy.R"
+  ],
+  "shards": 10,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "ce0b086265ad196e6d54fac475d1b4ba1f23c387"
+}
