@@ -1,0 +1,39 @@
+{
+ "requested_by": "layout: both factor summary tables, int-09 pictures and the step-row file, synthetic data",
+ "label": "layout-intsummary-09",
+ "package_commit": "0dbaac4cb056c2bb2ebf505e73c603bfebe48c1c",
+ "base_commit": "c87982a806fc4219fc560922edeb214ab32c9f32",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-step-row.R",
+  "test-ux-layout-integration.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/testthat/ux-layout-integration-screens-run.R",
+   "args": [],
+   "env": {
+    "MULTISCHOLAR_INT_SCREENS_FROM": "int-09",
+    "MULTISCHOLAR_INT_SCREENS_TO": "int-09"
+   },
+   "timeout_minutes": 120,
+   "out": "layout-screens-integration",
+   "out_pattern": "[.](png|txt)$"
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
