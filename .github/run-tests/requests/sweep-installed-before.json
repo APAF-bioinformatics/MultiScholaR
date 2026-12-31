@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-installed-before, synthetic data",
+ "label": "sweep-installed-before",
+ "package_commit": "1c30a50a434ac764cf3790a26cdc88ea2596f7d6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "env": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/probe/installed-path.R",
+   "args": [],
+   "timeout_minutes": 40
+  }
+ ],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
