@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux layout, Normalisation page: the one test repaired after late-6; synthetic data",
+  "label": "uxlnm-late-7",
+  "package_commit": "e4dbb50907cfffb95c857180854399b3cd4409b8",
+  "base_commit": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
