@@ -1,0 +1,43 @@
+{
+ "requested_by": "ux oldproject notes: Copy names earlier grids; reopen note after design import; synthetic data",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "UXVE_NEW": "eeef246ed9ed8af78d6e93275048a5f275870cd5",
+  "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "lipid_canonical",
+    "design-panel-wide-dups-only"
+   ],
+   "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+    "UXVE_NEW": "eeef246ed9ed8af78d6e93275048a5f275870cd5",
+    "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/lipid"
+   },
+   "out": "ux-out/lipid",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ],
+ "label": "oldproject-notes-journey-lipid-eeef246e-3",
+ "package_commit": "2b2552d41396fc1a5bb3b66bf4c1885332864f58"
+}
