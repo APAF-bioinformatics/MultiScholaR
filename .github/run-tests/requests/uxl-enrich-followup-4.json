@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-enrich-followup-4",
+  "package_commit": "451be9fc97036325b3abe49af4cedf9cd1275d7f",
+  "tests": [
+    "test-ux-enrich-followup.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "c9f36c190f0185b9db197683687ede632db40c76"
+}
