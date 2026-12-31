@@ -220,7 +220,7 @@ test_that("the RNA publication writes a long volcano title and bar chart title w
     testthat::local_mocked_bindings(
         trxPublicationResult = function(manager, request, produce) produce("source"),
         resolveWorkflowStateValue = function(...) list(parameters = list(qvalue = 0.05),
-            results = list(one = list(comparison = long, products = list(da_contrast = "x")))),
+            results = stats::setNames(list(list(comparison = long, products = list(da_contrast = "x"))), long)),
         readWorkflowOmicsState = function(...) NULL,
         omicsStagedPublicationDir = function(...) folder,
         hydrateSavedWorkflowEntity = function(...) list(value = list(assays = list(list(results = list(top_table = 1))))),
@@ -242,7 +242,11 @@ test_that("a volcano whose title fits is written pixel for pixel as before", {
     testthat::skip_if_not_installed("callr")
     testthat::skip_if_not_installed("ggrepel")
     # each file in a process of its own: what was measured before stays in a process
-    write <- function(path, fit) {
+    # the children take the package from its source when the tests run on the source, else as installed
+    source <- if (requireNamespace("pkgload", quietly = TRUE) && pkgload::is_dev_package("MultiScholaR"))
+        pkgload::pkg_path()
+    write <- function(path, fit, source) {
+        if (is.null(source)) loadNamespace("MultiScholaR") else pkgload::load_all(source, quiet = TRUE)
         set.seed(1L)
         points <- data.frame(x = stats::rnorm(300L), y = stats::runif(300L) * 5, label = paste0("gene", 1:300))
         figure <- ggplot2::ggplot(points, ggplot2::aes(x, y)) + ggplot2::geom_point() +
@@ -252,6 +256,6 @@ test_that("a volcano whose title fits is written pixel for pixel as before", {
         ggplot2::ggsave(path, figure, width = 8, height = 7, dpi = 300)
         unname(tools::md5sum(path))
     }
-    plain <- callr::r(write, list(withr::local_tempfile(fileext = ".png"), FALSE))
-    expect_identical(callr::r(write, list(withr::local_tempfile(fileext = ".png"), TRUE)), plain)
+    plain <- callr::r(write, list(withr::local_tempfile(fileext = ".png"), FALSE, source))
+    expect_identical(callr::r(write, list(withr::local_tempfile(fileext = ".png"), TRUE, source)), plain)
 })
