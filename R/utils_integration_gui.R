@@ -2978,6 +2978,14 @@ integrationFrameValues <- function(experiment_label, paths, workflow_data, selec
     list(where = where, next_step = next_step, states = states)
 }
 
+#' A column heading that may break after each underscore of a data set's name, and not at the hyphen of "p-value"; the
+#' text read or copied is unchanged.
+#' @noRd
+integrationHeadingBreaks <- function(x) {
+  gsub("p-value", "<span style=\"white-space: nowrap;\">p-value</span>",
+    gsub("_", "_<wbr>", htmltools::htmlEscape(x), fixed = TRUE), fixed = TRUE)
+}
+
 #' The style rules of the integration tabs, and the one script they need: a closed "Details" tells Shiny when it opens,
 #' so that what is inside is drawn.
 #' @noRd
@@ -2989,12 +2997,21 @@ integrationLayoutHead <- function() {
   .integration-settings .shiny-options-group > .radio:only-child input[type=radio] { position: absolute; opacity: 0; }
   .integration-settings .shiny-options-group > .radio:only-child label { padding-left: 0; }
   .integration-page details > summary { display: list-item; cursor: pointer; text-decoration: underline; margin: 6px 0; }
-  /* one column per data set: a long data set name wraps in the heading, so the numbers stay on the page */
-  [data-testid='integration-results-summary-table'] th { overflow-wrap: anywhere; }
-  /* a number stays on one line; narrow side padding leaves ordinary heading words whole with six data sets */
-  [data-testid='integration-results-summary-table'] .table.shiny-table > * > tr > * {
-    padding-left: 4px; padding-right: 4px; }
-  [data-testid='integration-results-summary-table'] td { white-space: nowrap; }
+  /* one column per data set: a heading breaks between words and after the underscores of a data set's name; only
+     below 1200 px, where six data sets do not fit otherwise, may a data set's name also break inside a word */
+  @media (max-width: 1199px) {
+    [data-testid='integration-results-summary-table'] th:nth-child(n+4),
+    [data-testid='integration-results-summary'] th:not(:first-child):not(:nth-last-child(-n+2)) {
+      overflow-wrap: anywhere; }
+  }
+  /* with up to six data sets each of their columns is at least as wide as the word it starts with (nothing is shown) */
+  [data-testid='integration-results-summary-table'] tr:not(:has(> th:nth-child(10))) > th:nth-child(n+4)::after {
+    content: 'Explained'; display: block; height: 0; visibility: hidden; white-space: nowrap; }
+  /* a number stays on one line, a sentence in the second table wraps between words; narrow side padding */
+  [data-testid='integration-results-summary-table'] .table.shiny-table > * > tr > *,
+  [data-testid='integration-results-summary'] .table > * > tr > * { padding-left: 3px; padding-right: 3px; }
+  [data-testid='integration-results-summary-table'] td,
+  [data-testid='integration-results-summary'] td:not(:nth-last-child(-n+2)) { white-space: nowrap; }
   .omic-bar:has(.omic-tag-attention) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }
   .tab-pane:has(.integration-need-tables) .omic-bar .btn.btn[id$='-download'] { background: #1f6fa8;
