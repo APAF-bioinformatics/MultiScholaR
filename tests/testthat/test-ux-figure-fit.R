@@ -134,14 +134,124 @@ test_that("several heat maps with long and short titles make one PDF page each",
     expect_length(grep("/Type /Page[^s]", readLines(path, warn = FALSE), useBytes = TRUE), 3L)
 })
 
-test_that("drawing a large heat map anew, as a change of width does, takes under 2 seconds", {
+test_that("a change of size draws the heat map anew only where its title breaks into other lines", {
     testthat::skip_if_not_installed("ComplexHeatmap")
-    set.seed(1L)
-    heatmap <- ComplexHeatmap::Heatmap(matrix(stats::rnorm(500L * 200L), 500L,
-        dimnames = list(paste0("g", 1:500), paste0("s", 1:200))), column_title = "Top 500")
-    grDevices::png(withr::local_tempfile(fileext = ".png"), width = 1000, height = 800)
-    withr::defer(grDevices::dev.off())
-    seconds <- system.time(omicsDrawHeatmap(heatmap))[["elapsed"]]
-    message("RESIZE redraw of 500 by 200: ", round(seconds, 2), " s")
-    expect_lt(seconds, 2)
+    map <- function(title) ComplexHeatmap::Heatmap(matrix(stats::rnorm(12L), 3L, dimnames = list(c("a", "b", "c"),
+        paste0("s", 1:4))), column_title = title)
+    drawn <- 0L
+    testthat::local_mocked_bindings(omicsDrawHeatmap = function(plot, ...) {
+        drawn <<- drawn + 1L
+        graphics::plot(1, 1)
+        invisible(NULL)
+    })
+    pixels <- shiny::reactiveVal(1000)
+    title <- shiny::reactiveVal("Top 3")
+    shiny::testServer(function(input, output, session) {
+        omicDaRenderHeatmap(output, shiny::reactive(map(title())), function() "a heat map", function() pixels())
+    }, {
+        at <- function(width) {
+            pixels(width)
+            session$flushReact()
+            drawn
+        }
+        session$flushReact()
+        expect_identical(drawn, 1L)
+        for (width in c(500, 900, 400)) expect_identical(at(width), 1L)
+        title(paste("Top 3 differentially expressed genes:", strrep("very_long_group_name_", 4L)))
+        session$flushReact()
+        expect_identical(drawn, 2L)
+        # too wide for one line at both widths of a small change: the same lines, so the picture is only shown again
+        expect_identical(at(402), 2L)
+        expect_identical(at(1600), 3L)
+        expect_identical(at(1601), 3L)
+    })
+})
+
+test_that("the messages drawn in place of a proteomics heat map are written again at every drawing", {
+    results <- list(da_proteins_long = data.frame(comparison = "B-A"), theObject = NULL)
+    testthat::local_mocked_bindings(diaDaRequireTested = function(...) NULL, isDIAResultManifest = function(...) FALSE,
+        omicDaForgetHeatmap = function(...) NULL)
+    for (kernel in list(function(...) NULL, function(...) stop("boom"))) {
+        testthat::local_mocked_bindings(generateProtDAHeatmap = kernel)
+        utils::capture.output(message <- shiny::isolate(diaDaHeatmapView(list(da_results_list = results), "B-A", 50,
+            "ward.D2", "euclidean", "both", "row", "RdBu", FALSE, 0.05, "none", 3, 10, 5, TRUE)))
+        expect_true(is.function(message))
+        for (pixels in c(900, 500)) {
+            path <- withr::local_tempfile(fileext = ".png")
+            grDevices::png(path, width = pixels, height = 600)
+            message()
+            grDevices::dev.off()
+            expect_lt(min(png::readPNG(path)), 0.5)
+        }
+    }
+})
+
+# A volcano and a heat map whose titles are too long for their files, for the lipid and metabolite exports.
+figureFitExport <- function(export, volcano, heatmap, column) {
+    long <- paste("Differentially abundant:", strrep("very_long_group_name_", 10L))
+    mocks <- stats::setNames(list(
+        function(...) ggplot2::ggplot(data.frame(x = 1, y = 1), ggplot2::aes(x, y)) + ggplot2::geom_point() +
+            ggplot2::labs(title = long),
+        function(...) list(plot = ComplexHeatmap::Heatmap(matrix(stats::rnorm(40L), 10L,
+            dimnames = list(letters[1:10], paste0("s", 1:4))), column_title = long))), c(volcano, heatmap))
+    do.call(testthat::local_mocked_bindings, c(mocks, list(.package = "MultiScholaR", .env = environment())))
+    results <- data.frame(id = c("a", "b"), logFC = c(1, -1), raw_pvalue = 0.01, fdr_qvalue = 0.02,
+        significant = c("Up", "Down"), comparison = "groupB-groupA", numerator = "groupB", denominator = "groupA",
+        assay = "LCMS_Pos")
+    folder <- withr::local_tempdir(.local_envir = parent.frame())
+    suppressMessages(export(stats::setNames(list(results), column), file.path(folder, "tables"), folder))
+    list.files(folder, pattern = "groupB.*\\.png$|volcano.*\\.png$|heatmap.*\\.png$", recursive = TRUE, full.names = TRUE)
+}
+
+test_that("the lipid and metabolite exports write long volcano and heat map titles whole", {
+    testthat::skip_if_not_installed("ComplexHeatmap")
+    files <- c(figureFitExport(outputLipidDaResultsAllContrasts, "generateLipidDAVolcanoStatic",
+        "generateLipidDAHeatmap", "da_lipids_long"), figureFitExport(outputMetabDaResultsAllContrasts,
+        "generateMetabDAVolcanoStatic", "generateMetabDAHeatmap", "da_metabolites_long"))
+    files <- grep("barplot", files, invert = TRUE, value = TRUE)
+    expect_length(files, 4L)
+    for (path in files) expect_gt(figureFitEdges(path, 150L), 0.8)
+})
+
+test_that("the RNA publication writes a long volcano title and bar chart title whole", {
+    long <- paste0("group", strrep("very_long_name_", 6L), "-groupA")
+    table <- data.frame(FDR = c(0.01, 0.5), logFC = c(1, -1))
+    folder <- withr::local_tempdir()
+    testthat::local_mocked_bindings(
+        trxPublicationResult = function(manager, request, produce) produce("source"),
+        resolveWorkflowStateValue = function(...) list(parameters = list(qvalue = 0.05),
+            results = list(one = list(comparison = long, products = list(da_contrast = "x")))),
+        readWorkflowOmicsState = function(...) NULL,
+        omicsStagedPublicationDir = function(...) folder,
+        hydrateSavedWorkflowEntity = function(...) list(value = list(assays = list(list(results = list(top_table = 1))))),
+        trxAnnotateDe = function(...) list(de_annotated = table, top_de = table),
+        trxVolcano = function(...) list(plot = ggplot2::ggplot(table, ggplot2::aes(logFC, FDR)) + ggplot2::geom_point() +
+            ggplot2::labs(title = paste("Volcano Plot:", long))),
+        trxStateRuvs = function(...) NULL,
+        trxProductValue = function(...) list(ruv_design = "none"),
+        checkWorkflowFigureFiles = function(...) invisible(NULL))
+    dir.create(file.path(folder, "Volcano_Plots"))
+    computeWorkflowTrxDaPublicationAction(list(.context = list(snapshot = list(da_results = "x"))),
+        list(parameters = list()), "whole")
+    files <- file.path(folder, c("Volcano_Plots", "NumSigDeMolecules"),
+        paste0(c("volcano_plot_", "summary_barplot_"), long, ".png"))
+    for (path in files) expect_gt(figureFitEdges(path, 90L), 0.8)
+})
+
+test_that("a volcano whose title fits is written pixel for pixel as before", {
+    testthat::skip_if_not_installed("callr")
+    testthat::skip_if_not_installed("ggrepel")
+    # each file in a process of its own: what was measured before stays in a process
+    write <- function(path, fit) {
+        set.seed(1L)
+        points <- data.frame(x = stats::rnorm(300L), y = stats::runif(300L) * 5, label = paste0("gene", 1:300))
+        figure <- ggplot2::ggplot(points, ggplot2::aes(x, y)) + ggplot2::geom_point() +
+            ggrepel::geom_text_repel(data = points[1:15, ], ggplot2::aes(label = label), seed = 1) +
+            ggplot2::labs(title = "groupB - groupA", x = "log2 fold change", y = "-log10 p") + ggplot2::theme_bw()
+        if (fit) figure <- get("omicsFitFigureTitle", asNamespace("MultiScholaR"))(figure, 8, 7)
+        ggplot2::ggsave(path, figure, width = 8, height = 7, dpi = 300)
+        unname(tools::md5sum(path))
+    }
+    plain <- callr::r(write, list(withr::local_tempfile(fileext = ".png"), FALSE))
+    expect_identical(callr::r(write, list(withr::local_tempfile(fileext = ".png"), TRUE)), plain)
 })

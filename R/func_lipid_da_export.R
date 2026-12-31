@@ -205,7 +205,7 @@ outputLipidDaResultsAllContrasts <- function(
                         writeWorkflowOmicsFigure(path, function(target) {
                             plot <- volcano_plot()
                             if (is.null(plot)) return(NULL)
-                            saveFigureFile(target, omicsFitFigureTitle(plot, 8, 7), width = 8, height = 7, dpi = 300)
+                            saveFigureFile(target, plot, width = 8, height = 7, dpi = 300)
                             TRUE
                         }, "lipidomics", content = volcano_content, figure = paste0(volcano_base, "_volcano"),
                             assay = assay_name, type = "volcano", parameters = c(list(q = da_q_val_thresh, lfc = lfc_threshold), method_parameter),
@@ -264,7 +264,7 @@ outputLipidDaResultsAllContrasts <- function(
                             heatmap_obj <- heatmap_plot()
                             if (is.null(heatmap_obj)) return(NULL)
                             device(target)
-                            tryCatch(omicsDrawHeatmap(heatmap_obj$plot, list(), keep_if_fits = TRUE), finally = grDevices::dev.off())
+                            tryCatch(ComplexHeatmap::draw(heatmap_obj$plot), finally = grDevices::dev.off())
                             TRUE
                         }, "lipidomics", content = heatmap_content, figure = paste0(heatmap_base, "_heatmap"), assay = assay_name,
                             type = "heatmap", parameters = heatmap_parameters, width = 10, height = 8, dpi = 300)
@@ -342,7 +342,7 @@ outputLipidDaResultsAllContrasts <- function(
             {
                 combined_volcano_pdf <- file.path(volcano_dir, "all_volcano_plots_combined.pdf")
                 writeWorkflowOmicsFigure(combined_volcano_pdf, function(target) {
-                    plots <- lapply(all_volcano_plots, function(entry) omicsFitFigureTitle(entry$plot(), 8, 7))
+                    plots <- lapply(all_volcano_plots, function(entry) entry$plot())
                     openFigurePdf(target, width = 8, height = 7, onefile = TRUE)
                     tryCatch(purrr::walk(plots, print), finally = grDevices::dev.off())
                     TRUE
@@ -371,7 +371,7 @@ outputLipidDaResultsAllContrasts <- function(
                     openFigurePdf(target, width = 10, height = 8, onefile = TRUE)
                     tryCatch(
                         purrr::walk(plots, function(hm) {
-                            omicsDrawHeatmap(hm, list(), keep_if_fits = TRUE)
+                            ComplexHeatmap::draw(hm)
                         }),
                         finally = grDevices::dev.off()
                     )
