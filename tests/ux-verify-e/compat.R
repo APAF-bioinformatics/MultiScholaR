@@ -185,7 +185,8 @@ compat_settings <- function(x, since = 0) {
   record <- one(sprintf("(^|/)scripts/%s/analysis_record[.]json$", omic))
   record <- if (!is.null(record)) jsonlite::fromJSON(record, simplifyVector = FALSE)
   values <- function(parameters, prefix) {
-    parameters <- Filter(function(p) !grepl("path|dir$|file|time", p$name), parameters)
+    # 64-digit values are the identifiers of stored products (RNA's logcpm and grid), not settings
+    parameters <- Filter(function(p) !grepl("path|dir$|file|time", p$name) && !any(grepl("^[0-9a-f]{64}$", unlist(p$value$value))), parameters)
     stats::setNames(lapply(parameters, function(p) paste(unlist(p$value$value), collapse = " ")), paste0(rep(prefix, length(parameters)), vapply(parameters, `[[`, "", "name")))
   }
   analysis <- unlist(lapply(grep("differential", names(record$analyses), value = TRUE), function(n) values(record$analyses[[n]]$parameters, "analysis.")), recursive = FALSE)
