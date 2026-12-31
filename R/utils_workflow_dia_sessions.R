@@ -1953,17 +1953,10 @@ protSessionOwnCovariatesFiles <- function(files, listed, manager, saved) {
 }
 
 #' Whether the steps of the table in use include the RUV covariates step: its files then belong to that table. A table
-#' taken back to before the step ("Skip RUV", or the correlation filter applied again) has not.
+#' taken back to before the step ("Skip RUV", or the correlation filter applied again) has not. Steps that cannot be
+#' read are not "no": the error is the export's own failure, so that no session silently lacks files its analysis uses.
 #' @noRd
-protSessionRuvStepInTable <- function(manager) {
-    tryCatch(withWorkflowStateScope(manager, function() {
-        any(c("ruv_covariates", "ruv_corrected") %in% diaStateHistory(manager))
-    }), error = function(error) {
-        logger::log_warn(logger::skip_formatter(paste("The session's RUV step could not be read:",
-            conditionMessage(error))))
-        FALSE
-    })
-}
+protSessionRuvStepInTable <- function(manager) any(c("ruv_covariates", "ruv_corrected") %in% diaStateHistory(manager))
 
 #' The RUV covariates step's files that a session holds: those of the table in use, and the search table only where that
 #' run made one (a file of an earlier run that could not be removed is not this run's).
