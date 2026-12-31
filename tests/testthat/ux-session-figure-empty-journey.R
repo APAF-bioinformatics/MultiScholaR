@@ -19,6 +19,27 @@
     driver
   }
   paths <- e2e_proteomics_project_paths(file.path(root, "from"), case_id)
+  # Save and Copy on the Summary page: Copy's lines and the files it delivered
+  copy <- function(driver, what, project_root) {
+    e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
+    e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = 240000L)
+    for (input in list(c("experiment_label", case_id), c("description", what))) {
+      e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "summary", input[[1L]]), input[[2L]], timeout = 240000L)
+    }
+    for (action in c("save_workflow_args", "copy_publication")) {
+      e2e_click_summary_action(driver, "proteomics", action)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+    }
+    card <- as.character(driver$get_js(sprintf("var c=document.getElementById(%s); c ? c.textContent : ''",
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE))))
+    delivered <- list.files(project_root, recursive = TRUE, all.files = TRUE)
+    delivered <- delivered[grepl("results_summary/proteomics/", delivered, fixed = TRUE)]
+    delivered <- sort(sub("^.*results_summary/proteomics/", "", delivered))
+    message(sprintf("---- %s %s copy lines [%s]", case_id, what, card))
+    message(sprintf("---- %s %s delivered [%s]", case_id, what, toString(delivered)))
+    list(card = card, delivered = delivered)
+  }
+  original <- new.env()
 
   first <- start(file.path(root, "from"))
   tryCatch(e2e_with_failure_artifacts(first, case_id, {
@@ -40,6 +61,7 @@
       e2e_run_prot_normalization_export(first, timeout = 900000L)
     }
     e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
+    original$copy <- copy(first, "original", file.path(root, "from"))
   }), finally = e2e_stop_driver(first))
   exported <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
   exported <- exported[which.max(file.mtime(exported))]
@@ -80,18 +102,10 @@
     note <- list.files(into, "^[.]correlation_figure[.]json$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
     message(sprintf("---- %s restored figure [%s] note [%s]", case_id, toString(sub(into, "", restored, fixed = TRUE)),
       toString(vapply(note, function(file) paste(readLines(file, warn = FALSE), collapse = ""), character(1)))))
-    e2e_switch_workflow_tab(second, "proteomics", "session_summary")
-    e2e_wait_for_selector(second, "prot-tab-session-summary", timeout = 240000L)
-    for (input in list(c("experiment_label", case_id), c("description", "loaded"))) {
-      e2e_set_input_and_idle(second, e2e_input_id("proteomics", "summary", input[[1L]]), input[[2L]], timeout = 240000L)
-    }
-    for (action in c("save_workflow_args", "copy_publication")) {
-      e2e_click_summary_action(second, "proteomics", action)
-      e2e_wait_for_idle(second, timeout = 600000L)
-    }
-    card <- as.character(second$get_js(sprintf("var c=document.getElementById(%s); c ? c.textContent : ''",
-      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE))))
-    message(sprintf("---- %s copy lines [%s]", case_id, card))
+    loaded_copy <- copy(second, "loaded", into)
+    card <- loaded_copy$card
+    message(sprintf("---- %s delivered by the original and not by the loaded project [%s]", case_id,
+      toString(setdiff(original$copy$delivered, loaded_copy$delivered))))
     expect_true(nzchar(card))
     expect_false(grepl("Correlation Filtered Plots", card, fixed = TRUE), info = card)
     copied <- list.files(into, paste0("^", name, "$"), recursive = TRUE, full.names = TRUE)
