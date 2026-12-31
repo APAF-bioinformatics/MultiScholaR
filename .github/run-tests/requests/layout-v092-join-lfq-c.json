@@ -1,0 +1,30 @@
+{
+ "requested_by": "layout: layout-v092-join-lfq-c, v0.9.2 sessions on the joined head, synthetic data",
+ "label": "layout-v092-join-lfq-c",
+ "package_commit": "c8c7d25994d69122158d84d7a6e60d13d566a099",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/v092-run.R",
+   "args": [
+    "n12",
+    "prot_lfq",
+    "swapped,renamed,removed"
+   ],
+   "timeout_minutes": 280
+  }
+ ],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
