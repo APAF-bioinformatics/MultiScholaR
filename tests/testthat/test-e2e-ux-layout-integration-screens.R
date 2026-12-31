@@ -119,7 +119,14 @@ test_that("Integration pages: each state", {
             "p = p.parentElement; } return false; }).map(function(t) { var d = t.closest('[data-testid]'); ",
             "return (d ? d.getAttribute('data-testid') : 'table') + ' ' + t.offsetWidth; }); })()"))))
         note(paste(name, width, "tables cut"), if (length(cut)) paste(cut, collapse = ", ") else "none")
-        expect_false(any(grepl("integration-results-summary-table", cut, fixed = TRUE)), info = paste(name, width))
+        # both summary tables: the factor summary and "All factors in one table"
+        expect_false(any(grepl("integration-results-summary", cut, fixed = TRUE)), info = paste(name, width))
+        # a table of factor values wider than its box scrolls there: its box shows a scroll bar, it does not hide
+        hidden <- js(paste0("Array.from(document.querySelectorAll('.integration-page .tab-pane.active ",
+            "[data-testid=integration-results-factor-values] .dataTables_scrollBody')).filter(function(b) { ",
+            "return b.offsetParent && b.scrollWidth > b.clientWidth + 1 && ",
+            "['auto', 'scroll'].indexOf(getComputedStyle(b).overflowX) < 0; }).length"))
+        expect_equal(hidden, 0, label = paste(name, width, "factor values without a scroll bar"))
     }
     shoot <- function(name) {
         if (!wanted(name)) return(invisible(NULL))
@@ -177,6 +184,12 @@ test_that("Integration pages: each state", {
                 "return 'scroll width ' + document.documentElement.scrollWidth + ' of ' + wide + '; off the page: ' + (out.join(' ') || 'nothing'); })()")))
             if (size[[1L]] >= 1024L) tables_whole(name, size[[1L]])
             picture(paste0(name, "-", size[[1L]], ".png"), "viewport")
+            lower <- "document.querySelector('.integration-page .tab-pane.active [data-testid=integration-results-summary] table')"
+            if (size[[1L]] >= 1024L && isTRUE(js(paste0("!!", lower)))) {
+                driver$run_js(paste0(lower, ".scrollIntoView({block: 'center'})"))
+                picture(paste0(name, "-", size[[1L]], "-all-factors.png"), "viewport")
+                driver$run_js("window.scrollTo(0, 0)")
+            }
             driver$run_js("document.body.classList.add('dark-mode')")
             Sys.sleep(1)
             picture(paste0(name, "-", size[[1L]], "-dark.png"), "viewport")
