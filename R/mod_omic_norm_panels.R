@@ -1683,15 +1683,20 @@ omicNormCorrelationThresholdDefault <- function() 0.5
 #' f8d4c5fc). The threshold is in the settings column (`omicNormFilterSettings`), Apply and Skip in the action bar.
 #' @noRd
 omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
+    # Proteomics (the omic with its own panel here): side by side only from 1200 px, so that below it the figure has
+    # the whole width and none of its labels is cut.
+    side <- function(width, ...) {
+        if (is.null(slot)) shiny::column(width, ...) else shiny::div(class = paste0("col-xs-12 col-lg-", width), ...)
+    }
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
-        shiny::column(4, shiny::wellPanel(
+        side(4, shiny::wellPanel(
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
             shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
                 style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
             if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
-        shiny::column(8,
+        side(8,
             shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
 }

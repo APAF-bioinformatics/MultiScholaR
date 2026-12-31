@@ -190,3 +190,12 @@ test_that("a line chart's title stops short of the legend beside it, under the c
     expect_lte(72 * grid::convertWidth(grid::grobWidth(title), "in", valueOnly = TRUE), panel + 8)
   }
 })
+
+test_that("proteomics' correlation filtering stands in one column below 1200 px; the other omics stay side by side", {
+    columns <- function(slot) {
+        html <- as.character(omicNormCorrelationFilterTab(shiny::NS("norm"), slot))
+        unlist(regmatches(html, gregexpr("col-(xs|sm|lg)-[0-9]+( col-lg-[0-9]+)?", html)))
+    }
+    expect_identical(columns("ruv_covariates_panel"), c("col-xs-12 col-lg-4", "col-xs-12 col-lg-8"))
+    expect_identical(columns(NULL), c("col-sm-4", "col-sm-8"))
+})

@@ -1187,7 +1187,7 @@ pageFrameCss <- function() {
      alone: six as three and three, seven as four and three. */
   @media (max-width: 1200px) { .nav.omic-steps > li > a { padding-left: 8px; padding-right: 8px; } }
   @media (max-width: 900px) { .nav.omic-steps > li { flex-basis: calc(33.3% - 4px); } }
-  @media (max-width: 1000px) { .nav.omic-steps:has(> li:nth-child(7)) > li { flex-basis: calc(25% - 4px); } }
+  @media (max-width: 1010px) { .nav.omic-steps:has(> li:nth-child(7)) > li { flex-basis: calc(25% - 4px); } }
   .omic-step-n { display: inline-block; min-width: 1.6em; font-weight: 700; }
   .omic-step-word { display: block; font-size: 12px; margin-top: 2px; }
   .omic-substeps .nav > li > a { height: 100%; border: 1px solid #767e88; }

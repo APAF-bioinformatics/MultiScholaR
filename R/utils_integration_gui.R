@@ -2991,6 +2991,10 @@ integrationLayoutHead <- function() {
   .integration-page details > summary { display: list-item; cursor: pointer; text-decoration: underline; margin: 6px 0; }
   /* one column per data set: a long data set name wraps in the heading, so the numbers stay on the page */
   [data-testid='integration-results-summary-table'] th { overflow-wrap: anywhere; }
+  /* a number stays on one line; narrow side padding leaves ordinary heading words whole with six data sets */
+  [data-testid='integration-results-summary-table'] .table.shiny-table > * > tr > * {
+    padding-left: 4px; padding-right: 4px; }
+  [data-testid='integration-results-summary-table'] td { white-space: nowrap; }
   .omic-bar:has(.omic-tag-attention) .omic-main .btn.btn { background: transparent; color: inherit !important;
     border-color: #767e88; font-weight: 400; }
   .tab-pane:has(.integration-need-tables) .omic-bar .btn.btn[id$='-download'] { background: #1f6fa8;
