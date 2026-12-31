@@ -1,0 +1,40 @@
+{
+ "requested_by": "layout: pictures branch correction pass, affected files, synthetic data",
+ "label": "layout-intpic2-tests",
+ "package_commit": "15a0ef5523b55db4cf2c73131e5efca4d12ab168",
+ "base_commit": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-layout-step-row.R",
+  "test-ux-layout-qc-counts-fit.R",
+  "test-page-frame.R",
+  "test-ux-layout-norm-page.R",
+  "test-omic-norm-module.R",
+  "test-module-ci-prot-norm.R",
+  "test-ux-layout-integration.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-ux-layout-step-row.R": 90,
+  "test-ux-layout-qc-counts-fit.R": 90,
+  "test-page-frame.R": 90,
+  "test-ux-layout-norm-page.R": 90,
+  "test-omic-norm-module.R": 90,
+  "test-module-ci-prot-norm.R": 90,
+  "test-ux-layout-integration.R": 90
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
