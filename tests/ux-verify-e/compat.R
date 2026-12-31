@@ -277,16 +277,8 @@ compat_as_before <- function(x) {
     if (grepl("peptide_qc-replicate_filter-apply_replicate_filter$", input_id)) set(x, id("qc", "peptide_qc-replicate_filter-replicate_group_column"), "replicates")
     click(driver, input_id, ...)
   }
-  cat("EXPECTED the peptide Replicate Filter is set to 'replicates', the old version's start value\n")
-  # S-1 (approved 2026-12-24): the Protein Replicate Filter follows "Min Groups Required"; it was always 2. These runs set
-  # that box to 1, so it is set to 2 for the replicate filter only, to ask for the old version's proteins.
-  if (limpa) return(invisible())
-  trigger <- h$e2e_trigger_action_input_id
-  h$e2e_trigger_action_input_id <- function(driver, input_id, ...) {
-    if (grepl("apply_protein_replicate_filter$", input_id)) set(x, id("qc", "protein_qc-intensity_filter-min_groups"), 2)
-    trigger(driver, input_id, ...)
-  }
-  cat("EXPECTED 'Min Groups Required' is 2 at the Protein Replicate Filter (S-1)\n")
+  cat("ASKED: the peptide Replicate Filter box is set to 'replicates', the old version's start value (the record is checked)\n")
+
 }
 # Importing into a project that holds results asks "Replace the results already in this project?"; the import does not
 # start until that is answered. The answer is given where the helper waits for the import to be complete, and a window
@@ -302,6 +294,29 @@ compat_answer_replace <- function(x) {
     wait(driver, omic_name, step_name, ...)
   }
 }
+# "-mg2": Min Groups Required 2 and replicate grouping "replicates", set in both versions before the filters are applied.
+# The number the Protein Replicate Filter uses is the one stored when the Protein Intensity Filter is applied.
+if (grepl("-mg2", argument)) {
+  compat_click <- h$e2e_click_input_id
+  h$e2e_click_input_id <- function(driver, input_id, ...) {
+    if (grepl("apply_protein_intensity_filter$", input_id)) h$e2e_set_input_and_idle(driver, sub("apply_protein_intensity_filter$", "min_groups", input_id), 2, timeout = 60000L)
+    if (grepl("peptide_qc-replicate_filter-apply_replicate_filter$", input_id)) h$e2e_set_input_and_idle(driver, sub("apply_replicate_filter$", "replicate_group_column", input_id), "replicates", timeout = 60000L)
+    compat_click(driver, input_id, ...)
+  }
+}
+# what the run used, read from the project's record; never taken from what was typed
+compat_record_check <- function(x, label) {
+  file <- list.files(x$project_root, "^analysis_record[.]json$", recursive = TRUE, full.names = TRUE)
+  file <- file[grepl(sprintf("/scripts/%s/", omic), file)]
+  if (!length(file)) return(compat_fail("RECORD", label, "no analysis record"))
+  steps <- jsonlite::fromJSON(file[[1L]], simplifyVector = FALSE)$steps
+  last <- function(operation) { found <- Filter(function(s) identical(s$operation, operation), steps); if (length(found)) found[[length(found)]] }
+  parameter <- function(step, name) { found <- Filter(function(p) identical(p$name, name), step$parameters); if (length(found)) paste(unlist(found[[1L]]$value$value), collapse = " ") else "not recorded" }
+  typed <- parameter(last("protein_intensity_filter"), "min_groups"); used <- last("protein_replicate_filter")$outcomes$replicate_min_groups
+  grouping <- if (!is.null(last("peptide_replicate_filter"))) parameter(last("peptide_replicate_filter"), "replicate_group_column") else "no such step"
+  cat("RECORD", label, "Protein Intensity Filter min_groups:", typed, "| replicate_min_groups used:", if (is.null(used)) "not recorded by this version" else used, "| peptide grouping:", grouping, "\n")
+  if (typed != "2" || (!is.null(used) && used != 2) || !grouping %in% c("replicates", "no such step")) compat_fail("RECORD", label, "the run did not use Min Groups 2 and grouping 'replicates'")
+}
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   step("prepare", prepare(x))
@@ -316,7 +331,7 @@ compat_make <- function() {
     step("qc", compat_qc(x)); step("choose", compat_choose(x)); step("normalise", compat_normalise(x, "old"))
     if (omic != "transcriptomics") step("export", export(x, "old"))
     step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
-    compat_analyse(x, "old"); compat_snap(x, "old"); saveRDS(compat_results(x), file.path(out, "results-old.rds")); saveRDS(compat_settings(x), file.path(out, "settings-old.rds"))
+    compat_analyse(x, "old"); compat_snap(x, "old"); if (grepl("-mg2", argument)) compat_record_check(x, "old"); saveRDS(compat_results(x), file.path(out, "results-old.rds")); saveRDS(compat_settings(x), file.path(out, "settings-old.rds"))
     if (grepl("-drop", argument)) compat_removed(x, compat_results(x))
     if (omic %in% c("lipidomics", "metabolomics")) step("export with the analysis settings", { Sys.sleep(2); export(x, "old-late") })
   }
@@ -372,7 +387,7 @@ run_case <- function() {
         }
         # the earlier run's recorded settings, typed again before Run, so that its numbers can be compared
         since <- as.numeric(Sys.time()); step(L("earlier settings"), compat_options(x))
-        compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_checks(x, "again", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_checks(x, "again", since); if (grepl("-mg2", argument)) compat_record_check(x, "again"); compat_snap(x, L("again")); compat_dump(x, L("again"))
         since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_checks(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
         # the raw files again into the same project, as the notice says, then the saved design. The design folder is put
