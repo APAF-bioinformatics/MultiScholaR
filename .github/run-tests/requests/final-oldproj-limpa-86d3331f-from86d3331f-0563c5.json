@@ -1,0 +1,42 @@
+{
+ "requested_by": "ux fix2 later-sessions: final-oldproj-limpa-86d3331f-from86d3331f-0563c5, synthetic data",
+ "label": "final-oldproj-limpa-86d3331f-from86d3331f-0563c5",
+ "package_commit": "0563c5ba3300cb78fd5827386fc9308af9fc0f35",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "UXVE_NEW": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+  "UXVE_OLD": "86d3331f7d88a899953c6edf8806d4e01b736ff0"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "prot_dia_limpa",
+    "session-panel"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/limpa",
+    "UXVE_NEW": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+    "UXVE_OLD": "86d3331f7d88a899953c6edf8806d4e01b736ff0"
+   },
+   "out": "ux-out/limpa",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ]
+}
