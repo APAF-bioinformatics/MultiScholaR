@@ -1,0 +1,52 @@
+{
+ "requested_by": "layout: words second step, report templates, synthetic data",
+ "label": "layout-words-reports",
+ "package_commit": "d2f81a4676c8e0322aa027bae9622c00ea38d83e",
+ "base_commit": "f20bbed4b75ff816e362e83757a3c0d77b5d9a6c",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-words.R",
+  "test-kit227-report-ruv-sentences.R",
+  "test-kit235-lipid-metab-report-parser.R",
+  "test-kit236-report-sentences.R",
+  "test-prot-summary-report-templates.R",
+  "test-ux-fix3-rendered-reports.R",
+  "test-ux-fix2-report-sentences.R",
+  "test-workflow-analysis-record.R",
+  "test-kit327-report-paragraph.R",
+  "test-general-filemgmt-report-helpers-shared.R",
+  "test-ux-report-count.R",
+  "test-kit272-prot-box-panel-text.R",
+  "test-kit276-ruv-superseded.R"
+ ],
+ "shards": 13,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-ux-words.R": 90,
+  "test-kit227-report-ruv-sentences.R": 90,
+  "test-kit235-lipid-metab-report-parser.R": 90,
+  "test-kit236-report-sentences.R": 90,
+  "test-prot-summary-report-templates.R": 90,
+  "test-ux-fix3-rendered-reports.R": 90,
+  "test-ux-fix2-report-sentences.R": 90,
+  "test-workflow-analysis-record.R": 90,
+  "test-kit327-report-paragraph.R": 90,
+  "test-general-filemgmt-report-helpers-shared.R": 90,
+  "test-ux-report-count.R": 90,
+  "test-kit272-prot-box-panel-text.R": 90,
+  "test-kit276-ruv-superseded.R": 90
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
