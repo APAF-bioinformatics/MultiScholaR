@@ -96,44 +96,21 @@ lfqRepeated <- function(table) {
     rbind(table, extra)
 }
 
-for (steps in list(2L, 1:2)) local({
-    steps <- steps
-    name <- paste0("repeated-", paste(steps, collapse = ""))
-    test_that(paste("a repeated protein ID in label-free data, QC steps", paste(steps, collapse = " and ")), {
-        lookProject(paste0("audit-late-", name), "prot_lfq", lfqRepeated, function(driver) {
-            lookQc(driver, steps)
-            lookNorm(driver)
-            e2e_choose_ruv_design(driver, "proteomics", "none", timeout = 240000L)
-            lookSay(driver, paste(name, "before the press"))
-            lookRun(driver, paste(name, "after the press"))
-            lookQc(driver, 3L)
-            lookNorm(driver)
-            lookSay(driver, paste(name, "after Duplicate Removal"))
-            lookRun(driver, paste(name, "run again"))
-        })
-    })
-})
+lookTab <- function(driver, tab, id, label) {
+    e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), tab, timeout = 240000L)
+    lookIdle(driver)
+    message("LOOKTAB ", label, " | ", gsub("\n", " / ", as.character(driver$get_js(sprintf(
+        "(document.getElementById('%s') || {}).textContent || '(none)'", e2e_input_id("proteomics", "norm", id))))))
+}
 
-test_that("label-free data without a factor to find, then the ordinary data", {
-    noise <- function(table) {
-        values <- lfqColumns(table)
-        numbers <- as.matrix(as.data.frame(lapply(table[values], as.numeric)))
-        numbers[numbers == 0] <- NA
-        level <- apply(numbers, 1L, stats::median, na.rm = TRUE)
-        level[is.na(level)] <- 1e5
-        set.seed(20261231L)
-        made <- signif(exp(log(level) + matrix(stats::rnorm(length(numbers), sd = 0.25), nrow(numbers))), 7)
-        table[values] <- as.data.frame(apply(made, 2L, as.character))
-        table
-    }
-    for (case in c("zero", "ordinary")) {
-        lookProject(paste0("audit-late-lfq-", case), "prot_lfq", if (case == "zero") noise else identity, function(driver) {
-            lookQc(driver, 1:4)
-            lookNorm(driver)
-            e2e_choose_ruv_design(driver, "proteomics", "groups_all_features", timeout = 240000L)
-            lookRun(driver, paste("lfq", case, "run"))
-        })
-    }
+test_that("label-free with one factor typed: the filtering text", {
+    lookProject("audit-late-lfq-typed", "prot_lfq", identity, function(driver) {
+        lookQc(driver, 1:4)
+        lookNorm(driver)
+        e2e_choose_ruv_design(driver, "proteomics", "groups_all_features", timeout = 240000L, ruv_k = 1)
+        lookRun(driver, "lfq typed run")
+        lookTab(driver, "Post-Normalisation QC", "filtering_summary_text", "lfq typed")
+    })
 })
 
 test_that("limpa without a factor to find: covariates, the run again; then the ordinary data", {
@@ -153,7 +130,12 @@ test_that("limpa without a factor to find: covariates, the run again; then the o
             lookRun(driver, paste("limpa", case, "run"))
             lookPress(driver, "skip_correlation_filter", paste("limpa", case, "skipped"))
             lookPress(driver, "apply_ruv_covariates", paste("limpa", case, "computed"))
-            lookRun(driver, paste("limpa", case, "run again"))
+            lookTab(driver, "Correlation Filtering", "ruv_covariates_summary", paste("limpa", case, "covariates"))
+            lookTab(driver, "Post-Normalisation QC", "filtering_summary_text", paste("limpa", case, "filtering"))
+            driver$run_js(sprintf("document.getElementById('%s').click()", e2e_input_id("proteomics", "norm", "reset_normalization")))
+            lookIdle(driver)
+            lookSay(driver, paste("limpa", case, "after Reset"))
+            lookRun(driver, paste("limpa", case, "run after Reset"))
         }, limpa = TRUE)
     }
 })
