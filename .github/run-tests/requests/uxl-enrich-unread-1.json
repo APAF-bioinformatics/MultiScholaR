@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-enrich-unread-1",
+  "package_commit": "11f609e8cf439c177d642a18427d182077643f8b",
+  "tests": [
+    "test-ux-session-covariates-files.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "d7dc8add0d02e3b87a2d408412c73afea2aa0968"
+}
