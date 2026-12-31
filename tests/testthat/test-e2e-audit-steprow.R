@@ -8,8 +8,10 @@ test_that("measure", {
     driver <- shinytest2::AppDriver$new(app, width = 1366L, height = 768L, timeout = 60000L, load_timeout = 180000L)
     on.exit(driver$stop(), add = TRUE)
     js <- function(code) driver$get_js(code)
-    size <- function(w, h = 768L) { driver$set_window_size(w, h, wait = FALSE); Sys.sleep(1) }
-    shot <- function(name) driver$get_screenshot(file.path(out, paste0(name, ".png")), selector = "viewport")
+    set <- function(w, h = 768L) for (k in 1:5) { said <- tryCatch({ driver$set_window_size(w, h, wait = FALSE); NULL }, error = conditionMessage)
+        if (is.null(said)) return(invisible()); say("tabs.txt", "width tried again", w, said); Sys.sleep(20) }
+    size <- function(w, h = 768L) { set(w, h); Sys.sleep(1) }
+    shot <- function(name) tryCatch(driver$get_screenshot(file.path(out, paste0(name, ".png")), selector = "viewport"), error = function(e) say("tabs.txt", name, conditionMessage(e)))
     root <- tempfile("p-"); dir.create(root)
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
     e2e_select_omics(driver, c("proteomics", "metabolomics", "lipidomics", "transcriptomics"), timeout = 60000L)
@@ -39,17 +41,25 @@ test_that("measure", {
     words <- c("", "Done", "Do this now", "Not ready yet", "Optional", "Out of date", "Not done", "Skipped", "Needed to finish", "Not recorded")
     widths <- as.integer(c(1366, 1280, 1200, 1150, 1100, 1060, 1040, 1024, 1020, 1015, 1010, 1005, 1001, 1000, 990, 975, 960, 945, 930, 915, 901, 900,
         880, 860, 840, 820, 800, 780, 768, 767, 720, 683, 640, 600, 560, 540, 520, 512, 500, 480, 460, 440, 427, 400, 375, 360, 340, 320))
-    # keep the scroll bar on, as a long page has it
-    driver$run_js("document.documentElement.style.overflowY = 'scroll'")
-    for (tab in grep("integration|omics", tabs, value = TRUE)) {
-        size(1366L)
-        driver$run_js(sprintf("$(\".sidebar-menu a[data-value='%s']\").tab('show')", tab)); Sys.sleep(6)
-        for (w in widths) { size(w); for (word in words) say("rows.tsv", tab, w, js("window.innerWidth"), if (nzchar(word)) word else "as drawn", row(word)) }
-        for (w in c(1024L, 960L, 800L, 640L, 512L)) { size(w); Sys.sleep(1); shot(paste0("row-", tab, "-", w)) }
-        size(1024L); driver$run_js("document.body.classList.add('dark-mode')"); Sys.sleep(1)
-        for (word in words) say("rows-dark.tsv", tab, 1024L, word, row(word)); shot(paste0("row-", tab, "-1024-dark"))
-        driver$run_js("document.body.classList.remove('dark-mode')")
-    }
+    # The top bar: at rest, and what it does during a change of width and during a picture.
+    sample <- "window.barLog = []; window.barFrom = performance.now(); window.barOn = true; (function f() { var h = document.querySelector('.main-header'), l = h.querySelector('.logo'), n = h.querySelector('.navbar'); var s = [innerWidth, document.documentElement.clientWidth, h.offsetHeight, Math.round(l.getBoundingClientRect().width), Math.round(parseFloat(getComputedStyle(n).marginLeft))].join('/'); var b = window.barLog; if (!b.length || b[b.length-1].split(' ')[1] !== s) b.push(Math.round(performance.now() - window.barFrom) + ' ' + s); if (window.barOn) requestAnimationFrame(f); })()"
+    driver$run_js("document.documentElement.style.overflowY = ''")
+    for (w in c(1366L, 1280L, 1024L, 800L, 768L, 767L, 640L, 1366L)) { size(w); Sys.sleep(3)
+        say("bar-rest.tsv", w, js("(function() { var h = document.querySelector('.main-header'); return [h.offsetHeight, h.querySelector('.logo').offsetWidth, getComputedStyle(h.querySelector('.navbar')).marginLeft, document.body.className].join(' | '); })()")) }
+    watched <- function(what, code) { driver$run_js(sample); Sys.sleep(0.5); code(); Sys.sleep(3); driver$run_js("window.barOn = false"); say("bar-moves.txt", what, js("window.barLog.join('\\n    ')")); Sys.sleep(1) }
+    watched("1366 to 1024", function() set(1024L, 768L))
+    watched("1024 to 640", function() set(640L, 768L))
+    watched("640 to 1366", function() set(1366L, 768L))
+    watched("picture at 1366", function() shot("bar-1366"))
+    watched("picture at 1366 again", function() shot("bar-1366-b"))
+    # the same slide made slow, so that the picture is taken inside it if there is one
+    driver$run_js("var s = document.createElement('style'); s.id = 'slow'; s.textContent = '.main-header .logo { transition: width 20s linear !important; } .main-header .navbar { transition: margin-left 20s linear !important; }'; document.head.appendChild(s)")
+    watched("picture at 1366 with a 20 s slide", function() shot("bar-slow"))
+    Sys.sleep(22); driver$run_js("document.getElementById('slow').textContent = '.main-header .logo, .main-header .navbar { transition: none !important; }'")
+    watched("picture at 1366 with no slide", function() shot("bar-none"))
+    driver$run_js("document.getElementById('slow').remove()")
+    watched("menu button", function() driver$run_js("document.querySelector('.sidebar-toggle').click()"))
+    watched("menu button back", function() driver$run_js("document.querySelector('.sidebar-toggle').click()"))
     # The factor summary, in its own place on the real Results page.
     size(1366L)
     driver$run_js("$(\".sidebar-menu a[data-value='integration_tab']\").tab('show')"); Sys.sleep(2)
@@ -79,24 +89,16 @@ test_that("measure", {
         }
         driver$run_js("window.scrollTo(0, 0)")
     }
-    # The top bar: at rest, and what it does during a change of width and during a picture.
-    sample <- "window.barLog = []; window.barFrom = performance.now(); window.barOn = true; (function f() { var h = document.querySelector('.main-header'), l = h.querySelector('.logo'), n = h.querySelector('.navbar'); var s = [innerWidth, document.documentElement.clientWidth, h.offsetHeight, Math.round(l.getBoundingClientRect().width), Math.round(parseFloat(getComputedStyle(n).marginLeft))].join('/'); var b = window.barLog; if (!b.length || b[b.length-1].split(' ')[1] !== s) b.push(Math.round(performance.now() - window.barFrom) + ' ' + s); if (window.barOn) requestAnimationFrame(f); })()"
-    driver$run_js("document.documentElement.style.overflowY = ''")
-    for (w in c(1366L, 1280L, 1024L, 800L, 768L, 767L, 640L, 1366L)) { size(w); Sys.sleep(3)
-        say("bar-rest.tsv", w, js("(function() { var h = document.querySelector('.main-header'); return [h.offsetHeight, h.querySelector('.logo').offsetWidth, getComputedStyle(h.querySelector('.navbar')).marginLeft, document.body.className].join(' | '); })()")) }
-    watched <- function(what, code) { driver$run_js(sample); Sys.sleep(0.5); code(); Sys.sleep(3); driver$run_js("window.barOn = false"); say("bar-moves.txt", what, js("window.barLog.join('\\n    ')")); Sys.sleep(1) }
-    watched("1366 to 1024", function() driver$set_window_size(1024L, 768L, wait = FALSE))
-    watched("1024 to 640", function() driver$set_window_size(640L, 768L, wait = FALSE))
-    watched("640 to 1366", function() driver$set_window_size(1366L, 768L, wait = FALSE))
-    watched("picture at 1366", function() shot("bar-1366"))
-    watched("picture at 1366 again", function() shot("bar-1366-b"))
-    # the same slide made slow, so that the picture is taken inside it if there is one
-    driver$run_js("var s = document.createElement('style'); s.id = 'slow'; s.textContent = '.main-header .logo { transition: width 20s linear !important; } .main-header .navbar { transition: margin-left 20s linear !important; }'; document.head.appendChild(s)")
-    watched("picture at 1366 with a 20 s slide", function() shot("bar-slow"))
-    Sys.sleep(22); driver$run_js("document.getElementById('slow').textContent = '.main-header .logo, .main-header .navbar { transition: none !important; }'")
-    watched("picture at 1366 with no slide", function() shot("bar-none"))
-    driver$run_js("document.getElementById('slow').remove()")
-    watched("menu button", function() driver$run_js("document.querySelector('.sidebar-toggle').click()"))
-    watched("menu button back", function() driver$run_js("document.querySelector('.sidebar-toggle').click()"))
+    # keep the scroll bar on, as a long page has it
+    driver$run_js("document.documentElement.style.overflowY = 'scroll'")
+    for (tab in c("lipidomics_tab", "transcriptomics_tab", "proteomics_tab", "integration_tab")) {
+        size(1366L); at <- if (tab == 'proteomics_tab') 999:1012 else if (tab == 'integration_tab') 896:906 else widths
+        driver$run_js(sprintf("$(\".sidebar-menu a[data-value='%s']\").tab('show')", tab)); Sys.sleep(6)
+        for (w in at) { size(w); for (word in words[c(1, 3, 9)]) say("rows.tsv", tab, w, js("window.innerWidth"), if (nzchar(word)) word else "as drawn", row(word)) }
+        for (w in c(1024L, 960L, 800L, 640L, 512L)) { size(w); Sys.sleep(1); shot(paste0("row-", tab, "-", w)) }
+        size(1024L); driver$run_js("document.body.classList.add('dark-mode')"); Sys.sleep(1)
+        for (word in words) say("rows-dark.tsv", tab, 1024L, word, row(word)); shot(paste0("row-", tab, "-1024-dark"))
+        driver$run_js("document.body.classList.remove('dark-mode')")
+    }
     expect_true(TRUE)
 })
