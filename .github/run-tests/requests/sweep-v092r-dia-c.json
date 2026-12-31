@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux fix2 later-sessions: sweep-v092r-dia-c, synthetic data",
+ "label": "sweep-v092r-dia-c",
+ "package_commit": "66926a7337b0b7ac67e312fa377a7c824729f12d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "env": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/v092-run.R",
+   "args": [
+    "n12",
+    "prot_dia",
+    "swapped,renamed,removed"
+   ],
+   "timeout_minutes": 280
+  }
+ ],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
