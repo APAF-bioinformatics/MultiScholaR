@@ -127,6 +127,14 @@ protQcFold <- function(..., summary = "Why these defaults?") {
   shiny::tags$details(class = "omic-fold", shiny::tags$summary(summary), ...)
 }
 
+#' Whether the counts figure of a step holds so many steps that it is drawn stacked and tall: the figure holds the
+#' counts up to the step's own (after a session is opened again these are fewer than the steps of the history).
+#' @param progress The session's counts (`FilteringProgress`), or NULL. @param saved The step's label there.
+#' @noRd
+protQcCountsFigureTall <- function(progress, saved) {
+  any(match(saved, if (methods::is(progress, "FilteringProgress")) progress@steps) > PROT_COUNTS_LONG_STEPS, na.rm = TRUE)
+}
+
 #' The line under a figure of the counts after each step.
 #' @noRd
 protQcLookForDrop <- function() "a step that removes far more than the others."
@@ -169,6 +177,18 @@ protQcStepGroupUi <- function(ns, tabset) {
       # Before a step has run its figure takes no height but keeps its width: Shiny sends a plot's size only when it is
       # not zero, and without one a figure that arrives while the tab is closed is never drawn.
       ".omic-card > .omic-figure-off { height: 0; overflow: hidden; visibility: hidden; }",
+      # The counts figures that are drawn tall. shinyjqui's wrapper keeps the pixel size the figure first had, so it is
+      # given the same height, and never more width than its column (the figure is then drawn again when it narrows).
+      # every wrapper around a counts figure: the QC cards' and, by their outputs' ids, the two on Normalisation
+      ".omic-card .jqui-wrapper, .jqui-wrapper:has(> [id$=post_norm_filtering_summary]),",
+      ".jqui-wrapper:has(> [id$=final_qc_plot]) { max-width: 100% !important; }",
+      ".omic-figure-tall .jqui-wrapper, .omic-figure-tall .shiny-plot-output,",
+      ".jqui-wrapper:has(> .omic-figure-tall-plot), .shiny-plot-output.omic-figure-tall-plot {",
+      "min-height: 1500px; max-width: 100% !important; }",
+      ".jqui-wrapper:has(> .omic-figure-final-1300), .shiny-plot-output.omic-figure-final-1300 {",
+      "min-height: 1300px; max-width: 100% !important; }",
+      ".jqui-wrapper:has(> .omic-figure-final-2000), .shiny-plot-output.omic-figure-final-2000 {",
+      "min-height: 2000px; max-width: 100% !important; }",
       ".omic-card .omic-report-wait { display: none; }",
       ".omic-card pre.shiny-text-output:empty + .omic-report-wait { display: block; }",
       # TMT and LFQ have no peptide steps: the outer row would hold one tab only
@@ -616,6 +636,8 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
         quiet <- !identical(table$state[match(step$key, table$key)], "now")
         shinyjs::toggleClass(id = full(step$apply), class = "omic-quiet", condition = quiet)
         shinyjs::toggleClass(id = full("figure"), class = "omic-figure-off", condition = !step$state %in% history())
+        shinyjs::toggleClass(id = full("figure"), class = "omic-figure-tall",
+          condition = protQcCountsFigureTall(workflow_data$filtering_progress, step$saved))
         # today's text is drawn although "Details" is closed: with the worker the step is over only once it is on the page
         if (step$state %in% history()) {
           tryCatch(shiny::outputOptions(output, full(step$results), suspendWhenHidden = FALSE),
