@@ -1,0 +1,43 @@
+{
+ "requested_by": "ux oldproject notes: Copy names earlier grids; reopen note after design import; synthetic data",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-export.R",
+  "test-ux-layout-home.R",
+  "test-omics-summary-core.R",
+  "test-ux-fix-export-audit.R",
+  "test-ux-fix-export-audit2.R",
+  "test-ux-layout-summary-page.R",
+  "test-ux-fix2-shell.R",
+  "test-ux-fix2-shell-browser.R",
+  "test-kit219-enrichment-files-current.R",
+  "test-kit339-ux-quick-fixes.R",
+  "test-general-filemgmt-report-helpers-shared.R",
+  "test-ux-fix2-later-report-1228.R",
+  "test-ux-fix2-report-held-1228.R",
+  "test-ux-fix2-correlation-figure.R",
+  "test-kit243-summary-current-outputs.R",
+  "test-kit212-da-current.R",
+  "test-kit204-prot-da-not-tested.R",
+  "test-ux-fix-report-enrichment.R",
+  "test-workflow-gui-diagnostic.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": true,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [],
+ "label": "oldproject-notes-tests-eeef246e",
+ "package_commit": "eeef246ed9ed8af78d6e93275048a5f275870cd5"
+}
