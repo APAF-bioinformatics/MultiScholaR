@@ -47,9 +47,10 @@ test_that("Integration pages: each state", {
     js <- function(code) driver$get_js(code)
     idle <- function() Sys.sleep(10)
     # MULTISCHOLAR_INT_SCREENS_FROM = "int-07": the journey runs whole, pictures are taken from that state on (one run
-    # on the runner is too slow for all of them).
+    # on the runner is too slow for all of them). MULTISCHOLAR_INT_SCREENS_TO = "int-06": and up to that state.
     from <- Sys.getenv("MULTISCHOLAR_INT_SCREENS_FROM", "int-01")
-    wanted <- function(name) substr(name, 1L, 6L) >= from
+    to <- Sys.getenv("MULTISCHOLAR_INT_SCREENS_TO", "int-99")
+    wanted <- function(name) substr(name, 1L, 6L) >= from && substr(name, 1L, 6L) <= to
     # the browser now and then does not answer a change of width at once
     resize <- function(width, height) {
         for (attempt in 1:3) {
@@ -69,15 +70,15 @@ test_that("Integration pages: each state", {
         driver$wait_for_js("window.msrDrawn && !document.documentElement.classList.contains('shiny-busy')",
             timeout = 60000L)
     }
-    # The browser now and then returns no picture file: the picture is then taken again from the browser itself, which
-    # waits longer for it. The seconds each capture took and what the page holds go to the notes.
+    # A screen's picture is taken from the browser itself, which waits long enough for it (shinytest2's way often left no
+    # file and cost up to a minute each time); the whole page's by shinytest2 first. The seconds each capture took and what the page holds go to the notes.
     picture <- function(file, selector) {
         path <- file.path(out, file)
         for (attempt in 1:3) {
             drawn()
             started <- Sys.time()
             said <- tryCatch({
-                if (attempt == 1L) {
+                if (attempt == 1L && identical(selector, "scrollable_area")) {
                     driver$get_screenshot(path, selector = selector)
                 } else {
                     data <- driver$get_chromote_session()$Page$captureScreenshot(format = "png",
@@ -97,6 +98,20 @@ test_that("Integration pages: each state", {
     # A table wider than the box that holds it is cut at the box's edge until someone scrolls it, which "off the page"
     # does not see: every one is noted, and the factor summary must be whole.
     tables_whole <- function(name, width) {
+        # after a change of width the tables keep their old width for a while: wait until the window has the new one and
+        # their widths have stopped changing
+        sizes <- paste0("window.innerWidth + ':' + Array.from(document.querySelectorAll(",
+            "'.integration-page .tab-pane.active table')).map(function(t) { return t.offsetWidth + '/' + ",
+            "t.parentElement.clientWidth; }).join()")
+        last <- ""
+        for (step in seq_len(20L)) {
+            drawn()
+            now <- js(sizes)
+            if (identical(now, last) && startsWith(now, paste0(width, ":"))) break
+            last <- now
+            Sys.sleep(2)
+        }
+        note(paste(name, width, "table widths"), paste(now, "after", step, "looks"))
         cut <- as.character(unlist(js(paste0("(function() { var pane = document.querySelector('.integration-page .tab-pane.active'); ",
             "if (!pane) return []; return Array.from(pane.querySelectorAll('table')).filter(function(t) { ",
             "if (!t.offsetParent) return false; var p = t.parentElement; while (p && p !== pane) { ",
