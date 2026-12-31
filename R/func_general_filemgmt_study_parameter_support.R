@@ -688,12 +688,15 @@ studyParameterOmicsStatus <- function(lines, facts) {
     replace_in("Log Transformation:", "* Applied: No", unrecorded("_log2$"))
     ruv <- facts$steps[grepl("_ruv$", operations)]
     outcomes <- if (length(ruv)) ruv[[length(ruv)]]$outcomes
-    k <- unlist(outcomes$ruv_k_per_assay)
+    # The lipid and metabolite steps record `k_per_assay`; an assay recorded as not corrected had no factor.
+    k <- unlist(outcomes$ruv_k_per_assay %||% outcomes$k_per_assay)
+    k[names(k) %in% names(Filter(isFALSE, outcomes$ruv_applied_per_assay))] <- 0
     in_model <- length(unlist(outcomes$ruv_design)) && any(k > 0, na.rm = TRUE)
+    # The reports read this "* Status" line: anything but "Applied" reads as it did before.
     words <- if (in_model) {
-        paste0("* RUV factors in the model: ", if (length(k) == 1L) k else paste(names(k), k, sep = " ", collapse = ", "),
-            "; values not corrected")
-    } else unrecorded("_ruv$")
+        paste0("* Status: RUV factors in the model: ",
+            if (length(k) == 1L) k else paste0(k, " (assay ", names(k), ")", collapse = ", "), "; values tested not corrected")
+    } else if (!is.null(unrecorded("_ruv$"))) "* Status: not recorded"
     replace_in("RUV-III Batch Correction:", "* Status: Not Applied", words)
     lines
 }

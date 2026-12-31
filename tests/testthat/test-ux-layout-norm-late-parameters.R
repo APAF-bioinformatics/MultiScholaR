@@ -71,17 +71,20 @@ test_that("lipid and metabolite status lines say not recorded where the record d
         complete <- reportRecordFacts(parameterRecord(paste0(prefix, "_raw_data_s4"), paste0(prefix, "_design_builder")))
         expect_identical(studyParameterOmicsStatus(omicsFile, complete), omicsFile)
         older <- reportRecordFacts(parameterRecord(paste0(prefix, "_normalized"), paste0(prefix, "_between_sample_normalisation")))
-        expect_identical(studyParameterOmicsStatus(omicsFile, older)[c(3L, 7L, 11L)], rep("* Whether applied: not recorded", 3L))
+        expect_identical(studyParameterOmicsStatus(omicsFile, older)[c(3L, 7L, 11L)], c("* Whether applied: not recorded", "* Whether applied: not recorded", "* Status: not recorded"))
     }
     expect_identical(studyParameterOmicsStatus(omicsFile, NULL), omicsFile)
 })
 
 test_that("RUV factors in the model are said so, per assay", {
-    record <- function(k) reportRecordFacts(parameterRecord(c("lipid_raw_data_s4", "lipid_ruv_corrected"),
-        c("lipid_design_builder", "lipid_ruv"), list(lipid_ruv = list(ruv_design = "groups_all_features", ruv_k_per_assay = k))))
+    record <- function(k, ...) reportRecordFacts(parameterRecord(c("lipid_raw_data_s4", "lipid_ruv_corrected"),
+        c("lipid_design_builder", "lipid_ruv"),
+        list(lipid_ruv = list(ruv_design = "groups_all_features", k_per_assay = k, ...))))
     expect_identical(studyParameterOmicsStatus(omicsFile, record(list(LCMS_Pos = 1L)))[[11L]],
-        "* RUV factors in the model: 1; values not corrected")
-    expect_identical(studyParameterOmicsStatus(omicsFile, record(list(LCMS_Pos = 1L, LCMS_Neg = 0L)))[[11L]],
-        "* RUV factors in the model: LCMS_Pos 1, LCMS_Neg 0; values not corrected")
+        "* Status: RUV factors in the model: 1; values tested not corrected")
+    expect_identical(studyParameterOmicsStatus(omicsFile, record(list(LCMS_Pos = 1L, LCMS_Neg = 2L)))[[11L]],
+        "* Status: RUV factors in the model: 1 (assay LCMS_Pos), 2 (assay LCMS_Neg); values tested not corrected")
+    expect_identical(studyParameterOmicsStatus(omicsFile,
+        record(list(LCMS_Pos = 1L), ruv_applied_per_assay = list(LCMS_Pos = FALSE))), omicsFile)
     expect_identical(studyParameterOmicsStatus(omicsFile, record(list(LCMS_Pos = 0L))), omicsFile)
 })
