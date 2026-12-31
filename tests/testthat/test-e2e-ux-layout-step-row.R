@@ -110,13 +110,14 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
     counts <- c(2L, 6L, 8L)
     # the app's result card (utils_page_frame.R .omic-card)
     card <- "padding: 12px 14px; border: 1px solid #767e88; border-left-width: 6px;"
+    heading <- function(name) shiny::tags$th(shiny::HTML(integrationHeadingBreaks(name)))
     one <- function(n) {
         heads <- c("Factor", "Variation between groups (%)", "Adjusted p-value",
             sprintf("Explained in %s (%%)", views[seq_len(n)]))
         shiny::div(class = "omic-card", style = card, shiny::div(id = paste0("region-", n), style = "overflow-x: auto;",
             shiny::div(`data-testid` = "integration-results-summary-table",
                 shiny::tags$table(class = "table shiny-table spacing-s", style = "width: auto;",
-                    shiny::tags$thead(shiny::tags$tr(lapply(heads, shiny::tags$th))),
+                    shiny::tags$thead(shiny::tags$tr(lapply(heads, heading))),
                     shiny::tags$tbody(shiny::tags$tr(lapply(c("Factor1", "99.2", "3.45e-05", rep("14.27", n)),
                         shiny::tags$td)))))))
     }
@@ -125,7 +126,7 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
     second <- shiny::div(class = "omic-card", style = card, shiny::div(`data-testid` = "integration-results-summary",
         shiny::div(id = "region-all", style = "overflow-x: auto;",
             shiny::tags$table(class = "table table-condensed table-bordered",
-                shiny::tags$thead(shiny::tags$tr(lapply(all, shiny::tags$th))),
+                shiny::tags$thead(shiny::tags$tr(lapply(all, heading))),
                 shiny::tags$tbody(shiny::tags$tr(lapply(c("Factor1", rep("14.27", 6L), "99.2%, adjusted p = 0.001",
                     "Supported"), shiny::tags$td)))))))
     # the app's page has its scroll bar, which takes 15 px of the width
@@ -145,7 +146,7 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
         # as narrow as in the app: its card holds 714 px at 1024 wide
         if (width == 1024L) expect_lte(driver$get_js("document.getElementById('region-6').clientWidth"), 714)
         expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
-            " document.querySelectorAll('#region-all th, #region-all td').forEach(function(c) { var t = c.firstChild, m,",
+            " document.querySelectorAll('#region-all td').forEach(function(c) { var t = c.firstChild, m,",
             " w = c.cellIndex === 0 || c.cellIndex > 6 ? /[^ ]+/g : (c.tagName === 'TD' ? /[^]+/g : /(?!)/g);",
             " while ((m = w.exec(t.data))) if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); });",
             " return cut.join(); })()"), lines))), "", info = paste(width, "all factors"))
@@ -157,11 +158,24 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
             expect_identical(driver$get_js(sprintf(paste0("(function() { %s return Array.from(document.querySelectorAll(",
                 "'#region-%d td')).filter(function(c) { return lines(c.firstChild, 0, c.firstChild.length) > 1; }).length; })()"),
                 lines, n)), 0L, info = info)
+            # from 1200 px up no word of a heading is split, a data set's name breaking only after its underscores
+            if (width >= 1280L) {
+                expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
+                    " document.querySelectorAll('#region-%d th, #region-all th').forEach(function(c) {",
+                    " c.childNodes.forEach(function(t) { if (t.nodeType !== 3) return; var m, w = /[^ _]+_?/g;",
+                    " while ((m = w.exec(t.data))) if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); });",
+                    " return cut.join(); })()"), lines, n))), "", info = info)
+                # the text of a heading is the name as it is
+                expect_identical(driver$get_js(sprintf(
+                    "document.querySelector('#region-%d th:nth-child(4)').textContent", n)),
+                    sprintf("Explained in %s (%%)", views[[1L]]), info = info)
+            }
             if (n <= 6L) {
                 expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
-                    " document.querySelectorAll('#region-%d th').forEach(function(c) { var t = c.firstChild, m,",
-                    " w = /\\b(Factor|Variation|between|groups|Adjusted|Explained)\\b/g; while ((m = w.exec(t.data)))",
-                    " if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); return cut.join(); })()"),
+                    " document.querySelectorAll('#region-%d th').forEach(function(c) { c.childNodes.forEach(function(t) {",
+                    " if (t.nodeType !== 3) return; var m, w = /\\b(Factor|Variation|between|groups|Adjusted|Explained)\\b/g;",
+                    " while ((m = w.exec(t.data))) if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); });",
+                    " return cut.join(); })()"),
                     lines, n))), "", info = info)
             }
         }

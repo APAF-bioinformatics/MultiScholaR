@@ -283,7 +283,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             value <- results()
             shiny::req(usable(value))
             integrationResultsSummaryTable(value, texts)
-        }, rownames = FALSE)
+        }, rownames = FALSE, sanitize.colnames.function = integrationHeadingBreaks)
         output$advisories <- shiny::renderUI({
             value <- results()
             if (!usable(value) || (!length(value$advisories) && !length(value$notes))) return(NULL)
@@ -635,7 +635,9 @@ integrationResultsSummaryUi <- function(value, texts = integrationGuiTexts()) {
         shiny::tags$ul(lines),
         shiny::h5(layout[["results_table_heading"]]),
         shiny::div(style = "overflow-x: auto;", shiny::tags$table(class = "table table-condensed table-bordered",
-            shiny::tags$thead(shiny::tags$tr(lapply(names(table), shiny::tags$th))),
+            shiny::tags$thead(shiny::tags$tr(lapply(names(table), function(name) {
+                shiny::tags$th(shiny::HTML(integrationHeadingBreaks(name)))
+            }))),
             shiny::tags$tbody(lapply(seq_len(nrow(table)), function(i) {
                 shiny::tags$tr(lapply(table[i, , drop = FALSE], function(cell) shiny::tags$td(as.character(cell))))
             })))),
