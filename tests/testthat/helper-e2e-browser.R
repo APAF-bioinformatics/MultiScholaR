@@ -67,19 +67,55 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
   launch_surface <- match.arg(launch_surface)
   project_dir <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
 
+  # An earlier version's app (uxb1-lanes.R): the installed package of the library UXB1_OLD_APP_LIB names. The app process
+  # itself checks what it loaded and does not start when that is not v0.9.2; the line it writes to UXB1_VERSION is read
+  # back by the journey. Without this the session would be made by the version under test.
+  old_lib <- Sys.getenv("UXB1_OLD_APP_LIB")
+  if (launch_surface == "run_app" && nzchar(old_lib)) return(local({
+    app_project_dir <- project_dir
+    lib <- old_lib
+    proof <- Sys.getenv("UXB1_VERSION")
+    panel <- !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")
+    function() {
+      setwd(app_project_dir)
+      options(multischolar.test_mode = TRUE, MultiScholaR.ruv_design_panel = panel)
+      # base:: by name: shinytest2 replaces library() in the app process with one that loads this source tree
+      base::library(MultiScholaR, lib.loc = lib)
+      path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
+      # all three read from the package that is loaded, so that the line cannot say what is only asked for
+      version <- as.character(utils::packageDescription("MultiScholaR", lib.loc = dirname(path), fields = "Version"))
+      mark <- file.path(path, "E2E_COMMIT")
+      commit <- if (file.exists(mark)) paste(readLines(mark), collapse = "") else "none"
+      # a function this version has and v0.9.2 does not: the version number alone is the same in both
+      new <- exists("reopenedProtDaFormula", asNamespace("MultiScholaR"))
+      line <- paste(version, "commit", commit, "at", path, "| has this change:", new)
+      cat(line, "\n", sep = "", file = proof, append = TRUE)
+      if (version != "0.9.2" || !startsWith(commit, "d53c93f6") || new || !startsWith(path, normalizePath(lib))) {
+        stop("the old app is not v0.9.2: ", line)
+      }
+      MultiScholaR::run_app(test_mode = TRUE)
+    }
+  }))
+
   switch(
     launch_surface,
     # KIT-134 P5: with MULTISCHOLAR_E2E_INSTALLED=1 the lanes drive the installed package (the bundle's),
     # not the source tree. Unset, nothing changes.
     run_app = if (identical(Sys.getenv("MULTISCHOLAR_E2E_INSTALLED"), "1")) local({
       app_project_dir <- project_dir
-      function() {
+      said <- tempfile("e2e-installed-")
+      structure(function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
         options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
-        library(MultiScholaR)
-        run_app(test_mode = TRUE)
-      }
+        # base:: by name: shinytest2 replaces library() in the app process with one that loads this source tree
+        base::library(MultiScholaR)
+        path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
+        cat(path, "\n", sep = "", file = said)
+        # an installed package has Meta/package.rds, a source tree does not
+        if (!file.exists(file.path(path, "Meta", "package.rds"))) stop("not the installed package: ", path)
+        MultiScholaR::run_app(test_mode = TRUE)
+      }, said = said)
     }) else local({
       app_project_dir <- project_dir
       function() {
@@ -124,11 +160,18 @@ e2e_new_app_driver <- function(
   }
 
   AppDriver <- shinytest2::AppDriver
+  app_dir <- e2e_launch_spec(launch_surface)
+  # an installed run says once per test process which folder the app loaded
+  said <- attr(app_dir, "said")
+  on.exit(if (!is.null(said) && file.exists(said) && !isTRUE(getOption("multischolar.e2e_installed_said"))) {
+    cat("E2E installed package, app loaded from:", readLines(said), "\n")
+    options(multischolar.e2e_installed_said = TRUE)
+  })
   do.call(
     AppDriver$new,
     c(
       list(
-        app_dir = e2e_launch_spec(launch_surface),
+        app_dir = app_dir,
         name = e2e_sanitize_id(case_id),
         variant = e2e_platform_variant(),
         seed = seed,
@@ -1531,7 +1574,8 @@ e2e_complete_lipid_design_from_manifest <- function(
 
 e2e_run_prot_dia_qc <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    replicate_column = NULL
 ) {
   qc <- function(input) e2e_input_id("proteomics", "qc", input)
 
@@ -1551,7 +1595,9 @@ e2e_run_prot_dia_qc <- function(
     list(tab = "Sample Quality", action = "peptide_qc-sample_filter-apply_sample_filter", state = "sample_filtered", configure = function() {
       e2e_set_input_and_idle(driver, qc("peptide_qc-sample_filter-min_peptides_per_sample"), 1, timeout = timeout)
     }),
-    list(tab = "Replicate Filter", action = "peptide_qc-replicate_filter-apply_replicate_filter", state = "replicate_filtered"),
+    list(tab = "Replicate Filter", action = "peptide_qc-replicate_filter-apply_replicate_filter", state = "replicate_filtered", configure = if (!is.null(replicate_column)) function() {
+      e2e_set_input_and_idle(driver, qc("peptide_qc-replicate_filter-replicate_group_column"), replicate_column, timeout = timeout)
+    }),
     list(tab = "Imputation", action = "peptide_qc-imputation-apply_imputation", state = "imputed", configure = function() {
       e2e_set_input_and_idle(driver, qc("peptide_qc-imputation-proportion_missing_values"), 1.0, timeout = timeout)
     })
