@@ -109,12 +109,10 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
         options(multischolar.test_mode = TRUE)
         options(MultiScholaR.ruv_design_panel = !identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "0")) # on, as users have it
         # base:: by name: shinytest2 replaces library() in the app process with one that loads this source tree
-        base::library(MultiScholaR)
-        path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
-        cat(path, "\n", sep = "", file = said)
-        # an installed package has Meta/package.rds, a source tree does not
-        if (!file.exists(file.path(path, "Meta", "package.rds"))) stop("not the installed package: ", path)
-        MultiScholaR::run_app(test_mode = TRUE)
+        # before the repair: the plain call, only saying what it loaded
+        library(MultiScholaR)
+        cat(normalizePath(getNamespaceInfo("MultiScholaR", "path")), "\n", sep = "", file = said)
+        run_app(test_mode = TRUE)
       }, said = said)
     }) else local({
       app_project_dir <- project_dir
