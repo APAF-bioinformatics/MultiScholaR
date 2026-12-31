@@ -79,10 +79,13 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
     function() {
       setwd(app_project_dir)
       options(multischolar.test_mode = TRUE, MultiScholaR.ruv_design_panel = panel)
-      library(MultiScholaR, lib.loc = lib)
-      version <- as.character(utils::packageVersion("MultiScholaR"))
+      # base:: by name: shinytest2 replaces library() in the app process with one that loads this source tree
+      base::library(MultiScholaR, lib.loc = lib)
       path <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
-      commit <- paste(readLines(file.path(lib, "E2E_COMMIT")), collapse = "")
+      # all three read from the package that is loaded, so that the line cannot say what is only asked for
+      version <- as.character(utils::packageDescription("MultiScholaR", lib.loc = dirname(path), fields = "Version"))
+      mark <- file.path(path, "E2E_COMMIT")
+      commit <- if (file.exists(mark)) paste(readLines(mark), collapse = "") else "none"
       # a function this version has and v0.9.2 does not: the version number alone is the same in both
       new <- exists("reopenedProtDaFormula", asNamespace("MultiScholaR"))
       line <- paste(version, "commit", commit, "at", path, "| has this change:", new)

@@ -31,8 +31,9 @@ if (file.exists("src/build_dia_rsum.R") && !file.exists("inst/duckdb/linux_amd64
 }
 run("R", c("CMD", "INSTALL", "--no-docs", "--no-multiarch", "-l", lib, "."))
 setwd(home)
-# an installed package does not record its commit: the app process reads it here
-writeLines(commit, file.path(lib, "E2E_COMMIT"))
+# an installed package does not record its commit: it is written inside the installed package, where the app process
+# reads it from whichever package it loaded
+writeLines(commit, file.path(lib, "MultiScholaR", "E2E_COMMIT"))
 Sys.setenv(UXB1_OLD_LIB = lib, UXB1_LANES = lanes, NOT_CRAN = "true")
 if (nzchar(cases)) Sys.setenv(UXB1_CASES = cases)
 child <- tempfile(fileext = ".R")
