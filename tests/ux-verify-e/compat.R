@@ -319,7 +319,7 @@ compat_record_check <- function(x, label) {
 }
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
-  step("prepare", prepare(x))
+  if (!step("prepare", prepare(x))) compat_verdict() # without a set-up project every later line is a consequence
   # lipids and metabolites close after their first Quality Control press, "Resolve Duplicates" (in `press`)
   if (grepl("-midqc", argument) && omic == "proteomics") step("one Quality Control step, then the folder as it is now", {
     qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "Q-value filter", 600); compat_close_here(x)
