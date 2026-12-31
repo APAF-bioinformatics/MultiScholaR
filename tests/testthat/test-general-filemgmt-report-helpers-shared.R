@@ -470,6 +470,10 @@ test_that("copyToResultsSummary preserves cancellation and backup failure branch
   )
   expect_true(any(vapply(recreate_failures, `[[`, character(1), "type") == "critical_dir_recreation"))
 
+  # Only a folder that holds a file is backed up and cleared; with no differential analysis tables here, the presses
+  # above leave none (no workbook is written), so one is put there for the clearing to fail on.
+  writeMockBinary(file.path(base_paths$results_summary_dir, "existing.txt"), "already-here")
+
   unlink_fail_helper <- makeFunctionWithOverrides(
     copyToResultsSummary,
     list(
@@ -490,6 +494,7 @@ test_that("copyToResultsSummary preserves cancellation and backup failure branch
     "failed to copy correctly"
   )
   expect_true(any(vapply(unlink_failures, `[[`, character(1), "type") == "dir_clear_failure"))
+  expect_true(file.exists(file.path(base_paths$results_summary_dir, "existing.txt")))
 })
 
 test_that("copyToResultsSummary preserves metabolomics-specific result exports", {
