@@ -91,13 +91,8 @@ utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst
 utils_omic_gui_config.R	0.42; controls positional (random rows) before KIT-190	not shown: where a measured number came from
 utils_omic_gui_config.R	KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical	not shown: where a measured number came from
 utils_omic_gui_config.R	Export S4 compatibility RDS	kept: a button name, until the owner's wording pass
-utils_omic_gui_config.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout-groups-join-1231 (same text in utils_workflow_dia_state.R)
-utils_omic_gui_config.R	Initial Protein S4 object created from TMT data after design	waiting: ux-layout-groups-join-1231 (same text in utils_workflow_dia_state.R)
-utils_omic_gui_config.R	Initial Protein S4 object created from LFQ data after design	waiting: ux-layout-groups-join-1231 (same text in utils_workflow_dia_state.R)
-utils_workflow_analysis_record.R	a step committed before step provenance was recorded is `leg	waiting: ux-layout-groups-join-1231
-utils_workflow_analysis_record.R	legacy step: 	waiting: ux-layout-groups-join-1231
-utils_workflow_analysis_record.R	replayed step {.val {step$state}} committed {.val {manager$c	waiting: ux-layout-groups-join-1231
-utils_workflow_analysis_record.R	source commit	waiting: ux-layout-groups-join-1231
+utils_workflow_analysis_record.R	a step saved before the app recorded how each step was run	kept: a name that reports and old projects are read by
+utils_workflow_analysis_record.R	legacy step: 	not shown: a value the record check returns to the code
 utils_workflow_analysis_record.R	Parameters from Final S4 Object	kept: a name that reports and old projects are read by
 utils_workflow_dia_da_validation.R	This file is a peptide checkpoint, but a saved session is ex	kept: the peptide checkpoint
 utils_workflow_dia_da_validation.R	'Open peptide checkpoint', or choose a saved session file.	kept: the peptide checkpoint
@@ -116,6 +111,4 @@ utils_workflow_dia_sessions.R	Check the free disk space and the permissions of t
 utils_workflow_dia_sessions.R	This file is not a peptide checkpoint of a DIA project, so i	kept: the peptide checkpoint
 utils_workflow_dia_sessions.R	unchanged. Choose a file saved with 'Save peptide checkpoint	kept: the peptide checkpoint
 utils_workflow_dia_state.R	component dimensions; no assay hydration or R heap-size esti	not shown: a memory record
-utils_workflow_dia_state.R	Initial Peptide S4 object created after design matrix.	waiting: ux-layout-groups-join-1231
-utils_workflow_dia_state.R	Initial Protein S4 object created from %s data after design 	waiting: ux-layout-groups-join-1231
 utils_workflow_summary.R	Template: %s Report [OK]	not shown: the Summary page removes the tag

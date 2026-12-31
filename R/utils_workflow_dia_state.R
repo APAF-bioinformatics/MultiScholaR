@@ -1639,7 +1639,7 @@ buildProtDesignStateCheckpoint <- function(
       values = list(sample_id = checkpoint$slots$sample_id, group_id = checkpoint$slots$group_id,
         technical_replicate_id = checkpoint$slots$technical_replicate_id))
     commitDIAReferenceState(workflowData$state_manager, "raw_data_s4", checkpoint,
-      omicsAnalysisArgs(checkpoint$slots$args), "Initial Peptide S4 object created after design matrix.")
+      omicsAnalysisArgs(checkpoint$slots$args), "Initial peptide data created after design matrix.")
     return("raw_data_s4")
   }
 
@@ -1712,7 +1712,7 @@ buildProtDesignStateCheckpoint <- function(
     )
     s4Object <- omicsStampFigureLevels(s4Object)
     stateName <- "protein_s4_initial"
-    description <- sprintf("Initial Protein S4 object created from %s data after design matrix.", workflowType)
+    description <- sprintf("Initial protein data created from %s data after design matrix.", workflowType)
   } else {
     stop("Unknown workflow_type in designMatrixAppletServer: ", workflowType)
   }

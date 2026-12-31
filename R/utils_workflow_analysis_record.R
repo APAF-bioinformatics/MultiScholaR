@@ -1213,7 +1213,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             resource[c("service", "release", "release_kind", "query_date", "query_summary")]),
         limits = list(
             external_resources = "services queried inside a worker process are not recorded; the list covers queries made by the controlling process",
-            legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+            legacy_steps = "a step saved before the app recorded how each step was run has the operation `legacy`, and its arguments are listed without saying where they came from"))
     # KIT-316: the RUV choice diagnostics computed for states of the history; a record without any has no such section.
     diagnostics <- workflowRecordRuvDiagnostics(manager, snapshot)
     if (length(diagnostics)) record$ruv_diagnostics <- diagnostics
@@ -2098,7 +2098,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             }
         }))
         if (!identical(manager$current_state, step$state))
-            cli::cli_abort("replayed step {.val {step$state}} committed {.val {manager$current_state}}", class = "workflow_replay_invalid")
+            cli::cli_abort("replayed step {.val {step$state}} ended in state {.val {manager$current_state}}", class = "workflow_replay_invalid")
         if (is.function(on_step)) on_step(step, manager)
     }
     da <- record$analyses$differential_abundance
@@ -2359,7 +2359,7 @@ workflowAnalysisRecordTables <- function(record) {
         out
     }
     threads <- record$software$duckdb_threads
-    software <- data.frame(field = c("package", "version", "source commit", "build", "R", "platform", "BLAS", "LAPACK",
+    software <- data.frame(field = c("package", "version", "source code id", "build", "R", "platform", "BLAS", "LAPACK",
             "OpenMP threads", "BLAS threads", "DuckDB threads", "OS", "locale", "defaults sha256", "defaults changed", "generated"),
         value = c(chr(record$software$package), chr(record$software$version), chr(record$software$sha), chr(record$software$build),
             chr(record$software$r_version), chr(record$software$platform), chr(record$software$blas), chr(record$software$lapack),

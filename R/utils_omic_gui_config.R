@@ -3056,10 +3056,10 @@ omicGuiProteomicsDesign <- function() {
         # mod_prot_design_state_helpers.R:19-21, :90-91, by route (`workflowType`)
         state_name = c(DIA = "raw_data_s4", DIA_LIMPA = "raw_data_s4", TMT = "protein_s4_initial",
             LFQ = "protein_s4_initial"),
-        state_description = c(DIA = "Initial Peptide S4 object created after design matrix.",
-            DIA_LIMPA = "Initial Peptide S4 object created after design matrix.",
-            TMT = "Initial Protein S4 object created from TMT data after design matrix.",
-            LFQ = "Initial Protein S4 object created from LFQ data after design matrix."),
+        state_description = c(DIA = "Initial peptide data created after design matrix.",
+            DIA_LIMPA = "Initial peptide data created after design matrix.",
+            TMT = "Initial protein data created from TMT data after design matrix.",
+            LFQ = "Initial protein data created from LFQ data after design matrix."),
         data_adapter = "dia_long",
         # mod_prot_design_import_helpers.R:564-573: in test mode `import_dir_path` renders "" until
         # a path is typed.

@@ -333,10 +333,10 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$proteomics$state_name, c(DIA = "raw_data_s4", DIA_LIMPA = "raw_data_s4",
         TMT = "protein_s4_initial", LFQ = "protein_s4_initial"))
     expect_identical(design$proteomics$state_description, c(
-        DIA = "Initial Peptide S4 object created after design matrix.",
-        DIA_LIMPA = "Initial Peptide S4 object created after design matrix.",
-        TMT = "Initial Protein S4 object created from TMT data after design matrix.",
-        LFQ = "Initial Protein S4 object created from LFQ data after design matrix."))
+        DIA = "Initial peptide data created after design matrix.",
+        DIA_LIMPA = "Initial peptide data created after design matrix.",
+        TMT = "Initial protein data created from TMT data after design matrix.",
+        LFQ = "Initial protein data created from LFQ data after design matrix."))
     expect_identical(design$lipidomics$record_provenance, recordLipidDesignProvenance)
     expect_identical(design$metabolomics$record_provenance, recordMetabDesignProvenance)
     expect_identical(design$transcriptomics$record_provenance, recordTrxDesignProvenance)
