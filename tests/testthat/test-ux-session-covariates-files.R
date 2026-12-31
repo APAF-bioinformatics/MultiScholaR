@@ -211,10 +211,20 @@ test_that("after Skip RUV the session takes none of the step's files, which stay
     uxcOwnLoad(fixture)
     expect_identical(intersect(uxcNames, uxcCopied(fixture, "skip")), character())
     expect_identical(uxcThere(fixture$paths), names)
-    # one changed since the save is asked about, as any other table the session does not hold
-    write("another run", file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]]), append = TRUE)
+    # one the session left in the project is judged as any other table it does not hold: asked about only where it changed
+    # and its time is more than a minute after the save; otherwise it stays where it is, as it is
+    changed <- file.path(fixture$paths$protein_qc_dir, uxcNames[[2L]])
+    Sys.setFileTime(changed, file.mtime(fixture$archive) + 120)
+    uxcOwnLoad(fixture)
+    write("another run", changed, append = TRUE)
+    written <- tools::md5sum(changed)
+    within <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(within$status, "loaded", info = within$message)
+    expect_identical(tools::md5sum(changed), written)
+    Sys.setFileTime(changed, file.mtime(fixture$archive) + 120)
     asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
     expect_identical(asked$status, "asked", info = asked$message)
+    expect_identical(tools::md5sum(changed), written)
 })
 
 test_that("an earlier run's search table that cannot be removed is named, the step is done and nothing takes it", {
