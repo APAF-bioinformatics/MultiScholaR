@@ -1897,6 +1897,14 @@ e2e_run_lipid_da <- function(driver, expected_assays = NULL, timeout = .E2E_BROW
   invisible(driver)
 }
 
+e2e_dump_report <- function(path, route) {
+  connection <- unz(path, "word/document.xml")
+  on.exit(close(connection))
+  paragraphs <- strsplit(paste(readLines(connection, warn = FALSE, encoding = "UTF-8"), collapse = ""), "</w:p>")[[1L]]
+  text <- gsub("<[^>]+>", "", paragraphs)
+  message(paste0("REPORTDUMP ", route, " | ", text[nzchar(text)], collapse = "\n"))
+}
+
 e2e_dump_study_parameters <- function(project_base_dir, route) {
   for (path in list.files(project_base_dir, pattern = "^study_parameters[.]txt$", recursive = TRUE, full.names = TRUE)) {
     message(paste0("PARAMSDUMP ", route, " | ", readLines(path, warn = FALSE), collapse = "\n"))
@@ -1939,6 +1947,7 @@ e2e_run_metab_summary_report <- function(
     filename = paste0("downloaded-", lane$report_template)
   )
   e2e_assert_file_nonempty(report_download)
+  e2e_dump_report(report_download, lane$report_template)
   e2e_click_summary_action(driver, "metabolomics", "export_session")
 
   invisible(report_download)
@@ -1980,6 +1989,7 @@ e2e_run_lipid_summary_report <- function(
     filename = paste0("downloaded-", lane$report_template)
   )
   e2e_assert_file_nonempty(report_download)
+  e2e_dump_report(report_download, lane$report_template)
   e2e_click_summary_action(driver, "lipidomics", "export_session")
 
   invisible(report_download)
@@ -2116,6 +2126,7 @@ e2e_run_prot_summary_report <- function(
     filename = paste0("downloaded-", lane$report_template)
   )
   e2e_assert_file_nonempty(report_download)
+  e2e_dump_report(report_download, lane$report_template)
   e2e_click_summary_action(driver, "proteomics", "export_session")
 
   invisible(report_download)
