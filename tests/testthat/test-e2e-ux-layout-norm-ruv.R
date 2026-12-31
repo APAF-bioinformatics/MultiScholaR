@@ -82,6 +82,23 @@ test_that("limpa with RUV: the filter, then the RUV factors, are the next steps,
         normRuvWait(driver, ".tab-pane.active [data-testid=\"omic-result-card\"]", "Undone.")
         undone <- normRuvSaid(driver, "with-ruv reset")
         expect_no_match(undone$card, "Session saved:", fixed = TRUE)
+        # Run after Reset: the earlier RUV result is not this table's.
+        e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
+        normRuvWait(driver, ".tab-pane.active .omic-bar", "neither applied nor skipped")
+        again <- normRuvSaid(driver, "with-ruv run after reset")
+        expect_no_match(again$card, "Unwanted variation (RUV)", fixed = TRUE)
+        e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 120000L)
+        normRuvWait(driver, ".omic-next", "Compute RUV-III Covariates")
+        e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 120000L)
+        normRuvWait(driver, ".omic-next", "Differential abundance")
+        back <- normRuvSaid(driver, "with-ruv computed again")
+        expect_match(back$card, "Unwanted variation (RUV):", fixed = TRUE)
+        # Run again without Reset keeps the covariates, and a sentence on a count of 0 stays true.
+        e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
+        Sys.sleep(30)
+        kept <- normRuvSaid(driver, "with-ruv run again")
+        expect_identical(grepl("no factor was found", kept$card, fixed = TRUE),
+            grepl("no factor was found", back$card, fixed = TRUE))
     })
 })
 

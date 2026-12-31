@@ -447,8 +447,8 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
     sprintf(": %d proteins", number), "; replicate structure ", result$replicate_structure)
   text <- if (identical(mode, "correction")) paste0("RUV-III correction applied to the quantified matrix: k = ", normData$best_k, "; ", controls,
     ". The corrected matrix and the DPC EList carry Y - W alpha; the DPC standard errors are kept as quantified; no W terms enter the DA model.\n",
-    "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, " (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1",
-    "); ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
+    "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, if (isTRUE(normData$best_k > 0)) paste0(" (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1", ")"),
+    "; ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
     "State saved as: 'ruv_covariates'")
   output$ruv_covariates_summary <- renderTextFn(text)
   showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential abundance analysis.", normData$best_k) else

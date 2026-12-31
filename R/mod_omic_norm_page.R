@@ -139,7 +139,21 @@ omicNormRunFacts <- function(workflowData, normData, omic) {
         quantile = "normalised with Quantile", none = "with no between-sample normalisation", tmm = "normalised with TMM")
     first <- if (!is.null(size)) sprintf("%d %ss in %d samples%s.", size$features, noun, size$samples,
         if (is.null(words)) "" else paste0(", ", words))
-    c(first, omicNormRuvFacts(normData, omic))
+    c(first, if (!omicNormRuvOutOfDate(manager, omic)) omicNormRuvFacts(normData, omic))
+}
+
+#' On DIA with limpa the factors belong to the table only while it is the RUV step's own state: after Reset, a filter
+#' applied again, a quality control change or a new import, an earlier run's sentence is not this table's.
+#' @noRd
+omicNormRuvOutOfDate <- function(manager, omic) {
+    identical(omic, "proteomics") && identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
+        !isTRUE(tryCatch(manager$current_state, error = function(e) NULL) %in% c("ruv_covariates", "ruv_corrected"))
+}
+
+#' The entity of the current table, or NULL where it cannot be read.
+#' @noRd
+omicNormHeadId <- function(manager) {
+    tryCatch(getWorkflowStateReference(manager)$entity_id, error = function(e) NULL)
 }
 
 #' The sentence on unwanted variation: the factors removed, or that the run's count was 0 (DRAFT wording, VAL-41).
@@ -585,6 +599,19 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
         normData$run_unfinished <- FALSE
         normData$run_reason <- NULL
     }, ignoreInit = TRUE)
+    # The double protein IDs belong to the table the run read: once quality control changes it, the message goes.
+    table_id <- shiny::reactive({
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        omicNormHeadId(workflowData$state_manager)
+    })
+    refused_on <- NULL
+    shiny::observeEvent(normData$run_reason, refused_on <<- shiny::isolate(table_id()), ignoreNULL = FALSE)
+    shiny::observeEvent(table_id(), if (proteomics && any(grepl(protNormDuplicateIdText(), normData$run_reason, fixed = TRUE)) &&
+            !identical(table_id(), refused_on)) {
+        normData$run_reason <- NULL
+        normData$run_unfinished <- FALSE
+    }, ignoreNULL = FALSE)
     # A new file or an earlier step undone: nothing of this page's Reset is left to say.
     shiny::observe(if (!qc_done()) {
         undone(FALSE)
