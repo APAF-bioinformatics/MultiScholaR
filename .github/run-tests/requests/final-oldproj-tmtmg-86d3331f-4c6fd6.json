@@ -1,0 +1,42 @@
+{
+ "requested_by": "ux fix2 later-sessions: final-oldproj-tmtmg-86d3331f-4c6fd6, synthetic data",
+ "label": "final-oldproj-tmtmg-86d3331f-4c6fd6",
+ "package_commit": "4c6fd63de1e61e5a75bf95f9dc43b77851b27238",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1",
+  "UXVE_NEW": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+  "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-compat",
+    "prot_tmt",
+    "session-panel-mg2"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/tmtmg",
+    "UXVE_NEW": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+    "UXVE_OLD": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf"
+   },
+   "out": "ux-out/tmtmg",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log|\\.tgz)$",
+   "timeout_minutes": 270
+  }
+ ]
+}
