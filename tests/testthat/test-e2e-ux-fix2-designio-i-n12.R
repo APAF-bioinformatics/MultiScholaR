@@ -117,23 +117,46 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 
 # The project's own folder imported in a new window, then the analysis run with the earlier run's formula typed in the
 # box (the folder brings back the formula it holds, which is another one here): the statistics are v0.9.2's.
+# What this window's run used, from the record that 'Save Workflow Arguments' writes: the number typed on the Protein
+# Intensity Filter and the number the Protein Replicate Filter took from it (S-1).
+.uxf_min_groups_used <- function(project, app) {
+  file <- file.path(app$source_dir, "analysis_record.json")
+  unlink(file)
+  .uxb_summary(project, app)
+  stopifnot(file.exists(file))
+  steps <- jsonlite::fromJSON(file, simplifyVector = FALSE)$steps
+  last <- function(operation) utils::tail(Filter(function(s) identical(s$operation, operation), steps), 1L)[[1L]]
+  typed <- Filter(function(p) identical(p$name, "min_groups"), last("protein_intensity_filter")$parameters)[[1L]]$value$value
+  used <- last("protein_replicate_filter")$outcomes$replicate_min_groups
+  cat("UXB1", app$label, "record: Protein Intensity Filter Min Groups Required", unlist(typed),
+    "| replicate_min_groups used", unlist(used), "\n")
+  c(typed = as.numeric(unlist(typed)), used = as.numeric(unlist(used)))
+}
+
 .uxf_import_own <- function(project, app, case, grouping = if (identical(project$lane_id, "prot_dia")) "replicates") {
   .uxd_import(app, app$source_dir)
   # DIA (D13, approved): a new import groups the peptide Replicate Filter by "group" and a folder import carries no filter
   # settings. v0.9.2 grouped by replicate number: with the box set to "replicates" its rows and values come back.
   app$replicate_column <- grouping
+  # S-1: the Protein Replicate Filter takes Min Groups Required from the Protein Intensity Filter. v0.9.2 always used 2,
+  # and this browser route otherwise types 1, so 2 is typed before that filter is applied.
+  wanted <- if (identical(project$lane_id, "prot_dia") && !is.null(grouping)) 2 else 1
+  app$protein_min_groups <- wanted
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "da", "formula_string"), .uxb_last, timeout = 60000L)
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
+  dia <- identical(project$lane_id, "prot_dia")
+  as_typed <- !dia || all(.uxf_min_groups_used(project, app) == wanted)
   old <- project$results[[.uxb_last]]
   numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
   key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), names(now))
   sorted <- function(x) if (length(key)) x[do.call(order, x[key]), , drop = FALSE] else x
   cat("UXB1", app$label, "own folder imported, peptide replicate grouping", if (is.null(grouping)) "as the page starts" else grouping,
     ": rows", nrow(now), "; v0.9.2 gave", nrow(old), "\n")
-  if (is.null(grouping) && identical(project$lane_id, "prot_dia")) return(nrow(now) == 389L) # the default since D13
+  if (!as_typed) return(FALSE)
+  if (is.null(grouping) && dia) return(nrow(now) == 389L) # one group is enough with Min Groups Required 1 (S-1)
   # one sample fewer than the session: other statistics by intent
   if (case == "removed") return(nrow(now) > 0L)
   if (nrow(now) != nrow(old)) return(FALSE)
@@ -307,7 +330,8 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       if (!nzchar(differs)) return(invisible(NULL))
       # everything is looked at before anything fails, so that a build without the refusal is measured by value too
       own <- by_default <- TRUE
-      # DIA: first as the page starts (389 rows expected), then with "replicates" (v0.9.2's 385 rows and values)
+      # DIA: first as the route types it (Min Groups Required 1, 389 rows), then with "replicates" and Min Groups
+      # Required 2 (v0.9.2's 385 rows and values)
       if (lane_id == "prot_dia" && case %in% c("swapped", "renamed")) .uxb_session(project, function(app) {
         by_default <<- .uxf_import_own(project, app, case, grouping = NULL)
       })
