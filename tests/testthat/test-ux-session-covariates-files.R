@@ -135,6 +135,12 @@ for (e in parse(testthat::test_path("test-kit276-ruv-superseded.R"))) {
 
 uxcStep <- function(envir = parent.frame()) {
     k273Need()
+    # the import names the limpa store DIA_LIMPA (the RUV delivery fixture names it DIA): a loaded session takes the store's
+    # name, and its next export reads the covariates step by it
+    original <- get("newWorkflowEntityStore", asNamespace("MultiScholaR"))
+    testthat::local_mocked_bindings(newWorkflowEntityStore = function(directory, project_id, workflow_id, ...) {
+        original(directory, project_id, if (identical(project_id, "k273-limpa")) "DIA_LIMPA" else workflow_id, ...)
+    }, .env = envir)
     project <- k273Project("in process", "covariates", envir = envir)
     k273ExpectSetup(project, "covariates step")
     fixture <- project$fixture
