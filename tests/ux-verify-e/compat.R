@@ -407,7 +407,7 @@ run_case <- function() {
         # "-only": 'Import Existing Design' alone, then the notice and the Copy card
         if (grepl("-only", argument)) {
           step(L("import design"), foreign_import(x, saved, L("own"))); compat_answer(x, L("import design")); settle(x, 30)
-          go(x, tabs$design); compat_notice(x, "design only"); compat_snap(x, L("design-only"))
+          go(x, design_tab); compat_notice(x, "design only"); compat_snap(x, L("design-only"))
           step(L("only copy"), summarise(x, L("only"), FALSE)); compat_answer(x, L("only")); compat_snap(x, L("only-copy"))
           page <- as.character(js(x, compat_text_js))
           cat("CARD", sub("^.*?(2\\. Collect the results)", "\\1", substr(page, 1L, 200000L)), "\n")

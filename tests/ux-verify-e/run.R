@@ -213,7 +213,7 @@ files <- function(x, label) {
 lane <- h$read_e2e_manifest()[[lane_id]]
 omic <- lane$omic_type
 id <- function(stage, input) h$e2e_input_id(omic, stage, input)
-go <- function(x, name) { h$e2e_switch_workflow_tab(x$driver, omic, name, timeout = 60000L); settle(x, 120, 2000) }
+go <- function(x, name) { if (!length(name) || !nzchar(name)) stop("go(): no tab name"); h$e2e_switch_workflow_tab(x$driver, omic, name, timeout = 60000L); settle(x, 120, 2000) }
 stages <- switch(omic, proteomics = uxProtStages(lane), transcriptomics = uxTrxStages(lane), uxFeatureStages(lane))
 limpa <- isTRUE(lane$use_limpa)
 tabs <- switch(omic,
