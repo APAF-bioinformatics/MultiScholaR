@@ -1,0 +1,40 @@
+{
+  "requested_by": "ux layout, Normalisation page: final head merged with the layout branch; synthetic data",
+  "label": "uxlnm-late-8",
+  "package_commit": "fdec05e448bbd9fd92966dde1f206ff28681f645",
+  "base_commit": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-layout-norm-qc-gate.R",
+    "test-ux-layout-norm-reason.R",
+    "test-ux-layout-norm-page.R",
+    "test-ux-layout-norm-late.R",
+    "test-ux-layout-norm-late-parameters.R",
+    "test-ux-layout-norm-late-ruv.R",
+    "test-kit227-report-ruv-sentences.R",
+    "test-kit264-trx-export-current.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit274-trx-no-ruv-export.R",
+    "test-module-ci-trx-norm.R",
+    "test-ux-g312-idle-pages.R",
+    "test-ux-repeat-nits.R",
+    "test-e2e-ux-layout-norm-left-out.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
