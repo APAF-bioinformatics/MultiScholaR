@@ -1,0 +1,32 @@
+{
+  "requested_by": "audit of the step row and factor summary: measurements in the real app, synthetic, probe never merged",
+  "label": "audit-steprow-1231",
+  "package_commit": "d4dd751f9b8203125a7acafda215bf61e27b73d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/testthat/audit-steprow-run.R",
+      "args": [],
+      "env": {},
+      "timeout_minutes": 85,
+      "out": "audit-steprow"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
