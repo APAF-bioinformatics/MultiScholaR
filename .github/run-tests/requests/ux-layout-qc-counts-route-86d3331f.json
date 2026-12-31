@@ -1,0 +1,22 @@
+{
+ "requested_by": "ux-layout-qc-counts-fit-1231: repeat of the file that timed out",
+ "label": "counts figure route repeat 86d3331f",
+ "package_commit": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-missing-number-route.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-ux-fix2-missing-number-route.R": 150
+ },
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
