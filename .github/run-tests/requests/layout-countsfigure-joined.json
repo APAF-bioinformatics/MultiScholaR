@@ -1,0 +1,34 @@
+{
+ "requested_by": "layout: counts figure joined, proteomics route journeys, synthetic data",
+ "label": "layout-countsfigure-joined",
+ "package_commit": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+ "base_commit": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-ux-layout-qc-counts-fit.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-proteomics-dia.R": 150,
+  "test-e2e-proteomics-dia-limpa.R": 150,
+  "test-e2e-proteomics-tmt-lfq.R": 150,
+  "test-ux-layout-qc-counts-fit.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
