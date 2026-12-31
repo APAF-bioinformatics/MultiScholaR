@@ -121,7 +121,6 @@ diaDaStaticVolcanoView <- function(daResultsList, selectedContrast, daQValThresh
 #' The heatmap (mod_prot_da_render_heatmap.R:31-97 at fe97aac1): its clusters and drawing kept on the tab's values for
 #' the cluster summary and Save Heatmap.
 #' @param daData The tab's reactive values.
-#' @return The heat map, or a function that draws a message in its place.
 #' @noRd
 diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, distanceMethod, clustering, scaling, colorScheme,
     showLabels, daQValThresh, treeCutMethod, nClusters, cutHeight, minClusterSize, showDendro) {
@@ -175,26 +174,21 @@ diaDaHeatmapView <- function(daData, selectedContrast, topN, clusterMethod, dist
             } else {
                 # No significant genes found: Save Heatmap must not save an earlier comparison's map
                 omicDaForgetHeatmap(daData)
-                # A function, so that the message is written again whenever the picture is drawn again
-                function() {
-                    plot(1, 1,
-                        type = "n", axes = FALSE, xlab = "", ylab = "",
-                        main = paste("No significant genes found for contrast:", selectedContrast)
-                    )
-                    text(1, 1, "Adjust significance thresholds\nor select different contrast", cex = 1.2)
-                }
+                plot(1, 1,
+                    type = "n", axes = FALSE, xlab = "", ylab = "",
+                    main = paste("No significant genes found for contrast:", selectedContrast)
+                )
+                text(1, 1, "Adjust significance thresholds\nor select different contrast", cex = 1.2)
             }
         },
         error = function(e) {
             omicDaForgetHeatmap(daData)
             cat(paste("*** ERROR in heatmap generation:", e$message, "\n"))
-            function() {
-                plot(1, 1,
-                    type = "n", axes = FALSE, xlab = "", ylab = "",
-                    main = "Error generating heatmap"
-                )
-                text(1, 1, paste("Error:", e$message), cex = 1.0)
-            }
+            plot(1, 1,
+                type = "n", axes = FALSE, xlab = "", ylab = "",
+                main = "Error generating heatmap"
+            )
+            text(1, 1, paste("Error:", e$message), cex = 1.0)
         }
     )
 }

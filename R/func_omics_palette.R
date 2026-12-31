@@ -119,10 +119,15 @@ omicsAnalysisArgs <- function(args) {
     args
 }
 
+#' The narrowest heat map box in the app, in pixels: proteomics at a window of 1024 with the sidebar open (the other
+#' omics have 519).
+#' @noRd
+OMICS_HEATMAP_BOX_PIXELS <- 478
+
 #' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
 #' one column, so their titles cannot run into each other, with room at the right edge: the app's device draws text a
 #' little wider than it measures it, which cut the last letter off long names. The title is drawn over the whole width
-#' of the picture and wrapped to it, so that long comparison names are readable. `plot` itself is not changed. Anything
+#' of the picture and wrapped (see below), so that long comparison names are readable. `plot` itself is not changed. Anything
 #' else is returned as it is.
 #' @param args Further arguments of `ComplexHeatmap::draw()`: the app's legends and padding, or none for a saved file.
 #' @param keep_if_fits For a saved file: draw the title as ComplexHeatmap does where it is not cut off there.
@@ -136,8 +141,13 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     }
     gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
     grid::grid.newpage()
+    # A file is wrapped for its own width. The screen picture is wrapped for the narrowest width the heat map box has in
+    # the app, so that a change of size only shows the recorded picture again and never draws a large map anew; a box
+    # dragged narrower than that may cut the title.
+    inches <- if (keep_if_fits) grDevices::dev.size("in")[[1L]] else OMICS_HEATMAP_BOX_PIXELS / 72
     # 0.92: the same margin for the app's device drawing text wider than it measures it
-    lines <- omicsHeatmapTitleLines(title[[1L]], gp, grDevices::dev.size("in")[[1L]])
+    lines <- omicsWrapText(title[[1L]], 0.92 * inches, function(text)
+        grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
     heading <- grid::textGrob(paste(lines, collapse = "\n"), gp = gp)
     grid::pushViewport(grid::viewport(layout = grid::grid.layout(2L, 1L, heights = grid::unit.c(
         grid::grobHeight(heading) + grid::unit(4, "mm"), grid::unit(1, "null")))))
@@ -149,22 +159,6 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     on.exit(grid::popViewport(), add = TRUE, after = FALSE)
     plot@column_title <- character(0)
     invisible(do.call(ComplexHeatmap::draw, c(list(plot, newpage = FALSE), args)))
-}
-
-#' The lines of a heat map title drawn over a picture `inches` wide, measured on the current device.
-#' @noRd
-omicsHeatmapTitleLines <- function(title, gp, inches) {
-    # 0.92: the same margin for the app's device drawing text wider than it measures it
-    omicsWrapText(title, 0.92 * inches, function(text)
-        grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
-}
-
-#' Whether a heat map title is broken into other lines at another width of the screen's picture, in pixels at 72 to the
-#' inch. Both widths are measured on one scratch device, so that nothing of the heat map is drawn.
-#' @noRd
-omicsHeatmapTitleRewraps <- function(title, gp, from, to) {
-    omicsOnScratchDevice(to / 72, 1, device = omicsTextDevice(),
-        code = !identical(omicsHeatmapTitleLines(title, gp, from / 72), omicsHeatmapTitleLines(title, gp, to / 72)))
 }
 
 #' The device a png is written with (ggsave and renderPlot take ragg's when it is installed).

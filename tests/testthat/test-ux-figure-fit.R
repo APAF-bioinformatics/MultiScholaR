@@ -134,55 +134,77 @@ test_that("several heat maps with long and short titles make one PDF page each",
     expect_length(grep("/Type /Page[^s]", readLines(path, warn = FALSE), useBytes = TRUE), 3L)
 })
 
-test_that("a change of size draws the heat map anew only where its title breaks into other lines", {
+test_that("the screen title is broken for the narrowest box, at any width of the picture", {
     testthat::skip_if_not_installed("ComplexHeatmap")
-    map <- function(title) ComplexHeatmap::Heatmap(matrix(stats::rnorm(12L), 3L, dimnames = list(c("a", "b", "c"),
-        paste0("s", 1:4))), column_title = title)
-    drawn <- 0L
-    testthat::local_mocked_bindings(omicsDrawHeatmap = function(plot, ...) {
-        drawn <<- drawn + 1L
-        graphics::plot(1, 1)
-        invisible(NULL)
+    title <- paste("Top 50 differentially abundant proteins:", strrep("very_long_group_name_", 6L))
+    heatmap <- ComplexHeatmap::Heatmap(matrix(stats::rnorm(12L), 3L, dimnames = list(c("a", "b", "c"), paste0("s", 1:4))),
+        column_title = title)
+    seen <- list()
+    wrap <- omicsWrapText
+    testthat::local_mocked_bindings(omicsWrapText = function(...) {
+        seen[[length(seen) + 1L]] <<- wrap(...)
+        seen[[length(seen)]]
     })
-    pixels <- shiny::reactiveVal(1000)
-    title <- shiny::reactiveVal("Top 3")
-    shiny::testServer(function(input, output, session) {
-        omicDaRenderHeatmap(output, shiny::reactive(map(title())), function() "a heat map", function() pixels())
-    }, {
-        at <- function(width) {
-            pixels(width)
-            session$flushReact()
-            drawn
-        }
-        session$flushReact()
-        expect_identical(drawn, 1L)
-        for (width in c(500, 900, 400)) expect_identical(at(width), 1L)
-        title(paste("Top 3 differentially expressed genes:", strrep("very_long_group_name_", 4L)))
-        session$flushReact()
-        expect_identical(drawn, 2L)
-        # too wide for one line at both widths of a small change: the same lines, so the picture is only shown again
-        expect_identical(at(402), 2L)
-        expect_identical(at(1600), 3L)
-        expect_identical(at(1601), 3L)
-    })
+    for (pixels in c(478, 820, 1374)) {
+        grDevices::pdf(NULL, width = pixels / 72, height = 600 / 72)
+        omicsDrawHeatmap(heatmap)
+        grDevices::dev.off()
+    }
+    expect_gt(length(seen[[1L]]), 1L)
+    expect_identical(seen[[2L]], seen[[1L]])
+    expect_identical(seen[[3L]], seen[[1L]])
 })
 
-test_that("the messages drawn in place of a proteomics heat map are written again at every drawing", {
-    results <- list(da_proteins_long = data.frame(comparison = "B-A"), theObject = NULL)
-    testthat::local_mocked_bindings(diaDaRequireTested = function(...) NULL, isDIAResultManifest = function(...) FALSE,
-        omicDaForgetHeatmap = function(...) NULL)
-    for (kernel in list(function(...) NULL, function(...) stop("boom"))) {
-        testthat::local_mocked_bindings(generateProtDAHeatmap = kernel)
-        utils::capture.output(message <- shiny::isolate(diaDaHeatmapView(list(da_results_list = results), "B-A", 50,
-            "ward.D2", "euclidean", "both", "row", "RdBu", FALSE, 0.05, "none", 3, 10, 5, TRUE)))
-        expect_true(is.function(message))
-        for (pixels in c(900, 500)) {
+# The page's own heat map output in a browser: long titles, and the message in place of a map.
+test_that("on the page a change of size shows the same heat map again, title whole, and keeps the message", {
+    testthat::skip_if_not_installed("shinytest2")
+    testthat::skip_if_not_installed("ComplexHeatmap")
+    testthat::skip_if_not_installed("base64enc")
+    testthat::skip_if(is.null(chromote::find_chrome()), "no Chrome")
+    # the app's process takes the package from its source when the tests run on the source, else as installed
+    source <- if (requireNamespace("pkgload", quietly = TRUE) && pkgload::is_dev_package("MultiScholaR"))
+        pkgload::pkg_path()
+    app <- function(source, rows) {
+        force(source)
+        force(rows)
+        shiny::shinyApp(shiny::fluidPage(shiny::textInput("heatmap_contrast", "", "B-A"), shiny::textOutput("kernel"),
+            shiny::plotOutput("heatmap_plot", width = "1374px", height = "600px")),
+            function(input, output, session) {
+                if (is.null(source)) loadNamespace("MultiScholaR") else pkgload::load_all(source, quiet = TRUE)
+                package <- asNamespace("MultiScholaR")
+                calls <- shiny::reactiveVal(0L)
+                # one process for this app alone, so its package is changed and left so
+                utils::assignInNamespace("diaDaRequireTested", function(...) NULL, "MultiScholaR")
+                utils::assignInNamespace("generateProtDAHeatmap", function(...) {
+                    calls(shiny::isolate(calls()) + 1L)
+                    if (rows == 0L) return(NULL)
+                    ComplexHeatmap::Heatmap(matrix(stats::rnorm(rows * 4L), rows,
+                        dimnames = list(paste0("g", seq_len(rows)), paste0("s", 1:4))),
+                        column_title = paste("Top 10 differentially abundant proteins:",
+                            strrep("very_long_group_name_", 6L)))
+                }, "MultiScholaR")
+                output$kernel <- shiny::renderText(calls())
+                get("registerOmicDaPluginHeatmapOutputs", package)(output, input,
+                    shiny::reactiveValues(da_results_list = list(da_proteins_long = data.frame())), NULL, NULL)
+            })
+    }
+    for (rows in c(10L, 0L)) {
+        driver <- shinytest2::AppDriver$new(app(source, rows), width = 1920, height = 900, load_timeout = 300000,
+            timeout = 120000)
+        withr::defer(driver$stop())
+        for (width in c(1374L, 820L, 478L)) {
+            driver$run_js(sprintf("document.getElementById('heatmap_plot').style.width = '%dpx';", width))
+            driver$wait_for_js(sprintf(paste0("(function() { var i = document.querySelector('#heatmap_plot img');",
+                " return i !== null && i.complete && i.naturalWidth === %d; })()"), width), timeout = 120000)
+            driver$wait_for_idle()
             path <- withr::local_tempfile(fileext = ".png")
-            grDevices::png(path, width = pixels, height = 600)
-            message()
-            grDevices::dev.off()
+            picture <- driver$get_js("document.querySelector('#heatmap_plot img').src")
+            writeBin(base64enc::base64decode(sub("^[^,]*,", "", picture)), path)
+            # something is drawn, and the title does not reach the sides
             expect_lt(min(png::readPNG(path)), 0.5)
+            expect_gt(figureFitEdges(path, 60L), 0.9)
         }
+        expect_identical(driver$get_value(output = "kernel"), "1")
     }
 })
 

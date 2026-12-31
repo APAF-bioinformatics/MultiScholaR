@@ -515,8 +515,8 @@ registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da, workflowDa
 #' kept for the cluster summary and Save Heatmap.
 #' @noRd
 registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da, binding) {
-    # Kept apart from the drawing, so that drawing it anew at another width does not compute it anew.
-    heatmap <- shiny::reactive({
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        da$summary$noun), {
         results <- tab$da_results_list
         if (!is.null(results) && !is.null(input$heatmap_contrast)) {
             display <- omicDaMethodDisplay(da, results, binding$long_table)
@@ -541,41 +541,7 @@ registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da
         # A kernel that catches its own error gives NULL: that is a failed drawing too.
         if (is.null(state)) tab$heatmap_not_drawn <- TRUE
         shiny::validate(shiny::need(!is.null(state), omicDaHeatmapNotDrawnText(da$nouns[["cluster"]])))
-        omicDaStoreHeatmap(state, tab)
-    })
-    omicDaRenderHeatmap(output, heatmap, function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
-        da$summary$noun))
-    invisible(output)
-}
-
-#' The heat map output of a tab. A new size shows the recorded picture again at that size, as `renderPlot` does, so that
-#' a large map is not drawn anew; it is drawn anew only where the new width breaks its title into other lines.
-#' @param heatmap A reactive giving the heat map, or a function that draws a message in its place.
-#' @param width A function giving the output's width in pixels; NULL reads the browser's.
-#' @noRd
-omicDaRenderHeatmap <- function(output, heatmap, alt, width = NULL) {
-    session <- shiny::getDefaultReactiveDomain()
-    if (is.null(width)) width <- function() session$clientData[[paste0("output_", session$ns("heatmap_plot"), "_width")]]
-    drawn <- new.env(parent = emptyenv())
-    anew <- shiny::reactiveVal(0L)
-    # before the output's own observer, so that a map drawn anew is not first shown again
-    shiny::observeEvent(width(), {
-        if (!is.null(drawn$title) && width() > 0 && omicsHeatmapTitleRewraps(drawn$title, drawn$gp, drawn$width, width())) {
-            anew(anew() + 1L)
-        }
-    }, priority = 1)
-    output$heatmap_plot <- shiny::renderPlot(alt = alt, {
-        anew()
-        drawn$title <- NULL
-        picture <- heatmap()
-        if (is.function(picture)) return(picture())
-        title <- if (methods::is(picture, "Heatmap")) as.character(picture@column_title)
-        if (length(title) && nzchar(title[[1L]])) {
-            drawn$gp <- picture@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
-            drawn$width <- shiny::isolate(width())
-            drawn$title <- title[[1L]]
-        }
-        omicsDrawHeatmap(picture)
+        omicsDrawHeatmap(omicDaStoreHeatmap(state, tab))
     })
     invisible(output)
 }
@@ -1951,12 +1917,11 @@ registerOmicDaPluginHeatmapOutputs <- function(output, input, tab, experimentPat
             min_cluster_size = input$heatmap_min_cluster_size
         ), "cp09", "heatmap_input")
     }, ignoreInit = TRUE)
-    heatmap <- shiny::reactive(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        "proteins"), omicsDrawHeatmap(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
         input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_clustering, input$heatmap_scaling,
         input$heatmap_color_scheme, input$heatmap_show_labels, input$da_q_val_thresh, input$heatmap_tree_cut_method,
-        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro))
-    omicDaRenderHeatmap(output, heatmap, function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
-        "proteins"))
+        input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro)))
     output$cluster_summary <- shiny::renderPrint(diaDaClusterSummaryView(input$heatmap_tree_cut_method, tab$current_row_clusters))
     shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, experimentPaths, da))
     invisible(output)
