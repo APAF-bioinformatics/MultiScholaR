@@ -80,6 +80,10 @@ test_that("the step list and the next line do not say Normalisation waits while 
     status <- list(setup_import = "complete", design_matrix = "complete", quality_control = "pending",
         normalization = "pending")
     facts <- shiny::isolate(omicSavedFacts(list(tab_status = status, state_manager = fixture$manager)))
+    # without a comparison Design is the step to do (approved 29 Dec); Run stays on
+    states <- omicFactStates("proteomics", facts)
+    expect_identical(states$word[states$key %in% c("design_matrix", "normalization")], c("Do this now", "Can run now"))
+    facts$comparisons <- 1L
     states <- omicFactStates("proteomics", facts)
     expect_identical(states$word[states$key == "quality_control"], "Do this now")
     expect_identical(states$word[states$key == "normalization"], "Can run now")
