@@ -17,6 +17,15 @@ assign("e2e_set_input_and_idle", function(driver, input_id, value, ...) {
   compat_set(driver, input_id, value, ...)
 }, envir = h)
 
+# the set-up window is drawn after the press: nothing is typed until its name box is shown and bound and its
+# confirm button is there, in either version (a time-out stops the script, and the run fails)
+compat_type <- h$e2e_set_input
+assign("e2e_set_input", function(driver, input_id, ...) {
+  if (identical(input_id, "experiment_label")) h$e2e_wait_for_js(driver, paste0("(function(){var e=document.getElementById('experiment_label');",
+    "return !!e && e.offsetParent !== null && !!window.jQuery(e).data('shinyInputBinding') && !!document.querySelector('[data-testid=\"btn-confirm-setup\"]');})()"), timeout = 120000L)
+  compat_type(driver, input_id, ...)
+}, envir = h)
+
 compat_choose <- function(x) {
   go(x, tabs$norm)
   if (omic %in% c("lipidomics", "metabolomics") || (omic == "proteomics" && !limpa)) set(x, id("norm", "norm_method"), "cyclicloess")
