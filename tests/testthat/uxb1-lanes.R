@@ -176,8 +176,9 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   cat("UXB1", label, "columns compared with v0.9.2:", length(others), "; largest difference", max(gaps), "\n")
   expect_identical(others[gaps > 1e-8], character(0), info = label)
   # why the renamed columns differ: what v0.9.2 called raw. is its own normalised column of the same sample
-  expect_identical(setdiff(sample, names(seen)), character(0), info = label)
-  copy <- max(vapply(seq_along(raw), function(i) gap(seen[[raw[[i]]]], seen[[sample[[i]]]]), numeric(1)))
+  normalised <- paste0("log2norm.", sample)
+  expect_identical(setdiff(normalised, names(seen)), character(0), info = label)
+  copy <- max(vapply(seq_along(raw), function(i) gap(seen[[raw[[i]]]], seen[[normalised[[i]]]]), numeric(1)))
   apart <- max(vapply(seq_along(raw), function(i) gap(now[[renamed[[i]]]], seen[[raw[[i]]]]), numeric(1)))
   cat("UXB1", label, "v0.9.2's raw. against its normalised columns: largest difference", copy,
     "| log2_before_normalisation. against raw.: largest difference", apart, "(Inf: other missing values)\n")

@@ -1574,7 +1574,8 @@ e2e_complete_lipid_design_from_manifest <- function(
 
 e2e_run_prot_dia_qc <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    replicate_column = NULL
 ) {
   qc <- function(input) e2e_input_id("proteomics", "qc", input)
 
@@ -1594,7 +1595,9 @@ e2e_run_prot_dia_qc <- function(
     list(tab = "Sample Quality", action = "peptide_qc-sample_filter-apply_sample_filter", state = "sample_filtered", configure = function() {
       e2e_set_input_and_idle(driver, qc("peptide_qc-sample_filter-min_peptides_per_sample"), 1, timeout = timeout)
     }),
-    list(tab = "Replicate Filter", action = "peptide_qc-replicate_filter-apply_replicate_filter", state = "replicate_filtered"),
+    list(tab = "Replicate Filter", action = "peptide_qc-replicate_filter-apply_replicate_filter", state = "replicate_filtered", configure = if (!is.null(replicate_column)) function() {
+      e2e_set_input_and_idle(driver, qc("peptide_qc-replicate_filter-replicate_group_column"), replicate_column, timeout = timeout)
+    }),
     list(tab = "Imputation", action = "peptide_qc-imputation-apply_imputation", state = "imputed", configure = function() {
       e2e_set_input_and_idle(driver, qc("peptide_qc-imputation-proportion_missing_values"), 1.0, timeout = timeout)
     })

@@ -119,6 +119,9 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 # box (the folder brings back the formula it holds, which is another one here): the statistics are v0.9.2's.
 .uxf_import_own <- function(project, app, case) {
   .uxd_import(app, app$source_dir)
+  # v0.9.2's peptide Replicate Filter grouped runs by replicate number; a new import here starts at "group" (NEWS), and
+  # a folder import carries no filter settings, so the box is set to what the earlier run had
+  if (identical(project$lane_id, "prot_dia")) app$replicate_column <- "replicates"
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "da", "formula_string"), .uxb_last, timeout = 60000L)
