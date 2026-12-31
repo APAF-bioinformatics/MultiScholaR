@@ -96,6 +96,19 @@ sanitizeProtImportRunNames <- function(
   TRUE
 }
 
+#' Refuse a label-free or TMT import whose table Save Design could not reshape, before any import state is written.
+#' Not with a mixed-species FASTA: its organism filter can still remove the rows, and the design step checks what is left.
+#' @param result A reader's result.
+#' @noRd
+refuseProtImportRepeatedIds <- function(result, format, mixedSpeciesFasta = FALSE) {
+  if (isTRUE(mixedSpeciesFasta) || !isTRUE(workflowTypeForImportFormat(format, result$data_type) %in% c("LFQ", "TMT"))) {
+    return(invisible(NULL))
+  }
+  text <- protRepeatedIdText(result$data, result$column_mapping$protein_col, result$column_mapping$run_col)
+  if (!is.null(text)) rlang::abort(text, class = "prot_import_repeated_id", call = NULL)
+  invisible(NULL)
+}
+
 applyProtImportResultToWorkflow <- function(
     workflowData
     , dataImportResult

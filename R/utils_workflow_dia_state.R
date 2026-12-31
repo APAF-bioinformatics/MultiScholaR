@@ -1665,6 +1665,11 @@ buildProtDesignStateCheckpoint <- function(
       }
     }
 
+    # The net for "Import existing design" and for rows the import check leaves to the organism filter.
+    repeated <- protRepeatedIdText(getDIAOwnedPayload(workflowData, "data_cln"),
+      workflowData$column_mapping$protein_col, workflowData$column_mapping$run_col)
+    if (!is.null(repeated)) rlang::abort(repeated, class = c("prot_import_repeated_id", "omics_design_refused"), call = NULL)
+
     proteinQuantTableWide <- getDIAOwnedPayload(workflowData, "data_cln") |>
       tidyr::pivot_wider(
         id_cols = !!sym(workflowData$column_mapping$protein_col),

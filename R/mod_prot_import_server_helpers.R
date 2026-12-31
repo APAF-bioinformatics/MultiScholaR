@@ -473,6 +473,7 @@ registerProtImportObservers <- function(
         if (!is.null(unreadChannels)) read_arguments$unreadChannels <- unreadChannels
         if (!is.null(repeatedPlexes)) read_arguments$repeatedPlexes <- repeatedPlexes
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
+        refuseProtImportRepeatedIds(data_import_result, format, input$mixed_species_fasta)
         # Audit M2: the earlier analysis is set aside only now that the new file has been read; a later refusal puts it
         # back, and the tabs are told only when the import is through.
         restarted <- isTRUE(restart())

@@ -191,6 +191,36 @@ stopProtImport <- function(prefix, error) {
     stop(prefix, conditionMessage(error))
 }
 
+#' The refusal of a protein table that the design step cannot reshape: the same protein ID more than once for a run,
+#' two or more rows without an ID included. Matched as the reshape matches them; a single row without an ID passes.
+#' @param table Long protein table.
+#' @param protein_col,run_col Its identifier and run columns.
+#' @return The sentence (DRAFT wording; the owner sets the final text), or NULL when the table can be reshaped.
+#' @noRd
+protRepeatedIdText <- function(table, protein_col, run_col) {
+    ids <- table[[protein_col]]
+    runs <- table[[run_col]]
+    if (is.null(ids) || is.null(runs)) return(NULL)
+    known <- unique(runs)
+    key <- (match(ids, unique(ids)) - 1) * length(known) + match(runs, known)
+    again <- duplicated(key)
+    if (!any(again)) return(NULL)
+    hit <- which(key %in% key[again])
+    group <- match(key[hit], unique(key[hit]))
+    rows <- tabulate(group)[group] # rows with that ID and run
+    value <- as.character(ids[hit])
+    blank <- is.na(value) | !nzchar(trimws(value))
+    named <- unique(value[!blank])
+    named <- utils::head(named, 3L)
+    tail <- "MultiScholaR needs one row for each protein. Correct the file and import it again."
+    paste(c(
+        if (length(named)) sprintf("This file lists the same protein ID on more than one row (for example %s).",
+            paste(sprintf("%s, on %d rows", named, vapply(named, function(id) max(rows[value %in% id]), integer(1))),
+                collapse = "; ")),
+        if (any(blank)) sprintf("This file has %d rows without a protein ID.", max(rows[blank])),
+        tail), collapse = " ")
+}
+
 # ----------------------------------------------------------------------------
 # importDIANNData
 # ----------------------------------------------------------------------------
