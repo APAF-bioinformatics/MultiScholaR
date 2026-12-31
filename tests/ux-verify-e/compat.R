@@ -1,7 +1,7 @@
 # Projects and sessions made by an older version, opened in two later versions (test tooling only). Synthetic fixtures only.
 # run.R audit-compat <lane> <route>-panel[-wide-dups]   route: session, design, ckpt. The project is made once, in the old version's own
 # tree; each later version then opens the same copy at the same address, and everything restored, shown and written is kept.
-compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = "bf9c53396491b9bc5a1e9c59277118bdb179852d")
+compat_versions <- list(old = "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf", base = "e69c8b7a84b71e95be390673223f4f308355b40c", new = Sys.getenv("UXVE_NEW", "bf9c53396491b9bc5a1e9c59277118bdb179852d"))
 compat_making <- identical(case, "audit-compat-make")
 # a sub-tab whose name is spelled differently in the version that runs
 compat_name <- function(x, tabset, value) {
@@ -109,6 +109,50 @@ compat_dump <- function(x, label) step(paste("files", label), {
 })
 compat_log <- function(name) if (file.exists(file.path(out, "app-log.txt"))) file.rename(file.path(out, "app-log.txt"), file.path(out, paste0("app-log-", name, ".txt")))
 
+# The result tables of the last analysis, by name, for the comparison old against new.
+compat_results <- function(x) {
+  root <- normalizePath(x$project_root)
+  rel <- list.files(root, recursive = TRUE)
+  rel <- rel[grepl("^results/", rel) & grepl("(_long_annot.*[.](tsv|csv)|de_results.*[.]csv|da_results.*[.](tsv|csv))$", rel)]
+  stats::setNames(lapply(file.path(root, rel), function(file) list(time = as.numeric(file.mtime(file)),
+    table = utils::read.delim(file, sep = if (grepl("csv$", file)) "," else "\t", check.names = FALSE, quote = "\"",
+      comment.char = ""))), gsub("[0-9]{8}_?[0-9]{6}", "<time>", rel))
+}
+# Rows are matched by the text columns. `raw.<sample>` of the old version is `log2_before_normalisation.<sample>` now and
+# holds other values by decision (S-3), so those are matched one to one and only reported; every other column is exact.
+compat_table_line <- function(old, new) {
+  raw <- grep("^raw[.]", names(old), value = TRUE)
+  renamed <- sub("^raw[.]", "log2_before_normalisation.", raw)
+  if (length(raw) && all(raw %in% names(new))) renamed <- raw
+  others <- setdiff(names(old), raw)
+  missing <- c(setdiff(others, names(new)), setdiff(renamed, names(new)))
+  added <- setdiff(names(new), c(others, renamed))
+  text <- others[vapply(old[others], function(v) is.character(v) || is.factor(v), NA)]
+  keys <- intersect(text, names(new))
+  ordered <- function(d) if (length(keys)) d[do.call(order, c(unname(lapply(d[keys], as.character)), list(method = "radix"))), , drop = FALSE] else d
+  if (nrow(old) != nrow(new)) return(sprintf("DIFFERS: %d rows old, %d new; missing columns: %s", nrow(old), nrow(new), paste(missing, collapse = ", ")))
+  old <- ordered(old); new <- ordered(new)
+  common <- intersect(others, names(new))
+  unequal <- common[!vapply(common, function(n) identical(as.vector(old[[n]]), as.vector(new[[n]])), NA)]
+  widest <- function(a, b) if (is.numeric(a) && is.numeric(b)) {
+    if (!identical(is.na(a), is.na(b))) "other missing values" else format(max(0, abs(a - b), na.rm = TRUE), digits = 3)
+  } else paste(sum(!mapply(identical, as.character(a), as.character(b))), "values")
+  note_raw <- if (length(raw) && all(renamed %in% names(new))) {
+    gaps <- mapply(function(o, n) if (identical(is.na(old[[o]]), is.na(new[[n]]))) max(0, abs(old[[o]] - new[[n]]), na.rm = TRUE) else Inf, raw, renamed)
+    sprintf("; %d raw. columns matched with their new names, largest value difference %s (expected, S-3)", length(raw), format(max(gaps), digits = 3))
+  } else ""
+  paste0(if (length(unequal) || length(missing)) "DIFFERS" else "IDENTICAL", ": ", nrow(old), " rows, ", length(common), " other columns",
+    if (length(unequal)) paste0("; unequal: ", paste(sprintf("%s (%s)", unequal, mapply(function(n) widest(old[[n]], new[[n]]), unequal)), collapse = ", ")),
+    if (length(missing)) paste0("; missing: ", paste(missing, collapse = ", ")),
+    if (length(added)) paste0("; only new: ", paste(added, collapse = ", ")), note_raw)
+}
+compat_compare <- function(x, label, since) step(paste(label, "comparison"), {
+  stored <- list.files(file.path(out, "made"), "^results-old[.]rds$", recursive = TRUE, full.names = TRUE)
+  old <- readRDS(stored[[1L]]); new <- compat_results(x)
+  if (!length(old)) cat("COMPARE", label, "NOTHING: the old version wrote no result table\n")
+  for (name in names(old)) cat("COMPARE", label, name, if (is.null(new[[name]])) "DIFFERS: not there now" else
+    if (new[[name]]$time < since) "NOT WRITTEN AGAIN: nothing to compare" else compat_table_line(old[[name]]$table, new[[name]]$table), "\n")
+})
 compat_make <- function() {
   x <- context("aud_compat"); x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   step("prepare", prepare(x))
@@ -119,7 +163,7 @@ compat_make <- function() {
     step("qc", compat_qc(x)); step("choose", compat_choose(x)); step("normalise", compat_normalise(x, "old"))
     if (omic != "transcriptomics") step("export", export(x, "old"))
     step("options", { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2); if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
-    compat_analyse(x, "old"); compat_snap(x, "old")
+    compat_analyse(x, "old"); compat_snap(x, "old"); saveRDS(compat_results(x), file.path(out, "results-old.rds"))
     if (omic %in% c("lipidomics", "metabolomics")) step("export with the analysis settings", { Sys.sleep(2); export(x, "old-late") })
   }
   compat_dump(x, "old"); stop_app(x)
@@ -167,10 +211,10 @@ run_case <- function() {
           x <- context("aud_compat"); x$project_root <- kept; step(L("open again"), { start(x); reopen_project(x) }); step(L("load again"), load_session(x, L("reloaded"))); compat_answer(x, L("load again"))
         }
         # the earlier run's recorded settings, typed again before Run, so that its numbers can be compared
-        step(L("earlier settings"), { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
+        since <- as.numeric(Sys.time()); step(L("earlier settings"), { go(x, tabs$da); set(x, id("da", "da_q_val_thresh"), 0.1); set(x, id("da", "treat_lfc_cutoff"), 0.2)
           if (omic %in% c("lipidomics", "metabolomics")) set(x, id("da", "formula_string"), "~ 0 + group + batch") })
-        compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
-        step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
+        compat_analyse(x, L("again")); compat_compare(x, "again", since); compat_snap(x, L("again")); compat_dump(x, L("again"))
+        since <- as.numeric(Sys.time()); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("renorm"))); compat_analyse(x, L("renorm")); compat_compare(x, "renorm", since); compat_snap(x, L("renorm")); compat_dump(x, L("renorm"))
       } else {
         step(L("import"), { made <- list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE); note(L("design files"), substring(made, nchar(kept) + 2L)); foreign_import(x, dirname(made[!grepl("backup|publication|summary", made)][[1L]]), L("own")) }); compat_answer(x, L("import")); compat_snap(x, L("imported"))
         step(L("qc"), compat_qc(x)); step(L("choose"), compat_choose(x)); step(L("normalise"), compat_normalise(x, L("again"))); if (omic != "transcriptomics") step(L("export"), export(x, L("again"))); compat_analyse(x, L("again")); compat_snap(x, L("again")); compat_dump(x, L("again"))
