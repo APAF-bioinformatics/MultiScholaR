@@ -877,7 +877,8 @@ copyToResultsSummary <- function(omic_type,
     openxlsx::writeData(enrichment_wb, "Enrichment_Index", data.frame(Note = "Contrast represents the comparison (e.g., Group1_minus_Group2). Direction shows up-regulated or down-regulated genes."), startRow = nrow(enrichment_index_data) + 3)
 
     dir.create(pub_tables_dir, recursive = TRUE, showWarnings = FALSE)
-    tryCatch(
+    # No differential analysis tables, no workbook (it held only the index sheet's header row), as for enrichment below.
+    if (length(da_files) > 0L) tryCatch(
         {
             # openxlsx only warns when the file cannot be written.
             if (!isTRUE(openxlsx::saveWorkbook(da_wb, da_results_excel_path, overwrite = TRUE, returnValue = TRUE))) {
