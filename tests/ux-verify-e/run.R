@@ -41,7 +41,8 @@ h$e2e_launch_spec <- function(launch_surface = "run_app") {
     if (!panel) options(MultiScholaR.ruv_design_panel = FALSE)
     pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
     # what this app process runs: its tree's commit and where its namespace was loaded from
-    cat(system2("git", "rev-parse HEAD", stdout = TRUE), normalizePath(getNamespaceInfo("MultiScholaR", "path")), "\n",
+    loaded <- normalizePath(getNamespaceInfo("MultiScholaR", "path"))
+    cat(system2("git", c("-C", shQuote(loaded), "rev-parse", "HEAD"), stdout = TRUE), loaded, "\n",
       file = file.path(probe_dir, "app-loaded.txt"), append = TRUE)
     doubles <- new.env()
     sys.source(file.path("tests", "testthat", "helper-e2e-enrichment-doubles.R"), envir = doubles)
