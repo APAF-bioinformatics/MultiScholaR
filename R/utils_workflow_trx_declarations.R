@@ -1219,7 +1219,7 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
         save <- function(name, figure, width) saveFigureFile(file.path(directory, paste0("trx_", stage, "_", name, ".png")),
-            omicsFitFigureTitle(note(figure), width, 6), width = width, height = 6, dpi = 150)
+            omicsFitFigureTitle(note(figure), width, 6, dpi = 150), width = width, height = 6, dpi = 150)
         save("pca", trxPcaPlot(stats$pca, paste("PCA:", shown)), 7)
         save("rle", trxRlePlot(stats$rle, paste("RLE:", shown)), 9)
         save("correlation", trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), 7)
@@ -1294,8 +1294,10 @@ computeWorkflowTrxDaPublicationAction <- function(manager, request, variant) {
                 fdr_thresh = qvalue)
             files <- trxDaPublicationNames(name)
             utils::write.csv(de$de_annotated, file.path(da_dir, files$table), row.names = FALSE)
-            trxSaveFigure(trxVolcano(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
-            trxSaveFigure(trxSignificanceBar(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, file.path(graphs, "NumSigDeMolecules"), files$bar, 7, 5)
+            trxSaveFigure(omicsFitFigureTitle(trxVolcano(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, 8, 7),
+                file.path(graphs, "Volcano_Plots"), files$volcano, 8, 7)
+            trxSaveFigure(omicsFitFigureTitle(trxSignificanceBar(de$de_annotated, contrast, fdr_thresh = qvalue)$plot, 7, 5),
+                file.path(graphs, "NumSigDeMolecules"), files$bar, 7, 5)
             annotated[[contrast]] <- de
         }
         if (!length(annotated)) cli::cli_abort("no contrast has a result", class = "workflow_execution_invalid")
