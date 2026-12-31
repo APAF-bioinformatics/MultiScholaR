@@ -1,0 +1,27 @@
+{
+  "requested_by": "independent audit of the Normalisation page layout; synthetic data",
+  "label": "audit-normlate-look-3",
+  "package_commit": "f225fdebdc6e470a86abd79e5dc6e7244235e6e6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-norm-late.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
