@@ -62,6 +62,9 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   e2e_with_failure_artifacts(driver, app$label, {
     .uxb_cache(project)
     steps(app)
+    # what the earlier version left of the filter figures, for what a later Copy says about them
+    if (old) cat("UXB1", app$label, "figures of step 12 the old project holds:", paste(list.files(project$root,
+      "^12_.*[.](png|pdf)$", recursive = TRUE), collapse = " | "), "\n")
   })
 }
 
@@ -143,12 +146,43 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     # a column an earlier version did not download is named; every column it did download must be there and equal
     cat("UXB1", app$label, "columns added:", paste(setdiff(names(now), names(seen)), collapse = ", "), "| missing:",
       paste(setdiff(names(seen), names(now)), collapse = ", "), "\n")
-    expect_identical(setdiff(names(seen), names(now)), character(0), info = app$label)
-    now <- now[, names(seen), drop = FALSE]
-    expect_equal(now, seen, tolerance = 1e-6, ignore_attr = TRUE, info = app$label)
-    cat("UXB1", app$label, "values equal to the last results of", expected, ":",
-      isTRUE(all.equal(now, seen, tolerance = 1e-6, check.attributes = FALSE)), "; rows", nrow(now), "\n")
+    equal <- if (any(startsWith(names(seen), "raw."))) .uxb_same_as_v092(now, seen, app$label) else {
+      expect_identical(setdiff(names(seen), names(now)), character(0), info = app$label)
+      now <- now[, names(seen), drop = FALSE]
+      expect_equal(now, seen, tolerance = 1e-6, ignore_attr = TRUE, info = app$label)
+      isTRUE(all.equal(now, seen, tolerance = 1e-6, check.attributes = FALSE))
+    }
+    cat("UXB1", app$label, "values equal to the last results of", expected, ":", equal, "; rows", nrow(seen), "\n")
   }
+}
+
+# The results of a run now against v0.9.2's. Its `raw.<sample>` columns were a second copy of the normalised values; they
+# are `log2_before_normalisation.<sample>` now and hold the values before normalisation (owner decision S-3, G1-14), so
+# those are matched one to one and their values are expected to differ. Every other column is the same within 1e-8.
+.uxb_same_as_v092 <- function(now, seen, label) {
+  raw <- grep("^raw[.]", names(seen), value = TRUE)
+  sample <- sub("^raw[.]", "", raw)
+  renamed <- paste0("log2_before_normalisation.", sample)
+  expect_setequal(grep("^log2_before_normalisation[.]", names(now), value = TRUE), renamed)
+  others <- setdiff(names(seen), raw)
+  expect_identical(setdiff(others, names(now)), character(0), info = label)
+  expect_identical(nrow(now), nrow(seen), info = label)
+  gap <- function(a, b) {
+    if (!is.numeric(a)) return(if (identical(as.character(a), as.character(b))) 0 else Inf)
+    if (!identical(is.na(a), is.na(b))) return(Inf)
+    max(0, abs(a - b), na.rm = TRUE)
+  }
+  gaps <- vapply(others, function(column) gap(now[[column]], seen[[column]]), numeric(1))
+  cat("UXB1", label, "columns compared with v0.9.2:", length(others), "; largest difference", max(gaps), "\n")
+  expect_identical(others[gaps > 1e-8], character(0), info = label)
+  # why the renamed columns differ: what v0.9.2 called raw. is its own normalised column of the same sample
+  expect_identical(setdiff(sample, names(seen)), character(0), info = label)
+  copy <- max(vapply(seq_along(raw), function(i) gap(seen[[raw[[i]]]], seen[[sample[[i]]]]), numeric(1)))
+  apart <- max(vapply(seq_along(raw), function(i) gap(now[[renamed[[i]]]], seen[[raw[[i]]]]), numeric(1)))
+  cat("UXB1", label, "v0.9.2's raw. against its normalised columns: largest difference", copy,
+    "| log2_before_normalisation. against raw.: largest difference", apart, "(Inf: other missing values)\n")
+  expect_lte(copy, 1e-8)
+  length(others) > 0L && all(gaps <= 1e-8)
 }
 
 # How a load ends, in the words before and after the sessions' repairs.

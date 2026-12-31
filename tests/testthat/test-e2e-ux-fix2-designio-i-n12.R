@@ -236,7 +236,7 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
     .uxr_run(app, .uxb_last)
     now <- .uxm_results(app, "opened")
     old <- project$results[[.uxb_last]]
-    seen$equal <- isTRUE(all.equal(now[, names(old)], old, tolerance = 1e-6, check.attributes = FALSE))
+    seen$equal <- .uxb_same_as_v092(now, old, app$label)
     cat("UXB1", app$label, "values equal to v0.9.2's:", seen$equal, "; rows", nrow(now), "\n")
   })
   expect_true(seen$opened)

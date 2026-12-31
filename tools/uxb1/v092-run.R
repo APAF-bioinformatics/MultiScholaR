@@ -37,13 +37,16 @@ writeLines(commit, file.path(lib, "MultiScholaR", "E2E_COMMIT"))
 Sys.setenv(UXB1_OLD_LIB = lib, UXB1_LANES = lanes, NOT_CRAN = "true")
 if (nzchar(cases)) Sys.setenv(UXB1_CASES = cases)
 child <- tempfile(fileext = ".R")
+# counted from every expectation: testthat's data frame marks an error only when it is a test's last result, so a warning
+# raised after it (while the test cleans up) hid it, and this script ended with status 0
 writeLines(c("suppressMessages(pkgload::load_all('.', export_all = TRUE, helpers = TRUE))",
-  sprintf(paste0("ran <- as.data.frame(testthat::test_file('tests/testthat/test-e2e-ux-fix2-designio-i-%s.R',",
+  "source('tests/testthat/ux-layout-run-check.R')",
+  sprintf(paste0("ran <- uxRunCounts(testthat::test_file('tests/testthat/test-e2e-ux-fix2-designio-i-%s.R',",
     " reporter = 'summary', stop_on_failure = FALSE))"), journey),
-  paste0("cat('v092 tests', nrow(ran), 'passed', sum(ran$nb - ran$failed), 'failed', sum(ran$failed), 'errors', ",
-    "sum(ran$error), 'skipped', sum(ran$skipped), '\\n')"),
-  sprintf("stopifnot(nrow(ran) == %dL, !any(ran$skipped), !any(ran$error), sum(ran$failed) == 0L, all(ran$nb > 0L))",
-    expected)), child)
+  paste0("cat('v092 tests', nrow(ran), 'passed', sum(ran$passed), 'failed', sum(ran$failed), 'errors', ",
+    "sum(ran$errors), 'skipped', sum(ran$skipped), '\\n')"),
+  sprintf("stopifnot(nrow(ran) == %dL, !sum(ran$skipped, ran$failed, ran$errors), all(ran$passed > 0L))", expected)),
+  child)
 status <- system2("Rscript", c("--vanilla", child), stdout = log, stderr = log)
 show("UXB1|TRACE|^v092|Failure|^Error|Error \\(|Failure \\(|Expected|actual|expected|the old app|^  ")
 stopifnot(status == 0L)
