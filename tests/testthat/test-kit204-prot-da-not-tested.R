@@ -426,9 +426,12 @@ k204Pairs <- c("groupA-groupB", "groupA-groupC", "groupB-groupC")
 k204OneChosen <- function() data.frame(contrasts = "groupB-groupA", stringsAsFactors = FALSE)
 
 # The DA as the tab runs it for a design without comparisons: the pairs the tab offers.
+# A run made before 29 Dec 2026 without saved comparisons: the pairs the tab offered, marked when they are every pair. The
+# app refuses such a run now; the results made so must still read as they were run.
 k204ClickNone <- function(fixture, offered = k204Pairs) {
     fixture$workflow$contrasts_tbl <- NULL
-    fixture$da$contrasts_available <- offered
+    testthat::local_mocked_bindings(protDaRunComparisons = function(contrasts) list(
+        contrasts = data.frame(contrasts = offered), generated = setequal(offered, k204Pairs)))
     k204Quiet(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0),
         fixture$da, fixture$workflow, fixture$paths, NULL, NULL, publish = FALSE))
 }
@@ -460,9 +463,7 @@ k204Copied <- function(fixture) {
     list(table = table, report = reportComparisonsText(paths$results_summary_dir))
 }
 
-k204Note <- function(fixture, manifest, offered) k204Call(daAllPairsNote, list(text = "list",
-    contrastsTbl = fixture$workflow$contrasts_tbl, offered = offered, results = manifest,
-    design = k204Design(k204Sizes(fixture))))
+k204Note <- function(fixture, manifest, offered) daAllPairsNote("list", manifest)
 
 k204Sizes <- function(fixture) fixture$sizes %||% c(A = 4L, B = 4L, C = 4L)
 
@@ -499,7 +500,8 @@ test_that("comparisons: analysed without any, then comparisons added without a n
     expect_identical(copied$table$contrasts, k204Pairs)
     expect_match(copied$report, "because the design was saved without comparisons (3 comparisons:", fixed = TRUE)
     expect_identical(k204Note(fixture, manifest, k204Pairs), paste0(
-        "The design was saved without comparisons, so every pair of groups is compared (3 comparisons).\nlist"))
+        "The results shown compare every pair of groups, ",
+        "because the design had no comparisons when the analysis was run (3 comparisons).\nlist"))
     fixture$workflow$contrasts_tbl <- k204OneChosen()
     copied <- k204Copied(fixture)
     expect_identical(copied$table$contrasts, k204Pairs)
@@ -531,4 +533,13 @@ test_that("comparisons: a run on a list left over from a reset design is not sai
     expect_false("chosen_by" %in% names(copied$table))
     expect_identical(copied$report, k204Chosen)
     expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
+})
+
+test_that("comparisons: none saved refuses the run, naming the button", {
+    fixture <- k204Owner(k204Object(k204Values()))
+    fixture$workflow$contrasts_tbl <- NULL
+    fixture$da$contrasts_available <- k204Pairs
+    expect_error(k204Quiet(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
+        treat_lfc_cutoff = 0), fixture$da, fixture$workflow, fixture$paths, NULL, NULL, publish = FALSE)),
+        "No comparison is saved. Go to Design, add one or press 'Add every pair', and save.", fixed = TRUE)
 })

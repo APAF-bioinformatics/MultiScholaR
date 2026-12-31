@@ -118,6 +118,10 @@ test_that("in a reopened project Copy remakes the session file when only the com
     e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
     e2e_wait_for_idle(driver, timeout = 600000L)
+    # No differential analysis has been run here: the app asks, and the copy waits for the answer.
+    expect_match(app$said(driver), "Run it first, or go on without it?", fixed = TRUE)
+    e2e_click_input_id(driver, e2e_input_id("proteomics", "summary", "without_da_go"), timeout = 600000L)
+    e2e_wait_for_idle(driver, timeout = 600000L)
     after <- app$held()
     cat("\n---- copy said:", app$said(driver), "\n---- held before:", before$list, "; after:", after$list, "\n")
     expect_false(identical(diaNativeComparisons(after$list), diaNativeComparisons(before$list)))

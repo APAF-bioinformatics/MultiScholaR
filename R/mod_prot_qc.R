@@ -451,8 +451,10 @@ protQcSmallGroupText <- function(design, runs) {
   left <- table(factor(groups[as.character(samples$Run) %in% runs], levels = unique(groups)))
   small <- left[left < 2L]
   if (!length(small)) return(NULL)
-  paste(sprintf("Group %s %s. The differential analysis cannot measure the spread within this group.", names(small),
-    ifelse(small == 1L, "has 1 sample left", "has no sample left")), collapse = " ")
+  # a design with no replication at all is not a comparison's matter (`daOneSampleGroups`)
+  tested <- if (any(table(groups) >= 2L)) " Comparisons that use it will not be tested." else ""
+  paste(sprintf("Group %s %s.%s", names(small), ifelse(small == 1L, "has 1 sample left", "has no sample left"), tested),
+    collapse = " ")
 }
 
 #' The peptides of each sample before the Sample Quality step, those below the limit marked in words.
@@ -573,8 +575,13 @@ registerProtQcPage <- function(id, workflow_data, toggle = shinyjs::toggleState)
       # Duplicate Removal: the card names the method its step recorded, also when no press was seen (run by itself on
       # LFQ and TMT, or a session opened again); a method not recorded is not named.
       if ("duplicates_removed" %in% setdiff(now, held$history)) {
-        values$duplicates_removed <- tryCatch(manager$states$duplicates_removed$config$aggregation_method,
-          error = function(e) NULL)
+        # the record's settings only: `manager$states` would read the tables of every saved state for one word
+        values$duplicates_removed <- tryCatch({
+          record <- if (inherits(manager, "DIAStateAdapter")) {
+            readDIAStateMetadata(manager, getDIAStateReference(manager, "duplicates_removed"))
+          } else manager$states$duplicates_removed
+          record$config$aggregation_method
+        }, error = function(e) NULL)
         if (!is.null(values$duplicates_removed)) values$duplicates_removed <- list(values$duplicates_removed)
       }
       held$history <- now

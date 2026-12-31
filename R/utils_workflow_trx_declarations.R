@@ -1218,10 +1218,11 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
         note <- if (identical(stage, "ruvs") && identical(shown, stage)) trxCorrectedNote else identity
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), note(trxPcaPlot(stats$pca, paste("PCA:", shown))), width = 7, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), note(trxRlePlot(stats$rle, paste("RLE:", shown))), width = 9, height = 6, dpi = 150)
-        saveFigureFile(file.path(directory, paste0("trx_", stage, "_correlation.png")),
-            note(trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown))), width = 7, height = 6, dpi = 150)
+        save <- function(name, figure, width) saveFigureFile(file.path(directory, paste0("trx_", stage, "_", name, ".png")),
+            omicsFitFigureTitle(note(figure), width, 6), width = width, height = 6, dpi = 150)
+        save("pca", trxPcaPlot(stats$pca, paste("PCA:", shown)), 7)
+        save("rle", trxRlePlot(stats$rle, paste("RLE:", shown)), 9)
+        save("correlation", trxPearsonPlot(trxPearsonPairs(mat, design), paste("Sample correlation:", shown)), 7)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png", "_correlation.png"))),
             "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
@@ -1285,7 +1286,8 @@ computeWorkflowTrxDaPublicationAction <- function(manager, request, variant) {
         annotated <- list()
         for (contrast in names(manifest$results)) {
             entry <- manifest$results[[contrast]]
-            if (is.null(entry$products$da_contrast)) next
+            # a comparison that was not tested has a product without tables
+            if (is.null(entry$products$da_contrast) || !length(entry$assays)) next
             results <- hydrateSavedWorkflowEntity(context$store, entry$products$da_contrast)$value$assays[[1L]]$results
             name <- entry$comparison
             de <- trxAnnotateDe(results$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
@@ -1434,7 +1436,12 @@ trxIntegrationInputDifferential <- function(manager, source) {
             stop("the stored differential analysis is not a single-assay transcriptomics result", call. = FALSE)
         }
         contrasts <- as.data.frame(da$contrasts, stringsAsFactors = FALSE)
-        comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
+        # A comparison that was not tested (a group of one sample) has no table: the others are saved for integration.
+        refused <- vapply(as.character(contrasts$contrasts), function(key) {
+            entry <- da$results[[key]]
+            !is.null(entry) && !length(entry$assays) && length(entry$errors) > 0L
+        }, logical(1L), USE.NAMES = FALSE)
+        comparisons <- lapply(which(!refused), function(i) {
             key <- as.character(contrasts$contrasts[[i]])
             parsed <- trxParseContrastEntry(key)
             product <- da$results[[key]]$products$da_contrast

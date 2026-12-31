@@ -1,6 +1,6 @@
 library(testthat)
 
-# A proteomics design saved without comparisons compares every pair of groups. Its exported session must open again, in
+# A proteomics design saved without comparisons compared every pair of groups until 29 Dec 2026. Such a session must open again, in
 # its own project and in an empty one, with no comparisons and the same differential values. Made-up data only.
 for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-ux-fix2-session-prot.R",
     "test-kit273-limpa-ruv-delivery.R")) {
@@ -81,6 +81,7 @@ for (route in c("DIA", "DIA_LIMPA", "TMT", "LFQ")) local({
         uxfShiny()
         fixture <- uxnExported(route)
         design <- fixture$workflow$design_matrix
+        localOldNoComparisonRun(as.vector(uxnPairs(design)))
         made <- uxnDa(fixture$workflow, uxnDaPaths(fixture$paths), design)
         expect_true(length(made$tables) > 0L && nrow(made$tables[[1L]]) > 0L)
         expect_identical(made$comparisons, as.vector(uxnPairs(design)))
@@ -148,7 +149,7 @@ test_that("an earlier session without comparisons takes the project's list out o
     writeLines("Run\tgroup", file.path(source_dir, "design_matrix.tab"))
     writeLines("groupb-groupa", file.path(source_dir, "contrast_strings.tab"))
     said <- alignDIAEarlierSessionDesign(list(contrasts_tbl = NULL), source_dir)
-    expect_match(paste(said, collapse = " "), "The session has none, so every pair of groups is compared.", fixed = TRUE)
+    expect_match(paste(said, collapse = " "), paste("The session has none.", protDaNoComparisonText()), fixed = TRUE)
     expect_false(file.exists(file.path(source_dir, "contrast_strings.tab")))
     expect_true(file.exists(file.path(source_dir, "design_matrix.tab")))
     kept <- list.files(source_dir, "^earlier_design_", full.names = TRUE)
@@ -190,7 +191,7 @@ test_that("an earlier version's .rds without comparisons sets the project's list
     kept <- list.files(paths$source_dir, "^earlier_design_", full.names = TRUE)
     expect_length(kept, 1L)
     expect_identical(readLines(file.path(kept, "contrast_strings.tab")), "grouptreated-groupcontrol")
-    expect_match(paste(attr(loaded, "note")), "so every pair of groups is compared", fixed = TRUE)
+    expect_match(paste(attr(loaded, "note")), protDaNoComparisonText(), fixed = TRUE)
 })
 
 test_that("in the window that exported, comparisons all removed since refuse the load; elsewhere they are written", {
@@ -201,7 +202,7 @@ test_that("in the window that exported, comparisons all removed since refuse the
     expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "No comparison is saved", fixed = TRUE)
 })
 
-test_that("a refusal over the comparisons alone names a way that works; none saved says every pair is compared", {
+test_that("a refusal over the comparisons alone names a way that works; none saved says to add one", {
     folder <- withr::local_tempdir()
     view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
         contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
@@ -212,7 +213,7 @@ test_that("a refusal over the comparisons alone names a way that works; none sav
     expect_error(assertDIASessionDesignCurrent(view, folder), "make a new, empty project and load this session there",
         fixed = TRUE)
     expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
-        "Nothing was changed. No comparison is saved, so every pair of groups is compared.", fixed = TRUE)
+        paste("Nothing was changed.", protDaNoComparisonText()), fixed = TRUE)
     writeLines("groupb-groupa", file.path(folder, "contrast_strings.tab"))
     expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
         "Nothing was changed. The analysis can go on with the comparisons on the Design page.", fixed = TRUE)

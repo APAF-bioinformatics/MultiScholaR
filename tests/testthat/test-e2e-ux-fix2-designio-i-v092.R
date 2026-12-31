@@ -27,6 +27,11 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   }, logical(1)), basename(found))
 }
 
+# Without the lanes there is no test to make: say so, so that an empty run is not read as a pass.
+if (!nzchar(Sys.getenv("UXB1_LANES"))) test_that("UXB1: v0.9.2 results with replicates as a measurement", {
+  skip("needs UXB1_LANES and UXB1_OLD_LIB")
+})
+
 for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) local({
   lane_id <- lane_id
   test_that(sprintf("UXB1 %s: results of v0.9.2 with replicates as a measurement say so", lane_id), {

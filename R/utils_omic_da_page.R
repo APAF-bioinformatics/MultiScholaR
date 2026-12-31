@@ -67,6 +67,8 @@ omicDaRunReason <- function(session, tab, workflowData, da, binding, input = NUL
         if (!is.null(blocker)) return(blocker)
         # the next line names the one step that is missing; the reason here names none
         if (is.null(tab$current_s4_object)) return("No normalised data is loaded yet.")
+        # one reason: without a saved comparison nothing else is checked, as in the other omics (29 Dec 2026)
+        if (!is.null(workflowData) && !NROW(workflowData$contrasts_tbl)) return(protDaNoComparisonText())
         return(omicDaPluginDesignRefusal(workflowData, input$formula_string) %||% omicDaRunBoxProblem(input, da, NULL))
     }
     busy <- workflowDaBusyText(omicDaHoldingStep(session, binding$omic_type))
@@ -149,11 +151,35 @@ omicDaOutdatedStatus <- function(status, workflowData) {
     sub("(\\[OK\\] )?Analysis [Cc]omplete\\.?", "Out of date: results of the earlier run", status)
 }
 
+#' The FDR threshold the card names for the results on the tab.
+#' @noRd
+omicDaShownQ <- function(tab, input) {
+    results <- tab$da_results_list
+    results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
+}
+
+#' The card's count line of a saved result, which holds no counts of its own. Reading them the first time stores the
+#' selection and publishes a state head, which moves the state bus: never call this while an output renders.
+#' @return The line for the comparison shown, or NULL.
+#' @noRd
+omicDaSavedCounts <- function(tab, input) {
+    results <- tab$da_results_list
+    contrast <- input$table_contrast
+    if (is.null(results) || !is.null(results$significant_counts)) return(NULL)
+    q <- omicDaShownQ(tab, input)
+    if (length(contrast) != 1L || !nzchar(contrast) || length(q) != 1L) return(NULL)
+    lfc <- results$parameters$lfc %||% input$treat_lfc_cutoff
+    found <- tryCatch(strsplit(diaDaSummaryStatsView(results, contrast, q, lfc %||% 0), "\n")[[1L]],
+        error = function(error) NULL)
+    shown <- grep("^(Total|Significant|Up-regulated|Down-regulated)", found, value = TRUE)
+    if (length(shown)) paste0(contrast, ": ", paste(shown, collapse = "; "))
+}
+
 #' What was done, with the numbers, and the settings used. The counts of a proteomics run are those of the comparison
 #' chosen at the results table (the numbers under Summary Statistics); the other omics' are each assay's.
 #' @return `list(headline, settings)`.
 #' @noRd
-omicDaCardText <- function(state, tab, workflowData, da, input) {
+omicDaCardText <- function(state, tab, workflowData, da, input, counted = omicDaSavedCounts(tab, input)) {
     term <- omicDaTerm(da, TRUE)
     results <- tab$da_results_list
     if (state == "running") return(list(headline = paste0("Running ", tolower(term), ". Please wait...")))
@@ -182,7 +208,7 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
             if (!is.null(results)) "The results below are from the earlier run.", refused), collapse = " ")))
     }
     if (is.null(results)) return(list(headline = "No result yet"))
-    q <- results$da_q_val_thresh %||% results$parameters$q_value %||% daRunState(tab)$shown$q %||% input$da_q_val_thresh
+    q <- omicDaShownQ(tab, input)
     lfc <- results$parameters$lfc %||% input$treat_lfc_cutoff
     formula <- daRunState(tab)$shown$formula
     settings <- paste(c(if (length(q) == 1L) paste("FDR threshold", format(q)),
@@ -193,13 +219,7 @@ omicDaCardText <- function(state, tab, workflowData, da, input) {
         sprintf("%s: %d up, %d down", names(counts), vapply(counts, \(x) as.integer(x$up), 1L),
             vapply(counts, \(x) as.integer(x$down), 1L))
     } else {
-        contrast <- input$table_contrast
-        if (length(contrast) == 1L && nzchar(contrast) && length(q) == 1L) {
-            found <- tryCatch(strsplit(diaDaSummaryStatsView(results, contrast, q, lfc %||% 0), "\n")[[1L]],
-                error = function(error) NULL)
-            shown <- grep("^(Total|Significant|Up-regulated|Down-regulated)", found, value = TRUE)
-            if (length(shown)) paste0(contrast, ": ", paste(shown, collapse = "; "))
-        }
+        counted
     }
     list(headline = paste(c(paste0(term, " finished"), lines), collapse = ". "),
         settings = paste(c(if (nzchar(settings)) paste0("Settings: ", settings, "."),
@@ -286,9 +306,16 @@ registerOmicDaPage <- function(session, output, input, tab, workflowData, da, bi
             running = "Other buttons are paused until it has finished.",
             refused = "The reason is below.", ready = "Check the settings, then press Run.", NULL))
     })
+    # read outside the card: the read may write (`omicDaSavedCounts()`), and a card invalidated while it renders
+    # breaks the browser's progress state. Ahead of the outputs, so the card renders once, with the counts.
+    counted <- shiny::reactiveVal(NULL)
+    shiny::observe({
+        workflowData$state_update_trigger
+        counted(omicDaSavedCounts(tab, input))
+    }, priority = 1)
     output$da_card <- shiny::renderUI({
         state <- if (identical(page()$variant, "unsaved")) "unsaved" else page()$state
-        words <- omicDaCardText(state, tab, workflowData, da, input)
+        words <- omicDaCardText(state, tab, workflowData, da, input, counted = counted())
         workflowData$state_update_trigger
         gap <- omicDaBatchGapText(omicsHeadBatchGap(workflowData$state_manager), input$formula_string)
         shiny::tagList(shiny::tags$h3(words$headline),

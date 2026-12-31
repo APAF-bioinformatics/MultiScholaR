@@ -171,7 +171,8 @@ test_that("F2 the DA status and Run button hold back on limpa while the RUV-III 
     testthat::local_mocked_bindings(toggleState = function(id, condition = TRUE, ...) states[[id]] <<- condition, .package = "shinyjs")
     tab <- omicDaTabState()
     tab$current_s4_object <- structure(list(), class = "fake")
-    wf <- shiny::reactiveValues(state_manager = manager, ruv_correction_selected = TRUE, ruv_run_failed = FALSE)
+    wf <- shiny::reactiveValues(state_manager = manager, ruv_correction_selected = TRUE, ruv_run_failed = FALSE,
+        contrasts_tbl = data.frame(contrasts = "groupA-groupB"))
     manager$current_state <- "correlation_filtered"
     shiny::testServer(function(id) shiny::moduleServer(id, function(input, output, session) registerOmicDaPage(session, output, input, tab, wf,
         omicGuiConfig("proteomics")$da, NULL)), {

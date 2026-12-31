@@ -5,8 +5,8 @@
 #' @param sample_column,group_column Its sample and group columns.
 #' @param removed The samples removed.
 #' @param blanked Per assay, the groups the filter leaves without a value there.
-#' @return `list(removed, left, lost, blanked)`: the removed samples' groups named by sample, the samples left in each
-#'   group, the groups with none left, and `blanked`.
+#' @return `list(removed, left, lost, blanked, single)`: the removed samples' groups named by sample, the samples left in
+#'   each group, the groups with none left, `blanked`, and the sentence on groups newly left with one sample.
 #' @noRd
 omicsCorrelationRemoval <- function(design, sample_column, group_column, removed, blanked = list()) {
     samples <- as.character(design[[sample_column]])
@@ -16,7 +16,7 @@ omicsCorrelationRemoval <- function(design, sample_column, group_column, removed
     named <- unique(groups[!is.na(groups) & nzchar(groups)])
     left <- stats::setNames(vapply(named, function(group) sum(!out & groups %in% group), integer(1)), named)
     list(removed = stats::setNames(groups[out], samples[out]), left = left, lost = names(left)[left == 0L],
-        blanked = blanked)
+        blanked = blanked, single = daOneSampleRemovalNotice(design, design[!out, , drop = FALSE]))
 }
 
 #' Per assay, the groups that had a value in that assay before the filter and have none after it: by samples set
@@ -55,7 +55,7 @@ omicsCorrelationRemovalText <- function(removal) {
     paste(c(if (!n) "No sample was removed." else sprintf("Removed %d %s: %s.", n, if (n == 1L) "sample" else "samples",
         paste(sprintf("%s (%s)", names(removal$removed), group), collapse = ", ")),
         if (length(removal$left)) sprintf("Samples left in each group: %s.",
-            paste(names(removal$left), removal$left, collapse = ", "))), collapse = "\n")
+            paste(names(removal$left), removal$left, collapse = ", ")), removal$single), collapse = "\n")
 }
 
 #' The one output that lists the removed samples (`correlation_removed_samples`), for the tab that keeps the list in

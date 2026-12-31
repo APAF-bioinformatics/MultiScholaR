@@ -273,13 +273,17 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
   }
 
   # 2. Save Heatmap Images (PNG & PDF)
+  # A title that would be cut off is wrapped; a title that fits gives the drawing ComplexHeatmap makes by itself.
+  drawSaved <- function() {
+    if (methods::is(heatmap_obj, "Heatmap")) omicsDrawHeatmap(heatmap_obj, list(), keep_if_fits = TRUE) else ComplexHeatmap::draw(heatmap_obj)
+  }
   save_one("_heatmap.png", function(path) {
     grDevices::png(path, width = 10, height = 8, units = "in", res = 300)
-    tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
+    tryCatch(drawSaved(), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
   }, function(path) savedFileEndsWith(path, "IEND"))
   save_one("_heatmap.pdf", function(path) {
     openFigurePdf(path, width = 10, height = 8)
-    tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
+    tryCatch(drawSaved(), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
   }, function(path) savedFileEndsWith(path, "%%EOF"))
 
   # 3. Save Methods Markdown
