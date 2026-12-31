@@ -117,11 +117,11 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 
 # The project's own folder imported in a new window, then the analysis run with the earlier run's formula typed in the
 # box (the folder brings back the formula it holds, which is another one here): the statistics are v0.9.2's.
-.uxf_import_own <- function(project, app, case) {
+.uxf_import_own <- function(project, app, case, grouping = if (identical(project$lane_id, "prot_dia")) "replicates") {
   .uxd_import(app, app$source_dir)
-  # v0.9.2's peptide Replicate Filter grouped runs by replicate number; a new import here starts at "group" (NEWS), and
-  # a folder import carries no filter settings, so the box is set to what the earlier run had
-  if (identical(project$lane_id, "prot_dia")) app$replicate_column <- "replicates"
+  # DIA (D13, approved): a new import groups the peptide Replicate Filter by "group" and a folder import carries no filter
+  # settings. v0.9.2 grouped by replicate number: with the box set to "replicates" its rows and values come back.
+  app$replicate_column <- grouping
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "da", "formula_string"), .uxb_last, timeout = 60000L)
@@ -131,7 +131,9 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
   key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), names(now))
   sorted <- function(x) if (length(key)) x[do.call(order, x[key]), , drop = FALSE] else x
-  cat("UXB1", app$label, "own folder imported: rows", nrow(now), "; v0.9.2 gave", nrow(old), "\n")
+  cat("UXB1", app$label, "own folder imported, peptide replicate grouping", if (is.null(grouping)) "as the page starts" else grouping,
+    ": rows", nrow(now), "; v0.9.2 gave", nrow(old), "\n")
+  if (is.null(grouping) && identical(project$lane_id, "prot_dia")) return(nrow(now) == 389L) # the default since D13
   # one sample fewer than the session: other statistics by intent
   if (case == "removed") return(nrow(now) > 0L)
   if (nrow(now) != nrow(old)) return(FALSE)
@@ -304,7 +306,11 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       })
       if (!nzchar(differs)) return(invisible(NULL))
       # everything is looked at before anything fails, so that a build without the refusal is measured by value too
-      own <- TRUE
+      own <- by_default <- TRUE
+      # DIA: first as the page starts (389 rows expected), then with "replicates" (v0.9.2's 385 rows and values)
+      if (lane_id == "prot_dia" && case %in% c("swapped", "renamed")) .uxb_session(project, function(app) {
+        by_default <<- .uxf_import_own(project, app, case, grouping = NULL)
+      })
       if (case %in% c("swapped", "renamed", "removed")) .uxb_session(project, function(app) {
         own <<- .uxf_import_own(project, app, case)
       })
@@ -313,6 +319,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       expect_match(seen$said, "new, empty project", fixed = TRUE)
       expect_true(seen$unchanged)
       expect_true(own)
+      expect_true(by_default)
       if (nzchar(differs)) .uxf_new_project(project, files)
     })
   })
