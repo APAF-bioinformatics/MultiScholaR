@@ -1997,7 +1997,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
             rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
         # KIT-327: the figure of the RUV factors against the design, when the run wrote one
-        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES, basename(DIA_CORRELATION_FIGURE_NOTE))
+        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES)
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",
