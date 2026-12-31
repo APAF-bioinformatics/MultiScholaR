@@ -1,0 +1,50 @@
+{
+ "requested_by": "layout: words second step against the layout head, affected files, synthetic data",
+ "label": "layout-words-second",
+ "package_commit": "f20bbed4b75ff816e362e83757a3c0d77b5d9a6c",
+ "base_commit": "c87982a806fc4219fc560922edeb214ab32c9f32",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-words.R",
+  "test-omic-gui-config.R",
+  "test-workflow-analysis-record.R",
+  "test-workflow-checkpoint-dia-state.R",
+  "test-workflow-native-session.R",
+  "test-kit248-correlation-skip-record.R",
+  "test-record-self-input.R",
+  "test-workflow-prot-declarations.R",
+  "test-ux-fix3-rendered-reports.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-tmt-lfq.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-ux-words.R": 150,
+  "test-omic-gui-config.R": 150,
+  "test-workflow-analysis-record.R": 150,
+  "test-workflow-checkpoint-dia-state.R": 150,
+  "test-workflow-native-session.R": 150,
+  "test-kit248-correlation-skip-record.R": 150,
+  "test-record-self-input.R": 150,
+  "test-workflow-prot-declarations.R": 150,
+  "test-ux-fix3-rendered-reports.R": 150,
+  "test-e2e-proteomics-dia.R": 150,
+  "test-e2e-proteomics-dia-limpa.R": 150,
+  "test-e2e-proteomics-tmt-lfq.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
