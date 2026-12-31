@@ -28,7 +28,8 @@ countsShoot <- function(driver, dir, name) {
     outside
 }
 
-countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_tabs_lfq") {
+countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_tabs_lfq",
+        limpa = FALSE) {
     dir <- Sys.getenv("MULTISCHOLAR_SCREENS_DIR")
     skip_if(!nzchar(dir), "MULTISCHOLAR_SCREENS_DIR is not set")
     # a repeat of one journey's pictures only, for example MULTISCHOLAR_SCREENS_ONLY=dia-ruv
@@ -62,17 +63,21 @@ countsJourney <- function(lane_id, prefix, qc, normalise, peptide, tabs = "qc_ta
         e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
         guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
         e2e_upload_lane_inputs(driver, lane)
+        if (limpa) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA",
+            timeout = 60000L)
         e2e_click_process_import(driver, "proteomics")
         e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
         e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
         e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
         e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 180000L)
         qc(driver, timeout = 600000L)
-        e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
+        # the limpa route's QC tab status is not waited on (P-16): its last QC state is
+        if (limpa) e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+        else e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 600000L)
         input <- function(id) e2e_input_id("proteomics", "qc", id)
         e2e_set_input_and_idle(driver, input(tabs), "Protein QC", timeout = 60000L)
-        e2e_set_input_and_idle(driver, input("protein_qc-protein_filter_tabs"), "Protein Replicate Filter",
-            timeout = 60000L)
+        e2e_set_input_and_idle(driver, input("protein_qc-protein_filter_tabs"), if (limpa) "Peptide Count Filter" else
+            "Protein Replicate Filter", timeout = 60000L)
         outside <- c(outside, countsShoot(driver, dir, paste0(prefix, "-qc-last")))
         if (peptide) {
             e2e_set_input_and_idle(driver, input("qc_tabs_lfq"), "Peptide QC", timeout = 60000L)
@@ -115,4 +120,9 @@ test_that("DIA with RUV: the counts figure under Post-Normalisation QC and Corre
     countsJourney("prot_dia", "dia-ruv", e2e_run_prot_dia_qc,
         function(driver, timeout) e2e_run_prot_dia_normalization_export(driver, timeout,
             ruv_design = "groups_all_features"), FALSE)
+})
+
+test_that("DIA with limpa: the counts figure", {
+    countsJourney("prot_dia_limpa", "limpa", e2e_run_prot_dia_limpa_qc, e2e_run_prot_dia_limpa_normalization_export,
+        TRUE, limpa = TRUE)
 })
