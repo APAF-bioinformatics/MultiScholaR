@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux layout: study_parameters.txt and the package report templates of the seven routes, before and after, synthetic data",
+  "label": "uxlnm-params-renders-2",
+  "package_commit": "4401525fd71b2b0a7f7b25a7e0fe99cc4046c83c",
+  "base_commit": "0369f95a8e42e4e57ba7bbd5f217b679f6a9ff8f",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_NORM_HASH": "1",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
