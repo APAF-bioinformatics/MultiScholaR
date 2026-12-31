@@ -54,7 +54,7 @@ tail_text <- "MultiScholaR needs one row for each protein. Correct the file and 
 test_that("Save Design refuses a repeated ID and repeated blank IDs with a sentence", {
     cases <- list(
         list(repeatedMaxQuant(twice), "LFQ", "(for example P00002, on 2 rows)."),
-        list(repeatedFragPipe(twice), "LFQ", "(for example P00002, on 2 rows)."),
+        list(repeatedFragPipe(blanks), "LFQ", "This file has 3 rows without a protein ID."),
         list(repeatedMaxQuant(blanks), "LFQ", "This file has 3 rows without a protein ID."),
         list(repeatedPd(blanks), "TMT", "This file has 3 rows without a protein ID."))
     for (case in cases) {
@@ -71,10 +71,14 @@ test_that("up to three repeated IDs are named, with their rows", {
 })
 
 test_that("the import refuses the same tables, before anything is stored", {
-    for (case in list(list(repeatedMaxQuant(twice), "maxquant"), list(repeatedFragPipe(twice), "fragpipe"),
+    for (case in list(list(repeatedMaxQuant(twice), "maxquant"), list(repeatedFragPipe(blanks), "fragpipe"),
             list(repeatedPd(blanks), "pd_tmt"))) {
         expect_error(refuseProtImportRepeatedIds(case[[1L]], case[[2L]]), class = "prot_import_repeated_id")
     }
+})
+
+test_that("a FragPipe file with a repeated ID is still refused by its reader, in its own words", {
+    expect_error(repeatedFragPipe(twice), "FragPipe peptide table", class = "prot_import_repeated_protein")
 })
 
 test_that("nothing that works today is refused", {
