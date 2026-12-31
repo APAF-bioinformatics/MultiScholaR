@@ -1,0 +1,34 @@
+{
+  "requested_by": "P-10 figure fit, audit repairs A-D; synthetic data",
+  "label": "p10-figfit-fixed-dia-8940a9a5",
+  "package_commit": "8940a9a5ecd2bca899bc7b82e8abb3aae84140a7",
+  "base_commit": "21e3123dfe949673ccb051ceaaf02fc94d29f8ae",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-proteomics-dia-limpa.R": 120,
+    "test-e2e-ux-export-buttons.R": 150,
+    "test-e2e-ux-fix-model.R": 120,
+    "test-e2e-ux-fix2-session-refresh.R": 120,
+    "test-e2e-proteomics-dia.R": 120,
+    "test-e2e-proteomics-tmt-lfq.R": 120,
+    "test-e2e-lipidomics-canonical.R": 120,
+    "test-e2e-metabolomics-lc-gc.R": 120,
+    "test-e2e-trx-journey.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
