@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux layout: loaded-session texts and template line; synthetic data",
+  "label": "uxl-figure-unrepaired-tmt-1",
+  "package_commit": "392a5bfa92f76a868608af2feab673ac7f4a4528",
+  "tests": [
+    "test-e2e-ux-session-figure-empty-tmt.R"
+  ],
+  "shards": 1,
+  "scripts": [],
+  "tools_ref": "",
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "base_commit": "none"
+}
