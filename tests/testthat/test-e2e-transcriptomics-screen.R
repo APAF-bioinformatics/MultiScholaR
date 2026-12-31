@@ -100,6 +100,7 @@ test_that("E2E-KIT101 transcriptomics trx_screen lane reaches the summary, the R
     e2e_wait_for_selector(driver, "trx-summary-download-report", timeout = timeout)
     report <- e2e_get_download(driver, .e2e_trx_screen("summary", "download_report"), artifact_dir = e2e_case_artifact_dir(case_id),
       filename = paste0("downloaded-", lane$report_template))
+    e2e_dump_report(report, "transcriptomics")
     e2e_assert_file_nonempty(report)
     e2e_click_testid(driver, "trx-summary-export-state", timeout = timeout)
     e2e_assert_no_error_notifications(driver)
