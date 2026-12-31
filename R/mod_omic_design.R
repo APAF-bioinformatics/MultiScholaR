@@ -438,7 +438,8 @@ omicsDesignProgress <- function(facts) {
         "The model formula is empty. Enter one, for example ~ 0 + group."
     }
     list(runs = runs, missing = missing, suggested = suggested, groups = groups, comparisons = NROW(contrasts),
-        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), blocker = blocker)
+        uncompared = setdiff(omicsComparableGroups(groups, design, removed), compared), unbatched = unbatched,
+        blocker = blocker)
 }
 
 #' The three parts a design needs, in the order to work through them, each with its word and what is still missing,
@@ -448,7 +449,6 @@ omicsDesignProgress <- function(facts) {
 #' @noRd
 omicsDesignStepList <- function(facts, progress) {
     design <- facts$design
-    proteomics <- identical(facts$omic, "proteomics")
     comparisons <- NROW(facts$contrasts)
     counts <- table(factor(design$group[match(progress$runs, design$Run)], levels = progress$groups))
     reps <- sum(!is.na(design$tech_reps[!design$Run %in% facts$removed]))
@@ -464,13 +464,11 @@ omicsDesignStepList <- function(facts, progress) {
                 length(progress$missing), omicsDesignNameList(progress$missing, 10L)), ".",
                 if (length(counts)) paste0(" Groups: ", paste(sprintf("%s (%d)", names(counts), as.integer(counts)),
                     collapse = ", "), "."))),
-        step("Contrasts", "3 Comparisons", if (comparisons) "done" else if (proteomics) "optional" else "wait",
+        step("Contrasts", "3 Comparisons", if (comparisons) "done" else "wait",
             if (comparisons) {
                 paste0(sprintf("Comparisons: %d.", comparisons), if (length(progress$uncompared)) {
                     paste0(" Groups without a comparison: ", omicsDesignNameList(progress$uncompared), ".")
                 })
-            } else if (proteomics) {
-                "Comparisons: 0. Without comparisons, every pair of groups is compared."
             } else paste0("Comparisons: 0. Differential ",
                 if (identical(facts$omic, "transcriptomics")) "expression" else "abundance",
                 " needs at least one comparison.")),
@@ -599,9 +597,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
     output[[id("design_steps")]] <- shiny::renderUI({
         value <- page()
         if (identical(value$state, "not_ready")) return(NULL)
-        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()),
-            omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
-                laterFailed = is.null(behind()) && isTRUE(refusal()$stored)))
+        saved_line <- omicsDesignSavedLine(!is.null(value$stored), value$changed, value$stored$file,
+            laterFailed = is.null(behind()) && isTRUE(refusal()$stored))
+        # an imported design saved with a batch for some samples only: the line says both, as the card does
+        if (identical(value$state, "done") && length(progress()$unbatched)) {
+            saved_line <- paste(saved_line, "The batch is not complete.")
+        }
+        omicsDesignStepsUi(omicsDesignStepList(facts(), progress()), saved_line)
     })
     output[[id("design_card")]] <- shiny::renderUI({
         value <- page()
@@ -613,8 +615,13 @@ registerOmicsDesignProgress <- function(session, output, omic, prefix, hasData, 
                 "The design was saved; a step after saving failed" else "The design was not saved",
                 body = shiny::p(refusal()$text)))
         }
-        if (identical(value$state, "done")) omicResultCard("done",
-            headline = omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl))
+        if (!identical(value$state, "done")) return(NULL)
+        headline <- omicsDesignCardText(value$stored$design_matrix, value$stored$contrasts_tbl)
+        # an imported design can hold a batch for some samples only, which Save Design refuses: it is not said saved
+        if (length(value$progress$unbatched)) {
+            return(omicResultCard("attention", headline = sub("^Design saved", "Design in use", headline)))
+        }
+        omicResultCard("done", headline = headline)
     })
     page
 }
@@ -671,10 +678,13 @@ registerOmicsDesignFrame <- function(session, output, workflow_data, experiment_
             if (length(missing) && length(value$progress$groups)) list(samples = omicsDesignNameList(missing, 10L))))
     })
     # newly imported data: the notice about the earlier files goes with the analysis they belonged to
-    shiny::observeEvent(workflow_data$analysis_restart, omicsDesignKeepBehind(NULL), ignoreInit = TRUE)
+    shiny::observeEvent(workflow_data$analysis_restart, noteOmicsDesignFiles(workflow_data$state_manager),
+        ignoreInit = TRUE)
     # a loaded session: the notice goes only where the files hold what was loaded
     shiny::observeEvent(list(workflow_data$native_session_restored, workflow_data$design_session_loaded), {
-        if (omicsDesignFilesHold(workflow_data, experiment_paths$source_dir)) omicsDesignKeepBehind(NULL)
+        if (omicsDesignFilesHold(workflow_data, experiment_paths$source_dir)) {
+            noteOmicsDesignFiles(workflow_data$state_manager)
+        }
     }, ignoreInit = TRUE)
     # the bar has a place for a reason beside each button; one with none still needs a value, or it shows a busy circle
     output$show_import_modal_why <- shiny::renderText("")
@@ -762,14 +772,20 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
             written$omic_type <- config$shell$omic_type
-            write <- function(said = list(NULL, NULL)) tryCatch({
+            write <- function(lead = NULL) tryCatch({
                 writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
                     results$config_list)
-                omicsDesignKeepBehind(NULL)
+                wasBehind <- omicsDesignFilesAreBehind(manager)
+                noteOmicsDesignFiles(manager)
+                if (wasBehind) setOmicsDesignStepStatus(workflowData, "complete")
                 TRUE
             }, error = function(e) {
-                omicsDesignKeepBehind(omicsDesignNotWrittenText(e))
-                notifyOmicsDesignNotWritten(e, said[[1L]], said[[2L]])
+                if (is.function(onKept)) {
+                    tellOmicsDesignImportBehind(e, manager, lead)
+                } else {
+                    noteOmicsDesignFiles(manager, omicsDesignNotWrittenText(e))
+                    notifyOmicsDesignNotWritten(e)
+                }
                 FALSE
             })
             apply <- function(notify = shiny::showNotification) runOmicsDesignUnchangedSave(workflowData,
@@ -1134,15 +1150,15 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             workflowData$config_list, workflowData$ruv_control_list)
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
         if (!is.null(qcTrigger)) qcTrigger(TRUE)
-        status <- workflowData$tab_status
-        status$design_matrix <- "complete"
-        workflowData$tab_status <- status
+        # files that are behind the session leave the step open: the notice says what to do
+        behind <- isTRUE(committed$files_behind)
+        setOmicsDesignStepStatus(workflowData, if (behind) "pending" else "complete")
         endSessionFilledOptions(workflowData) # only a completed import: a failed one leaves the loaded options
         # KIT-368: the builder adopts the imported design, in the group order the import used (K359-5).
         signalOmicsDesignImported(designImported, workflowData, omicsDesignGroupOrder(imported$design_matrix,
             imported$group_order, used = is.function(config$design$group_levels))$levels)
         shiny::removeNotification("importing_design")
-        shiny::showNotification(sprintf("Design imported successfully! Loaded %d assays with %d samples.",
+        if (!behind) shiny::showNotification(sprintf("Design imported successfully! Loaded %d assays with %d samples.",
             committed$n_assays, committed$n_samples), type = "message")
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
@@ -1187,7 +1203,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
                     tell = function(kept) signalOmicsDesignImported(designImported, workflowData, kept = kept),
                     write = function(said) !dir.exists(experimentPaths$source_dir) ||
                         writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config,
-                            notWritten = said))
+                            lead = said))
                 showOmicsImportedComparisonNote(imported$comparison_note)
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {

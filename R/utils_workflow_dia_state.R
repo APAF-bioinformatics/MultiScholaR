@@ -954,6 +954,7 @@ commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config
         columns = length(checkpoint$dimensions$columns),
         note = "component dimensions; no assay hydration or R heap-size estimate")
     snapshot <- recordDIAStepProvenance(context, snapshot, state_name, timestamp, record, source)
+    sayOneSampleAfterStep(context, checkpoint) # before the head moves: it compares the two designs
     publishDIAStateHead(context, snapshot)
     if (is.function(context$store$progress)) context$store$progress(
         paste0("commit:", state_name), 1, 1, reference$entity_id, "checkpoint")

@@ -386,6 +386,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     })
     normalised <- shiny::reactive(isTRUE(normData$normalization_complete))
     filtered <- shiny::reactive(isTRUE(normData$correlation_filtering_complete))
+    # A run did not finish and the earlier result went with it (`omicNormForgetLostResult`).
+    unfinished <- shiny::reactive(isTRUE(normData$run_unfinished))
     failed <- shiny::reactive(isTRUE(workflowData$ruv_run_failed))
     owed <- shiny::reactive({
         workflowData$ruv_correction_selected
@@ -523,16 +525,23 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
     reset$pressed <- FALSE
     shiny::observeEvent(input$reset_normalization, {
         reset$pressed <- TRUE
+        normData$run_unfinished <- FALSE
         session$onFlushed(function() reset$pressed <- FALSE, once = TRUE)
     })
     shiny::observeEvent(normData$normalization_complete, {
-        if (isTRUE(normData$normalization_complete)) undone(FALSE) else {
+        if (isTRUE(normData$normalization_complete)) {
+            undone(FALSE)
+            normData$run_unfinished <- FALSE
+        } else {
             if (reset$pressed) undone(TRUE)
             forget()
         }
     })
     # A new file or an earlier step undone: nothing of this page's Reset is left to say.
-    shiny::observe(if (!qc_done()) undone(FALSE))
+    shiny::observe(if (!qc_done()) {
+        undone(FALSE)
+        normData$run_unfinished <- FALSE
+    })
 
     # The state history says whether the last filter step was Skip; where it cannot be read, the omics other than
     # proteomics keep the table itself at Skip, and proteomics records no threshold, or 0.
@@ -552,7 +561,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
             running = omicBarStatusUi("running", "Other buttons are paused until it has finished."),
             refused = omicBarStatusUi("refused", "The correction for unwanted variation was not applied."),
             not_ready = omicBarStatusUi("not_ready", "Quality control is not finished.", off = said("run_normalization")),
-            ready = omicBarStatusUi("ready", "Not run yet.", off = said("run_normalization")),
+            ready = omicBarStatusUi("ready", if (unfinished()) "The last run did not finish. Run it again." else "Not run yet.",
+                off = said("run_normalization")),
             # That the filter or the factors are owed stays said while their button is off.
             filter = {
                 held <- !is.null(said("apply_correlation_filter"))
@@ -581,7 +591,8 @@ registerOmicNormPage <- function(input, output, session, workflowData, normData,
                 if (limpa() && normalised()) "press Compute RUV-III Covariates" else "run again", ". The reason is in the log.")))
         if (!normalised()) {
             can_run <- qc_done() && is.null(said("run_normalization"))
-            return(head(if (undone()) paste0("Undone.", if (can_run)
+            return(head(if (unfinished()) paste(c("The last run did not finish.", if (can_run) "Run it again."),
+                collapse = " ") else if (undone()) paste0("Undone.", if (can_run)
                 sprintf(" Press %s to run this step again.", run_label)) else "No result yet",
                 paste0("The plots appear below after the normalisation.", if (can_run) sprintf(" Press %s.", run_label))))
         }

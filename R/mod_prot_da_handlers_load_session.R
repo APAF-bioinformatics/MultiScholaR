@@ -163,7 +163,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Step 3: Restore workflow data
           shiny::incProgress(0.2, detail = "Restoring workflow data...")
 
-          # A session of a design without comparisons holds none: the Design page shows none and every pair is compared.
+          # A session of a design without comparisons holds none: the Design page shows none, and a run asks for one.
           workflow_data$contrasts_tbl <- if (NROW(session_data$contrasts_tbl) > 0L) session_data$contrasts_tbl
           workflow_data$design_matrix <- session_data$design_matrix
           # A session saved without the record leaves none: Undo then does not guess.
@@ -221,6 +221,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
           rememberOmicsDesignCommit(workflow_data$state_manager, session_data$design_matrix, session_table,
             controlList = shiny::isolate(workflow_data$ruv_control_list))
+          sayOmicsSessionDesignBehind(workflow_data, session_data, source_dir)
 
           # Step 4: Update DA module state
           shiny::incProgress(0.15, detail = "Updating the differential abundance page...")
@@ -494,9 +495,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             workflow_data$da_analysis_results_list <- NULL
             integration <- experiment_paths$integration_dir %||%
               if (!is.null(experiment_paths$base_dir)) file.path(experiment_paths$base_dir, "integration")
-            tryCatch(removeOmicIntegrationInput(integration, "proteomics"), error = function(e) {
+            input <- tryCatch(removeOmicIntegrationInput(integration, "proteomics"), error = function(e) {
               shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+              NULL
             })
+            aside <- attr(input, "set_aside")
+            if (length(aside)) shiny::showNotification(workflowSummaryOlderInputText(aside, TRUE), type = "warning",
+              duration = NULL)
             da_data$current_s4_object <- NULL
             da_data$analysis_complete <- FALSE
           }
@@ -537,8 +542,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         }
 
         # Create summary message
-        next_press <- protDaLoadedNextText(isTRUE(shiny::isolate(da_data$analysis_complete)), step_done, ruv_failed,
-          identical(workflowDaResultStatus(manager), "stale"))
+        shown <- isTRUE(shiny::isolate(da_data$analysis_complete))
+        next_press <- protDaLoadedNextText(shown, step_done, ruv_failed,
+          identical(workflowDaResultStatus(manager), "stale"), none = !NROW(session_data$contrasts_tbl))
         summary_msg <- sprintf(
           "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\n%s",
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
@@ -551,7 +557,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         )
         if (kept_comparisons) summary_msg <- paste(summary_msg, if (NROW(session_data$contrasts_tbl))
           "The comparisons saved since the export are kept." else
-          "No comparison is saved since the export, so every pair of groups is compared.", sep = "\n\n")
+          "No comparison has been saved since the export.", sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
         showOmicSessionLoadedNotice(session, summary_msg, 10)
@@ -638,7 +644,14 @@ protDaSessionIsOwnLatest <- function(manager, path, source_dir) {
 #' @param done The differential step is marked done.
 #' @param ruvFailed A RUV-III request of this window failed and stands.
 #' @noRd
-protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE) {
+protDaLoadedNextText <- function(shown, done, ruvFailed, outdated = FALSE, none = FALSE) {
+  # with no comparison saved the run is refused: the next thing is to save one
+  if (none && !done && !ruvFailed) {
+    was <- if (outdated) {
+      paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(), ".")
+    } else if (shown) "Its differential abundance results are shown."
+    return(paste(c(was, paste("Next:", protDaNoComparisonText())), collapse = " "))
+  }
   if (outdated && !ruvFailed) {
     return(paste0("Its differential abundance results are out of date: ", omicDaOutdatedReason(),
       ". Next: press 'Run differential abundance' again."))

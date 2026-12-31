@@ -4,8 +4,9 @@
 #' The words that say which values the RNA heat map draws (DRAFT wording for the owner).
 #' @noRd
 trxDaHeatmapValuesNote <- function() {
-    paste("The heat map draws the normalised log2 counts per million (logCPM) after the RUV correction, the table",
-        "'ruv_normalised_log_values.tsv'. When the normalisation removed no unwanted factor these are the TMM logCPM.",
+    paste("The heat map draws the normalised log2 counts per million (logCPM) after the RUV step: the table",
+        "'ruv_normalised_log_values.tsv', or 'normalised_log_values.tsv' when no RUV was applied. When the normalisation",
+        "removed no unwanted factor these are the TMM logCPM.",
         "They are for display: the test itself uses the read counts.")
 }
 

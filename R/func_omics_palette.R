@@ -119,10 +119,15 @@ omicsAnalysisArgs <- function(args) {
     args
 }
 
+#' The narrowest heat map box in the app, in pixels: proteomics at a window of 1024 with the sidebar open (the other
+#' omics have 519).
+#' @noRd
+OMICS_HEATMAP_BOX_PIXELS <- 478
+
 #' A differential heat map as the app shows it: the colour scale's legend and the group (and cluster) legends stacked in
 #' one column, so their titles cannot run into each other, with room at the right edge: the app's device draws text a
 #' little wider than it measures it, which cut the last letter off long names. The title is drawn over the whole width
-#' of the picture and wrapped to it, so that long comparison names are readable. `plot` itself is not changed. Anything
+#' of the picture and wrapped (see below), so that long comparison names are readable. `plot` itself is not changed. Anything
 #' else is returned as it is.
 #' @param args Further arguments of `ComplexHeatmap::draw()`: the app's legends and padding, or none for a saved file.
 #' @param keep_if_fits For a saved file: draw the title as ComplexHeatmap does where it is not cut off there.
@@ -136,8 +141,12 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     }
     gp <- plot@column_title_param$gp %||% grid::gpar(fontsize = 13.2)
     grid::grid.newpage()
+    # A file is wrapped for its own width. The screen picture is wrapped for the narrowest width the heat map box has in
+    # the app, so that a change of size only shows the recorded picture again and never draws a large map anew; a box
+    # dragged narrower than that may cut the title.
+    inches <- if (keep_if_fits) grDevices::dev.size("in")[[1L]] else OMICS_HEATMAP_BOX_PIXELS / 72
     # 0.92: the same margin for the app's device drawing text wider than it measures it
-    lines <- omicsWrapText(title[[1L]], 0.92 * grDevices::dev.size("in")[[1L]], function(text)
+    lines <- omicsWrapText(title[[1L]], 0.92 * inches, function(text)
         grid::convertWidth(grid::grobWidth(grid::textGrob(text, gp = gp)), "in", valueOnly = TRUE))
     heading <- grid::textGrob(paste(lines, collapse = "\n"), gp = gp)
     grid::pushViewport(grid::viewport(layout = grid::grid.layout(2L, 1L, heights = grid::unit.c(
@@ -150,6 +159,12 @@ omicsDrawHeatmap <- function(plot, args = list(merge_legend = TRUE, padding = gr
     on.exit(grid::popViewport(), add = TRUE, after = FALSE)
     plot@column_title <- character(0)
     invisible(do.call(ComplexHeatmap::draw, c(list(plot, newpage = FALSE), args)))
+}
+
+#' The device a png is written with (ggsave and renderPlot take ragg's when it is installed).
+#' @noRd
+omicsTextDevice <- function() {
+    if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
 }
 
 #' Whether the title of a heat map, centred over it, lies within the picture: found on a scratch device of the same
@@ -176,16 +191,16 @@ omicsHeatmapTitleFits <- function(plot, args) {
 #' A ggplot figure whose title or subtitle would be cut off in a file of this size gets it on further lines, at its own
 #' alignment; a figure whose titles fit, and anything that is not a ggplot, is returned as it is.
 #' @param width,height The file, in inches.
+#' @param dpi The file's own: ggplot2 keeps what it measured, so a measurement at another dpi moves labels in the file.
 #' @noRd
-omicsFitFigureTitle <- function(figure, width, height) {
+omicsFitFigureTitle <- function(figure, width, height, dpi = 300) {
     if (!inherits(figure, "ggplot")) return(figure)
     elements <- c(title = "plot.title", subtitle = "plot.subtitle")
     texts <- Filter(function(text) is.character(text) && length(text) == 1L && nzchar(text),
         stats::setNames(lapply(names(elements), function(name) figure$labels[[name]]), names(elements)))
     if (!length(texts)) return(figure)
-    # the device ggsave writes a png with, so that the text is measured as it will be drawn
-    device <- if (rlang::is_installed("ragg")) getExportedValue("ragg", "agg_png") else grDevices::png
-    wrapped <- omicsOnScratchDevice(width, height, device = device, code = {
+    # measured on the device ggsave writes a png with, as the text will be drawn
+    wrapped <- omicsOnScratchDevice(width, height, device = omicsTextDevice(), res = dpi, code = {
         table <- ggplot2::ggplotGrob(figure)
         inches <- function(at) if (length(at)) sum(grid::convertWidth(table$widths[at], "in", valueOnly = TRUE)) else 0
         theme <- ggplot2::theme_get() + figure$theme
@@ -211,10 +226,10 @@ omicsFitFigureTitle <- function(figure, width, height) {
 
 #' `code` run on a bitmap device of this size that is thrown away, the current device kept.
 #' @noRd
-omicsOnScratchDevice <- function(width, height, code, device = grDevices::png) {
+omicsOnScratchDevice <- function(width, height, code, device = grDevices::png, res = 300) {
     current <- grDevices::dev.cur()
     file <- tempfile(fileext = ".png")
-    device(file, width = width, height = height, units = "in", res = 150)
+    device(file, width = width, height = height, units = "in", res = res)
     on.exit({
         grDevices::dev.off()
         if (current > 1L) grDevices::dev.set(current)
