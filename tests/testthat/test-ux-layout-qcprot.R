@@ -604,3 +604,66 @@ test_that("Duplicate Removal's card names the method without reading the saved t
     expect_match(out, "Settings: Aggregation Method mean.", fixed = TRUE)
     expect_identical(reads, 0L)
 })
+
+test_that("Protein Replicate Filter states the number of groups the press will use, from where the step reads it", {
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "replicate-groups", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$setWorkflowType("DIA")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    manager$saveState("protein_s4_created", object, list(), "table")
+    convertDIANativeLegacyCheckpoints(manager)
+    data <- shiny::reactiveValues(state_manager = manager, state_update_trigger = 0L,
+        tab_status = list(design_matrix = "complete", quality_control = "pending"), filtering_progress = NULL)
+    shiny::testServer(registerProtQcPage, args = list(workflow_data = data, toggle = function(...) NULL), {
+        note <- function() {
+            data$state_update_trigger <- shiny::isolate(data$state_update_trigger) + 1L
+            session$flushReact()
+            value <- output[["protein_qc-replicate_filter-min_groups_note"]]
+            trimws(qcprotText(value))
+        }
+        box <- function(value) session$setInputs("protein_qc-intensity_filter-min_groups" = value)
+        session$flushReact()
+        box(2)
+        before <- diaStateOwnership(manager)$full_reads
+        expect_identical(note(), "This run uses 2: the Protein Intensity Filter has not been applied.")
+        box(3)
+        expect_identical(note(), paste("This run uses 2: the Protein Intensity Filter has not been applied.",
+            "The box now shows 3; to use it, apply the Protein Intensity Filter."))
+        expect_identical(diaStateOwnership(manager)$full_reads - before, 0L)
+        # the step itself, applied with 1; then the box is changed to 2
+        computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), list(strict_mode = FALSE,
+            min_reps_per_group = 1, min_groups = 1, proteins_intensity_cutoff_percentile = 1)) -> value
+        finishDIAReferenceProteinStep(data, value)
+        box(2)
+        before <- diaStateOwnership(manager)$full_reads
+        expect_identical(note(), paste("This run uses 1: the number set when the Protein Intensity Filter was applied.",
+            "The box now shows 2; to use it, undo the Protein Intensity Filter and apply it again."))
+        box(1)
+        expect_identical(note(), "This run uses 1: the number set when the Protein Intensity Filter was applied.")
+        expect_identical(diaStateOwnership(manager)$full_reads - before, 0L)
+        # after Undo
+        selectDIAStateReference(manager, "protein_s4_created")
+        expect_identical(note(), paste("This run uses 2: the Protein Intensity Filter has not been applied.",
+            "The box now shows 1; to use it, apply the Protein Intensity Filter."))
+        # Strict Mode: no number of its own, and the box is hidden
+        computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), list(strict_mode = TRUE,
+            min_reps_per_group = 1, min_groups = 1, proteins_intensity_cutoff_percentile = 1)) -> value
+        finishDIAReferenceProteinStep(data, value)
+        expect_identical(note(), "This run uses 2: the Protein Intensity Filter was applied in Strict Mode.")
+        # applied in v0.9.2 or earlier with another number than 2: the table's arguments hold no number
+        manager$saveState("protein_intensity_filtered", object, list(strict_mode = FALSE, min_groups = 1), "earlier")
+        convertDIANativeLegacyCheckpoints(manager)
+        earlier <- paste("This run uses 2: the Protein Intensity Filter was applied in an earlier version,",
+            "which did not pass its number on.")
+        box(2)
+        expect_identical(note(), earlier)
+        box(1)
+        expect_identical(note(), paste(earlier,
+            "The box now shows 1; to use it, undo the Protein Intensity Filter and apply it again."))
+        # a normalised table: the press is refused, so no number is stated
+        manager$saveState(DIA_QC_REFUSED_HEADS[[1L]], object, list(), "normalised")
+        convertDIANativeLegacyCheckpoints(manager)
+        expect_identical(note(), "")
+    })
+})

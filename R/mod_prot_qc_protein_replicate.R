@@ -33,7 +33,9 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
     undo = shiny::actionButton(ns("revert_protein_replicate_filter"), "Undo last step", class = "btn-warning"),
     settings = shiny::tagList(
       shiny::h4("Protein Replicate Filter"),
-      shiny::p("Keeps a protein only if it has at least 2 values in each of at least as many groups as 'Min Groups Required' on the Protein Intensity Filter tab (2 unless you change it there)."),
+      shiny::p("Keeps a protein only if it has at least 2 values in each of at least as many groups as were set in 'Min Groups Required' when the Protein Intensity Filter was applied (2 if it was not applied)."),
+      # the number this run will use (`protQcReplicateGroupsNote()`, filled by the page)
+      shiny::uiOutput(ns("min_groups_note")),
       shiny::selectInput(ns("protein_grouping_variable"), "Grouping Variable",
         choices = "group", selected = "group", width = "100%", selectize = FALSE),
       protQcFold(
