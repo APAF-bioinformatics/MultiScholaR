@@ -2978,9 +2978,13 @@ integrationFrameValues <- function(experiment_label, paths, workflow_data, selec
     list(where = where, next_step = next_step, states = states)
 }
 
-#' A column heading that may break after each underscore of a data set's name; the text read or copied is unchanged.
+#' A column heading that may break after each underscore of a data set's name, and not at the hyphen of "p-value"; the
+#' text read or copied is unchanged.
 #' @noRd
-integrationHeadingBreaks <- function(x) gsub("_", "_<wbr>", htmltools::htmlEscape(x), fixed = TRUE)
+integrationHeadingBreaks <- function(x) {
+  gsub("p-value", "<span style=\"white-space: nowrap;\">p-value</span>",
+    gsub("_", "_<wbr>", htmltools::htmlEscape(x), fixed = TRUE), fixed = TRUE)
+}
 
 #' The style rules of the integration tabs, and the one script they need: a closed "Details" tells Shiny when it opens,
 #' so that what is inside is drawn.

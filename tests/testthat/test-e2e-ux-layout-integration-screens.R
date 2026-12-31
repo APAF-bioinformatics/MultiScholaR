@@ -124,7 +124,7 @@ test_that("Integration pages: each state", {
         # from 1200 px up no word of a summary table's heading is split: a data set's name breaks after its underscores
         if (width >= 1200L) expect_identical(as.character(js(paste0("(function() { var cut = []; ",
             "document.querySelectorAll('.integration-page .tab-pane.active [data-testid^=integration-results-summary] th')",
-            ".forEach(function(c) { if (!c.offsetParent) return; c.childNodes.forEach(function(t) { ",
+            ".forEach(function(c) { if (!c.offsetParent) return; Array.from(c.childNodes).flatMap(function(n) { return n.nodeType === 3 ? [n] : Array.from(n.childNodes); }).forEach(function(t) { ",
             "if (t.nodeType !== 3) return; var m, w = /[^ _]+_?/g; while ((m = w.exec(t.data))) { ",
             "var r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); ",
             "if (new Set(Array.from(r.getClientRects()).map(function(b) { return Math.round(b.top); })).size > 1) ",

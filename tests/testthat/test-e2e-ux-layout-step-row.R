@@ -162,7 +162,7 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
             if (width >= 1280L) {
                 expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
                     " document.querySelectorAll('#region-%d th, #region-all th').forEach(function(c) {",
-                    " c.childNodes.forEach(function(t) { if (t.nodeType !== 3) return; var m, w = /[^ _]+_?/g;",
+                    " Array.from(c.childNodes).flatMap(function(n) { return n.nodeType === 3 ? [n] : Array.from(n.childNodes); }).forEach(function(t) { if (t.nodeType !== 3) return; var m, w = /[^ _]+_?/g;",
                     " while ((m = w.exec(t.data))) if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); });",
                     " return cut.join(); })()"), lines, n))), "", info = info)
                 # the text of a heading is the name as it is
@@ -172,7 +172,7 @@ test_that("the factor summary keeps its last column on the page, numbers on one 
             }
             if (n <= 6L) {
                 expect_identical(as.character(driver$get_js(sprintf(paste0("(function() { %s var cut = [];",
-                    " document.querySelectorAll('#region-%d th').forEach(function(c) { c.childNodes.forEach(function(t) {",
+                    " document.querySelectorAll('#region-%d th').forEach(function(c) { Array.from(c.childNodes).flatMap(function(n) { return n.nodeType === 3 ? [n] : Array.from(n.childNodes); }).forEach(function(t) {",
                     " if (t.nodeType !== 3) return; var m, w = /\\b(Factor|Variation|between|groups|Adjusted|Explained)\\b/g;",
                     " while ((m = w.exec(t.data))) if (lines(t, m.index, m.index + m[0].length) > 1) cut.push(m[0]); }); });",
                     " return cut.join(); })()"),
