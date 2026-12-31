@@ -1,0 +1,32 @@
+{
+ "requested_by": "layout: words last small commit, synthetic data",
+ "label": "layout-words-last",
+ "package_commit": "576e87feca18d163746cd1aa75e1afac1187c9d4",
+ "base_commit": "d2f81a4676c8e0322aa027bae9622c00ea38d83e",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-words.R",
+  "test-ux-fix2-report-sentences.R",
+  "test-workflow-analysis-record.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-ux-words.R": 90,
+  "test-ux-fix2-report-sentences.R": 90,
+  "test-workflow-analysis-record.R": 90
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
