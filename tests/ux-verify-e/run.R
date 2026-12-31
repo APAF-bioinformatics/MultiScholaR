@@ -40,6 +40,9 @@ h$e2e_launch_spec <- function(launch_surface = "run_app") {
     options(multischolar.test_mode = TRUE)
     if (!panel) options(MultiScholaR.ruv_design_panel = FALSE)
     pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
+    # what this app process runs: its tree's commit and where its namespace was loaded from
+    cat(system2("git", "rev-parse HEAD", stdout = TRUE), normalizePath(getNamespaceInfo("MultiScholaR", "path")), "\n",
+      file = file.path(probe_dir, "app-loaded.txt"), append = TRUE)
     doubles <- new.env()
     sys.source(file.path("tests", "testthat", "helper-e2e-enrichment-doubles.R"), envir = doubles)
     utils::assignInNamespace("gost", doubles$fake_gost, "gprofiler2")
@@ -56,6 +59,17 @@ base_new_driver <- h$e2e_new_app_driver
 h$e2e_new_app_driver <- function(case_id, ...) {
   driver <- if (identical(managed$on, TRUE)) managed_driver(case_id) else base_new_driver(case_id, ..., width = 1440L, height = 900L)
   .ux$console_seen <- 0L
+  # first in every app session: an old project is made only by 6fec0c6c, and every app runs the tree it was given
+  if (startsWith(case, "audit-compat") && !identical(managed$on, TRUE)) {
+    ran <- utils::tail(readLines(file.path(probe_dir, "app-loaded.txt")), 1L)
+    cat("APP-LOADED", case, ran, "\n")
+    wanted <- if (identical(case, "audit-compat-make")) "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf" else
+      sub("^old-tree-", "", basename(app_tree))
+    if (!grepl(paste0("^", wanted), ran) || !endsWith(trimws(ran), app_tree)) {
+      cat("APP-LOADED MISMATCH: the app is not", wanted, "\n")
+      quit(save = "no", status = 1L)
+    }
+  }
   driver
 }
 `%||%` <- function(x, y) if (is.null(x)) y else x

@@ -131,7 +131,8 @@ compat_from_old <- function() {
   library_dir <- file.path(tempdir(), "old-library"); dir.create(library_dir); env <- paste0("R_LIBS=", paste(c(library_dir, .libPaths()), collapse = .Platform$path.sep))
   system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "--no-docs", paste0("--library=", library_dir), old), env = env, stdout = FALSE, stderr = FALSE)
   setwd(old); on.exit(setwd(package))
-  system2(file.path(R.home("bin"), "Rscript"), c("tests/ux-verify-e/run.R", "audit-compat-make", lane_id, argument), env = c(env, paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "made"))))
+  status <- system2(file.path(R.home("bin"), "Rscript"), c("tests/ux-verify-e/run.R", "audit-compat-make", lane_id, argument), env = c(env, paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "made"))))
+  if (status != 0L) stop("the old project was not made")
   keep
 }
 run_case <- function() {
