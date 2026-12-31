@@ -125,7 +125,8 @@ test_that("the covariates step's four files survive a second round: load, save, 
     drawn <- unname(tools::md5sum(file.path(fixture$paths$protein_qc_dir, uxcNames)))
     second <- uxcEmptyPaths(fixture$paths)
     workflow <- uxeLoaded(uxpHeld(fixture), second)
-    workflow$contrasts_tbl <- fixture$workflow$contrasts_tbl
+    # what the Differential analysis page's load puts on the window's bus beside the adopted owner
+    for (field in c("design_matrix", "contrasts_tbl", "config_list")) workflow[[field]] <- fixture$workflow[[field]]
     # saved again as the Export button saves it, in the loaded window
     held <- list.files(second$source_dir, pattern = "[.]msdia[.]tar$")
     uxaExport(list(manager = workflow$state_manager, workflow = workflow, paths = second), fixture$norm)
