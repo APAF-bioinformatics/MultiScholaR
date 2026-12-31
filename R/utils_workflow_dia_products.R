@@ -2724,6 +2724,10 @@ publishDIAReferenceRuvCovariates <- function(manager, settings, run, workflow, n
             if (is.character(path)) sub(display$staged_qc_dir, paths$protein_qc_dir, path, fixed = TRUE) else path
         }))
     }
+    # A run without a search table leaves none behind: an earlier run's would be kept in the project and in the session
+    # as this one's. Only after this run's files are published, so a failed run removes nothing.
+    if (!is.data.frame(saved$ruv_result$optimization_results)) removeWorkflowOwnFiles(
+        file.path(paths$protein_qc_dir, "ruv_covariates_optimization.tsv"), omicNormGuardTexts()$norm_unremoved)
     norm_data$ruv_covariates_complete <- TRUE
     accepted
 }

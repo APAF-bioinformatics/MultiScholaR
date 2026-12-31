@@ -62,3 +62,19 @@ test_that("T22: the significant column sets white text on its fills", {
   widget <- omicDaTableWidget(long, "A_vs_B", "All", "all", 0.05, 0, 100, columns = columns)
   expect_match(paste(unlist(widget$x$options), collapse = " "), "'color':'white'", fixed = TRUE)
 })
+
+test_that("the count of files not copied is the number of files named, also where one record names several", {
+  one <- list(type = "file", display_name = "Top DE Genes")
+  two <- list(type = "enrichment_missing", display_name = "Enrichment results (up.tsv, down.tsv)",
+    missing_files = c("up.tsv", "down.tsv"))
+  folder <- list(type = "directory", display_name = "Volcano Plots", files = c("/p/v/a.png", "/p/v/b.png", "/p/v/c.png"))
+  expected <- list(list(list(two), "2 files"), list(list(one), "1 file"), list(list(one, two, folder), "6 files"))
+  for (case in expected) {
+    copied <- list(optional = case[[1L]], failed = list())
+    for (text in c(omicSummaryNotCopiedText(copied$optional), omicSummaryCopyStatusText(copied))) {
+      expect_match(text, paste0(case[[2L]], " could not be copied: "), fixed = TRUE)
+    }
+    expect_identical(omicSummaryCopyStatusWord(copied),
+      sprintf("Files copied, but %s not copied", sub(" files?$", "", case[[2L]])))
+  }
+})

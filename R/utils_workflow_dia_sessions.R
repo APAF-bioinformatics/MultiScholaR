@@ -1918,6 +1918,44 @@ assertDIANativeDependenciesPresent <- function(dependencies) {
     invisible(TRUE)
 }
 
+# DIA with limpa: what the RUV covariates step writes into the protein QC folder; a session holds those that exist.
+DIA_RUV_COVARIATES_FILES <- c("ruv_covariates_design.tsv", "ruv_adjusted_protein_matrix.tsv",
+    "ruv_covariates_optimization.tsv", "ruv_covariates_cancor.png")
+
+#' Whether the session's analysis computed RUV covariates on DIA with limpa (covariates or correction mode).
+#' @noRd
+protSessionRuvCovariatesComputed <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() {
+        any(vapply(intersect(c("ruv_covariates", "ruv_corrected"), diaStateHistory(manager)), function(state) {
+            record <- readComponentMetadata(manager, getDIAStateReference(manager, state))
+            !is.null(record$data$products$ruv_covariates_science) && !identical(record$config$ruv_applied, FALSE)
+        }, logical(1)))
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The session's RUV record could not be read:",
+            conditionMessage(error))))
+        FALSE
+    })
+}
+
+#' Sessions saved before they listed the RUV covariates step's files: those files are the session's own only where it
+#' lists none of them, records that the step ran, and the file is not newer than its save.
+#' @param files The project's files, `<area>/<relative path>`, named by the full path.
+#' @param listed The session's files, `<area>/<relative path>`.
+#' @param saved The session's save time, or NULL where it records none.
+#' @return A logical per file.
+#' @noRd
+protSessionOwnCovariatesFiles <- function(files, listed, manager, saved) {
+    names <- paste0("protein_qc/", DIA_RUV_COVARIATES_FILES)
+    own <- files %in% names & file.mtime(as.character(names(files))) <= (saved %||% -Inf)
+    own[is.na(own)] <- FALSE
+    if (!any(own) || any(names %in% listed) || !protSessionRuvCovariatesComputed(manager)) return(logical(length(files)))
+    own
+}
+
+# The note that ties the correlation filter's figure to its table (`noteProtCorrelationFigure`). A session holds it beside
+# the figure; the Copy takes the figure only where the note matches the table in use.
+DIA_CORRELATION_FIGURE_NOTE <- "protein_qc/.correlation_figure.json"
+
 #' Include declared scientific/report artifacts, not a blanket project backup.
 #' @param manager Native owner with experiment paths.
 #' @param metadata Frozen metadata for the export.
@@ -1959,7 +1997,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
             rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
         # KIT-327: the figure of the RUV factors against the design, when the run wrote one
-        ruvFactorsDesignFileName())
+        ruvFactorsDesignFileName(), DIA_RUV_COVARIATES_FILES, basename(DIA_CORRELATION_FIGURE_NOTE))
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",
@@ -2153,7 +2191,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     conflicting <- stats::setNames(relative[differs], names(targets)[differs])
     # Text files the application writes again after a session file was made (a Save, a later export).
     derived <- conflicting %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
-        "filtered_session_summary.txt"))
+        "filtered_session_summary.txt")) | conflicting == DIA_CORRELATION_FIGURE_NOTE
     empty <- !length(history) && !any(files != "source/config.ini")
     identity <- metadata$project_identity
     evidence <- vapply(targets, function(entry) {
@@ -2180,7 +2218,8 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     if (!empty) {
         saved <- metadata$export_timestamp %||% Sys.time()
         area <- sub("/.*", "", files)
-        same <- names(files) %in% names(targets)[held & !differs]
+        same <- names(files) %in% names(targets)[held & !differs] |
+            protSessionOwnCovariatesFiles(files, relative, imported$manager, metadata$export_timestamp)
         results <- area == "da" | grepl("^publication_graphs/(Volcano_Plots|NumSigDaMolecules|Heatmap)/", files)
         newer <- area %in% c("protein_qc", "peptide_qc", "publication_graphs") &
             file.mtime(as.character(names(files))) > saved + 60
@@ -2330,6 +2369,8 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL, timed = T
         if (file.exists(target)) {
             if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings, timed) &&
                     !diaNativeSameAnnotation(dependency$path, target)) {
+                # The project's own note of its figure stays: the Copy checks it against the table in use.
+                if (identical(dependency$destination, DIA_CORRELATION_FIGURE_NOTE)) next
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
                 if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {

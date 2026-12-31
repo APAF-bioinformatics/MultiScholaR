@@ -10,6 +10,12 @@ library(testthat)
   gsub("[[:space:]]+", " ", gsub("<[^>]+>", "", gsub("</w:p>", " ", text, fixed = TRUE)))
 }
 
+# A notification leaves the page after some seconds and Report can take longer, so each one is noted as it appears
+.uxe_watch <- paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
+  "'.shiny-notification').forEach(function(e){var t=e.textContent.trim();",
+  " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+  "{childList:true,subtree:true,characterData:true}); true")
+
 .uxe_journey <- function(lane_id) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
@@ -28,7 +34,7 @@ library(testthat)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     driver
   }
-  # Save, Copy and Report on the Summary page; the notifications and the report's text
+  # Save, Copy and Report on the Summary page; every notification, Copy's lines on the page and the report's text
   deliver <- function(driver, what) {
     driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(n){n.remove();}); true")
     e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
@@ -39,19 +45,22 @@ library(testthat)
     # the shipped templates, not the small one the report lanes seed
     for (name in c("DIANN_report.rmd", "DIANN_limpa_report.rmd")) file.copy(system.file("reports", "proteomics", name,
       package = "MultiScholaR"), file.path(paths$source_dir, name), overwrite = TRUE)
+    driver$get_js(.uxe_watch)
     for (action in c("save_workflow_args", "copy_publication", "generate_report")) {
       e2e_click_summary_action(driver, "proteomics", action)
       e2e_wait_for_idle(driver, timeout = 600000L)
     }
+    card <- as.character(driver$get_js(sprintf("var c=document.getElementById(%s); c ? c.textContent : ''",
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE))))
     e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = 600000L)
-    said <- as.character(driver$get_js(
-      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' | ')"))
+    said <- as.character(driver$get_js("window.__seen.join(' | ')"))
+    message(sprintf("---- %s %s copy lines [%s]", case_id, what, card))
     message(sprintf("---- %s %s notifications [%s]", case_id, what, said))
     made_reports <- list.files(base, "_report_.*[.]docx$", recursive = TRUE, full.names = TRUE)
     made_reports <- made_reports[!grepl("backup|replaced_by", made_reports)]
     message(sprintf("---- %s %s reports: %s", case_id, what, toString(made_reports)))
     expect_true(length(made_reports) > 0L, info = what)
-    list(said = said, text = .uxe_docx(made_reports[[which.max(file.mtime(made_reports))]]))
+    list(said = said, card = card, text = .uxe_docx(made_reports[[which.max(file.mtime(made_reports))]]))
   }
   tables <- function() list.files(paths$pathway_dir, pattern = "_enrichment_results[.]tsv$")
 
@@ -89,33 +98,32 @@ library(testthat)
   again <- start(reopen = TRUE)
   tryCatch(e2e_with_failure_artifacts(again, paste0(case_id, "-load"), {
     e2e_switch_workflow_tab(again, "proteomics", "differential_expression")
-    again$get_js(paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
-      "'.shiny-notification').forEach(function(e){var t=e.textContent.trim();",
-      " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
-      "{childList:true,subtree:true,characterData:true}); true"))
+    again$get_js(.uxe_watch)
     e2e_click_da_load_session(again, "proteomics")
+    # the session is this analysis's own: nothing is to be asked, and nothing moved
+    asked <- character()
     for (i in seq_len(30L)) {
       Sys.sleep(2)
+      asked <- unique(c(asked, as.character(again$get_js(
+        "Array.from(document.querySelectorAll('.modal-body')).map(function(n){return n.textContent.trim();}).join(' ')"))))
       for (button in c("confirm_load_session", "confirm_replace_session")) again$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true",
         jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
     }
     e2e_wait_for_idle(again, timeout = 600000L)
     message(sprintf("---- %s load said: %s", case_id, as.character(again$get_js("window.__seen.join(' | ')"))))
+    archives <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
+    message(sprintf("---- %s session file sizes: %s", case_id, toString(file.size(archives))))
+    expect_identical(asked[nzchar(asked)], character())
+    expect_length(list.files(paths$source_dir, "^replaced_by_session_load"), 0L)
     held <- tables()
+    expect_identical(held, made$tables)
     got <- deliver(again, "loaded")
-    message(sprintf("---- %s tables before [%s] after the load [%s]", case_id, toString(made$tables), toString(held)))
     # never the method that did not run
     expect_false(grepl("clusterProfiler R package", got$text, fixed = TRUE))
     expect_match(got$text, "performed with g:Profiler", fixed = TRUE)
-    if (length(held)) {
-      expect_false(grepl("are not in this project", got$text, fixed = TRUE))
-    } else {
-      # the document holds a typographic apostrophe
-      expect_match(got$text, "Result tables of this enrichment analysis are not in this project", fixed = TRUE)
-      expect_match(got$said, "The enrichment result tables are not in this project's folder", fixed = TRUE)
-      expect_false(grepl("Publication files copied", got$said, fixed = TRUE))
-    }
+    expect_false(grepl("are not in this project", got$text, fixed = TRUE))
+    expect_false(grepl("enrichment result tables are not", paste(got$said, got$card), fixed = TRUE))
   }), finally = e2e_stop_driver(again))
 }
 

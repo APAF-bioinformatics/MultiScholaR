@@ -643,6 +643,13 @@ omicSummaryRetireReport <- function(output, values) {
         "Generate the report again.")
 }
 
+#' The number of files the copy's `optional` records name: one record can name several (`files`, `missing_files`).
+#' @noRd
+omicSummaryNotCopiedCount <- function(optional) {
+    sum(vapply(optional, function(failure)
+        max(1L, length(unique(as.character(failure$files %||% failure$missing_files)))), integer(1)))
+}
+
 #' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
 #' @param optional The copy's `optional` records (`display_name`).
 #' @return A string.
@@ -658,7 +665,8 @@ omicSummaryNotCopiedText <- function(optional) {
             paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
             collapse = "; "))
     }, character(1))
-    text <- sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
+    count <- omicSummaryNotCopiedCount(optional)
+    text <- sprintf("%d %s could not be copied: %s.", count, if (count == 1L) "file" else "files",
         paste(names, collapse = "; "))
     # DRAFT: the enrichment's tables are made again only by the enrichment
     if (any(vapply(optional, function(failure) identical(failure$type, "enrichment_missing"), logical(1)))) {
@@ -670,14 +678,11 @@ omicSummaryNotCopiedText <- function(optional) {
     unrecorded <- Filter(function(failure) !is.null(failure$unrecorded_in), optional)
     if (length(unrecorded)) {
         folders <- unrecorded[[1L]]$unrecorded_in
-        return(paste(text, if (!length(folders)) {
-            "This project has no record of which table the filter figure belongs to, so none is copied."
-        } else {
-            paste0("This project was made with an earlier version, which did not record which table the figure belongs to. ",
-                if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs") else
-                    paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
-                " to this analysis before using it.")
-        }))
+        # why there is no record (an earlier version, a session file without it) is not known here, so none is named
+        return(paste(c(text, "This project has no record of which table the filter figure belongs to, so none is copied.",
+            if (length(folders)) paste0(if (length(folders) == 1L) paste0("The figure is in ", folders, ". Check that it belongs")
+                else paste0("Figures of that name are in ", paste(folders, collapse = " and "), ". Check which belongs"),
+                " to this analysis before using it.")), collapse = " "))
     }
     # a filter figure that cannot be found is drawn again only by the filter itself
     no_figure <- any(vapply(optional, function(failure) identical(failure$display_name, "Correlation Filtered Plots") &&
@@ -694,7 +699,8 @@ omicSummaryNotCopiedText <- function(optional) {
 #' @noRd
 omicSummaryCopyStatusWord <- function(copied) {
     if (length(copied$failed) > 0L) return("Files copied, but the combined results workbook failed")
-    if (length(copied$optional) > 0L) return(sprintf("Files copied, but %d not copied", length(copied$optional)))
+    if (length(copied$optional) > 0L) return(sprintf("Files copied, but %d not copied",
+        omicSummaryNotCopiedCount(copied$optional)))
     "Files copied"
 }
 
