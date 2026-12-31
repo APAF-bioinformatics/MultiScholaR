@@ -1,0 +1,44 @@
+{
+ "requested_by": "layout: figure-fit joined, one journey per route, synthetic data",
+ "label": "layout-figurefit2-joined",
+ "package_commit": "2229552a01fb85e779cc3f9cf6db77fbb5b467d5",
+ "base_commit": "86d3331f7d88a899953c6edf8806d4e01b736ff0",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-e2e-trx-journey.R",
+  "test-ux-fix2-shell-browser.R",
+  "test-ux-figure-fit.R",
+  "test-omic-da-module.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-e2e-lipidomics-canonical.R": 150,
+  "test-e2e-metabolomics-lc-gc.R": 150,
+  "test-e2e-proteomics-dia-limpa.R": 150,
+  "test-e2e-proteomics-dia.R": 150,
+  "test-e2e-proteomics-tmt-lfq.R": 150,
+  "test-e2e-trx-journey.R": 150,
+  "test-ux-fix2-shell-browser.R": 150,
+  "test-ux-figure-fit.R": 150,
+  "test-omic-da-module.R": 150
+ },
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+ },
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
