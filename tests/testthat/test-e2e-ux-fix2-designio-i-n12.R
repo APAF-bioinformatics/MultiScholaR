@@ -130,13 +130,15 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   used <- last("protein_replicate_filter")$outcomes$replicate_min_groups
   cat("UXB1", app$label, "record: Protein Intensity Filter Min Groups Required", unlist(typed),
     "| replicate_min_groups used", unlist(used), "\n")
-  c(typed = as.numeric(unlist(typed)), used = as.numeric(unlist(used)))
+  # a number the record does not hold is NA, which the caller counts as a failure
+  c(typed = as.numeric(unlist(typed))[1L], used = as.numeric(unlist(used))[1L])
 }
 
 .uxf_import_own <- function(project, app, case, grouping = if (identical(project$lane_id, "prot_dia")) "replicates") {
   .uxd_import(app, app$source_dir)
   # DIA (D13, approved): a new import groups the peptide Replicate Filter by "group" and a folder import carries no filter
-  # settings. v0.9.2 grouped by replicate number: with the box set to "replicates" its rows and values come back.
+  # settings. v0.9.2 grouped by replicate number, so the box is set to "replicates". The box alone does not bring v0.9.2's
+  # rows back: Min Groups Required 2 does (below).
   app$replicate_column <- grouping
   # S-1: the Protein Replicate Filter takes Min Groups Required from the Protein Intensity Filter. v0.9.2 always used 2,
   # and this browser route otherwise types 1, so 2 is typed before that filter is applied.
@@ -148,12 +150,12 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
   dia <- identical(project$lane_id, "prot_dia")
-  as_typed <- !dia || all(.uxf_min_groups_used(project, app) == wanted)
+  as_typed <- !dia || isTRUE(all(.uxf_min_groups_used(project, app) == wanted))
   old <- project$results[[.uxb_last]]
   numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
   key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), names(now))
   sorted <- function(x) if (length(key)) x[do.call(order, x[key]), , drop = FALSE] else x
-  cat("UXB1", app$label, "own folder imported, peptide replicate grouping", if (is.null(grouping)) "as the page starts" else grouping,
+  cat("UXB1", app$label, "own folder imported, peptide replicate grouping", if (is.null(grouping)) "Min Groups Required 1 typed" else grouping,
     ": rows", nrow(now), "; v0.9.2 gave", nrow(old), "\n")
   if (!as_typed) return(FALSE)
   if (is.null(grouping) && dia) return(nrow(now) == 389L) # one group is enough with Min Groups Required 1 (S-1)
@@ -330,8 +332,8 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       if (!nzchar(differs)) return(invisible(NULL))
       # everything is looked at before anything fails, so that a build without the refusal is measured by value too
       own <- by_default <- TRUE
-      # DIA: first as the route types it (Min Groups Required 1, 389 rows), then with "replicates" and Min Groups
-      # Required 2 (v0.9.2's 385 rows and values)
+      # DIA: first with Min Groups Required 1 typed (389 rows), then with "replicates" and Min Groups Required 2, which
+      # gives v0.9.2's 385 rows and values
       if (lane_id == "prot_dia" && case %in% c("swapped", "renamed")) .uxb_session(project, function(app) {
         by_default <<- .uxf_import_own(project, app, case, grouping = NULL)
       })
