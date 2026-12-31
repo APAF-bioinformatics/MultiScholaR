@@ -35,7 +35,9 @@ compat_qc <- function(x) {
 }
 compat_normalise <- function(x, label) {
   press(x, id("norm", "run_normalization"), paste(label, "run normalisation"), 900); probe(x, paste0(label, "-run"))
-  if (omic != "transcriptomics") correlation(x, "apply", label, 0.45)
+  # removed-sample project: the shuffled DIA run ends at 0.64 to 0.68 with its group after cyclic loess (the others at
+  # 0.95 and above), so 0.8 there; the shuffled lipid run is near 0.2 (others 0.72 and above), so 0.45
+  if (omic != "transcriptomics") correlation(x, "apply", label, if (grepl("-drop", argument) && omic == "proteomics") 0.8 else 0.45)
   if (limpa) covariates(x, label)
 }
 compat_answer <- function(x, label) for (i in 1:3) {
